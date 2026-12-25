@@ -787,6 +787,10 @@ class Form:
     def BOT(self, x):
         y, on = self._seam_y(x); return -smax(-self._BOT0(x), np.where(on, JAW_MIN - y, -1.0), JAW_K)
 
+    def stalk(self, top, x, half=False):
+        """the tail stalk's upper or lower outline as it would run on without the rounded edge the skin ends in (TAIL_LOBE), level past the body's end; half: its half height."""
+        x = np.minimum(np.asarray(x, float), self.XEND - TAIL_TIP); t, b = self.TOP(x), self.BOT(x); h = 0.5 * (t - b) / self.lobe(x); return h if half else 0.5 * (t + b) + np.where(top, h, -h)
+
     # ---- the cross-section. Without traced sections it is two half superellipses (record nUp above, nLo below the
     # section centre), widest at mid-height. A traced section (record outline.sections) is the photo's own shape: half-width
     # w (0..1 of the record half-width) at normalised height s (-1 ventral edge, +1 dorsal edge), so a keel, a flat flank or

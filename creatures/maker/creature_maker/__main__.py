@@ -1,6 +1,6 @@
 """Command line: python -m creature_maker <command> ...
 
-  build RECORD.json OUT [--res 2048] [--no-form] [--debug] [--style eye=1.4,mouth=1.2,girth=0.8] [--ao-style nemo|abzu]
+  build RECORD.json OUT [--res 2048] [--eye-res 1024] [--no-form] [--debug] [--style eye=1.4,mouth=1.2,girth=0.8] [--ao-style nemo|abzu]
                                                               (--ao-style defaults from env AO_STYLE; unset = today's coat; the glb follows the build)
                                                               record -> cage, UVs, maps, fins (numpy, no Blender)
   check OUT RECORD.json [--planted] [--quick]                 cage + export checks -> OUT/checks.json (--quick: no SR1 sweep)
@@ -28,7 +28,7 @@ def main(argv):
         from .record import parse_style
         style = parse_style(args[args.index('--style') + 1]) if '--style' in args else None
         ao = args[args.index('--ao-style') + 1] if '--ao-style' in args else None     # default: env AO_STYLE (ao_style.py)
-        build(args[0], args[1], res=res, dense_form='--no-form' not in args, debug='--debug' in args, style=style, ao=ao)
+        build(args[0], args[1], res=res, eye_res=int(args[args.index('--eye-res') + 1]) if '--eye-res' in args else None, dense_form='--no-form' not in args, debug='--debug' in args, style=style, ao=ao)
         return 0
     if cmd == 'check':
         import json
