@@ -23,7 +23,8 @@ from . import template, eye, mouth, gill, plates, small, spans, finish
 
 
 class CageBuilder:
-    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None):
+    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None, lips=True):
+        self.lips_wanted = lips      # False: a mouth of plain loops, its lips in the bake only
         self.form, self.chart, self.rec = form, chart, rec; self.lip_gap = mouth.GAP if lip_gap is None else lip_gap
         self.T = template.Template(form); self.mesh = CageMesh(); self.debug_dir = debug_dir
 
@@ -77,12 +78,37 @@ def commissures(B):
 def build_cage(form, chart, rec, debug_dir=None):
     """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built again with the lips
     at mouth.GAP_THIN, and that one is kept when it still lays the lip rows and no more faces of the mouth's loops and lining
-    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP."""
-    B = CageBuilder(form, chart, rec, debug_dir).build()
+    cross each other at rest than at mouth.GAP, nor any as it opens where it opened clean at mouth.GAP. A mouth with plain loops keeps mouth.GAP. A mouth that cannot carry lips is built as
+    one that never asked for them (the head ring stands back for their sake). So is one whose lips cross its own faces at rest more than plain
+    loops do, or cross and turn faces as it opens to the record's gape where plain loops open clean (where neither opens clean the lips stay)."""
+    B = CageBuilder(form, chart, rec, debug_dir).build(); laid = B.mouth.lip_rows
+    if form.LIPS is not None:
+        rest = mouth_crossings(B) if laid else 0; wide = gape_faults(B, rec, form) if laid else 0
+        if not laid or rest or wide:
+            P = CageBuilder(form, chart, rec, debug_dir, lips=False).build()
+            if not laid or mouth_crossings(P) < rest or (wide and gape_faults(P, rec, form) == 0): B = P
     if B.mouth.lip_rows:
         B2 = CageBuilder(form, chart, rec, debug_dir, lip_gap=mouth.GAP_THIN).build()
-        if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B): B = B2
+        if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B) and not (gape_faults(B2, rec, form) and gape_faults(B, rec, form) == 0): B = B2
     return B
+
+
+def openings_of(B, rec, form):
+    """the cage's openings as cage.json and the pose tests read them."""
+    M, G = B.mouth, B.gill
+    return dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_gap=float(B.lip_gap), rictal=getattr(M, 'rictal', None), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
+                    mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'], eye_tissue=sorted(B.eye.get('tissue', [])),
+                    cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF, tongue_furrow=M.FURROW,
+                    gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
+                    gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None)   # the built gill V: pose.cover_weights, pose.flare
+
+
+def gape_faults(B, rec, form):
+    """faces that cross or turn over as the mouth opens to the record's gape (pose.stress: beyond those of the rest pose, the corner's own fold apart)."""
+    from ..pose import stress
+    g = rec.get('gape_deg', 30.0)
+    C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings_of(B, rec, form), plate_rows=B.plates.rows, bones=rec['bones'], xend=form.XEND)
+    s = stress(C, B.V, rec, gape_steps=[g], flare_steps=())['gape'][g]; return s['new_crossings'] + s['flipped']
 
 
 def mouth_crossings(B):

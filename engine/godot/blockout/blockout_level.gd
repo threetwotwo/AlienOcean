@@ -82,7 +82,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("place"):
 		var n := ScenePlaceS.new(); parent.add_child(n); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
-	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y)
+	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
@@ -154,10 +154,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	return out
 
 ## A piece of the ground in finer grain than its 1 m cells, laid over them: real ripples as height ("sheets": [files without .res, beside them _col.res]). The drawn ripples stay off there.
-static func _sheet(parent: Node3D, path: String, surface_y: float) -> void:
+static func _sheet(parent: Node3D, path: String, surface_y: float, paint: Array) -> void:      # paint: the sheet's own dry sand, [the sand, its darker patches]; empty = the game's
 	if not ResourceLoader.exists(path + ".res"): push_warning("no sand sheet " + path + ": run tools/fetch_assets.py"); return
 	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}, WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
+	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}.merged({"sand_paint": paint} if paint.size() == 2 else {}), WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
 	var sb := StaticBody3D.new(); sb.name = "Sand"; sb.collision_layer = 1; sb.position.y = surface_y; sb.set_meta("substrate", "soft"); var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
