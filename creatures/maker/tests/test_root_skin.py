@@ -53,6 +53,24 @@ def test_flesh_thins_out_into_the_web():
     old = np.maximum(a, 255.0 * (np.arange(n) < 0.5 * n)); assert np.abs(np.diff(old)).max() > 60      # planted: solid up to its edge
 
 
+def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
+    """a trevally's yellow side fin on a silver flank (25 Dec): its foot stands up steeply out of the skin, so by height it was all yellow a thousandth of the body from its edge: one hard line."""
+    fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9); n = 512; col = int(0.25 * n)
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * np.minimum(6 * r, 1), rise=r, flesh=0.45, steep=True); blue = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][:, col, 2][::-1]
+    a = blue(); assert a[int(0.05 * n)] > 180 and a[int(0.8 * n)] < 90 and np.abs(np.diff(a)).max() < 4      # silver at its edge, yellow well before the web
+    monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
+
+
+def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder():
+    """the fin's colour comes down into a tail's foot along its rays in fingers (fin_foot FINGER). A pale stalk with a yellow tail (the snapper's lower corner, 25 Dec): along a ray it only ever turns yellower,
+    and never back to pale in rungs. (Its V says where the skin it wears comes from, and that is read back again past half way: fin_foot OUT_FROM.)"""
+    fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); n = 512; r = np.linspace(0, 1, 13).repeat(9); c = np.tile(np.arange(9), 13)
+    b = np.clip((r - 0.3) / 0.7, 0, 1); b = np.clip(b + 0.22 * np.cos(np.pi * c) * 4 * b * (1 - b), 0, 1); foot = dict(fin, V=np.c_[0.15 + 0.05 * (0.5 - np.abs(r - 0.5)), fin['V'][:, 1], 0 * r], free=0.2 * b ** 1.3, rise=r, flesh=0.45)
+    def back(**kw): m = NF.root_skin(dict(foot, **kw), skin, fm, sm)[0][0][:, int(0.06 * n):int(0.44 * n), 2][::-1]; return float((m - np.minimum.accumulate(m, 0)).max()), float(m[int(0.02 * n)].min()), float(m[int(0.97 * n)].max())
+    a = back(); assert a[0] < 6 and a[1] > 180 and a[2] < 90, a
+    assert back(steep=True)[0] > 40      # planted: its way along the skin measured there: it comes past the same corners again
+
+
 def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
     """the two fins of a pair read one map, painted from the left side's skin: at the right fin's root the right side must wear that same coat, and farther off its own."""
     from creature_maker import maps
@@ -63,3 +81,45 @@ def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
     assert np.array_equal(new[:n], coat[:n]) and np.array_equal(new[n:][off], coat[n:][off])      # the left side is left as it is, and so is the right one away from the fin
     assert step(new, on) < 0.12 and step(coat, on) > 0.3      # planted: each side its own
     assert np.allclose(maps.both_alike(P, fins)(coat[:, 0]), new[:, 0]) and maps.both_alike(P, dict(dorsal1=fins['dorsal1'])) is None
+
+
+def test_a_side_fins_base_is_a_smooth_pad_with_a_fold_and_the_rays_start_in_an_arc():
+    """25 Dec, both blind judges on four of five fish: a side fin's root wore the flank's scales a second time, beside the true ones, and thinned away in a milky patch. In life it is a pad of plain flesh."""
+    fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [200.0, 60, 60], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9)
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
+    old, new = (NF.root_skin(dict(foot, lobe=k), skin, fm, sm)[0] for k in (False, True)); spread = lambda m, t: float(m[0][row(t), col, 0].std())
+    assert spread(new, 0.2) < 6 < 20 < spread(old, 0.2) and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales; planted: the skin as it is
+    light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.8 < light(0.01) / light(0.25) < 0.95      # the fold: a shade. Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
+    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.2), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.2), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
+
+
+def test_the_flank_folds_round_a_side_fins_base():
+    fin, skin, fm, sm = scene(512); n = 512; a = np.linspace(0, 2 * np.pi, 40); ring = np.c_[0.2 + 0.03 * np.cos(a), 0.05 * np.sin(a), 0 * a]; flat = np.full((n, n, 3), 180.0); m = NF.folds(skin, flat, [ring])
+    at = lambda x, y: float(m[n - 1 - int((y / 0.4 + 0.5) * n), int(x / 0.4 * n), 0]); assert 150 < at(0.23, 0.0) < 170 < 176 < at(0.28, 0.0) and at(0.05, 0.1) == 180.0      # (a shade, no line)
+
+
+def test_a_scale_is_as_long_as_the_count_says():
+    """the published count runs from the gill opening to the tail. A bluestripe snapper's scale is 0.0137 to 0.0146 of its length (its record, scales.step_SL); spread from the snout it was 0.020."""
+    from creature_maker import maps
+    s = maps.scale_step(dict(gill_u=0.327, scales=dict(lateral_line=49.5)), 1.0); assert 0.0137 <= s <= 0.0146 < 1 / 49.5
+
+
+def test_bare_skin_has_a_surface_of_its_own():
+    """light stood on a head in one clean spot, "plastic" (every blind judge, 25 Dec): skin without scales has a low grain, felt by the light, never as strong as a scale's edge and never a net."""
+    from creature_maker import maps
+    from creature_maker.coat import skin
+    sp, t, k = 0.0144, 0.0005, 0.0011; u, v = np.meshgrid(np.arange(240) * t, np.arange(240) * t); P = np.stack([u.ravel(), v.ravel(), 0.02 * np.cos(8 * u.ravel())], -1)
+    tilt = lambda a: np.degrees(np.arctan(1.1 * k * np.hypot(*np.gradient(0.55 * a.reshape(240, 240), t)))); g = skin.grain(P, sp); T = tilt(g); S = tilt(maps.scale_lattice(P[:, 0] / sp, P[:, 1] / (0.82 * sp))[0])
+    assert abs(g.mean()) < 0.1 and 0.8 < np.median(T) < 2.5 and np.percentile(T, 99) < 6 < np.percentile(S, 90), (g.mean(), np.median(T), np.percentile(T, 99), np.percentile(S, 90))
+    a = g.reshape(240, 240) - g.mean(); c = np.fft.ifft2(np.abs(np.fft.fft2(a)) ** 2).real; c /= c[0, 0]; far = c[int(0.02 / t):120, :120]; assert far.max() < 0.6, far.max()      # it does not repeat
+
+
+def test_a_mark_can_have_a_heart_of_another_colour():
+    """a moon wrasse's magenta patches are violet inside, with a coral line round them (living fish, 25 Dec); a thin mark is all edge."""
+    from creature_maker.coat import grown
+    from creature_maker.record import lab_to_lin
+    u, v = np.meshgrid(np.linspace(0, 0.1, 201), np.linspace(0, 0.1, 201)); P = np.stack([u.ravel(), v.ravel(), 0 * u.ravel()], -1); r = np.hypot(P[:, 0] - 0.03, P[:, 1] - 0.05); core = ((r < 0.02) | (np.abs(P[:, 0] - 0.08) < 0.0025)).astype(float)
+    L = dict(lab=[62.0, 52.0, 2.0], express='soft', heart=dict(lab=[54.0, 42.0, -24.0], rim_SL=0.006)); g = dict(core=core, ring=None, cells=dict(M=1.0), cls='bars'); base = np.full((len(P), 3), 0.2)
+    c = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [L]); edge, heart = np.asarray(lab_to_lin(L['lab'])), np.asarray(lab_to_lin(L['heart']['lab'])); at = lambda x, y: c[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y))]
+    assert np.abs(at(0.03, 0.05) - heart).max() < 1e-6 and np.abs(at(0.03, 0.0695) - edge).max() < 0.02 and np.abs(at(0.08, 0.05) - edge).max() < 0.02 and np.abs(at(0.06, 0.05) - 0.2).max() < 1e-9
+    plain = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [{k: q for k, q in L.items() if k != 'heart'}]); assert np.abs(plain[r < 0.015] - edge).max() < 1e-9      # planted: no heart, one flat colour

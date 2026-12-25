@@ -552,7 +552,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)
     xr = (hyoid_frame(rec)[0] if rec.get('hyoid') else C['openings']['jaw_joint'])[0]
     ed = np.array(sorted(set((min(a, b), max(a, b)) for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth') for a, b in zip(f, f[1:] + f[:1]))))      # (read along the skin's edges, not at its corners alone: those lie further
-    along = lambda Q: np.vstack([Q[ed[:, 0]] * (1 - u) + Q[ed[:, 1]] * u for u in np.linspace(0, 1, 7)])                                                          # apart than a bin on a clownfish's throat, and the sloping outline read as steps of 0.5 %)
+    along = lambda Q: np.vstack([Q[ed[:, 0]] * (1 - u) + Q[ed[:, 1]] * u for u in np.linspace(0, 1, 49)])                                                          # apart than a bin on a clownfish's throat, and the sloping outline read as steps of 0.5 %; at 7 points an edge the reading still scattered by 0.03 % with where the rings lay, at 49 it stands)
     xb, br = outline_bump(along(V), 0.0, xr); nb, j = 0.0, 0
     from .head_clip import reach
     more = reach(C, rec)['throat'] / max(rec.get('gape_deg', 30.0), 1.0) if hyo else 0.0      # (as the mouth opens by itself, and in a strike: the bar's own drop on top)

@@ -122,7 +122,12 @@ bool port_apparent(vec3 p, vec3 e, out vec3 ap) {
 // The sea mirror's camera (layer 20, adapters/godot/sea_mirror.gd) stands over the level but looks along rays that never leave the water: nothing bends for it, and what
 // rises out of the water, between that eye and the level, is laid flat on the level: the water it stands in never shows that spot. Since 24 Dec 2026 (60 fps thread); before,
 // every pixel of every material asked for its height and was thrown away above the level (`discard`), which keeps a tile GPU from skipping hidden pixels: 1 to 2 ms on the M1 Pro.
-#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && !port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap)) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+#define PORT_SEEN(wp) vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && !port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap)) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD);
 #else   // no tanks: the open sea alone
-#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+#define PORT_SEEN(wp) vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD);
 #endif
+#define PORT_VIEW(wp) { PORT_SEEN(wp) POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+// The same for a thing thinner than a world place can tell apart (25 Dec 2026, close fish thread). A world place 600 m from the origin is known to 0.06 mm, each vertex rounded by itself; a
+// fin's two faces lie 0.03 to 0.1 mm apart, so they came through each other in small bricks. Here the vertex goes to the eye in one step, from its own body, and only the bend's move is added.
+// VERTEX must be final, wp = MODEL_MATRIX * VERTEX.
+#define PORT_VIEW_THIN(wp) { PORT_SEEN(wp) POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + VIEW_MATRIX * vec4(_pv_ap - (wp), 0.0)); }

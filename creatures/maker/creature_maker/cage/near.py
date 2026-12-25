@@ -295,8 +295,21 @@ def build(C, V0, form, face):
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
+    faces, uv = along_the_folds(V, VN, faces, uv)
     R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
+
+
+def along_the_folds(V, VN, faces, uv):
+    """the quads turned so that their first corner's diagonal, along which a quad is cut in two when it is drawn, joins the two corners whose normals are
+    nearer: along a crease or a roll, not over it. Cut over it, every second quad of the groove behind a lip caught the light at another place, and the wet
+    shine ran beside the mouth as a jagged line (trevally, clownfish)."""
+    k = np.array([i for i, f in enumerate(faces) if len(f) == 4])
+    if not len(k): return faces, uv
+    Q = np.array([faces[i] for i in k]); n = VN[Q]; a, b = (n[:, 0] * n[:, 2]).sum(1), (n[:, 1] * n[:, 3]).sum(1)
+    flat = lambda i, j, l: np.cross(V[Q[:, j]] - V[Q[:, i]], V[Q[:, l]] - V[Q[:, i]]); whole = (flat(1, 2, 3) * flat(1, 3, 0)).sum(1) > 0      # (never the diagonal outside a quad with a dent)
+    turn = set(k[(b > a + 1e-6) & whole].tolist()); one = lambda q: list(q[1:]) + list(q[:1])
+    return [one(f) if i in turn else f for i, f in enumerate(faces)], [one(u) if i in turn else u for i, u in enumerate(uv)]
 
 
 def _tooth_depth(face, V):

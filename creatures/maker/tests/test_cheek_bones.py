@@ -48,17 +48,16 @@ def test_the_cheek_bone_ends_where_the_throat_begins(monkeypatch):
     monkeypatch.setattr(form.Form, '_on_cheek', lambda self, line: line); near, dark = throat(); assert near < 0.05 and dark > 5, (near, dark)
 
 
-def test_lip_rows_crowded_at_the_corner_are_drawn_in(monkeypatch):
-    """the columns beside a mouth corner that lean together out along the lip come in until the rows run evenly, both sides alike; the others keep their reach.
-    Planted: no drawing in (the rows crowd and the lips are dropped, the clownfish of 24 Dec), and a crowd far from the corner (nothing is drawn, it is reported)."""
+def test_a_lips_rows_stand_evenly_round_the_corner():
+    """the ways out from a lip with a bend: inside it they meet and cross, and the ways past the meeting are left out, so a row never runs back on itself
+    (planted: all of them kept, it does). ease() evens the loops behind a band that stands out into their patch and turns no face over
+    (planted: the unguarded mean of mesh.relax_rings and mouth.harmonic_patch, which slides across the band)."""
     from creature_maker.cage import mouth
-    def columns(at, NT=16):
-        C = []
-        for j in range(NT):
-            i = min(j, NT - j); lean = 0.75 * ((i == at + 1) - (i == at)); d = np.array([0.5 * lean, 1.0, 0.0]); d /= np.linalg.norm(d); t = np.linspace(0, 1.2, 13)
-            C.append(dict(P=np.array([i, 0, np.sign(j - NT / 2)]) * [1, 1, 0.0] + t[:, None] * d * [-1, 1, 1], arc=t, a=[0.4, 0.8, 1.1]))
-        return C
-    C = columns(4); q, drawn = mouth.draw_in(C, 4); assert q >= mouth.LIP_SPACE and 0 < drawn <= mouth.LIP_DRAW
-    a = np.array([c['a'] for c in C]); assert np.allclose(a[1:8], a[:8:-1]) and np.allclose(a[[0, 1, 2, 7, 8]], [0.4, 0.8, 1.1]) and a[5, 0] < 0.4
-    q, drawn = mouth.draw_in(columns(0), 7); assert q < mouth.LIP_SPACE and drawn == 0
-    monkeypatch.setattr(mouth, 'LIP_NEAR', -1); q, drawn = mouth.draw_in(columns(4), 4); assert q < mouth.LIP_SPACE and drawn == 0
+    u = np.linspace(-1, 1, 61); q = np.linspace(0, np.pi / 2, 9)[1:-1]; h = u[u <= -0.3]      # a lip that turns a corner of radius 0.3, its rows 0.5 inside it
+    foot = np.r_[np.c_[h, 0 * h], np.c_[-0.3 + 0.3 * np.sin(q), 0.3 - 0.3 * np.cos(q)], np.c_[0 * h, -h[::-1]]]; foot = np.c_[foot, np.zeros(len(foot))]; n = len(foot); run = np.gradient(foot, axis=0); run /= np.linalg.norm(run, axis=1)[:, None]
+    P = foot + 0.5 * np.c_[-run[:, 1], run[:, 0], np.zeros(n)]; back = lambda k: int(((np.diff(P[k], axis=0) * (run[k][1:] + run[k][:-1])).sum(1) <= 0).sum())
+    keep = mouth.along(P, foot, np.full(n, 0.5), run); assert back(np.arange(n)) > 3 and back(keep) == 0 and keep[0] == 0 and keep[-1] == n - 1, (back(np.arange(n)), back(keep))
+    N = 48; a = 2 * np.pi * np.arange(N) / N; ray = np.c_[np.sin(a), np.cos(a)]; r = 1 + 1.6 * np.exp(-((a - np.pi / 2) / 0.12) ** 2); inner, outer = r[:, None] * ray, 3.2 * ray
+    stack = lambda: [(1 - k / 5) * inner + k / 5 * outer for k in range(6)]; assert mouth.turned_over(stack()) == 0
+    out, bad = mouth.ease(stack()); assert bad == 0 and mouth.turned_over(out) == 0
+    assert mouth.turned_over(mouth.harmonic_patch(stack(), list(range(N)))) > 0
