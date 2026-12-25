@@ -199,7 +199,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var corner := mouth_corner(groups.values(), bl); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -229,7 +229,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
-			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x))
+			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
@@ -314,6 +314,17 @@ static func mouth_corner(gs: Array, bl: float) -> Vector2:
 		if g.c1.size() < 4 * g.v.size(): continue
 		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
 	return s / n if n > 0 else Vector2.ZERO
+## Where the mouth begins in front (x, y, the school's frame): the top of the skin that the jaw holds, in the first tenth of the mouth. ZERO = no jaw.
+static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
+	var best := Vector2(0.0, -INF); var l := 0.5 - corner.x
+	if corner == Vector2.ZERO: return Vector2.ZERO
+	for g in gs:
+		if g.c0.size() < 4 * g.v.size(): continue
+		for k in g.v.size():
+			var q := Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl)
+			if g.c0[4 * k] > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
+	return best if best.y > -INF else Vector2.ZERO
+
 ## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
 static func eye_disc(g: Dictionary, bl: float) -> Vector3:
 	var a := Vector2(INF, INF); var b := -a
