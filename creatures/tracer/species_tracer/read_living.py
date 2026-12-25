@@ -25,7 +25,7 @@ COST_MAX = 0.20            # a cut-out more than this share of a body off the la
 SMALL = 180                # pixels: a smaller fish is not measured
 FIN_OPEN = 0.2             # a fin the photo has folded counts this much against the fit
 STRAY, STRAY_MIN = 2.0, 0.008      # a photo this many times farther from the middle than most, and at least so far (shares of the length), is dropped
-LOW = 0.3                  # under a fin: this far up the bunch lies the edge (the folded fins)
+LOW = 0.15                 # under a fin: this far up the bunch lies the edge (the folded fins)
 LEAST = 5                  # fewer photos than this give no shape
 X = np.linspace(0.02, 0.98, 97)
 
@@ -74,7 +74,7 @@ def segment(d, tpl=None, enough=14, threads=4):
             a = ((a - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32); y = s.run(None, {s.get_inputs()[0].name: a})[0][0, 0]
             Image.fromarray((255 / (1 + np.exp(-y.astype(np.float32)))).astype(np.uint8)).resize(im.size, Image.BILINEAR).save(f + '.mask.png')
         if tpl is not None:
-            good += sum(q['cost'] < 0.6 * COST_MAX and q['L'] > SMALL for q in lay(tpl, d, r)); print(r['photo'], good, flush=True)
+            good += sum(q['cost'] < COST_MAX and q['L'] > SMALL for q in lay(tpl, d, r)); print(r['photo'], good, flush=True)
             if good >= enough: break
 
 

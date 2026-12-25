@@ -71,7 +71,8 @@ What a species still lacks: `python -m species_tracer.ready RECORDS...`, eight s
 Two looks by a person: `sheet.jpg` (is it one species, side on; where is the eye? The machine's place is drawn in blue: write `eye {x, y, R, pupil}` into living/$S.json, `eye_seen` out) and
 `out/read.png` (the skin above, the paint read off it below).
 
-Measured 25 Dec 2026 against shapes read by hand: snapper 0.98 % of the length off along the back and 0.60 % along the belly (the museum outline 2.40 and 0.85), moon wrasse 1.15 and 1.14 (1.64 and 2.91).
+Measured 25 Dec 2026 against shapes read by hand, mean distance in % of the length along the back / the belly (the museum outline's in brackets): snapper 1.40 / 0.70 (2.40 / 0.85), moon wrasse
+0.97 / 1.06 (1.64 / 2.91), sergeant major 2.05 / 1.45 (1.93 / 4.48). All six: 1.27 (2.37). The back under a raised fin is the weakest place: pick photos with the fins folded.
 Reads well: bars, saddles, broad patches, true blacks, ground colours. The snapper's four thin stripes come out whole on the blended skin, broken in the paint where two colours meet. Not yet: a face pattern of fine curls (moon wrasse), a mark on the
 tail's root, the side fin's colour, the iris, how clear a fin is. A species whose belly is not white: `--no-white`.
 
