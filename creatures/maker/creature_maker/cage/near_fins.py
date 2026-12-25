@@ -68,7 +68,7 @@ def refine(f, name, flat=False, body=None, form=None):
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
     way = np.concatenate([np.zeros((1, nc)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=-1), 0)]); long_ = way[-1]; way = way / np.maximum(long_, 1e-12)      # each ray's own length, and how far along it each row lies
     trails = not fleshy and long_.max() > LONG * np.median(long_)      # a fin with a trailing thread (moorish idol): its short rays reach their margin rows before the thread its tip
-    base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot')) if form is not None and f.get('median') else None
+    base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot'), show) if form is not None and f.get('median') else None
     if not flat:
         # the web: tight at the root (it is skin there) and slack from a quarter of the way out; the margin's soft end lies easy
         H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); H = np.minimum(long_, LONG * np.median(long_))[None, :, None] if trails else H; out = way[..., None] if trails else out; free = out if trails else free      # (waved by the thread's length, the short rays behind it stood out sideways as a comb, 25 Dec)
