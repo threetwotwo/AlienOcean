@@ -231,6 +231,7 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
     bright, (r_l, r_w) = float(look.get('bright', dark ** 1.25)), ST['inner']
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
+    r_w *= float(look.get('line', 1.0))      # (how wide the bright line round the pupil is, x the style's: a hair on a jack, broad on a snapper)
     outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
     k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
     alive = ST.get('uneven', 0.0) * (0.0 if own and 'bright' in look else 1.0) * min(float(look.get('uneven', 1.0)), 1.0)      # (an iris the record draws whole, a clownfish's, is even: living ones are)
@@ -240,6 +241,8 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
     val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - outer) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
     val = val * (1 + alive * (ST.get('near', 0.0) * np.exp(-k / 0.22) + 0.22 * slow) * (1 - w)) * (1 - alive * ST.get('saddle', 0.0) * _sst(0.1, 0.85, up + 0.12 * slow) * _sst(0.1, 0.55, k))      # it glows out from the ring, and a dark saddle lies over its top
+    if look.get('band'):       # [how far from the pupil (0) to the iris's edge (1), its half width there, how dark]: a jack's iris is built in rings, not spokes: gold, a brown band, a duller gold (iNaturalist, six living bluefin trevallies)
+        at, wide, deep = look['band']; val = val * (1 - deep * (1 + 0.25 * alive * slow) * np.exp(-((k - at - 0.05 * alive * slow) / wide) ** 2) * (1 - w))
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
