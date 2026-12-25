@@ -395,6 +395,14 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S55 (26 Dec, two blind judges: "the eyes stare without looking at anything"): over a minute a calm fish's glances lie ahead of and below the middle of its eye, and still roam. Planted: middling glances are caught
+	if _want("S55"):
+		var Hm55 := preload("res://fish/head_motion.gd"); var sw55: Dictionary = preload("res://fish/creature_school_mesh.gd").load_species("caranx_melampygus_nemo").get("swim", {}); var h55 := Hm55.new(sw55, 4); var sum55 := Vector2.ZERO; var lo55 := 9.0; var hi55 := -9.0; var c55 := 0
+		h55.hold_acts()
+		for f in 3600:
+			for i in 4: h55.gaze_step(i, 1.0 / 60.0); var g55: Color = h55.gaze(i); sum55 += Vector2(g55.r, g55.g); lo55 = minf(lo55, g55.r); hi55 = maxf(hi55, g55.r); c55 += 1
+		sum55 /= c55; var rests := func(v: Vector2) -> bool: return v.x > 0.25 and v.x < 0.6 and v.y < -0.08 and v.y > -0.4
+		_add("S55", "a calm fish looks a little ahead and down, and its eyes still roam; planted: glances round the middle are caught", rests.call(sum55) and hi55 - lo55 > 0.5 and not rests.call(sum55 - Hm55.GAZE_REST), {"mean": sum55, "roam": [lo55, hi55]})
 	# S35 (22 Dec, "a fish that looks at her"): eyes follow what look() gives them. Ahead: both; at one side: that side's eye alone; let go: small
 	# glances. The shipped fish's eye material slides its pupil, no other material does. Planted: an aim that is never taken stays off the target
 	if _want("S35"):
