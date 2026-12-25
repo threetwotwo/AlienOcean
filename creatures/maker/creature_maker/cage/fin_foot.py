@@ -21,6 +21,7 @@ FOOT_HIGH = 0.16            # ESTIMATE from the photos: share of a soft ray's le
 FOOT_SPINE = 0.09           # ESTIMATE: ... of a spine's: it stands in a low sheath and folds down into it
 FOOT_LIM = (0.004, 0.017)   # DEFAULT (SL): and never less or more than this
 FOOT_OWN = 0.06             # DEFAULT (SL): ... or than this, where the record says how high it is
+WALL = 0.8                  # DEFAULT: how far a back or belly fin's foot turns its shading to the side over its first third: a low foot is nearly a saddle and faced the sky, while the back beside it lay in the fin's own shadow: a sunlit thread along a trevally's back (25 Dec)
 SKIN_UP = 0.6               # DEFAULT: how soon a back or belly fin's own colour takes over on its foot (power of the way up; at 0.6 half way at 0.4 of it). At 1.3 the back's paint stood up the foot to two thirds, a wall that faces the sun: one hard pale line along a trevally's blue fins (blind judge, 25 Dec)
 FOOT_RISE = 0.45            # DEFAULT: a high foot rises to its height over the fin's first rays, this much for each step behind its front: at full height from the first ray it ran out over the nape as a hood (moorish idol, 25 Dec)
 FOOT_WIDE = 1.15            # DEFAULT: its reach down the flank x its height (the slips run down between the body's muscles at about 45 deg)
@@ -189,6 +190,7 @@ def _foot(card, fine, b, joined, pts, form, skin=None):
     V[..., 2] = np.maximum(V[..., 2], ease(q1 / 0.2)[None] * (stout[:, None] * (1 - ease((q1 - 0.3) / 0.7))[None] + E[:, 2:] * ease((q1 - 0.3) / 0.7)[None])); V[:, -1] = E + up * (H * (Q[-1] - 1))[:, None]; V[:, -1, 2] = 0.0      # the lip: the edge turns in to the web
     way = np.cumsum(np.linalg.norm(np.diff(V[:, :-1], axis=1), axis=-1), 1); way = np.c_[np.zeros(n), way / (way[:, -1:] + 1e-15), np.ones(n)]; look = _at(P, s, W[:, None] * (1 - way))[0]
     N = face(V, np.arange(k)); N[:, -1] = N[:, -2]; w0 = 1 - ease(q1 / 0.35)[None, :, None]; N = unit(N * (1 - w0) + nrm[:, None] * w0)
+    N = unit(N * (1 - WALL * (1 - w0)) + np.array([0, 0, 1.0]) * WALL * (1 - w0))      # (its light is the wall's it stands as, not the saddle's under it)
     # its place in the fin's map: the strip the web has inside the foot; its hold: none on the flank, the ray's own at the edge
     T = way * A['edge'][:, None]; T[:, -1] = A['edge'] * 1.12; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); UV = np.stack([np.repeat(A['u'][:, None], k, 1), v0 + T * (v1 - v0)], -1)
     ru = np.linspace(0, R - 1, rows); hold = ease(way) * np.clip(2 * live, 0, 1)[:, None]; near = np.clip(np.round(np.interp(A['co'], col, np.arange(nc))).astype(int), 0, nc - 1)
