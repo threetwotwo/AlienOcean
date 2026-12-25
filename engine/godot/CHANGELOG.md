@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (25 Dec 2026, caves and coral trees thread): the sun breaks through at the forest gate
-- world_dress/light/coral_trees.json "sun" has six "places" where the waves let more sun through: three on the gate's right limb, three in the clearing behind it. They draw rays through the water, light on the limb and glints on the far sand. Two blind judges, both orders: 6.9, before 6.15, the Blender picture 8.35.
+- world_dress/light/coral_trees.json "sun" has five "places" where the waves let more sun through: three on the gate's right limb, two in the clearing behind it. They draw rays through the water, light on the limb and glints on the far sand. Two blind judges, both orders: 7.2, before 6.75, the Blender picture 8.4. A stronger set (7.3) was dropped: from behind the arch it burnt the clearing's sand white. Always look from the other side of a pool of sun.
 - Tried and left out, all judged worse than before: the sun turned 30, 60, 68, 82 degrees, dunes at the gate, calmer or rougher bark, clearer water, the girl nearer with a ring of batfish.
 - tools/blockout/place_keyframe.gd `--live S`: the game stays open S seconds after its last try and takes more from OUT/next.json, so a new light costs about two minutes and not eight. world_dress/keyframes/forest_gate.json names its "clock" (20 s).
 
