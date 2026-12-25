@@ -107,20 +107,26 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
 LUM = np.array([0.2126, 0.7152, 0.0722])     # linear-light luminance (Rec. 709)
 
 
+LOWPASS_AT_ONCE = 1 << 19      # points at a time: a trevally's 16 million skin points all at once took 5 GB beside the build's own (stopped for lack of memory, 25 Dec)
+
+
 def lowpass(P, val, sig):
     """Gaussian low-pass of per-point values over the skin points (paint.js r11 lowpassPts): splat to a 3D grid of sig/2 cells, blur
     sigma 2 cells, read back trilinear, normalised by the splatted weight so only skin points count. P (n,3) SL, sig in SL."""
     from scipy.ndimage import gaussian_filter, map_coordinates
-    P = np.asarray(P, float); lo = P.min(0); cs = sig / 2; pad = 7
-    g = (P - lo) / cs + pad; shp = tuple(np.ceil(g.max(0)).astype(int) + pad + 2)
-    A = np.zeros(shp); W = np.zeros(shp); i0 = np.floor(g).astype(int); t = g - i0
-    for a in (0, 1):
-        for b in (0, 1):
-            for c in (0, 1):
-                w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2])
-                np.add.at(A, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w * val); np.add.at(W, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w)
-    A = gaussian_filter(A, 2, truncate=3); W = gaussian_filter(W, 2, truncate=3)
-    return map_coordinates(A, g.T, order=1) / np.maximum(map_coordinates(W, g.T, order=1), 1e-9)
+    P = np.asarray(P); val = np.broadcast_to(np.asarray(val, float), len(P)); lo = P.min(0).astype(float); cs = sig / 2; pad = 7
+    place = lambda q: (P[q].astype(float) - lo) / cs + pad; shp = tuple(np.ceil((P.max(0).astype(float) - lo) / cs + pad).astype(int) + pad + 2); n = max(LOWPASS_AT_ONCE, int(np.prod(shp)) // 2); parts = [slice(k, k + n) for k in range(0, len(P), n)]      # (a fine grid is itself the cost: fewer, larger parts)
+    A = np.zeros(shp).ravel(); W = np.zeros(shp).ravel(); step = np.array([shp[1] * shp[2], shp[2], 1])
+    for q in parts:
+        g = place(q); i0 = np.floor(g).astype(int); t = g - i0; at = i0 @ step
+        for a in (0, 1):
+            for b in (0, 1):
+                for c in (0, 1):
+                    w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2]); k = at + step @ (a, b, c)
+                    A += np.bincount(k, w * val[q], len(A)); W += np.bincount(k, w, len(W))
+    A = gaussian_filter(A.reshape(shp), 2, truncate=3); W = gaussian_filter(W.reshape(shp), 2, truncate=3); out = np.empty(len(P))
+    for q in parts: g = place(q).T; out[q] = map_coordinates(A, g, order=1) / np.maximum(map_coordinates(W, g, order=1), 1e-9)
+    return out
 
 
 def budget(col, a, cm, P, local_SL=0.03, region_SL=0.12):
