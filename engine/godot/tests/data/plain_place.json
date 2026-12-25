@@ -1,0 +1,135 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "hour": 11.0,
+ "map_middle": [
+  262.0,
+  -22.0
+ ],
+ "spawn": {
+  "at": [
+   -84,
+   -2,
+   -11.6
+  ],
+  "yaw": 104
+ },
+ "lane": [
+  [
+   -86,
+   -1
+  ],
+  [
+   -70,
+   -6
+  ],
+  [
+   -54,
+   -10
+  ],
+  [
+   -44,
+   -11.2
+  ],
+  [
+   -34,
+   -11
+  ],
+  [
+   -23.8,
+   -8.3
+  ],
+  [
+   -18.8,
+   -5.0
+  ],
+  [
+   -14.1,
+   -3.1
+  ],
+  [
+   -9.2,
+   -1.7
+  ],
+  [
+   -4.0,
+   -0.8
+  ],
+  [
+   1.4,
+   -0.2
+  ],
+  [
+   5.9,
+   0.0
+  ],
+  [
+   13,
+   1.5
+  ]
+ ],
+ "station": [
+  17,
+  2,
+  3.4,
+  4.2
+ ],
+ "id": "plain_place",
+ "note": "A sea floor and three grey shapes, for tests that need a place built from a record and no matter which (tests/test_graphics.gd).",
+ "shapes": [
+  [
+   "coral",
+   {
+    "form": "bommie",
+    "r": 3.4,
+    "h": 4.2,
+    "seed": 1
+   },
+   [
+    17,
+    2,
+    null
+   ],
+   220
+  ],
+  [
+   "coral",
+   {
+    "form": "thicket",
+    "r": 2.6,
+    "h": 1.5,
+    "seed": 2
+   },
+   [
+    -7,
+    -47,
+    null
+   ],
+   90
+  ],
+  [
+   "coral",
+   {
+    "form": "table",
+    "r": 2.4,
+    "h": 2.4,
+    "seed": 3
+   },
+   [
+    -17,
+    2.5,
+    null
+   ],
+   350
+  ]
+ ],
+ "colonies": [],
+ "ground": {
+  "file": "plain_place_ground.b64",
+  "nx": 30,
+  "ny": 30,
+  "x0": -88,
+  "y0": -104,
+  "cell": 6.0
+ }
+}

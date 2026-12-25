@@ -11,4 +11,4 @@ done
 wait
 if grep -h "SCRIPT ERROR" "$OUT"/canyons_calm.log "$OUT"/canyons_rushed.log; then exit 1; fi
 "$PY" tests/canyons_check.py "$OUT/canyons_calm.json" "$OUT/canyons_rushed.json"; bad=$?
-"$G" --headless --path . --script res://tests/test_chimney.gd 2>&1 | grep "^C9" || bad=1; [ ${PIPESTATUS[0]} = 0 ] || bad=1; exit $bad
+"$G" --headless --path . --script res://tests/test_chimney.gd 2>&1 | grep -E "^C(9|10)" || bad=1; [ ${PIPESTATUS[0]} = 0 ] || bad=1; exit $bad
