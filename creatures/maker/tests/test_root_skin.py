@@ -88,9 +88,9 @@ def test_a_side_fins_base_is_a_smooth_pad_with_a_fold_and_the_rays_start_in_an_a
     fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [200.0, 60, 60], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9)
     foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
     old, new = (NF.root_skin(dict(foot, lobe=k), skin, fm, sm)[0] for k in (False, True)); spread = lambda m, t: float(m[0][row(t), col, 0].std())
-    assert spread(new, 0.2) < 6 < 20 < spread(old, 0.2) and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales; planted: the skin as it is
+    assert spread(new, 0.25) < 6 < 20 < spread(old, 0.25) and spread(new, 0.01) > 20 and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales but at the very line where it leaves the flank; planted: the skin as it is
     light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.8 < light(0.01) / light(0.25) < 0.95      # the fold: a shade. Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
-    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.2), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.2), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
+    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.25), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.25), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
 
 
 def test_the_flank_folds_round_a_side_fins_base():

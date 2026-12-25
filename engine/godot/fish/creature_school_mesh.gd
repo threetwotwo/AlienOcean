@@ -135,6 +135,11 @@ static func _style_extras(src: Material, key := "style") -> String:
 	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return ""
 	return String(x.alien_ocean.get(key, ""))
 
+## How much of the wet film a species wears close by (record paint.ground.wet, 0 .. 1): 1 for a fish whose record says nothing, little for the velvet skin of a surgeonfish.
+static func wet(src: Material) -> float:
+	var x = src.get_meta("extras") if src != null and src.has_meta("extras") else null
+	return clampf(float(x.alien_ocean.get("wet", 1.0)), 0.0, 1.0) if x is Dictionary and x.get("alien_ocean") is Dictionary else 1.0
+
 static func _all(n: Node) -> Array:
 	var a := [n]
 	for c in n.get_children(): a += _all(c)
@@ -277,7 +282,7 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 ## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
-	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in))      # (packed since 25 Dec)
+	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))      # (packed since 25 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
@@ -408,6 +413,7 @@ static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> voi
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
 	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
+	sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
@@ -643,7 +649,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname.begins_with("fins") and src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"):
 		for k in _THIN_FINS: sm.set_shader_parameter(k, _THIN_FINS[k])
 		if _style_extras(src, "coat") == "pigment": for k in _THIN_PIGMENT_FINS: sm.set_shader_parameter(k, _THIN_PIGMENT_FINS[k])
-	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+	if sty == "nemo" and mname == "body_near":
+		for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+		sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
 		dome_uniforms(sm, dm)
@@ -660,7 +668,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	for j in 3: sm.set_shader_parameter("wave_p%d" % j, wave_points(sets[j], float(w.get("lam_BL", 1.0))))
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
 	var ms = swim.get("rig", {}).get("median_sway")
-	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125)))
+	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125))); sm.set_shader_parameter("fin_back_reach", float(ms.get("reach", 1.0)))
 	for k in look: sm.set_shader_parameter(k, look[k])
 	return sm
 

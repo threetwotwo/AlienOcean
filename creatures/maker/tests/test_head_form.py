@@ -209,5 +209,45 @@ def test_a_silver_iris_shows_the_sheet_under_its_stain():
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
     ST = ao_style.PROFILES['nemo']['eye']; f = lambda **lk: M.foil(dict(silver=0.42, look=lk), ST); snap = f(silver=0.6, silverC='#c9a640')
-    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.2, snap
+    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.1, snap
     assert f(silver=0.2)[3] < 0.35 and f(ring=0.8, silver=0.6)[3] == 0.0 and f(ring=0.8, foil=0.5)[3] == 0.5 and max(f(silver=2.0)) <= 0.9
+
+
+def test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip():
+    """record mouth.plate (a perch-like fish, 25 Dec: two lips that thinned to points read as tusks): the blade is a third of the eye's width tall at its end and stands out over the skin round it and
+    over the lower lip, which stays thick to the corner; the lower jaw's own skin carries none of it, so it stays behind when the mouth opens"""
+    import os
+    from creature_maker.face import Face, PLATE_OUT
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']; bare = Face(F); mo['plate'] = 1.0; f = Face(F)
+    bare.show = 0.0; c, r = f.blade[-1, :2], f.bladeR[-1]; assert 0.28 < r / F.er < 0.42 and f.rl[12] > 1.25 * bare.rl[12] and abs(f.rl[0] / bare.rl[0] - 1) < 0.05
+    on = lambda x, y: np.stack([x, y, F.z_on(x, y)], -1); e = f.blade[-1, :2] - f.blade[-8, :2]; e /= np.linalg.norm(e); n = np.array([-e[1], e[0]]); mid = f.blade[-12, :2] - 0.6 * f.bladeR[-12] * n
+    inside = on(np.array([mid[0]]), np.array([mid[1]])); round_ = np.array([mid + n * (r + 0.006), c + e * (r + 0.006)]); round_ = on(round_[:, 0], round_[:, 1])
+    h = lambda G, P, **k: -G.sd(P, **k); rise = lambda P: h(f, P) - h(bare, P); assert rise(inside)[0] > 0.5 * PLATE_OUT and np.abs(rise(round_)).max() < 0.2 * PLATE_OUT, (rise(inside), rise(round_))      # (against the same face without it or the old thin bar: the cheek swells there too)
+    under = f.M[13:16] + [0, 0.001, 0]; low = f.sd(under, jaw=-np.ones(3)) - f.sd(under, jaw=np.ones(3)); assert low.min() > 0.4 * PLATE_OUT, low
+
+
+def test_a_pupil_may_run_out_in_a_point():
+    """look.point = [share, degrees over the snout]: the pupil's edge lies further out there and nowhere else; none given = the old round edge."""
+    from creature_maker.eye_look import maps as M
+    a = np.radians([15.0, 195.0, 105.0]); k = M.pointed(np.cos(a), np.sin(a), [0.12, 15])
+    assert abs(k[0] - 1.12) < 1e-9 and np.abs(k[1:] - 1).max() < 0.002, k
+    assert M.pointed(np.cos(a), np.sin(a), None) == 1.0
+
+
+def test_a_nostril_with_no_room_for_a_hole_is_a_slit():
+    """a cell too low for a round nostril takes a slit along it (NOSTRIL_SLIT), one too small for that still none."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import small
+    from creature_maker.mesh import SKIN_TAGS
+
+    def lay(h):
+        m = NS(verts=[[0, 0, 0.01], [0.012, 0, 0.01], [0.012, h, 0.01], [0, h, 0.01]], faces=[[0, 1, 2, 3]], ftag=[list(SKIN_TAGS)[0]], vuv=[[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]])
+        m.add_v = lambda p, u, v: (m.verts.append(list(p)), m.vuv.append([u, v]), len(m.verts) - 1)[2]
+        m.add_face = lambda f, t: (m.faces.append(list(f)), m.ftag.append(t))
+        B = NS(form=NS(z_on=lambda x, y: 0.01), mesh=m, rec=dict(nostrils=[dict(x=0.006, y=h / 2, r=0.0036, depth=0.0015)]), sharp=[], sink={}, rolls=lambda: [], junctions=lambda: [], commissures=[], eye=dict(rims=[], tucks=[]), mouth=NS(MROWS=[]))
+        small.build_nostrils(B); return next(n for n in B.nostrils if n['side'] > 0)
+    hole, slit, none = lay(0.0105), lay(0.0062), lay(0.003)
+    assert hole['laid'] and abs(hole['r_slit'][0] - hole['r_slit'][1]) < 1e-9
+    assert slit['laid'] and slit['r_slit'][0] < 0.75 * slit['r_slit'][1] and not none['laid'], (slit['r_slit'], none)

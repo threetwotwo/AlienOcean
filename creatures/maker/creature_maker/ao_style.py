@@ -25,7 +25,7 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=0.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=1.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark gives way in the
         # middle of the scales at its border, and where it runs out over many scales (share: coat/skin.py lace), how much paler (L*) and less coloured (share) the middle of a scale is inside a mark (net); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
@@ -66,7 +66,7 @@ PROFILES = {
         #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim, and past
         #   it only the clear layer stands, the socket's skin and the water seen through it
         eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.1, pupil_max=0.62, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
-                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.92,
+                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.96,
                  uneven=1.0, near=0.9, saddle=0.6, ring_top=0.25, foil=1.5),      # as living irises: how uneven round the eye, how much brighter beside the pupil's ring, how dark over the top, what is left of the ring there; foil: x the record's mirror share = the silver sheet the engine lights under the stain
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
@@ -236,11 +236,12 @@ def own_colours(rec, P):
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)
-    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c)) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    see = PA.get('fins_see') or {}; solid = {k for k, v in (PA.get('fins_film') or {}).items() if v >= SOLID}; own_depth = lambda c: card(cream(develop(c, 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)), O['sat'], O['L_max'], None, pure, O['vivid_c'], hue, O['cast'])))      # (a black fin is black, as a black bar is)
+    PA['fins'] = {k: own_depth(c) if k in solid else dev(c) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c)) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
     # (a weak hue at a fin's edge is the water seen through its thin film, not a pigment: it is the fish's own)
     # ... and so is a green edge on a yellow fish: the film is the same yellow with the green water behind it (the snapper's fins came out lime, 23 Dec)
     film = (hue[0], O['film_green']) if hue and 55 < hue[0] < 105 else None
-    PA['fins_tip'] = {k: dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
+    PA['fins_tip'] = {k: own_depth(c) if k in solid else dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
@@ -461,14 +462,18 @@ def lab_rgb(L, clip=True):
     c = np.linalg.solve(_M, X); return np.clip(c, 0, 1) if clip else c
 
 
-def fin_colour(c, P):
+SOLID = 0.9      # DEFAULT: a fin that hides this share of what lies behind it is pigment through and through
+
+
+def fin_colour(c, P, solid=False):
     """a fin's record colour lifted to the style's least luminance, its measured hue and chroma (Lab a, b) kept: the photos'
     measured fin colours are exposure-dark (the trevally's spiny dorsal L* 15), which drew black triangles in the school. (Scaling
-    the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.)"""
+    the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.) solid: a reader calls the fin a solid
+    pigment (record paint.fins.<fin>.film SOLID or more): its dark is the fish's, not the photo's, and stays (a moorish idol's black tail came out grey glass, 25 Dec)"""
     if pal(P, 'fin') is not None: return pal(P, 'fin')      # round 2: the style's one fin colour
     if P.get('silver'): return lab_rgb(own_hue(lab(c), P['silver']['fin']))
     c = np.asarray(c, float); ym = P['fin']['Y_min']
-    if lum(c) >= ym: return c
+    if solid or lum(c) >= ym: return c
     L = lab(c); L[0] = 116 * np.cbrt(ym) - 16
     return lab_rgb(L)
 

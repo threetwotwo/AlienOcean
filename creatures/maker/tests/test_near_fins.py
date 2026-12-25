@@ -101,6 +101,16 @@ def test_a_round_fins_ray_tips_go_all_round_its_edge():
     assert np.linalg.norm(fins.edge_grid(base, O, t, spines=2)[0][-1][0]) < 0.6 * np.linalg.norm(fins.edge_grid(base, O, t)[0][-1][0])
 
 
+def test_a_corner_read_on_living_fish_stays_a_corner():
+    # (25 Dec, a bluestripe snapper's anal and soft back fin end in a corner at their longest rays; faired as the trace's jitter it became "a rounded paddle", a blind judge)
+    a, b = np.linspace(0, 1, 30)[:, None], np.linspace(0, 1, 14)[1:, None]; front, corner, end = (np.array(q) for q in ([.665, 0], [.868, .0985], [.875, 0]))
+    E = np.vstack([front + a * (corner - front) + np.sin(np.pi * a) * [-.02, .035], corner + b * (end - corner) + np.sin(np.pi * b) * [.014, 0]])
+    flat = lambda x: np.zeros(np.shape(x)); off = lambda P: float(np.linalg.norm(P - corner, axis=1).min())
+    cut = lambda at: fins.margin(fins.between(E, at, fins.fair_edge), flat, 1, (.665, .875), 9, 3, corners=at)
+    P = cut((29,)); turn = lambda P: np.degrees(np.arccos(np.clip((lambda a, b: a @ b / np.linalg.norm(a) / np.linalg.norm(b))(P[29] - P[27], P[31] - P[29]), -1, 1)))
+    assert len(P) == len(E) and off(P) < 1e-6 and off(cut(())) > 0.0015 and turn(P) > turn(E) - 8 and turn(cut(())) < 0.7 * turn(E), (off(cut(())), turn(P), turn(E), turn(cut(())))
+
+
 def test_pale_skin_lends_a_coloured_fin_no_paleness():
     # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
     from creature_maker.maps import pale_beside
@@ -113,3 +123,88 @@ def test_a_round_tails_outer_rays_are_short_ones():
     a = np.linspace(-2.2, 2.2, 300); O = np.c_[0.6 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.zeros(15), np.linspace(-0.15, 0.15, 15)]; O = np.vstack([base[:1], O, base[-1:]]); t = np.linspace(0, 1, 9)
     G = fins.edge_grid(base, O, t, True, first=0.25, last=0.75)[0]; H = fins.edge_grid(base, O, t, True, first=0.4, last=0.6)[0]
     assert not fins.folded(G).any() and G[-1][0][0] < H[-1][0][0] - 0.05 and abs(G[-1][0][0] - G[-1][-1][0]) < 0.02
+
+
+def test_only_the_first_rays_run_out_into_a_trailing_thread():
+    """A moorish idol's banner: a fin whose front end is drawn out into a thread as long as the fish. Every ray stays inside the living outline (spread evenly along it they cut the corner under
+    the thread, and it came out as a triangle), none crosses its neighbour, and a fin without a thread is laid out as before."""
+    front = np.array([[0.5, 0.45], [0.6, 0.53], [0.75, 0.58], [1.0, 0.6], [1.3, 0.61], [1.7, 0.56]]); under = np.array([[1.3, 0.595], [1.0, 0.575], [0.85, 0.55], [0.78, 0.5], [0.79, 0.42], [0.85, 0.3], [0.95, 0.1]])
+    E = np.vstack([front, under]); O = fins.resample(E, fins.EDGE_FINE); xs = np.linspace(0.5, 0.95, 25); base = np.c_[xs, 0.44 - 0.78 * (xs - 0.5) - 0.8 * np.clip(xs - 0.5, 0, 1) * (0.45 - (xs - 0.5)) * -1]
+    assert fins.thread(O, base.mean(0)); assert fins.rows_of(E) == fins.THREAD_ROWS
+    G, _ = fins.edge_grid(base, E, np.linspace(0, 1, fins.THREAD_ROWS + 1), spines=3)
+    a, b, c, d = G[:-1, :-1], G[:-1, 1:], G[1:, 1:], G[1:, :-1]; tri = lambda p, q, r: 0.5 * ((q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0]))
+    A = tri(a, b, c) + tri(a, c, d); A = A * np.sign(A.sum()); ring = np.vstack([base[::-1], E]); x, y = ring.T; whole = 0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1)))
+    assert A[A < 0].sum() > -0.004 * whole and abs(A.sum() / whole - 1) < 0.03          # it covers the living outline once: nothing turned over, nothing in the water
+    far = G[-1, :, 0] > 0.95; assert 1 <= far.sum() <= 13 and far[0] and not far[13:].any() and abs(G[-1, 0, 0] - 1.7) < 0.01
+    lobe = np.array([[0.5, 0.2], [0.6, 0.35], [0.7, 0.42], [0.72, 0.35], [0.75, 0.27], [0.9, 0.2]]); assert fins.thread(fins.resample(lobe, 400), np.array([0.7, 0.2])) is None and fins.rows_of(lobe) == fins.EDGE_ROWS
+
+
+def test_short_rays_do_not_wave_by_the_threads_length():
+    # (25 Dec, the moorish idol: the web's easy wave was a share of the fin's LONGEST ray, and behind a thread as long as the fish the short rays stood out sideways as a comb)
+    f = card(nr=13, M=25, R=8); G = f['V'].reshape(8, 25, 3); long_ = 0.15 + 1.05 * np.clip(1 - np.arange(25) / 8, 0, 1); G[..., 1] = np.linspace(0, 1, 8)[:, None] * long_; f['V'] = G.reshape(-1, 3)
+    V = N.refine(f, 'dorsal2')['V']; z = np.abs(V[V[:, 0] > 0.2, 2]); assert z.max() < 0.013          # (0.031 by the thread's length; the rods' own thickness and the web's slack are in it)
+    assert np.abs(N.refine(card(), 'dorsal2')['V'][:, 2]).max() > 0.002          # an ordinary fin waves as before
+
+
+def test_a_solid_black_fin_stays_black():
+    from creature_maker import ao_style as A
+    P = dict(A.PROFILES['nemo']); dark = np.array([0.019, 0.017, 0.017]); assert A.lum(A.fin_colour(dark, dict(P, silver=None))) > 0.1 and A.lum(A.fin_colour(dark, dict(P, silver=None), True)) < 0.03
+
+
+def test_a_marks_blur_near_its_border_is_the_whole_grids():
+    # (25 Dec: every mark was blurred over the whole fish at the size of a scale, minutes of each build; now only where it changes)
+    from creature_maker.coat import grown as W
+    r = np.random.default_rng(1); n = 60000; x, u = r.uniform(0, 1, n), r.uniform(0, 2 * np.pi, n); P = np.c_[x, 0.3 * np.sin(u), 0.08 * np.cos(u)]; v = np.clip((x - 0.5 + 0.03 * np.sin(20 * P[:, 1])) / 0.002, 0, 1)
+    few = W.lowpass_borders(P, v, P.min(0), 0.002); assert few is not None; keep = W.lowpass_borders
+    try: W.lowpass_borders = lambda *a, **k: None; whole = W.lowpass(P, v, 0.004)
+    finally: W.lowpass_borders = keep
+    assert np.abs(few - whole).max() < 1e-9 and np.abs(few - v).max() > 0.05
+
+
+def test_a_finishers_stroke_pulls_a_horn_on_both_sides():
+    """cage/sculpt.py: a horn before each eye, the same on both sides, nothing moved past its reach, and a stroke that would make another fish is refused"""
+    from creature_maker.cage import sculpt
+    a, b = np.meshgrid(np.linspace(0, np.pi, 90), np.linspace(-np.pi, np.pi, 181)[:-1]); V = np.stack([0.5 - 0.5 * np.cos(a), 0.2 * np.sin(a) * np.cos(b), 0.08 * np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
+    q = dict(at=[0.3, 0.12], r=0.04, pull=[-0.03, 0.01, 0.005], sharp=2); W = sculpt.press(V, [q]); d = np.linalg.norm(W - V, axis=1); m = d > 1e-9
+    assert np.array_equal(sculpt.press(V, None), V) and m.any() and 0.02 < d.max() <= np.linalg.norm(q['pull']) + 1e-9
+    for s in (1, -1): k = m & (s * V[:, 2] > 0); assert abs(d[k].max() - d.max()) < 1e-9 and np.linalg.norm(V[k] - sculpt.grip(V, q['at'], s), axis=1).max() < 0.04 and (s * (W - V)[k, 2]).min() >= 0
+    for bad in (dict(q, pull=[0.2, 0, 0]), dict(q, lift=1), dict(q, at=[2.0, 0.0])):
+        with pytest.raises(ValueError): sculpt.press(V, [bad])
+
+
+def test_a_pointed_belly_fins_last_ray_runs_to_its_inner_corner():
+    """a belly fin laid back: its inner edge runs on along the root's own line to a corner, and a short straight margin goes from there
+    to the tip. The last ray is that inner edge, so the sheet fills the whole outline; ended past the corner, it cut the corner off and
+    bent every ray toward it (snapper, 25 Dec)."""
+    root = np.array([[0.36, -0.13], [0.39, -0.136]]); corner, tip = np.array([0.55, -0.156]), np.array([0.577, -0.22])
+    front = root[0] + np.linspace(0, 1, 40)[:, None] * (tip - root[0]) + 0.012 * np.sin(np.linspace(0, np.pi, 40))[:, None] * np.array([-0.4, -0.9])
+    outline = np.vstack([front, np.linspace(tip, corner, 20)[1:], np.linspace(corner, root[1], 40)[1:]])
+    G = fins.ray_grid(fins.resample(root, fins.EDGE_RAYS), outline, fins.pair_rows(fins.PAIR_BASE))[0]
+    area = lambda P: 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
+    border = np.vstack([G[:, 0], G[-1, 1:], G[::-1][1:, -1]])
+    length = np.linalg.norm(tip - root[0])
+    assert np.linalg.norm(G[-1, -1] - corner) < 0.05 * length
+    assert np.linalg.norm(G[-1, 0] - tip) < 0.02 * length
+    assert area(border) > 0.97 * area(outline)
+
+
+def test_a_long_low_fins_thread_grows_from_its_rear_corner():
+    """25 Dec, the threadfin butterflyfish: its back fin stands a tenth as high as it is long and a soft ray at its rear corner trails. Laid out as a banner, its first five spines ran the length of the back."""
+    a = np.linspace(0, np.pi, 40); base = np.c_[np.linspace(0, 0.7, 25), 0.05 * np.sin(np.linspace(0, np.pi, 25))]
+    E = np.r_[[[0, 0], [0.1, 0.12], [0.3, 0.15], [0.55, 0.13], [0.8, 0.1], [0.95, 0.06], [1.1, 0.01], [0.95, 0.05], [0.8, 0.088], [0.78, 0.05]], [[0.7, 0.0]]]; t = np.linspace(0, 1, fins.rows_of(E)); O = fins.resample(E, 400); th = fins.thread(O, base.mean(0)); assert th and fins.rear_thread(base, O, th)
+    G, _ = fins.edge_grid(base, E, t, spines=13); far = G[-1, :, 0] > 0.9; assert far.sum() == 3 and np.flatnonzero(far).min() >= 13      # three soft rays, no spine
+    assert np.abs(G[0] - base).max() < 1e-9 and np.isfinite(G).all() and (np.diff(G[8, :, 0] - 0.3 * G[8, :, 1]) > 0).all()                     # its roots stay, and no ray crosses its neighbour
+    idol = np.array([[0.5, 0.45], [0.6, 0.53], [1.0, 0.6], [1.7, 0.56], [1.0, 0.575], [0.78, 0.5], [0.79, 0.42], [0.95, 0.1]]); O = fins.resample(idol, 400); th = fins.thread(O, np.array([0.72, 0.28])); assert th and not fins.rear_thread(np.array([[0.5, 0.45], [0.95, 0.1]]), O, th)      # a banner stays a banner
+
+
+def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
+    from types import SimpleNamespace as S
+    from creature_maker.cage import fin_foot
+    form = S(TOP=lambda x: 0.1 + 0 * np.asarray(x), BOT=lambda x: -0.1 + 0 * np.asarray(x), XEND=1.0); r = np.linspace(0, 1, 13)[:, None]; x = np.linspace(0.3, 0.7, 33)[None]
+    g = np.stack([x + 0.3 * r, 0.095 + 0.12 * np.sin(np.pi * r) - 0.04 * r + 0 * x, 0 * x * r], -1); b = fin_foot.stand(g, np.repeat(r, 33, 1), 9, 0, form); assert b and b['top'] and b['H'].min() > 0
+
+
+def test_a_plain_fin_hides_its_rays():
+    """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
+    from creature_maker.cage import near_fins as N
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
