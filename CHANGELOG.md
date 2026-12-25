@@ -9,8 +9,8 @@ day the milestone was reached.
 - Why: nine critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge". Measured: a film coral's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8.
 - `look/coral_life.gdshaderinc` 0.4.0: life_fuzz (a coat of fine hairs, thicker the more you look along it; it takes the sun far round a lobe and the water's light in the shade), life_body (how light the skin under it is), and from 0.3.0 life_glow (thin arm ends glow in their own colour, only where the sun does not hit). life_fuzz 0 leaves the bare painted skin, without a rim.
 - Polyps on near branches are less pale (`world_dress/polyp_field.gd`).
-- Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes.
-- Weight on the M1: a hard coral 11,067 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
+- Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
+- Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
 
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
