@@ -92,8 +92,18 @@ func _load() -> bool:
 		elif part == "film":
 			m.visibility_range_end = FAR.LOD2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gear[nm] = m
+	_one_box(gear)
 	inst.free()
 	return not lods.is_empty() and eye_mi.size() == 2
+
+## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
+## round 4.5 m none of them was drawn and the suit was gone for a moment: they share one box.
+static func _one_box(parts: Dictionary) -> void:
+	var box := {}
+	for nm in parts:
+		if String(nm).contains("LOD"): var k := String(nm).get_slice("_", 1); var b: AABB = parts[nm].mesh.get_aabb(); box[k] = (box[k] as AABB).merge(b) if box.has(k) else b
+	for nm in parts:
+		if String(nm).contains("LOD"): parts[nm].custom_aabb = box[String(nm).get_slice("_", 1)]
 
 func _mat(sh: String, v: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/%s.gdshader" % sh)

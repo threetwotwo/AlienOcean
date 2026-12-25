@@ -9,6 +9,7 @@
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   days     whole days for the animals of `lives`, that go on while she is away (blockout_days.gd, core/m37_days)
+##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...], shapes: [[x, y], ...]}: taken out of them
 ##   family   four clownfish with ranks, and their anemone (blockout_family.gd, core/m35_lives/family.gd)
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
@@ -80,6 +81,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("place"):
 		var n := ScenePlaceS.new(); parent.add_child(n); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
+	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
@@ -104,7 +106,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": c.get("body", ""), "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": c.get("body", rec.get("bodies", {}).get(c.species, "")), "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	var nth := 0
 	for v in rec.get("visitors", []):
@@ -148,13 +150,20 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	out.spawn = world(start.at, surface_y); out.yaw = yaw_of(float(start.yaw))
 	return out
 
+## A piece of the ground in finer grain than its 1 m cells, laid over them: real ripples as height ("sheets": [files without .res, beside them _col.res]). The drawn ripples stay off there.
+static func _sheet(parent: Node3D, path: String, surface_y: float) -> void:
+	if not ResourceLoader.exists(path + ".res"): push_warning("no sand sheet " + path + ": run tools/fetch_assets.py"); return
+	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}, WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
+	var sb := StaticBody3D.new(); sb.name = "Sand"; sb.collision_layer = 1; sb.position.y = surface_y; sb.set_meta("substrate", "soft"); var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
+
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
 static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
-		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
+		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_top_own", 1.0); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
 		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); other.append([String(o.begins), m])
 	c.free()
 	for f: String in q.parts:

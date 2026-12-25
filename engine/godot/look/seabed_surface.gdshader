@@ -103,7 +103,7 @@ void vertex() {
 		VERTEX *= 1.0 - smoothstep(0.8, 1.0, d / (fade_r * mix(1.0, max(COLOR.a, 0.05), fade_own)));
 	}
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
-	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_near = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_e = lf_e; life_p = lf_p; NORMAL = lf_n; }
+	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; float lf_r; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, lf_r, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_near = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_e = lf_e; life_r = lf_r; life_p = lf_p; NORMAL = lf_n; }
 	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -176,6 +176,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
 	if (velvet_k > 0.0) DIFFUSE_LIGHT += v_velvet * clamp(ndl_r * 0.6 + 0.4, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
