@@ -436,6 +436,7 @@ void fragment() {
 			float x = (l / b - 1.0) * (1.0 - water_under_soft) * mix(1.0, smoothstep(0.1, 0.8, I.z), min(2.0 * water_under_soft, 1.0));
 			// "under_crisp": a wide rim ("under_edge") gives many ripples, but each one blurred, "smeared streaks" to three rounds of critics; here its slope is made steep again, about the middle of the rim, so the many stay and each has a form
 			x = mix(x, x > 0.0 ? x * mix(2.4, smoothstep(0.35, 1.5, x) * 1.1, smoothstep(0.2, 0.45, I.z)) : x * 1.6, water_under_crisp);   // (low over the horizon there are no windows, only faint ripples: those are made plainer, not taken away)
+			if (x > 0.0) x *= 1.0 + water_under_crisp * clamp(2.5 * dot(S.xy, vec2(0.7)), -0.45, 0.45);   // a wide window straight above is no flat white sheet: the waves tilt it, lighter and darker
 			if (x > 5.0) x = 5.0 + (x - 5.0) / (1.0 + 0.28 * (x - 5.0));   // the shoulder: at most 8.6, under the film's white
 			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
 		}
