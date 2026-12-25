@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A record says how much grain and how much mirror its fish wears (25 Dec, close fish thread)
+- `style.grain` (default 1): the share of the bare skin's fine grain. On a clownfish's slimy head all of it read as dirt; it wears 0.3.
+- `paint.ground.mirror` (silver fish, default 1): the share of its mirror the flank holds. Found in film, no still showed it: as a trevally swung round, its belly went from sand white to the dark blue of open water while its duller cheek stayed white, with a hard edge at the gill cover. At 0.5 flank and cheek answer the water alike.
+- `tools/fish_close.gd`: the grey whale stand-in stays out of the pictures (it stood behind one of a pair and not the other).
+
 ## White skin reads as white in the shade (25 Dec, close fish thread)
 - What you will see: the belly and cheek of a fish seen close stand as warm pearl white. Until now they were blue grey plaster, the first fault every blind judge of 25 Dec named on the snapper. All close fish, without a new pack.
 - Cause: the paint was already as light as paint can be. Under and beside a fish the light is the water's blue and half the sand's. `creature_school.gdshader` `pale_fill` gives pale skin that light in the sand's warm white and about twice as strong (`PALE_HUE`, `PALE_LIFT`), a pigment 0.75 of it and only on the underside (less, and a clownfish's lower half stood muddy brown).

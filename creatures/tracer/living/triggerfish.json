@@ -446,8 +446,8 @@
  "eye": {
   "x": 0.318,
   "y": 0.152,
-  "R": 0.028,
-  "pupil": 0.44
+  "R": 0.0235,
+  "pupil": 0.5
  },
  "eye_from": "599716479",
  "ground_tone": {
@@ -508,9 +508,9 @@
    "name": "cream snout and cheek",
    "fins": false,
    "lab": [
-    84,
+    87,
     -1,
-    28
+    33
    ],
    "outlines": [
     [
@@ -6632,10 +6632,10 @@
   "style.pure": 0.45,
   "style.vessels": 0.2,
   "paint.eye.look": {
-   "bright": 0.35,
+   "bright": 0.22,
    "ring": 0.4,
-   "iris2": "#d89a30",
-   "inner": 0.12
+   "iris2": "#9a8448",
+   "inner": 0.14
   },
   "scales.show": 0.3,
   "skeleton.gills.show": [
