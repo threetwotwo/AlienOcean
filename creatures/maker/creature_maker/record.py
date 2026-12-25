@@ -356,6 +356,8 @@ def adapt(path, style=None):
     hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
     out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
     nt = G.get('preopercle_notch')      # a snapper's preopercle has a notch in its rear edge that takes the knob of the bone behind it
+    sh = get(R, 'skeleton.gills.show', None, need=False)
+    if sh is not None: out['cover']['show'] = [float(v) for v in sh]; P('gill cover and preopercle edges', 'record.skeleton.gills.show: how plainly each stands under the skin, 1 = a snapper\'s')
     if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin

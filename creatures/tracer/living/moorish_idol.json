@@ -1634,44 +1634,44 @@
    "outlines": [
     [
      [
-      0.368,
+      0.389,
+      -0.118
+     ],
+     [
+      0.399,
       -0.116
      ],
      [
-      0.378,
-      -0.114
+      0.409,
+      -0.13
      ],
      [
-      0.388,
-      -0.128
+      0.423,
+      -0.152
      ],
      [
-      0.402,
-      -0.15
+      0.443,
+      -0.167
      ],
      [
-      0.422,
-      -0.165
+      0.457,
+      -0.172
      ],
      [
-      0.436,
-      -0.17
+      0.451,
+      -0.182
      ],
      [
-      0.43,
-      -0.18
+      0.429,
+      -0.178
      ],
      [
-      0.408,
-      -0.176
+      0.407,
+      -0.16
      ],
      [
-      0.386,
-      -0.158
-     ],
-     [
-      0.373,
-      -0.137
+      0.394,
+      -0.139
      ]
     ]
    ],
@@ -2221,9 +2221,14 @@
     ],
     "sharp": 1.6
    }
-  ]
+  ],
+  "skeleton.gills.show": [
+   0.45,
+   0.0
+  ],
+  "mouth.maxilla_show": 0.15
  },
- "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297)",
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297)",
  "swim": {
   "like": "Chaetodipterus_faber"
  }
