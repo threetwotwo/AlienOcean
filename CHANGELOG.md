@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A side fin lies on the flank, never in it (25 Dec, close fish thread)
+- What you will see once a species is packed again: a side fin whole down to its last ray, leaving the body in one clean oval of flesh. Until now the lower rays ran inside the belly's round side and the skin cut the fin off there; beside the cut the flesh of its root stood up as a small spur.
+- Cause: a side fin's card is flat and the flank is round. `cage/near_fins.py` `off_flank` lays the fine sheet on the flank before its root is built, and once more after its web is slack (`LIES_OFF`, `LIES_FROM`).
+- Test: `test_near_fins` (planted: the card as it comes).
+
 ## The bluestripe snapper read off living ones (25 Dec, close fish thread)
 - What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
 - Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
