@@ -7,14 +7,14 @@
 extends RefCounted
 
 const SOFT := 0.008                              # m: she begins to give way this far before the cloths touch
-const SOFT_HEAD := 0.040                         # ... and before her head, where strokes come by fast
+const SOFT_HEAD := 0.090                         # ... and before her head, where strokes come by fast
 const GIVE_HEAD := 0.012                         # m her sleeve may press in against chin or ear cup
 const GIVE_UP := [0.0, 0.042, 0.022, 0.008]    # m of padding that may press together: the shoulder (unused), the upper arm by the armpit, its middle, the elbow
 const GIVE_FORE := 0.003
 const GIVE_LEG := [0.016, 0.008, 0.004]          # thighs touch at the top, that is how padded trousers sit
 const STEPS := 9
 const MORE := 1.4                                # each round goes a little farther than it must, or the last mm take for ever
-const CALM := 0.020; const RATE := 9.0           # s, rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): an arm's own speed, never a jump
+const CALM := [0.015, 0.080]; const RATE := [9.0, 4.0]      # s, rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
 const NONE := 0.0004                             # m: nobody sees less
 const REACH := 0.10                             # m: what is farther apart than this cannot meet in one turn
 const FINGERS := ["index_", "middle_", "ring_", "pinky_", "thumb_"]
@@ -79,7 +79,8 @@ static func _w_of(q: Quaternion) -> Vector3:
 	if q.w < 0.0: q = -q
 	var v := Vector3(q.x, q.y, q.z); var l := v.length(); return v * (2.0 * atan2(l, q.w) / l) if l > 1e-6 else Vector3.ZERO
 static func _calm(was: Quaternion, to: Quaternion, dt: float) -> Quaternion:
-	return _q((_w_of(to * was.inverse()) * (1.0 - exp(-dt / CALM))).limit_length(RATE * dt)) * was
+	var w := _w_of(to * was.inverse()); var k := 0 if w.dot(_w_of(to)) > 0.0 else 1
+	return _q((w * (1.0 - exp(-dt / float(CALM[k])))).limit_length(float(RATE[k]) * dt)) * was
 static func _cap(q: Quaternion, most: float) -> Quaternion:
 	return _q(_w_of(q).limit_length(most))
 
