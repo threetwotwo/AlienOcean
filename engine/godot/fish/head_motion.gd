@@ -289,6 +289,10 @@ func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
 ## the front took it, TRAIL body lengths later: so a turn runs back along the fish. `front`, `rear` in 1 / body length, v in body lengths a second.
 const TRAIL := 0.3      # DEFAULT: from the middle of the front bend to the middle of the rear one (shader spine_at)
 static func trail(rear: float, front: float, v: float, dt: float) -> float: return rear + (front - rear) * minf(dt * maxf(v, 0.6) / TRAIL, 1.0)
+## How hard the tail works: thrust = what the water takes at this speed and what the fish gains (DRAG, 1 / body length: ESTIMATE, a gliding fish is down to half its speed after a length and a
+## half), and thrust goes with the square of the swing. 1 = it holds its speed; it drives when it starts and lets the tail trail when it slows.
+const DRAG := 0.45
+static func push(v: float, gain: float) -> float: var hold := DRAG * maxf(v * v, 0.25); return clampf(sqrt(maxf(hold + gain, 0.0) / hold), 0.3, 1.5)
 ## ... how far the rear's bend is off the front's (the front's rides with the fish's own four numbers).
 func put_spine(row: int, k: int, off: float) -> void: put(5 * ROWS + row, k, Color(off, 0.0, 0.0, 0.0))
 

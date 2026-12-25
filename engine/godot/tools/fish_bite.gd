@@ -13,7 +13,7 @@ const Suction := preload("res://fish/suction.gd")
 const Course := preload("res://tools/fish_course.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
 	"side": [Vector3(0.12, 0.03, 1), 0.5, 0.09], "q": [Vector3(0.8, 0.08, 0.75), 0.5, 0.07], "front": [Vector3(1, 0.04, 0.16), 0.5, 0.06], "low": [Vector3(0.6, -0.35, 0.8), 0.5, 0.1],
-	"back": [Vector3(-0.35, 0.1, 1), 0.5, 0.2], "half": [Vector3(0.45, 0.12, 0.9), 1.3, 0.4]}
+	"back": [Vector3(-0.35, 0.1, 1), 0.5, 0.2], "over": [Vector3(0.25, 0.75, 0.8), 1.4, 0.45], "whole": [Vector3(0.2, 0.1, 1), 1.5, 0.5], "half": [Vector3(0.45, 0.12, 0.9), 1.3, 0.4]}
 
 var file := ""; var o := {}; var g: GameRoot; var cam: Camera3D; var idle := true; var t := 0.0; var f := 0; var shown: MultiMeshInstance3D; var shade: MultiMeshInstance3D; var hm; var su; var bl := 1.0; var at := Vector3.ZERO
 var course; var acts := []; var crumb: MeshInstance3D; var eaten := -1.0; var settle := 0
