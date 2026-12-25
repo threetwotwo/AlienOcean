@@ -188,7 +188,7 @@ def shaped(S, fine, wide, tone, G, P, seed):
     """On a stone with a frame of its own (old_reef.py) light and dark follow that form first, the cushions second: pale on what stands out, deep between and in the pits;
     each old head a little its own; in the hollows, out of the light, a crust of the quiet kind."""
     o = S.copy(); f = 0.50 + 2.0 * fine + 1.0 * wide; o[:, 1] = np.clip(0.42 * S[:, 1] + 0.58 * f + 0.17 * G[:, 2] - 0.50 * G[:, 1], 0, 1); o[:, 2] = 0.8 * S[:, 2] + 0.35 * tone + 0.45 * G[:, 2]
-    k = 0.55 * ss(0.06 - fine - 0.8 * wide + 0.35 * _guest(P, seed + 60, 0.8), 0.06, 0.22)[:, None]; q = np.zeros_like(o[:, 5:]); own = S[:, 5:].argmax(1); q[np.arange(len(q)), np.where((own == NAMES.index('green')) | (own == NAMES.index('gold')) | (own == QUIET[1]), QUIET[0], QUIET[1])] = 1; o[:, 5:] = S[:, 5:] * (1 - k) + q * k; return o
+    k = 0.55 * ss(0.06 - fine - 0.8 * wide + 0.35 * _guest(P, seed + 60, 0.8), 0.06, 0.22)[:, None]; q = np.zeros_like(o[:, 5:]); own = S[:, 5:].argmax(1); q[np.arange(len(q)), np.where((own == NAMES.index('green')) | (own == NAMES.index('gold')) | (own == QUIET[0]), QUIET[0], QUIET[1])] = 1; o[:, 5:] = S[:, 5:] * (1 - k) + q * k; return o
 
 
 def paint(bare, S, up, sky, foot):

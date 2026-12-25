@@ -13,6 +13,8 @@ import numpy as np
 from numba import njit, prange
 from grid import vnoise, _h, at, blur
 
+MIX = 0.80   # how much a last soft pass takes off the hard edges: a sliver thinner than a cell cannot be closed
+
 
 @njit(parallel=True, cache=True)
 def _room(C, lo, g, n):
@@ -105,5 +107,5 @@ def grain(P, size, seed, px, only_h):
 
 def grow(d, lo, h, C, seed, deep=0.16, size=1.0, sand=0.0, log=print):
     """-> the stone's field with its frame, and each head's own tone (-1..1, 0 = the ground at rest)."""
-    lo = np.asarray(lo, float); g = max(0.08 * size, 1.5 * h); room = _room(C, lo, g, np.ceil(np.array(d.shape) * h / g).astype(np.int64) + 2); o, tone = _frame(d.astype(np.float32), blur(blur(d.astype(np.float32), max(2, int(round(0.10 * size / h)))), max(2, int(round(0.07 * size / h)))), lo, h, room, lo, g, size, deep, seed + 4000, sand); o = 0.35 * blur(o, 1) + 0.65 * o
+    lo = np.asarray(lo, float); g = max(0.08 * size, 1.5 * h); room = _room(C, lo, g, np.ceil(np.array(d.shape) * h / g).astype(np.int64) + 2); o, tone = _frame(d.astype(np.float32), blur(blur(d.astype(np.float32), max(2, int(round(0.10 * size / h)))), max(2, int(round(0.07 * size / h)))), lo, h, room, lo, g, size, deep, seed + 4000, sand); o = MIX * blur(o, 1) + (1 - MIX) * o
     log('old reef: %.0f %% of the skin taken in, %.0f cm out and %.0f cm in at most' % (100 * float((tone[np.abs(d) < 0.5 * h] != 0).mean()), 100 * float((o - d).max()), 100 * float((d - o).max()))); return o, tone
