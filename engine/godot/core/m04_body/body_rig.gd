@@ -70,6 +70,7 @@ var blend_plane_fault := false     # tests: the wading blend's feet stand on one
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
+var plant_pt := {}     # (thick boots) which contact a planted foot stood on last tick, and where both were (xz)
 var pivot_tp := {"L": 0.0, "R": 0.0}     # the pitch the planted foot had when pivot_carry was taken
 var pitch_short := {"L": 0.0, "R": 0.0}     # rad: how far short of the pitch asked (toe up) the ankle's own range left the drawn foot, last solve (see _swing_pivot)
 var pitch_drawn := true      # tests: false, a swinging foot's ankle sits where the PLANNED pitch about its heel would put it, drawn or not (stress --fault heelghost)
@@ -82,6 +83,7 @@ func _pivot_off(tp: float) -> Vector2:
 	## where the ankle is (forward, up) from its flat stand when the foot is pitched tp about its contact: about the ball
 	## heel up (tp < 0), about the heel toe up (the sole points the planted pivot holds, heel_l / ball_l)
 	var bly := 0.11 + fd_ball; var slz := 0.048 + fd_ank; var hlb := 0.026 + fd_heel     # (lever 3a: this foot's plate)
+	if tp < 0.0: slz -= fd_sole      # (heel up it turns about the toe joint)
 	if tp < 0.0: return Vector2(bly * (1.0 - cos(tp)) - slz * sin(tp), -bly * sin(tp) - slz * (1.0 - cos(tp)))
 	return Vector2(hlb * (cos(tp) - 1.0) - slz * sin(tp), hlb * sin(tp) - slz * (1.0 - cos(tp)))
 func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: float) -> Vector3:
@@ -145,12 +147,20 @@ var fd_toe := 0.0       # m its toe end further forward than 0.142
 var fd_ball := 0.0      # m the toe joint further forward than BALL_Y 0.11
 var fd_ank := 0.0       # m the ankle stands higher over the ground than 0.052 (the sole plane that much lower in the foot)
 var fd_line := 0.0      # m the toe joint higher in the foot than SOLE_Z -0.046
+## (girl boots) m of sole under the toe joint. ROOT of the thick boots' toes 14-26 mm in the ground through every walking step: a foot
+## rolls over its toe joint, the toes flat on the ground in front of it, and the roll was taken about the sole's underside. Under a bare
+## foot the two are the same place (2 mm); her boot's joint stands 52 mm over the ground, and rolled 50 deg about the underside
+## it came down by h (1 - cos): 19 mm, the toes with it. 0 for a thin sole
+var fd_sole := 0.0
+const SOLE_THICK := 0.01
 var fd_hwh := 0.0       # m the heel corners further out than 0.028
 var fd_hwt := 0.0       # m the toe corners further out than 0.028
 var fd_hci := 0.0       # m the heel corners in from the heel end (the stand-in's are on it)
 var fd_tci := 0.0       # m the toe corners in from the toe end
 var fd_r := 0.0         # m the foot's half width over FOOT_R 0.035
 var foot_r := FOOT_R
+var foot_fw := 0.168 + FOOT_R
+var foot_bk := FOOT_R + 0.01
 var foot_measured := false  # a measured foot plate is in (AO_GIRL_BODY=mpfb); the stand-in keeps its old paths bit-exact
 var sole_pts: Array = SOLE_PTS
 var sole_pts_toe_bent: Array = SOLE_PTS_TOE_BENT
@@ -164,7 +174,14 @@ func set_foot(fp: Dictionary) -> void:
 		fd_ank = float(fp.ankle_h) - 0.052; fd_line = float(fp.ball_z) + 0.046
 		fd_hwh = float(fp.hw_heel) - 0.028; fd_hwt = float(fp.hw_toe) - 0.028
 		fd_hci = float(fp.heel_corner_in); fd_tci = float(fp.toe_corner_in); fd_r = float(fp.half_width) - FOOT_R
+	fd_sole = fd_ank + fd_line if fd_ank + fd_line > SOLE_THICK else 0.0
 	foot_r = FOOT_R + fd_r
+	# how far the foot goes ahead of the ankle and behind it, for walls and treads. ROOT (the girl on stairs: no foothold on
+	# any tread, she stood on the first one while her body went on up): it was the plate's ends and a half width round them,
+	# a slim foot's round toe. For her wide boot that made 37 cm of a 26 cm boot. A boot's own ends are measured
+	foot_fw = 0.168 + fd_toe + foot_r; foot_bk = foot_r + fd_heel + 0.01
+	if fd_sole > 0.0:
+		foot_fw = float(fp.toe_tip) + 0.004; foot_bk = float(fp.heel_back) + 0.004
 	foot_measured = not fp.is_empty()
 	toe_len = TOE_LEN + fd_toe - fd_ball
 	if fp.is_empty():
@@ -175,9 +192,12 @@ func set_foot(fp: Dictionary) -> void:
 		var hw := 0.028 + fd_hwh; var tw := 0.028 + fd_hwt; var hcy := hy + fd_hci; var tcy := ty - fd_tci
 		sole_pts = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, ty, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, tcy, z), Vector3(-tw, tcy, z)]
 		var tc := toe_len * 0.5403; var ts := toe_len * 0.8415
+		if fd_sole > 0.0:      # (the toes' underside, bent as far about a joint fd_sole over it)
+			tc += fd_sole * 0.8415; ts += fd_sole * (1.0 - 0.5403)
 		sole_pts_toe_bent = [Vector3(0, by + tc, z + ts), Vector3(tw, by + tc, z + ts), Vector3(-tw, by + tc, z + ts)]
 		sole_pts_planted = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, by, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, by, z), Vector3(-tw, by, z)]
-	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r)
+	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r, fd_sole)
+	if fd_sole > 0.0: world_foot_placer.set_ends(foot_fw, foot_bk)
 ## (Route A lever 1) the body's lengths: Thalassa's 1.38 m stylised child here, the measured MPFB body (11 years, 1.45 m)
 ## written over them at the start by body_lengths.gd (_init; thalassa_exact takes Thalassa's back). Every metre the rig
 ## builds the body from is one of these, so a new body is a new table (assets/girl/route_a/girl_route_a_lengths.json).
@@ -6889,6 +6909,9 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 	var fr := Vector3(-ff.z, 0, ff.x)
 	var fwd_shift := 0.0
 	var back_shift := 0.0
+	# (a thick boot is nearly as long as a tread: its own length, and 1 cm off the edge)
+	var ln := 0.18 if fd_sole == 0.0 else 0.18 + fd_heel + fd_toe
+	var mg := 0.02 if fd_sole == 0.0 else 0.01
 	for w in [0.0, foot_r, -foot_r]:
 		var heel_p: Vector3 = spot - ff * (0.03 + fd_heel) + fr * w
 		var toe_p: Vector3 = spot + ff * (0.15 + fd_toe) + fr * w
@@ -6900,16 +6923,16 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 		# what the heel's slope predicts at the toe; a step is a jump beyond that (a 15-30 deg ramp is not)
 		var nh: Vector3 = get_normal.call(heel_p.x, heel_p.z) if get_normal != null else Vector3.UP
 		var slope_k := -(nh.x * ff.x + nh.z * ff.z) / maxf(0.3, nh.y)
-		if absf(gt - (gh + slope_k * 0.18)) <= 0.03: continue
+		if absf(gt - (gh + slope_k * ln)) <= 0.03: continue
 		var a := 0.0
-		var b := 0.18
+		var b := ln
 		for _k in 6:     # find the edge along the foot
 			var m := (a + b) * 0.5
 			var pm := heel_p + ff * m
 			if absf(get_floor.call(pm.x, pm.z) - (gh + slope_k * m)) < 0.02: a = m
 			else: b = m
-		fwd_shift = maxf(fwd_shift, b + 0.02)           # heel just past the edge
-		back_shift = maxf(back_shift, 0.18 - a + 0.02)   # toe just short of it
+		fwd_shift = maxf(fwd_shift, b + mg)           # heel just past the edge
+		back_shift = maxf(back_shift, ln - a + mg)   # toe just short of it
 	if fwd_shift == 0.0: return spot
 	return spot + ff * fwd_shift if fwd_shift <= back_shift else spot - ff * back_shift
 
@@ -6930,7 +6953,7 @@ func _foot_fits(spot: Vector3, ff: Vector3, fr: Vector3, from: Vector3, g_from: 
 	# given a foothold with a heel corner 5 mm from the riser behind it, and the drawn sole was in it)
 	# (and the heel 1 cm further back: the sole is 5 cm under the ankle, and with the toe down as the foot leaves the
 	# ground it swings that far back)
-	var bk := foot_r + 0.01 + fd_heel; var fw := 0.168 + fd_toe + foot_r     # (lever 3a: this foot's plate)
+	var bk := foot_bk; var fw := foot_fw     # (lever 3a: this foot's plate)
 	var tips := [spot + ff * fw, spot - ff * bk, spot + ff * 0.07 + fr * foot_r, spot + ff * 0.07 - fr * foot_r,
 		spot - ff * bk + fr * 0.03, spot - ff * bk - fr * 0.03, spot + ff * (0.16 + fd_toe) + fr * 0.03, spot + ff * (0.16 + fd_toe) - fr * 0.03]
 	for q in tips:
@@ -7977,7 +8000,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						# standing hip's (the placer's hipHeightStand, in proportion to her leg)
 						hp.y += run_g * maxf(0.0, (float(world_foot_placer.config.hipHeightStand) if run_rise_own else 0.726) - FootPlacer.RUN_KNEE_BEND - hip_h) * minf(1.0, tau / 0.08)
 						var pk := clampf(((ft - hp).dot(pf_t) + 0.03) * -2.2, 0.0, 0.62) * run_g
-						var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank
+						var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank - fd_sole
 						ft_t = ft + up * (bly * sin(pk) - akh * (1.0 - cos(pk))) + pf_t * (bly * (1.0 - cos(pk)) + akh * sin(pk))
 					var pr2 := BM.leg(hp, ft_t, side, Vector3.DOWN, pf_t, thigh_len, shin_len, leg_opts)
 					# ROOT (stress monkey landing slip): the reach box too, not only the leg. Landing in a side step the
@@ -8041,7 +8064,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# rock sees nothing (standing at the foot of a slope the first is under the slope), so whichever is clear finds it
 				var hb := hip - pelv_fwd * 0.22
 				var origins := [Vector3(hip.x, fo.y, hip.z), Vector3(hb.x, fo.y, hb.z), fo]
-				for e in [Vector3(0, 0.168 + fd_toe + foot_r, -0.016), Vector3(0, -foot_r - fd_heel, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
+				for e in [Vector3(0, foot_fw, -0.016), Vector3(0, -foot_bk + 0.01, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
 					for o in origins:
 						var tip: Vector3 = solved.finMat * e
 						var hit: Dictionary = _ray.call(o, tip)
@@ -8146,7 +8169,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			if fst.stepping or s.shore_is_airborne: plant_fresh[foot_k] = true
 			var heel_l := Vector3(0, -0.026 - fd_heel, -0.048 - fd_ank)
-			var ball_l := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank)
+			var ball_l := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank + fd_sole)      # what it rolls over: the toe joint
+			var ball_u := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank)                # and the sole under it
 			var flat_ball := Vector2(fx + sfw.x * ball_l.y, fz + sfw.z * ball_l.y)
 			var flat_heel := Vector2(fx + sfw.x * heel_l.y, fz + sfw.z * heel_l.y)
 			# ROOT (skeleton: toes roll): a planted foot has a toe joint at the ball. Its toes bend back and lie on the
@@ -8168,6 +8192,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# where the ankle's bend-up limit tips it (the pelvis plan now counts that roll, _stance_fold, so the lift no
 			# longer runs to its 14 cm cap). Their root is that the placer plans a flat sole's height: a foot that is
 			# pitched needs its pitch in the plan (_sole_need takes the footprint level along the landing's plane))
+			var low_now := false
 			for _pass in 8:
 				var lift := 0.0
 				var g_ball := INF
@@ -8193,6 +8218,17 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# (SWING PLAN: a swinging foot's clearance over other ground, a riser, a tread's edge, is its plan's
 					# (foot_placer.gd _sole_need, over the whole sole and the rest of its way). Here a sole point found over a tread
 					# was lifted onto it, up to 14 cm in the tick it got there, and looked 2.5 cm ahead for more)
+				if fd_sole > 0.0 and rolls:
+					# (the toes lie flat on the ground in front of the joint, their sole fd_sole under it)
+					# (across the whole width: on a foot rolled a little to its side the outer corner is the low one. The toes turn
+					# about the joint only, the foot's own x: their sole faces the ground's normal as far as that lets it)
+					var jx: Vector3 = solved.finMat.basis.x.normalized()
+					var jn: Vector3 = (fn - jx * fn.dot(jx)).normalized()
+					for wj in [0.0, 0.028 + fd_hwt, -0.028 - fd_hwt]:
+						var qj: Vector3 = solved.finMat * (ball_l + Vector3(wj, 0, 0)) - jn * fd_sole
+						var gj: float = get_floor.call(qj.x, qj.z)
+						var pj := plane_g - (fn.x * (qj.x - fx) + fn.z * (qj.z - fz)) / maxf(0.3, fn.y)
+						if is_finite(gj) and (not is_finite(plane_g) or absf(gj - pj) < 0.06): lift = maxf(lift, gj - qj.y)
 				lift = minf(lift, 0.14 - adj.y)
 				var hv := Vector2.ZERO
 				var hold_dy := 0.0
@@ -8202,14 +8238,30 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# ROOT (smoothness, ramps): which of the two is down is judged against the foot's ground, not in world height.
 					# Heel up on a 30 deg ramp the foot is about level in the world: the pivot flipped between ball and heel
 					# three times a stance, and the ankle jumped 16 mm each time
-					var ball_low: bool = (bb_ - hb_).dot(fn) <= 0.0
+					var ball_low: bool = ((solved.finMat * ball_u) - hb_).dot(fn) <= 0.0
+					if fd_sole > 0.0:
+						# (one contact a tick: chosen again each pass, a boot lying along a slope went to and fro between the two)
+						if _pass == 0: low_now = ball_low
+						else: ball_low = low_now
 					var anchor := flat_ball if ball_low else flat_heel
+					if ball_low and fd_sole > 0.0:
+						# (the toe joint stands fd_sole over the toes' sole along that sole's normal: on a slope that is to one side)
+						var ax: Vector3 = solved.finMat.basis.x.normalized()
+						var an: Vector3 = (fn - ax * fn.dot(ax)).normalized()
+						anchor += Vector2(an.x, an.z) * fd_sole
 					var cur_c := Vector2(bb_.x, bb_.z) if ball_low else Vector2(hb_.x, hb_.z)
 					# ROOT (smoothness): the contact stays where it touched down. The pivot was held where it would be with the
 					# foot flat on its plant; landing pitched, the ankle was pulled there in the landing tick (3-20 mm)
 					if _pass == 0 and plant_fresh[foot_k]:
 						plant_off[foot_k] = (cur_c - anchor).limit_length(0.04) if fn.y < 0.985 else Vector2.ZERO     # (on a slope only: on level ground the flat-foot anchor is already where she touched down, and the held offset made an out-of-reach drag in the random run 5 mm worse)
 						plant_fresh[foot_k] = false
+					# ROOT (girl boots, B35 diagonally down a 30 deg ramp: the planted foot 40 mm in a tick as its heel came up): the
+					# two contacts' anchors agree only for a foot whose sole lies in the ground's plane. Across a slope her thick sole
+					# does not, and going over from the heel to the ball the foot was put to the other anchor. The contact that takes
+					# over is held where it stands
+					if _pass == 0 and fd_sole > 0.0:
+						if fn.y < 0.985 and plant_pt.has(foot_k) and bool(plant_pt[foot_k].low) != ball_low:
+							plant_off[foot_k] = ((plant_pt[foot_k].ball if ball_low else plant_pt[foot_k].heel) - anchor).limit_length(0.06)
 					hv = (anchor + plant_off[foot_k] - cur_c).limit_length(PIVOT_REACH - Vector2(adj.x, adj.z).length())
 					# ROOT (motion10 r2 reds; the measured body's B14, turning round on a 30 deg ramp: the planted foot's sole
 					# 10 mm over the ground at 7.82 s, J121, and 15 mm by the time it stepped; the stand-in's the same, unjudged):
@@ -8226,6 +8278,11 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if lift <= 0.001 and hv.length() < 0.001: break
 				adj += Vector3(hv.x, maxf(0.0, lift) + hold_dy, hv.y)
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
+			if fd_sole > 0.0:
+				if fst.stepping or s.shore_is_airborne: plant_pt.erase(foot_k)
+				else:
+					var pb: Vector3 = solved.finMat * ball_l; var ph: Vector3 = solved.finMat * heel_l
+					plant_pt[foot_k] = {"low": low_now, "ball": Vector2(pb.x, pb.z), "heel": Vector2(ph.x, ph.z)}
 			if _reflex_on():
 				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
 				# reflexes answer it (arms flick out, limb_reflex.gd stumble)

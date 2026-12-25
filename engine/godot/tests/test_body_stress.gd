@@ -1449,6 +1449,10 @@ func _check(p: Dictionary, dt: float) -> void:
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
 			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL - rig.fd_heel, -0.046 - rig.fd_ank)
 			var ball: Vector3 = fin * Vector3(0, 0.11 + rig.fd_ball, -0.046 - rig.fd_ank)
+			# (a thick boot, fd_sole > 0, bends at a joint 52 mm over the ground: heel up, what stands on the ground is the
+			# toes' sole under the joint, which goes with the toe bone; the back part's sole swings away over it)
+			if rig.fd_sole > 0.0 and p["leg" + side].has("toeMat"):
+				ball = (p["leg" + side].toeMat as Transform3D) * Vector3(0, 0, -rig.fd_sole)
 			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
 			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
 			var fdt: float = rig.world_foot_placer.feet[side].down_t
