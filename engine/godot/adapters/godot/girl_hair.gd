@@ -16,6 +16,10 @@ const FLOAT_UP := 1.0       # m/s2: hair is a little lighter than water
 const SWELL := 0.05         # m/s: the water's own slow stir round her head
 const FLUTTER := 0.065        # share of her speed that comes back as eddies behind her head
 const SKIN := 0.010          # m: half a lock
+## out of the water: air hardly holds a lock back (it moves with her head, AIR_ALONG of it), nothing carries its weight, and it swings a little
+const AIR_ALONG := 0.92; const AIR_DRAG := 11.0; const AIR_WEIGHT := 2.6; const AIR_CARRY := [0.5, 0.88]      # share of a jolt of her head a lock goes along with at once: long ones, fringe and crown
+var air := 0.0               # 0 under water, 1 her head is in the air (girl_model.gd)
+var far := PackedByteArray() # 1 = a lock that cannot reach neck, back or arms
 
 var skel := Skeleton3D.new()
 var mi: Array[MeshInstance3D] = []
@@ -53,7 +57,7 @@ func setup(rest_head: Transform3D, m: Dictionary) -> void:
 	for i in n:
 		var l: Dictionary = m.locks[i]
 		for j in NJ + 1: rest.append(Vector3(l.j[j][0], l.j[j][1], l.j[j][2]))
-		stiff.append(l.stiff); phase.append(fposmod(i * 2.399, TAU))
+		far.append(1 if float(l.j[NJ][1]) > 1.42 else 0); stiff.append(l.stiff); phase.append(fposmod(i * 2.399, TAU))
 		for j in NJ:
 			var a := rest[i * (NJ + 1) + j]; var b := rest[i * (NJ + 1) + j + 1]; seg.append(b - a); len_.append((b - a).length())
 			skel.add_bone("h%d_%d" % [i, j]); skel.set_bone_rest(1 + i * NJ + j, Transform3D(Basis(), a)); skel.set_bone_pose_position(1 + i * NJ + j, a)
@@ -73,7 +77,7 @@ func step(head: Transform3D, solids: Array, dt: float, flow := Vector3.ZERO) -> 
 	var t0 := Time.get_ticks_usec(); var x := head * head_rest.affine_inverse()
 	if not started or x.origin.distance_to(last.origin) > 1.0:
 		for i in p.size(): p[i] = x * rest[i]; v[i] = Vector3.ZERO
-		started = true; last = x; _hc = Vector3.INF; _lee = Vector3.ZERO
+		started = true; last = x; _hc = Vector3.INF; _lee = Vector3.ZERO; _vh = Vector3.ZERO
 	var left := minf(dt, 0.1); var k := maxi(1, ceili(left * 60.0 - 0.01)); var h := left / k
 	for s in k: _tick(last.interpolate_with(x, float(s + 1) / k), solids, h, flow)
 	last = x; _pose(x); usec = Time.get_ticks_usec() - t0
@@ -81,13 +85,17 @@ func step(head: Transform3D, solids: Array, dt: float, flow := Vector3.ZERO) -> 
 func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 	t += h; var b := x.basis; var inv := x.affine_inverse(); var vh := (x.origin + b * HEAD_C - _hc) / h if _hc != Vector3.INF else Vector3.ZERO; _hc = x.origin + b * HEAD_C
 	var u := minf(vh.length(), 4.0); var lt := vh * (1.0 - 1.0 / (1.0 + u / LEE)); _lee = _lee.lerp(lt, 1.0 - exp(-h / (LEE_T[0] if lt.length() > _lee.length() else LEE_T[1]))); var s0 := SWELL + FLUTTER * minf(u, 1.6); var om := 1.1 + 3.2 * minf(u, 2.0); _ph += h * om; var side := b.x; var up := Vector3.UP
+	var near := solids.filter(func(z): return Geometry3D.get_closest_point_to_segment(_hc, z[0], z[1]).distance_to(_hc) < 0.34 + z[2]); var drag := lerpf(DRAG, AIR_DRAG, air); var lift := lerpf(FLOAT_UP, -AIR_WEIGHT, air); s0 *= 1.0 - 0.8 * air; var hush: Array = []
+	var jolt := (vh - _vh) * air; _vh = vh
 	for i in n:
+		solids = hush if far[i] == 1 else near
 		var a := i * (NJ + 1); var st: float = stiff[i]; p[a] = x * rest[a]; v[a] = Vector3.ZERO; var turn := Quaternion(b); var f: float = phase[i]
 		for j in NJ:
-			var q := a + j + 1; var o := p[q]; var d := turn * seg[i * NJ + j]; var L: float = len_[i * NJ + j]
+			var q := a + j + 1; var o := p[q]; v[q] += jolt * float(AIR_CARRY[1 if st >= 3.0 else 0]); var d := turn * seg[i * NJ + j]; var L: float = len_[i * NJ + j]
 			var to: Vector3 = (p[q - 1] + d).lerp(x * rest[q], TO_HEAD[j])
 			var w := flow + _lee + side * (s0 * sin(_ph + f - j * 0.8)) + up * (s0 * 0.6 * sin(_ph * 0.73 + f * 1.7 - j * 0.6)) if st < 3.0 else vh
-			var rel := w - v[q]; var c := 1.0 - exp(-(DRAG + DRAG_V * rel.length()) * h); var vv: Vector3 = v[q] + rel * c + ((to - o) * (HOLD[j] * st) + up * FLOAT_UP) * h
+			if air > 0.0 and st < 3.0: w = w.lerp(vh * AIR_ALONG, air)
+			var rel := w - v[q]; var c := 1.0 - exp(-(drag + DRAG_V * rel.length()) * h); var vv: Vector3 = v[q] + rel * c + ((to - o) * (HOLD[j] * st) + up * lift) * h
 			vv *= 1.0 / (1.0 + HOLD[j] * st * h * h)      # stays calm at any stiffness
 			var e := o + vv * h
 			# her head, ear cups, neck and pack: a joint may lie as deep as it was made, no deeper. Pushed out, then back to its length, twice, so that neither undoes the other
@@ -109,6 +117,7 @@ func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 			v[q] = (e - o) / h; p[q] = e; turn = Quaternion(d / L, way) * turn
 var _hc := Vector3.INF
 var _ph := 0.0
+var _vh := Vector3.ZERO
 var _lee := Vector3.ZERO      # how the water behind her head moves, m/s
 
 func _pose(x: Transform3D) -> void:

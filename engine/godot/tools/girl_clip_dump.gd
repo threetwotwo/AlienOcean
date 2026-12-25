@@ -1,5 +1,6 @@
 ## Girl clip dump 1.0.0 (25 Dec 2026): how her skin, suit and hair are bent in every picture of a scripted course, for tools/girl_light/clip.py, which measures where one part goes through another.
 ## No picture is drawn, so a course of half a minute takes seconds.
+##   COURSE=turns  the course of tests/test_suit_room.gd in the water (11 s): full stick, two quick turns, sprint, stop
 ##   COURSE=swim  hang, swim, turn left, turn right, climb, dive, sprint, stop, hang (24 s)   |   land  stand, walk, turn left, turn right, stop, run, stop (14 s)
 ##   OUT=file.bin  EVERY=4 (every n-th step of 1/60 s)
 ## Run: AO_GIRL_BODY=girl COURSE=swim OUT=/tmp/c.bin godot --headless --path . --fixed-fps 60 -s res://tools/girl_clip_dump.gd
@@ -11,7 +12,7 @@ class Water:
 	func water_y(_x: float, _z: float, _t: float) -> float: return 0.0
 	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
-var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var step := 0; var land := false; var to_ := 24.0; var f: FileAccess; var n := 0; var names: Array = []
+var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var step := 0; var land := false; var to_ := 24.0; var f: FileAccess; var n := 0; var names: Array = []; var us := 0; var ush := 0; var worst := 0
 
 func _initialize() -> void:
 	land = _env("COURSE", "swim") == "land"; to_ = float(_env("TO", "14" if land else "24")); Engine.physics_ticks_per_second = 60
@@ -22,7 +23,12 @@ func _initialize() -> void:
 
 func _stick(s: float):
 	var k = Packet.new(); var dt := 1.0 / 60.0
-	if land:
+	if _env("COURSE", "") == "turns":
+		if s > 1.0 and s < 9.0: k.move = Vector2(0, 1)
+		if s > 3.0 and s < 4.5: yaw += 1.4 * dt
+		if s > 5.0 and s < 6.5: yaw -= 1.4 * dt
+		if s > 7.0 and s < 9.0: k.thrust = 1.0
+	elif land:
 		if s > 1.0 and s < 8.0 or s > 9.0 and s < 12.0: k.move = Vector2(0, 1)
 		if s > 3.5 and s < 5.0: yaw += 1.3 * dt
 		if s > 5.5 and s < 7.0: yaw -= 1.3 * dt
@@ -47,6 +53,8 @@ func _physics_process(dt: float) -> bool:
 	if n == 0 and names.is_empty():
 		for i in sk.get_bone_count(): names.append(sk.get_bone_name(i))
 		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim")}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
+	ush += g.hair.usec
+	if g.room != null: us += g.room.usec; worst = maxi(worst, g.room.usec)
 	if step % int(_env("EVERY", "4")) == 0:
 		f.store_float(t); var inv := sk.global_transform.affine_inverse()
 		for i in names.size(): _put(sk.get_bone_global_pose(i) * (g.rest[names[i]] as Transform3D).affine_inverse() if g.rest.has(names[i]) else sk.get_bone_global_pose(i))
@@ -54,5 +62,5 @@ func _physics_process(dt: float) -> bool:
 		for i in g.hair.n:
 			for k in J: _put(hx * hs.get_bone_global_pose(1 + i * J + k) * Transform3D(Basis(), -g.hair.rest[i * (J + 1) + k]))
 		n += 1
-	if t >= to_: print("CLIP ", n, " poses, ", Time.get_ticks_msec() / 1000, " s"); f.close(); return true
+	if t >= to_: print("CLIP ", n, " poses, ", Time.get_ticks_msec() / 1000, " s, room for the suit ", us / maxi(step, 1), " us a tick, worst ", worst, ", hair ", ush / maxi(step, 1)); f.close(); return true
 	return false

@@ -1,6 +1,6 @@
 """step 3: joints for the light girl. Every point gets the joints of the body under it, the skirt and the hair get joints of their own; writes girl.glb + girl_bind.json
 Godot axes: (x,y,z) of the builder -> (-x, z, y)"""
-import sys,json,struct,pickle,time,numpy as np; sys.path[:0]=['/home/user/gd','/home/user/gd/game']
+import sys,os,json,struct,pickle,time,numpy as np; sys.path[:0]=['/home/user/gd','/home/user/gd/game']
 from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix,diags; import low,body as B
 from lib import ss
 OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/game'; T0=time.time(); HK=1.24
@@ -46,13 +46,21 @@ def smooth(Wt,T,V,it,fix=None):
 def one(n,d): o=np.zeros((n,NB)); [o.__setitem__((slice(None),IX[b]),w) for b,w in d.items()]; return o
 belt=np.array([0.,-.010]); ang=lambda p:np.arctan2(p[:,0]-belt[0],-(p[:,1]-belt[1]))%(2*np.pi)
 PACK={'spine_01':.55,'spine_02':.45}; WAIST={'pelvis':.55,'spine_01':.45}; HZ=.912
-def jacket(p):      # from the belt down it goes over from the waist to what the hips and thighs under it do
-    t=.85*ss(.850,.730,p[:,2])[:,None]; return one(len(p),WAIST)*(1-t)+split(p,near(tree,armM,p,90))*t
+JT,JZ0,JZ1,JN=[float(x) for x in os.environ.get('JK','1,.860,.790,40').split(',')]
+def jacket(p):      # from the belt down it goes over from the waist to what the hips and thighs under it do, all the way: a raised thigh takes the band along
+    t=JT*ss(JZ0,JZ1,p[:,2])[:,None]; return one(len(p),WAIST)*(1-t)+split(p,near(tree,armM,p,int(JN)))*t
+part=lambda *n: cKDTree(np.vstack([q0['V'][np.isin(q0['own'],[i for i,x in enumerate(q0['names']) if x in n])] for q0 in (G['suit'],)]))
+ON=dict(collar=part('collar'),pack=part('pack','packrim','packwall','petal0','petal1','petal2','petal3','petal4'),belt=part('belt'))
+def under(p,q):      # cloth that lies under something fastened to her moves with that thing, not with the arm or the spine by itself: under belt and jacket, under the pack, round the collar's foot
+    if os.environ.get('UNDER')=='0': return q
+    arm=np.abs(p[:,0])>.19; z=p[:,2]; k=ss(.990,.925,z)*ss(.770,.800,z)*~arm; q=q*(1-k)[:,None]+jacket(p)*k[:,None]
+    k=ss(.070,.018,ON['pack'].query(p)[0])*(p[:,1]>.03)*ss(.93,.97,z)*~arm; q=q*(1-k)[:,None]+one(len(p),PACK)*k[:,None]
+    k=ss(.080,.022,ON['collar'].query(p)[0]); return q*(1-k)[:,None]+one(len(p),{'spine_03':.9,'neck_lower':.1})*k[:,None]
 def weights_of(name,p,T):
     n=len(p); a=name.split('_')[0]
     if name.startswith(('pack','light','petal','thr')) and a!='throat': return one(n,PACK)
-    if a in ('jacket','hem','cord'): return jacket(p)
-    if a=='belt': return one(n,WAIST)
+    if a in ("jacket","hem","cord"): q=jacket(p); k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03); return q*(1-k)[:,None]+one(n,PACK)*k[:,None]
+    if a=="belt": k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03); return one(n,WAIST)*(1-k)[:,None]+one(n,PACK)*k[:,None]
     if a in ('band','chinband','pad','cushion','hinge','cap','capslot','caplight','gasket','lipin','throat','teeth','tongue','lash','brow','moist','film'): return one(n,{'head':1.})
     if a in ('cuff','wristring','wristline'): return one(n,{'lowerarm_tw3_'+name[-1]:1.})
     if name=='skin_hands': return smooth(split(p,near(handtree,M[handpt],p,6)),T,p,3)
@@ -63,6 +71,7 @@ def weights_of(name,p,T):
     if a=='collar': t=ss(1.18,1.25,p[:,2])[:,None]; return one(n,{'spine_03':.75,'neck_lower':.25})*(1-t)+one(n,{'spine_03':.3,'neck_lower':.7})*t
     if a=='sole': s=name[-1]; b=J['ball_'+s][0]; t=ss(b[1]+.022,b[1]-.022,p[:,1])[:,None]; return one(n,{'foot_'+s:1.})*(1-t)+one(n,{'ball_'+s:1.})*t
     q=split(p,near(tree,armM,p,12)); q=smooth(q,T,p,{'suit':14,'strap':14}.get(a,6))
+    if a in ('suit','strap'): q=under(p,q)
     if a=='strap': t=ss(.06,.115,p[:,1])[:,None]*ss(1.2,1.1,p[:,2])[:,None]; q=q*(1-t)+one(n,PACK)*t
     if a in ('patch','pocket','pocketbtn'): q[:]=q.mean(0)
     if a=='suit':      # a thick boot does not bend round the ankle like skin: it takes the turn over a longer way

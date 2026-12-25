@@ -1,7 +1,7 @@
 # locks.py OUT.npz : her hair as real locks (25 Dec 2026). Each lock is one closed, tapering body with a middle line of its own; that line is also its chain of joints in the game.
 # Designed from behind first: round crown with a whorl, widest beside the ear cups, falling to the base of her neck in uneven points; the cups and her neck stay visible.
 # Builder axes: metres, z up, face to -y. ENV = the soft outer form of the hair without its points: half width and depth behind the middle, by height
-import sys,numpy as np
+import sys,numpy as np; from scipy.interpolate import RegularGridInterpolator
 a=np.array; nm=lambda v: v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12)
 ss=lambda e0,e1,x: (lambda t: t*t*(3-2*t))(np.clip((np.asarray(x,float)-e0)/(e1-e0),0,1))
 Y0=-.010; WH=a([.012,.052])      # the middle, and where the whorl sits seen from above
@@ -30,7 +30,7 @@ def off_face(P,h):
     """the fringe lies on her forehead, never in it: her skin's depth by x and z (face_front.npz)"""
     global FACE
     if FACE is None:
-        import os; from scipy.interpolate import RegularGridInterpolator as G; f=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'face_front.npz')); FACE=G((f['z'],f['x']),f['y'],bounds_error=False,fill_value=.05)
+        import os; G=RegularGridInterpolator; f=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'face_front.npz')); FACE=G((f['z'],f['x']),f['y'],bounds_error=False,fill_value=.05)
     P=P.copy(); P[:,1]=np.minimum(P[:,1],FACE(P[:,[2,0]])-h*.35-.0025); P[1:-1,1]=np.minimum(P[1:-1,1],.5*P[1:-1,1]+.25*(P[:-2,1]+P[2:,1])); return P
 def frame(L,n):
     """middle line of a hank with its way, outside and side"""
@@ -84,8 +84,12 @@ def cap():
     for i,kk in enumerate(k):
         A=az+.42*(1-kk)**1.5; L_=low(A); z=L_+(1.632-L_)*np.cos(kk*np.pi/2)**1.15; dd=.0085+.024*ss(.74,1.,kk); e=env(A,z,dd); m=e[:,:2]+(w-a([0,Y0]))[None]*(1-ss(0,.7,kk)); H=z
         if kk<.7:
-            b=np.arctan2(m[:,0],m[:,1]-Y0); r=np.hypot(m[:,0],m[:,1]-Y0); q=env(np.repeat(b[:,None],300,1),np.repeat(zb[None],na,0),dd); rr=np.hypot(q[...,0],q[...,1]-Y0); up=zb>1.44; H=np.array([np.interp(r[j],rr[j][up],zb[up]) for j in range(na)])
+            b=np.arctan2(m[:,0],m[:,1]-Y0); r=np.hypot(m[:,0],m[:,1]-Y0); q=env(np.repeat(b[:,None],300,1),np.repeat(zb[None],na,0),dd); rr=np.hypot(q[...,0],q[...,1]-Y0); up=zb>1.44; H=np.array([np.interp(r[j],np.maximum.accumulate(rr[j][up]),zb[up]) for j in range(na)])      # (the dent of the ear cups made it fold back there: a hole beside each cup)
         V.append(np.c_[m,H])
+    # under its edge it turns in to her head and runs on down it as short hair, behind the ears to the nape: the gap between crown and head showed through her when the locks at the ear blew back
+    import os; f=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'skull.npz')); sk=RegularGridInterpolator((f['z'],np.r_[f['a'],np.pi]),np.c_[f['R'],f['R'][:,:1]],bounds_error=False,fill_value=.06); wr=lambda A:(A+np.pi)%(2*np.pi)-np.pi
+    A=az; L_=low(A); re=np.hypot(V[-1][:,0],V[-1][:,1]); on=lambda A,z,d: (lambda r: np.c_[r*np.sin(A),r*np.cos(A),z])(np.minimum(sk(np.c_[z,wr(A)])+d,re-.004)); ze=np.minimum(np.interp(np.cos(A),[-1,-.72,-.5,-.25,0,.3,1],[1.560,1.540,1.470,1.415,1.385,1.350,1.335]),L_-.003)
+    V=V+[on(A,ze+(L_-.002-ze)*u,.004) for u in (1.,.67,.33,0)]+[on(A,ze-.006,-.010)]; nz+=5; k=np.r_[k,[0.]*5]
     V=np.array(V); T=nm(np.gradient(V,axis=0)); F=[(i*na+j,(i+1)*na+j,i*na+(j+1)%na) for i in range(nz-1) for j in range(na)]+[(i*na+(j+1)%na,(i+1)*na+j,(i+1)*na+(j+1)%na) for i in range(nz-1) for j in range(na)]; return V.reshape(-1,3),T.reshape(-1,3),np.array(F),np.repeat(k,na),np.tile(np.arange(na)/na,nz)
 def front(x,z,d=0.):
     """the form seen from the front: depth at the place x, z"""

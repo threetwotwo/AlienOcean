@@ -11,11 +11,19 @@ Order, inside a copy of the film model's `src` as /home/user/gd with these files
 
 A new face or suit from the film model needs steps 1 to 4 again and nothing in the game.
 
+5. `clip.py parts /tmp/rigged.pkl /tmp/girl_hair.raw PARTS.npz`, then `room.py PARTS.npz girl_bind.json OUT_DIR`: how thick she is, for `core/m04_body/suit_room.gd` (girl_room.bin, "room" in girl_bind.json). Without it her arms go through the jacket.
+
+## Does anything go through anything? (Gary, 25 Dec: "Lots of clipping happening")
+`tools/girl_clip_dump.gd` records her on a scripted course without drawing (COURSE=swim, turns or land; 10 s), `clip.py DUMP.bin PARTS.npz` bends the near mesh the same way and lists every pair of parts that cut each other where one can see it: in how many poses, how deep, how long. 20 s for 60 poses. `tests/test_suit_room.gd` guards the pose.
+What it found and where it was cured: arms, hands and legs in the padding = the rig moves a slim bare body (suit_room.gd); thigh through the jacket's band, torso through belt, collar and pack = each piece moved by joints of its own (`under()` and `jacket()` in rig.py: cloth under something fastened to her moves with that thing); a hole beside each ear cup = the crown folded back at the dent of the cups (`cap()` in locks.py).
+Not faults: the crease in the armpit, at the elbow and behind the knee; hair that touches cups, collar or straps; hair roots.
+
 ## Her hair (apart from all that, one minute)
 `python locks.py OUT.npz /tmp/girl_hair.raw`, then `godot --headless --path . -s res://tools/girl_hair_build.gd -- /tmp/girl_hair.raw`.
 - Built from behind first, because that is what the player sees: 71 closed locks combed from a whorl on her crown to the base of her neck, each of two to five strands with points of their own, over one combed cap. No cards, no loose hairs, no alpha. Every hank is one line of the tables in `grow()`: angle, how low, width, sweep, turn at the end.
 - The big shape is measured, not guessed: EX, EB, EF in `locks.py` are the outline of the film model's hair, the shape Gary picked on 23 December. The first set of 25 December was a tight cap: seen from the front only a third of the picked hair stood out beyond her head and headphones (0.016 of 0.046 square metres), and beside the key picture she looked shorn. Compare the outlines before changing them, never from behind alone.
 - Each lock is also a chain of four joints. `girl_hair.gd` moves them in the water: they creep back into shape (no spring), the water behind her head travels with her, and they may not go through head, ear cups, neck, collar, shoulders or pack. 0.5 to 0.7 ms a tick in GDScript on the cloud machine. Guarded by `tests/test_girl_hair.gd`.
+- Out of the water (`air`, from actor_rig.gd) it falls and swings; in the water it floats and trails.
 - See it: `tools/girl_hair_lab.gd` (plain light, 20 seconds, for movement and shape), `tools/girl_player_view.gd` (the game's own water through the player's camera, for colour; CAM=back close behind her head).
 - Points narrower than about 9 mm turn into dots at the Mac's picture size: keep the ends broad.
 
