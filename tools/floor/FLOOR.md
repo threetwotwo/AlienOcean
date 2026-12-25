@@ -326,3 +326,5 @@ the side the swell comes from, a seam of broken coral and shell within half a me
 - What stands on open sand rises and sinks with it. The meeting place (2 m round the middle) keeps its height within 1.5 cm.
 - Shell grain on open sand reads as noise (two critics, 25 Dec): it lies only in the seams, and sun-bleached (GRIT).
 - A stone's nearly level toe goes under the sand (TOE); left out it looks like a cut-out sheet.
+
+**Ripples must stand across the sun and her view.** Half way in, round (0, -8), the ground had ripples 8 cm high and looked smooth and grey: they ran along her view and along the sun. `HALF` lays its own there, 40 cm apart with fine ones of 19 cm between them, out to 4.6 m. Fine ones 34 mm high threw ragged shadows, 17 mm do not.

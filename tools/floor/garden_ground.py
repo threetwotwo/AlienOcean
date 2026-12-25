@@ -13,6 +13,7 @@ from ripples import SHELL, Ripples
 MIDDLE, OUT_TO = np.array([0., -1.]), 32.0     # m: this sand is drawn as far as this from the middle of reef and way in; past it the map's ground goes on
 BOTTOM = .011                                 # m: the closest cells; each next size is twice as wide
 REST = np.array([-1.5, -.7])                  # the sand beside the pink ledge, before the open view: the eye's rest, so its ripples lie low and round there
+HALF = np.array([0., -8.])                    # half way in she swims low over open sand: its ripples stand across sun and view alike, 4 m round
 DUNE, WIDE = .42, 16.0                        # m: the broad forms of the sand farther out: half their height, and from crest to crest
 GRIT = 1.35                                   # the seam's grain against the plain broken shell's colour: sun-bleached, so that it reads as shell and not as dirt
 SWELL, LONG = .075, 4.1                       # m: the low swells of sand on the open mound: half their height, and from crest to crest
@@ -72,13 +73,16 @@ def lay(ground, things, bake, depth, seed=17):
 
     def want(Q):
         x, y = Q.T; w = near(Q); gap = feet.gap(Q); meet = np.hypot(x + .3, y + 1); a = np.clip(.176 + .06 * np.maximum(w - 13, 0), .176, .704); a = np.where(w < 5, .088, a); a = np.where((np.abs(x) < 2.3) & (y > -3.4) & (y < 7.2) | (meet < 4.5), .044, a)
-        a = np.where((np.abs(x) < 1.3) & (y > -.6) & (y < 3), .022, a); a = np.where(gap < .55, np.minimum(a, np.where(meet < 6, .044, np.where(w < 9, .088, .176))), a); return np.where((gap < -.3) & (feet.buried(Q) > .3), np.maximum(a, .704), a) / 1.02
+        a = np.where(np.hypot(x - HALF[0], y - HALF[1]) < 4.6, .044, a); a = np.where((np.abs(x) < 1.3) & (y > -.6) & (y < 3), .022, a); a = np.where(gap < .55, np.minimum(a, np.where(meet < 6, .044, np.where(w < 9, .088, .176))), a); return np.where((gap < -.3) & (feet.buried(Q) > .3), np.maximum(a, .704), a) / 1.02
     P = grid(want); P = P[np.hypot(*(P - MIDDLE).T) < OUT_TO + .3]; W = want(P); x, y = P.T; gap = feet.gap(P); z = base(P); r = np.hypot(x, y); e = np.array([.05, 0]); steep = np.hypot(base(P + e) - base(P - e), base(P + e[::-1]) - base(P - e[::-1])) / .1
     rim = 1 - smooth(OUT_TO - 6, OUT_TO - 1, np.hypot(*(P - MIDDLE).T)); lie = (1 - smooth(.38, .60, steep)) * rim; lane = np.clip(smooth(2.2, 3.4, np.abs(x)) + smooth(7, 8.5, y) + smooth(.6, 1.8, -y), 0, 1)      # the picture's lane keeps its own low ripples; beside it they stand higher
     hold = lambda wave: np.clip((wave / 2.8 - W) / (wave / 2.8 * .35), 0, 1); eye = np.hypot(x, y + 1.5); far = smooth(3.4, 4.8, near(P)) * smooth(4.5, 6, np.hypot(x + .3, y + 1)); s = seed
     one, long = Ripples(s, .48, .055, [.55, .83], .5, .85, aniso=.09, crisp=1.2)(x, y) * hold(.48) * lane * (1 - far), Ripples(s + 3, .74, .085, [.55, .83], .5, .85, aniso=.09, crisp=1.2)(x, y) * hold(.74) * far
     rest = 1 - smooth(2.0, 3.8, np.hypot(x - REST[0], y - REST[1])); soft_one = Ripples(s, .48, .022, [.55, .83], .5, .85, aniso=.09, crisp=.6)(x, y) * hold(.48) * lane * (1 - far); one = one * (1 + .45 * smooth(4, 7, np.hypot(x, y))) * np.clip(.78 + .34 * np.sin(x / 1.1 + 1.7 * np.sin(y / 2.3)) + .3 * np.sin(y / 1.5 - x / 3.1 + 1), .25, 1.25); one = one + (soft_one - one) * rest      # with no shell in their hollows the ones on her way have to show by their form alone; here high, there nearly gone, never stripes
-    h = Ripples(s, .48, .02, [.1, 1], .7, .6, aniso=.05)(x, y) * hold(.48) * (1 - lane) + one + long      # the coarser sand nobody comes close to lies in longer ripples
+    half = 1 - smooth(2.8, 4.6, np.hypot(x - HALF[0], y - HALF[1])); across = Ripples(s + 21, .40, .062, [.50, .86], .30, .45, aniso=.30, crisp=1.1)(x, y) * hold(.40) * lane      # (the others wander, and here they ran along her view and the sun: 8 cm high and not to be seen)
+    one, long = one + (across - one) * half, long * (1 - half)
+    fine = Ripples(s + 24, .19, .017, [.55, .83], .30, .5, aniso=.14)(x, y) * hold(.19) * half * smooth(4, 6.5, eye)
+    h = fine + Ripples(s, .48, .02, [.1, 1], .7, .6, aniso=.05)(x, y) * hold(.48) * (1 - lane) + one + long      # the coarser sand nobody comes close to lies in longer ripples
     h = h + Ripples(s + 6, .19, .032, [.55, .83], .35, .9, aniso=.10)(x, y) * hold(.19) * (1 - smooth(4, 6.5, eye)) * (1 - .8 * rest) + Ripples(s + 9, .16, .04, [.72, .69], .22, .8, aniso=.12, crisp=1.6)(x, y) * hold(.16) * (1 - smooth(2.5, 4, eye)) * (1 - .8 * rest)
     low = lambda Q: swells(*Q.T) * smooth(2.4, 4.2, np.hypot(*Q.T)) * smooth(.15, 1.5, feet.gap(Q)) * (1 - smooth(9, 13, np.hypot(Q[:, 0], Q[:, 1] - 3)))      # farther out the lead's terrace has its own
     rise = lambda Q: feet.bank(Q) + low(Q)
