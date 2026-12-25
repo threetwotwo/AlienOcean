@@ -617,14 +617,14 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   50,
-   42,
-   27
+   54,
+   46,
+   39
   ],
   "belly": [
-   76,
-   14,
-   14
+   79,
+   16,
+   27
   ],
   "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle; 25 Dec evening, beside 611895881: the ground pales to silver rose below, no orange",
   "line": -0.35,
@@ -636,9 +636,9 @@
  },
  "scale_lines": {
   "lab": [
-   82,
-   9,
-   8
+   84,
+   8,
+   13
   ],
   "soft": 0.5,
   "rows": {
@@ -668,9 +668,9 @@
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    66,
-    26,
-    15
+    58,
+    42,
+    32
    ],
    "outlines": [
     [
@@ -725,16 +725,16 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.012,
+   "fade_SL": 0.03,
    "airbrush": true
   },
   {
    "name": "rose cheek and jaw",
    "fins": false,
    "lab": [
-    77,
-    14,
-    8
+    78,
+    16,
+    16
    ],
    "outlines": [
     [
@@ -789,16 +789,16 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.014,
+   "fade_SL": 0.02,
    "airbrush": true
   },
   {
    "name": "pale plate of the gill cover",
    "fins": false,
    "lab": [
-    80,
-    7,
-    1
+    82,
+    8,
+    9
    ],
    "outlines": [
     [
@@ -845,7 +845,7 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.007,
+   "fade_SL": 0.01,
    "airbrush": true
   },
   {
@@ -955,9 +955,9 @@
    "name": "red in front of the eye, down to the lip",
    "fins": false,
    "lab": [
-    52,
+    54,
     48,
-    28
+    34
    ],
    "outlines": [
     [
@@ -1018,7 +1018,7 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.006,
+   "fade_SL": 0.01,
    "src": "iNaturalist 611895881 (Rui Ribeiro, CC BY): flash, flat side-on"
   },
   {
@@ -1480,11 +1480,11 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.pure": 0.35,
+  "style.pure": 0.45,
   "paint.eye.look": {
-   "bright": 0.6,
-   "ring": 0.35,
-   "iris2": "#d88a50",
+   "bright": 0.25,
+   "ring": 0.3,
+   "iris2": "#a8503a",
    "inner": 0.12
   }
  },
