@@ -551,6 +551,7 @@ void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_
 // out of the drawn skin, and one dot of the sun's map is 4 mm wide: a lit brow got dark blocks, and a flank went from light to dark along a ruled line where the copy's faces turned
 // away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
 const float SHADE_IN = 0.02;
+const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far down the light, about the length of a belly fin)
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -593,9 +594,13 @@ void vertex() {
 	else if (fin_shows > 0.0) {
 		float on = rest.z > 0.0 ? 1.0 : -1.0; vec3 d = VERTEX - (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) * mat3(MODEL_MATRIX) / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 		float face = -on * d.z / length(d); vec2 q = VERTEX.xy + d.xy * clamp((VERTEX.z * on - under_at.x) / max(-on * d.z, 0.15 * length(d)), 0.0, 1.0);
-		float k = clamp((q.x - under_at.y) / (under_at.z - under_at.y), 0.0, 1.0) * 8.0; vec2 rim = mix(under_rim[int(min(k, 7.0))], under_rim[int(min(k, 7.0)) + 1], k - floor(min(k, 7.0)));
-		if (CUSTOM2.r + CUSTOM2.g > 0.0) cl_over = smoothstep(0.1, 0.4, face) * smoothstep(-0.004, 0.02, min(q.y - rim.x, rim.y - q.y));      // (a pectoral, over its whole length: the window above ends half way along a long one)
+		// (is there a fish behind it at all: the eye's line half way into the body, against the outline there. Asked on the flank's plane, drawn on for ever, a fin spread wide of the fish and seen from ahead showed white belly where water lay behind it)
+		vec2 h = VERTEX.xy + d.xy * clamp((VERTEX.z * on - 0.5 * under_at.x) / max(-on * d.z, 0.05 * length(d)), 0.0, 1.0);
+		float k = clamp((h.x - under_at.y) / (under_at.z - under_at.y), 0.0, 1.0) * 8.0; vec2 rim = mix(under_rim[int(min(k, 7.0))], under_rim[int(min(k, 7.0)) + 1], k - floor(min(k, 7.0)));
+		if (CUSTOM2.r + CUSTOM2.g > 0.0) cl_over = smoothstep(0.1, 0.4, face) * smoothstep(-0.004, 0.02, min(min(h.y - rim.x, rim.y - h.y), min(h.x - under_at.y + 0.12, under_at.z + 0.14 - h.x)));      // (a pectoral, over its whole length: the window above ends half way along a long one)
 		cl_under = CUSTOM2.b + CUSTOM2.a > 0.0 ? vec2(-1.0) : q * under_map.xz + under_map.yw + vec2(0.0, on > 0.0 ? 0.5 : 0.0);      // (a pelvic hangs under the belly: nothing of the flank behind it)
+		// (glass lies in the light of what stands behind it: lit as the raised fin, a snapper's clear web glowed like white cloth before its shaded belly)
+		if (fin_clear > 0.0 && CUSTOM2.r + CUSTOM2.g > 0.0) NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, -0.3, on), 0.6 * cl_over * smoothstep(0.62, 0.3, textureLod(albedo_tex, UV, 2.0).a)));
 	}
 	if (enclosed > 0.0) { vec4 hd = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0) : vec4(0.0); cl_over = hd.z; cl_under = hd.xy; }      // (the lining has no fin's words to carry: how far the cover and the jaw stand open, for its light)
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
@@ -632,7 +637,13 @@ void vertex() {
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = vec4((MODEL_MATRIX * vec4(aside.x, 0.0, aside.y, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
-	if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;
+	// (a fin is a thin sheet with a face on either side: drawn in along its normals, each face stood out in front of the other one and the fin lay in its own shade. It goes to the side
+	// away from the sun instead. Where the sun runs along the sheet no step sideways is enough, and its light copy speckled it: there it slides down the light by its own length, which
+	// leaves its shadow on everything beyond where it was)
+	if (IN_SHADOW_PASS) {
+		vec3 in_n = normalize(NORMAL), to_sun = normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)); float face_on = dot(in_n, to_sun);
+		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;
+	}
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
@@ -884,7 +895,8 @@ void fragment() {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
-		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		// (a web as clear as glass hardly colours it: full of its yellow, the open water behind a snapper's side fin turned mint green)
+		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue * max(1.0 - 1.5 * clear, 0.0)) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
 	// (the wet film's broad light lies on the smooth form, and runs out over the tail's stem: the tail fin's foot has none, and the shine ended on it in an upright line)
 	// (the sun's broad shine lies on the scaled body; the bare head has the film's own soft gleam, and with both a clownfish's whole forehead stood pale where a living one is deep orange)
@@ -951,7 +963,7 @@ void fragment() {
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
 			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
 			float pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-4);
-			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * skin * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
+			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)

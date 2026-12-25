@@ -502,14 +502,17 @@ func _run() -> void:
 			for c in col: a += int(c.r > 0.97); b += int(c.r < 0.905)
 			return [snappedf(float(a) / maxi(col.size(), 1), 0.001), snappedf(float(b) / maxi(col.size(), 1), 0.001)]
 		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
-		var lit43 := func(m, near: bool) -> bool:
-			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (m.get_shader_parameter("mucus") == M43._NEAR.mucus and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
+		var lit43 := func(m, near: bool, wet := 1.0) -> bool:      # (wet: the film on this species' own body, its record says how much: a living snapper's skin is half as wet as a wrasse's, 25 Dec)
+			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (wet > 0.0 and m.get_shader_parameter("mucus") == wet and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
 		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
 			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
+			var wet43 := 0.0
+			for k in ms[3].get_surface_count():
+				var m = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null and m.get_shader_parameter("mucus") != null: wet43 = maxf(wet43, m.get_shader_parameter("mucus"))
 			for li in [0, 3]:
 				for k in ms[li].get_surface_count():
 					var m = ms[li].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
-					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
+					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3, wet43) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
 		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
 		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
 	# S46 (24 Dec): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. Every light value the near body and its fins disagree on is either one
@@ -842,7 +845,7 @@ func _run() -> void:
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
 		var src52 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var at52 := src52.find("const float SHADE_IN = "); var in52 := float(src52.substr(at52 + 23, 8)) if at52 >= 0 else 0.0
-		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;")
+		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;")      # (a fin is one sheet with one normal: drawn in along it, it stood before its own face wherever the sun came from the other side)
 		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
 			for m in [ms52[-1], ms52[2]]:
