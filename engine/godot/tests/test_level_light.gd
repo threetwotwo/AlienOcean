@@ -10,6 +10,7 @@
 ##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
 ##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
+##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
 extends SceneTree
@@ -136,3 +137,9 @@ func _gaps() -> void:
 		for t: float in [float(q[3]), float(q[4])]:
 			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; high = maxf(high, gap.call(d.x, -d.y, t - float(g.cloud_t)))
 		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)
+	# T14: the garden's warm places
+	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
+	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e), open)"))
+	SunMap.drop_level(self)
+	var base := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.base)
+	for q: Dictionary in g.get("places", []): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)
