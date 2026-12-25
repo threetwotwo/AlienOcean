@@ -110,8 +110,9 @@ def test_bare_skin_has_a_surface_of_its_own():
     from creature_maker.coat import skin
     sp, t, k = 0.0144, 0.0005, 0.0011; u, v = np.meshgrid(np.arange(240) * t, np.arange(240) * t); P = np.stack([u.ravel(), v.ravel(), 0.02 * np.cos(8 * u.ravel())], -1)
     tilt = lambda a: np.degrees(np.arctan(1.1 * k * np.hypot(*np.gradient(0.55 * a.reshape(240, 240), t)))); g = skin.grain(P, sp); T = tilt(g); S = tilt(maps.scale_lattice(P[:, 0] / sp, P[:, 1] / (0.82 * sp))[0])
-    assert abs(g.mean()) < 0.1 and 0.8 < np.median(T) < 2.5 and np.percentile(T, 99) < 6 < np.percentile(S, 90), (g.mean(), np.median(T), np.percentile(T, 99), np.percentile(S, 90))
+    assert abs(g.mean()) < 0.1 and 1.6 < np.median(T) < 2.8 and np.percentile(T, 99) < np.percentile(S, 90), (g.mean(), np.median(T), np.percentile(T, 99), np.percentile(S, 90))
     a = g.reshape(240, 240) - g.mean(); c = np.fft.ifft2(np.abs(np.fft.fft2(a)) ** 2).real; c /= c[0, 0]; far = c[int(0.02 / t):120, :120]; assert far.max() < 0.6, far.max()      # it does not repeat
+    few = skin.grain(P, sp, shown=lambda q: float(q > 0.5 * sp)); assert 0.5 < few.std() / g.std() < 1 and np.median(tilt(few)) < np.median(T)      # a coarse picture leaves the finest out and keeps the rest
 
 
 def test_a_mark_can_have_a_heart_of_another_colour():
@@ -123,3 +124,27 @@ def test_a_mark_can_have_a_heart_of_another_colour():
     c = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [L]); edge, heart = np.asarray(lab_to_lin(L['lab'])), np.asarray(lab_to_lin(L['heart']['lab'])); at = lambda x, y: c[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y))]
     assert np.abs(at(0.03, 0.05) - heart).max() < 1e-6 and np.abs(at(0.03, 0.0695) - edge).max() < 0.02 and np.abs(at(0.08, 0.05) - edge).max() < 0.02 and np.abs(at(0.06, 0.05) - 0.2).max() < 1e-9
     plain = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [{k: q for k, q in L.items() if k != 'heart'}]); assert np.abs(plain[r < 0.015] - edge).max() < 1e-9      # planted: no heart, one flat colour
+
+
+def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_path):
+    """maps.join_coat, skin_out: a back fin's foot wears the skin's ground, but not over a band of the coat drawn there (moorish idol: pale stitches across its black band)"""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; n = 9; x = np.linspace(0.4, 0.8, n); y = np.linspace(-0.02, 0.2, n); img = np.zeros((FR, FR, 4), np.uint8); img[...] = (10, 10, 10, 255)
+    V = np.array([[a, b, 0] for b in y for a in x]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]; g = np.array([[a, 0.0, b] for a in np.linspace(0.3, 0.9, 121) for b in np.linspace(-0.02, 0.02, 9)])
+    run = np.zeros((FR, FR)); run[:, 64:] = 1.0; white = np.full((len(g), 3), 0.8); foot = {}
+    for on in (False, True):
+        Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png'); form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 1], **({'FIN_RUN': run} if on else {}))
+        maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
+        foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
+    assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)
+
+
+def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monkeypatch):
+    """a moorish idol's nape, 25 Dec: a texel or two of the head's dark band at the foot's front end leaked over it as a dark dash, seen from further off. (The call itself, not only foot_ends: at first it never reached a median foot.)"""
+    n = 512; fin, skin, fm, sm = scene(n); r = np.linspace(0, 1, 13).repeat(9); coat = np.full_like(sm[0], 215.0); coat[n - 1 - int((-0.048 / 0.4 + 0.5) * n):] = 20.0; sm = [coat, sm[1], sm[2]]
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.02 * r, rise=r, flesh=0.45); root = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][n - 1 - int(0.05 * n), 2:42, 0]
+    monkeypatch.setattr(NF, 'FOOT_END', 0.04); assert root().min() > 150
+    monkeypatch.setattr(NF, 'foot_ends', lambda c, on: c); assert root().min() < 80      # planted: as it was

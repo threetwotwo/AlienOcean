@@ -338,6 +338,8 @@ SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin 
 SKIN_CLIMB = (0.8, 1.5)  # DEFAULT, ESTIMATE from photos (living bluefin trevally, side fin's root): ... x these midway between two rays and on a ray's back. The skin over the
                      # ray bases climbs them in streaks and the fin's pigment comes down the web between; turned at one height all along, a yellow fin began in one drawn arc
 PALE_SKIN = (15.0, 20.0)  # DEFAULT: skin counts as pale beside a fin whose colour is this much stronger (Lab chroma), and wholly so this much on; only where it is lighter too
+GREY_SKIN = (25.0, 10.0, 50.0, 15.0)      # DEFAULT: ... or where it has next to no colour of its own (chroma under 25, wholly from 15) and is not dark (lightness from 50 to 65). (A trevally's silver flank is as light as its yellow side
+                          # fin: it counted as pigment, the foot wore it to the last and the yellow began behind it at one straight cut, 25 Dec)
 PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of the way other skin does
 SOFT_LEAST = 0.07    # ESTIMATE from photos (living bluefin trevally, face): the back's colour gives way to the belly's over at least this much skin, however low the body is there (SL)
 FACE_DULL = 0.5      # ESTIMATE from photos (living bluefin trevally): the bare skin of a silver fish's face holds this much less mirror than its scaled flank: jaw and lips are drawn in their own pale
@@ -347,7 +349,8 @@ JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along i
 
 def pale_beside(skin, fin):
     """how much a skin colour is bare pale skin beside a fin's pigment (Lab rows), 0 .. 1 (PALE_SKIN)."""
-    C = lambda q: np.hypot(q[:, 1], q[:, 2]); return np.clip((C(fin) - C(skin) - PALE_SKIN[0]) / PALE_SKIN[1], 0, 1) * np.clip((skin[:, 0] - fin[:, 0]) / 12, 0, 1)
+    C = lambda q: np.hypot(q[:, 1], q[:, 2]); bare = np.clip((GREY_SKIN[0] - C(skin)) / GREY_SKIN[1], 0, 1) * np.clip((skin[:, 0] - GREY_SKIN[2]) / GREY_SKIN[3], 0, 1)
+    return np.clip((C(fin) - C(skin) - PALE_SKIN[0]) / PALE_SKIN[1], 0, 1) * np.maximum(np.clip((skin[:, 0] - fin[:, 0]) / 12, 0, 1), bare)
 
 
 def skin_climb(ph):
@@ -363,7 +366,11 @@ def fin_exit(fins, nm, out, form, FR):
     fd = fins[nm]; fp = fin_points({nm.replace('_R', '_L'): fd}, out, FR)
     if fp is None: return None
     Q, (r, c) = fp[2], fp[3]; v = np.asarray(fd['UV'], float)[:, 1]; t = ((r + 0.5) / FR - v.min()) / max(np.ptp(v), 1e-9)
-    k = np.nonzero(t < 0.9)[0]; k = k[np.asarray(form.sd_full(Q[k], cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
+    k = np.nonzero(t < 0.9)[0]; at = Q[k]
+    if nm[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank'):      # (the close fin lies on the flank from its root on, cage/near_fins.off_flank: read where the flat card comes out, the skin's silver was painted a third of the
+        from .cage.near_fins import off_flank                      # way up a trevally's yellow fin, which then began behind it at one straight cut, 25 Dec)
+        at = off_flank(at, t[k], form)
+    k = k[np.asarray(form.sd_full(at, cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
     return Q[k], r[k], c[k], t[k]
 
 
@@ -443,6 +450,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             pale = pale_beside(sl_, fl_); so = so * (1 - (1 - PALE_CLIMB) * np.maximum(pale, 1.0 if fins[nm].get('root') else 0.0))[None]
             so = so * skin_climb(((cc + 0.5) / FR - u0) / (u1 - u0) * max(int(fins[nm]['rays']) - 1, 1))[None]
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
+            if getattr(form, 'FIN_RUN', None) is not None and form.FIN_RUN.shape == (FR, FR): q = q * (1 - form.FIN_RUN[np.ix_(rr, cc)])[..., None]      # (a band drawn over body and fin is one band: the white ground between the marks climbed over a moorish idol's black band at its foot, a row of pale stitches, 25 Dec)
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
             for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q
             foot = lin[np.ix_(rr, cc)] * (1 - q) + cs[None] * q; lin[np.ix_(rr, cc)] = foot; rgba[np.ix_(rr, cc, [0, 1, 2])] = np.where(foot <= 0.0031308, 12.92 * foot, 1.055 * np.clip(foot, 0, 1) ** (1 / 2.4) - 0.055)
@@ -540,8 +548,9 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * head_scaled(SC.get('head') or {}, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
-        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; at_ = P / max(skin.GRAIN[0][0] * size_, 1e-9); fine = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(at_[:, k], M)) for k in range(3)], 0), 1e-9); fine = np.clip((fine - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)
-        bare_ = np.clip(1 - sw - (wc / max(rk * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1) * fine; gr = np.zeros(len(x)); on_ = bare_ > 0.02; gr[on_] = skin.grain(P[on_], size_); relief = relief + nk.get('grain', 0.0) * 0.55 * bare_ * gr
+        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
+        bare_ = np.clip(1 - sw - (wc / max(rk * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
+        gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * 0.55 * bare_ * gr
         if SC.get('scutes'):
             sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)
         NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll_], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
