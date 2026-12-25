@@ -1779,6 +1779,7 @@ var _br_steps := -1               # land cadence from the foot placer's steps
 var _br_step_age := 0.0
 var _br_prev_age := 0.0     # (motion hybrid lever 3) the step before's interval
 var _br_cad := 0.0
+var _br_four: Array[float] = []     # s, the last steps' intervals
 var _br_arm_hz := 0.0
 
 ## breath clock in turns (cycles + phase): continuous, only grows. NAN without the live brain.
@@ -1847,6 +1848,7 @@ func _breath_cadence(steps: int, speed: float, dt: float) -> float:
 	if speed < 0.35:
 		_br_cad = 0.0
 		_br_prev_age = 0.0
+		_br_four.clear()
 		_br_steps = steps
 		return 0.0
 	if steps != _br_steps:
@@ -1858,6 +1860,10 @@ func _breath_cadence(steps: int, speed: float, dt: float) -> float:
 			if _br_prev_age > 0.15: hz = clampf(2.0 / (_br_step_age + _br_prev_age), 0.5, 4.5)
 			_br_prev_age = _br_step_age
 			_br_cad = hz if _br_cad <= 0.0 else lerpf(_br_cad, hz, 0.5)
+			# (recorded people's steps are not all alike: her pace is that of the last two pairs)
+			_br_four.append(_br_step_age)
+			if _br_four.size() > 4: _br_four.pop_front()
+			if pw_w >= 1.0 and _br_four.size() >= 2: _br_cad = clampf(_br_four.size() / _br_four.reduce(func(a, b): return a + b), 0.5, 4.5)
 		_br_steps = steps
 		_br_step_age = 0.0
 	if _br_step_age > 1.2: _br_cad = 0.0; _br_prev_age = 0.0
@@ -2338,7 +2344,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 			var pole: Vector3 = arm.mid + (arm.mid - (arm.root + arm.eff) * 0.5).normalized() * 0.3
 			var g_land := clampf(s.ground_walk_blend, 0.0, 1.0) if _posture_on() else 0.0     # (posture) the land arm keeps its elbow angle
 			var g_line := _sf_line * (1.0 - g_land)     # (swim flow) the trailing arm keeps its elbow angle too (this re-solve's soft reach bent it 9 deg more)
-			var na: Dictionary = solve_noclip_arm(sh, arm.eff, pole, surf, {"softReach": lerpf(lerpf(0.985, 0.999, g_land), 0.996, g_line), "softMargin": lerpf(lerpf(0.04, 0.004, g_land), 0.006, g_line)})
+			var na: Dictionary = solve_noclip_arm(sh, arm.eff, pole, surf, {"softReach": lerpf(lerpf(0.985, 0.999, g_land), 0.996, g_line), "softMargin": lerpf(lerpf(0.04, 0.004, g_land), 0.006, g_line), "wristRadius": lerpf(0.030, 0.075, pw_w)})
 			var hm: Transform3D = pose["hand" + side + "Mat"]
 			hm.origin += na.eff - arm.eff
 			pose["hand" + side + "Mat"] = hm
@@ -6173,7 +6179,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# goal is the placer's foot from this tick now, so the pose is solved through that first plant before it is used
 			solve_walk_wade(1e-4, s, total_time, get_floor, get_normal, query, sense, null, env.get("ray"), env.get("point_solid"))
 		var walk := solve_walk_wade(dt, s, total_time, get_floor, get_normal, query, sense, on_shore_footstep, env.get("ray"), env.get("point_solid"))
-		walk = _people_walk(walk, dt, s, get_floor, get_normal)
+		walk = _people_walk(walk, dt, s, get_floor, get_normal, env.get("ray"))
 		var mp_g := _mp_pitch_of(walk, -(walk.bodyBack as Vector3)) if not thalassa_exact else NAN
 		_mp_goal_v = clampf((mp_g - _mp_goal) / dt, -MP_RATE, MP_RATE) if (is_finite(mp_g) and is_finite(_mp_goal) and dt > 1e-5) else 0.0
 		_mp_goal = mp_g
@@ -7102,13 +7108,25 @@ const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
 var people_walk := ""              # which recordings (assets/girl/walk/<name>), "" = none; set by body_lengths.gd for the girl
 var _pw = null
 var pw_w := 0.0                    # their weight in the walk that is drawn
+const PW_IN_ON := 0.45         # s
 const PW_IN := 0.25; const PW_OUT := 0.30     # s
 const PW_STILL := 0.30             # s of standing still, both boots home, after which her own living stand takes over (over PW_REST s)
 const PW_REST := 0.6
 var pw_still := 0.0
-var pw_to := [Vector3.ZERO, Vector3.ZERO]
+var pw_ok := 0.0                   # s the ground has been without a step, and nothing has held her back
+var pw_push := 0.0
+var pw_back := false
+var pw_t0 := 1.0
+var pw_off := [Vector3.ZERO, Vector3.ZERO]
+var pw_con := [true, true]      # which boots stood in the last tick
+var pw_in_s := 0.25
+var pw_new := false; var pw_in := [Vector3.ZERO, Vector3.ZERO]      # what a boot was off the recording's in the tick she came to it
+var pw_drawn := [Vector3.ZERO, Vector3.ZERO]
+var pw_side := false
+var pw_vel := Vector3.ZERO
+var pw_steps := 0
 var pw_td := [0, 0]                # how often a boot has come down
-const PW_STEP := 0.07              # m: ground that rises or falls more than this in PW_APART is a step or too steep, and her own rules take her over it
+const PW_STEP := 0.055             # m: ground that rises or falls more than this in PW_APART is a step or too steep, and her own rules take her over it
 const PW_APART := 0.13             # m
 
 func _pw_ground(s, floor_y: float, get_floor) -> bool:
@@ -7125,45 +7143,118 @@ func _pw_ground(s, floor_y: float, get_floor) -> bool:
 			was = y
 	return true
 
-func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal) -> Dictionary:
+func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = null) -> Dictionary:
 	if people_walk == "" or thalassa_exact: return own
 	if _pw == null: _pw = PeopleWalk.new(people_walk)
 	var at: Vector3 = own.footCenter
-	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < 0.25 and not _mp_on and _pw_ground(s, at.y, get_floor)
+	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < 0.25 and not _mp_on 
 	var c: Dictionary = s.config; var vel := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y); var want := Vector3(s.shore_desired_vel_xz.x, 0, s.shore_desired_vel_xz.y)
+	# pushing against something that does not give way is her own too (hands on the wall, short steps on the spot)
+	var held: bool = want.length() > 0.3 and vel.length() < 0.4 * want.length()
+	pw_push = pw_push + dt if held else 0.0
+	if want.length() > 0.3 and (pw_vel - vel).dot(want.normalized()) > 3.0 * dt and vel.normalized().dot(want.normalized()) > -0.2: pw_push = 1.0      # (stopped short while she wants on: something is in the way)
+	pw_vel = vel
+	# a wall close ahead: her own short steps take her up to it
+	if on and ray_ != null and want.length() > 0.3:
+		var go := (vel if vel.length() > 0.3 else want).normalized(); var from := at + Vector3(0, 0.35, 0)
+		if not (ray_.call(from, from + go * (0.38 + 0.35 * vel.length())) as Dictionary).is_empty(): on = false
+	# the recordings are for going forwards; side steps and backing up are her own (the recorded ones cross her thick boots)
+	# (a quick turn is no side step: there the stick already asks for forwards and only her way lags behind)
+	var ahead := -Vector3(sin(s.yaw), 0, cos(s.yaw)); var part := 0.95 if pw_side else 0.85
+	pw_side = vel.length() > 0.2 and vel.dot(ahead) < part * vel.length() and (want.length() < 0.2 or want.dot(ahead) < part * want.length())
+	if pw_side: on = false; pw_ok = -0.4      # (and not back to and fro while she circles)
+	pw_ok = pw_ok + dt if on and pw_push < 0.35 and _pw_ground(s, at.y, get_floor) else minf(pw_ok, 0.0)
+	if s.act != null and s.act.active(): on = false; pw_ok = -0.4      # (coming to a seat, sitting down and getting up are her own: she places her boots round the thing she sits on)
+	on = pw_ok > (0.0 if pw_w > 0.0 else 0.2)
 	# standing is her own: she breathes, looks about and turns on the spot by herself; the recordings carry what moves
 	var still: bool = vel.length() < 0.05 and want.length() < 0.05
 	pw_still = pw_still + dt if still and (pw_w <= 0.0 or _pw.at_home()) else 0.0
 	var rest: bool = pw_still > PW_STILL or (still and pw_w <= 0.0)
 	if pw_w <= 0.0 and (rest or not on): return own
-	if pw_w <= 0.0: _pw.reset(-1.0, [(own.legL.finMat as Transform3D).origin, (own.legR.finMat as Transform3D).origin])
-	pw_w = clampf(pw_w + (-dt / PW_OUT if not on else (-dt / PW_REST if rest else dt / PW_IN)), 0.0, 1.0)
+	if pw_w <= 0.0: pw_in_s = lerpf(PW_IN, PW_IN_ON, smoothstep(0.3, 0.9, vel.length()))      # (from a stand the first step is theirs; already on her way she goes over to them more slowly)
+	if pw_w <= 0.0: pw_new = true; _pw.reset(-1.0, [(own.legL.finMat as Transform3D), (own.legR.finMat as Transform3D)])
+	pw_w = clampf(pw_w + (-dt / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
 	var way: Array = PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, float(c.get("land_accel", 6.5)))
 	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
-	if pw_w < 1.0: for i in 2: pw_td[i] = world_foot_placer.feet["L" if i == 0 else "R"].td_n
+	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
+	if pw_w < 1.0: for i in 2: var f0 = world_foot_placer.feet["L" if i == 0 else "R"]; pw_td[i] = f0.td_n; pw_con[i] = not f0.stepping
 	var rec := _pw_pose(own, o)
-	if pw_w >= 1.0: _pw_tell(at.y); return rec
-	var mix := blend_chain(own, rec, smoothstep(0.0, 1.0, pw_w))
+	if pw_w >= 1.0: _pw_tell(at.y); pw_back = false; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; return rec
+	# coming to the recordings they already have her boots where they stand: the boots are theirs from the first tick, the body follows
+	var t := smoothstep(0.0, 1.0, pw_w); var mix := blend_chain(own, rec, t, _pw_take_up(own, rec, t, get_floor) if on and not rest else _pw_hand_back(own, get_floor))
+	if on and not rest: pw_back = false
+	_pw_knees(mix, own, rec, t)
+	pw_drawn = [mix.legL.ik.eff, mix.legR.ik.eff]
 	for k in own: if not mix.has(k): mix[k] = own[k]
 	return mix
+
+## a boot in the air was held where her body's own height and lean let it be; the recorded body stands elsewhere: the difference dies away while the body comes over
+func _pw_take_up(own: Dictionary, rec: Dictionary, t: float, get_floor) -> Dictionary:
+	var o := {"feet": [], "feet_w": [1.0, 1.0]}
+	for i in 2:
+		var k := "legL" if i == 0 else "legR"; var a: Vector3 = rec[k].ik.eff
+		if pw_new: pw_in[i] = (own[k].ik.eff as Vector3) - a
+		var off: Vector3 = pw_in[i]
+		if _pw.con[i] and _pw.lock[i] != null and not pw_new:      # it has come down: it stands where it is drawn
+			var here := Vector3(off.x, 0, off.z) * (1.0 - t); _pw.lock[i] = (_pw.lock[i] as Vector3) + here; a += here; off = Vector3(0, off.y, 0); pw_in[i] = off
+		if _pw.con[i]: off.y = maxf(off.y, 0.0)
+		o.feet.append(a + off * (1.0 - t) if _pw.con[i] else _pw_over(a + off * (1.0 - t), rec[k].finDir, get_floor))
+	pw_new = false
+	return o
+
+## between two poses a knee swings round the line from hip to ankle by the shorter way in front of her, never through the back
+func _pw_knees(mix: Dictionary, own: Dictionary, rec: Dictionary, t: float) -> void:
+	for k in ["legL", "legR"]:
+		var a := _knee_side(own[k].ik, (own.pelvisMat as Transform3D).basis); var b := _knee_side(rec[k].ik, (rec.pelvisMat as Transform3D).basis)
+		var q := clampf(lerpf(a, b, t), -1.2, 1.2); var ik: Dictionary = mix[k].ik; var u: Vector3 = ((ik.eff as Vector3) - ik.root).normalized(); var f: Vector3 = -(mix.pelvisMat as Transform3D).basis.z; f = (f - u * f.dot(u)).normalized()
+		var m := BM.two_bone(ik.root, ik.eff, (ik.root as Vector3) + f * cos(q) + u.cross(f) * sin(q) + u * 0.3, thigh_len, shin_len, 0.9995, 0.0, 150.0)
+		mix[k].ik = m; mix[k].finMat = Transform3D((mix[k].finMat as Transform3D).basis, m.eff)
+
+static func _knee_side(ik: Dictionary, pb: Basis) -> float:
+	var u: Vector3 = ((ik.eff as Vector3) - ik.root).normalized(); var f := -pb.z; f = (f - u * f.dot(u)).normalized(); var b: Vector3 = (ik.mid as Vector3) - ik.root
+	return atan2(b.dot(u.cross(f)), b.dot(f))
+
+## a swinging boot over the ground under its ankle and its toes
+func _pw_over(at: Vector3, toes: Vector3, get_floor) -> Vector3:
+	if get_floor != null:
+		for q in [at, at + toes * 0.12]:
+			var g: float = get_floor.call(q.x, q.z)
+			if is_finite(g) and g - at.y < 0.2: at.y = maxf(at.y, g + 0.058 + fd_ank)
+	return at
+
+## her own rules go on from where the boots were told to be; what the drawn boot was off from theirs in that tick dies away with the recordings' weight
+func _pw_hand_back(own: Dictionary, get_floor) -> Dictionary:
+	var o := {"feet": [], "feet_w": []}; var t := smoothstep(0.0, 1.0, pw_w)
+	for i in 2:
+		var a: Vector3 = own["leg" + ("L" if i == 0 else "R")].ik.eff
+		if not pw_back: pw_off[i] = (pw_drawn[i] as Vector3) - a; pw_t0 = maxf(t, 0.05)
+		var here: Vector3 = a + (pw_off[i] as Vector3) * minf(1.0, t / pw_t0)
+		if world_foot_placer.feet["L" if i == 0 else "R"].stepping: here = _pw_over(here, own["leg" + ("L" if i == 0 else "R")].finDir, get_floor)      # (on its way between the two it goes over the edge of a tread, not through it)
+		var f = world_foot_placer.feet["L" if i == 0 else "R"]
+		if not f.stepping:      # it stands: where it is drawn, not a hand's width off and creeping back
+			here.y = maxf(here.y, a.y); var by := Vector3(here.x - a.x, 0, here.z - a.z); f.planted += by; f.cur += by; pw_off[i] = Vector3(0, (pw_off[i] as Vector3).y, 0)
+		o.feet.append(here); o.feet_w.append(minf(1.0, t / pw_t0))
+	pw_back = true
+	return o
 
 func _pw_tell(ground_y: float) -> void:
 	## while the recordings carry her, the rules' own feet are kept where her boots really are: taking over (a jump, a stair) they start from there,
 	## and whoever asks the placer which foot stands (reflexes, sounds, tests) gets the drawn answer
 	for i in 2:
 		var f = world_foot_placer.feet["L" if i == 0 else "R"]; var a: Vector3 = _pw.ank[i]; var on: bool = _pw.con[i]; var here := Vector3(a.x, ground_y, a.z)
-		f.td_n = pw_td[i]
-		if on and f.stepping:      # a boot comes down: where, against where it was going
-			pw_td[i] += 1; f.td_n = pw_td[i]; f.td_gap = float(_pw.up[i]); f.td_short = Vector2(pw_to[i].x - a.x, pw_to[i].z - a.z).length()
-		pw_to[i] = _pw.land[i]
+		var came: bool = on and not pw_con[i]; pw_con[i] = on; f.td_n = pw_td[i]      # (asked of the last tick's boot: the rules in between start steps of their own)
+		if came: pw_steps += 1
+		if came:      # a boot comes down: where, against where it was going
+			pw_td[i] += 1; f.td_n = pw_td[i]; f.td_gap = float(_pw.up[i]); f.td_short = float(_pw.short[i])
 		var fw: Vector3 = (_pw.boot[i] as Basis) * Vector3(0, 0, -1); var fy := atan2(-fw.x, -fw.z)
-		if on and f.stepping: world_foot_placer.last_stepped = "L" if i == 0 else "R"
+		if came: world_foot_placer.last_stepped = "L" if i == 0 else "R"
 		if not on and not f.stepping: f.from = f.planted; f.from_yaw = f.yaw
 		f.stepping = not on; f.cur = here; f.yaw = fy; f.off = Vector3.ZERO; f.down_t = _pw.down_t[i]; f.wait = 0.0; f.g0 = ground_y; f.g1 = float(_pw.gy[i]) if is_finite(_pw.gy[i]) else ground_y
 		if on: f.planted = here; f.from = here; f.to = here; f.t = 1.0; f.to_yaw = fy; f.toe_pitch = 0.0; f.lean_prev = NAN     # (the rules' own heel clock does not run while the recordings do)
 		else:
-			var l: Vector3 = _pw.land[i]; f.to = Vector3(l.x, ground_y, l.z); f.to_raw = f.to; f.to_yaw = fy; f.dur = 0.36; f.t = clampf(1.0 - float(_pw.land_t[i]) / f.dur, 0.0, 0.95)
+			var l: Vector3 = _pw.land[i]; f.to = Vector3(l.x, ground_y, l.z); f.to_raw = f.to; f.to_yaw = fy; f.dur = 0.36; f.t = clampf(1.0 - float(_pw.land_t[i]) / f.dur, 0.0, 0.85)
 			f.sole = a.y - 0.052 - fd_ank; f.uh_last = f.t
+	world_foot_placer.step_count = pw_steps
 
 func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 	## her bones as the recording has them, in the pose's own words. Where she looks stays her own (her gaze): the head keeps its turn, the neck goes with the chest
@@ -7318,7 +7409,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	else:
 		walk_ctx["checkLineOfSight"] = sense.get("checkLineOfSight") if sense != null else null
 		walk_ctx["effort"] = clampf((float(loco.speed) - 0.2) / 3.0 + (0.25 if s.shore_is_airborne else 0.0), 0.0, 1.0)
-		walk_ctx["cadenceHz"] = _breath_cadence(int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0     # (breath clock)
+		walk_ctx["cadenceHz"] = _breath_cadence(pw_steps if pw_w >= 1.0 else int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0     # (breath clock)
 		bo = brain.update(sdt, walk_ctx)
 		_brain_fresh = true
 	brain_out = bo

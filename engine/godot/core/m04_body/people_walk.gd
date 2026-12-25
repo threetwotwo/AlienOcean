@@ -20,11 +20,14 @@ const REACH := 0.996
 const ROLL_MAX := 0.75
 const WALK_RUN := Vector2(1.70, 1.95)     # m/s
 const CLEAR := Vector2(0.025, 0.06)   # m, walking and running: the least a boot is off the ground in the middle of its swing
-const BRAKE := 0.36            # rad
+const TIP := 1.15              # rad: the most a boot is tipped over its toes
+const BRAKE := 0.60            # rad
 const HILL := 0.25             # of the slope
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]
 const HALF_W := 0.046          # m
 const STILL := 64              # the table's mark on frames of standing
+const APART := 0.092            # m between the ankles where one leg passes the other
+const SINK := 0.06             # m: her hips may come down this much further where only one boot stands and is out of reach
 const DIP := 0.05              # m
 const HOME := 0.05             # m: standing still, a boot further than this from where the recording stands steps home
 const HOME_S := 0.38           # s such a step takes
@@ -50,10 +53,14 @@ var land := [Vector3.ZERO, Vector3.ZERO]; var land_t := [0.0, 0.0]      # where 
 var up := [0.0, 0.0]; var up_kind := [0, 0]
 var down_t := [0.0, 0.0]               # s a boot has stood
 var take := [null, null]
+var turn_off := [Vector3.ZERO, Vector3.ZERO]      # what a boot was turned off the recording's when she came to it
 var flat_w := [0.0, 0.0]
 var side_w := [0.0, 0.0]                # how far a standing boot is laid flat sideways
 var away := [0.0, 0.0]                 # m from where the recording has it
 var vel_was := Vector3.INF; var fast := 0.0; var lean := 0.0
+var last_ank := [Vector3.ZERO, Vector3.ZERO]
+var short := [0.0, 0.0]                 # m a swinging boot was held back by the reach of its leg
+var held := [Vector3.ZERO, Vector3.ZERO]      # the same, level, as it was drawn last
 var off_t := [0.0, 0.0]                # s a boot has swung
 var ank := [Vector3.ZERO, Vector3.ZERO]; var boot := [Basis(), Basis()]
 var ank_l := [null, null]              # where her ankles are, in her own frame (last step): what the next look goes by
@@ -136,11 +143,13 @@ static func _decay(x: Vector3, v: Vector3, hl: float, dt: float) -> Array:
 	var y := 2.0 * 0.69314718 / hl; var j := v + x * y; var e := exp(-y * dt)
 	return [(x + j * dt) * e, (v - j * y * dt) * e]
 
+static func cur_hip(X: Dictionary, s: int) -> Vector3: return X["thigh_l" if s == 0 else "thigh_r"]
+
 func at_home() -> bool: return bool(con[0]) and bool(con[1]) and home[0] < 0.0 and home[1] < 0.0 and away[0] < HOME and away[1] < HOME
 
-## feet: where her ankles are (world), when she comes to the recordings from standing or landing
+## feet: her boots (world Transform3D, ankle and frame), when she comes to the recordings from standing or landing
 func reset(f := -1.0, feet := [null, null]) -> void:
-	take = feet.duplicate(); vel_was = Vector3.INF; fast = 0.0; lean = 0.0; side_w = [0.0, 0.0]; flat_w = [0.0, 0.0]; off_t = [0.0, 0.0]; away = [0.0, 0.0]
+	take = feet.duplicate(); held = [Vector3.ZERO, Vector3.ZERO]; turn_off = [Vector3.ZERO, Vector3.ZERO]; vel_was = Vector3.INF; fast = 0.0; lean = 0.0; side_w = [0.0, 0.0]; flat_w = [0.0, 0.0]; off_t = [0.0, 0.0]; away = [0.0, 0.0]
 	frame = f if f >= 0.0 else 100.0
 	oq.fill(Vector3.ZERO); ow.fill(Vector3.ZERO); op = Vector3.ZERO; opv = Vector3.ZERO; oa = [Vector3.ZERO, Vector3.ZERO]; oav = oa.duplicate()
 	lock = [null, null]; of = oa.duplicate(); ofv = oa.duplicate(); last_w = [null, null]; gy = [NAN, NAN]; drop = 0.0; roll = [0.0, 0.0]; t_look = 1.0; home = [-1.0, -1.0]; ank_l = [null, null]
@@ -189,7 +198,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 	if vel_was.is_finite() and vs > 0.6: brake = clampf(-(vel - vel_was).dot(vel) / vs / dt / 6.5, 0.0, 1.0) * BRAKE * smoothstep(1.3, 2.0, maxf(vs, fast))
 	# and going up she leans into the hill, going down away from it
 	var up_hill: float = -((gn[0] as Vector3) + (gn[1] as Vector3)).dot(vel) / maxf(vs, 0.3) * 0.5; brake -= HILL * up_hill
-	vel_was = vel; fast = maxf(vs, fast - 4.0 * dt); lean += (brake - lean) * (1.0 - exp(-dt / (0.07 if brake > maxf(lean, 0.0) else 0.18)))
+	vel_was = vel; fast = maxf(vs, fast - 4.0 * dt); lean += (brake - lean) * (1.0 - exp(-dt / (0.07 if brake > maxf(lean, 0.0) else 0.30)))
 	if absf(lean) > 1e-4:
 		var tip := Basis(R.x, lean)
 		for b in UPPER: W[b] = tip * (W[b] as Basis)
@@ -206,16 +215,25 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		var down: float = d.sole - (rp["foot" + sd] as Vector3).y; sole = [Vector3.ZERO, Vector3(0, down, d.heel), (rp["ball" + sd] as Vector3) - (rp["foot" + sd] as Vector3)]; toe_h = (rp["ball" + sd] as Vector3).y - float(d.sole)
 		var on: int = (2 if P.ball[s] else 1) if P.con[s] else 0
 		# walking, one boot stays down until the other has come: only a run flies
-		if on == 0 and lock[s] != null and lock[1 - s] == null and vs < WALK_RUN.x and (d.fl[i] & 16) == 0: on = kind[s]
+		if on == 0 and lock[s] != null and (lock[1 - s] == null or home[1 - s] >= 0.0) and vs < WALK_RUN.x and (d.fl[i] & 16) == 0: on = kind[s]
 		# a boot that has just left does not come down again where it left from
 		if on > 0 and lock[s] == null and off_t[s] > 0.0 and off_t[s] < 0.10 and lock[1 - s] != null: on = 0
+		# nor does it come down where the leg, already behind her, could not hold it
+		if on > 0 and lock[s] == null and vs > 0.8 and (cur_hip(X, s) - (w + of[s])).dot(vel) > 0.30 * vs: on = 0
 		var on_w: float = 1.0 if on > 0 else 0.0
-		if take[s] != null: of[s] = Vector3(take[s].x - w.x, 0.0, take[s].z - w.z); ofv[s] = Vector3.ZERO; take[s] = null
+		var from_y := NAN
+		if take[s] != null:
+			var tk: Transform3D = take[s]; take[s] = null; from_y = tk.origin.y
+			of[s] = Vector3(tk.origin.x - w.x, tk.origin.y - at.y - a.y, tk.origin.z - w.z); ofv[s] = Vector3.ZERO
+			turn_off[s] = _log(((tk.basis.orthonormalized() * (d.rb["foot" + sd] as Basis).orthonormalized().transposed()) * (W["foot" + sd] as Basis).transposed()).get_rotation_quaternion())
+		turn_off[s] *= exp(-0.69314718 * dt / 0.05)
 		# a stiff thick sole stands on its whole width: the person's ankle may roll in, her boot may not
-		F[s] = W["foot" + sd]; side_w[s] += (on_w - side_w[s]) * (1.0 - exp(-dt / 0.03)); F[s] = Basis((F[s] as Basis).z.normalized(), -asin(clampf((F[s] as Basis).x.y, -0.9, 0.9)) * maxf(side_w[s], 0.5)) * (F[s] as Basis)
+		F[s] = Basis(_exp(turn_off[s])) * (W["foot" + sd] as Basis); side_w[s] += (on_w - side_w[s]) * (1.0 - exp(-dt / 0.03)); F[s] = Basis((F[s] as Basis).z.normalized(), -asin(clampf((F[s] as Basis).x.y, -0.9, 0.9)) * maxf(side_w[s], 0.5)) * (F[s] as Basis)
 		# once the ball carries her the toes do not stay up
 		flat_w[s] += ((1.0 if on == 2 else 0.0) - flat_w[s]) * (1.0 - exp(-dt / 0.05)); var tu := -(F[s] as Basis).z.y
 		if tu > 0.0: F[s] = Basis((F[s] as Basis).x.normalized(), -asin(minf(tu, 0.9)) * flat_w[s]) * (F[s] as Basis)
+		var heel_up := asin(clampf((F[s] as Basis).z.y, -1.0, 1.0))      # (a stiff boot is never stood on its toe's end)
+		if heel_up > TIP: F[s] = Basis((F[s] as Basis).x.normalized(), heel_up - TIP) * (F[s] as Basis)
 		var cur: Vector3 = w + of[s]
 		if lock[s] != null: var l: Vector3 = (lock[s] as Vector3) - (F[s] as Basis) * (sole[kind[s]] as Vector3); cur = Vector3(l.x, w.y, l.z)
 		var far := Vector2(cur.x - w.x, cur.z - w.z).length(); away[s] = far
@@ -223,10 +241,12 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if lock[s] != null and home[s] < 0.0 and home[1 - s] < 0.0 and far > HOME and vs < 0.08 and va < 0.15 and lock[1 - s] != null: home[s] = 0.0
 		if on == 0:      # where it will come down: the recording read on to its next contact, her way going on
 			var j := i; var bit := 1 << s
+			if (cur - cur_hip(X, s)).dot(vel) < 0.0:      # (she had to lift it before the recording does: that stand is over, the next one counts)
+				while j < mini(i + 24, n - 1) and d.left[j] > 0 and (d.fl[j] & bit) != 0: j += 1
 			while j < mini(i + 24, n - 1) and d.left[j] > 0 and (d.fl[j] & bit) == 0: j += 1
 			var tt := maxf(j - frame, 0.0) / 30.0 / pow(sr, 0.65); var pl := _p3(j, 3 + 3 * s) + (_decay(oa[s], oav[s], HL_BODY, tt)[0] as Vector3); pl.z *= stride; pl.x = side_x(pl.x, -1.0 if s == 0 else 1.0)
 			land[s] = at + vel * tt + R * pl; land_t[s] = tt
-			if lock[s] == null: land[s] += _decay(of[s], ofv[s], clampf(tt * 0.3, 0.02, HL_FOOT), tt)[0]
+			if lock[s] == null: land[s] += _decay(of[s], ofv[s], clampf(tt * 0.3, 0.035, HL_FOOT), tt)[0]
 		else: land[s] = w; land_t[s] = 0.0
 		if home[s] >= 0.0:
 			home[s] += dt / HOME_S; var u := clampf(home[s], 0.0, 1.0); var k := u * u * (3.0 - 2.0 * u)
@@ -238,15 +258,22 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		elif on == 0 or far > FREE_FAR:
 			if lock[s] != null:
 				of[s] = cur - w; ofv[s] = -((w - (last_w[s] as Vector3)) / dt) if last_w[s] != null else Vector3.ZERO; lock[s] = null
-			x = _decay(of[s], ofv[s], clampf(land_t[s] * 0.3, 0.02, HL_FOOT), dt); of[s] = x[0]; ofv[s] = x[1]; cur = w + of[s]
-		elif lock[s] == null or kind[s] != on: lock[s] = cur + (F[s] as Basis) * (sole[on] as Vector3); kind[s] = on
+			x = _decay(of[s], ofv[s], clampf(land_t[s] * 0.3, 0.035, HL_FOOT), dt); of[s] = x[0]; ofv[s] = x[1]; cur = w + of[s]
+		elif lock[s] == null or kind[s] != on:
+			if lock[s] == null: cur -= held[s]; short[s] = 0.0      # (it comes down where its leg could take it, not where it should have been)
+			lock[s] = cur + (F[s] as Basis) * (sole[on] as Vector3); kind[s] = on
+		var pace: Vector3 = (w - (last_w[s] as Vector3)) / dt if last_w[s] != null else vel
 		last_w[s] = w; con[s] = lock[s] != null and home[s] < 0.0; down_t[s] = down_t[s] + dt if con[s] else 0.0
 		# the ground it stands on, or comes to
 		if floor_at != null:
 			var u: Vector3 = lock[s] if lock[s] != null else cur; var g: float = floor_at.call(u.x, u.z)
 			if lock[s] == null:
-				var on_: Vector3 = land[s]; var g2: float = floor_at.call(on_.x, on_.z)
+				var g2: float = floor_at.call(u.x + vel.x * 0.06, u.z + vel.z * 0.06)
 				if is_finite(g2): g = maxf(g, g2) if is_finite(g) else g2
+				# (and its toe, which comes to a lip first; a slope's own rise is not a lip)
+				var ahead: Vector3 = (F[s] as Basis) * (sole[2] as Vector3) * 1.7 + pace * 0.06; g2 = floor_at.call(u.x + ahead.x, u.z + ahead.z)
+				var gs: Vector3 = gn[s]; g2 += (gs.x * ahead.x + gs.z * ahead.z) / gs.y
+				if is_finite(g2) and is_finite(g) and g2 > g + 0.02 and g2 - at.y < 0.25: g = g2
 			if not is_finite(g): g = at.y
 			gy[s] = g if is_nan(gy[s]) else gy[s] + (g - gy[s]) * (1.0 - exp(-dt / (0.02 if g > gy[s] or lock[s] != null else 0.06)))
 			var nn: Vector3 = normal_at.call(u.x, u.z) if normal_at != null else Vector3.UP
@@ -262,13 +289,19 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			off_t[s] = 0.0
 			var st: Vector3 = (F[s] as Basis) * (sole[kind[s]] as Vector3); var hl := (F[s] as Basis) * (sole[1] as Vector3) - st; var bl := (F[s] as Basis) * (sole[2] as Vector3) - st; var g3: Vector3 = gn[s]
 			var y0: float = gy[s] - st.y - minf(hl.y + (g3.x * hl.x + g3.z * hl.z) / g3.y, bl.y + (g3.x * bl.x + g3.z * bl.z) / g3.y - toe_h)
-			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = cur.y - y0 if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
+			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = maxf(cur.y - y0, -0.004) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
+			if is_finite(from_y): up[s] = from_y - y0
 			up[s] *= exp(-dt / 0.02); cur.y = y0 + up[s]
 		else:
 			# a swinging boot passes over the ground, never through it: a thick sole is lifted that much more than the person's bare one
-			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y))
-			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.003 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], land_t[s])))
-		ank[s] = cur
+			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y)) - HALF_W * absf((F[s] as Basis).x.y)
+			low -= 0.085 * sin(maxf(0.0, asin(clampf((F[s] as Basis).z.y, -1.0, 1.0)) - 0.85))      # (her toes bend back 57 deg at most)
+			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], land_t[s])))
+			# past the standing leg it swings with room between the boots
+			if lock[1 - s] != null:
+				var dl: Vector3 = r_inv * (cur - (last_ank[1 - s] as Vector3)); var sg := -1.0 if s == 0 else 1.0; var need_x := APART * (1.0 - smoothstep(0.13, 0.26, absf(dl.z)))
+				if dl.x * sg < need_x: cur += R.x * sg * minf(need_x - dl.x * sg, 0.08)
+		ank[s] = cur; last_ank[s] = cur
 	# a leg too short for its standing boot lifts the heel; a swinging boot stays within reach
 	var L: float = (len_.thigh + len_.shin) * REACH; var fwd := R * Vector3(0, 0, -1)
 	for s in 2:
@@ -276,19 +309,30 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if con[s] and fwd.dot((ank[s] as Vector3) - h) < 0.0:
 			var b0: Vector3 = ank[s] + (F[s] as Basis) * pv
 			while ask < ROLL_MAX and (b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -ask) * pv).distance_to(h) > L: ask += 0.05
-			if ask >= ROLL_MAX:      # out of reach even on its toes: it is behind her and leaves the ground
+			if ask > 0.0 and ask < ROLL_MAX:
+				var lo_ := ask - 0.05
+				for q in 5:
+					var mid := (lo_ + ask) * 0.5
+					if (b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -mid) * pv).distance_to(h) > L: lo_ = mid
+					else: ask = mid
+			if ask >= ROLL_MAX and lock[1 - s] == null and vs < WALK_RUN.x:      # (walking, with the other boot in the air: she drags the toes the last bit instead)
+				var a1: Vector3 = b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -ROLL_MAX) * pv; var v1 := a1 - h; var over := v1.normalized() * maxf(0.0, v1.length() - L - SINK); over.y = 0.0
+				ank[s] = (ank[s] as Vector3) - over; lock[s] = (lock[s] as Vector3) - over
+			elif ask >= ROLL_MAX:      # out of reach even on its toes: it is behind her and leaves the ground
 				lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; ask = roll[s]
 		roll[s] += (ask - roll[s]) * (1.0 - exp(-dt / 0.03))
 		if roll[s] > 0.002:
 			var b1: Vector3 = ank[s] + (F[s] as Basis) * pv; F[s] = (F[s] as Basis) * Basis(Vector3.RIGHT, -roll[s]); ank[s] = b1 - (F[s] as Basis) * pv
 		if not con[s]:
 			var v: Vector3 = ank[s] - h
+			short[s] = maxf(0.0, v.length() - L)
 			if v.length() > L: ank[s] = h + v.normalized() * L
+			held[s] = Vector3(h.x + v.x - (ank[s] as Vector3).x, 0, h.z + v.z - (ank[s] as Vector3).z)
 	# hips come down for a standing boot, but no further than a walk's own dip: past that the boot is let go (it catches up in the air)
 	for s in 2:
 		if not con[s]: continue
 		var h: Vector3 = X["thigh_l" if s == 0 else "thigh_r"]; var v: Vector3 = ank[s] - h
-		if -v.y - sqrt(maxf(1e-4, L * L - v.x * v.x - v.z * v.z)) > DIP + absf(at.y - float(gy[s])):
+		if -v.y - sqrt(maxf(1e-4, L * L - v.x * v.x - v.z * v.z)) > DIP + absf(at.y - float(gy[s])) and (lock[1 - s] != null or vs >= WALK_RUN.x):
 			lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; h.y -= drop; v = ank[s] - h
 			if v.length() > L: ank[s] = h + v.normalized() * L
 	var need := 0.0
@@ -300,7 +344,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 	for k in X: X[k] -= Vector3(0, drop, 0)
 	for s in 2: ank_l[s] = r_inv * ((ank[s] as Vector3) - at)
 	boot = F
-	if OS.has_environment("PW_DBG"): print("pw t%d f%.1f ch%d kind%s con%s home%s sr%.2f drop%.3f ankL %s ankR %s rollrad %s land %s %s of %s oa %s" % [Engine.get_process_frames(), frame, changes, kind, con, home, sr, drop, (ank[0] - at).snappedf(0.001), (ank[1] - at).snappedf(0.001), roll, (land[0] - at).snappedf(0.001), (land[1] - at).snappedf(0.001), of, oa])
+	if OS.has_environment("PW_DBG"): print("pw lean%.2f vs%.2f t%d f%.1f ch%d kind%s con%s home%s sr%.2f drop%.3f ankL %s ankR %s rollrad %s land %s %s of %s oa %s" % [lean, vs, Engine.get_process_frames(), frame, changes, kind, con, home, sr, drop, (ank[0] - at).snappedf(0.001), (ank[1] - at).snappedf(0.001), roll, (land[0] - at).snappedf(0.001), (land[1] - at).snappedf(0.001), of, oa])
 	return {"W": W, "X": X, "ank": ank, "F": F, "con": con, "ball": P.ball}
 
 func _go(b: int) -> void:

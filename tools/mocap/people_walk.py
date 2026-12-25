@@ -21,8 +21,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 RUNS = ("16_35", "35_17")
 WALKS = ("08_01", "08_08", "35_01", "07_01", "08_04", "12_01")
 SETS = {
-    "calm": [("Neutral", g) for g in ("ID", "FW", "TR1", "SW", "BW")] + [("CMU", c) for c in RUNS + WALKS],
-    "lively": [("Neutral", "ID"), ("Neutral", "TR1"), ("Elated", "FW"), ("Elated", "FR"), ("Elated", "TR1"), ("Neutral", "SW"), ("Neutral", "BW")]
+    "calm": [("Neutral", g) for g in ("ID", "FW", "TR1")] + [("CMU", c) for c in RUNS + WALKS],
+    "lively": [("Neutral", "ID"), ("Neutral", "TR1"), ("Elated", "FW"), ("Elated", "FR"), ("Elated", "TR1")]
     + [("CMU", c) for c in RUNS],
 }
 R = json.load(open(HERE / "girl_rest.json"))
@@ -470,7 +470,7 @@ def cut(d, name, stands=(0.45, 0.05)):
 def clip(src, style, g):
     if style == "CMU":
         run = g in RUNS
-        return cut(loop(from_cmu(str(src.cmu / (g + ".bvh"))), times=7, minp=30, maxp=60 if run else 90), ("Run_" if run else "Walk_") + g, stands=(0.9, 0.06) if run else (0.45, 0.05))
+        return cut(loop(from_cmu(str(src.cmu / (g + ".bvh"))), times=7, minp=30, maxp=60 if run else 90), ("Run_" if run else "Walk_") + g, stands=(0.75, 0.055) if run else (0.45, 0.05))
     c = {r["STYLE_NAME"]: r for r in csv.DictReader(open(src.style / "Frame_Cuts.csv"))}[style]
     return cut(from_bvh(str(src.style / style / ("%s_%s.bvh" % (style, g))), int(c[g + "_START"]), int(c[g + "_STOP"])), style + "_" + g)
 
