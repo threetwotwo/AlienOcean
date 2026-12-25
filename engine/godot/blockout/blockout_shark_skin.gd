@@ -4,7 +4,8 @@ extends Node3D
 
 const Heap := preload("res://core/m35_lives/heap.gd")
 const BONES := 14
-var a; var owner_; var label := ""; var bones := Skeleton3D.new(); var _ph := 0.0; var _still := 0.0
+var a; var owner_; var label := ""; var bones := Skeleton3D.new(); var _ph := 0.0; var _still := -1.0; var _lean := 0.0      # _still: 1 = it lies and is soft, 0 = it swims; -1 = not drawn yet
+const LEAN := 1.2      # rad: how far the tail of one that lies still sinks over, to the inside of its bend: no muscle holds it up. At 0.7 the tip still hung over the sand and its shadow lay beside it as a loose dark hair
 func make(shark, look: Dictionary, o):
 	a = shark; owner_ = o; name = "Shark_" + String(a.name).replace(" ", "_"); label = "%s, %s" % [o.label, a.name]; add_to_group("observe_subjects"); top_level = true
 	for i in bone_count(): var u := i / (bone_count() - 1.0); bones.add_bone("b%d" % i); bones.set_bone_rest(i, Transform3D(Basis(), rest_at(u))); bones.reset_bone_pose(i)
@@ -53,7 +54,9 @@ func _v(st: SurfaceTool, p: Vector3, L: float) -> void:
 func draw(dt: float, eye: Vector3) -> void:
 	var b = a.body; visible = b.pos.distance_to(eye) < 60.0
 	if not visible: return
-	var bed: bool = owner_.heap.in_bed(a) or a.state == Heap.SETTLE; _still = lerpf(_still, 1.0 if bed else 0.0, 1.0 - exp(-1.5 * dt)); _ph += dt * (2.2 + 3.2 * b.speed) * (1.0 - _still); global_transform = Transform3D(Basis(), b.pos)
+	var bed: bool = owner_.heap.in_bed(a) or a.state == Heap.SETTLE; var first := _still < 0.0
+	if first: _still = 1.0 if bed else 0.0                 # one that sleeps when the level opens lies already: a picture taken in the first second had all three hanging over the sand
+	_still = lerpf(_still, 1.0 if bed else 0.0, 1.0 - exp(-1.5 * dt)); _ph += dt * (2.2 + 3.2 * b.speed) * (1.0 - _still); global_transform = Transform3D(Basis(), b.pos)
 	var L: float = a.length; var n := bone_count(); var k_: float = 1.0 / bones.scale.x; var end: float = (b.trail.size() - 1) * 0.05; var at: Array = []; var lifted: float = b.pos.y - owner_.heap._lie(a).y
 	for i in n:
 		var u := i / (n - 1.0); var q: Vector3 = b.back(u * L); var f: Vector3 = b.back(maxf(u * L - 0.12, 0.0)) - b.back(minf(u * L + 0.12, end)); f = f.normalized() if f.length() > 0.01 else b.fwd()
@@ -61,10 +64,11 @@ func draw(dt: float, eye: Vector3) -> void:
 		var low: float = owner_.floor_at(q.x, q.z) + mid(u) * L
 		if _still > 0.01: q.y = lerpf(q.y, low + _under(q) + maxf(lifted, 0.0) * (1.0 - u), _still)      # at rest it is soft: every part of it lies on what is under it
 		at.append(Vector3(q.x, maxf(q.y, low), q.z))
+	var h0: Vector3 = b.back(L * 0.2) - b.back(L * 0.45); var h1: Vector3 = b.back(L * 0.6) - b.back(L * 0.85); _lean = lerpf(_lean, (LEAN if h1.cross(h0).y > 0.02 * h0.length() * h1.length() else -LEAN) * _still, 1.0 if first else 1.0 - exp(-0.8 * dt))
 	for i in n:
 		var f: Vector3 = (at[maxi(i - 1, 0)] - at[mini(i + 1, n - 1)]).normalized()
 		if i == 0: f = (f * _still + b.fwd() * (1.001 - _still)).normalized()
-		var side := f.cross(Vector3.UP).normalized(); bones.set_bone_pose_position(i, (at[i] - b.pos) * k_); bones.set_bone_pose_rotation(i, Basis(side, side.cross(f), -f).get_rotation_quaternion())
+		var side := f.cross(Vector3.UP).normalized().rotated(f, _lean * smoothstep(0.62, 0.9, i / (n - 1.0))); bones.set_bone_pose_position(i, (at[i] - b.pos) * k_); bones.set_bone_pose_rotation(i, Basis(side, side.cross(f), -f).get_rotation_quaternion())
 func _under(q: Vector3) -> float:                          # the last to lie down lies on the others
 	var up := 0.0; var all: Array = owner_.heap.sharks
 	for o in all:
