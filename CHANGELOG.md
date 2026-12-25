@@ -7,6 +7,7 @@ day the milestone was reached.
 ## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
 - What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
 - How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+
 ## The girl looks into her turns (25 Dec, girl in the game thread)
 - What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
 - Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
