@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The bluestripe snapper read off living ones (25 Dec, close fish thread)
+- What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
+- Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
+- Pack: snapper r16_dec25 (takes the place of r15_dec25, which stays in the store). Record: plans/species_system/draft/records/snapper.json, its paints already turned for the game's light.
+- Known and next: teeth with dark gaps in the half open mouth and a gill slit too red (faces thread); belly and cheek blue grey in deep shade; two small spurs at the side fin's root; the clear web shows water where another fin of its own stands behind it.
+
 ## Fins quiet as skin, and no dots on them (25 Dec, close fish thread)
 - What you will see: on today's fish, back, belly and side fins no longer turn dark or coarsely dotted when the sun stands on their other side or runs along them, and the clear part of a side fin no longer turns mint green over blue water or pale sand. Once a species is packed again: fins whose rays are fine lines in even skin where they read as corrugated card.
 - Fins in their own shade: the light copy is one sheet with one normal, drawn in along it by `SHADE_IN`; seen from the other side that put it in front of the drawn fin. It now goes to the side away from the sun, and where the sun runs along the sheet it slides down the light by `FIN_DOWN`, about its own length (test S52).
