@@ -1,9 +1,10 @@
-## M35 Lives, the grazers 0.1.0 (ecosystem thread, 25 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
+## M35 Lives, the grazers 0.2.0 (ecosystem thread, 25 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
 ##   the stone     where on it something is left to pick; it tips its head down there, takes a few bites and goes to the next place near by
 ##   its fill      a place it has picked is bare for a while; when little is left round it, it would rather be elsewhere
 ##   the others    it sees them leave: once a few have gone the rest follow, each a moment later (a quorum), and it does not pick where another picks
 ##   its safety    now and then it lifts its head and looks round; reach() of core/m08_wary says how near she may come. Calm, they make room and graze on round her; a rush sends them off, and a fright runs from fish to fish
 ##   the dark      it rests low over its stone and does not eat
+## Weight: they think in turns, more often when she is near (stride()); a fright is thought at once. Between its turns a fish glides from its last place to the next, and one that stands at its bite is not moved at all, only nods.
 ## Real and ours: sandboxes/grey_graze/PASS.md. `feels`: [i, "bite" | "fright" | "her", strength, where] as in family.gd. Metres, engine-free, seeded, fixed step.
 extends RefCounted
 
@@ -20,18 +21,22 @@ const HEAD_IN := 0.12                            # s before the teeth meet the s
 class One:
 	extends RefCounted
 	var i := 0; var len := 0.17; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 99.0; var body = Body.new()
-	var patch := 0; var spot = null; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array()
+	var patch := 0; var spot = null; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
+	# between its turns: when its last one was, from where to where it glides (without the nod), how far along, how fast it gets there
+	var last := 0.0; var slow := 0.0; var nigh_s := 0.0; var owed := 0.0; var fw := Vector3.RIGHT; var a := Vector3.ZERO; var b := Vector3.ZERO; var fa := Vector3.RIGHT; var at := Vector3.ZERO; var a1 := Vector3.ZERO; var b1 := Vector3.ZERO; var fa1 := Vector3.RIGHT; var fb1 := Vector3.RIGHT; var fv := Vector3.ZERO; var way := 1.0; var pace := 1.0
 	var bold := 0.5; var lively := 0.5; var curious := 0.5
 
 ## Heights asked of the world once and kept: `ask` (x, z) -> y at the corners of a 12 cm net, laid as they come by.
 class Ground:
 	extends RefCounted
-	const CELL := 0.12
+	const CELL := 0.12; const AROUND := [Vector2(0.05, 0), Vector2(-0.05, 0), Vector2(0, 0.05), Vector2(0, -0.05)]
 	var ask: Callable; var kept := {}; var asked := 0
 	func _init(ask_: Callable) -> void: ask = ask_
 	func _corner(i: int, j: int) -> float:
 		var k := i * 100003 + j; var y = kept.get(k)
-		if y == null: y = float(ask.call(i * CELL, j * CELL)); kept[k] = y; asked += 1
+		if y == null:                              # the highest thing round the corner: a thin coral between two corners is not missed
+			y = float(ask.call(i * CELL, j * CELL)); for o in AROUND: y = maxf(y, float(ask.call(i * CELL + o.x, j * CELL + o.y)))
+			kept[k] = y; asked += 1
 		return y
 	func y(x: float, z: float) -> float:
 		var a := x / CELL; var b := z / CELL; var i := floori(a); var j := floori(b); a -= i; b -= j
@@ -55,36 +60,51 @@ func setup(places: Array, n: int, seed_: int, params := {}) -> void:
 	for i in n:
 		var f := One.new(); f.i = i; f.bold = g.bold[i]; f.lively = g.lively[i]; f.curious = g.curious[i]; f.len = float(p.len) * _rng.randf_range(0.88, 1.1); f.ph = _rng.randf() * TAU; f.patch = first; f.looks = _rng.randf_range(2.0, 12.0)
 		var a := _rng.randf() * TAU; var r := sqrt(_rng.randf()) * float(patches[first].r); f.dir = Vector3(cos(f.ph), 0, sin(f.ph)); f.here = _rng.randf_range(0.0, 6.0)
-		f.body.half = 0.045; f.body.gap = 0.10; f.body.turn = 3.4; f.body.arrive = 5.0; f.body.trail_len = 0.1; f.body.place(c + Vector3(cos(a) * r, 0.25 + 0.03 * i, sin(a) * r), f.dir); f.pos = f.body.pos; f.face = f.dir; fish.append(f)
+		f.body.half = 0.045; f.body.gap = 0.10; f.body.turn = 3.4; f.body.arrive = 5.0; f.body.trail_len = 0.1; f.body.place(c + Vector3(cos(a) * r, 0.25 + 0.03 * i, sin(a) * r), f.dir); f.pos = f.body.pos; f.a = f.pos; f.b = f.pos; f.at = f.pos; f.b1 = f.pos; f.fw = f.body.fwd(); f.fa = f.fw; f.fb1 = f.fw; f.face = f.fw; fish.append(f)
 
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 func _to(f: One, s: int) -> void:
 	if s != State.NEAR and s != State.PECK and f.spot != null: f.spot.by = -1; f.spot = null
 	f.state = s; f.t = 0.0
 func _feel(f: One, why: String, k: float, at := Vector3.ZERO) -> void: feels.append([f.i, why, k, at])
-func reach_of(f: One) -> float: return Wariness.reach(_her_v, 0.0, p) * Nature.mine(trust, float(p.trust_k), f.bold, f.curious) * lerpf(1.0, float(p.trust_k), trust)
+var _reach := 0.0                                # what is the same for all of them, once a step
+func reach_of(f: One) -> float: return _reach * Nature.mine(trust, float(p.trust_k), f.bold, f.curious)
 func food(s: Dictionary) -> float: return minf(1.0, float(s.food) + (t - float(s.at)) / float(p.regrow_s))
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
-	t += dt; _n += 1; feels.clear(); _way = (her - _was) / dt if _was.is_finite() and her.distance_to(_was) < 1.0 else Vector3.ZERO; _was = her; _her = her; _her_v = her_v; var near := 0
+	t += dt; _n += 1; feels.clear(); _way = (her - _was) / dt if _was.is_finite() and her.distance_to(_was) < 1.0 else Vector3.ZERO; _was = her; _her = her; _her_v = her_v; _reach = Wariness.reach(her_v, 0.0, p) * lerpf(1.0, float(p.trust_k), trust)
 	# one of them in turn makes sure whether it sees her
-	_turn = (_turn + 1) % fish.size(); var w: One = fish[_turn]; w.sees = w.pos.distance_to(her) < float(p.sees_m) and clear.call(w.pos, her)
-	for f: One in fish:
-		f.t += dt; f.here += dt; f.quiet += dt; f.looks -= dt
-		if f.sees and f.pos.distance_to(her) < float(p.notice_m): near += 1
-	var d0 := INF
-	for f: One in fish: d0 = minf(d0, f.pos.distance_to(her))
-	trust = Wariness.company(trust, d0, her_v, 0.0, dt, p) if near > 0 else maxf(trust - dt / 400.0, 0.0)
-	var frights := 0
-	for f: One in fish: frights += int(_mind(f, dt))
+	if _n % 2 == 0: _turn = (_turn + 1) % fish.size(); var w: One = fish[_turn]; w.sees = w.pos.distance_to(her) < float(p.sees_m) and clear.call(w.pos, her)
+	var frights := 0; var n := maxi(roundi(turn_s() / dt), 1); var due: Array = []; var k := (n - _n % n) % n; _at.resize(fish.size())
+	while k < fish.size(): due.append(fish[k]); k += n
+	if not _hot.is_empty():                      # frightened, or about to be: at once and at every step
+		for f: One in _hot: if (_n + f.i) % n != 0: due.append(f)
+		_hot = _hot.filter(func(f): return f.push > 0.0 or f.state == State.FLEE and f.quiet < 1.5)
+	for f: One in due:
+		var owed := t - f.last; f.last = t; f.owed = owed; f.t += owed; f.here += owed; f.quiet += owed; f.looks -= owed; f.slow += owed; f.nigh_s -= owed; f.far = f.pos.distance_to(her); _at[f.i] = f.pos
+		frights += int(_mind(f, owed))
+	_since += dt
+	if _since > 0.19:
+		var near := false; _nearest = INF
+		for f: One in fish: _nearest = minf(_nearest, f.far); near = near or f.sees and f.far < float(p.notice_m)
+		trust = Wariness.company(trust, _nearest, her_v, 0.0, _since, p) if near else maxf(trust - _since / 400.0, 0.0); _since = 0.0
 	if frights > 0: trust = maxf(trust - float(p.trust_loss) * minf(1.0, 0.25 * frights), 0.0)
-	_at.resize(fish.size())
-	for f: One in fish: _at[f.i] = f.pos
-	for f: One in fish: _swim(f, dt)
+	for f: One in due: _swim(f, f.owed, (1 if f.state == State.FLEE and f.quiet < 1.5 else ceili(n * 0.5) if f.state == State.PECK else n) * dt)
+	var nod := close_up or _nearest < NODS_M                             # on from its last place to its next; and the nod of its bites, where it can be seen
+	for f: One in fish:
+		if f.way < 1.0: f.way = minf(f.way + dt * f.pace, 1.0); f.at = f.a.bezier_interpolate(f.a1, f.b1, f.b, f.way); f.pos = f.at; f.face = f.fa.bezier_interpolate(f.fa1, f.fb1, f.fw, f.way).normalized()
+		elif not nod or f.state != State.PECK: continue
+		if nod and f.state == State.PECK: f.pos = f.at + f.face * (-0.16 * f.len * pow(cos(PI * (f.beat + (t - f.last) / _bite_s(f))), 2.0) * smoothstep(0.0, 0.25, f.t + t - f.last))
+
+## How often each has its turn (s): she is near, or a camera is (close_up); else they are small in her view.
+var _since := 0.0; var _nearest := 0.0; var _hot: Array = []; var close_up := false
+func turn_s() -> float: return 0.067 if close_up or _nearest < 3.0 else (0.134 if _nearest < 6.0 else 0.2)
+const NODS_M := 10.0                              # farther than this nobody sees a hand-long fish nod
+func _bite_s(f: One) -> float: return float(p.bite_s) * (1.15 - 0.3 * f.lively)
 
 ## What this one does now. true: she has frightened it.
 func _mind(f: One, dt: float) -> bool:
-	var d := f.pos.distance_to(_her); var r := reach_of(f); var knows := f.sees or d < 0.8      # (that near it feels the water move)
+	var d := f.far; var knows := f.sees or d < 0.8; var r := reach_of(f) if knows else 0.0      # (that near it feels the water move)
 	if f.push > 0.0:                             # a neighbour has started: a moment later so does it
 		f.push -= dt
 		if f.push <= 0.0 and f.state != State.FLEE: _flee(f, 0.7); return false
@@ -101,7 +121,7 @@ func _mind(f: One, dt: float) -> bool:
 			var q: Dictionary = patches[f.patch]; var o: Vector3 = f.pos - q.c; o.y = 0.0
 			if o.length() < float(q.r) * (0.35 + 0.6 * fposmod(f.ph, 1.0)): f.here = 0.0; f.wait = -1.0; f.gave = 0.0; _pick(f)
 			elif f.t > 45.0: _pick(f)
-			elif f.t > 3.5 and (_n + f.i) % 15 == 0:      # nobody comes along: back to the others
+			elif f.t > 3.5 and f.slow > 0.19:      # nobody comes along: back to the others
 				var with := 0; var most := {}; var home := f.patch
 				for g: One in fish: most[g.patch] = most.get(g.patch, 0) + 1; with += int(g != f and g.patch == f.patch)
 				if with < maxi(2, ceili(float(p.quorum) * fish.size())):
@@ -111,15 +131,15 @@ func _mind(f: One, dt: float) -> bool:
 			if f.t > f.look_s: _move_on(f)
 		State.NEAR:
 			if f.spot == null or too_near and _her.distance_to(f.spot.p) < r * 0.9 or f.t > 3.5: _move_on(f)
-			elif _mouth(f).distance_to(f.spot.p) < 0.025 and -f.face.dot(f.spot.n) > 0.70: _to(f, State.PECK); f.left = _rng.randi_range(int(p.bites[0]), int(p.bites[1])); f.beat = 0.0; f.bit = false; f.fix = Vector3.ZERO
+			elif _mouth(f).distance_to(f.spot.p) < 0.025 and -f.fw.dot(f.spot.n) > 0.70: _to(f, State.PECK); f.left = _rng.randi_range(int(p.bites[0]), int(p.bites[1])); f.beat = 0.0; f.bit = false; f.fix = Vector3.ZERO
 		State.PECK:
-			if _mouth(f).distance_to(f.spot.p) > 0.035 or -f.face.dot(f.spot.n) < 0.55: _to(f, State.NEAR); return false      # it has been pushed off
-			f.beat += dt / (float(p.bite_s) * (1.15 - 0.3 * f.lively))
+			if _mouth(f).distance_to(f.spot.p) > 0.035 or -f.fw.dot(f.spot.n) < 0.55: _to(f, State.NEAR); return false      # it has been pushed off
+			f.beat += dt / _bite_s(f)
 			if not f.bit and f.beat > 0.5 - HEAD_IN / float(p.bite_s): f.bit = true; f.bites += 1; f.spot.food = maxf(food(f.spot) - float(p.eats), 0.0); f.spot.at = t; _feel(f, "bite", _rng.randf_range(0.55, 0.9), f.spot.p)
 			if f.beat >= 1.0:
 				f.beat -= 1.0; f.bit = false; f.left -= 1
 				if f.left <= 0 or food(f.spot) < 0.2 or too_near: _move_on(f)
-	if (_n + f.i) % 6 == 0: _leave(f, dt * 6.0, too_near)
+	if f.slow > 0.19: _leave(f, f.slow, too_near); f.slow = 0.0
 	return false
 
 ## The next thing after a few bites or a look round.
@@ -158,7 +178,7 @@ func _leave(f: One, dt: float, too_near: bool) -> void:
 		if g.patch == f.patch: mine += 1
 		elif (g.state == State.GO or g.here < 8.0) and g.from == f.patch and g.pos.distance_to(f.pos) < 9.0: gone[g.patch] = gone.get(g.patch, 0) + 1; others = maxi(others, gone[g.patch])
 		if g.patch != f.patch: there[g.patch] = there.get(g.patch, 0) + 1
-	if f.here > 6.0 and _rng.randf() < dt * (0.15 if mine > 3 else 0.9):       # the school has come apart: back to the larger part
+	if f.here > 6.0 and _rng.randf() < dt * (0.3 if mine > 3 else 0.9):       # the school has come apart: back to the larger part
 		for k in there: if there[k] > mine: f.next = k; f.wait = 0.05; return
 	if others >= maxi(2, ceili(float(p.quorum) * fish.size())):
 		for k in gone: if gone[k] == others: f.next = k
@@ -184,7 +204,8 @@ func way_free(a: Vector3, b: Vector3) -> bool:
 	return true
 
 func _flee(f: One, k: float) -> void:
-	f.quiet = 0.0; f.push = 0.0; f.wait = -1.0; _to(f, State.FLEE); _feel(f, "fright", k, _her); var away := f.pos - _her; away.y = 0.0; away = away.normalized() if away.length() > 0.05 else f.face
+	f.quiet = 0.0; f.push = 0.0; f.wait = -1.0; if not _hot.has(f): _hot.append(f)
+	_to(f, State.FLEE); _feel(f, "fright", k, _her); var away := f.pos - _her; away.y = 0.0; away = away.normalized() if away.length() > 0.05 else f.face
 	var w := Vector3(_way.x, 0, _way.z)
 	if w.length() > 0.8:                         # out of her way, not along it
 		w = w.normalized(); var side := away - w * away.dot(w); away = ((side.normalized() if side.length() > 0.02 else w.cross(Vector3.UP) * (1.0 if f.i % 2 else -1.0)) + w * 0.45).normalized()
@@ -194,17 +215,23 @@ func _flee(f: One, k: float) -> void:
 		for g: One in fish: if g != f and g.state == State.FLEE and g.patch == q: v += 0.15
 		if way_free(f.pos, patches[q].c) and v > most: most = v; best = q
 	f.patch = best
-	for g: One in fish: if g != f and g.state != State.FLEE and g.push <= 0.0 and g.pos.distance_to(f.pos) < 1.3: g.push = 0.07 + _rng.randf() * 0.10
+	for g: One in fish: if g != f and g.state != State.FLEE and g.push <= 0.0 and g.pos.distance_to(f.pos) < 1.3: g.push = 0.07 + _rng.randf() * 0.10; _hot.append(g)
 
 static var _none := func(_x: float, _z: float) -> float: return -1e6      # at a bite its place is exact: no floor to feel for
-func _mouth(f: One) -> Vector3: return f.body.pos + f.face * (MOUTH * f.len)
+func _mouth(f: One) -> Vector3: return f.body.pos + f.fw * (MOUTH * f.len)
+
+func _crowded(f: One) -> bool:
+	var room := 0.75 * float(p.len); room *= room
+	for j in f.nigh: if f.b.distance_squared_to(_at[j]) < room: return true
+	return false
 
 ## How it holds its nose over a place whose face leans: so many radians below that face, seen along the way it looks.
 func _tip(f: One, s: Dictionary) -> float:
 	var h := Vector3(-sin(f.body.yaw), 0, -cos(f.body.yaw)); var n: Vector3 = s.n; return clampf(atan(-n.dot(h) / maxf(n.y, 0.2)) - float(p.nose), -1.35, -0.25)
 
-func _swim(f: One, dt: float) -> void:
-	var goal := f.pos; var v := 0.25; var face := Vector3.ZERO; var nose := 0.0; var hurry := false; var fl := floor_y; var peck := 0.0; var q: Dictionary = patches[f.patch]; var wob := Vector3(sin(0.7 * t + f.ph), 0.5 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph))
+func _swim(f: One, dt: float, until: float) -> void:
+	if f.state == State.PECK and f.t > 0.5 and f.far > 1.6 and -f.fw.dot(f.spot.n) > 0.70 and not _crowded(f): return      # it stands at its bite
+	var goal := f.pos; var v := 0.25; var face := Vector3.ZERO; var nose := 0.0; var hurry := false; var fl := floor_y; var q: Dictionary = patches[f.patch]; var wob := Vector3(sin(0.7 * t + f.ph), 0.5 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph))
 	match f.state:
 		State.GO:
 			var a := f.ph * 3.0; var at: Vector3 = q.c + Vector3(cos(a), 0, sin(a)) * float(q.r) * 0.5; var o := at - f.pos; var far := Vector2(o.x, o.z).length()
@@ -222,7 +249,6 @@ func _swim(f: One, dt: float) -> void:
 			var fw := h * cos(tip) + Vector3.UP * sin(tip); goal = s.p + s.n * 0.004 - fw * MOUTH * f.len; face = f.dir; v = float(p.hop_v) * Nature.pace_k(f.lively)
 			if near > 0.12: goal += s.n * minf(near - 0.12, 0.10) * 0.6      # it comes down on it from above
 			var sp: Vector3 = s.p; var sn: Vector3 = s.n; fl = _none if f.state == State.PECK else func(x: float, z: float) -> float: return float(floor_y.call(x, z)) if absf(x - sp.x) + absf(z - sp.z) > 0.16 else minf(sp.y - (sn.x * (x - sp.x) + sn.z * (z - sp.z)) / maxf(sn.y, 0.3), sp.y + 0.3) - 0.005
-			if f.state == State.PECK: peck = -0.16 * f.len * pow(cos(PI * f.beat), 2.0) * smoothstep(0.0, 0.25, f.t); f.fix = f.fix.lerp(o.limit_length(0.04), 1.0 - exp(-25.0 * dt))
 	# room: her, and the others
 	var o_ := f.pos - _her
 	if o_.length() < 1.6 and f.state != State.FLEE:
@@ -231,7 +257,8 @@ func _swim(f: One, dt: float) -> void:
 		if o_.length() < 0.6: goal = f.pos + Vector3(o_.x, 0.0, o_.z).normalized() * 0.8 + Vector3.UP * 0.05; v = maxf(0.8, _her_v * 1.3)
 	var room := (0.75 if f.state in [State.PECK, State.NEAR] else 1.4) * float(p.len)
 	var me := f.pos
-	if (_n + f.i) % 8 == 0 or _n < 3:
+	if f.nigh_s <= 0.0:
+		f.nigh_s = 0.2
 		f.nigh.clear(); for j in _at.size(): if j != f.i and me.distance_squared_to(_at[j]) < 0.32: f.nigh.append(j)
 	for j in f.nigh:
 		var o := me - _at[j]
@@ -239,4 +266,10 @@ func _swim(f: One, dt: float) -> void:
 		var l := o.length()
 		if l < room and l > 1e-4: goal += o / l * (room - l) * (0.25 if f.state == State.PECK else 1.0)
 	goal.y = minf(goal.y, top_y - 0.1)
-	f.body.gap = 0.0 if nose != 0.0 else 0.10; f.body.step(dt, goal, v, fl, [], face, nose, hurry); var was := f.pos; f.pos = f.body.pos + f.body.fwd() * peck + (f.fix if f.state == State.PECK else Vector3.ZERO); f.vel = (f.pos - was) / dt if f.state != State.PECK else f.body.vel; f.face = f.body.fwd()
+	f.body.gap = 0.0 if nose != 0.0 else 0.10; f.body.step(dt, goal, v, fl, [], face, nose, hurry)
+	# from where it is seen now (without its nod) to there, by its next turn: a curve that leaves as it came and arrives as it swims, so no turn shows as a kink
+	var v0 := f.vel; var w0 := f.fv; var k := until / 3.0
+	f.a = f.at; f.fa = f.face; var fw := f.body.fwd(); f.fv = (fw - f.fw) / dt; f.fw = fw
+	if f.state == State.PECK: f.fix = f.fix.lerp((f.spot.p - _mouth(f)).limit_length(0.04), 1.0 - exp(-25.0 * dt))      # its lips are where it bites, to the millimetre
+	f.vel = Vector3.ZERO if f.state == State.PECK else f.body.vel; f.b = f.body.pos + (f.fix if f.state == State.PECK else Vector3.ZERO)
+	f.a1 = f.a + v0 * k; f.b1 = f.b - f.vel * k; f.fa1 = f.fa + w0 * k; f.fb1 = f.fw - f.fv * k; f.way = 0.0; f.pace = 1.0 / until

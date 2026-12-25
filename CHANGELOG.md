@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grazing school at under half its cost (25 Dec, animal stories thread)
+- What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
+- `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
+- Cloud machine, a tick: garden check 0.29 to 0.13 ms (14 fish), lagoon 0.46 to 0.21 ms (18 fish). Not on the Mac. Not in the calm garden yet: its next layout comes first.
+
 ## Eyes that look alive, mouths where living fish have them (25 Dec, fish faces thread)
 - What you will see: the light in a fish's eye has the shape of the bright water surface, bends along the wet eye and wavers; once a species is packed again, an uneven iris (dark over the top, brightest under the pupil), a snapper whose long mouth slopes down under a deep cheek, a clownfish that no longer sulks.
 - Eye (`creature_school.gdshader` `eye_window`): one hard white dot, the same on every fish, read as a button. `eye_look/maps.py`, `ao_style.py` eye `uneven`, `near`, `saddle`, `ring_top`: read on four living snappers; an iris the record draws whole (clownfish) stays even.
