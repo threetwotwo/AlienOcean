@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A true table coral, and velvet that lights up only in the sun (25 Dec, hero corals thread)
+- What you will see: the pink slab at the domes is now a table coral in three thin tiers on a forked stalk, leaning out so its tops show from below; near corals no longer wear one pale outline all round; the near salmon corals are deeper, with darker gaps.
+- The slab was a small soft coral (leather_toadstool) stood at 5.5 times its size. `tools/reef/kit/hero_tiers.py` 0.1.0 grows `kf_tiers_a_rose_v242` (2.5 m, 56,000 triangles near, four far levels); it stands on the shelf in front of the pillar, one piece for one piece.
+- Coral life 0.5.0 (`look/coral_life.gdshaderinc`, `look/seabed_surface.gdshader`): the fuzz takes the sun only on the side that faces it, takes a third less of the water's own light, and thins out within 4.4 m of the eye. A hard coral weighs 11,133 on the M1 (was 11,088; limit 12,000).
+
 ## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
 - What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
 - Layout: 25 stones (one new ridge left of the way), 7,212 corals and shells as before (7,233). Made by the picture's own scripts (project files, big_shapes_dec24/next_round_dec25), baked by `tools/blockout/calm_garden_level.py`.

@@ -149,7 +149,7 @@ void fragment() {
 	float s_ao = screen_ao(SCREEN_UV);
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0);
-	if (fuzz) { v_velvet = coral_fuzz(dot(NORMAL, VIEW)); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, length(wpos - CAMERA_POSITION_WORLD)) * (1.0 - v_velvet); }
+	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_velvet = coral_fuzz(dot(NORMAL, VIEW)) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_velvet) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
@@ -167,7 +167,7 @@ void fragment() {
 	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
 	EMISSION += nemo_b * s_ao;
 	vec3 fill_side = w_fill_at(z, 0.5);
-	if (fuzz) EMISSION += v_velvet * 1.7 * skin_f * mix(0.3, 1.0, s_ao) * fill_side;
+	if (fuzz) EMISSION += v_velvet * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * fill_side;
 	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_velvet : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
 	v_turn = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_turn);
 	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * fill_side * s_ao;
@@ -187,7 +187,7 @@ void light() {
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
-	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_velvet * skin_f * sunny * clamp(ndl_r * 0.5 + 0.5, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
+	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_velvet * skin_f * sunny * clamp(1.35 * ndl_r + 0.12, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
 	if (sheet_k > 0.0 && v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
