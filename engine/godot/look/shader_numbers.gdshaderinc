@@ -22,6 +22,7 @@ global uniform float water_under_facets;
 global uniform float water_under_pale;   // how far the window of sky overhead turns pale (a level's "under_pale", an art lever, 0 = true)
 global uniform float water_under_foam;   // how much of the sea's foam shows from below (a level's "under_foam"; 1 = all of it, as before)
 global uniform float water_under_soft;   // how much of the surface's contrast from below is taken out (a level's "under_soft", an art lever; 0 = true)
+global uniform float water_under_band;   // the pale, broken band of surface far off (a level's "under_band", an art lever); 0 = none
 global uniform float water_under_crisp;  // how far the soft rim of each bright ripple overhead is drawn together to an edge (a level's "under_crisp", an art lever; 0 = true)
 global uniform float water_under_long;   // the shortest wave the surface is drawn with from below, m (a level's "under_long"; 0 = all)
 global uniform float water_under_hue;   // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)

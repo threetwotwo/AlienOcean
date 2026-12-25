@@ -22,7 +22,8 @@
 ## stays clear. No spot is laid on a thing: they go on for ever, so some group is sunlit wherever she swims. Past the map's 64 m, and in the light the sand throws back
 ## up, their mean (gaps_mean).
 ## "cloud_edge": [where a gap begins, where it is whole] (-0.45, 0.35): under a wood's crowns the gaps are few and hard rimmed (0.05, 0.25).
-## "beam_soft": over how many metres the shafts spread this map (0): the ground keeps the crisp rim, a shaft seen along its side is no curtain.
+## "beam_soft": over how many metres the shafts spread this map (0): the ground keeps the crisp rim, a shaft seen along its side is no curtain. An art choice at 2.5: true
+## water 9 m down spreads a shaft by about 1 m to each side
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
 class_name SunMap
 extends Node
