@@ -6,14 +6,17 @@
  "photos": [
   {
    "id": "iNaturalist 6973141",
+   "license": "cc-by-nc",
    "view": "side, leading"
   },
   {
    "id": "iNaturalist 600454204",
+   "license": "cc-by-nc",
    "view": "side, fins open, body edge"
   },
   {
    "id": "iNaturalist 189455292",
+   "license": "cc-by-nc",
    "view": "side"
   }
  ],
