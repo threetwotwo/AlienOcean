@@ -350,6 +350,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.13);      // DEFAULT, ESTIMATE from
 // surface, under and behind the pupil, dark over it, broken into soft streaks that change as the eye turns). rgb its tint, a how much of the iris is that sheet (0 = paint alone).
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
+uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
 const float FOIL_WAVE = 0.08;           // DEFAULT: the slope of its unevenness: at 0 one clean crescent, over 0.4 tinsel
 uniform vec2 eye_slime = vec2(0.008, 0.12);      // the clear layer's own pale tint where it is seen through its length; the bright line where it meets the skin
@@ -720,9 +721,10 @@ void fragment() {
 			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
 			float ang = at + 0.25 * sin(5.0 * r + 2.0 * ip.x), run = sin(7.0 * ang + 3.0 * r + 1.1) + 0.5 * sin(16.0 * ang - 5.0 * r + 0.4) + 0.2 * sin(37.0 * ang + 4.0 * r + 2.6), lap = sin(14.0 * r + 2.0 * sin(3.0 * ang)) + 0.5 * sin(23.0 * q.x - 19.0 * q.y);
 			vec2 wave = (vec2(-ip.y, ip.x) * run + 0.8 * ip * lap) / max(r, 0.3);      // (streaks from the pupil outward, folds round it: how the sheet lies on a living eye)
+			float off = atan(sin(at - eye_point.y), cos(at - eye_point.y)) / 0.5, hole = eye_foil_in * (1.0 + eye_point.x * exp(-off * off));
 			foil_n = normalize(vec3(-FOIL_CUP * ip + FOIL_WAVE * wave, 1.0));
-			foil = eye_foil.a * smoothstep(eye_foil_in - aw, eye_foil_in + 0.03 + aw, r) * (1.0 - smoothstep(0.80, 0.97, r)) * (1.0 - 0.85 * smoothstep(0.1, 0.75, ip.y + 0.12 * sin(3.0 * at + 1.0))) * (1.0 - eye_past);
-			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 1.15, eye_foil.rgb, clamp(0.55 + 1.6 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.15 * run, 0.0, 1.0));      // silver at the pupil, its own tint further out
+			foil = eye_foil.a * smoothstep(hole - aw, hole + 0.03 + aw, r) * (1.0 - smoothstep(0.80, 0.97, r)) * (1.0 - 0.85 * smoothstep(0.1, 0.75, ip.y + 0.12 * sin(3.0 * at + 1.0))) * (1.0 - eye_past);
+			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 0.8, eye_foil.rgb * eye_foil.rgb, clamp(0.82 + 1.6 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.12 * run, 0.0, 1.0)) * (0.60 + 0.24 * run + 0.12 * lap);      // (its tint squared: the light goes through the stain on its way in and out again) a breath of silver at the pupil, its own tint further out, laid in brighter and darker streaks (one even cream in the garden's light: blind judge, 25 Dec)
 		}
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
@@ -761,7 +763,7 @@ void fragment() {
 		vec2 lean = normalize(eye_at + vec2(0.0, 1e-4)); float far = dot(ep, -lean); foil *= 1.0 - eye_mirror;
 		if (eye_socket.a < 1.0) {
 			// past the iris the clear layer stands alone: the socket's skin through it, a dark line where the iris ends, and at the bulge's edge the water behind (its light is added below)
-			float line = (eye_r - eye_socket.a) / 0.03; vec3 gel = (eye_socket.rgb * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.5 * exp(-line * line));
+			float line = (eye_r - eye_socket.a) / 0.03; vec3 gel = (eye_socket.rgb * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.5 * exp(-line * line)) * (eye_foil.a > 0.0 ? 0.35 : 1.0);      // (a silver eye sits in a thin dark edge, not in a pale washer: blind judge and photos, 25 Dec)
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
 		if (cl_gaze.z > -1.0) {      // the lid's shade falls on the eye (it is what draws the lid's edge where skin and iris are one colour)
