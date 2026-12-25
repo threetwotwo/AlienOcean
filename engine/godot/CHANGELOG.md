@@ -4,6 +4,27 @@
 - Swimming in, all sand but the corals' own mound was pond green (in front of the reef a* -35, now -5; the approved picture's sand has -4). Two causes, both in the garden's light: the light kept its colour only down to
   9.6 m, the key picture's sand, but her ways lead over ground 10 to 19 m down; and between sand and eye too much red was lost. Cream without red is green. Now "neutral" 17 (was 9.6, by itself) and "red" .8 (was .62). The
   water's own blue is unchanged; corals more than some 5 m away keep more of their pink and still sink into the blue.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): every big stone's sun shadow gets coarser far off
+- world_dress/shadow_copy.gd: a stone whose first coarser level missed the near error (3.5 cm), often by a millimetre, got no shadow copy at all, so it cast its full mesh however far off (14 of the new calm garden's 24 stones). Now it keeps its full shape
+  near by and the coarser levels far off. New calm garden, all passes: arrival 4.19 to 3.85 M triangles, ledge 6.32 to 6.10 M, way in 3.80 to 3.51 M; the shadows look the same (arrival and ledge compared with the water held still). The lagoon's rocks had their copies already. tests/test_shadow_copy.gd SC7. Not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn judges a lean only when both sides have one
+- tests/made_vs_drawn.py A4: skipped when the game's view was too thin to measure (it read as 0 degrees: a coral fan's far view showed 89.5 off) or when both have no clear direction (file only just above 0.25, game below). On the 25 Dec photos only those two rows change; the planted losses are still caught.
+
+## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
+- New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
+  swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. She is the swimmer in the calm garden (Gary's Yes, 25 Dec; record key "swimmer": "girl"); every other place keeps the grey stand-in.
+- Swimming, this body lifts her face 29 degrees more at an easy pace and 13 at full speed (body_rig.gd head_lift): she looks where she goes, not at the sand.
+- ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
+- tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
+- Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
+- tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
+  and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.
+- tests/data/plain_place.json: a sea floor and three grey shapes, for tests that need a place built from a record and no matter which. test_graphics.gd uses it instead of a sandbox's record (rule SB1); test_chimney.gd is registered with the Canyons it tests.
+
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn measures the corals' light again
+- tools/made_vs_drawn/booth.gd: the light check (S4 one paint) groups and names surfaces by the shader file they were made from. look/program_fit.gd gives materials code-only copies since 24 Dec, so the check lost the names, picked a coral fan whose top face is too sparse to measure and went red ("could not be measured"). Now: sand 1.01, rock 1.008, seabed (table coral) 1.011.
 
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): the maps draw the reef once, coarse and unlit; coral shadows go by distance
 - The pictures of the reef from above and below that the water's light is read from (SeaFloorMap, 13 to 15 looks each 12 m swum) drew every coral at the eye's own levels, and with the sun in sight Godot drew its shadow maps for each look too.

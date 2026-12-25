@@ -23,7 +23,7 @@ func _init() -> void:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
 		if not j is Dictionary: wrong.append(f); continue
 		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
-		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "clouds", "cloud_m", "places", "turn", "what"]: wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t"]: wrong.append("%s: %s" % [f, k])
 	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
 	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
 	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
@@ -58,6 +58,8 @@ func _bounce(level: Node) -> void:
 	for m: float in [30.0, 6.0, 3.0, 30.0]: WorldRoot.room_step(mid + Vector3(m, 0, 0)); evs.append(snappedf(WorldRoot.of_level("ev", 9.0), 0.01))
 	for i in 400: steps += int(WorldRoot.room_step(mid + Vector3(12.0 - 0.03 * i, 0, 0)))
 	_say("T9 a room's own light: far out, in the door, inside, out again %s; one swim in sets it %d times" % [evs, steps], evs == [-0.6, 0.2, 1.0, -0.6] and steps <= 32 and is_equal_approx(WorldRoot.of_level("silt", 9.0), 3.0))
+	var says := [WorldRoot.room_says("silt"), WorldRoot.room_says("glow")]; WorldRoot.room_step(mid + Vector3(30, 0, 0)); says.append(WorldRoot.room_says("silt"))
+	_say("T10 a cave's own haze counts inside it, one it does not name does not, nor outside: %s" % [says], says == [1.0, 0.0, 0.0])
 	WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	var without := []; var n := 0
 	for f in DirAccess.get_files_at("res://look"):

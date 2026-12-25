@@ -10,6 +10,7 @@ var tex: ImageTexture3D
 var glow: ImageTexture3D
 var ref := Vector3.ONE      # open sand's light when it was worked out, nits
 ## "deep": how far the eye opens in the dark. Light that is a hundredth of the open water's would be black in a picture; it is lifted to its own power 1 - deep (0 = as it is).
+## A level's light may say it too ("water": {"deep"}), and each room its own.
 var deep := 0.0
 
 static func from(path: String) -> PlaceLight:
@@ -29,6 +30,6 @@ static func _volume(b: PackedByteArray, w: int, h: int, d: int) -> ImageTexture3
 	var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAH, w, h, d, false, im); return t
 
 func step(sand: Vector3, rs := RenderingServer) -> void:
-	var k := sand / ref.max(Vector3.ONE * 1e-6); rs.global_shader_parameter_set("reef_light_k", Vector4(k.x, k.y, k.z, deep))
+	var k := sand / ref.max(Vector3.ONE * 1e-6); rs.global_shader_parameter_set("reef_light_k", Vector4(k.x, k.y, k.z, WorldRoot.of_level("deep", deep)))
 
 static func off(rs := RenderingServer) -> void: rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, -1)); rs.global_shader_parameter_set("reef_light_org", Vector4.ZERO)
