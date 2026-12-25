@@ -617,9 +617,9 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   54,
-   46,
-   39
+   51,
+   41,
+   32
   ],
   "belly": [
    79,
@@ -636,9 +636,9 @@
  },
  "scale_lines": {
   "lab": [
-   84,
-   8,
-   13
+   82,
+   9,
+   12
   ],
   "soft": 0.5,
   "rows": {
@@ -651,7 +651,7 @@
     -0.95,
     0.97
    ],
-   "w": 0.62,
+   "w": 0.8,
    "second": 1.0,
    "blade_h": 0.21,
    "gap_h": 0.035,
@@ -668,9 +668,9 @@
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    58,
-    42,
-    32
+    60,
+    36,
+    26
    ],
    "outlines": [
     [
