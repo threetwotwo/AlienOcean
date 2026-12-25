@@ -266,6 +266,11 @@ def heights(LV, P):
     P = np.asarray(P, float); x = np.clip(P[:, 0], 0.002, 1); t, b = (np.interp(x, *body(LV[s]).T) for s in ('top', 'bot')); m = (t + b) / 2; return np.c_[P[:, 0], (P[:, 1] - m) / ((t - b) / 2)]
 
 
+def seen(LV, O):
+    """heights() undone: [[s, h], ...] -> [[x, y], ...] in living.py's frame"""
+    O = np.asarray(O, float); x = np.clip(O[:, 0], 0.002, 1); t, b = (np.interp(x, *body(LV[s]).T) for s in ('top', 'bot')); return np.c_[O[:, 0], (t + b) / 2 + O[:, 1] * (t - b) / 2]
+
+
 def lean(LV, s, side, back):
     """from the body's rim at s out over the fin, back by so many lengths a length of height"""
     e = body(LV['top' if side > 0 else 'bot']); y0 = float(np.interp(s, *e.T)); u = np.linspace(0, FIN_TALL, 14); x = s + back * u; rim = side * np.interp(x, *e.T); return heights(LV, np.c_[x, side * np.maximum(side * y0 + u, np.where(x < 1, rim + 0.3 * u, -9))]).round(4).tolist()          # (never back into the body it left)
@@ -322,7 +327,10 @@ def by_eye(LV, M):
     colour of the darkest mark read"""
     from . import coats
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    return [coats._mark(dict(name=q['name'], fins=bool(q.get('fins'))), q.get('lab', dark), [heights(LV, along(o)).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins'))), q.get('lab', dark), [heights(LV, along(o)).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    for m in out:
+        if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
+    return out
 
 
 def grown_rows(LV):
@@ -368,12 +376,16 @@ def dark_eye(E):
 def dress(D, P):
     """a record in the paint read: ground, marks and the fins that were read; what the photos do not show (eye, teeth, side fin, how clear a fin is) stays. Eight steps of ready.py count it as its own."""
     import copy
-    D = copy.deepcopy(D); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
+    D, P = copy.deepcopy(D), copy.deepcopy(P); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
     for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
+    ax = D['record'].get('outline', {}).get('_living_axis')
+    for m in A['marks']:          # what runs on over a fin lies there where the reader saw it (fins._run_on)
+        q = m['prepattern'].pop('seen', None)
+        if q and ax: SL = float(D['record']['outline']['end']); m['prepattern']['places'] = [[[x, round(y + (ax[0] + (ax[1] - ax[0]) * x) / SL, 4)] for x, y in o] for o in q]
     if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
     if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.35          # a pale fish stays pale: the style would take its tint to a full colour
     if (D['record'].get('_hand') or {}).get('laid'): by_hand(D['record'], D['record']['_hand']['laid'])          # what a finisher says is laid last, over the photos' colours too

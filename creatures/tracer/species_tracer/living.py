@@ -127,6 +127,7 @@ def apply(D, LV):
     """-> a new record with the living shape of LV"""
     R0 = D['record']; D = copy.deepcopy(D); R = D['record']; O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; ax = axis(R)
     up = lambda P: [[r2(x * SL), round(float(ax(x * SL) + y * SL), 3)] for x, y in np.asarray(P, float)]
+    O['_living_axis'] = [round(float(ax(0)), 3), round(float(ax(SL)), 3)]          # where y = 0 of the living file lies, at the snout and at the tail's root (read_coat.dress lays the marks by it)
     old = {k: copy.deepcopy(O[k]) for k in ('top', 'bot')}; was = dict(old, hw=copy.deepcopy(O['hw'])); skin0 = {k: edge_of(O[k]) for k in old}; e0 = dict(sk['eye']); src = f"MEASURED on living fish, {len(LV['photos'])} photos (species_tracer.living {VERSION}, creatures/tracer/living/{LV['species']}.json)"
     tail = {k: [p for p in O[k] if p[0] > SL + 0.01] for k in old}      # what the record carries behind the tail's root (its stub) stays, shifted to meet the new edge
     for k in [k for k in ('top', 'bot') if k in LV]:
