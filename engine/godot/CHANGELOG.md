@@ -3,7 +3,17 @@
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): Quality is enlarged to 1440 lines, not to every line of the screen (Gary's pick)
 - Quality draws the same pixels as before (0.42 of each side of a Retina screen: 712 lines on Gary's Mac), but FSR 2, SMAA and the passes over the whole picture now work at 2296 x 1440 instead of 2704 x 1696, 72 % of the pixels; the window stretches it over
   the screen, as Performance does. Menu text is a touch softer. Graphics.QUALITY_LINES, picture_lines; a small window or a screen that is not Retina is as before. AO_QUALITY_LINES=0, or an AO_SCALE (which stays a share of the window's own pixels) = the old way;
-  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. About 2 ms a frame by estimate, not timed on the Mac.
+  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. The lagoon filmed at both sizes against the true picture: difference while swimming 5.0 before, 4.7 now; fine detail .65 and .62; flicker .54 and .48. About 2 ms a frame by estimate, not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
+- The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.
+- look/painted_shell.gdshader: one paint for everything made (subs, robots, gear); colour, gloss, glow and shade stand in the points, no picture files. The grey stand-in uses it too: its plain Godot material got no screen shade (CORTAO G2 was red on main).
+- The view goes to the sub as she sets out for the door and comes round behind it at a calm pace (before, it got caught between her and the hull; biggest step while boarding 265 to 95 mm).
+- girl_model.gd: the near, middle and far version of a part share one box, so there is no distance left where none is drawn (her suit blinked away for a moment 4.5 m from the eye, which is where the sub's view stands).
+- tests/test_sub_play.gd: four more cases, boarding in a heavy swell. tests/test_sub_model.gd: a drawn sub agrees with small_sub.json (grips at her hands, cushions under her, the way in free, the solid balls round the hull), two planted faults.
+- tools/sub_film.gd CAM=turn: eight views. The cloud needs mesa-vulkan-drivers; without them Godot falls back to OpenGL and everything is far too bright.
+## 0.6.0-dev (25 Dec 2026, tests audit thread): the First Cave's noon checks run every night
+- tests/nightly.sh: new suite cave_noon (tests/run_cave_noon.sh with GAME=1, 12 checks, ~8 min).
 
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
 - Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to

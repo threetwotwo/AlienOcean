@@ -121,6 +121,7 @@ def main():
     raw(os.path.join(RAW, "cavelight.raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, "cavelight_col.raw"), v, z, z, t); raw(os.path.join(RAW, "cavelight_shade.raw"), v - n * .12, n, z, t)
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
     P["less"] = {"colonies": ["nurse_shark"]}; P.pop("more", None); P["heap"] = json.load(open(os.path.join(HERE, "sandboxes", "canyons", "heap.json")))      # the three sharks are alive (core/m35_lives/heap.gd); BEDS here = where they lie in the picture, "beds" there = the same bodies nose first
+    P["bodies"] = {"glassy_sweeper": "res://assets/creatures/glassy_sweeper/body.res"}      # the picture's own fish for the clouds under the roof (sweeper_bake.gd)
     P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
     P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
     hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])

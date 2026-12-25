@@ -70,6 +70,7 @@ var blend_plane_fault := false     # tests: the wading blend's feet stand on one
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
+var plant_pt := {}     # (thick boots) which contact a planted foot stood on last tick, and where both were (xz)
 var pivot_tp := {"L": 0.0, "R": 0.0}     # the pitch the planted foot had when pivot_carry was taken
 var pitch_short := {"L": 0.0, "R": 0.0}     # rad: how far short of the pitch asked (toe up) the ankle's own range left the drawn foot, last solve (see _swing_pivot)
 var pitch_drawn := true      # tests: false, a swinging foot's ankle sits where the PLANNED pitch about its heel would put it, drawn or not (stress --fault heelghost)
@@ -82,6 +83,7 @@ func _pivot_off(tp: float) -> Vector2:
 	## where the ankle is (forward, up) from its flat stand when the foot is pitched tp about its contact: about the ball
 	## heel up (tp < 0), about the heel toe up (the sole points the planted pivot holds, heel_l / ball_l)
 	var bly := 0.11 + fd_ball; var slz := 0.048 + fd_ank; var hlb := 0.026 + fd_heel     # (lever 3a: this foot's plate)
+	if tp < 0.0: slz -= fd_sole      # (heel up it turns about the toe joint)
 	if tp < 0.0: return Vector2(bly * (1.0 - cos(tp)) - slz * sin(tp), -bly * sin(tp) - slz * (1.0 - cos(tp)))
 	return Vector2(hlb * (cos(tp) - 1.0) - slz * sin(tp), hlb * sin(tp) - slz * (1.0 - cos(tp)))
 func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: float) -> Vector3:
@@ -145,12 +147,20 @@ var fd_toe := 0.0       # m its toe end further forward than 0.142
 var fd_ball := 0.0      # m the toe joint further forward than BALL_Y 0.11
 var fd_ank := 0.0       # m the ankle stands higher over the ground than 0.052 (the sole plane that much lower in the foot)
 var fd_line := 0.0      # m the toe joint higher in the foot than SOLE_Z -0.046
+## (girl boots) m of sole under the toe joint. ROOT of the thick boots' toes 14-26 mm in the ground through every walking step: a foot
+## rolls over its toe joint, the toes flat on the ground in front of it, and the roll was taken about the sole's underside. Under a bare
+## foot the two are the same place (2 mm); her boot's joint stands 52 mm over the ground, and rolled 50 deg about the underside
+## it came down by h (1 - cos): 19 mm, the toes with it. 0 for a thin sole
+var fd_sole := 0.0
+const SOLE_THICK := 0.01
 var fd_hwh := 0.0       # m the heel corners further out than 0.028
 var fd_hwt := 0.0       # m the toe corners further out than 0.028
 var fd_hci := 0.0       # m the heel corners in from the heel end (the stand-in's are on it)
 var fd_tci := 0.0       # m the toe corners in from the toe end
 var fd_r := 0.0         # m the foot's half width over FOOT_R 0.035
 var foot_r := FOOT_R
+var foot_fw := 0.168 + FOOT_R
+var foot_bk := FOOT_R + 0.01
 var foot_measured := false  # a measured foot plate is in (AO_GIRL_BODY=mpfb); the stand-in keeps its old paths bit-exact
 var sole_pts: Array = SOLE_PTS
 var sole_pts_toe_bent: Array = SOLE_PTS_TOE_BENT
@@ -164,7 +174,14 @@ func set_foot(fp: Dictionary) -> void:
 		fd_ank = float(fp.ankle_h) - 0.052; fd_line = float(fp.ball_z) + 0.046
 		fd_hwh = float(fp.hw_heel) - 0.028; fd_hwt = float(fp.hw_toe) - 0.028
 		fd_hci = float(fp.heel_corner_in); fd_tci = float(fp.toe_corner_in); fd_r = float(fp.half_width) - FOOT_R
+	fd_sole = fd_ank + fd_line if fd_ank + fd_line > SOLE_THICK else 0.0
 	foot_r = FOOT_R + fd_r
+	# how far the foot goes ahead of the ankle and behind it, for walls and treads. ROOT (the girl on stairs: no foothold on
+	# any tread, she stood on the first one while her body went on up): it was the plate's ends and a half width round them,
+	# a slim foot's round toe. For her wide boot that made 37 cm of a 26 cm boot. A boot's own ends are measured
+	foot_fw = 0.168 + fd_toe + foot_r; foot_bk = foot_r + fd_heel + 0.01
+	if fd_sole > 0.0:
+		foot_fw = float(fp.toe_tip) + 0.004; foot_bk = float(fp.heel_back) + 0.004
 	foot_measured = not fp.is_empty()
 	toe_len = TOE_LEN + fd_toe - fd_ball
 	if fp.is_empty():
@@ -175,9 +192,12 @@ func set_foot(fp: Dictionary) -> void:
 		var hw := 0.028 + fd_hwh; var tw := 0.028 + fd_hwt; var hcy := hy + fd_hci; var tcy := ty - fd_tci
 		sole_pts = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, ty, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, tcy, z), Vector3(-tw, tcy, z)]
 		var tc := toe_len * 0.5403; var ts := toe_len * 0.8415
+		if fd_sole > 0.0:      # (the toes' underside, bent as far about a joint fd_sole over it)
+			tc += fd_sole * 0.8415; ts += fd_sole * (1.0 - 0.5403)
 		sole_pts_toe_bent = [Vector3(0, by + tc, z + ts), Vector3(tw, by + tc, z + ts), Vector3(-tw, by + tc, z + ts)]
 		sole_pts_planted = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, by, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, by, z), Vector3(-tw, by, z)]
-	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r)
+	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r, fd_sole)
+	if fd_sole > 0.0: world_foot_placer.set_ends(foot_fw, foot_bk)
 ## (Route A lever 1) the body's lengths: Thalassa's 1.38 m stylised child here, the measured MPFB body (11 years, 1.45 m)
 ## written over them at the start by body_lengths.gd (_init; thalassa_exact takes Thalassa's back). Every metre the rig
 ## builds the body from is one of these, so a new body is a new table (assets/girl/route_a/girl_route_a_lengths.json).
@@ -194,6 +214,12 @@ var waist_chest_len := 0.195     # waist to the chest point (spine_03, SH_UP und
 var neck_len := 0.118            # chest point to the skull base (the head joint)
 var neck_base := 0.045           # m from the chest bone (spine_03) up to the base of the neck (neck_lower's root)
 var neck_seg := 0.040            # m: neck_lower and neck_upper, each
+# (girl neck) a body with its own neck joints (girl_bind.json "neck", body_lengths.gd); 0: the neck stands on the chest's line, both bones neck_seg long
+var neck_back := 0.0             # m: its base this far behind the chest's line
+var neck_rise := 0.0             # m from its base to the skull base
+var neck_lean := 0.0             # rad: that line's lean forward, her head straight
+var neck_seg_up := 0.0           # m: neck_upper
+var neck_side := 1.0             # the middle joint before (1) or behind (-1) that line
 var head_lift := Vector2.ZERO    # rad: added to SF_HEAD while she swims (body_lengths.gd: the girl's is in girl_bind.json, so she looks where she is going, not at the sand)
 const NECK_LEN_T := 0.118        # (lever 1b) Thalassa's neck_len and neck_base: the head's line off the neck's base the looks were tuned on (head_land)
 const NECK_BASE_T := 0.045
@@ -702,7 +728,11 @@ func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Ve
 		# 15 deg, sliding the base off the chest. Here the head joint keeps Thalassa's line off the base, on the base ->
 		# skull-base length of this body (neck_len - neck_base: what neck_lower + neck_upper span).
 		var n_base := chest_pos + c_up * neck_base
-		curved = n_base + BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T)) * (neck_len - neck_base)
+		var n_dir := BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T))
+		if neck_rise > 0.0:
+			n_base -= c_fwd * neck_back
+			n_dir = BM.nrm(n_dir + c_fwd * tan(neck_lean))
+		curved = n_base + n_dir * (neck_rise if neck_rise > 0.0 else neck_len - neck_base)
 	var head_pos := curved + (hy * -0.008 + head_fwd * (-maxf(0.0, -sp) * 0.012))
 	return {"neckPos": curved, "headPos": head_pos, "headMat": BM.basis_xf(head_pos, hx, hy, hz), "headFwd": head_fwd, "neckYaw": sy, "neckPitch": sp}
 
@@ -2071,8 +2101,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var rng: RandomNumberGenerator = H.rng
 	H.clock += dt
 	# ---- neck: two segments of fixed length from the base of the neck to the skull base (the gentle forward curve)
-	var n0 := c.origin + c_up * neck_base
-	var reach := neck_seg * 2.0 * 0.995
+	var n0 := c.origin + c_up * neck_base - c_fwd * neck_back
+	var seg_u := neck_seg_up if neck_seg_up > 0.0 else neck_seg
+	var reach := (neck_seg + seg_u) * (0.995 if neck_rise <= 0.0 else maxf(0.995, minf(0.9995, neck_rise / (neck_seg + seg_u) + 1e-4)))
 	if n0.distance_to(n2) > reach: n0 = n2 + (n0 - n2).normalized() * reach
 	var chord := n2 - n0
 	var dl := chord.length()
@@ -2080,6 +2111,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var pole := (c_fwd - hb.z) - ch * (c_fwd - hb.z).dot(ch)
 	if pole.length() < 1e-4: pole = c_fwd - ch * c_fwd.dot(ch)
 	var n1 := n0 + chord * 0.5 + pole.normalized() * sqrt(maxf(0.0, neck_seg * neck_seg - dl * dl * 0.25))
+	if neck_seg_up > 0.0:
+		var n_at := (neck_seg * neck_seg - seg_u * seg_u + dl * dl) / maxf(1e-6, 2.0 * dl)      # along the line to the middle joint, two bones of two lengths
+		n1 = n0 + ch * n_at + pole.normalized() * (neck_side * sqrt(maxf(0.0, neck_seg * neck_seg - n_at * n_at)))
 	var qc := cb.get_rotation_quaternion()
 	var rel := qc.inverse() * hb.get_rotation_quaternion()
 	var st := _swing_twist(rel)
@@ -3107,6 +3141,45 @@ const SA_NBP_HEAD := 0.34                          # rad: (swim r9; critique r8 
 var _sa_back := 0.0              # s: this rig sub-step ends this long before the motor's now
 var swim_wave_phi := NAN         # rad: the kick oscillator's phase at her head (TAU a cycle; tests fit against it)
 var swim_tide := 0.0             # the hover's sway signal, -1..1 (tests)
+
+# ---- (girl strokes; Gary 25 Dec: "Both: strokes slow, glide fast") arm strokes at an easy pace ----
+## A body with arm_stroke > 0 (body_lengths.gd: the girl's) pulls with her arms while she swims gently, and lays them back
+## in the held trail (hw) when she boosts, lets go of the stick or her hands are busy. The path is a real swimmer's
+## breaststroke (Quaternius Universal Animation Library, Swim_Fwd_Loop, CC0), both arms' mean, read from the shoulder in the
+## chest's frame (out to the side, toward the head, toward the belly) in arm lengths, in her own timing: from the pull's end
+## at her hips the hands come in under her chest and reach forward (0 .. 0.42), she rides it (.. 0.60), and pulls (.. 1).
+## It begins and ends where the held trail is, at the pull's end: a stroke once begun is finished before the trail takes over.
+const AS_ELBOW := [Vector3(0.225, -0.443, 0.076), Vector3(0.210, -0.450, 0.073), Vector3(0.194, -0.457, 0.075), Vector3(0.178, -0.458, 0.100), Vector3(0.160, -0.453, 0.143), Vector3(0.156, -0.418, 0.227), Vector3(0.189, -0.318, 0.339), Vector3(0.133, -0.025, 0.482), Vector3(0.119, 0.357, 0.326), Vector3(0.064, 0.469, 0.160), Vector3(0.043, 0.494, 0.075), Vector3(0.032, 0.499, 0.037), Vector3(0.027, 0.500, 0.024), Vector3(0.031, 0.500, 0.027), Vector3(0.052, 0.497, 0.044), Vector3(0.105, 0.483, 0.083), Vector3(0.207, 0.436, 0.136), Vector3(0.344, 0.330, 0.154), Vector3(0.462, 0.166, 0.103), Vector3(0.496, -0.053, 0.054), Vector3(0.417, -0.266, 0.075), Vector3(0.314, -0.382, 0.086), Vector3(0.255, -0.425, 0.082), Vector3(0.234, -0.438, 0.078)]
+const AS_WRIST := [Vector3(0.504, -0.822, 0.242), Vector3(0.480, -0.827, 0.256), Vector3(0.452, -0.812, 0.307), Vector3(0.407, -0.719, 0.458), Vector3(0.302, -0.521, 0.615), Vector3(0.191, -0.236, 0.688), Vector3(0.087, 0.031, 0.679), Vector3(-0.110, 0.404, 0.559), Vector3(-0.135, 0.777, 0.398), Vector3(-0.120, 0.915, 0.285), Vector3(-0.087, 0.966, 0.167), Vector3(-0.081, 0.981, 0.102), Vector3(-0.077, 0.985, 0.078), Vector3(-0.061, 0.986, 0.082), Vector3(-0.014, 0.986, 0.116), Vector3(0.100, 0.970, 0.193), Vector3(0.313, 0.894, 0.302), Vector3(0.608, 0.705, 0.349), Vector3(0.876, 0.398, 0.257), Vector3(0.984, -0.026, 0.154), Vector3(0.861, -0.456, 0.196), Vector3(0.670, -0.701, 0.226), Vector3(0.559, -0.790, 0.232), Vector3(0.520, -0.814, 0.238)]
+const AS_PERIOD := Vector2(2.35, 1.75)             # s: a stroke at 1 m/s .. at her cruise (3.4 m/s)
+const AS_FAST := Vector2(3.9, 4.5)                 # m/s: over this she glides on her pack
+const AS_IN := 0.45                                # s: the trail hands the arms to the stroke
+const AS_OUT := 0.40                               # s: and takes them back, once the pull is done
+const AS_FINISH := 1.7                             # how much quicker she finishes a stroke she is leaving
+const AS_CLEAR := Vector2(0.62, 0.80)            # m: her eye nearer the sand than this she glides on her trail (skimming, her hands feel for it), and further than this she pulls
+const AS_HAND := 0.21                              # m: a pulling wrist stays this far over the sand (the hand hangs below it)
+const AS_REACH := 0.965                            # of the arm's length: the reach forward keeps a soft elbow
+var arm_stroke := 0.0                              # 0 none .. 1 (the body's own, body_lengths.gd)
+var _as_w := 0.0                                   # 0..1: the strokes' share of the arms
+var _as_u := 0.0                                   # 0..1: where in the stroke
+var _as_n := 0                                     # strokes since she began (their small differences)
+
+## one step of the stroke's clock: 'want' she is swimming gently now, 'ready' her arms lie in the trail
+func _as_step(want: bool, ready: bool, spd: float, dt: float) -> void:
+	if _as_w <= 0.0:
+		if not (want and ready): return
+		_as_u = 0.0; _as_n = 0
+	var per := lerpf(AS_PERIOD.x, AS_PERIOD.y, smoothstep(1.0, 3.4, spd)) * (1.0 + 0.07 * sin(float(_as_n) * 2.4))
+	var done := not want and (_as_u >= 0.96 or _as_u < 0.07)     # the hands are at her hips: the trail can have them
+	if done: _as_w = maxf(0.0, _as_w - dt / AS_OUT)
+	else:
+		_as_w = minf(1.0, _as_w + dt / AS_IN)
+		_as_u += dt / per * (1.0 if want else AS_FINISH)
+		if _as_u >= 1.0: _as_u -= 1.0; _as_n += 1
+
+static func _as_at(tab: Array, u: float) -> Vector3:
+	var x := fposmod(u, 1.0) * tab.size(); var i := int(x); var n := tab.size()
+	return (tab[i % n] as Vector3).cubic_interpolate(tab[(i + 1) % n], tab[(i + n - 1) % n], tab[(i + 2) % n], x - i)
 
 ## the hover's sway, -1..1: the water's slow push (two tides that never line up), 'lag' rad later for what trails
 static func _sa_tide(t: float, lag: float) -> float:
@@ -4583,6 +4656,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			h_then = lerpf(h0.y, h1.y, clampf((total_time - SC_HOLD_TRAIL - h0.x) / maxf(1e-6, h1.x - h0.x), 0.0, 1.0))
 		_sc_hold_trail = sc_hold.x if thalassa_exact else maxf(sc_hold.x, h_then)
 		_sc_hold_lead = -float(s._fold_lead) if "_fold_lead" in s else -1.0
+		if arm_stroke > 0.0 and not thalassa_exact:
+			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
+			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
+			var as_can: bool = sf_passive < 0.5 and not s.sprinting and spd < lerpf(AS_FAST.x, AS_FAST.y, _as_w) and spd > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
+			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, spd, dt)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
 	# ---- swim wave END (torso)
@@ -5101,6 +5179,24 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			target = target.lerp(override_target, smoothstep(0.0, 0.85, bp))
 		if cur_brace > 0.05 and brace_normal != null:
 			pole += brace_normal * (cur_brace * 0.16)
+		# (girl strokes) the stroke's hand and elbow, from this shoulder; a hand that is braced, feeling or holding the torch is not hers to pull with
+		var as_w := 0.0
+		if _as_w > 0.0:
+			as_w = smoothstep(0.0, 1.0, _as_w) * arm_stroke * (1.0 - cur_brace) * (1.0 - bp) * (1.0 - tread) \
+				* (1.0 - (clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0))
+			var as_u := _as_u - 0.006 * (1.0 + side)     # (the right hand a hair behind the left)
+			var as_l := upper_arm_len + forearm_len
+			var as_p := (_as_at(AS_WRIST, as_u) as Vector3).limit_length(AS_REACH) * as_l
+			var as_e := _as_at(AS_ELBOW, as_u)
+			var as_t := sh + body_right * (side * as_p.x) + body_axis_y * as_p.y + body_belly * as_p.z
+			if get_floor != null:
+				var as_f: float = get_floor.call(as_t.x, as_t.z)
+				if is_finite(as_f):
+					var as_h := as_t.y - (as_f + AS_HAND)
+					as_t.y = as_f + AS_HAND + 0.5 * (as_h + sqrt(as_h * as_h + 0.0036))     # (never under it, softly)
+					as_w *= smoothstep(0.30, 0.45, sh.y - as_f)
+			target = target.lerp(as_t, as_w)
+			pole = pole.lerp(sh + (body_right * (side * (as_e.x + 0.12)) + body_axis_y * as_e.y + body_belly * as_e.z) * as_l * 1.4, as_w)
 		var want_push := Vector3.ZERO
 		var hmin := lerpf(0.065, 0.026, cur_brace)
 		if query != null:
@@ -5122,6 +5218,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# (r4 launch) her carried arm is held long too (in the frame's other passes, the pendulum's own is 0.999: the soft
 			# stop drew the carried arm 3 cm short there, its elbow 50 deg)
 			asr = lerpf(asr, 0.994, cl_aim); asm = lerpf(asm, 0.012, cl_aim)
+		asr = lerpf(asr, 0.994, as_w); asm = lerpf(asm, 0.012, as_w)
 		if not thalassa_exact:
 			# (swim r8) the arm in the water (_arm_pendulum): the drawn pose is the muscles' aim, held stiffly while she
 			# acts and nearly let go when she does not (open water only: on the sand, treading, wading or busy it is drawn)
@@ -5209,6 +5306,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				if not fp.is_empty():
 					target = target.lerp(fp.w, fl_w); pole = pole.lerp(fp.p, fl_w)
 					po_w = maxf(po_w, fl_w); po_act = maxf(po_act, fl_w)
+			as_w *= pd_on
+			if as_w > 0.0: po_w = maxf(po_w, as_w); po_act = maxf(po_act, as_w)
 			# what she does with the arm: the scull (let go, as she comes to rest: _sc_rest, swim r9), the strokes and the
 			# held trail (the stick held: let go, a drift across or against her line is no stroke), a brace, the torch
 			var pd_scull := nbp_w * lerpf(1.0, _sc_rest, sf_passive)
@@ -6810,6 +6909,9 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 	var fr := Vector3(-ff.z, 0, ff.x)
 	var fwd_shift := 0.0
 	var back_shift := 0.0
+	# (a thick boot is nearly as long as a tread: its own length, and 1 cm off the edge)
+	var ln := 0.18 if fd_sole == 0.0 else 0.18 + fd_heel + fd_toe
+	var mg := 0.02 if fd_sole == 0.0 else 0.01
 	for w in [0.0, foot_r, -foot_r]:
 		var heel_p: Vector3 = spot - ff * (0.03 + fd_heel) + fr * w
 		var toe_p: Vector3 = spot + ff * (0.15 + fd_toe) + fr * w
@@ -6821,16 +6923,16 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 		# what the heel's slope predicts at the toe; a step is a jump beyond that (a 15-30 deg ramp is not)
 		var nh: Vector3 = get_normal.call(heel_p.x, heel_p.z) if get_normal != null else Vector3.UP
 		var slope_k := -(nh.x * ff.x + nh.z * ff.z) / maxf(0.3, nh.y)
-		if absf(gt - (gh + slope_k * 0.18)) <= 0.03: continue
+		if absf(gt - (gh + slope_k * ln)) <= 0.03: continue
 		var a := 0.0
-		var b := 0.18
+		var b := ln
 		for _k in 6:     # find the edge along the foot
 			var m := (a + b) * 0.5
 			var pm := heel_p + ff * m
 			if absf(get_floor.call(pm.x, pm.z) - (gh + slope_k * m)) < 0.02: a = m
 			else: b = m
-		fwd_shift = maxf(fwd_shift, b + 0.02)           # heel just past the edge
-		back_shift = maxf(back_shift, 0.18 - a + 0.02)   # toe just short of it
+		fwd_shift = maxf(fwd_shift, b + mg)           # heel just past the edge
+		back_shift = maxf(back_shift, ln - a + mg)   # toe just short of it
 	if fwd_shift == 0.0: return spot
 	return spot + ff * fwd_shift if fwd_shift <= back_shift else spot - ff * back_shift
 
@@ -6851,7 +6953,7 @@ func _foot_fits(spot: Vector3, ff: Vector3, fr: Vector3, from: Vector3, g_from: 
 	# given a foothold with a heel corner 5 mm from the riser behind it, and the drawn sole was in it)
 	# (and the heel 1 cm further back: the sole is 5 cm under the ankle, and with the toe down as the foot leaves the
 	# ground it swings that far back)
-	var bk := foot_r + 0.01 + fd_heel; var fw := 0.168 + fd_toe + foot_r     # (lever 3a: this foot's plate)
+	var bk := foot_bk; var fw := foot_fw     # (lever 3a: this foot's plate)
 	var tips := [spot + ff * fw, spot - ff * bk, spot + ff * 0.07 + fr * foot_r, spot + ff * 0.07 - fr * foot_r,
 		spot - ff * bk + fr * 0.03, spot - ff * bk - fr * 0.03, spot + ff * (0.16 + fd_toe) + fr * 0.03, spot + ff * (0.16 + fd_toe) - fr * 0.03]
 	for q in tips:
@@ -7898,7 +8000,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						# standing hip's (the placer's hipHeightStand, in proportion to her leg)
 						hp.y += run_g * maxf(0.0, (float(world_foot_placer.config.hipHeightStand) if run_rise_own else 0.726) - FootPlacer.RUN_KNEE_BEND - hip_h) * minf(1.0, tau / 0.08)
 						var pk := clampf(((ft - hp).dot(pf_t) + 0.03) * -2.2, 0.0, 0.62) * run_g
-						var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank
+						var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank - fd_sole
 						ft_t = ft + up * (bly * sin(pk) - akh * (1.0 - cos(pk))) + pf_t * (bly * (1.0 - cos(pk)) + akh * sin(pk))
 					var pr2 := BM.leg(hp, ft_t, side, Vector3.DOWN, pf_t, thigh_len, shin_len, leg_opts)
 					# ROOT (stress monkey landing slip): the reach box too, not only the leg. Landing in a side step the
@@ -7962,7 +8064,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# rock sees nothing (standing at the foot of a slope the first is under the slope), so whichever is clear finds it
 				var hb := hip - pelv_fwd * 0.22
 				var origins := [Vector3(hip.x, fo.y, hip.z), Vector3(hb.x, fo.y, hb.z), fo]
-				for e in [Vector3(0, 0.168 + fd_toe + foot_r, -0.016), Vector3(0, -foot_r - fd_heel, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
+				for e in [Vector3(0, foot_fw, -0.016), Vector3(0, -foot_bk + 0.01, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
 					for o in origins:
 						var tip: Vector3 = solved.finMat * e
 						var hit: Dictionary = _ray.call(o, tip)
@@ -8067,7 +8169,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			if fst.stepping or s.shore_is_airborne: plant_fresh[foot_k] = true
 			var heel_l := Vector3(0, -0.026 - fd_heel, -0.048 - fd_ank)
-			var ball_l := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank)
+			var ball_l := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank + fd_sole)      # what it rolls over: the toe joint
+			var ball_u := Vector3(0, 0.11 + fd_ball, -0.048 - fd_ank)                # and the sole under it
 			var flat_ball := Vector2(fx + sfw.x * ball_l.y, fz + sfw.z * ball_l.y)
 			var flat_heel := Vector2(fx + sfw.x * heel_l.y, fz + sfw.z * heel_l.y)
 			# ROOT (skeleton: toes roll): a planted foot has a toe joint at the ball. Its toes bend back and lie on the
@@ -8089,6 +8192,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# where the ankle's bend-up limit tips it (the pelvis plan now counts that roll, _stance_fold, so the lift no
 			# longer runs to its 14 cm cap). Their root is that the placer plans a flat sole's height: a foot that is
 			# pitched needs its pitch in the plan (_sole_need takes the footprint level along the landing's plane))
+			var low_now := false
 			for _pass in 8:
 				var lift := 0.0
 				var g_ball := INF
@@ -8114,6 +8218,17 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# (SWING PLAN: a swinging foot's clearance over other ground, a riser, a tread's edge, is its plan's
 					# (foot_placer.gd _sole_need, over the whole sole and the rest of its way). Here a sole point found over a tread
 					# was lifted onto it, up to 14 cm in the tick it got there, and looked 2.5 cm ahead for more)
+				if fd_sole > 0.0 and rolls:
+					# (the toes lie flat on the ground in front of the joint, their sole fd_sole under it)
+					# (across the whole width: on a foot rolled a little to its side the outer corner is the low one. The toes turn
+					# about the joint only, the foot's own x: their sole faces the ground's normal as far as that lets it)
+					var jx: Vector3 = solved.finMat.basis.x.normalized()
+					var jn: Vector3 = (fn - jx * fn.dot(jx)).normalized()
+					for wj in [0.0, 0.028 + fd_hwt, -0.028 - fd_hwt]:
+						var qj: Vector3 = solved.finMat * (ball_l + Vector3(wj, 0, 0)) - jn * fd_sole
+						var gj: float = get_floor.call(qj.x, qj.z)
+						var pj := plane_g - (fn.x * (qj.x - fx) + fn.z * (qj.z - fz)) / maxf(0.3, fn.y)
+						if is_finite(gj) and (not is_finite(plane_g) or absf(gj - pj) < 0.06): lift = maxf(lift, gj - qj.y)
 				lift = minf(lift, 0.14 - adj.y)
 				var hv := Vector2.ZERO
 				var hold_dy := 0.0
@@ -8123,14 +8238,30 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# ROOT (smoothness, ramps): which of the two is down is judged against the foot's ground, not in world height.
 					# Heel up on a 30 deg ramp the foot is about level in the world: the pivot flipped between ball and heel
 					# three times a stance, and the ankle jumped 16 mm each time
-					var ball_low: bool = (bb_ - hb_).dot(fn) <= 0.0
+					var ball_low: bool = ((solved.finMat * ball_u) - hb_).dot(fn) <= 0.0
+					if fd_sole > 0.0:
+						# (one contact a tick: chosen again each pass, a boot lying along a slope went to and fro between the two)
+						if _pass == 0: low_now = ball_low
+						else: ball_low = low_now
 					var anchor := flat_ball if ball_low else flat_heel
+					if ball_low and fd_sole > 0.0:
+						# (the toe joint stands fd_sole over the toes' sole along that sole's normal: on a slope that is to one side)
+						var ax: Vector3 = solved.finMat.basis.x.normalized()
+						var an: Vector3 = (fn - ax * fn.dot(ax)).normalized()
+						anchor += Vector2(an.x, an.z) * fd_sole
 					var cur_c := Vector2(bb_.x, bb_.z) if ball_low else Vector2(hb_.x, hb_.z)
 					# ROOT (smoothness): the contact stays where it touched down. The pivot was held where it would be with the
 					# foot flat on its plant; landing pitched, the ankle was pulled there in the landing tick (3-20 mm)
 					if _pass == 0 and plant_fresh[foot_k]:
 						plant_off[foot_k] = (cur_c - anchor).limit_length(0.04) if fn.y < 0.985 else Vector2.ZERO     # (on a slope only: on level ground the flat-foot anchor is already where she touched down, and the held offset made an out-of-reach drag in the random run 5 mm worse)
 						plant_fresh[foot_k] = false
+					# ROOT (girl boots, B35 diagonally down a 30 deg ramp: the planted foot 40 mm in a tick as its heel came up): the
+					# two contacts' anchors agree only for a foot whose sole lies in the ground's plane. Across a slope her thick sole
+					# does not, and going over from the heel to the ball the foot was put to the other anchor. The contact that takes
+					# over is held where it stands
+					if _pass == 0 and fd_sole > 0.0:
+						if fn.y < 0.985 and plant_pt.has(foot_k) and bool(plant_pt[foot_k].low) != ball_low:
+							plant_off[foot_k] = ((plant_pt[foot_k].ball if ball_low else plant_pt[foot_k].heel) - anchor).limit_length(0.06)
 					hv = (anchor + plant_off[foot_k] - cur_c).limit_length(PIVOT_REACH - Vector2(adj.x, adj.z).length())
 					# ROOT (motion10 r2 reds; the measured body's B14, turning round on a 30 deg ramp: the planted foot's sole
 					# 10 mm over the ground at 7.82 s, J121, and 15 mm by the time it stepped; the stand-in's the same, unjudged):
@@ -8147,6 +8278,11 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if lift <= 0.001 and hv.length() < 0.001: break
 				adj += Vector3(hv.x, maxf(0.0, lift) + hold_dy, hv.y)
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
+			if fd_sole > 0.0:
+				if fst.stepping or s.shore_is_airborne: plant_pt.erase(foot_k)
+				else:
+					var pb: Vector3 = solved.finMat * ball_l; var ph: Vector3 = solved.finMat * heel_l
+					plant_pt[foot_k] = {"low": low_now, "ball": Vector2(pb.x, pb.z), "heel": Vector2(ph.x, ph.z)}
 			if _reflex_on():
 				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
 				# reflexes answer it (arms flick out, limb_reflex.gd stumble)
