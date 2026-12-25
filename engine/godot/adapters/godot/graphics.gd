@@ -9,6 +9,7 @@ extends RefCounted
 
 const PRESETS := ["quality", "performance"]
 const SETTINGS := "user://settings.cfg"
+const CORAL_DETAIL := 0.76       # Performance draws 540 lines where Quality draws 712: its corals change to a coarser level that much sooner. AO_CORAL_DETAIL=0 = as in Quality
 const QUALITY_SCALE := 0.42      # Style choices "Quality preset: how many pixels the game draws"
 
 static func wanted() -> String:
@@ -38,6 +39,7 @@ static func apply(vp: Viewport, sun: DirectionalLight3D, preset: String) -> void
 
 ## Performance: 1080 lines in the window's shape
 static func canvas(win: Window, preset: String) -> void:
+	ReefCell.detail = CORAL_DETAIL if preset == "performance" and OS.get_environment("AO_CORAL_DETAIL") != "0" else 1.0
 	if preset == "performance":
 		var ws := Vector2(win.size)
 		var asp := ws.x / maxf(ws.y, 1.0) if ws.y > 0 else 16.0 / 10.0
