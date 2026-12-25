@@ -24,6 +24,7 @@ WHITE = (84.0, 0.0, 2.0)   # Lab of a living fish's palest skin
 BELLY = (0.35, 0.7, -0.85, -0.55)          # where that is: s from, to, h from, to. A fish coloured to the belly says its own place, LIVING.json white [s0, s1, h0, h1]
 FROM_ABOVE = 0.22          # the light all photos share comes from above and pales every back; a half depth, logs. CALIBRATED on the snapper: its yellow back read 4 L* under its belly, by hand on five photos 8 to 12
 SMOOTH = 0.003             # of the length: grain goes, a line 0.01 wide stays
+MIRROR_C = 20.0            # a belly of more colour than this (Lab chroma) is pigment, whatever the family's skin is said to be: a red squirrelfish got a sky blue belly from 'scale edges silvery white' (25 Dec)
 EDGE = 0.03                # of the length at the lips and the tail's root where the photos do not meet
 VEIL = 0.9                 # of the light at the darkest spot
 INTO = 8                   # samples inside the rim where a mark is read that runs on over it
@@ -365,6 +366,7 @@ def dress(D, P):
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
     for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
+    if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
     if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
     if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.35          # a pale fish stays pale: the style would take its tint to a full colour
     return D

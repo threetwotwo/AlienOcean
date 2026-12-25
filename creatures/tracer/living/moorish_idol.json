@@ -2198,7 +2198,7 @@
     -0.235
    ]
   ],
-  "step": 0.0007
+  "step": 0.0003
  },
  "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
  "hand": {
@@ -2226,9 +2226,10 @@
    0.45,
    0.0
   ],
-  "mouth.maxilla_show": 0.15
+  "mouth.maxilla_show": 0.15,
+  "paint.ground.wet": 0.1
  },
- "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297)",
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in)",
  "swim": {
   "like": "Chaetodipterus_faber"
  }
