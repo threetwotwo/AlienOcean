@@ -40,9 +40,9 @@ func tick() -> void:
 			seen[ac.id] = [[ac.pos + h, ac.pos - h, ac.radius]]
 	for id in seen:
 		if (seen[id] as Array).is_empty(): continue
-		var o: Dictionary = _bodies.get(id, {})
-		if o.is_empty() or (o.cur as Array).size() != (seen[id] as Array).size() or _middle(o.cur).distance_to(_middle(seen[id])) > JUMP: _bodies[id] = {"prev": seen[id], "cur": seen[id], "trail": []}
-		else: o.prev = o.cur; o.cur = seen[id]
+		var o: Dictionary = _bodies.get(id, {}); var mid := _middle(seen[id])
+		if o.is_empty() or (o.cur as Array).size() != (seen[id] as Array).size() or (o.mid as Vector3).distance_to(mid) > JUMP: _bodies[id] = {"prev": seen[id], "cur": seen[id], "mid0": mid, "mid": mid, "trail": []}
+		else: o.prev = o.cur; o.cur = seen[id]; o.mid0 = o.mid; o.mid = mid
 	for id in _bodies.keys(): if not seen.has(id): _bodies.erase(id)
 
 static func _middle(ps: Array) -> Vector3:
@@ -68,12 +68,13 @@ static func _way(d: Vector3, dt: float, lies: Vector2) -> Vector2:
 
 static func _was(trail: Array, now: Vector3, t: float, ago: float, i := -1) -> Vector3:
 	## where it was `ago` seconds back (i: which fish of a shoal)
-	var t1 := t; var p1 := now
-	for s in trail:
-		var p0: Vector3 = s[1] if i < 0 else (s[1][i] if i < s[1].size() else p1)
-		if t - s[0] >= ago: return p1.lerp(p0, clampf((t1 - (t - ago)) / maxf(t1 - s[0], 1e-6), 0.0, 1.0))
-		t1 = s[0]; p1 = p0
-	return p1
+	# the places lie SAMPLE or more apart, so the one wanted is known at once, or stands a step or two before
+	var last := trail.size() - 1; var j := mini(ceili(ago / SAMPLE) + 1, last)
+	if j < 0 or t - trail[j][0] < ago: return now if j < 0 else (trail[j][1] if i < 0 else (trail[j][1][i] if i < trail[j][1].size() else now))
+	while j > 0 and t - trail[j - 1][0] >= ago: j -= 1
+	var s: Array = trail[j]; var t0: float = s[0]; var p0: Vector3 = s[1] if i < 0 else (s[1][i] if i < s[1].size() else now); var t1 := t; var p1 := now
+	if j > 0: s = trail[j - 1]; t1 = s[0]; p1 = s[1] if i < 0 else (s[1][i] if i < s[1].size() else now)
+	return p1.lerp(p0, clampf((t1 - (t - ago)) / maxf(t1 - t0, 1e-6), 0.0, 1.0))
 
 func _cone(p: Vector3, q: Vector3, r: float, r2: float, s0: float, s1: float, w: float, go: Vector2, who: Variant = null) -> void:
 	if count >= MAX or absf(w) < 1e-3: return
@@ -87,14 +88,14 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, o
 	if a.size() != MAX: a.resize(MAX); b.resize(MAX); c.resize(MAX); run.resize(MAX)
 	var k := clampf(frac, 0.0, 1.0) if smooth else 1.0
 	for id in _bodies:
-		var o: Dictionary = _bodies[id]; var now := []; var r := 0.0
-		for i in o.cur.size():
-			var u: Array = o.prev[i]; var v: Array = o.cur[i]
-			now.append([(u[0] as Vector3).lerp(v[0], k), (u[1] as Vector3).lerp(v[1], k), lerpf(u[2], v[2], k)]); r = maxf(r, v[2])
-		var mid := _middle(now); var trail: Array = o.trail
+		var o: Dictionary = _bodies[id]; var mid: Vector3 = (o.mid0 as Vector3).lerp(o.mid, k); var trail: Array = o.trail
 		if trail.is_empty() or _t - trail[0][0] >= SAMPLE: trail.push_front([_t, mid])
 		while trail.size() > 2 and _t - trail[-2][0] > REST + 1.0: trail.pop_back()
 		if not union.has_point(mid): continue
+		var now := []; var r := 0.0      # (limb by limb only for a body that is in a bed)
+		for i in o.cur.size():
+			var u: Array = o.prev[i]; var v: Array = o.cur[i]
+			now.append([(u[0] as Vector3).lerp(v[0], k), (u[1] as Vector3).lerp(v[1], k), lerpf(u[2], v[2], k)]); r = maxf(r, v[2])
 		var go := _way(mid - _was(trail, mid, _t, 0.3), 0.3, _lies(now))
 		for i in now.size(): _cone(now[i][0], now[i][1], now[i][2], now[i][2], 0.0, 0.0, 1.0, go, [id, i])
 		var late := _left(now, mid, go, mid.distance_to(_was(trail, mid, _t, 0.3)) / 0.3); var p1: Vector3 = _was(trail, mid, _t, late); var s1 := 0.0
@@ -126,13 +127,14 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, o
 	var cut: float = minf(RANGE, near[FISH][0]) if near.size() > FISH else RANGE      # the furthest that counts weighs nothing: none pops in or out
 	for n in mini(near.size(), FISH):
 		var e: Array = near[n]; var w := 1.0 - smoothstep(cut * 0.7, cut, e[0]); var p: Vector3 = e[1]; var bl: float = e[4]
-		var fwd: Vector3 = e[2].drawn_heading(e[3]) if e[2].has_method("drawn_heading") else Vector3.ZERO
-		var size: float = e[2]._p_size[e[3]] if "_p_size" in e[2] and e[3] < e[2]._p_size.size() else 1.0
-		var half := 0.36 * bl * size; var r := 0.16 * bl * size
-		_cone(p + fwd * half, p - fwd * half, r, 0.6 * r, 0.0, 0.0, w, Vector2(fwd.x, fwd.z), [e[2].get_instance_id(), e[3]])
-		var late := minf(half / (p.distance_to(_was(e[5], p, _t, 0.3, e[3])) / 0.3 + 0.1), 0.6); var p1: Vector3 = _was(e[5], p, _t, late, e[3]); var s1 := 0.0
+		var sc: Object = e[2]; var i: int = e[3]; var hist: Array = e[5]
+		var fwd: Vector3 = sc.drawn_heading(i) if sc.has_method("drawn_heading") else Vector3.ZERO
+		var size: float = sc._p_size[i] if "_p_size" in sc and i < sc._p_size.size() else 1.0
+		var go := Vector2(fwd.x, fwd.z); var half := 0.36 * bl * size; var r := 0.16 * bl * size
+		_cone(p + fwd * half, p - fwd * half, r, 0.6 * r, 0.0, 0.0, w, go, [sc.get_instance_id(), i])
+		var late := minf(half / (p.distance_to(_was(hist, p, _t, 0.3, i)) / 0.3 + 0.1), 0.6); var p1 := _was(hist, p, _t, late, i); var s1 := 0.0
 		for s: float in [0.35, 1.0]:
-			var p2: Vector3 = _was(e[5], p, _t, late + s * FISH_REST, e[3]); _cone(p1, p2, r, r, s1, s, -w, Vector2(fwd.x, fwd.z)); p1 = p2; s1 = s
+			var p2 := _was(hist, p, _t, late + s * FISH_REST, i); _cone(p1, p2, r, r, s1, s, -w, go); p1 = p2; s1 = s
 	var lo := Vector3.INF; var hi := -Vector3.INF; var far := 0.0
 	for i in count:
 		var m := Vector3(a[i].x + b[i].x, a[i].y + b[i].y, a[i].z + b[i].z) * 0.5; lo = lo.min(m); hi = hi.max(m); far = maxf(far, c[i].w)
