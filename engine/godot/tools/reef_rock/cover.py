@@ -15,7 +15,9 @@ What stands up (3 to 10 cm) is the reef's low carpet, pieces of their own; the s
 import json, math, os, re, struct
 import numpy as np
 from numba import njit, prange
+import grid as G
 from grid import vnoise, _h
+from scipy.ndimage import gaussian_filter
 from kin import family
 
 # crown, body, seam (sRGB bytes): the corals' own hues, a step darker and quieter than they are, so the corals lead
@@ -151,12 +153,26 @@ def mounds(d, lo, h, seed, a):
     return o
 
 
-def footed(d, h, lo, z0, batter=0.12):
-    """A stone's belly stands on a foot (record key `foot`: [z0, batter]): under the height z0 it draws in by no more than `batter` metres a metre. A shape grown to be
-    sunk tapers in one straight cut under its belly, and where the sand lies low that cut shows. Seen from above its outline stays."""
-    o = d.copy(); base = max(4, int(np.flatnonzero((d > 0).any((0, 1)))[0]))      # it ends where the stone ends
-    for k in range(min(d.shape[2] - 2, int((z0 - lo[2]) / h)), base - 1, -1): o[:, :, k] = np.maximum(d[:, :, k], o[:, :, k + 1] - batter * h)
-    return o
+@njit(parallel=True)
+def _talus(out, far, lo, h, z0, k1, seed):
+    """The body under the belly: far = how far each column lies outside the stone's outline at z0 (m, inside below 0)."""
+    for i in prange(out.shape[0]):
+        for j in range(out.shape[1]):
+            x, y = lo[0] + i * h, lo[1] + j * h; rib = min(max(0.95 + 1.5 * vnoise(x / 2.3, y / 2.3, 0.0, seed) + 0.5 * vnoise(x / 0.9, y / 0.9, 3.0, seed + 1), 0.12), 2.3)      # buttresses and gullies
+            for k in range(k1):
+                z = lo[2] + k * h; t = z0 - z; u = t / 0.85 + 0.9 * vnoise(x / 2.6, y / 2.6, z / 5.0, seed + 2); f = u - math.floor(u); s = min(max((f - 0.55) / 0.45, 0.0), 1.0); v = min(max(0.35 * t + 0.65 * 0.85 * (math.floor(u) + s * s * (3 - 2 * s) - 0.5), 0.0), t)      # it comes down in steps: a wall, then a shelf
+                o = (0.16 * v + 0.075 * v * v) * rib; o = 3.0 * math.tanh(o / 3.0) + min(t, 1.0) * 0.16 * vnoise(x / 0.7, y / 0.7, z / 0.6, seed + 3); out[i, j, k] = min(max((o - far[i, j]) * 0.8, -0.4), 0.4)
+
+
+def footed(g, seed, z0, base, room=3.4):
+    """A stone's belly stands on a foot (record key `foot`: [z0, base], its own metres): from the height z0 it widens and breaks up on its way down, like the talus and old
+    coral at a reef's foot, and ends at `base`, which must lie under the sand of every place it stands in. A shape grown to be sunk tapers in one straight cut under its belly,
+    and where the sand lies low that cut shows. Above z0 nothing changes."""
+    from scipy.ndimage import distance_transform_edt as edt
+    h = float(g['h']); lo = np.asarray(g['lo'], float); p = int(math.ceil(room / h)); k0 = max(0, int((base - 0.5 - lo[2]) / h)); fill = {'d': -0.4, 'young': 0, 'owner': 0}
+    g = {k: np.pad(np.asarray(g[k])[:, :, k0:], ((p, p), (p, p), (0, 0)), constant_values=fill.get(k, 0)) if np.shape(g[k]) == np.shape(g['d']) else g[k] for k in (g.files if hasattr(g, 'files') else g)}; lo = lo + [-p * h, -p * h, k0 * h]
+    d = g['d'].astype(np.float32); k1 = int((z0 - lo[2]) / h); s = d[:, :, k1] > 0; far = gaussian_filter((edt(~s) - edt(s)) * h, 0.15 / h).astype(np.float32); low = np.full_like(d, -0.4); _talus(low, far, lo, h, z0, k1, seed + 300)
+    d = np.maximum(d, low); z = lo[2] + np.arange(d.shape[2]) * h; d = np.minimum(d, np.clip(z - base, -0.4, 0.4).astype(np.float32)[None, None]); g.update(d=G.redistance(d, h, 0.4), lo=lo); return g
 
 
 def rolled(d, lo, h, seed, r, sand=0.0):
