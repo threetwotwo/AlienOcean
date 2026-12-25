@@ -92,7 +92,7 @@ func _mind(f: One, dt: float) -> bool:
 	if f.state == State.FLEE:
 		if f.quiet > 1.6 and (f.pos.distance_to(patches[f.patch].c) < float(patches[f.patch].r) + 0.5 and f.quiet > 3.5 + 5.0 * (1.0 - f.bold) or f.quiet > 14.0): f.here = 0.0; _to(f, State.LOOK); f.look_s = _rng.randf_range(0.6, 2.4)
 		return false
-	if night > 0.55 and f.state != State.REST and f.state != State.GO: _to(f, State.REST); f.dir = f.body.fwd(); return false
+	if night > 0.55 and f.state != State.REST and f.state != State.GO: _to(f, State.REST); f.dir = f.face; return false
 	var too_near := knows and d < r * 1.1
 	match f.state:
 		State.REST:
@@ -111,9 +111,9 @@ func _mind(f: One, dt: float) -> bool:
 			if f.t > f.look_s: _move_on(f)
 		State.NEAR:
 			if f.spot == null or too_near and _her.distance_to(f.spot.p) < r * 0.9 or f.t > 3.5: _move_on(f)
-			elif _mouth(f).distance_to(f.spot.p) < 0.025 and -f.body.fwd().dot(f.spot.n) > 0.70: _to(f, State.PECK); f.left = _rng.randi_range(int(p.bites[0]), int(p.bites[1])); f.beat = 0.0; f.bit = false; f.fix = Vector3.ZERO
+			elif _mouth(f).distance_to(f.spot.p) < 0.025 and -f.face.dot(f.spot.n) > 0.70: _to(f, State.PECK); f.left = _rng.randi_range(int(p.bites[0]), int(p.bites[1])); f.beat = 0.0; f.bit = false; f.fix = Vector3.ZERO
 		State.PECK:
-			if _mouth(f).distance_to(f.spot.p) > 0.035 or -f.body.fwd().dot(f.spot.n) < 0.55: _to(f, State.NEAR); return false      # it has been pushed off
+			if _mouth(f).distance_to(f.spot.p) > 0.035 or -f.face.dot(f.spot.n) < 0.55: _to(f, State.NEAR); return false      # it has been pushed off
 			f.beat += dt / (float(p.bite_s) * (1.15 - 0.3 * f.lively))
 			if not f.bit and f.beat > 0.5 - HEAD_IN / float(p.bite_s): f.bit = true; f.bites += 1; f.spot.food = maxf(food(f.spot) - float(p.eats), 0.0); f.spot.at = t; _feel(f, "bite", _rng.randf_range(0.55, 0.9), f.spot.p)
 			if f.beat >= 1.0:
@@ -124,11 +124,11 @@ func _mind(f: One, dt: float) -> bool:
 
 ## The next thing after a few bites or a look round.
 func _move_on(f: One) -> void:
-	if f.looks < 0.0 and f.state != State.LOOK: f.looks = _rng.randf_range(5.0, 15.0) * Nature.rest_k(f.lively); f.look_s = _rng.randf_range(1.0, 3.2); _to(f, State.LOOK); f.dir = f.body.fwd().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9)); return
+	if f.looks < 0.0 and f.state != State.LOOK: f.looks = _rng.randf_range(5.0, 15.0) * Nature.rest_k(f.lively); f.look_s = _rng.randf_range(1.0, 3.2); _to(f, State.LOOK); f.dir = f.face.rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9)); return
 	_pick(f)
 
 func _pick(f: One) -> void:
-	var best = null; var most := -1e9; var q: Dictionary = patches[f.patch]; var fw := f.body.fwd(); fw.y = 0.0; var r := reach_of(f) * 1.15; var knows := f.sees or f.pos.distance_to(_her) < 0.8; var sum := 0.0; var n := 0
+	var best = null; var most := -1e9; var q: Dictionary = patches[f.patch]; var fw := f.face; fw.y = 0.0; var r := reach_of(f) * 1.15; var knows := f.sees or f.pos.distance_to(_her) < 0.8; var sum := 0.0; var n := 0
 	var full := PackedVector3Array(); var room := float(p.len); room *= room      # where others are at it
 	for g: One in fish: if g != f and g.patch == f.patch: full.append(g.spot.p if g.spot != null else g.pos)
 	for s in q.spots:
@@ -184,7 +184,7 @@ func way_free(a: Vector3, b: Vector3) -> bool:
 	return true
 
 func _flee(f: One, k: float) -> void:
-	f.quiet = 0.0; f.push = 0.0; f.wait = -1.0; _to(f, State.FLEE); _feel(f, "fright", k, _her); var away := f.pos - _her; away.y = 0.0; away = away.normalized() if away.length() > 0.05 else f.body.fwd()
+	f.quiet = 0.0; f.push = 0.0; f.wait = -1.0; _to(f, State.FLEE); _feel(f, "fright", k, _her); var away := f.pos - _her; away.y = 0.0; away = away.normalized() if away.length() > 0.05 else f.face
 	var w := Vector3(_way.x, 0, _way.z)
 	if w.length() > 0.8:                         # out of her way, not along it
 		w = w.normalized(); var side := away - w * away.dot(w); away = ((side.normalized() if side.length() > 0.02 else w.cross(Vector3.UP) * (1.0 if f.i % 2 else -1.0)) + w * 0.45).normalized()
@@ -196,7 +196,8 @@ func _flee(f: One, k: float) -> void:
 	f.patch = best
 	for g: One in fish: if g != f and g.state != State.FLEE and g.push <= 0.0 and g.pos.distance_to(f.pos) < 1.3: g.push = 0.07 + _rng.randf() * 0.10
 
-func _mouth(f: One) -> Vector3: return f.body.pos + f.body.fwd() * MOUTH * f.len
+static var _none := func(_x: float, _z: float) -> float: return -1e6      # at a bite its place is exact: no floor to feel for
+func _mouth(f: One) -> Vector3: return f.body.pos + f.face * (MOUTH * f.len)
 
 ## How it holds its nose over a place whose face leans: so many radians below that face, seen along the way it looks.
 func _tip(f: One, s: Dictionary) -> float:
@@ -220,7 +221,7 @@ func _swim(f: One, dt: float) -> void:
 			if near < 0.20 or f.state == State.PECK: nose = tip
 			var fw := h * cos(tip) + Vector3.UP * sin(tip); goal = s.p + s.n * 0.004 - fw * MOUTH * f.len; face = f.dir; v = float(p.hop_v) * Nature.pace_k(f.lively)
 			if near > 0.12: goal += s.n * minf(near - 0.12, 0.10) * 0.6      # it comes down on it from above
-			var sp: Vector3 = s.p; var sn: Vector3 = s.n; fl = func(x: float, z: float) -> float: return float(floor_y.call(x, z)) if absf(x - sp.x) + absf(z - sp.z) > 0.16 else minf(sp.y - (sn.x * (x - sp.x) + sn.z * (z - sp.z)) / maxf(sn.y, 0.3), sp.y + 0.3) - 0.005
+			var sp: Vector3 = s.p; var sn: Vector3 = s.n; fl = _none if f.state == State.PECK else func(x: float, z: float) -> float: return float(floor_y.call(x, z)) if absf(x - sp.x) + absf(z - sp.z) > 0.16 else minf(sp.y - (sn.x * (x - sp.x) + sn.z * (z - sp.z)) / maxf(sn.y, 0.3), sp.y + 0.3) - 0.005
 			if f.state == State.PECK: peck = -0.16 * f.len * pow(cos(PI * f.beat), 2.0) * smoothstep(0.0, 0.25, f.t); f.fix = f.fix.lerp(o.limit_length(0.04), 1.0 - exp(-25.0 * dt))
 	# room: her, and the others
 	var o_ := f.pos - _her
