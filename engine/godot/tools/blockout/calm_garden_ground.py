@@ -22,6 +22,7 @@ NEAR = 17.0                                   # m from it: the picture's own cor
 OLD, CLEAR = 22.0, 44.0                       # m: the map's own two reef hills stand inside OLD (the picture's stones took their place); from CLEAR on its ground is untouched
 START = (-30.0, -47.0, 24.0)                  # x, y, radius (m): round her start the picture's sand goes on past its 60 m, under the two reefs she meets first
 REPOSE = 0.60                                 # the steepest loose sand (31 degrees)
+STRIP, UNDER = 0.10, 0.012                    # m: the strip under the seam of near and far ground reaches this far to both sides, this much lower
 OVER = 1.6                                    # m of free water under the line she swims
 
 _a = np.radians(PLACE[2]); RIGHT, AWAY = np.array([np.cos(_a), -np.sin(_a)]), np.array([np.sin(_a), np.cos(_a)])
@@ -88,6 +89,13 @@ class Ground:
         g = np.gradient(self.Z, self.cell); s = [map_coordinates(k, [(P[:, 1] - self.y[0]) / self.cell, (P[:, 0] - self.x[0]) / self.cell], order=1) for k in g]; n = np.c_[-s[1], -s[0], np.ones(len(P))]; n /= np.linalg.norm(n, axis=1)[:, None]
         N = self.N[used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
         C = self.C[used]
+        # Two pieces that only share an edge let single pixels of dark through between them (their far forms are thinned apart from each other): a strip of the same sand lies just under the whole seam
+        k = np.sort(nF[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1); _, w, c = np.unique(k, axis=0, return_index=True, return_counts=True); w = w[c == 1]; i, j = k[w].T; mid = nV[nF[w // 3]].mean(1)[:, :2]
+        d = nV[j, :2] - nV[i, :2]; d /= np.linalg.norm(d, axis=1)[:, None]; o = np.c_[-d[:, 1], d[:, 0]]; o *= np.sign(((nV[i, :2] - mid) * o).sum(1))[:, None]; S, sn = [], []
+        for v, along_, out in ((i, -1, -1), (j, 1, -1), (j, 1, 1), (i, -1, 1)):
+            q = STRIP * (along_ * .5 * d + out * o); S.append(np.c_[nV[v, :2] + q, nV[v, 2] - (N[v, :2] * q).sum(1) / N[v, 2] - UNDER]); sn.append(N[v])
+        k, z = len(P), len(w); r = np.arange(z); B = np.concatenate([np.c_[k + r, k + z + r, k + 2 * z + r], np.c_[k + r, k + 2 * z + r, k + 3 * z + r]]); P, n, T = np.concatenate([P] + S), np.concatenate([n] + sn), np.concatenate([T, B])
+        e1, e2 = P[B[:, 1], :2] - P[B[:, 0], :2], P[B[:, 2], :2] - P[B[:, 0], :2]; f = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0] < 0; T[-len(B):][f] = B[f][:, ::-1]
         return (nV, nF, N, C), (P, T, n, np.tile(np.r_[C[:, :3].mean(0).round(), 255].astype('uint8'), (len(P), 1)))
 
 
