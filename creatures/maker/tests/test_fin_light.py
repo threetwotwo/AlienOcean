@@ -71,6 +71,15 @@ def test_a_side_fins_own_film_rays_and_pad(tmp_path):
     assert pad[0] - pad[2] > web[0] - web[2] + 0.04 and ray[0] - ray[2] > web[0] - web[2] + 0.1, (pad, ray, web)
 
 
+def test_the_rays_of_a_clear_web_are_as_clear_as_the_record_says_but_not_under_its_front_band(tmp_path):
+    """a living bluestripe snapper's side fin is yellow on its first rays only; the others are as clear as the web, and only their shadow on the flank tells of them (25 Dec, two blind judges: "a slab")"""
+    fin = dict(lab=[88, -18, 52], translucent=True, film=0.3, lead=[dict(w=0.02, lab=[82, -15, 75], soft=0.012)]); hides = {}
+    for name, own in (('as before', {}), ('clear', dict(ray_film=0.42))):
+        at, nr, _ = paint(tmp_path, dict(fin, **own)); k = np.arange(3) + nr // 2; hides[name] = at(k, 0.4)[:, 3].mean(), at(0.0, 0.4)[:, 3].mean()
+    assert hides['as before'][0] > 0.58 and hides['clear'][0] < 0.5 and hides['clear'][0] > 0.27, hides      # (never under the game's cut)
+    assert hides['clear'][1] > 0.9, hides
+
+
 def test_branches_stand_evenly_over_the_web_well_before_the_margin(tmp_path):
     """a belly fin's few rays (25 Dec): each a narrow broom with a bare web beside it was a row of cushions. Four fifths of the way up no bare stretch is wider than two fifths of the space between two rays"""
     from creature_maker import fins as F
