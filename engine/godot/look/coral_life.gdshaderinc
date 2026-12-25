@@ -1,4 +1,4 @@
-// Coral life 0.2.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
+// Coral life 0.2.1 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
 // Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
 // so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
 //   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
@@ -14,7 +14,7 @@ uniform float life_near_k : hint_range(0.0, 1.0) = 0.35;    // how much of the p
 uniform vec2 life_heart = vec2(0.30, 0.65);                 // how much light its heart loses: near, far
 uniform float life_rich : hint_range(0.0, 1.5) = 0.70;      // a darkened paint goes deeper in its own hue (what light is left has met more pigment); 0 = only darker, and pinks turn brown
 uniform float life_root : hint_range(0.0, 1.0) = 0.80;      // how far the root turns to the cool dark shade
-uniform float life_thin : hint_range(0.0, 1.0) = 0.90;      // how much sun comes through the growing edge from behind
+uniform float life_thin : hint_range(0.0, 4.0) = 2.20;      // how much sun comes through the growing edge from behind
 uniform float life_edge : hint_range(0.0, 1.0) = 0.75;      // how pale the growing edge of the palest colony is
 uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
 uniform vec2 life_far_m = vec2(1.2, 4.0);
@@ -63,13 +63,16 @@ vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own * light;
 	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_near) * life_v.x;
 	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
-	c = mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.25, 0.62), life_r);      // the root: less than half as light, plum whatever the coral's own colour
+	float top = max(max(c.r, max(c.g, c.b)), 1e-3), warm = smoothstep(0.10, 0.45, (c.r - c.g) / top) * smoothstep(-0.10, 0.25, (c.r - c.b) / top);      // gold and pink go to plum, green, teal and blue stay deep in their own hue: plum on green is a dead grey (blind judges, 25 Dec)
+	vec3 deep = c * pow(c / top, vec3(0.55)) * 0.42; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
+	c = mix(c, mix(min(deep, c), deep, life_form.x), life_r);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
 
-// the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans)
-vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_e * clamp(0.35 - nl, 0.0, 1.0) * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
+// the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans). A tip lies in its own shadow there, so the shadow map may take only part of it: THIN_LIT is what stays
+const float THIN_LIT = 0.35;
+vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_e * clamp(0.45 - nl, 0.0, 1.0) * c * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
 void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {

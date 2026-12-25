@@ -176,7 +176,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
-	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
 	if (velvet_k > 0.0) DIFFUSE_LIGHT += v_velvet * clamp(ndl_r * 0.6 + 0.4, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
