@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.2.0 (garden picture thread, 25 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.3.0 (garden picture thread, 25 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
             with "box" [[x, y], [x, y]] no new stone: the bare faces of the stone of that piece nearest to "at" get corals there, round those it wears
-  gather    a mound's crowd of small equal corals becomes a few large smooth forms with fields of one colour round them (see gather)
+  gather    a mound's crowd of small equal corals becomes a few large smooth forms and broad touching cushions of one kind and colour (see gather)
+  drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
@@ -100,7 +101,8 @@ def out(s, n, added, ways, sand):
 def gather(s, d):
     """A mound's crowd of small equal corals becomes a few large smooth forms with calm fields of one colour round them ("too many small equal finger corals", both critics, round 56).
     big: [[file words, width m, colours of the crowd it stands in (or any)], ...] each takes the seat of the small coral with the most small ones round it that faces the eye, and those under it go. fields: [[[x, y, z], r, field], ...] the branching corals within r of a point
-    take the field's kind, at the width they had. A large form stands nearly upright, a table level, and only where the reef is no steeper than "flat" (z of the way out of it). far_from: [[x, y, z, k], ...] an eye no large form may stand nearer to than k times its width. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour"""
+    take the field's kind, at the width they had. A large form stands nearly upright, a table level, and only where the reef is no steeper than "flat" (z of the way out of it). far_from: [[x, y, z, k], ...] an eye no large form may stand nearer to than k times its width. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour.
+    cushions: [n, big, little] the small branching corals become n cushions, as films pack them (both critics, 25 Dec: "dotted, not massed"): each of the one kind and colour that has most of its ground, big m wide in the middle, little at its rim, "gap" of the two widths apart so that they touch"""
     wide = {e['file']: size(e['file'])[0] for e in s['reef'] if 'light' in e}; at, eye = np.array(d['at'], float), np.array(d['eye'], float); had = 0
     def corals():
         L = [(e, i) for e in s['reef'] if 'light' in e for i in range(len(e['at']))]; M = np.array([e['at'][i] for e, i in L]).reshape(-1, 3, 4); w = np.array([wide[e['file']] for e, i in L]) * np.linalg.norm(M[:, :, 0], axis=1); return L, M, w, np.linalg.norm(M[:, :2, 3] - at[:2], axis=1) < d['r']
@@ -125,6 +127,25 @@ def gather(s, d):
         L, M, W, near = corals(); had = had or int(near.sum()); to = [e for e in s['reef'] if 'light' in e and any(w in e['file'] for w in FIELD[kind])]; o = [i for i in np.flatnonzero(np.linalg.norm(M[:, :, 3] - p, axis=1) < r) if twig(L[i][0]) and not any(L[i][0] is e for e in to)]
         for n, i in enumerate(o): e, j = L[i]; a = to[n % len(to)]; m = M[i].copy(); m[:, :3] *= wide[e['file']] / wide[a['file']]; a['at'].append(np.round(m.reshape(-1), 4).tolist()); a['light'].append(e['light'][j]); [a[q].append(e[q][j] if q in e else a[q][-1]) for q in ('clump', 'role') if q in a]
         go(L, o)
+    if 'cushions' in d:
+        n, wide_, slim = d['cushions']; L, M, W, near = corals(); had = had or int(near.sum()); P = M[:, :, 3]; o = np.flatnonzero(near & (W < d.get('lead', 1.6)) & np.array([twig(e) for e, i in L])); X = P[o]
+        kind = lambda e: next(k for k in ('staghorn', 'thicket', 'fingers', 'bush') if k in e['file']); mid = [X[np.argmin(np.linalg.norm(X - X.mean(0), axis=1))]]
+        while len(mid) < n: mid.append(X[np.argmax(np.min([np.linalg.norm(X - c, axis=1) for c in mid], axis=0))])
+        for _ in range(12): z = np.argmin([np.linalg.norm(X - c, axis=1) for c in mid], axis=0); mid = [X[z == c].mean(0) if (z == c).any() else mid[c] for c in range(n)]
+        gone = []; new = []
+        for c in range(n):
+            q = o[z == c]
+            if len(q) < 4: continue
+            vote = {}
+            for i in q: k = (hue(L[i][0]), kind(L[i][0])); vote[k] = vote.get(k, 0) + W[i]
+            k = max(vote, key=vote.get); of = [e for e in s['reef'] if 'light' in e and twig(e) and (hue(e), kind(e)) == k and wide[e['file']] > .5]; r = np.linalg.norm(P[q] - mid[c], axis=1); R = max(np.quantile(r, .9), .1); got = []
+            for i, x in sorted(zip(q, r), key=lambda v: v[1]):
+                w = wide_ + (slim - wide_) * min(x / R, 1)
+                if all(np.linalg.norm(P[i] - P[j]) > d.get('gap', .27) * (w + y) for j, y in got): got.append((i, w))
+            for i, w in got: j = min(range(len(of)), key=lambda j: abs(wide[of[j]['file']] - w) + .15 * ((i * 7 + j * 3) % 5) / 5); m = M[i].copy(); m[:, :3] *= w / wide[of[j]['file']] / np.linalg.norm(m[:, 0]); new.append((of[j], m, L[i]))
+            gone += list(q); print('  cushion of %s %s: %d of %d corals stay, %.2f to %.2f m wide' % (*k, len(got), len(q), max(w for i, w in got), min(w for i, w in got)))
+        new = [(e, m, L_[0]['light'][L_[1]], {q: L_[0][q][L_[1]] for q in ('clump', 'role') if q in L_[0]}) for e, m, L_ in new]; go(L, gone)
+        for e, m, lit, more in new: e['at'].append(np.round(m.reshape(-1), 4).tolist()); e['light'].append(lit); [e[q].append(more[q] if q in more else e[q][-1]) for q in ('clump', 'role') if q in e]
     L, M, W, near = corals(); had = had or int(near.sum()); t = cKDTree(M[:, :, 3]); small = np.flatnonzero(near & (W < .8) & np.array([twig(e) for e, i in L])); odd = [np.mean([hue(L[j][0]) != hue(L[i][0]) for j in t.query(M[i, :, 3], 7)[1][1:]]) + .3 * (.8 - W[i]) for i in small]
     go(L, small[np.argsort(-np.array(odd), kind='stable')[:int(d.get('thin', 0) * len(small))]] if len(small) else []); n = int(corals()[3].sum()); print('gather %s: %d corals, %d before' % (d['name'], n, had))
 
@@ -138,6 +159,10 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
+    for word, at, r in plan.get('drop', []):
+        for e in s['reef']:
+            gone = [i for i, q in enumerate(e['at']) if 'light' in e and word in e['file'] and np.linalg.norm(np.array(q)[[3, 7, 11]] - at) < r]
+            if gone: print('drop: %d %s at %s' % (len(gone), word, at)); [e.__setitem__(n, [v for i, v in enumerate(e[n]) if i not in gone]) for n in ('at', 'light', 'clump', 'role') if n in e]
     for d in plan.get('gather', []): gather(s, d)
     for d in plan.get('paint', []):
         n = 0
