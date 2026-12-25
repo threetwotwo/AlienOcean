@@ -29,6 +29,12 @@ day the milestone was reached.
 - Only paint that is light as well as colourless counts as white (`PALE_WHITE`): at first grey counted too, and a snapper's grey mauve snout stood pink as a person's skin (blind judge).
 - Shader weight on the M1: body 10,332 and fins 11,961 of 12,000 instructions a pixel.
 
+## First Cave: clearer blue water, corals rooted in the stone, three sharks to see (25 Dec, caves and coral trees thread)
+- What you will see: the cave's back walls show their beds and violet stone through clear blue water, where they lay under one flat teal veil. Soft corals leave the stone straight and have young ones round their feet; before, they stood like pegs stuck in at a slant and a loose chip hung under the right ledge. Sand lies up smoothly against the stones instead of ending in a sawtooth. The small shark now shows its head and side (sharks thread, PR 724).
+- Water: `world_dress/light/canyons.json`, the cave's room ("clear" 4.6 to 6.2, "cdom", "neutral", "deep", "bounce", "glow_beams"), chosen blind out of five.
+- Corals: `picture_corals.py` `rooted()`; 636 more colonies in the cave. Sand: `first_cave_light.py` `BANK`.
+- Blind judges: 6.5 against 6.0 for the last round, Blender 7.9. Pack canyons_r15 (what changed; the rest stays in r14 and r12). Not measured on the Mac.
+
 ## Lips and jaw plate of a trevally, irises that match (25 Dec, fish faces thread)
 - What you will see once a species is packed again: a bluefin trevally with thick pale lips over a jaw plate that widens to a straight cut end, no dark teeth in its open mouth, and an iris in rings (a hair of light at the pupil, gold, a brown band, a duller gold); a clownfish whose iris is as orange as its face; a moon wrasse whose iris is as deep as its stripes. At once, for all close fish: a quieter pale rim round the eye.
 - All read off living ones (iNaturalist, measured only): eight trevallies, one sharp clownfish, eight wrasses. Asked for by a blind judge.

@@ -34366,17 +34366,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "d8be3ef4929f58b91a5185a632ed3a5e",
-   "bytes": 1580878,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "498ee8b27ffa2e8996660b6823a82f93",
+   "bytes": 1584791,
+   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "77c566d5b5c276a6dcfaf586212f4868",
-   "bytes": 151882,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "c7752b8584298a4e3b21f77445bb5580",
+   "bytes": 151974,
+   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/carved_c.png",
