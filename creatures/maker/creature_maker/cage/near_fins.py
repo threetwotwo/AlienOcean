@@ -198,6 +198,20 @@ def folds(skin, skin_map, edges, scale=1.0):
     out[at] = np.concatenate([_srgb(_lin(out[at][:, :3]) * q[:, None]), out[at][:, 3:]], 1); return out[::-1]
 
 
+FOOT_END = 1 / 400           # DEFAULT: the part of a fin's map at each end of a foot that wears what lies next to it (of the map's width)
+
+
+def foot_ends(col, on):
+    """a foot's first and last strip of the map holds many steps of its mesh in a texel or two, and so a slice of whatever mark ends there: seen from further off that slice leaked out over the foot
+    (a dark dash on a moorish idol's white nape, from the head's dark band, 25 Dec). They wear the colour of the texel next to them. col: the map's colours, on: where the foot wears skin."""
+    out = col.copy(); n = max(int(round(col.shape[1] * FOOT_END)), 1); c = np.nonzero(on.any(0))[0]
+    if not len(c) or c[-1] - c[0] < 4 * n: return out
+    for end, into in ((c[0], 1), (c[-1], -1)):
+        from_ = end + into * n
+        for j in range(n): k = on[:, end + into * j] & on[:, from_]; out[k, end + into * j] = col[k, from_]
+    return out
+
+
 def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
@@ -256,5 +270,6 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     t = np.stack([(g * fx).sum(-1), (g * fy).sum(-1), np.maximum(m[:, 2], 0.05)], -1)
     if fin.get('lobe'): t = np.array([[0.0, 0.0, 1.0]]) * (1 - worn) + t * worn; w = w * (1 - LOBE_RAYS * (1 - worn))
     v = out[1][want][:, :3] / 127.5 - 1; v = v * (1 - w) + t * w; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
+    if fin.get('steep') and not fin.get('lobe'): out[0][..., :3] = foot_ends(out[0][..., :3], want)
     from ..maps import dilate
     return [dilate(m_, np.isfinite(fr), 2)[::-1] for m_ in out], W[::-1]      # (two texels past the sheet's own edge take the same: the picture is read smoothly there)

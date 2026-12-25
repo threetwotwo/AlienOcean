@@ -6543,8 +6543,8 @@
     -4,
     -12
    ],
-   "film": 0.16,
-   "web": 0.7,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "anal": {
@@ -6558,8 +6558,8 @@
     -4,
     -12
    ],
-   "film": 0.16,
-   "web": 0.7,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "pectoral": {
@@ -6573,8 +6573,8 @@
     -4,
     -12
    ],
-   "film": 0.16,
-   "web": 0.7,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "caudal": {
@@ -6588,8 +6588,8 @@
     -3,
     -8
    ],
-   "film": 0.3,
-   "web": 0.7,
+   "film": 0.6,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
  },
@@ -6642,9 +6642,9 @@
    0.5,
    0.0
   ],
-  "skeleton.median.d2.rays_show": 0.6,
-  "skeleton.median.an.rays_show": 0.6,
-  "skeleton.median.caudal.rays_show": 0.6
+  "skeleton.median.d2.rays_show": 0.4,
+  "skeleton.median.an.rays_show": 0.4,
+  "skeleton.median.caudal.rays_show": 0.45
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)"
 }
