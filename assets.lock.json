@@ -31090,8 +31090,8 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "b8950f62f233808a273917883868a26a",
-   "bytes": 10530908,
+   "md5": "9c75e766622c540858ec4849648a2057",
+   "bytes": 10531976,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
@@ -31111,15 +31111,15 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "c99743b66822005142459f42a01e9f09",
-   "bytes": 2235454,
+   "md5": "1cf8b51e2f561dbde7b19404dc7af8c8",
+   "bytes": 2229806,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "6eb0ecf20a281594de7651e8b2ef9a33",
-   "bytes": 3130353,
+   "md5": "f60c9ff8453c724d82114dda62caf962",
+   "bytes": 3115097,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },

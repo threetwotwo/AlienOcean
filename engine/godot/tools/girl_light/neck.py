@@ -52,6 +52,10 @@ def band(c,rh,col):
 def strap(V):
     """the film's big pack hid where the straps end on her back: with the small one they stopped in mid-cloth, so they run on down and under her belt"""
     V=np.array(V,float); m=(V[:,1]>.04)&(V[:,2]<1.10); z0=V[m,2].min(); V[m,2]=1.10-(1.10-V[m,2])*(1.10-.912)/(1.10-z0); V[:,1]+=.004*m*ss(1.02,.96,V[:,2]); return V
+def shade(V,C,n):
+    """the first, big pack left its shadow in the cloth's paint: take it out and lay the small pack's own in its place"""
+    V=np.asarray(V,float); C=np.array(C,float); f=dict(suit=([0,.08,.104,.128,.140,.152,.164,.200,.212],[.6,.58,.51,.385,.36,.73,.885,.92,1.]),jacket=([0,.08,.104,.128,.140,.152,.164,.176,.188],[.65,.65,.58,.44,.385,.495,.67,.85,1.]))[n]
+    old=np.interp(np.hypot(V[:,0],V[:,2]-.875),*f); new=np.interp(np.hypot(V[:,0],V[:,2]-PZ)/PK,*f); k=1+(new/old-1)*ss(.03,.07,V[:,1]); C[:,:3]=np.clip(C[:,:3]*k[:,None],0,.95); return C
 def pieces(ps):
     out=[]; mid={np.sign(q.mean(0)[0]):q.mean(0) for q in (pack(p[1]) for p in ps if p[0]=='thrband')}
     c0,rh=hull(np.asarray([q for q in ps if q[0]=='suit'][0][1],float),.680,.724); knit=np.percentile(np.asarray([q for q in ps if q[0]=='collar'][0][3],float)[:,:3],70,axis=0)
@@ -59,6 +63,7 @@ def pieces(ps):
         p=list(p); n=p[0]
         if n=='suit': z=np.asarray(p[1],float)[:,2]; k=np.where((z<.735)&(np.abs(np.asarray(p[1])[:,0])<.27),(1-.36*ss(.655,.698,z))/(1-.64*ss(.577,.625,z)),1.); C=np.array(p[3],float); C[:,:3]=np.clip(C[:,:3]*k[:,None],0,1); p[3]=C      # the skirt's old shadow leaves the trousers, a small one stays under the band
         if n in ('jacket','cord'): p=cut(p,HZ0); p[1]=tuck(p[1],c0,rh)
+        if n in ('suit','jacket') and np.ndim(p[3])==2: p[3]=shade(p[1],p[3],n)
         if n=='strap': p[1]=strap(p[1])
         if n=='hem': p[1],p[2],p[3]=band(c0,rh,knit); p[4]=np.zeros(len(p[1]))
         if n=='skin_head': p[3]=paint(np.asarray(p[1],float),p[3]); p[1]=form(p[1])
