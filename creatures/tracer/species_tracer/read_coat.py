@@ -110,12 +110,9 @@ def _hats(n, k):
     x = np.linspace(0, k - 1, n)[:, None] - np.arange(k); return np.interp(np.abs(x), np.linspace(0, 2, 41), [(4 - 6 * t * t + 3 * t ** 3) / 6 if t < 1 else (2 - t) ** 3 / 6 for t in np.linspace(0, 2, 41)])
 
 
-def slide(U, R, w, grid=(5, 11), stiff=0.02, only=3):
-    """how far U's marks lie from R's (rows, columns): one smooth sheet over the whole side, a few humps each way, first by the broad marks, then the fine. (A free flow, every point its own way, tore
-    the bars to rags.)"""
-    k = 4; g = lambda a: ND.zoom(ND.gaussian_filter(lab(a) @ w, k / 2), 1 / k, order=1); A0, B0 = g(R), g(U); ny, nx = A0.shape; E = np.einsum('ia,jb->ijab', _hats(ny, grid[0]), _hats(nx, grid[1])).reshape(ny * nx, -1); n = E.shape[1]; c = np.zeros((2, n))
-    y, x = np.mgrid[0:ny, 0:nx]; d2 = lambda m: np.diff(np.eye(m), 2, axis=0); I = [np.eye(m) for m in grid]; Z = np.r_[np.kron(d2(grid[0]), I[1]), np.kron(I[0], d2(grid[1])), 0.12 * np.eye(n)]; Z = Z.T @ Z
-    # first where along the fish it lies as a whole: a fish turned a little toward the lens shows its head short and its tail long
+def _whole(A0, B0, E, c, x, y):
+    """where along the fish it lies as a whole: a fish turned a little toward the lens shows its head short and its tail long"""
+    ny, nx = A0.shape
     A, B = ND.gaussian_filter(A0, 3), ND.gaussian_filter(B0, 3); u = np.linspace(0, 1, nx); best = (-9, None); m = (slice(5, -5), slice(8, -8)); a = A[m] - A[m].mean()
     for d0 in np.linspace(-0.08, 0.08, 17):
         for d1 in np.linspace(-0.08, 0.08, 17):
@@ -128,8 +125,18 @@ def slide(U, R, w, grid=(5, 11), stiff=0.02, only=3):
         for d1 in np.linspace(-0.08, 0.08, 9):
             v = (d0 * (1 - u) + d1 * u)[None] * (ny - 1); b = ND.map_coordinates(B, [y + v, x], order=1, mode='nearest')[m]; k_ = float(np.corrcoef(a.ravel(), b.ravel())[0, 1]) - 0.03 * (d0 * d0 + d1 * d1) / 0.08 ** 2
             if k_ > best[0]: best = (k_, v)
-    c[0] = np.linalg.lstsq(E, np.broadcast_to(best[1], (ny, nx)).ravel(), rcond=None)[0]; first = c.copy()
-    for s, it in ((8, 12), (4, 12), (1.5, 12))[:only]:
+    c[0] = np.linalg.lstsq(E, np.broadcast_to(best[1], (ny, nx)).ravel(), rcond=None)[0]; return c
+
+
+def slide(U, R, w, grid=(5, 11), stiff=0.02, only=3, near=False):
+    """how far U's marks lie from R's (rows, columns): one smooth sheet over the whole side, a few humps each way, first by the broad marks, then the fine. (A free flow, every point its own way, tore
+    the bars to rags.) near: they lie on each other already but for the last hundredth of the length: a finer sheet, no search."""
+    if near: grid, stiff = (6, 22), 0.006
+    k = 4; g = lambda a: ND.zoom(ND.gaussian_filter(lab(a) @ w, k / 2), 1 / k, order=1); A0, B0 = g(R), g(U); ny, nx = A0.shape; E = np.einsum('ia,jb->ijab', _hats(ny, grid[0]), _hats(nx, grid[1])).reshape(ny * nx, -1); n = E.shape[1]; c = np.zeros((2, n))
+    y, x = np.mgrid[0:ny, 0:nx]; d2 = lambda m: np.diff(np.eye(m), 2, axis=0); I = [np.eye(m) for m in grid]; Z = np.r_[np.kron(d2(grid[0]), I[1]), np.kron(I[0], d2(grid[1])), 0.12 * np.eye(n)]; Z = Z.T @ Z
+    first = c.copy()
+    if not near: first = _whole(A0, B0, E, c, x, y); c = first.copy()
+    for s, it in ((4, 10), (2, 10), (1, 10)) if near else ((8, 12), (4, 12), (1.5, 12))[:only]:
         A, B = ND.gaussian_filter(A0, s), ND.gaussian_filter(B0, s); t = A.std() + 1e-6; A, B = A / t, B / t
         for _ in range(it):
             f = (E @ c.T).T.reshape(2, ny, nx); b = ND.map_coordinates(B, [y + f[0], x + f[1]], order=1, mode='nearest'); r = A - b; r = r - ND.gaussian_filter(r, 12); q = 1 / np.sqrt(1 + (r / 0.4) ** 2); dy, dx = np.gradient(b)
@@ -141,16 +148,28 @@ def slide(U, R, w, grid=(5, 11), stiff=0.02, only=3):
 def slid(U, f): y, x = np.mgrid[0:NY, 0:NX]; return np.stack([ND.map_coordinates(U[..., c], [y + f[0], x + f[1]], order=1, mode='nearest') for c in range(3)], -1)
 
 
+def _each(f, U):
+    """f over every view, three at a time (forked: the photos are not copied)"""
+    import multiprocessing as mp
+    global _JOB
+    _JOB = (f, U)
+    with mp.get_context('fork').Pool(min(3, len(U))) as P: return P.map(_one, range(len(U)))
+
+
+def _one(i): return _JOB[0](_JOB[1][i])
+
+
 def skin(T, K, LV, white='belly'):
     """-> (the living skin, flat, linear; every view brought to it). One fish leads: the one most like the rest. The others are slid on to it, so the middle of them all stays sharp; then the
     whole is slid to where the marks lie on the middle fish."""
     raw = [clear(flat(T, v, LV)) for v in K]; U = [u / max(np.median(u), 1e-3) * 0.2 for u in raw]; R = np.median(U, 0)
     for _ in range(ROUNDS): U = [even_light(u, R) for u in U]; R = np.median(U, 0)
     w = tone(R); g = lambda a: ND.gaussian_filter(lab(a) @ w, 4)[20:-20, 40:-40].ravel(); like = lambda W, R: np.array([np.corrcoef(g(u), g(R))[0, 1] for u in W])
-    for _ in range(2): W = [slid(u, slide(u, R, w, only=1)) for u in U]; R = np.median(W, 0)
+    for _ in range(2): W = _each(lambda u: slid(u, slide(u, R, w, only=1)), U); R = np.median(W, 0)
     q = like(W, R); lead = int(q.argmax()); R = U[lead]; keep = q > ODD * q.max()
-    for _ in range(2): F = [slide(u, R, w) for u in U]; W = [slid(u, f) for u, f in zip(U, F)]; q = like(W, R); keep = q > ODD * np.median(q); R = np.median([u for u, k in zip(W, keep) if k], 0)
-    back = -np.median([f for f, k in zip(F, keep) if k], 0); W = np.array([slid(u, back) for u, k in zip(W, keep) if k]); R = np.median(W, 0)
+    for _ in range(2): F = _each(lambda u: slide(u, R, w), U); W = [slid(u, f) for u, f in zip(U, F)]; q = like(W, R); keep = q > ODD * np.median(q); R = np.median([u for u, k in zip(W, keep) if k], 0)
+    for _ in range(3): N = _each(lambda u: slid(u, slide(u, R, w, near=True)), W); R = np.median([u for u, k in zip(N, keep) if k], 0)
+    W = N; back = -np.median([f for f, k in zip(F, keep) if k], 0); W = np.array([slid(u, back) for u, k in zip(W, keep) if k]); R = np.median(W, 0)
     if white: z = R[(H_ < -0.55) & (H_ > -0.85)][:, (S_ > 0.35) & (S_ < 0.7)]; k = rgb(np.array(WHITE)[None, None])[0, 0] / np.median(z.reshape(-1, 3), 0)
     else: k = np.array([1.0, 1, 1])
     k = k * np.exp(-FROM_ABOVE * (H_ + 0.7))[:, None, None]; return R * k, W * k, lead
@@ -222,6 +241,14 @@ def paint(p, Q, src):
     return dict(ground=dict(back=dict(lab=up), belly=dict(lab=lo), line=round(float(p[6]), 3), soft=round(float(p[7]), 3), _origin=src), marks=M)
 
 
+def by_eye(LV, M):
+    """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...]}], in the
+    colour of the darkest mark read"""
+    from . import coats
+    a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
+    return [coats._mark(dict(name=q['name'], fins=False), q.get('lab', dark), [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+
+
 def drawn(p, M):
     """the paint laid flat again: what a reader holds beside the skin"""
     from skimage.draw import polygon
@@ -240,8 +267,9 @@ def dress(D, P):
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
     for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], _origin=f"{o}; {v['photos']} photos show it open")
+    if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None)
     if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
-    if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.0          # a pale fish stays pale: the style would take its tint to a full colour
+    if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.35          # a pale fish stays pale: the style would take its tint to a full colour
     return D
 
 
@@ -252,7 +280,7 @@ def main(a):
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))
     S.save(a[3] + '/views.jpg'); np.save(a[3] + '/skin.npy', R.astype(np.float32)); e = LV.get('eye') or LV.get('eye_seen'); eye = None
     if e: x = e['x']; t, b = (float(np.interp(x, *body(LV[s]).T)) for s in ('top', 'bot')); eye = (x, (2 * e['y'] - t - b) / (t - b), e.get('R', T.eye[2]), (t - b) / 2)
-    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape"); P['fins'] = fins(T, K, LV, R); json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
+    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape"); P['marks'] += by_eye(LV, P['marks']); P['eye'] = LV.get('iris'); P['fins'] = fins(T, K, LV, R); json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
     np.save(a[3] + '/views.npy', U.astype(np.float16)); print(P['fins']); print(P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['line'], [(np.round(q['lab']).tolist(), q['pieces'], round(q['share'], 3), round(q['soft_SL'], 3)) for q in Q]); print(len(U), 'of', len(K), 'views, led by', K[lead].q['photo']); return 0
 
 

@@ -72,7 +72,7 @@ Two looks by a person: `sheet.jpg` (is it one species, side on; where is the eye
 `out/read.png` (the skin above, the paint read off it below).
 
 Measured 25 Dec 2026 against shapes read by hand: snapper 0.98 % of the length off along the back and 0.60 % along the belly (the museum outline 2.40 and 0.85), moon wrasse 1.15 and 1.14 (1.64 and 2.91).
-Reads well: bars, saddles, broad patches, true blacks, ground colours. Reads partly: thin stripes (the snapper's four come out broken). Not yet: a face pattern of fine curls (moon wrasse), a mark on the
+Reads well: bars, saddles, broad patches, true blacks, ground colours. The snapper's four thin stripes come out whole on the blended skin, broken in the paint where two colours meet. Not yet: a face pattern of fine curls (moon wrasse), a mark on the
 tail's root, the side fin's colour, the iris, how clear a fin is. A species whose belly is not white: `--no-white`.
 
 ## Pectoral re-trace (pectoral.py)

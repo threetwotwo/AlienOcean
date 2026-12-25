@@ -198,5 +198,30 @@
   "R": 0.034,
   "pupil": 0.42
  },
- "eye_from": "one look at the sheet: iNaturalist 15734548, 237987787, 530393566, 770410954 (photo ids), the true side views; the machine proposed x 0.127, y 0.139"
+ "eye_from": "one look at the sheet: iNaturalist 15734548, 237987787, 530393566, 770410954 (photo ids), the true side views; the machine proposed x 0.127, y 0.139",
+ "marks_seen": [
+  {
+   "name": "two dots on the tail's root",
+   "from": "11 of 15 side views (read_coat views.jpg): a long one from the middle to the back, a small one near the belly",
+   "dots": [
+    [
+     0.925,
+     0.42,
+     0.011,
+     0.36
+    ],
+    [
+     0.92,
+     -0.62,
+     0.01,
+     0.17
+    ]
+   ]
+  }
+ ],
+ "iris": {
+  "iris": "#6e5526",
+  "iris_ring": "#dcb548",
+  "_origin": "by eye off iNaturalist photos 237987787 (flash) and 15734548: a dark gold-brown ring, bright gold round the pupil"
+ }
 }
