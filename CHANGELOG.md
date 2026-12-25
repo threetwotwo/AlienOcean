@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's light, next step: crisp pale patches overhead, a star half way in (25 Dec night, water and light thread), waiting for the garden lead's verdict and Gary's yes
+- What you will see: the water's surface has pale patches with crisp, lacy rims, as in the films, where it was smeared streaks; half way in the violet mound stands in a warm pool of sun and the bright sand before it in soft shade.
+- New level water number "under_patch" (0 = not; the garden .85), `look/sea_under.gdshader`: two more texture reads a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
+- Tried and left out: a least light for the darkest hollows. Lifted as far as it goes it gave 5 of 255: they are dark because the soft light is dim beside the sun, not because they are closed in.
+- The violet tower's pool at her start 3.2 x plain sun (was 2.7); a second warm place on the violet mound half way in. "sunny" below 0 = a place that holds the drifting shade on itself.
+
 ## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), waiting for the garden lead's verdict and Gary's yes
 - What you will see: at her start the violet tower and the cream sand before it stand in one warm pool of sun (the sand there was grey brown); the water right behind the reefs is calm and deep, only the upper part of the picture ripples.
 - New "sunny" of a level's warm place ("sun": "places", 0 = as before): how far it keeps the drifting shade between the gaps of sun off itself. For the star of a view that no placing of the gaps can serve without losing another. Test T14.

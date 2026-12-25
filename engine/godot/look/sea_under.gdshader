@@ -442,6 +442,16 @@ void fragment() {
 			// "under_band": looking level, no wave tips far enough to open a window, so the surface far off is one flat teal (critics, twice). ART: those that tip toward the eye, and so
 			// come nearest to a window, catch some of its pale light: a broken band that follows the drawn waves
 			if (water_under_band > 0.0) x += water_under_band * pow(clamp(-dot(I.xy, S.xy) / 0.2, 0.0, 1.0), 1.5) * smoothstep(0.22, 0.36, I.z) * (1.0 - smoothstep(0.38, 0.52, I.z));
+			// "under_patch": a sheltered sea ("slick") has no wave under half a metre, so each pale patch ran out in one long soft slope: "smears", "motion blur" (critics, round 60). In the
+			// film stills a patch has a rim, crisp and laced by the small waves riding on it. ART: the patch gets its rim here, about the middle of the slope; the lace is the drawn
+			// sea's own second cascade read 2.7 and 6.1 times as fine, so it moves with the water. Between the patches the swells go quieter
+			if (water_under_patch > 0.0) {
+				float reach = sea_c_sel(sea_patch, 1), px = length(wi - cam) * 1.5 / VIEWPORT_SIZE.y / max(I.z, 0.1);
+				vec2 lace = 0.5 * textureLod(sea_deriv, vec3(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * still * 2.7 / reach, 1.0), max(log2(px * 2.7 * 256.0 / reach), 0.0)).xy
+					+ 0.3 * textureLod(sea_deriv, vec3(still * 6.1 / reach, 1.0), max(log2(px * 6.1 * 256.0 / reach), 0.0)).xy;
+				float q = x - 8.0 * dot(normalize(I.xy + vec2(1e-5, 0.0)), lace) * smoothstep(0.05, 0.5, x), rim = max(0.13, 0.7 * fwidth(q));
+				x = mix(x, mix(0.45 * min(x, 1.0), 1.0 + 0.6 * x, smoothstep(0.45 - rim, 0.45 + rim, q)), water_under_patch);
+			}
 			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo

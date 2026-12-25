@@ -7,7 +7,7 @@
 ## "turn": 212 = which way the place lies: degrees it is turned under the sun's path (WorldRoot.noon_yaw). It decides which sides of a reef the sun reaches in the afternoon; find it
 ## with tools/light_truth/coral_light.py turn. Left out = the world's own. Only for a place with its own sky; in the open world, turn the place on the map
 ## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m,
-## (k under base does nothing). "sunny" of a place (0): how far it keeps the drifting shade of "clouds" off itself, 1 = it always stands in the sun: for the star of a view that no
+## (k under base does nothing). "sunny" of a place (0): how far it keeps the drifting shade of "clouds" off itself, 1 = it always stands in the sun, -1 = always in that shade (bright sand that must not outshine the reef): for the star of a view that no
 ## placing of the gaps can serve without losing another (ART, like the places)
 ## haze = an even haze in all water the sun reaches, as a share of a full beam (look/god_rays.gdshaderinc god_haze; 0 = none, left out = 0.32 x waves).
 ## HOW MUCH WAVES GATHER ("waves"), by physics: water d m deep under waves L m long whose height varies by h m (root mean square) gathers and thins the sun by
@@ -50,7 +50,7 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	if sun.has("turn"): l.turn = float(sun.turn)
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
-		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3))); l.sunny.append(clampf(float(p.get("sunny", 0.0)), 0.0, 1.0))
+		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3))); l.sunny.append(clampf(float(p.get("sunny", 0.0)), -1.0, 1.0))
 	level = l
 
 ## how much sun the level lets fall everywhere ("base"): the light the sand throws back up, and all that is lit by it, is of that same sun

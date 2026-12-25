@@ -139,7 +139,7 @@ func _gaps() -> void:
 		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)
 	# T14: the garden's warm places
 	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
-	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e), open)"))
+	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e) * (1.0 - shut), open)"))
 	SunMap.drop_level(self)
 	var base := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.base)
-	for q: Dictionary in g.get("places", []): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)
+	for q: Dictionary in g.get("places", []).filter(func(q: Dictionary) -> bool: return float(q.get("sunny", 0.0)) >= 0.0): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)
