@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## God rays 1.3.0: the same rays, less work every frame (25 Dec, god rays thread)
+- What you see: nothing different (the test pictures differ by at most 1 of 255).
+- Why: Mac run six timed 1.2.0 at 1.7 to 2.0 ms a frame, 1.0.0 at about 1.0; the extra was there in empty sea too.
+- `look/god_shade_cells.glsl`: the rock picture's cells are made only with a new rock picture, the movers' with gathers and one direction after the other: about .65 million looks a frame instead of 3.3 million.
+- `look/god_beams.glsl`: a traced ray makes two atomic adds instead of four (two texels share a word); the net's patch shares are kept and drawn again only when the eye has gone 32 texels, instead of 12 hashes a texel each frame.
+- With AO_GPU_MARKS each step has its own row in the time table ("AO god rays: ..."). Not timed on the Mac yet.
+- Test: test_god_rays G9 (what is kept equals what is drawn anew; no counter runs over).
+
 ## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
 - What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.
 - What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
