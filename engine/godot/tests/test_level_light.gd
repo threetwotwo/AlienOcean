@@ -11,7 +11,7 @@
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
 ##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
-##      sand throws back up is told (SunMap.GAP_SHARE), and no jump where the sea's clock wraps
+##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
 extends SceneTree
 
 var bad := 0
@@ -23,7 +23,7 @@ func _init() -> void:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
 		if not j is Dictionary: wrong.append(f); continue
 		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
-		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t"]: wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t", "cloud_edge"]: wrong.append("%s: %s" % [f, k])
 	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
 	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
 	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
@@ -105,18 +105,22 @@ func _say(what: String, ok: bool) -> void:
 func _gaps() -> void:
 	var code := FileAccess.get_file_as_string("res://look/sun_map.gdshader"); var C := []
 	for m in RegEx.create_from_string("vec3\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)").search_all(code.get_slice("const vec3 C[5]", 1).get_slice(";", 0)): C.append(Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))))
-	var e := RegEx.create_from_string("smoothstep\\((-?[\\d.]+), ([\\d.]+), x / 5").search(code)
+	var e := RegEx.create_from_string("cloud_edge = vec2\\((-?[\\d.]+), (-?[\\d.]+)\\)").search(code)
+	var own: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_edge      # (the garden's crisper edge)
 	if C.size() != 5 or e == null: _say("T11 the gaps' numbers read", false); return
+	var plain := Vector2(float(e.get_string(1)), float(e.get_string(2))); var edge := [plain]
 	var gap := func(x: float, y: float, t: float) -> float:
 		var s := 0.0
 		for c: Vector3 in C: s += cos(TAU * (c.x * x + c.y * y - c.z * t / 1000.0))
-		return smoothstep(float(e.get_string(1)), float(e.get_string(2)), s / 5.0)
-	var sum := 0.0; var wrap := 0.0
-	for i in 120:
-		for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
-		wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
-	var mean := sum / 14400.0
-	_say("T11 gaps of sun: %.2f on the thing named, %.3f in the mean (told %.2f), %.4f apart where the clock wraps" % [gap.call(0.0, 0.0, 0.0), mean, SunMap.GAP_SHARE, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - SunMap.GAP_SHARE) < 0.03 and wrap < 1e-3)
+		return smoothstep(edge[0].x, edge[0].y, s / 5.0)
+	for of: Vector2 in [plain, Vector2(own[0], own[1])]:      # (the garden's last: T12 goes on with it)
+		edge[0] = of; var sum := 0.0; var wrap := 0.0
+		for i in 120:
+			for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
+			wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
+		var mean := sum / 14400.0; var told := SunMap.gap_share(of)
+		_say("T11 gaps of sun, edge %s: %.2f on the thing named, %.3f in the mean (told %.3f), %.4f apart where the clock wraps" % [of, gap.call(0.0, 0.0, 0.0), mean, told, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - told) < 0.03 and wrap < 1e-3)
+	_say("T11 a level that does not ask keeps the shader's own edge %s" % plain, SunMap.GAP_EDGE == plain and plain == Vector2(-0.45, 0.35))
 	# what the calm garden wants in the sun, each at its moment: [x right, y away, m over the sea, s of the sea's clock from, to]
 	var g: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")) as Dictionary).sun
 	var m := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_m)

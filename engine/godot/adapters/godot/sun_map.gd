@@ -21,6 +21,7 @@
 ## 8 m long would need waves about 15 cm high (root mean square) and more; they drift at some 10 to 20 cm a second, far slower than either, and the sky seen through the surface
 ## stays clear. No spot is laid on a thing: they go on for ever, so some group is sunlit wherever she swims. Past the map's 64 m, and in the light the sand throws back
 ## up, their mean (gaps_mean).
+## "cloud_edge": [where a gap begins, where it is whole] (-0.45, 0.35): under a wood's crowns the gaps are few and hard rimmed (0.05, 0.25).
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
 class_name SunMap
 extends Node
@@ -39,6 +40,8 @@ var _mat: ShaderMaterial
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
 	if sun.has("cloud_at"): var c := frame * Vector3(float(sun.cloud_at[0]), 0.0, -float(sun.cloud_at[1])); l.cloud_at = Vector3(c.x, float(sun.cloud_at[2]), c.z)
+	if sun.has("cloud_edge"): l.cloud_edge = Vector2(float(sun.cloud_edge[0]), float(sun.cloud_edge[1]))
+	l.gap_share = gap_share(l.get("cloud_edge", GAP_EDGE))      # (once a level: the mean is asked for several times a frame)
 	if sun.has("turn"): l.turn = float(sun.turn)
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
@@ -49,8 +52,13 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 static func base() -> float:
 	return maxf(float(level.get("base", 1.0)), 0.05) * gaps_mean() if not off and WorldRoot.REDONE and _any() else 1.0
 
-const GAP_SHARE := 0.54      # the mean of the shader's gap() over a wide sea
-static func gaps_mean() -> float: return 1.0 - float(level.get("clouds", 0.0)) * (1.0 - GAP_SHARE)
+const GAP_EDGE := Vector2(-0.45, 0.35)
+## the mean of the shader's gap() over a wide sea (0.55 at GAP_EDGE): five waves without a common beat are spread as a bell of root mean square 1 / sqrt(10)
+static func gap_share(e: Vector2) -> float:
+	var sum := 0.0; var all := 0.0
+	for i in 81: var x := -1.0 + i * 0.025; var w := exp(-5.0 * x * x); sum += w * smoothstep(e.x, e.y, x); all += w
+	return sum / all
+static func gaps_mean() -> float: return 1.0 - float(level.get("clouds", 0.0)) * (1.0 - float(level.get("gap_share", 1.0)))
 static func _any() -> bool: return float(level.get("waves", 0.0)) > 0.0 or float(level.get("clouds", 0.0)) > 0.0 or not level.get("at", []).is_empty()
 
 static func drop_level(by: Object) -> void:
@@ -93,6 +101,7 @@ func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 		_mat.set_shader_parameter("at", at); _mat.set_shader_parameter("n", mini(pts.size(), MAX))
 		_mat.set_shader_parameter("org", org); _mat.set_shader_parameter("waves", wv); _mat.set_shader_parameter("wave_m", float(level.get("wave_m", 1.5))); _mat.set_shader_parameter("t", time_s)
 		_mat.set_shader_parameter("clouds", float(level.get("clouds", 0.0))); _mat.set_shader_parameter("cloud_m", float(level.get("cloud_m", 16.0)))
+		_mat.set_shader_parameter("cloud_edge", level.get("cloud_edge", GAP_EDGE))
 		_mat.set_shader_parameter("cloud_shift", float(level.get("cloud_t", 0.0))); _mat.set_shader_parameter("cloud_at", entry(level.get("cloud_at", Vector3.ZERO) + Vector3(0, water_y, 0), water_y, sun_w))
 		org.w *= gaps_mean()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if use else SubViewport.UPDATE_DISABLED
