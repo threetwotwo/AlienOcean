@@ -240,3 +240,11 @@ def test_a_side_fins_colour_starts_at_its_root(tmp_path, monkeypatch):
     T = np.tile((np.arange(64) + 0.5) / 64, 8); c = np.repeat(np.arange(8), 64); r = np.tile(np.arange(64), 8); Q = np.stack([0.2 + 0.2 * T, -0.02 - 0.1 * T, np.full(len(T), 0.09)], -1)      # a flat card, going into the round side and out again
     monkeypatch.setattr(maps, 'fin_points', lambda f, out, FR=None: (None, None, Q, (r, c))); f = dict(UV=[[0, 0], [1, 1]]); t = maps.fin_exit({'pectoral_L': f}, 'pectoral_L', str(tmp_path), Flank, 64)[3]
     flat = maps.fin_exit({'dorsal': f}, 'dorsal', str(tmp_path), Flank, 64)[3]; assert t.max() < 0.12 and flat.min() > 0.15, (t.max(), flat.min())      # planted: the same card as another fin's
+
+
+def test_a_soft_fin_is_broad_rays_with_hairlines_of_skin_between():
+    ph = np.linspace(3, 9, 6 * 60 + 1); low, high = fins.hairlines(ph, np.full(len(ph), 0.25), 60.0), fins.hairlines(ph, np.full(len(ph), 0.9), 60.0); at = lambda h, x: h[int(round((x - 3) * 60))]
+    assert (low > 0.5).mean() < 0.2 and (high > 0.5).mean() < 0.3      # the rays fill the fin, not the lines (planted until 25 Dec: a thin dark ray on a broad pale web)
+    assert at(low, 5) < 0.02 and at(low, 5.5) > 0.95                    # a ray is clear on its crown, the line lies midway to the next
+    assert at(high, 5) > 0.6 and at(high, 5.25) > 0.4                   # farther out the ray has forked, and its branches again
+    thin = fins.hairlines(ph, np.full(len(ph), 0.25), 6.0); assert thin.max() < 0.6      # a line finer than a texel pales, it never grows heavy

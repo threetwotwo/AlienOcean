@@ -103,7 +103,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.036, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.036, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8, band=dict(lift=0.08, line=0.42, deep=0.8)),      # (band: a soft fin's rays are flat and bright, the skin between them a dark hairline, fins.hairlines)
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,
