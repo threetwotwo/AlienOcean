@@ -146,3 +146,17 @@ def test_up_close_the_stalk_wears_its_own_coat(tmp_path):
     Q = [(V[q].mean(0), np.mean(u, 0)) for q, u, t in zip(C['faces'], C['uv'], C['ftag']) if t == 'body']; X = np.array([q[0] for q in Q]); uv = np.array([q[1] for q in Q]); at = lambda im: im[(n - 1 - uv[:, 1] * n).astype(int).clip(0, n - 1), (uv[:, 0] * n).astype(int).clip(0, n - 1)]
     d = np.abs(at(own) - at(tinted)).max(1); end = X[:, 0] > X[:, 0].max() - 0.03; mid = (X[:, 0] > 0.55) & (X[:, 0] < 0.7)
     assert d[end].max() > 12 and d[mid].max() < 2, (d[end].max(), d[mid].max())      # planted: the coat the far levels wear
+
+
+def test_its_light_runs_onto_the_web_and_its_edge_is_no_line():
+    """both blind judges saw an upright seam across the clownfish's and the wrasse's tails (25 Dec): the flesh kept its own facing to its very edge, and that edge was one even line."""
+    b, c, fine, f = stalk(); k, one = f['rows'], f['one']; sheet = np.tile([0.0, 0.6, 0.8], (len(fine['V']), 1)); N = fin_foot.facing(f, sheet); assert N.shape == f['N'].shape
+    for q, s in ((slice(0, one), 1), (slice(one, None), -1)):      # both sides, each its own way out
+        n, own = N[q].reshape(-1, k, 3), f['N'][q].reshape(-1, k, 3); e = len(fin_foot.SHUT); assert np.abs(n[:, 0] - own[:, 0]).max() < 1e-9 and np.abs(n[e:-e, -1] - s * sheet[0]).max() < 1e-6
+    bare = fin_foot.facing({a: v for a, v in f.items() if a != 'top'}, sheet); assert np.abs(bare[:one].reshape(-1, k, 3)[10:-10, -1] - sheet[0]).max() > 0.05      # planted: a foot that does not know what it lies on
+    over = (f['edge'] - gauss(fine)) ; rag = over / over.mean(); assert 0.08 < np.abs(rag - 1).max() < 0.45, np.abs(rag - 1).max()
+
+
+def gauss(fine):
+    from scipy.ndimage import gaussian_filter1d
+    q = (fine['cols'] - 1) / 16; return gaussian_filter1d(np.asarray(fine['leave'], float), 0.5 * q, mode='nearest')
