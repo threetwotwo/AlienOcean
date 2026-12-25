@@ -161,7 +161,7 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     one); a record that says nothing keeps the style's. Planted: the pale ring."""
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
-    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    ST = dict(ao_style.PROFILES['nemo']['eye'], uneven=0.0); x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
     draw = lambda **lk: M.styled_iris(col, dict(iris=[0.66, 0.31, 0.06], look=dict(iris2='#d9a441', **lk)), uv, x, y, s, ST)
     old, own = draw(inner=0.06, bright=1.0, strands=1.0), draw(inner=0.06, ring=0.55, bright=0.55, strands=1.0); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
     assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
@@ -173,3 +173,17 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     # an iris measured dark stays dark where its look says nothing, and grey-brown, not the silver's beige (snapper, 25 Dec). Planted: every iris at the style's light and lean
     snap = lambda k: (monkeypatch.setattr(M, 'IRIS_MID', k), M.styled_iris(col, dict(iris=[0.306, 0.278, 0.298], look=dict(iris2='#40313b', silverC='#c9a640')), uv, x, y, s, ST)[mid].mean(0))[1]
     dark, beige = snap(M.IRIS_MID), snap(1e-3); assert dark @ L < 0.6 * (beige @ L) and dark[2] / dark[0] > 1.5 * beige[2] / beige[0], (dark, beige)
+
+
+def test_a_living_iris_is_not_one_even_ring():
+    """the gold is widest and brightest under the pupil and thin over it, the iris glows beside it and is dark over the top (four living snappers, 25 Dec: one even ring read as a
+    button); an iris the record draws whole, a clownfish's, stays as it is"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda u, **lk: M.styled_iris(col, dict(iris=[0.36, 0.235, 0.165], look=dict(silverC='#c9a640', **lk)), uv, x, y, s, dict(ST, uneven=u)) @ L
+    k = (s - 0.6) / 0.37; up = y / np.maximum(s, 1e-6); over, under = up > 0.7, up < -0.7; gold, mid = (k > 0.02) & (k < 0.12), (k > 0.5) & (k < 0.8)
+    a, b = draw(1.0), draw(0.0); r = lambda P, m: P[m & over].mean() / P[m & under].mean()
+    assert r(a, gold) < 0.6 * r(b, gold) and r(a, mid) < 0.75 * r(b, mid), (r(a, gold), r(b, gold), r(a, mid), r(b, mid))
+    near, far = (k > 0.2) & (k < 0.35) & under, (k > 0.6) & (k < 0.75) & under; assert a[near].mean() / a[far].mean() > 1.3 * b[near].mean() / b[far].mean()
+    own = dict(bright=0.62, ring=0.8, inner=0.06); assert np.allclose(draw(1.0, **own), draw(0.0, **own))

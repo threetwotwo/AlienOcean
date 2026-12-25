@@ -196,6 +196,11 @@ IRIS_MID = 0.17        # DEFAULT (linear): an iris measured at this luminance or
 STRANDS_LEFT = 0.4     # DEFAULT: the style's strands where the record's look names none: whole they read as drawn spokes (both blind judges, 25 Dec)
 
 
+def around(x, y):
+    """a slow unevenness round the eye (about -1 .. 1), the same on every run: no living iris is one even ring"""
+    th = np.arctan2(y, x); return np.clip(0.55 * np.sin(2 * th + 0.7) + 0.4 * np.sin(3 * th + 2.1) + 0.3 * np.sin(5 * th + 4.0) + 0.2 * np.sin(9 * th + 1.3), -1, 1)
+
+
 def styled_iris(col, EY, uv, x, y, s, ST):
     """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
     pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
@@ -205,7 +210,9 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     colour iris_ring as it is, with no silver mixed in), `edge` (the light left at the iris's outer edge: 1 = no dark ring) and `strands` (x the style's). A living clownfish's iris is the face's
     own orange up to the rim, so the eye reads as a black dot in a soft swelling; with every fish's dark edge and strands it was a doll's glass eye.
     Where the look says nothing, a dark iris stays dark and keeps its hue (IRIS_MID): a living snapper shows a black pupil in a thin gold ring, the rest of its
-    iris a dark copper; lifted to every fish's brightness and leaned to its silver it was a wide beige disc (both blind judges, 25 Dec)."""
+    iris a dark copper; lifted to every fish's brightness and leaned to its silver it was a wide beige disc (both blind judges, 25 Dec).
+    Nor is it even round (ST uneven): living snappers (iNaturalist 147415269, 4598859, 1551463, 358535870) wear the gold widest and brightest under and behind the pupil, thin and broken over it; the
+    copper glows next to the gold and darkens outward, and a dark saddle covers its top. One even ring round a black dot read as a button (three blind judges, 25 Dec)."""
     L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}; dark = float(np.clip(L(_lin(EY['iris'])) / IRIS_MID, 0.3, 1.0))
     def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
         c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
@@ -213,14 +220,17 @@ def styled_iris(col, EY, uv, x, y, s, ST):
             t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); q = ST['lean'] * dark; g = (1 - q) * g + q * t / max(L(t), 1e-6)
         return np.clip(g, 0, None) / max(L(np.clip(g, 0, None)), 1e-6)
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
-    bright, (r_l, r_w) = float(look.get('bright', dark ** 0.8)), ST['inner']
+    bright, (r_l, r_w) = float(look.get('bright', dark ** 1.25)), ST['inner']
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
     outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
-    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * r_w, 1.5 * r_w, k)
+    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
+    alive = ST.get('uneven', 0.0) * (0.0 if own and 'bright' in look else 1.0) * min(float(look.get('uneven', 1.0)), 1.0)      # (an iris the record draws whole, a clownfish's, is even: living ones are)
+    r_k = r_w * (1 + alive * np.clip(0.45 * slow - 0.45 * up, -0.65, 0.9)); w = (1 - _sst(0.5 * r_k, 1.5 * r_k, k)) * (1 - alive * (1 - ST.get('ring_top', 1.0)) * _sst(-0.1, 0.9, up + 0.25 * slow))
     fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
     fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(strand * fine + 0.8 * strand * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
     val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - outer) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
+    val = val * (1 + alive * (ST.get('near', 0.0) * np.exp(-k / 0.22) + 0.22 * slow) * (1 - w)) * (1 - alive * ST.get('saddle', 0.0) * _sst(0.1, 0.85, up + 0.12 * slow) * _sst(0.1, 0.55, k))      # it glows out from the ring, and a dark saddle lies over its top
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
