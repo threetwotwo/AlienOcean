@@ -34,7 +34,7 @@ func _process(d: float) -> bool:
 	if kin.is_empty():
 		for p in OS.get_environment("BODIES").split(",", false): var b := body(p); g.add_child(b); kin.append(b)
 	if kin.is_empty(): return r
-	if OS.get_environment("HOLD") != "" and g.clock.t >= float(OS.get_environment("HOLD")): held = true; g.process_mode = Node.PROCESS_MODE_DISABLED; print("HELD at ", g.clock.t); return false
+	if OS.get_environment("HOLD") != "" and g.clock.t >= float(OS.get_environment("HOLD")): held = true; root.disable_3d = false; g.process_mode = Node.PROCESS_MODE_DISABLED; print("HELD at ", g.clock.t); return false
 	turn_ += 1; var on := turn_ % kin.size()
 	for k in kin.size():
 		var a := _nums("AT", k, "0.62/0.12/-0.35"); var f := Basis(Vector3.UP, head_)
