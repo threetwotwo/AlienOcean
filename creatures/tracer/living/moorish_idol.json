@@ -245,21 +245,54 @@
     ]
    ],
    "from": "all eight side views, x .22 to .25"
+  },
+  {
+   "name": "white banner of the back fin",
+   "fins": true,
+   "lab": [
+    88,
+    0,
+    4
+   ],
+   "outlines": [
+    [
+     [
+      0.42,
+      1.18
+     ],
+     [
+      0.72,
+      1.42
+     ],
+     [
+      0.93,
+      1.5
+     ],
+     [
+      1.5,
+      1.76
+     ],
+     [
+      1.65,
+      2.6
+     ],
+     [
+      0.5,
+      2.6
+     ]
+    ]
+   ],
+   "from": "photos 11975108, 80728291, 108155091: the dark band ends in a point under it"
   }
  ],
  "fins_seen": {
   "dorsal": {
    "lab": [
-    86,
+    14,
     0,
-    6
+    0
    ],
-   "tip_lab": [
-    90,
-    0,
-    4
-   ],
-   "from": "photos 11975108, 80728291, 108155091: the banner is white"
+   "from": "photos 11975108, 80728291, 108155091: the bands run on up it, over black"
   },
   "pectoral": {
    "lab": [
@@ -276,6 +309,14 @@
     0
    ],
    "from": "photos 11975108, 80728291, 108155091: black"
+  },
+  "anal": {
+   "lab": [
+    14,
+    0,
+    0
+   ],
+   "from": "photos 11975108, 80728291, 108155091: black behind the white band"
   }
  },
  "iris": {

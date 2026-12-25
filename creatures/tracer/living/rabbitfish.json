@@ -212,26 +212,26 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    81.7,
-    9.4,
-    80.5
+    83,
+    -5,
+    80
    ],
    "tip_lab": [
-    78,
-    14,
+    79,
+    -1,
     74
    ],
    "from": "the flared or half open fin on photos 429712978, 488412476, 481978788: the body's own yellow"
   },
   "anal": {
    "lab": [
-    81.7,
-    9.4,
-    80.5
+    83,
+    -5,
+    80
    ],
    "tip_lab": [
-    78,
-    14,
+    79,
+    -1,
     74
    ],
    "from": "the flared or half open fin on photos 429712978, 488412476, 481978788: the body's own yellow"
@@ -251,11 +251,37 @@
     14
    ],
    "from": "photo 429712978: white, its spines yellowish"
+  },
+  "caudal": {
+   "lab": [
+    83,
+    -5,
+    80
+   ],
+   "tip_lab": [
+    80,
+    -2,
+    76
+   ],
+   "from": "photos 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow (488412476, 488412498 are deep orange)"
   }
  },
  "iris": {
   "iris": "#201d1a",
   "iris_ring": "#4a4640",
   "_origin": "by eye off photos 488412476, 488412498: the eye is as black as the mask it sits in, a faint paler ring"
+ },
+ "ground_tone": {
+  "back": [
+   85,
+   -7,
+   82
+  ],
+  "belly": [
+   82,
+   -3,
+   76
+  ],
+  "from": "photos 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow (488412476, 488412498 are deep orange)"
  }
 }

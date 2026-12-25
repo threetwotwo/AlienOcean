@@ -37,6 +37,7 @@ WIDE = 0.035               # of the length from a mark's edge to its middle: a b
 MEET = 8                   # samples (0.01 of the length)
 FIN_TOP = 3.4              # half depths: over the tallest fin
 IRIS = (0.095, 0.48)       # luminance of an iris, and of its ring, that the style's own brightness suits: the convict surgeonfish's
+EVEN = 6.0                 # Lab: a mark's field, held to this either side of its border and smoothed 0.004 of the length, draws a clean line and not the blend's crumbs
 FAINT = 1.4                # APARTs: a soft tint nearer to its ground than this is shade
 BLACK = (22.0, 48.0)       # L*: darker is black, lighter keeps its colour
 S_, H_ = np.linspace(0, 1, NX), np.linspace(1, -1, NY)
@@ -264,13 +265,18 @@ def paint(p, Q, src, onto_fins=0):
     from . import coats
     r = lambda v: [round(float(x), 1) for x in v]; up, lo = r(p[:3]), r(p[3:6]); M = []
     for i, q in enumerate(Q):
-        f = np.pad(q['field'], ((int(0.18 * NY),) * 2, (0, 0)), mode='edge'); f = np.pad(f, 1, constant_values=-1.0); O = []; k = int(0.18 * NY) + 1
+        f = np.pad(ND.gaussian_filter(np.clip(q['field'], -EVEN, EVEN), 3), ((int(0.18 * NY),) * 2, (0, 0)), mode='edge'); f = np.pad(f, 1, constant_values=-1.0); O = []; k = int(0.18 * NY) + 1
         for c in find_contours(f, 0.0):
             a = 0.5 * float((c[:-1, 1] * c[1:, 0] - c[1:, 1] * c[:-1, 0]).sum())
             if a * coats._SIGN < PIECE * NX * NY: continue          # (a hole, or a speck)
             c = approximate_polygon(c, 0.7)[:-1]; O.append(np.round(np.c_[(c[:, 1] - 1) / (NX - 1), (1 - 2 * (c[:, 0] - k) / (NY - 1)) * IN], 4))
         if onto_fins:          # what leaves the body by its rim runs on over the fin, back as the fin's rays lean
-            for o in O: far = np.abs(o[:, 1]) > 1.25; o[far] = np.c_[o[far, 0] + onto_fins * (FIN_TOP - 1), np.sign(o[far, 1]) * FIN_TOP]
+            for n, o in enumerate(O):
+                far = np.abs(o[:, 1]) > 1.25; e = []
+                for j, (s, h) in enumerate(o):
+                    if not far[j]: e.append([s, h]); continue
+                    rim = [s, np.sign(h) * 1.02]; e += [rim] * bool(not far[j - 1]) + [[s + onto_fins * (FIN_TOP - 1), np.sign(h) * FIN_TOP]] + [rim] * bool(not far[(j + 1) % len(o)])
+                O[n] = np.round(np.array(e), 4)
         O = [o.tolist() for o in O]
         if O: M.append(coats._mark(dict(name=f'colour {i + 1}, {len(O)} pieces', fins=bool(onto_fins), **(dict(fade_SL=round(q['soft_SL'] / 2, 3)) if q['soft_SL'] > SOFT else {})), q['lab'], O, src))
     return dict(ground=dict(back=dict(lab=up), belly=dict(lab=lo), line=round(float(p[6]), 3), soft=round(float(p[7]), 3), _origin=src), marks=M)
@@ -285,12 +291,20 @@ def retone(LV, M):
     return M
 
 
+def reground(LV, P):
+    """the ground set right by a reader, where the photos mix a kept fish's colours with a wild one's: LIVING.json ground_tone {back, belly, from}"""
+    q = LV.get('ground_tone')
+    if q: P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['_tone'] = list(q['back']), list(q['belly']), 'by eye: ' + q['from']
+    return P
+
+
 def by_eye(LV, M):
-    """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...]}], in the
+    """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...] or
+    outlines [[[s, h], ...], ...], fins true if it lies on them}], in the
     colour of the darkest mark read"""
     from . import coats
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    return [coats._mark(dict(name=q['name'], fins=False), q.get('lab', dark), [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    return [coats._mark(dict(name=q['name'], fins=bool(q.get('fins'))), q.get('lab', dark), q.get('outlines') or [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
 
 
 def seen_fins(LV):
@@ -335,7 +349,7 @@ def main(a):
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))
     S.save(a[3] + '/views.jpg'); np.save(a[3] + '/skin.npy', R.astype(np.float32)); e = LV.get('eye') or LV.get('eye_seen'); eye = None
     if e: x = e['x']; t, b = (float(np.interp(x, *body(LV[s]).T)) for s in ('top', 'bot')); eye = (x, (2 * e['y'] - t - b) / (t - b), e.get('R', T.eye[2]), (t - b) / 2)
-    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape", LV.get('onto_fins', 0)); P['marks'] = retone(LV, P['marks']); P['marks'] += by_eye(LV, P['marks']); P['eye'] = LV.get('iris'); P['fins'] = {**seen_fins(LV), **fins(T, K, LV, R)}; json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
+    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape", LV.get('onto_fins', 0)); P = reground(LV, P); P['marks'] = retone(LV, P['marks']); P['marks'] += by_eye(LV, P['marks']); P['eye'] = LV.get('iris'); P['fins'] = {**fins(T, K, LV, R), **seen_fins(LV)}; json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
     np.save(a[3] + '/views.npy', U.astype(np.float16)); print(P['fins']); print(P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['line'], [(np.round(q['lab']).tolist(), q['pieces'], round(q['share'], 3), round(q['soft_SL'], 3)) for q in Q]); print(len(U), 'of', len(K), 'views, led by', K[lead].q['photo']); return 0
 
 
