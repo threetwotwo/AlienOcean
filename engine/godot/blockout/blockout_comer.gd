@@ -19,7 +19,7 @@ class Alone:
 	func _lie(a) -> Vector3: return a.body.pos
 
 class SoloSkin:
-	extends "res://blockout/blockout_heap.gd".SharkSkin
+	extends "res://blockout/blockout_shark_skin.gd"
 	func observe_subject(eye: Vector3, _fwd: Vector3) -> Dictionary:
 		if a.state == 0: return {}
 		var m: Vector3 = a.body.back(a.length * 0.35)

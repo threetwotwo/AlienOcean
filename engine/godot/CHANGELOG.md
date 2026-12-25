@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
+- The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.
+- look/painted_shell.gdshader: one paint for everything made (subs, robots, gear); colour, gloss, glow and shade stand in the points, no picture files. The grey stand-in uses it too: its plain Godot material got no screen shade (CORTAO G2 was red on main).
+- The view goes to the sub as she sets out for the door and comes round behind it at a calm pace (before, it got caught between her and the hull; biggest step while boarding 265 to 95 mm).
+- girl_model.gd: the near, middle and far version of a part share one box, so there is no distance left where none is drawn (her suit blinked away for a moment 4.5 m from the eye, which is where the sub's view stands).
+- tests/test_sub_play.gd: four more cases, boarding in a heavy swell. tests/test_sub_model.gd: a drawn sub agrees with small_sub.json (grips at her hands, cushions under her, the way in free, the solid balls round the hull), two planted faults.
+- tools/sub_film.gd CAM=turn: eight views. The cloud needs mesa-vulkan-drivers; without them Godot falls back to OpenGL and everything is far too bright.
+## 0.6.0-dev (25 Dec 2026, tests audit thread): the First Cave's noon checks run every night
+- tests/nightly.sh: new suite cave_noon (tests/run_cave_noon.sh with GAME=1, 12 checks, ~8 min).
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
 - Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to
   7.22 M triangles, arrival 3.64 to 3.27 M. Sea fans keep Quality's levels: coarser, their fingers grew thick and they shaded themselves. Only places whose levels follow the lens (ScenePlace); the lagoon is as before. AO_CORAL_DETAIL=0 = off. tests/test_graphics.gd G5. Not timed on the Mac.

@@ -12,6 +12,14 @@ day the milestone was reached.
 - Neck: the rig reads a body's own neck joints from `girl_bind.json` "neck" (two bones of two lengths, a base behind the chest); without the block nothing changes.
 - `tools/girl_garden_film.gd` TOUR=2 SIDE=game: the pass film through the player's camera (hang, start, swim, sharp right, sharp left, garden, stop, start, boost). `tools/girl_film.gd` CAM=game.
 - Open: three hand checks close to the sand (B91b, B91c, B91d) fail with the girl's body, with or without strokes; thick boots on land.
+
+## The three sharks of the First Cave are alive (25 Dec, animal stories thread)
+- What you will see: toward noon the sun comes down the Chimney and crawls over three sleeping nurse sharks. The old one wakes, yawns and moves to the shade; the small one follows; the last one wakes because it lies alone, and comes to look at her if she hangs still. She who rushes in finds an empty bed for two minutes. By night they hunt as before (grey heap).
+- `core/m35_lives/heap.gd` 0.2.0: a day ("loop", "shade", what the sun and the others' touch do to a sleeper), the rock felt by ray and by contact, and her: a shark turns round on the side away from her. `swimmer_body.gd`: a long body swims its turns ("bend") instead of folding up on the spot.
+- A living body for them: `blockout/blockout_shark.gd`, `blockout_shark_skin.gd`, `tools/blockout/nurse_shark.py` (lids, breath, yawn; brown grey back, pale belly, soft clouds). `sandboxes/canyons/heap.json` replaces the resting "nurse_shark" colony in the Canyons; `first_cave_light.py` reads it.
+- Level `sandboxes/cave_noon` (`run_cave_noon.command`), checks N1 to N11 in `tests/run_cave_noon.sh`. 0.81 ms of brains a tick in the cloud. Not run on the Mac.
+- The clownfish's eggs and young wear the shade between things (screen AO gate G1, G2 were red in the night of 24 Dec).
+
 ## God rays 1.3.0: the same rays, less work every frame (25 Dec, god rays thread)
 - What you see: nothing different (the test pictures differ by at most 1 of 255).
 - Why: Mac run six timed 1.2.0 at 1.7 to 2.0 ms a frame, 1.0.0 at about 1.0; the extra was there in empty sea too.
