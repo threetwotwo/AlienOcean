@@ -19,6 +19,8 @@ global uniform float water_under_lp;   // the shortest reach of water the unders
 global uniform float water_unified;   // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_style;   // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
 global uniform float water_under_facets;
+global uniform float water_under_pale;   // how far the window of sky overhead turns pale (a level's "under_pale", an art lever, 0 = true)
+global uniform float water_under_foam;   // how much of the sea's foam shows from below (a level's "under_foam"; 1 = all of it, as before)
 global uniform float water_under_hue;   // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
 global uniform float water_under_calm;
 global uniform float water_under_sand;   // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)

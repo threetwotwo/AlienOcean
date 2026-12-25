@@ -9,6 +9,7 @@
 ##   T8 a level's "turn" (how the place lies under the sun's path) turns the sun in its water by just that much, and leaves with it (23 Dec: the garden lay with its left reef in its own shade)
 ##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
+##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.GAP_SHARE), and no jump where the sea's clock wraps
 extends SceneTree
@@ -114,3 +115,13 @@ func _gaps() -> void:
 		wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
 	var mean := sum / 14400.0
 	_say("T11 gaps of sun: %.2f on the thing named, %.3f in the mean (told %.2f), %.4f apart where the clock wraps" % [gap.call(0.0, 0.0, 0.0), mean, SunMap.GAP_SHARE, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - SunMap.GAP_SHARE) < 0.03 and wrap < 1e-3)
+	# what the calm garden wants in the sun, each at its moment: [x right, y away, m over the sea, s of the sea's clock from, to]
+	var g: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")) as Dictionary).sun
+	var m := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_m)
+	var up := asin(0.67); var flat := tan(asin(cos(up) / 1.33)); var to := Vector2(-0.55, -0.50).normalized() * flat   # the sun there (turn 244), under water
+	var enter := func(q: Array) -> Vector2: return Vector2(q[0], q[1]) - to * float(q[2])
+	for q: Array in g.get("sun_on", []):
+		var low := 1.0
+		for t: float in [float(q[3]), float(q[4])]:
+			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; low = minf(low, gap.call(d.x, -d.y, t - float(g.cloud_t)))
+		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in a gap of sun from %.0f to %.0f s: %.2f" % (q + [low]), low > 0.9)
