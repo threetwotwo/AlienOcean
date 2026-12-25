@@ -366,7 +366,11 @@ def fin_exit(fins, nm, out, form, FR):
     fd = fins[nm]; fp = fin_points({nm.replace('_R', '_L'): fd}, out, FR)
     if fp is None: return None
     Q, (r, c) = fp[2], fp[3]; v = np.asarray(fd['UV'], float)[:, 1]; t = ((r + 0.5) / FR - v.min()) / max(np.ptp(v), 1e-9)
-    k = np.nonzero(t < 0.9)[0]; k = k[np.asarray(form.sd_full(Q[k], cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
+    k = np.nonzero(t < 0.9)[0]; at = Q[k]
+    if nm[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank'):      # (the close fin lies on the flank from its root on, cage/near_fins.off_flank: read where the flat card comes out, the skin's silver was painted a third of the
+        from .cage.near_fins import off_flank                      # way up a trevally's yellow fin, which then began behind it at one straight cut, 25 Dec)
+        at = off_flank(at, t[k], form)
+    k = k[np.asarray(form.sd_full(at, cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
     return Q[k], r[k], c[k], t[k]
 
 

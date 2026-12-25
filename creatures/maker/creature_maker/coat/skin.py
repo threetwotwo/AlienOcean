@@ -158,8 +158,8 @@ VEIN = np.array([-9.0, 3.0, -9.0])          # ESTIMATE: a vessel under skin read
 PLATE = np.array([[1.0, 8.0, -4.0], [1.0, -8.0, 3.0], [0.0, -3.0, -8.0], [1.0, 3.0, 8.0]])        # ESTIMATE: a scale's plates reflect rose, green, blue or gold
 
 
-GRAIN = (0.32, 0.55), (0.7, 0.9), (2.6, 2.5)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: fine and coarser low warts, their size x a scale's length and
-                                       # height x a scale's, and the slow unevenness of what lies under it (nerve canals, bone, muscle), likewise. (Up to 25 Dec 17:45 a third as strong, 1.3 degrees: the light still stood on a forehead in one clean spot, "waxy vinyl")
+GRAIN = (0.32, 0.36), (0.7, 0.55), (2.6, 2.1)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: fine and coarser low warts, their size x a scale's length and
+                                       # height x a scale's, and the slow unevenness of what lies under it (nerve canals, bone, muscle), likewise. (At twice this a clownfish's face was orange peel in the sun, 25 Dec)
 
 
 def warts(P, size, seed):

@@ -110,7 +110,7 @@ def test_bare_skin_has_a_surface_of_its_own():
     from creature_maker.coat import skin
     sp, t, k = 0.0144, 0.0005, 0.0011; u, v = np.meshgrid(np.arange(240) * t, np.arange(240) * t); P = np.stack([u.ravel(), v.ravel(), 0.02 * np.cos(8 * u.ravel())], -1)
     tilt = lambda a: np.degrees(np.arctan(1.1 * k * np.hypot(*np.gradient(0.55 * a.reshape(240, 240), t)))); g = skin.grain(P, sp); T = tilt(g); S = tilt(maps.scale_lattice(P[:, 0] / sp, P[:, 1] / (0.82 * sp))[0])
-    assert abs(g.mean()) < 0.1 and 2.5 < np.median(T) < 4.0 and np.percentile(T, 99) < np.percentile(S, 90), (g.mean(), np.median(T), np.percentile(T, 99), np.percentile(S, 90))
+    assert abs(g.mean()) < 0.1 and 1.6 < np.median(T) < 2.8 and np.percentile(T, 99) < np.percentile(S, 90), (g.mean(), np.median(T), np.percentile(T, 99), np.percentile(S, 90))
     a = g.reshape(240, 240) - g.mean(); c = np.fft.ifft2(np.abs(np.fft.fft2(a)) ** 2).real; c /= c[0, 0]; far = c[int(0.02 / t):120, :120]; assert far.max() < 0.6, far.max()      # it does not repeat
     few = skin.grain(P, sp, shown=lambda q: float(q > 0.5 * sp)); assert 0.5 < few.std() / g.std() < 1 and np.median(tilt(few)) < np.median(T)      # a coarse picture leaves the finest out and keeps the rest
 

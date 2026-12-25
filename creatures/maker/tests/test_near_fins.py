@@ -228,3 +228,15 @@ def test_a_side_fin_lies_on_the_flank_and_never_in_it():
     f = dict(V=V, F=[[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(5) for i in range(16)], UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=9, fan=dict(cols=17, rows=6))
     n = lambda a: a['cols'] * a['rows']; off = lambda a, k: Flank.sd_flank(a['V'][:n(a)])[a['T'][:n(a)] > k]; a = N.refine(f, 'pectoral_L', form=Flank); assert off(a, 0.4).min() > 0.6 * N.LIES_OFF and off(a, 0.4).max() < 0.04
     assert off(N.refine(f, 'pectoral_L'), 0.4).min() < -0.003      # planted: the card as it comes, its last rays in the flank
+
+
+def test_a_side_fins_colour_starts_at_its_root(tmp_path, monkeypatch):
+    """the skin runs up a fin only as far as the fin lies in the body: a side fin lies on the flank from its root on, so its flat card's way through the round flank does not count (a trevally's yellow fin began a third of the way up, 25 Dec)"""
+    from creature_maker import maps
+    R = 0.1
+    class Flank:
+        sd_flank = staticmethod(lambda P: np.hypot(P[..., 1], P[..., 2]) - R)
+        sd_full = staticmethod(lambda P, cleft=False: np.hypot(P[..., 1], P[..., 2]) - R)
+    T = np.tile((np.arange(64) + 0.5) / 64, 8); c = np.repeat(np.arange(8), 64); r = np.tile(np.arange(64), 8); Q = np.stack([0.2 + 0.2 * T, -0.02 - 0.1 * T, np.full(len(T), 0.09)], -1)      # a flat card, going into the round side and out again
+    monkeypatch.setattr(maps, 'fin_points', lambda f, out, FR=None: (None, None, Q, (r, c))); f = dict(UV=[[0, 0], [1, 1]]); t = maps.fin_exit({'pectoral_L': f}, 'pectoral_L', str(tmp_path), Flank, 64)[3]
+    flat = maps.fin_exit({'dorsal': f}, 'dorsal', str(tmp_path), Flank, 64)[3]; assert t.max() < 0.12 and flat.min() > 0.15, (t.max(), flat.min())      # planted: the same card as another fin's
