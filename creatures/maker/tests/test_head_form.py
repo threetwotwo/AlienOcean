@@ -187,3 +187,18 @@ def test_a_living_iris_is_not_one_even_ring():
     assert r(a, gold) < 0.6 * r(b, gold) and r(a, mid) < 0.75 * r(b, mid), (r(a, gold), r(b, gold), r(a, mid), r(b, mid))
     near, far = (k > 0.2) & (k < 0.35) & under, (k > 0.6) & (k < 0.75) & under; assert a[near].mean() / a[far].mean() > 1.3 * b[near].mean() / b[far].mean()
     own = dict(bright=0.62, ring=0.8, inner=0.06); assert np.allclose(draw(1.0, **own), draw(0.0, **own))
+
+
+def test_a_jaw_bone_under_thick_skin_hardly_shows():
+    """record mouth.maxilla_show 0.3 (a clownfish): the upper jaw bone's edge and the gum fold round the corner stand at under half of a bare bone's height, and the front of the lips stays; every fish's
+    bar runs smooth, no corner sharper than 12 degrees between its steps (25 Dec: a hook at the mouth's corner that sulked, a kink in the glint)"""
+    import os
+    from creature_maker.face import Face, tube
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']
+    def face(show): mo['maxilla_show'] = show; return Face(F)
+    bare, thick = face(1.0), face(0.3); d = np.diff(bare.mx, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); assert np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))).max() < 12
+    c = bare.mx[-5:-1, :2]; x = np.r_[c[:, 0], c[:, 0]]; y = np.r_[c[:, 1], c[:, 1] + 0.03]; P = np.stack([x, y, F.z_on(x, y)], -1); rise = lambda f: (lambda h: h[:4] - h[4:])(-f.sd(P)); a, b = rise(bare), rise(thick)
+    assert np.all(a > 0.0015) and np.all(b < 0.5 * a), (a, b)
+    tip = bare.M[2:5]; assert np.abs(bare.sd(tip) - thick.sd(tip)).max() < 0.0012
