@@ -101,6 +101,16 @@ def test_a_round_fins_ray_tips_go_all_round_its_edge():
     assert np.linalg.norm(fins.edge_grid(base, O, t, spines=2)[0][-1][0]) < 0.6 * np.linalg.norm(fins.edge_grid(base, O, t)[0][-1][0])
 
 
+def test_a_corner_read_on_living_fish_stays_a_corner():
+    # (25 Dec, a bluestripe snapper's anal and soft back fin end in a corner at their longest rays; faired as the trace's jitter it became "a rounded paddle", a blind judge)
+    a, b = np.linspace(0, 1, 30)[:, None], np.linspace(0, 1, 14)[1:, None]; front, corner, end = (np.array(q) for q in ([.665, 0], [.868, .0985], [.875, 0]))
+    E = np.vstack([front + a * (corner - front) + np.sin(np.pi * a) * [-.02, .035], corner + b * (end - corner) + np.sin(np.pi * b) * [.014, 0]])
+    flat = lambda x: np.zeros(np.shape(x)); off = lambda P: float(np.linalg.norm(P - corner, axis=1).min())
+    cut = lambda at: fins.margin(fins.between(E, at, fins.fair_edge), flat, 1, (.665, .875), 9, 3, corners=at)
+    P = cut((29,)); turn = lambda P: np.degrees(np.arccos(np.clip((lambda a, b: a @ b / np.linalg.norm(a) / np.linalg.norm(b))(P[29] - P[27], P[31] - P[29]), -1, 1)))
+    assert len(P) == len(E) and off(P) < 1e-6 and off(cut(())) > 0.0015 and turn(P) > turn(E) - 8 and turn(cut(())) < 0.7 * turn(E), (off(cut(())), turn(P), turn(E), turn(cut(())))
+
+
 def test_pale_skin_lends_a_coloured_fin_no_paleness():
     # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
     from creature_maker.maps import pale_beside
@@ -160,3 +170,41 @@ def test_a_finishers_stroke_pulls_a_horn_on_both_sides():
     for s in (1, -1): k = m & (s * V[:, 2] > 0); assert abs(d[k].max() - d.max()) < 1e-9 and np.linalg.norm(V[k] - sculpt.grip(V, q['at'], s), axis=1).max() < 0.04 and (s * (W - V)[k, 2]).min() >= 0
     for bad in (dict(q, pull=[0.2, 0, 0]), dict(q, lift=1), dict(q, at=[2.0, 0.0])):
         with pytest.raises(ValueError): sculpt.press(V, [bad])
+
+
+def test_a_pointed_belly_fins_last_ray_runs_to_its_inner_corner():
+    """a belly fin laid back: its inner edge runs on along the root's own line to a corner, and a short straight margin goes from there
+    to the tip. The last ray is that inner edge, so the sheet fills the whole outline; ended past the corner, it cut the corner off and
+    bent every ray toward it (snapper, 25 Dec)."""
+    root = np.array([[0.36, -0.13], [0.39, -0.136]]); corner, tip = np.array([0.55, -0.156]), np.array([0.577, -0.22])
+    front = root[0] + np.linspace(0, 1, 40)[:, None] * (tip - root[0]) + 0.012 * np.sin(np.linspace(0, np.pi, 40))[:, None] * np.array([-0.4, -0.9])
+    outline = np.vstack([front, np.linspace(tip, corner, 20)[1:], np.linspace(corner, root[1], 40)[1:]])
+    G = fins.ray_grid(fins.resample(root, fins.EDGE_RAYS), outline, fins.pair_rows(fins.PAIR_BASE))[0]
+    area = lambda P: 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
+    border = np.vstack([G[:, 0], G[-1, 1:], G[::-1][1:, -1]])
+    length = np.linalg.norm(tip - root[0])
+    assert np.linalg.norm(G[-1, -1] - corner) < 0.05 * length
+    assert np.linalg.norm(G[-1, 0] - tip) < 0.02 * length
+    assert area(border) > 0.97 * area(outline)
+
+
+def test_a_long_low_fins_thread_grows_from_its_rear_corner():
+    """25 Dec, the threadfin butterflyfish: its back fin stands a tenth as high as it is long and a soft ray at its rear corner trails. Laid out as a banner, its first five spines ran the length of the back."""
+    a = np.linspace(0, np.pi, 40); base = np.c_[np.linspace(0, 0.7, 25), 0.05 * np.sin(np.linspace(0, np.pi, 25))]
+    E = np.r_[[[0, 0], [0.1, 0.12], [0.3, 0.15], [0.55, 0.13], [0.8, 0.1], [0.95, 0.06], [1.1, 0.01], [0.95, 0.05], [0.8, 0.088], [0.78, 0.05]], [[0.7, 0.0]]]; t = np.linspace(0, 1, fins.rows_of(E)); O = fins.resample(E, 400); th = fins.thread(O, base.mean(0)); assert th and fins.rear_thread(base, O, th)
+    G, _ = fins.edge_grid(base, E, t, spines=13); far = G[-1, :, 0] > 0.9; assert far.sum() == 3 and np.flatnonzero(far).min() >= 13      # three soft rays, no spine
+    assert np.abs(G[0] - base).max() < 1e-9 and np.isfinite(G).all() and (np.diff(G[8, :, 0] - 0.3 * G[8, :, 1]) > 0).all()                     # its roots stay, and no ray crosses its neighbour
+    idol = np.array([[0.5, 0.45], [0.6, 0.53], [1.0, 0.6], [1.7, 0.56], [1.0, 0.575], [0.78, 0.5], [0.79, 0.42], [0.95, 0.1]]); O = fins.resample(idol, 400); th = fins.thread(O, np.array([0.72, 0.28])); assert th and not fins.rear_thread(np.array([[0.5, 0.45], [0.95, 0.1]]), O, th)      # a banner stays a banner
+
+
+def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
+    from types import SimpleNamespace as S
+    from creature_maker.cage import fin_foot
+    form = S(TOP=lambda x: 0.1 + 0 * np.asarray(x), BOT=lambda x: -0.1 + 0 * np.asarray(x), XEND=1.0); r = np.linspace(0, 1, 13)[:, None]; x = np.linspace(0.3, 0.7, 33)[None]
+    g = np.stack([x + 0.3 * r, 0.095 + 0.12 * np.sin(np.pi * r) - 0.04 * r + 0 * x, 0 * x * r], -1); b = fin_foot.stand(g, np.repeat(r, 33, 1), 9, 0, form); assert b and b['top'] and b['H'].min() > 0
+
+
+def test_a_plain_fin_hides_its_rays():
+    """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
+    from creature_maker.cage import near_fins as N
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE

@@ -13,9 +13,10 @@
 ## --cast PACK: the picture's own girl and posed fish from a key frame pack (PACK/scene.json), stood as tools/keyframe_stage.gd stands them; needs GIRL=PACK/girl/girl.bin and LEVELS=0
 ##   guests    ["girl", "hero", "snaps", ...]: which of them (groups of the pack's scene); who lives in the level itself stays out
 ## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}, "camera": {what differs from the picture's own}, "coral": {number of the corals' skin: value}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
+## --live S: after the last try wait up to S seconds for <out>/next.json, more tries of the same form (write it under another name, then rename it)
 extends SceneTree
 
-var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": ""}; var size_ := Vector2i(960, 540)
+var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": "", "--live": ""}; var size_ := Vector2i(960, 540)
 var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var F := Transform3D(); var tries := [{}]; var shot := 0; var rays: Array[GiantSwimmer] = []
 
 func _initialize() -> void:
@@ -152,4 +153,10 @@ func _plain(c: Color) -> ImageTexture: var i := Image.create(4, 4, false, Image.
 func _save() -> void:
 	var f := "%s/%s%s.png" % [a["--out"], String(a["--shot"]).get_file().get_basename(), "" if tries.size() == 1 else "_" + String(tries[shot].name)]; root.get_texture().get_image().save_png(f)
 	var r := RenderingServer; print("key frame ", f, "  %d draw calls, %d thousand triangles" % [r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	if shot == tries.size() - 1 and a["--live"] != "":      # stay open: loading is minutes, one more try seconds
+		var next := []; var t0 := Time.get_ticks_msec()
+		while next.is_empty() and Time.get_ticks_msec() - t0 < 1000 * int(a["--live"]):
+			OS.delay_msec(500)
+			if FileAccess.file_exists(a["--out"] + "/next.json"): var got = JSON.parse_string(FileAccess.get_file_as_string(a["--out"] + "/next.json")); DirAccess.remove_absolute(a["--out"] + "/next.json"); next = got if got is Array else []
+		tries.append_array(next)
 	if shot == tries.size() - 1: OS.kill(OS.get_process_id())      # (leaving in good order can hang for minutes on a machine without a graphics card)
