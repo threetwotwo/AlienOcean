@@ -16,6 +16,14 @@ var lens_fov := 0.0             # the camera in her hands (M06): its view angle,
 var lens_blend := 0.0
 var carried_by := 0.0           # m: half the size of the animal that carries her (0 = none): the lens stands back far enough to see it with her on it
 var _carried := 0.0
+## (girl; Gary 25 Dec: "especially looking at the back of the head, in which we will do most of the time") the lens hangs from
+## her eye, 1.4 m back along her line: lying flat to swim, that is behind her soles, and the picture was boots, seat and pack.
+## Swimming, it stands over her back instead and looks down along her at the back of her head. lie: 0 upright .. 1 stretched
+## out along the look (actor_rig.gd lie_share, 0 for the grey swimmer); OVER_BACK: the camera profile at 1.
+var lie := 0.0
+var _lie = Cam.Spring1.new()
+const LIE_HL := 0.30            # s: so that a turn of her body never swings the lens
+const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 0.95, "look_ahead": 1.8, "steep_shoulder": 1.0}
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var yaw := 0.0
@@ -77,6 +85,11 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if _carried > 0.02:
 		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
 		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
+	var over: float = clampf(_lie.step(lie, LIE_HL, dt), 0.0, 1.0)
+	if over > 1e-3:
+		var op: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); op.merge(last_frame.get("camera_profile", {}), true)
+		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
+		last_frame["camera_profile"] = op
 	var env := {}
 	if probe_enabled:
 		env = {"floor_height": _floor_height, "nearest_surface": _nearest_surface}

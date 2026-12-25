@@ -117,7 +117,8 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
-	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25}
+	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
+	"steep_shoulder": 0.42}     # of shoulder_y, what is left looking steeply up or down
 
 ## contracts.js createActorFrame: fills fwd / right / up and defaults.
 static func actor_frame(spec: Dictionary) -> Dictionary:
@@ -340,7 +341,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	var carve_lead := carve_lead_spring.step(clampf(lat_vel * prof.carve_lead_scale, -0.38, 0.38), 0.11, sdt)
 	var fwd_cam := forward(f.yaw, clampf(f.pitch * 0.94, -1.25, 1.18))
 	var steep := clampf((absf(f.pitch) - 0.45) / 0.75, 0.0, 1.0)
-	var shoulder_y: float = prof.shoulder_y * lerpf(1.0, 0.42, steep)
+	var shoulder_y: float = prof.shoulder_y * lerpf(1.0, prof.steep_shoulder, steep)
 	var dist_mul: float = clampf(c.ots_dist_scale, 0.75, 1.45)
 	var dyn_dist: float = (prof.dist + spd_n * prof.dist_speed_add + (prof.dist_boost_add if f.is_boosting else 0.0)) * dist_mul - obs.stillness * 0.036
 	var pivot: Vector3 = f.pos - Vector3(0, 0.02, 0)

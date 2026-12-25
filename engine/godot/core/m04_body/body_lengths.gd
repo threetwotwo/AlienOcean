@@ -128,4 +128,5 @@ static func apply(rig, thalassa: bool) -> void:
 		rig.set(k, float(v[k]))
 	rig.stature_m = float(v.stature_m)
 	if not thalassa and girl_bind().has("head_lift"): rig.head_lift = Vector2(float(girl_bind().head_lift[0]), float(girl_bind().head_lift[1]))
+	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)
