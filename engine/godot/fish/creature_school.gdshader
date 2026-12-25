@@ -331,6 +331,9 @@ float thread_sway(float root, float far, float ph, float U) { return (1.0 + THRE
 // The head's bones without a skeleton (fish/head_motion.gd 0.1.0): the export's own weights ride in CUSTOM0 (jaw, throat bar, maxilla, premaxilla)
 // and CUSTOM1 (lip membrane at the corner, gill cover, the cover's lower fan), each turned as the maker's rig turns it (rig.py, pose_head.py,
 // head_clip.py), so an open mouth in a school is the mouth the maker's stress test passed. Which fish does what comes a texel a fish.
+uniform float enclosed = 0.0;
+const vec2 GILL_LIT = vec2(0.10, 0.45);              // DEFAULT: what of their colour the gills show behind a cover lifted a crack, and one lifted all the way
+const vec3 TOOTH_SHUT = vec3(0.36, 0.27, 0.25);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
@@ -599,6 +602,7 @@ void vertex() {
 		// (glass lies in the light of what stands behind it: lit as the raised fin, a snapper's clear web glowed like white cloth before its shaded belly)
 		if (fin_clear > 0.0 && CUSTOM2.r + CUSTOM2.g > 0.0) NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, -0.3, on), 0.6 * cl_over * smoothstep(0.62, 0.3, textureLod(albedo_tex, UV, 2.0).a)));
 	}
+	if (enclosed > 0.0) { vec4 hd = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0) : vec4(0.0); cl_over = hd.z; cl_under = hd.xy; }      // (the lining has no fin's words to carry: how far the cover and the jaw stand open, for its light)
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -664,7 +668,6 @@ const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own 
 uniform float under_shade = 0.0;
 // enclosed: (24 Dec) the mouth's lining. Its light comes in by the mouth and goes from wall to wall, so a wall gets what falls on the one across from it as well: the mean of the two
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
-uniform float enclosed = 0.0;
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
 const vec2 UNDER_LIGHT = vec2(0.78, 0.24);      // of the light from below | of the level water's (0.36 | 0.64 from 24 Dec turned a snapper's pale lower side grey-green over bright sand, garden judges 25 Dec: its shade is less light, not blue light)
 const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of the water's)
@@ -758,6 +761,12 @@ void fragment() {
 	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
+	if (enclosed > 0.0) {
+		// Light comes into a head only as far as it stands open. The lining's shade is baked with mouth and cover wide (maker interior.py), so on a breath the gills lay bright red behind a cover
+		// lifted a crack, "a cut", and the teeth white before a dark throat, "false teeth" (film, 25 Dec). Gill tissue is told by its hue (blood: green and blue both low and alike), teeth by their strip on the map.
+		float blood = smoothstep(0.45, 0.2, col.g / max(col.r, 1e-3)) * smoothstep(0.3, 0.6, col.b / max(col.g, 1e-3)), tooth = step(uv.x, 0.0098);
+		ALBEDO *= mix(1.0, mix(GILL_LIT.x, GILL_LIT.y, smoothstep(0.3, 1.0, cl_over)), blood) * mix(vec3(1.0), mix(TOOTH_SHUT, vec3(1.0), smoothstep(0.1, 0.8, cl_under.x)), tooth);
+	}
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
 	if (dome) {
