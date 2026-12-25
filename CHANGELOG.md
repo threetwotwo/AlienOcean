@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Snappers and clownfish take turns too (25 Dec, animal stories thread)
+- What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
+- `core/m35_lives/turns.gd` 0.1.0, shared by `graze.gd`, `meeting.gd` 0.3.0 and `family.gd` 0.4.0. The grazers' fish are now made while the level loads, no longer in the first moment of play (a hitch of up to 0.8 s on a cloud machine).
+- Slow visit to the calm garden, cloud machine, mean of three side by side: the place's work 0.62 to 0.55 ms a tick. Not on the Mac.
+
 ## The grazing school at under half its cost (25 Dec, animal stories thread)
 - What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
 - `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
