@@ -37,7 +37,7 @@ func _physics_process(dt: float) -> bool:
 	if t < 11.0: return false
 	var c := "walking" if land else "swimming"
 	# in a hard turn she looks over her shoulder and her chin comes down on the sleeve for a moment: that may press in, not go through
-	ok("S1 %s, arms and hands keep out of jacket, pack, head and thighs: under 6 mm in 98 of 100 pictures, never over 25" % c, deep <= n / 50 and arms < 0.025, "%d of %d, worst %.0f mm" % [deep, n, arms * 1000.0])
+	ok("S1 %s, arms and hands keep out of jacket, pack, head and thighs: under 6 mm in 199 of 200 pictures, never over 10" % c, deep <= n / 200 and arms < 0.010, "%d of %d, worst %.0f mm" % [deep, n, arms * 1000.0])
 	if land: ok("S3 walking, the feet stay where the walk put them", foot < 0.0005, "%.1f mm" % (foot * 1000.0))
 	else: ok("S2 swimming, one leg keeps out of the other, under 6 mm", legs < 0.006, "%.0f mm" % (legs * 1000.0))
 	ok("S4 %s, the room moves her smoothly: an elbow under 45 mm a tick, a hand under 90 (her own stroke does 60)" % c, elbow < 0.045 and jump < 0.090, "%.0f and %.0f mm" % [elbow * 1000.0, jump * 1000.0])

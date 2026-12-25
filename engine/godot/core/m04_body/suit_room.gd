@@ -7,7 +7,7 @@
 extends RefCounted
 
 const SOFT := 0.008                              # m: she begins to give way this far before the cloths touch
-const SOFT_HEAD := 0.090                         # ... and before her head, where strokes come by fast
+const SOFT_HEAD := 0.130                         # ... and before her head, where strokes come by fast
 const GIVE_HEAD := 0.012                         # m her sleeve may press in against chin or ear cup
 const GIVE_UP := [0.0, 0.042, 0.022, 0.008]    # m of padding that may press together: the shoulder (unused), the upper arm by the armpit, its middle, the elbow
 const GIVE_FORE := 0.003
@@ -181,12 +181,12 @@ func _now(a: Array, i: int, part: int) -> Vector3:
 	(a[5] as PackedVector3Array)[i] = c; return c
 
 ## what the arms could not make room for in time, her head does: it lifts its chin from the sleeve by up to CHIN rad
-const CHIN := 0.30; const ON_HEAD := ["head", "jaw", "eye_l", "eye_r", "lid_l", "lid_r"]
+const CHIN := 0.30; const GIVE_CHIN := 0.002; const ON_HEAD := ["head", "jaw", "eye_l", "eye_r", "lid_l", "lid_r"]
 func _chin(out: Dictionary, dt: float) -> void:
 	var h: Transform3D = out["head"]; var R := Quaternion.IDENTITY; var back := (rest["head"] as Transform3D) * h.affine_inverse(); var balls := []
 	for s in arm:
 		for q in arm[s]:
-			var c: Vector3 = (out[q[0]] as Transform3D) * (q[1] as Vector3); var r: float = float(q[2]) - (GIVE_HEAD if q[4] == 0 else float(q[3])); if _dist(fld[1], back * c) - r < 0.03: balls.append([c, r])
+			var c: Vector3 = (out[q[0]] as Transform3D) * (q[1] as Vector3); var r: float = float(q[2]) - (GIVE_CHIN if q[4] == 0 else minf(q[3], GIVE_CHIN)); if _dist(fld[1], back * c) - r < 0.03: balls.append([c, r])
 	for step in 3:
 		var sum := Vector3.ZERO; var ws := 0.0
 		for b in balls:
