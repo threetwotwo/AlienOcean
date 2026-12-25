@@ -1,4 +1,4 @@
-## Soft life 0.5.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
+## Soft life 0.5.1 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
 ## Each animal is three detail levels of creatures/soft/soft_life.py that turn into one another (look/soft_life.gdshader), so nothing pops.
 ## They sway with the water (WaterSway), give way to what swims by (LeafMovers: set `movers`, the meadow's own) and fold in when something in
 ## `touch_fn` touches them, then open again slowly. A soft body is no wall: only the firm part (foot and stalk) has a collision shape.
@@ -21,11 +21,14 @@ const KINDS := {
 const CLOSE_S := 0.28        # s: how quickly it folds in when touched
 const OPEN_S := 2.6          # and how slowly it opens
 const STAY_S := 2.5          # s it stays folded after the last touch
+const ROOM := 1.0            # m round the bodies for which the list of who stands by them is made
 
 var movers = null            # LeafMovers (adapters/godot/leaf_movers.gd): what swims by; ticked and framed by whoever owns it
 var touch_fn := Callable()   # -> Array of [a: Vector3, b: Vector3, radius]: the bodies whose touch it feels (the girl's limbs). Fish are not felt: they live here
 var time_fn := Callable()    # -> game time at the drawn frame (s), as WaterSway's
 var animals: Array = []      # {kind, at, k, parts, shut, was, vel, wait}
+var _by := PackedInt32Array(); var _room := AABB(); var _listed := -1      # who stands by the bodies, the room that list was made for, and how many animals there were then
+var _folded := PackedInt32Array()      # who has not come to rest yet
 static var _mats := {}       # kind -> [ShaderMaterial per level]
 static var _meshes := {}
 
@@ -80,17 +83,29 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 	return animals.size() - 1
 
 ## Once a game tick: who is touched, and how far each has folded in (a critically damped spring, so it never overshoots or jitters).
+## Only who stands by the bodies (within ROOM) or is still folded is looked at: the list is made again when the bodies leave the room it was made for.
 func tick(dt: float) -> void:
 	var bodies: Array = touch_fn.call() if touch_fn.is_valid() else []; var box := AABB(bodies[0][0], Vector3.ZERO) if not bodies.is_empty() else AABB(); var thick := 0.0
 	for q in bodies: box = box.expand(q[0]).expand(q[1]); thick = maxf(thick, q[2])      # who stands outside the box round all of them needs no closer look
-	for o in animals:
-		var mid: Vector3 = o.mid; var hit := false; var near: bool = not bodies.is_empty() and box.grow(thick + o.reach).has_point(mid)
+	box = box.grow(thick)
+	if not bodies.is_empty() and (_listed != animals.size() or not _room.encloses(box)):
+		_room = box.grow(ROOM); _listed = animals.size(); _by.clear()
+		for i in animals.size(): if _room.grow(animals[i].reach).has_point(animals[i].mid): _by.append(i)
+	var asked := _by.duplicate() if not bodies.is_empty() else PackedInt32Array()
+	for i in _folded: if not asked.has(i): asked.append(i)
+	_folded.clear()
+	for i in asked:
+		var o: Dictionary = animals[i]; var mid: Vector3 = o.mid; var hit := false; var near: bool = not bodies.is_empty() and box.grow(o.reach).has_point(mid)
 		if not near and o.wait == 0.0 and o.shut == 0.0 and o.was == 0.0: continue      # open, and nobody by
 		if near:
 			for q in bodies: if (Geometry3D.get_closest_point_to_segment(mid, q[0], q[1]) as Vector3).distance_to(mid) < o.reach + q[2]: hit = true; break
 		o.wait = STAY_S if hit else maxf(o.wait - dt, 0.0); o.was = o.shut
 		var aim := 1.0 if o.wait > 0.0 else 0.0
-		if aim == 0.0 and o.shut < 1e-4: o.shut = 0.0; o.vel = 0.0; continue
+		if aim == 0.0 and o.shut < 1e-4:
+			o.shut = 0.0; o.vel = 0.0
+			if o.was != 0.0: _folded.append(i)      # once more, so that `was` comes to rest too
+			continue
+		_folded.append(i)
 		var w := 2.0 / (CLOSE_S if aim > o.shut else OPEN_S); var x: float = o.shut - aim; var e := exp(-w * dt); var v: float = o.vel
 		o.shut = aim + (x + (v + w * x) * dt) * e; o.vel = (v - (v + w * x) * w * dt) * e      # the spring's exact step: the same at any tick rate
 

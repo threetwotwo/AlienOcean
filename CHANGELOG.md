@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Snappers and clownfish take turns too (25 Dec, animal stories thread)
+- What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
+- `core/m35_lives/turns.gd` 0.1.0, shared by `graze.gd`, `meeting.gd` 0.3.0 and `family.gd` 0.4.0. The grazers' fish are now made while the level loads, no longer in the first moment of play (a hitch of up to 0.8 s on a cloud machine).
+- Slow visit to the calm garden, cloud machine, mean of three side by side: the place's work 0.62 to 0.55 ms a tick. Not on the Mac.
+
+## The grazing school at under half its cost (25 Dec, animal stories thread)
+- What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
+- `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
+- Cloud machine, a tick: garden check 0.29 to 0.13 ms (14 fish), lagoon 0.46 to 0.21 ms (18 fish). Not on the Mac. Not in the calm garden yet: its next layout comes first.
+
 ## Eyes that look alive, mouths where living fish have them (25 Dec, fish faces thread)
 - What you will see: the light in a fish's eye has the shape of the bright water surface, bends along the wet eye and wavers; once a species is packed again, an uneven iris (dark over the top, brightest under the pupil), a snapper whose long mouth slopes down under a deep cheek, a clownfish that no longer sulks.
 - Eye (`creature_school.gdshader` `eye_window`): one hard white dot, the same on every fish, read as a button. `eye_look/maps.py`, `ao_style.py` eye `uneven`, `near`, `saddle`, `ring_top`: read on four living snappers; an iris the record draws whole (clownfish) stays even.
@@ -41,6 +51,10 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
+- SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
+  20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
 - What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
