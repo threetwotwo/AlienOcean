@@ -5,8 +5,22 @@ fish's own, so the organ lies on whatever cheek the species has. Its light and i
 import numpy as np
 
 RINGS = (1.0, 0.82, 0.5)     # DEFAULT: rings of the dome, shares of the way from its middle to its edge
-SINK = 0.25                  # DEFAULT: the edge lies this share of `proud` under the skin, so no gap shows at a glancing view
-EDGE_N = dict(near=20, far=8)
+SKIRT, LIP, LIP_MAX = (1.04, 0.8), 0.12, 0.6     # DEFAULT: near, the dome's edge stands LIP x `proud` clear of the skin's slope, or as much as the skin rises over that there (LIP_MAX at most), and a skirt goes down from it (how far out, how deep x `proud`), so the
+                             # outline seen is the organ's own. Sunk straight into the skin its edge was wherever scales and the eye's rim happened to cut it (25 Dec)
+SINK = 0.25                  # DEFAULT: far off, the edge lies this share of `proud` under the skin, so no gap shows at a glancing view
+EDGE_N = dict(near=40, far=8)
+ROUND = 3                    # DEFAULT: the traced edge is drawn with this many harmonics: a bean, its ends and its bend, without the corners between a hand's
+                             # clicks (15 of them read as a torn strip of paper stuck under the eye, 25 Dec)
+
+
+def bean(E, n):
+    """a traced outline (N, 2) as a smooth closed curve of n points, evenly spaced along it. It keeps the trace's area and middle."""
+    def even(E, n):
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([E, E[:1]]), axis=0), axis=1))]; t = np.linspace(0, s[-1], n, endpoint=False)
+        return np.c_[tuple(np.interp(t, s, np.r_[E[:, i], E[0, i]]) for i in (0, 1))]
+    area = lambda E: 0.5 * (E[:, 0] @ np.roll(E[:, 1], -1) - E[:, 1] @ np.roll(E[:, 0], -1))
+    c = np.fft.fft(even(E, 256) @ [1, 1j]); k = np.abs(np.fft.fftfreq(256, 1 / 256)); q = np.fft.ifft(np.where(k <= ROUND, c, 0)); S = np.c_[q.real, q.imag]
+    m = S.mean(0); return even(m + (S - m) * np.sqrt(abs(area(E) / area(S))), n)
 
 
 def skin_z(V, F, P):
@@ -25,16 +39,16 @@ def build(rec, V, faces, n='near'):
     O = rec.get('light_organ')
     if not O: return []
     V = np.asarray(V, float); F = np.array([(f[0], f[i], f[i + 1]) for f in faces for i in range(1, len(f) - 1)])
-    E = np.asarray(O['outline'], float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([E, E[:1]]), axis=0), axis=1))]; t = np.linspace(0, s[-1], EDGE_N[n], endpoint=False)
-    E = np.c_[tuple(np.interp(t, s, np.r_[E[:, i], E[0, i]]) for i in (0, 1))]; mid = E.mean(0)
+    E = bean(np.asarray(O['outline'], float), EDGE_N[n]); mid = E.mean(0)
     if E[:, 0] @ np.roll(E[:, 1], -1) < E[:, 1] @ np.roll(E[:, 0], -1): E = E[::-1]      # anticlockwise seen from +z
-    R = RINGS if n == 'near' else RINGS[:1]; P = np.vstack([mid + k * (E - mid) for k in R] + [mid[None]]); q = np.r_[np.repeat(R, len(E)), 0.0]
+    near = n == 'near'; R = (SKIRT[0],) + RINGS if near else RINGS[:1]; P = np.vstack([mid + k * (E - mid) for k in R] + [mid[None]]); q = np.r_[np.repeat(R, len(E)), 0.0]
     z = skin_z(V, F, P); bad = np.isnan(z)
     if bad.all(): raise ValueError('light_organ: its outline lies off the skin')
     if bad.any(): z[bad] = np.interp(P[bad, 0], np.sort(P[~bad, 0]), z[~bad][np.argsort(P[~bad, 0])])
-    # over the pocket the skin is read as one smooth slope (a groove under the organ does not dent it), and nowhere under the skin itself
-    A = np.c_[np.ones(len(P)), P - mid, (P - mid) ** 2]; z = np.maximum(z, A @ np.linalg.lstsq(A, z, rcond=None)[0])
-    z = z + O['proud'] * (np.sqrt(np.clip(1 - q ** 2, 0, 1)) * (1 + SINK) - SINK); m = len(E); X = np.c_[P, z]
+    # over the pocket the skin is read as one smooth slope, and the organ sits on that: a firm body has an even rim whatever facets and scales lie round it.
+    # (Set point by point on the skin wherever that stood higher, the rim went up and down with every facet of the cheek, 25 Dec)
+    x, y = (P - mid).T / np.abs(E - mid).max(); A = np.c_[x * 0 + 1, x, y, x * x, y * y, x * y]; A = np.c_[A, x ** 3, y ** 3, x * x * y, x * y * y] if near else A; fit = A @ np.linalg.lstsq(A, z, rcond=None)[0]; over = float((z - fit)[q >= 1].max()) / O['proud']
+    foot = min(max(LIP, over), LIP_MAX) if near else -SINK; z = fit + O['proud'] * np.where(q > 1, -SKIRT[1], np.sqrt(np.clip(1 - q ** 2, 0, 1)) * (1 - foot) + foot); m = len(E); X = np.c_[P, z]
     f = [[k * m + i, k * m + (i + 1) % m, (k + 1) * m + (i + 1) % m, (k + 1) * m + i] for k in range(len(R) - 1) for i in range(m)] + [[(len(R) - 1) * m + i, (len(R) - 1) * m + (i + 1) % m, len(P) - 1] for i in range(m)]
-    a = 2 * np.pi * np.arange(m) / m; UV = np.vstack([0.5 + 0.5 * k * np.c_[np.cos(a), np.sin(a)] for k in R] + [[[0.5, 0.5]]]); r = float(np.linalg.norm(E - mid, axis=1).mean())
+    a = 2 * np.pi * np.arange(m) / m; UV = np.vstack([0.5 + 0.5 * min(k, 1) * np.c_[np.cos(a), np.sin(a)] for k in R] + [[[0.5, 0.5]]]); r = float(np.linalg.norm(E - mid, axis=1).mean())
     return [dict(side=1, V=X, F=f, UV=UV, c=X[-1], r=r), dict(side=-1, V=X * [1, 1, -1], F=[g[::-1] for g in f], UV=UV, c=X[-1] * [1, 1, -1], r=r)]

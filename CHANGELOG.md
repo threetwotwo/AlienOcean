@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Mouths that suit the unusual heads (25 Dec, fish faces thread)
+- What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
+- Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
+- Teeth (`cage/teeth.py`, `blender/interior.py`): record rows with crown `villiform` are painted on the lining, not built.
+- Gill cover (`cage/gill.py`): under a big eye the eye's own patch of skin reaches the gill slit; it hung on the body's lip under the cover, now on the cover's edge (glassy sweeper, porcupinefish, rabbitfish, surgeonfish).
+- Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
+- Eye (`eye_look/maps.py`): an iris measured dark stays dark.
+- Checks: `tests/test_unusual_mouths.py`.
+
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.

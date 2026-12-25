@@ -445,10 +445,12 @@ if REC.get('light_organ'):
     _lo = REC['light_organ']; glow_m = bpy.data.materials.new('glow'); glow_m.use_nodes = True; _bs = glow_m.node_tree.nodes['Principled BSDF']
     _gl = [float(v) for v in _aos.srgb_lin([int(_lo['glow'][i:i + 2], 16) for i in (1, 3, 5)])]
     _bs.inputs['Base Color'].default_value = (*[float(v) for v in _aos.lab_rgb(_lo['lab'])], 1.0); _bs.inputs['Roughness'].default_value = 0.35
-    for _lv, _to in (('near', organ_obs), ('far', organ_far)):
-        for o_ in LORG.build(REC, V, [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ not in interior.INNER], _lv):
+    def organs(V_, faces_, tags_, _lv, _to):
+        for o_ in LORG.build(REC, V_, [f_ for f_, t_ in zip(faces_, tags_) if t_ not in interior.INNER], _lv):
             ob = mesh_obj(f"organ_{_lv}_{'L' if o_['side'] > 0 else 'R'}", o_['V'], o_['F'], [[o_['UV'][i] for i in f_] for f_ in o_['F']], glow_m)
             colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([o_['c'][0]])).items()}); ob.hide_render = True; _to.append(ob)
+        return o_
+    organs(V, C['faces'], C['ftag'], 'near', organ_obs); o_ = organs(V, C['faces'], C['ftag'], 'far', organ_far)
     MAT_X['glow'] = {'alien_ocean': dict(light_organ=dict(glow=_gl, at_m=[float(v) * S for v in o_['c'] * [1, 1, -1]], r_m=float(o_['r']) * S, rule='shines by itself, blinks: the engine drives it'))}
     if LK: MAT_X['glow']['alien_ocean']['style'] = LK['name']
 
@@ -713,6 +715,9 @@ _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+_organs = []      # (its light organ sits on its own, finer skin: seated on the plain level's, that skin came through its rim, 25 Dec)
+if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], 'near', _organs)
+for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
 _nfo = []
@@ -729,7 +734,7 @@ for k, f in _NF.items():
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
     colour0(_o, _thick(f['S'] @ (1 - FOOTF.WEB_LESS * np.array(_card['T'])), _ft), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
-NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + _organs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 
 # ... its fins read the same atlas at the close level's own density (the school's copy is 200-400 px for all the fins together: at half a metre every ray was a smear, 23 Dec)
 _swap = []
