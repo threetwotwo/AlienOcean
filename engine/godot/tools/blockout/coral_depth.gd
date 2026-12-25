@@ -17,13 +17,13 @@ func _initialize() -> void:
 
 ## Every coral of a picture ("pic_") in the kit gets its depth; "all" = the others too.
 static func deepen(kit: Dictionary, k := 1.0, pale := 0.25, dust := 0.12, all := false) -> void:
-	var jobs := []
+	var jobs := []      # [meshes, level, size, how much]: the hero corals with arms carry some of their maker's own shade: the whole of ours on top turned gold brown
 	for n: String in kit:
 		if all or n.begins_with("pic_"):
-			for c: int in kit[n].mesh.size(): jobs.append([kit[n].mesh, c, float(kit[n].D)])
+			for c: int in kit[n].mesh.size(): jobs.append([kit[n].mesh, c, float(kit[n].D), k * (0.5 if "staghorn" in n or "thicket" in n else 1.0)])
 	var own: Array[Array] = []; own.resize(jobs.size())
 	for i in jobs.size(): own[i] = (jobs[i][0][jobs[i][1]] as Mesh).surface_get_arrays(0)
-	var id := WorkerThreadPool.add_group_task(func(i: int) -> void: own[i][Mesh.ARRAY_COLOR] = _painted(own[i], jobs[i][2], k, pale, dust), jobs.size(), -1, true); WorkerThreadPool.wait_for_group_task_completion(id)
+	var id := WorkerThreadPool.add_group_task(func(i: int) -> void: own[i][Mesh.ARRAY_COLOR] = _painted(own[i], jobs[i][2], jobs[i][3], pale, dust), jobs.size(), -1, true); WorkerThreadPool.wait_for_group_task_completion(id)
 	for i in jobs.size(): var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, own[i], [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); jobs[i][0][jobs[i][1]] = m
 
 static func _painted(a: Array, size: float, k: float, pale: float, dust: float) -> PackedColorArray:

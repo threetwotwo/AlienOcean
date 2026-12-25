@@ -4,12 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Corals with real gaps between their balls and ribs (25 Dec, caves and coral trees thread)
-- What you will see: in the First Cave and the Canyons, soft corals are heaps of single round balls, sea fans show their ribs, and branching corals have deep roots and pale tips. Before, they looked like melted wax and flat sheets.
-- Cause: the game knew light and shade for whole colonies only; Blender traces every gap. Cure: `tools/blockout/coral_depth.gd` traces it once and lays it into each coral's paint; every bake of these places does it.
-- First Cave: both blind judges prefer the corals ("solid living forms"). A new stone tried beside them lost (grain too strong) and is not in.
-- Pack: canyons_r13 (life.res; everything else stays in canyons_r12). `place_keyframe.gd` tries can now swap a place's corals, their skin and its stone ("life", "skin", "stone").
-- Not measured on the Mac. Next: a longer opening in the cave's roof, so that the noon sun reaches the teal corals.
+## First Cave: noon sun on the corals, corals with real gaps, softer stone (25 Dec, caves and coral trees thread)
+- What you will see: a second, small opening in the cave's roof lets the sun lie across the sleeping sharks and up onto the teal corals behind them. In the First Cave and the Canyons, soft corals are heaps of single round balls, sea fans show their ribs, branching corals have deep roots and pale tips; before, they looked like melted wax and flat sheets. The cave's stone is matte and finely pitted, with broad soft drifts of colour.
+- Corals, cause: the game knew light and shade for whole colonies only; Blender traces every gap. Cure: `tools/blockout/coral_depth.gd` traces it once and lays it into each coral's paint; every bake of these places does it.
+- Opening: `first_cave_light.py` `HOLES`, two short ones; one long opening woke all three sharks at once. The sharks' shady beds moved to free sand by the left wall, their round swings closer to it and they glide in from further back (`heap.json`), so none lies down bent.
+- Stone: tile "carved" (`ledge_pores.py`), worn by the cave's parts with their own relief (`"bump"` in a level's "other" ledges). `first_cave_light.py` starts from the untouched ground, so running it again no longer digs the sand deeper.
+- Pack: canyons_r14 (what changed; the rest stays in canyons_r12). `place_keyframe.gd` tries can swap a place's corals, their skin and its stone ("life", "skin", "stone").
+- Not measured on the Mac.
 
 ## The bluestripe snapper read off living ones (25 Dec, close fish thread)
 - What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.

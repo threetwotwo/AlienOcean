@@ -57,10 +57,11 @@ func _pictured(kit: Dictionary) -> void:
 		kit[k] = one
 	load("res://tools/blockout/coral_depth.gd").deepen(kit)      # the shade between their own balls, ribs and arms
 
-func _tinted(m: Mesh, t: Array) -> ArrayMesh:      # the same coral in a paint that suits this water: rose turns to neon violet where only blue light is left, unless its own blue is taken down
+func _tinted(m: Mesh, t: Array) -> ArrayMesh:      # (a fourth value 1: the pale parts too, for a coral that is cream all over and read as dead)
+	# the same coral in a paint that suits this water: rose turns to neon violet where only blue light is left, unless its own blue is taken down
 	var a := m.surface_get_arrays(0); var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	for i in c.size():
-		var k := smoothstep(0.12, 0.45, 1.0 - minf(c[i].r, minf(c[i].g, c[i].b)) / maxf(maxf(c[i].r, maxf(c[i].g, c[i].b)), 0.001))      # only the coloured parts: a tint over the white stems of the soft corals made them lime (25 Dec)
+		var k := smoothstep(0.12, 0.45, 1.0 - minf(c[i].r, minf(c[i].g, c[i].b)) / maxf(maxf(c[i].r, maxf(c[i].g, c[i].b)), 0.001)) if t.size() < 4 else float(t[3])      # only the coloured parts: a tint over the white stems of the soft corals made them lime (25 Dec)
 		c[i] = Color(c[i].r * lerpf(1.0, t[0], k), c[i].g * lerpf(1.0, t[1], k), c[i].b * lerpf(1.0, t[2], k), c[i].a)
 	a[Mesh.ARRAY_COLOR] = c; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
 
