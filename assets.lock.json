@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/lagoon_key.png",
-   "md5": "b6339d9beb5d12b9b064e9b211a0f14e",
-   "bytes": 850720,
-   "store": "project files plans/look_refs/lagoon_key_v124/",
-   "built_by": "LC1 render of the lagoon's key view on main ecd2c193, 24 Dec: reef v124 (PR 623, Gary: \"Yes, put them in\") under the sun of PR 627. A second run of the same build: worst block 1.0. Planted fault (the corals' colour ramp off) in the store beside it: 150 of 480 blocks, worst 61.7"
+   "md5": "0b092333432c4925ac1fa376404aa66b",
+   "bytes": 854682,
+   "store": "project files plans/look_refs/lagoon_key_25dec/",
+   "built_by": "LC1 render of the lagoon's key view with PR 689, 25 Dec: the left rock's brain corals keep crisp ridges (Gary's \"Yes, put it in\", 25 Dec). Against the one before (lagoon_key_v124): 18 of 480 blocks, worst 12.0"
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
