@@ -466,6 +466,8 @@ the skin. Snapper: a leaf (high shoulder, broad fork). Trevally: an arrowhead (s
 A push stays inside its species (`shape.LIMIT`: body 6 %, width 8 %, eye 10 %, fins 15 %, about what living adults of one species differ among themselves); further raises. What makes a species
 known at a glance (a clownfish's blunt face, wide white bands, dark eye) comes from the living fish, never from the push. Judge it from the side AND head-on, beside living fish.
 
+`paint.ground.mirror` (silver fish only, default 1): how much of its mirror the flank holds. At 1 a turning fish's belly goes from sand white to the dark blue of open water in a quarter of a second while the bare cheek (`maps.FACE_DULL`) stays white; at 0.5 flank and cheek answer the water alike. The bluefin trevally wears 0.5.
+
 `style.grain` (default 1): how much of the bare skin's fine grain a species shows (`coat/skin.grain`). A snapper's or a trevally's rough scaly head wears all of it, a clownfish's slimy one 0.3.
 
 `scales.show` (0..1, default 1): how plainly the species' scales read at arm's length. `scales.grow.lateral_series` (scales from gill cover to tail) wins over `lateral_line.pored_scales`.

@@ -41,6 +41,11 @@ def scale_step(rec, xend=1.0):
     return LINE_ARCH * (xend - rec['gill_u']) / max(rec['scales']['lateral_line'], 1.0)
 
 
+def silver_share(face, mirror=1.0):
+    """how much of its full mirror a silver fish's skin holds: `mirror` on the scaled flank, 1 - FACE_DULL on the bare face, never more on the face than on the flank"""
+    return mirror * (1 - face) + min(mirror, 1 - FACE_DULL) * face
+
+
 def scale_lattice(a_, b_, mid=False):
     """the scale row lattice (row rule): a_ along the body in scale lengths, b_ round it in rows (offset by half a scale every other row).
     -> (h, SID): the exposed height of the scale on top (the most anterior covering scale, 0 at its front edge rising to 1 at its free
@@ -700,7 +705,10 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
     if LK and PA.get('shine') and not PA.get('silvery'): metal = np.maximum(metal, skin.shine(P, PA['shine'], wb, SID, sw, skin.smooth(rec['gill_u'] + 0.03, rec['gill_u'] - 0.05, x), sp0, list(zip(PA.get('grown') or [], G)), nb) * (1 - 0.2 * PW))
     if LK and rec.get('ao_wet') is not None: rough = rough + VELVET * (1 - rec['ao_wet'])
-    if LK and PA.get('silvery'): metal = metal * (1 - FACE_DULL * (1 - w_back) * skin.smooth(rec['gill_u'] + 0.03, rec['gill_u'] - 0.05, x))
+    if LK and PA.get('silvery'):
+        # paint.ground.mirror: how much of its mirror the flank holds. A whole mirror shows whatever stands before it: as a trevally turned, its belly went from sand white to the dark blue of
+        # open water within a quarter of a second while its duller cheek stayed white, with a hard edge at the gill cover (seen in film, 25 Dec; no still showed it). At 0.5 flank and cheek hold the same.
+        face_ = skin.smooth(rec['gill_u'] + 0.03, rec['gill_u'] - 0.05, x); metal = metal * (1 - (1 - w_back) * (1 - silver_share(face_, float(PA.get('mirror', 1.0)))))
     if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
     JW = np.zeros(len(P))
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
