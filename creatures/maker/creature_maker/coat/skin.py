@@ -58,6 +58,7 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0):
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
     s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0]) * w * (mid - MID_MEAN)
     k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1)
+    t = np.clip(t, k / 2, 1 - k / 2)          # (no pigment where there is no mark, and none missing where it is whole: with uneven scales the edge of a few read as pigment at 0, stray dark rings all over a pale flank, squirrelfish 25 Dec)
     read = lambda v: v + (smooth(t - k / 2, t + k / 2, v) - v) * scaled if fade else smooth(t - k / 2, t + k / 2, v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
     a = read(c)
     if ring is None: return a, None
@@ -108,6 +109,21 @@ def waver(P, core, ring, amount, step, seed=11):
         g = np.array(f, float, copy=True); g[near] = (np.asarray(f, float)[k] * w).sum(1); out.append(g)
     if out[1] is not None: out[1][near] *= np.clip(0.80 + 0.42 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.35, 1)      # (the line's dark cells stand in the same streaks, here dense, there thin; broken all through it read as burnt dashes)
     return tuple(out)
+
+
+def pale_edge(free, hs, T):
+    """how much of the pale part of its scale a point holds (0 .. 1): each scale of a squirrelfish is red in its pocket and silver toward its free edge, a thin rim on the back, most of the scale on the belly
+    (Rui Ribeiro, iNaturalist 611895881, CC BY). free: how far in front of the scale's free edge (maps.scale_lattice), hs: section height, T: the record's paint.ground.scales {lab, reach [back, belly] in
+    scale lengths, soft, share}. Drawn as lines on rows of their own the pale rims missed the built scales, and the coat came out blotched (squirrelfish, 25 Dec)."""
+    r = T['reach'][1] + (T['reach'][0] - T['reach'][1]) * smooth(-0.8, 0.8, hs); s = T['soft'] / 2
+    return 1 - smooth(r - s, r + s, free)
+
+
+def scale_tone(col, pale, scaled, fine, T):
+    """the ground with every scale's own two tones: the pale part takes T's colour. scaled: where the skin has scales; fine: where the map can carry them (elsewhere they run into their mean, so no line is
+    drawn where they end)."""
+    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; k = (T['share'] * scaled * (m + (pale - m) * fine))[:, None]
+    return col + (np.asarray(T['rgb'], float) - col) * k
 
 
 def net(col, cover, mid, w, K):
