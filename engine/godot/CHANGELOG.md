@@ -7,6 +7,9 @@
 - creatures/maker: faster at the same output (the dense form is made beside the maps, map edges, head clips' links), --eye-res, and record.style.pure for pale fish that the style turned lemon.
 - tests/test_school.gd: the near fish checks now hold for it too (S40, S43, S45 to S49); creatures/tracer/tests/test_read_living.py, test_read_coat.py, creatures/maker/tests/test_speed.py.
 
+## 0.6.0-dev (25 Dec 2026, tests audit thread): the First Cave's noon checks run every night
+- tests/nightly.sh: new suite cave_noon (tests/run_cave_noon.sh with GAME=1, 12 checks, ~8 min).
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
 - Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to
   7.22 M triangles, arrival 3.64 to 3.27 M. Sea fans keep Quality's levels: coarser, their fingers grew thick and they shaded themselves. Only places whose levels follow the lens (ScenePlace); the lagoon is as before. AO_CORAL_DETAIL=0 = off. tests/test_graphics.gd G5. Not timed on the Mac.

@@ -31089,6 +31089,13 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/creatures/nurse_shark/body.res",
+   "md5": "8ac1dd67a9172317f21292084e803a05",
+   "bytes": 704861,
+   "store": "project files assets/creatures/nurse_shark/",
+   "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
+   },
+   {
    "path": "engine/godot/assets/girl/light/girl.glb",
    "md5": "a9d21891566d595f780d22efc280b25f",
    "bytes": 17775400,
