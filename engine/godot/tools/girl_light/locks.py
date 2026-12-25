@@ -9,15 +9,17 @@ EZ=a([1.230,1.250,1.290,1.330,1.380,1.430,1.480,1.530,1.570,1.600,1.622,1.632])
 # the big shape Gary picked (23 Dec, "keep the shape as now"), measured on the film model's hair: as wide as the ear cups, full behind; only its lower edge runs in towards her neck, so that the neck shows from behind
 EX=a([.108,.119,.148,.173,.186,.188,.188,.182,.165,.138,.092,.0]); EB=a([.108,.122,.158,.188,.200,.198,.192,.178,.153,.122,.080,.0]); EF=a([.150,.150,.150,.160,.178,.188,.190,.176,.144,.106,.060,.0])
 BIG=1.13; CK=1.65      # hanks and curl as much broader as the shape is bigger than a tight cap
+RUN=.62; FINE=1.; FOOT=1.; DENT=.19; DENTW=.46      # how much of its breadth the curl loses on its way to the point; how much finer the strands of the fringe are; how wide the hair round its foot is gathered in; how deep and how broad the ear cups press into the form
 def env(az,z,d=0.):
     """point of the outer form at the angle az (0 = straight behind, + = her left is +x), height z, d metres inside it; the ear cups press their place into it, so they show red from behind"""
-    x=np.interp(z,EZ,EX)*(1-.13*ss(.05,.50,-np.cos(az)))*(1-.19*np.exp(-(np.cos(az)/.46)**2)*np.exp(-((np.asarray(z,float)-1.405)/.050)**2))-d; b=np.where(np.cos(az)>=0,np.interp(z,EZ,EB),np.interp(z,EZ,EF))-d; return np.stack([np.maximum(x,0)*np.sin(az),Y0+np.maximum(b,0)*np.cos(az),np.asarray(z,float)*np.ones_like(az)],-1)
+    x=np.interp(z,EZ,EX)*(1-.13*ss(.05,.50,-np.cos(az)))*(1-DENT*np.exp(-(np.cos(az)/DENTW)**2)*np.exp(-((np.asarray(z,float)-1.405)/.050)**2))-d; b=np.where(np.cos(az)>=0,np.interp(z,EZ,EB),np.interp(z,EZ,EF))-d; return np.stack([np.maximum(x,0)*np.sin(az),Y0+np.maximum(b,0)*np.cos(az),np.asarray(z,float)*np.ones_like(az)],-1)
 def cr(P,n):
     P=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]); s=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(P,axis=0),axis=1)))]; f=np.vstack([np.interp(np.linspace(s[1],s[-2],400),s,P[:,k]) for k in range(3)]).T
     for _ in range(60): f[1:-1]=.25*f[:-2]+.5*f[1:-1]+.25*f[2:]
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(f,axis=0),axis=1))]; return np.vstack([np.interp(np.linspace(0,s[-1],n),s,f[:,k]) for k in range(3)]).T
 R,S=15,8      # rings along a lock, points round it
 FREE={1:.24,2:.30,3:.38,4:.24,5:.75,6:.42,7:.10,8:.97}; NJ=4      # from where along a lock it is free of her head, and how many joints it has from there
+CURLS=[(0,.0085,.034,1.0),(2.1,.0095,.031,.93),(4.2,.0085,.030,.87),(1.2,.0115,.017,.74),(3.4,.0115,.015,.97),(5.2,.011,.014,.80)]      # the curl's strands: where round its middle, how far out, how broad, how much of its length
 STIFF={1:1.9,2:1.35,3:.95,4:.75,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
 class Lock:
     def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.),**k)
@@ -42,10 +44,10 @@ def strands(L,g,most=9):
     n=65; P,T,N,B,t=frame(L,n); w=L.w
     if L.kind==7:      # the curl: strands wound round its middle
         out=[]
-        for k,(ph,r,wk,e) in enumerate(((0,.0085,.034,1.0),(2.1,.0095,.031,.93),(4.2,.0085,.030,.87),(1.2,.0115,.017,.74),(3.4,.0115,.015,.97),(5.2,.011,.014,.80))[:max(3,min(most,6))]):
+        for k,(ph,r,wk,e) in enumerate(CURLS[:max(3,min(most,len(CURLS)))]):
             r*=CK; wk*=CK*.94; an=ph+t*3.2; o=N*np.cos(an)[:,None]+B*np.sin(an)[:,None]; out.append((P+o*(r*(1-ss(.35,1.,t)*.80))[:,None],o,wk,e,g.normal(0,.09),k*31.))
         return out
-    m=min(most,5 if w>.076 else 4 if w>.056 else 3 if w>.036 else 2 if w>.024 else 1)
+    wf=w*(FINE if L.kind==6 else 1.); m=min(most,7 if wf>.110 else 5 if wf>.076 else 4 if wf>.056 else 3 if wf>.036 else 2 if wf>.024 else 1)
     if m==1: return [(P,N,w,1.,0.,0.)]
     x=np.linspace(-1,1,m)+g.normal(0,.10,m); pr=np.interp(t,[0,.2,.5,.75,1],[L.root,.86,1,.92,.62]); out=[]; long_=g.permutation(m); sh=g.uniform(.45,.62,m)*(2.6/(m+.6)); f=g.normal(0,.0035,m)+x*.0050; ph=g.uniform(0,6,m)
     for k in range(m):
@@ -60,7 +62,7 @@ def body(L,g,most=9):
         q=np.linspace(0,1,Rn)**.94*e; s0=np.linspace(0,1,len(P)); P=np.stack([np.interp(q,s0,P[:,k]) for k in range(3)],1); N=np.stack([np.interp(q,s0,N[:,k]) for k in range(3)],1); T=nm(np.gradient(P,axis=0)); N=nm(N-(N*T).sum(1)[:,None]*T); B=np.cross(T,N); t=np.linspace(0,1,Rn)
         w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:]); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
         if L.kind==6: P=off_face(P,h)
-        if L.kind==7: k=1-.62*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
+        if L.kind==7: k=1-RUN*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
         X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; V.append(np.vstack([X.reshape(-1,3),P[0]-T[0]*.004,P[-1]+T[-1]*.002])); m=Rn*Sn; f_=[]
         for i in range(Rn-1):
             for j in range(Sn): p,r=i*Sn+j,i*Sn+(j+1)%Sn; f_+=[(p,r,p+Sn),(r,r+Sn,p+Sn)]
@@ -123,7 +125,7 @@ def grow(seed=7,**K):
     # the hair round the foot of the curl is gathered up into it
     cv=cap()[0]; foot=cr(CURL,60)
     for f,r,up,w in ((.3,.062,12,.030),(1.35,.054,16,.026),(2.5,.066,11,.032),(3.5,.056,17,.026),(4.4,.064,13,.030),(5.4,.055,15,.026)):
-        r*=1.25; w*=1.12; q=foot[4,:2]+r*a([np.cos(f),np.sin(f)]); m=foot[4,:2]+.45*r*a([np.cos(f+.25),np.sin(f+.25)]); h=lambda xy: cv[np.argmin(np.where(cv[:,2]>1.50,np.linalg.norm(cv[:,:2]-xy,axis=1),9))][2]; o=a([np.cos(f+.5),np.sin(f+.5),0])
+        r*=1.25*FOOT; w*=1.12*FOOT; q=foot[4,:2]+r*a([np.cos(f),np.sin(f)]); m=foot[4,:2]+.45*r*a([np.cos(f+.25),np.sin(f+.25)]); h=lambda xy: cv[np.argmin(np.where(cv[:,2]>1.50,np.linalg.norm(cv[:,:2]-xy,axis=1),9))][2]; o=a([np.cos(f+.5),np.sin(f+.5),0])
         LK.append(Lock(P=np.vstack([np.r_[q,h(q)-.012],np.r_[m,h(m)+.004],foot[6]+o*.017*CK,foot[up]+o*.008*CK]),w=w,th=.5,kind=8,tone=g.normal(0,.03),root=.3))
     LK.append(Lock(P=CURL,w=.05,th=.72,kind=7,tone=0.,root=.95))
     return LK,g

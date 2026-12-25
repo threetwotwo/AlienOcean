@@ -326,8 +326,9 @@ def by_eye(LV, M):
     outlines [[[x, y], ...], ...] in living.py's frame, fins true if it lies on them}], in the
     colour of the darkest mark read"""
     from . import coats
+    from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), **{k: q[k] for k in ('fade_SL', 'airbrush') if k in q}), q.get('lab', dark), [heights(LV, along(o)).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), **{k: q[k] for k in ('fade_SL', 'airbrush') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
     for m in out:
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
     return out
@@ -394,7 +395,8 @@ def dress(D, P):
 
 def main(a):
     if a[0] == 'hand': os.makedirs(a[2], exist_ok=True); json.dump(by_reader(json.load(open(a[1]))), open(a[2] + '/paint.json', 'w'), indent=1); return 0
-    if a[0] == 'dress': json.dump(dress(json.load(open(a[1])), json.load(open(a[2]))), open(a[3], 'w'), indent=1); return 0
+    if a[0] == 'dress':
+        from . import in_game; D, off = in_game.turn(dress(json.load(open(a[1])), json.load(open(a[2])))); json.dump(D, open(a[3], 'w'), indent=1); print('colours off in the game, as read and turned:', off); return 0
     D = json.load(open(a[0])); T = RL.Outline(D); K = RL.consensus(T, RL.views(T, a[1])); LV = json.load(open(a[2])); os.makedirs(a[3], exist_ok=True); R, U, lead = skin(T, K, LV, None if "--no-white" in a else LV.get('white', 'belly'))
     im = lambda q: Image.fromarray((srgb(q) * 255).astype(np.uint8)); im(R).save(a[3] + '/skin.png'); n = -(-len(U) // 4); S = Image.new('RGB', (4 * NX // 2, n * NY // 2))
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))
