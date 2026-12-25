@@ -31094,11 +31094,11 @@
    "bytes": 704861,
    "store": "project files assets/creatures/nurse_shark/",
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
-   },
-   {
+  },
+  {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "5c031b180740c3380b35bba3ad07214f",
-   "bytes": 10531976,
+   "md5": "e94fab83d1fc82fe96fd1d01d97685b9",
+   "bytes": 10533388,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
@@ -31118,15 +31118,15 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "1cf8b51e2f561dbde7b19404dc7af8c8",
-   "bytes": 2229806,
+   "md5": "a2608eca43602b4b627e50739054f725",
+   "bytes": 2238612,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "f60c9ff8453c724d82114dda62caf962",
-   "bytes": 3115097,
+   "md5": "f274fb7cf85c43c7c07bf31b4e9ac2ca",
+   "bytes": 3111652,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },

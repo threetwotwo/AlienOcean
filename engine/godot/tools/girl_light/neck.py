@@ -55,7 +55,7 @@ def strap(V):
 def shade(V,C,n):
     """the first, big pack left its shadow in the cloth's paint: take it out and lay the small pack's own in its place"""
     V=np.asarray(V,float); C=np.array(C,float); f=dict(suit=([0,.08,.104,.128,.140,.152,.164,.200,.212],[.6,.58,.51,.385,.36,.73,.885,.92,1.]),jacket=([0,.08,.104,.128,.140,.152,.164,.176,.188],[.65,.65,.58,.44,.385,.495,.67,.85,1.]))[n]
-    old=np.interp(np.hypot(V[:,0],V[:,2]-.875),*f); new=np.interp(np.hypot(V[:,0],V[:,2]-PZ)/PK,*f); k=1+(new/old-1)*ss(.03,.07,V[:,1]); C[:,:3]=np.clip(C[:,:3]*k[:,None],0,.95); return C
+    old=np.interp(np.hypot(V[:,0],V[:,2]-.875),*f); new=np.interp(np.hypot(V[:,0],V[:,2]-PZ)/PK,*f); k=1+(new/old-1)*ss(.03,.07,V[:,1]); k=np.where(k>1,np.minimum(k,np.maximum(1.,.91/np.maximum(C[:,0],1e-3))),k); C[:,:3]=np.clip(C[:,:3]*k[:,None],0,.95); return C      # never brighter than the clean cloth
 def pieces(ps):
     out=[]; mid={np.sign(q.mean(0)[0]):q.mean(0) for q in (pack(p[1]) for p in ps if p[0]=='thrband')}
     c0,rh=hull(np.asarray([q for q in ps if q[0]=='suit'][0][1],float),.680,.724); knit=np.percentile(np.asarray([q for q in ps if q[0]=='collar'][0][3],float)[:,:3],70,axis=0)
