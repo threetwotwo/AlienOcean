@@ -24,6 +24,11 @@ day the milestone was reached.
 - Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
 - Test: `test_level_light` T11.
 
+## Coral tips that glow (25 Dec, hero corals thread)
+- What you will see in the calm garden: the ends of branching corals glow in the coral's own rich colour instead of going pale, with a soft rim of light. Clearest on teal, then pink and violet.
+- Why: four critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge".
+- `look/coral_life.gdshaderinc` 0.3.0: life_glow (0 = off). An end is found from each arm's own paint. Three varyings became one (a shader may have 32).
+- Weight on the M1: 11,304 instructions. Not timed on the Mac.
 ## Corals from a cool dark root to a light tip (25 Dec, hero corals thread)
 - What you will see in the calm garden: branching corals start dark where they leave the stone (gold and pink in plum, green and blue in their own deep hue) and end in lighter, warmer tips; the sun comes through those tips and the rims of plates; domes, brains and columns have a dark line at their foot; pale tips keep their colour in full sun.
 - Why: four critics beside film stills named "one matt colour from root to tip" first.

@@ -1,10 +1,12 @@
-// Coral life 0.2.1 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
+// Coral life 0.3.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
 // Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
 // so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
 //   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
 //   coat    one gradient over the whole colony instead of one per arm: dark in its heart and at the foot, its own colour in the middle, pale only along its outer growing edge (Gary: "lighter values at the tip"), a wide pale edge on one, almost none on the next;
 //   root    (0.2.0, 25 Dec; four critics beside film stills: "one matt colour from root to tip") the root turns to a cool plum shade instead of only a darker one, the tip a little warm, and light comes through the thin growing edge;
 //           a coral of one surface (dome, brain, pillar) takes the root as a dark line where it leaves the stone, so it grows out of it and does not lie on it;
+//   glow    (0.3.0) the ends of the arms are living, thin and clear: light from every side wanders through them and comes out in the coral's own rich colour. Never paler: pale ends read as painted plaster (four critics, 25 Dec).
+//           An end is where the file's paint is lighter than the coral's mean, so each arm has its own;
 //   calm    with distance the paint draws in towards the colony's own mean (its colour stays, its speckle goes), and a bush of arms turns its light like the one round mass it is;
 //   relief  near the eye low swellings and a fine grain, bent into the light and a little uneven in colour. Each size is gone before a pixel holds a few of it, so none becomes noise.
 // Off (life_k 0, and out of the program by look/program_fit.gd) unless a place asks for it (world_dress/reef_cell.gd, life). The great light and dark groups of a place are not made here: they are laid by hand (INSTANCE_CUSTOM.w).
@@ -21,12 +23,14 @@ uniform vec2 life_far_m = vec2(1.2, 4.0);
 uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
 uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the relief is
 uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
+uniform float life_glow : hint_range(0.0, 2.0) = 0.9;       // how strongly the ends of the arms glow
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
-varying float life_near;     // how much of the place's light and dark it takes here
+// life_w.x = how much of the place's light and dark it takes here
+varying vec3 life_w;      // (one varying for the three: a shader may have 32)
 varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
-varying float life_e;     // how pale its growing edge is here
-varying float life_r;     // how much of the root's shade is here
+// life_w.y = how pale its growing edge is here
+// life_w.z = how much of the root's shade is here
 varying vec3 life_p;      // the colony's own space, metres as drawn
 
 float life_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -61,18 +65,22 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 // the paint, before the light: own = the file's; light = the colony's share of the place's light and dark, with its own tone in it (INSTANCE_CUSTOM.w)
 vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own * light;
-	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_near) * life_v.x;
-	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
+	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_w.x) * life_v.x;
+	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_w.y);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
 	float top = max(max(c.r, max(c.g, c.b)), 1e-3), warm = smoothstep(0.10, 0.45, (c.r - c.g) / top) * smoothstep(-0.10, 0.25, (c.r - c.b) / top);      // gold and pink go to plum, green, teal and blue stay deep in their own hue: plum on green is a dead grey (blind judges, 25 Dec)
 	vec3 deep = c * pow(c / top, vec3(0.55)) * 0.42; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
-	c = mix(c, mix(min(deep, c), deep, life_form.x), life_r);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
+	c = mix(c, mix(min(deep, c), deep, life_form.x), life_w.z);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
 
 // the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans). A tip lies in its own shadow there, so the shadow map may take only part of it: THIN_LIT is what stays
 const float THIN_LIT = 0.35;
-vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_e * clamp(0.45 - nl, 0.0, 1.0) * c * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
+vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_w.y * clamp(0.45 - nl, 0.0, 1.0) * c * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
+
+// where an arm ends, 0..1, and the colour it glows in
+float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return life_form.x * min(life_glow, 1.0) * smoothstep(1.0, 1.50, dot(own, L) / max(dot(life_mean.rgb, L), 1e-3)); }
+vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return pow(h, vec3(1.25)); }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
 void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
