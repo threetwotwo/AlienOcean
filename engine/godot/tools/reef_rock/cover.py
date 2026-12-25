@@ -151,6 +151,14 @@ def mounds(d, lo, h, seed, a):
     return o
 
 
+def footed(d, h, lo, z0, batter=0.12):
+    """A stone's belly stands on a foot (record key `foot`: [z0, batter]): under the height z0 it draws in by no more than `batter` metres a metre. A shape grown to be
+    sunk tapers in one straight cut under its belly, and where the sand lies low that cut shows. Seen from above its outline stays."""
+    o = d.copy(); base = max(4, int(np.flatnonzero((d > 0).any((0, 1)))[0]))      # it ends where the stone ends
+    for k in range(min(d.shape[2] - 2, int((z0 - lo[2]) / h)), base - 1, -1): o[:, :, k] = np.maximum(d[:, :, k], o[:, :, k + 1] - batter * h)
+    return o
+
+
 def rolled(d, lo, h, seed, r, sand=0.0):
     """A thick round edge where the stone runs out flat on the sand (record key `rim`, its radius in m): the growing front of what covers it, a little uneven. Steep sides stay."""
     from scipy import ndimage
