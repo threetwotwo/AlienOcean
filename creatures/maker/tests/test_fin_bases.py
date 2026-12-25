@@ -253,3 +253,16 @@ def test_the_skin_climbs_the_rays_in_streaks_and_the_pigment_comes_down_between(
     was, maps.SKIN_CLIMB = maps.SKIN_CLIMB, (1.2, 1.0)
     try: _, up, own = streaks(); assert up < 1.2, (up, own)      # planted: no higher on a ray than beside it
     finally: maps.SKIN_CLIMB = was
+
+
+def test_a_low_foot_stands_up_out_of_the_ridge_in_the_light_too():
+    """a low back fin's foot is hardly higher than the band in which a foot keeps the skin's own shading, and all of it was lit as the ridge of the back, flat to the sky: a pale thread along the back (26 Dec)."""
+    b = Body(); C = dict(dorsal2=card(0.6, 0.85, 11, 0, 0.03, b)); fines = {'dorsal2': NF.refine(C['dorsal2'], 'dorsal2', form=b)}; k = len(fin_foot.Q)
+    x, a = np.meshgrid(np.linspace(0.5, 0.95, 90), np.linspace(-np.pi, np.pi, 72), indexing='ij'); h = b.half(x); V = np.stack([x, h * np.cos(a), h / 3 * np.sin(a)], -1).reshape(-1, 3); F = [[i * 72 + j, i * 72 + j + 1, (i + 1) * 72 + j + 1, (i + 1) * 72 + j] for i in range(89) for j in range(71)]
+
+    def up_there():      # how far its middle part (half to three quarters up) faces the sky
+        f = fin_foot.tuck(fin_foot.build(C, fines, b)['dorsal2'], (V, F), b.sd_body); n = len(f['V']); up = np.resize(f['rise'], n); m = (up > 0.45) & (up < 0.8); return float(np.median(f['N'][m, 1]))
+    now, was = up_there(), fin_foot.TUCK_LIT_UP; fin_foot.TUCK_LIT_UP = 1e6
+    try: then = up_there()
+    finally: fin_foot.TUCK_LIT_UP = was
+    print(now, then); assert now < 0.35 < 0.6 < then      # planted: by the height alone

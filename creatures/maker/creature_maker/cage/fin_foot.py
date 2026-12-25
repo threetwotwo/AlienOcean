@@ -31,7 +31,8 @@ BARE = 0.2                  # DEFAULT: ... which thins to this share of it at th
 ROOMY = 1.8                 # DEFAULT: the band is at least this many times as wide as what stands in it is thick
 TUCK = 1.0, 6.0             # DEFAULT: a foot's points that stand less than the first x LIFT over the drawn skin lie under it, over the second x LIFT they stay where they are
 SHEATH = 0.65               # DEFAULT: a ray thickens over this share of the flesh round it below the flesh's edge, and comes to its full thickness a quarter of its height past it
-TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own
+TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own ...
+TUCK_LIT_UP = 0.4           # DEFAULT: ... or over this share of its height, where that is less: a low foot stood within those LIFTs up to its edge and kept the shading of the ridge under it, flat to the sky: a pale thread along the back under a trevally's fins (26 Dec)
 TUCK_DEEP = 0.02            # NUM (SL): how far the skin under a foot's point is looked for
 LIFT = 0.0003               # DEFAULT (SL): the foot's lower edge lies this far under the skin it comes out of, its upper edge this far off the web
 THIN = 0.15                 # DEFAULT: between two rays the flesh's edge lies this x LIFT over the web: on it, not through it
@@ -130,7 +131,7 @@ def tuck(foot, skin, sd):
     of LIFTs over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line. sd: the body's distance field, for which way is out."""
     from ..form import grad
     V = foot['V']; n = unit(grad(sd, V)); d = seat(skin, V, n, TUCK_DEEP); h = -d; up = np.resize(foot['rise'], len(V)); free = (d != 0) * (1 - ease((up - 0.55) / 0.25)); x = ease((h / LIFT - TUCK[0]) / (TUCK[1] - TUCK[0]))
-    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease((h / LIFT - TUCK[0]) / TUCK_LIT)))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, up / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
 
 
 def sheathe(fines):
