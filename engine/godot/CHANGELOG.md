@@ -12,7 +12,13 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
   rows its way along (record body.motion.row_U_BLps: wrasse, sergeant major, clownfish) strokes with both side fins, the tips trailing, and holds its body nearly still until it hurries (fish/head_motion.gd rowing). Test S51.
 - The pale underside over bright sand is less light, not blue light (creature_school.gdshader UNDER_LIGHT): it had turned a snapper's belly grey-green.
 - Picture of the garden: tools/keyframe_fish.py OWN: every fish of a group stands at its own moment of the swim (seven snappers shared three poses, eighteen sergeant majors five).
+- Stripes came out darker than the coat under them: the ground is brought up from the photo's dim light, its pale marks were not. A mark paler than the back now shares the ground's light (ao_style PALER), and a colour the
+  screen cannot show loses chroma, not one channel (a blue had turned cyan). The hue lock also holds over a broad patch (at most 2 degrees) and on the fins.
+- A FIN'S TWO FACES FAR FROM THE ORIGIN: corners rounded in world space (600 m out) let the back face through in small bricks on thin belly fins. The bend is now added to the place in the eye's space
+  (look/port_view.gdshaderinc PORT_VIEW_THIN). Test TF1 (tests/test_thin_far.gd). RULE: a sheet thinner than a millimetre never goes through a world position.
+- Maker: the broad average over the skin (coat/grown.py lowpass) works in parts: the same numbers to 1e-15 in half the time, without the peak in memory.
 - Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): the maps draw the reef once, coarse and unlit; coral shadows go by distance
 - The pictures of the reef from above and below that the water's light is read from (SeaFloorMap, 13 to 15 looks each 12 m swum) drew every coral at the eye's own levels, and with the sun in sight Godot drew its shadow maps for each look too.
   Now ReefCell keeps one copy of all its corals at their last level on a layer of its own (MAP_LAYER 14), seen by these cameras and RockShade's alone, and the height looks do not see the sun. Calm garden, a look: 4.4 to 8.1 M triangles before, 1.5 to 2.2 M now.
