@@ -46,6 +46,9 @@ VERSION = '0.3.0'
 EDGE_N = 60          # points a fin's edge is written with (write.py's number)
 BODY_N = 90          # points along each body edge, closer together at the snout
 FAN = ('pectoral', 'pelvic')
+FALL = 1.25          # DEFAULT: how the mouth's line falls from its front to its corner, seen from the side: this power of the way (1 = straight). Three living clownfish and three snappers run nearly
+                     # straight (iNaturalist 744599, 376831713, 194085211; 147415269, 4598859, 1551463); head-on it is still flat in the middle, a round snout's front runs across before it runs back.
+                     # (At 2, up to 25 Dec, it ran level and then plunged at the corner: a sulk, three blind judges)
 SNOUT = 0.03         # in front of this share of the length a half-width's gain is read here
 
 
@@ -83,7 +86,7 @@ def move_mouth(R, R0, corner, up, lip_up=None):
     very underside: a square upper lip over a pointed lower one (24 Dec)."""
     m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; ty = up([[0, 0]])[0][1]; dt = ty - tip[1]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
     if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
-    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** 2
+    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** FALL
     th = [v * SL for v in lip_up] if lip_up else R['lips']['thick']['up']; U = lambda x: float(np.interp(x, [tip[0], x1], th)); move = lambda x: x + (x1 - x0) * w(x)
     def go(p): return [r2(move(p[0])), round(float(p[1] + dt * (1 - np.clip(p[0] / x0, 0, 1)) + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
     def line(P, P0, over):
@@ -92,7 +95,7 @@ def move_mouth(R, R0, corner, up, lip_up=None):
         for p, q in zip(P, P0):
             x = move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
         return out
-    t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(ty + (y1 - ty) * a * a), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
+    t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(ty + (y1 - ty) * a ** FALL), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
     if m.get('corner'): m['corner'] = go(m['corner'])
     for part, was, keys in ((R['jaw'], R0['jaw'], dict(maxilla=0.75, premax=0.5, dentary=None, articular=None, mandibleLow=None, innerTop=None)), (R.get('lips') or {}, R0.get('lips') or {}, dict(upEdge=1.0))):
         for k, over in keys.items():
@@ -147,6 +150,7 @@ def apply(D, LV):
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
     if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up')); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('maxilla_show') is not None: R['mouth']['maxilla_show'] = float(LV['mouth']['maxilla_show'])
     if (LV.get('mouth') or {}).get('roll'):
         for k, v in zip(('upRoll', 'lowRoll'), LV['mouth']['roll']): R['lips'][k] = dict(R['lips'].get(k) or {}, out=round(v * SL, 3))
     if LV.get('swim'): swim(D, LV['swim']['like'])

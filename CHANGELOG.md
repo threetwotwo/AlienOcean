@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grazing school at under half its cost (25 Dec, animal stories thread)
+- What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
+- `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
+- Cloud machine, a tick: garden check 0.29 to 0.13 ms (14 fish), lagoon 0.46 to 0.21 ms (18 fish). Not on the Mac. Not in the calm garden yet: its next layout comes first.
+
+## Eyes that look alive, mouths where living fish have them (25 Dec, fish faces thread)
+- What you will see: the light in a fish's eye has the shape of the bright water surface, bends along the wet eye and wavers; once a species is packed again, an uneven iris (dark over the top, brightest under the pupil), a snapper whose long mouth slopes down under a deep cheek, a clownfish that no longer sulks.
+- Eye (`creature_school.gdshader` `eye_window`): one hard white dot, the same on every fish, read as a button. `eye_look/maps.py`, `ao_style.py` eye `uneven`, `near`, `saddle`, `ring_top`: read on four living snappers; an iris the record draws whole (clownfish) stays even.
+- Silver under the iris (`creature_school.gdshader` `eye_foil`, `maps.py` `foil`, `ao_style.py` eye `foil`): a living iris is a mirror under a thin stain. It is bright where it leans to the surface, under the pupil, dark above it, and shimmers as the eye turns. How much and what tint: the record's `look.silver`, `look.silverC`; a clownfish has none. Fish packed before today keep the painted iris.
+- Snapper: its record's `style.smile` 0.65 had lifted the mouth's corner from -0.054 (living: -0.046 to -0.067 of the length) to -0.019, right under the eye. Records with a smile lose it.
+- Mouth line (`tracer/species_tracer/living.py` `FALL`): it falls evenly to its corner; it ran level, then plunged. New `mouth.maxilla_show`: how much of the upper jaw bone's edge shows through the skin (clownfish 0.3).
+- A catch is chewed (`head_motion.gd` `CHEW`): after a bite the jaw works three times more, each less than the last, the throat pumping after it; the mouth used to shut and be still at once. Test S53.
+- Close pictures (`tools/fish_close.gd`): the fish is drawn alive, breathing and looking at you; `AO_CLOSE_HEAD=still` gives the fish as built, which was all they showed before.
+- Checks: `test_head_form.py`, `test_living.py`.
+
 ## Close fish turn on a real spine (25 Dec, close fish thread)
 - What you will see: a fish that turns bends along its back and keeps its length and its tail's size; its head stays stiff, the bend runs back along the body and the tail comes last. Its tail beats hard when it starts and trails when it slows. A yawning or biting fish's nape swells. The snapper's body will swing as filmed on a living grey snapper once its next pack is in.
 - Cause: every slice of the body was slid sideways along a parabola, so at the tightest turn a fish grew 17 % longer and its skull bent. `fish/creature_school.gdshader` (`spine_line`, `flesh`, `nape_swell`), `fish/head_motion.gd` (`trail`, `push`), `adapters/godot/school_node.gd` (`look_rear`, `look_push`), `fish/creature_school_mesh.gd` (`wave_points`). Supersedes the envelope tables `env_s/a/lag/n`.
