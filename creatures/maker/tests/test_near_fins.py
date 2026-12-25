@@ -139,3 +139,13 @@ def test_short_rays_do_not_wave_by_the_threads_length():
 def test_a_solid_black_fin_stays_black():
     from creature_maker import ao_style as A
     P = dict(A.PROFILES['nemo']); dark = np.array([0.019, 0.017, 0.017]); assert A.lum(A.fin_colour(dark, dict(P, silver=None))) > 0.1 and A.lum(A.fin_colour(dark, dict(P, silver=None), True)) < 0.03
+
+
+def test_a_marks_blur_near_its_border_is_the_whole_grids():
+    # (25 Dec: every mark was blurred over the whole fish at the size of a scale, minutes of each build; now only where it changes)
+    from creature_maker.coat import grown as W
+    r = np.random.default_rng(1); n = 60000; x, u = r.uniform(0, 1, n), r.uniform(0, 2 * np.pi, n); P = np.c_[x, 0.3 * np.sin(u), 0.08 * np.cos(u)]; v = np.clip((x - 0.5 + 0.03 * np.sin(20 * P[:, 1])) / 0.002, 0, 1)
+    few = W.lowpass_borders(P, v, P.min(0), 0.002); assert few is not None; keep = W.lowpass_borders
+    try: W.lowpass_borders = lambda *a, **k: None; whole = W.lowpass(P, v, 0.004)
+    finally: W.lowpass_borders = keep
+    assert np.abs(few - whole).max() < 1e-9 and np.abs(few - v).max() > 0.05
