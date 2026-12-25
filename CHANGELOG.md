@@ -4,11 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's stones are made of old coral (25 Dec, rock thread)
+- What you will see: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
+- `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
+- `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
+- New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
-- What you will see in the calm garden: the window of sky over her is pale daylight that fades into the blue, not hard cyan patches; and smaller pools of sun (6.5 m apart), one on the meeting, one on her first goal between the two reefs when she starts.
+- What you will see in the calm garden: the window of sky over her is calm, pale daylight that fades into the blue, not hard cyan patches; and smaller pools of sun (7.5 m apart): one on the meeting, one on her first goal, the pink fan between the two reefs, when she starts, with the violet reef beside it in soft shade; the fan has one of the brighter places of its own too ("places", art).
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
   "under_pale" (how far the window turns to pale daylight) and "under_foam" (how much foam shows from below; 1 = all, as before). Every other place is unchanged.
-- A place names what must stand in the sun and when, in its profile's "sun_on"; tests/test_level_light.gd T12 checks it. T1 knows "clouds" and "cloud_m" (it had failed since they came in).
+  "under_soft" takes out a share of the surface's contrast, more the lower she looks, with a shoulder so that nothing clips; "under_long" leaves out waves shorter than so many m, for fewer, broader shapes.
+- Sand near her is cream, a little darker than she and the corals, no longer nearly white; light net and ripple stripes on it are calmer; sand 5 to 10 m off keeps more red, so it is no longer grey-green (sand .96, sand_pale .35, sand_slope 1.8, net -.84, red .8).
+- A place names what must stand in the sun or in the shade and when, in its profile's "sun_on" and "sun_off"; tests/test_level_light.gd T12 checks it. T1 knows "clouds" and "cloud_m" (it had failed since they came in).
 
 ## One group in the sun, the next in soft shade (25 Dec, water and light thread)
 - What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
@@ -37,13 +44,6 @@ day the milestone was reached.
 - What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
 - `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
 - `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
-## One group in the sun, the next in soft shade (25 Dec, water and light thread)
-- What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
-- `look/sun_map.gdshader`, `adapters/godot/sun_map.gd`: a level's "sun" may say `clouds`, `cloud_m`, `cloud_at`, `cloud_t`. An art gain, said so there. No spot is laid on a thing; the gaps go on for ever. All that the sun lights and the shafts read them; off (0) everywhere else.
-- The sea's surface from below: `under_hue`, `under_edge`, `under_reef` (a level's "water"): no more green blots, softer windows of sky.
-- Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
-- Test: `test_level_light` T11.
-
 ## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
 - What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
 - Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.

@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"clock": {name: seconds of the sea's time at which that place starts to settle}, "eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -31,6 +31,7 @@ func _process(_d: float) -> bool:
 		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
+	if n == 0 and S.get("clock", {}).has(P[0]): g.world_root._surface.fft.time_s = float(S.clock[P[0]])      # the sea's own time, so a picture can be taken with a gap of sun on its place ("sun_on")
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)

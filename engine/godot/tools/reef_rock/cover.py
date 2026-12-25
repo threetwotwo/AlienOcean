@@ -184,6 +184,11 @@ def coat(S, P, fam, seed, broad=1.6):
     o = S.copy(); o[:, 5:] = 0; g = _guest(P, seed + 7 * NAMES.index(fam), broad); o[:, 5 + NAMES.index(fam)] = 1 - g; o[:, 5 + NAMES.index('olive' if fam in ('green', 'gold') else 'mauve')] += g; return o
 
 
+def shaped(S, fine, wide, tone):
+    """On a stone with a frame of its own (old_reef.py) light and dark follow that form, not the cushions: pale on what stands out, deep between; each old head a little its own."""
+    o = S.copy(); f = 0.48 + 2.2 * fine + 1.1 * wide; o[:, 1] = np.clip(0.25 * S[:, 1] + 0.75 * f, 0, 1); o[:, 2] = 0.45 * S[:, 2] + 0.45 * tone; return o
+
+
 def paint(bare, S, up, sky, foot):
     """Linear rgb. bare: the stone under it, seen only where the cover is open."""
     r, tone, close, cu = S[:, 1:5].T; F = np.array([[lin(c) for c in FAMILY[n]] for n in NAMES]); crown, body, seam = (S[:, 5:] @ F[:, i] for i in range(3)); mix = lambda a, b, t: a * (1 - t[:, None]) + b * t[:, None]
