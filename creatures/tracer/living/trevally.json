@@ -51,5 +51,6 @@
   "A": [0.043, 0.0475],
   "P": [0.048, 0.0505]
  },
- "nostrils_from": "one fish close up (iNaturalist 245320625, CC BY): the pair lies side by side, nearly half way from the eye to the snout's tip and a little below the eye's middle"
+ "nostrils_from": "one fish close up (iNaturalist 245320625, CC BY): the pair lies side by side, nearly half way from the eye to the snout's tip and a little below the eye's middle",
+ "swim": {"like": "Caranx_hippos"}
 }

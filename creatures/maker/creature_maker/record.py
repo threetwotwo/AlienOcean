@@ -8,6 +8,9 @@ import numpy as np
 class MissingField(KeyError): pass
 
 DEFAULTS = []   # every fallback used is listed as a DEFAULT provenance row (critique 0.2.0 cond. 2): nothing is silently filled
+JOINT_FRONT = 0.9  # DEFAULT (mouth lengths from the tip): a joint nearer the tip than this is in front of the mouth's corner (level with it, or over it, the jaw still works: pose.jaw_weights)
+JOINT_PAST = 0.2   # DEFAULT (mouth lengths): how far behind the mouth's corner, on along the mouth line, the jaw's joint goes when the record has it in front of the corner (the other 29 of 32 records: 0.02 to 2.2 behind it, half of them under 0.25)
+
 def get(d, path, default=None, need=True, where=''):
     cur = d
     for k in path.split('.'):
@@ -300,7 +303,8 @@ def adapt(path, style=None):
     if su is not None: out['eye']['skin_up'] = float(su); P('skin facing round the eye (EA1 target)', 'record.skeleton.eye.skin_up (degrees)')
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
-    out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
+    out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
+                        maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
     out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
@@ -384,7 +388,14 @@ def adapt(path, style=None):
     # jaw joint (quadrate-articular) and opercle hinge: the pivots for the gape and gill-flare poses
     xr, yr = seam[-1]; ml_ = seam[-1, 0] - seam[0, 0]
     jj = get(R, 'skeleton.jawJoint', None, need=False)
-    if jj is not None: out['jaw_joint'] = [jj[0] * f, jj[1] * f]; P('jaw joint', 'record.skeleton.jawJoint')
+    if jj is not None:
+        # the jaw hangs behind the mouth's corner, on every fish: a joint in front of it is a skeleton's from before the mouth was measured (flashlight fish,
+        # glassy sweeper: the joint at 0.45 and 0.72 of the way from the tip to the corner read off a photo; the jaw turned about a point between its own lips and drove the lower lip's inside out through the chin)
+        J_ = np.array([jj[0] * f, jj[1] * f]); tip_, cor_ = np.array(seam[0][:2], float), np.array(seam[-1][:2], float); L_ = float(np.linalg.norm(cor_ - tip_)); u_ = (cor_ - tip_) / L_
+        if (J_ - tip_) @ u_ >= JOINT_FRONT * L_: out['jaw_joint'] = J_.tolist(); P('jaw joint', 'record.skeleton.jawJoint')
+        else:
+            out['jaw_joint'] = (tip_ + (1 + JOINT_PAST) * L_ * u_).tolist(); out['joint_set'] = True
+            DEFAULTS.append(dict(input='skeleton.jawJoint', source='DEFAULT', value=f'the record has it in front of the mouth\'s corner: set {JOINT_PAST} mouth lengths behind it, along the mouth line'))
     else:
         out['jaw_joint'] = [float(xr + 0.3 * ml_), float(yr - 0.15 * ml_)]
         DEFAULTS.append(dict(input='skeleton.jawJoint', source='DEFAULT', value='behind and below the rictus (0.3, -0.15 mouth lengths)'))
@@ -650,6 +661,8 @@ def stylize(out, style, P):
             out['maxilla'] = dict(knob=K1.tolist(), line=[turn(p) for p in M.tolist()])
         for key in ('dentary', 'low'):
             if out['jaw'][key]: out['jaw'][key] = [up(p) for p in out['jaw'][key]]
+    if out.get('joint_set'):      # a joint set off the mouth line (adapt) goes with the line's own style
+        ml = np.array(out['mouth']['line']); out['jaw_joint'] = (ml[0] + (1 + JOINT_PAST) * (ml[-1] - ml[0])).tolist()
     k = float(style.get('girth', 1.0)); out['outline']['hw'] = [[a, b * k] for a, b in out['outline']['hw']]
     for key in ('dentary', 'low'):
         if out['jaw'][key]: out['jaw'][key] = [[p[0], p[1], p[2] * k] for p in out['jaw'][key]]

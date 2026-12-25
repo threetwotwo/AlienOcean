@@ -47,7 +47,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 		AO = ao_reef(min(AO, sa), fr, z, up);
-		fr *= ao_own(AO, base); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) + rim; AO = 0.0; }
 	EMISSION += bounce * sa + base * kind.g * glow_k * w_fill_at(z, 1.0);
 }

@@ -77,10 +77,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0, frozen_time, 0.0, _soft()))   # no map: no net
 
+## A level's "net_size": how large the deep net's cells are beside the ones this sea really folds (1 = true, .5 = half as wide). The films draw a finer net than a windy sea throws at
+## 8 m; the wide true cells hid the garden's sand (25 Dec). Never under .1, where the shader would take the tile's length for its switch
+static func net_size() -> float: return clampf(WorldRoot.of_level("net_size", 1.0), 0.1, 2.0) if WorldRoot.REDONE else 1.0
+
 var k_now := Vector4.ZERO      # water_caus_k as it was last set (the sun's screen pass reads it too)
 func _push() -> void:
 	if not is_inside_tree(): return
-	k_now = Vector4(0.0 if per_pixel else deep_tile if deep_vp and DEEP else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()); RenderingServer.global_shader_parameter_set("water_caus_k", k_now)
+	k_now = Vector4(0.0 if per_pixel else deep_tile * net_size() if deep_vp and DEEP else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()); RenderingServer.global_shader_parameter_set("water_caus_k", k_now)
 	RenderingServer.global_shader_parameter_set("water_net_far", Vector3(FAR.x, WorldRoot.of_level("net_to", FAR.y), FAR.z) if WorldRoot.REDONE and lagoon else FAR_OLD)
 	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode

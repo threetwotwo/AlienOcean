@@ -206,12 +206,21 @@ P.alpha = function (U) { const M = this.M; return clamp(M.alpha - (M.alphaSlope 
     if (b.state === "brake") { b.tauU = g.brakeTau; this.f *= Math.exp(-dt / 0.03); this.y += (0 - this.y) * ez(0.05); if (this.U < 0.05) { b.state = "perch"; b.t = 0; b.next = rest(); } return 0; }
     return 0;
   };
+  // a smooth curve through a table's rows [x, y] (Catmull-Rom on their own slopes), its end slopes going on past it
+  const swayAt = (T, x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++;
+    const sl = k => { const a = T[Math.max(k - 1, 0)], b = T[Math.min(k + 1, T.length - 1)]; return (b[1] - a[1]) / (b[0] - a[0]); };
+    const p = T[i], q = T[i + 1], h = q[0] - p[0], u = (x - p[0]) / h; if (u < 0) return p[1] + sl(i) * u * h; if (u > 1) return q[1] + sl(i + 1) * (u - 1) * h;
+    return p[1] * (1 + 2 * u) * (1 - u) * (1 - u) + h * sl(i) * u * (1 - u) * (1 - u) + q[1] * u * u * (3 - 2 * u) - h * sl(i + 1) * u * u * (1 - u); };
+  // how much of the wave's own slope at the neck the stiff head turns by, so that the snout swings as far as it was measured to: the neck gives the rest
+  const headTurn = (T, sr, lam) => { const e = 1e-3, a = swayAt(T, sr), b = (swayAt(T, sr + e) - a) / e, w = 2 * Math.PI * a / lam, A = sr * sr * (b * b + w * w), B = a * sr * b, C = a * a - T[0][1] * T[0][1];
+    return clamp((B + Math.sqrt(Math.max(B * B - A * C, 0))) / A, 0.5, 1); };
   // sideways shape h(s) in L (body frame, + = +Z) before recoil
   P.hRaw = function (s) {
     const U = this.U, M = this.M, sr = this.sRigid; const A = this.amp(U) * this.waveW(), al = this.alpha(U), lam = M.lam;
-    const wave = ss => A * Math.exp(al * (ss - 1)) * Math.sin(2 * Math.PI * (ss / lam - this.phase));
+    // the swing measured on a living fish of its kind (record body.motion.sway: [station, half swing in L], its recoil already in it) goes before the swing by formula
+    const wave = M.sway ? ss => A / M.A * swayAt(M.sway, ss) * Math.sin(2 * Math.PI * (ss / lam - this.phase)) : ss => A * Math.exp(al * (ss - 1)) * Math.sin(2 * Math.PI * (ss / lam - this.phase));
     let h;
-    if (s >= sr) h = wave(s); else { const e = 1e-3; const h0 = wave(sr), d = (wave(sr + e) - h0) / e; h = h0 + d * (s - sr); }
+    if (s >= sr) h = wave(s); else { const e = 1e-3; const h0 = wave(sr), d = (wave(sr + e) - h0) / e; h = h0 + d * (M.sway ? headTurn(M.sway, sr, lam) : 1) * (s - sr); }
     // turn bend: lie along the path circle (curvature = yaw rate / speed), only the flexible part bends
     const Ueff = Math.max(this.U, 0.25); let kap = this.yawRate / Ueff; const kmax = Math.min(this.g.bendCurvMax || 1e9, this.kSkin, 1 / Math.max(this.g.rMin, 0.3)); kap = clamp(kap * this.g.bendK, -kmax, kmax); if (this.wind.w) kap = clamp(kap + this.wind.side * this.wind.w * (this.g.windDeg * D2R) / Math.max(this.sc - this.sRigid, 0.1), -kmax, kmax);   // v9: the wind-up counter-bend obeys the skin cap too   // v8: wind-up counter-bend, head angle about windDeg   // v6: the cap is on the drawn bend, set so the skin stays inside its stretch limit
     const d = s - this.sc, dr = this.sRigid - this.sc;   // rigid front: tangent line of the circle
@@ -222,7 +231,7 @@ P.alpha = function (U) { const M = this.M; return clamp(M.alpha - (M.alphaSlope 
   P.shape = function () {
     const st = this.st, sc = this.sc; let a = 0, b = 0;
     for (const q of st) { const h = this.hRaw(q.s); a += q.m * h; b += q.m * h * (q.s - sc); }
-    a /= this.mt; b /= this.I; const kr = this.M.recoil != null ? this.M.recoil : (this.g.recoil == null ? 1 : this.g.recoil);   /* v11: a model may carry its own recoil share, fitted to its blueprint snout sway */ a *= kr * this.sk.recoil; b *= kr * this.sk.recoil;   // v2: the water's sideways resistance holds part of the recoil
+    a /= this.mt; b /= this.I; const kr = this.M.sway ? 0 : this.M.recoil != null ? this.M.recoil : (this.g.recoil == null ? 1 : this.g.recoil);   /* v11: a model may carry its own recoil share, fitted to its blueprint snout sway */ a *= kr * this.sk.recoil; b *= kr * this.sk.recoil;   // v2: the water's sideways resistance holds part of the recoil
     // v14: the rigid body rocks against the median fins' sideways push (a yaw about the mass centre, after recoil)
     let rock = 0; if (this.median.length) { const FG = this.g.finGait; rock = FG.rockDeg * this.sk.rock * D2R * this.finShare().rk * this.rockW * Math.sin(2 * Math.PI * (this.finPhase + 0.5)); } this.rock = rock;
     const hS = s => this.hRaw(s) - a - b * (s - sc) - rock * (s - sc);

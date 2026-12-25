@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""dye.py 0.2.0 (reef thread, 24 Dec 2026): a finished coral piece in another colour of its family, without growing it again. Its light and dark stay as painted (feet deep, rims pale), only the colour is new:
+"""dye.py 0.3.0 (reef thread, 25 Dec 2026): a finished coral piece in another colour of its family, without growing it again. Its light and dark stay as painted (feet deep, rims pale), only the colour is new:
 paint = colour x (own lightness / the piece's mean lightness) ^ 0.8, the rule the garden key frame was drawn with (garden_shapes_dec23/k11.py `tint`). The mean is taken over the surface of the near level, so every far level lands on the same colour.
-usage: dye.py <in dir> <piece> <out dir> <new piece> <#colour | xR,G,B>          (x.88,1,1.2 = its own paint times these, linear: a measured correction, no new colour) writes <new piece>.glb and _l1 .. _l4; dye.py --mean <file.glb> prints a file's mean lightness (for the soft animals, dyed in their shader)
+usage: dye.py <in dir> <piece> <out dir> <new piece> <#colour | xR,G,B | #deep,#body,#pale>          (x.88,1,1.2 = its own paint times these, linear: a measured correction, no new colour; three colours = its darkest, middle and lightest paint become these, so warm feet and pale rims keep a colour of their own) writes <new piece>.glb and _l1 .. _l4; dye.py --mean <file.glb> prints a file's mean lightness (for the soft animals, dyed in their shader)
 """
 import json, os, struct, sys
 import numpy as np
@@ -25,12 +25,12 @@ class Glb:
 
 if __name__ == "__main__":
     if sys.argv[1] == "--mean": print("%.4f" % Glb(sys.argv[2]).mean()); sys.exit()
-    src, old, out, new, colour = sys.argv[1:6]; os.makedirs(out, exist_ok=True); times = np.array([float(q) for q in colour[1:].split(',')]) if colour[0] == 'x' else None; m = Glb(os.path.join(src, old + ".glb")).mean(); got = []
+    src, old, out, new, colour = sys.argv[1:6]; os.makedirs(out, exist_ok=True); times = np.array([float(q) for q in colour[1:].split(',')]) if colour[0] == 'x' else None; three = colour.split(',') if colour[0] == '#' and ',' in colour else None; colour = three[1] if three else colour; near = Glb(os.path.join(src, old + ".glb")); m = near.mean(); ends = np.percentile(np.concatenate([near.paint(p) @ LUM for p in near.skins()]), (3, 50, 98)); wash = lambda c: np.stack([np.interp(c @ LUM, ends, [srgb(q)[i] for q in three]) for i in range(3)], 1); got = []
     for l in ("", "_l1", "_l2", "_l3", "_l4"):
         g = Glb(os.path.join(src, old + l + ".glb")); done = set()
         for p in g.skins():
             i = p["attributes"]["COLOR_0"]
             if i in done: continue
-            done.add(i); C = g.get(i); assert C.dtype == np.dtype("<u2"), "only the kits' 16 bit paint"; C[:, :3] = np.clip(g.paint(p) * times if times is not None else srgb(colour) * ((g.paint(p) @ LUM) / m)[:, None] ** .8, 0, 1) * 65535 + .5; g.j["accessors"][i].pop("min", None); g.j["accessors"][i].pop("max", None)
+            done.add(i); C = g.get(i); assert C.dtype == np.dtype("<u2"), "only the kits' 16 bit paint"; C[:, :3] = np.clip(g.paint(p) * times if times is not None else wash(g.paint(p)) if three else srgb(colour) * ((g.paint(p) @ LUM) / m)[:, None] ** .8, 0, 1) * 65535 + .5; g.j["accessors"][i].pop("min", None); g.j["accessors"][i].pop("max", None)
         g.save(os.path.join(out, new + l + ".glb"), old, new); got.append(round(g.mean() / (m if times is not None else float(srgb(colour) @ LUM)), 2))
     print(new, colour, "mean lightness against the colour's own, near to far:", got)

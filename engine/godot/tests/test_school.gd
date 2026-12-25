@@ -788,6 +788,20 @@ func _run() -> void:
 		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; the eye leads, then lid, brow, jaw, gill cover, all half way within 0.8 s; every domed eye has its lids; planted lost tilt, moodless brow and a face that moves all at once caught",
 			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.4 and faces.rival.y < 0.7 and faces["yield"].y < -0.3 and faces["yield"].y > -0.7 and faces.rest.x > 0.25 and faces.rest.x < 0.6 and faces.fright.x < -0.1 and absf(faces[""].y) < 0.01 and in_turn46 and at_once46 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
 			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "half_way_s": turn46, "planted_half_way_s": flat46, "eyes": set46})
+	# S53 (25 Dec): what a fish caught it chews: after the bite its jaw opens three times more, each less than the last, the throat pumps after it, and nothing jumps. Planted: a yawn is not chewed
+	if _want("S53"):
+		var HM53 := load("res://fish/head_motion.gd"); var ck53 := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "throat": [[0.3, 1.4, 1.55, 3.2, 1.0]]}; var got53 := {}
+		for act in ["feed", "yawn"]:
+			var h = HM53.new({"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck53, "yawn": ck53, "startle": ck53}}}, 1); h.hold_acts(); h.play(0, act)
+			while h.doing(0) != "": h.advance(1.0 / 60.0)
+			var tops := []; var was: Color = h.now(0); var up := false; var jump := 0.0
+			for f in 80:
+				h.advance(1.0 / 60.0); var c: Color = h.now(0); jump = maxf(jump, maxf(absf(c.r - was.r), absf(c.g - was.g)))
+				if c.r < was.r and up and was.r > 0.03 and h._chew[0] < INF: tops.append(snappedf(was.r, 0.001))
+				up = c.r > was.r; was = c
+			got53[act] = {"tops": tops, "jump": snappedf(jump, 0.001)}
+		var t53: Array = got53.feed.tops
+		_add("S53", "a catch is chewed: three openings after the bite, each less than the last, no step over 0.1 a frame; a yawn is not", t53.size() == 3 and t53[0] > t53[1] and t53[1] > t53[2] and got53.feed.jump < 0.1 and got53.yawn.tops.is_empty(), got53)
 	# S48 (24 Dec, Gary "one of the few ways fish can emote"): a mood shows at the mouth's corners (acting.gd CORNER, creature_school_mesh.mouth_weights). Content lifts them, a warning draws them down, a
 	# calm fish keeps its own mouth, a wide open one hardly shows it; the number rides on the fish's own number and never turns it into another fish; and the two lips go together: points of the skin
 	# that lie against each other go the same way. Planted: the corner bone's own weights, on which the lower lip left the upper behind (a clownfish drawn down gaped at both ends).
