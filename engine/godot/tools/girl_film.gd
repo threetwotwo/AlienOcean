@@ -1,7 +1,7 @@
 ## Girl film 1.0.0 (25 Dec 2026): the player's girl, close and large, in the game's own water and light over plain sand: the quick look at her body, skirt, hair and
 ## face while she moves. Loads in about a minute. The place she belongs in is filmed with tools/game_film.gd or the place's own tools.
 ##   SCENE=still   she hangs in her made pose (no motion): CAMS="front,side,back,q,face,top" views of her
-##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face
+##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face, CAM=game the player's own camera
 ## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/g SCENE=swim xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/girl_film.gd
 extends SceneTree
@@ -16,6 +16,7 @@ const VIEWS := {
 
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
+var gcam: Camera3D = null
 var views: PackedStringArray; var still := false; var yaw := 0.0; var to_ := 22.0; var from_ := 0.0; var every := 1; var model: Node3D
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
@@ -34,6 +35,7 @@ func _initialize() -> void:
 		model = load("res://adapters/godot/girl_model.gd").new(); root.add_child(model); model.position = Vector3(0, -DEEP + 1.2, 0)
 	else:
 		rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, -DEEP + 2.0, 0), true)
+		if _env("CAM", "q") == "game": gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.body = rig.body; gcam.exclude.append(rig.body.get_rid()); root.add_child(gcam)
 
 class Water:
 	var level := 0.0
@@ -59,7 +61,8 @@ func _rest_pose() -> Dictionary:      # the pose she was built in
 func _physics_process(dt: float) -> bool:
 	if still: model.apply(_rest_pose()); return false
 	if wait > 0: return false
-	rig.tick(dt, _input_at(t), water, t); t += dt
+	var k = _input_at(t); rig.tick(dt, k, water, t); t += dt
+	if gcam != null: gcam.lie = rig.lie_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
 	return false
 
 func _process(_d: float) -> bool:
@@ -85,7 +88,8 @@ func _process(_d: float) -> bool:
 		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 		return false
-	_aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
+	if gcam != null: cam.global_transform = gcam.global_transform; wr.set_fov(gcam.fov); wr.apply(cam.global_position.y)
+	else: _aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
 	if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 	return false
 
