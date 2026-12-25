@@ -35,7 +35,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
 	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "photo": [Vector3(1, 0.47, 0.0), 2.4, 0.08, 11.0],      # (as divers photograph a face: from 25 degrees above)
 	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
-const SETTLE := 40
+var SETTLE := int(OS.get_environment("AO_CLOSE_SETTLE")) if OS.get_environment("AO_CLOSE_SETTLE") != "" else 40      # frames a picture stands before it is taken (TAA wants 16)
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
 var out := ""
