@@ -286,6 +286,7 @@ SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a ma
 THREAD_LONG, THREAD_SLIM = 0.15, 6.0    # ESTIMATE from photos (moorish idol, threadfin butterflyfish): a fin trails a thread where the end of it is at least this long (SL) and this many times longer than wide
 THREAD_RAYS = 5      # DEFAULT: fewest columns that run out into a thread
 STANDS = 0.1         # ESTIMATE from photos and films of moorish idols: a fin that trails a thread always stands; it gives a tenth of the way (record skeleton.median.<fin>.fold; 1 = lies down as far as it has room)
+THREAD_REAR = 0.7        # ESTIMATE from photos: a thread that leaves its fin past this share of the way along the base grows from the few soft rays that end at the fin's rear corner (threadfin butterflyfish: 1.0); one that leaves it before is a banner, the first rays drawn out (moorish idol: 0.3)
 THREAD_ROWS = 26     # DEFAULT: rows on a fin that trails a thread (its first ray is as long as the fish; six rows drew it with corners)
 
 
@@ -322,7 +323,27 @@ def thread_grid(base, O, th, t, spines=0):
     return np.concatenate([R, rest[:, 1:]], 1), 0.0
 
 
-def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None, last=None):
+def rear_thread(base, O, th):
+    """does this thread leave its fin at the rear corner (THREAD_REAR)?"""
+    base = np.asarray(base, float); d = base[-1] - base[0]; return float(((0.5 * (O[th[1]] + O[th[2]]) - base[0]) @ d) / max(d @ d, 1e-12)) > THREAD_REAR
+
+
+def corner_thread_grid(base, O, th, t, spines=0, first=None, last=None):
+    """the sheet of a long low fin that trails a thread from its rear corner (threadfin butterflyfish): laid out as the same fin without the thread, and the three columns that end nearest the corner run on
+    into it side by side. (Laid out as a banner its first five rays, all spines, ran the length of the back into the thread, and the webs that drop behind spines tore its rear margin, 25 Dec.)"""
+    tip, a, b = th; n0 = max(3, int(round(0.4 * (len(t) - 1)))); lo = np.arange(n0 + 1) / n0; hi = np.linspace(0, 1, len(t) - n0)[1:]; cut = np.vstack([O[:a + 1], O[b:]]); at = 0.5 * (O[a] + O[b])
+    G, share = edge_grid(base, cut, lo, spines=spines, first=first, last=last, plain=True); M = len(base); i = int(np.clip(np.linalg.norm(G[-1] - at, axis=1).argmin(), 3, M - 4)); far = np.stack([G[-1]] * len(hi))
+    u = np.linspace(0, 1, 160); f2 = _arc(O[a:tip + 1], u); g2 = _arc(O[tip:b + 1][::-1], u); ends = {i - 2: f2, i - 1: f2, i: 0.5 * (f2 + g2), i + 1: g2, i + 2: g2}; low = G.copy()      # (the two beside them end where the thread begins: ended on their own tips, a sail of web stood between them and the thread)
+    for c, E in ends.items():      # a ray bends over its outer half to where the thread begins, and its neighbours give way with it
+        low[:, c] += (lo ** 2)[:, None] * (E[0] - G[-1, c]); far[:, c] = np.stack([np.interp(hi, u, E[:, q]) for q in (0, 1)], -1)
+    for c, w in ((i - 3, i - 2), (i + 3, i + 2)):
+        if 0 < c < M - 1: low[:-1, c] += (0.4 * ((lo ** 2)[:, None] * (low[-1, w] - G[-1, w])))[:-1] * (1 - lo[:-1, None])
+    keep = np.setdiff1d(np.arange(M), (i - 1, i, i + 1)); s = np.arange(1, len(hi) + 1) / len(hi)      # the others keep their last rows close under their tips
+    body = np.stack([_arc(low[:, c], lo * 0.97) if c in keep else low[:, c] for c in range(M)], 1); far[:, keep] = body[-1][None, keep] + s[:, None, None] * (low[-1] - body[-1])[None, keep]
+    return np.concatenate([body, far]), share
+
+
+def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None, last=None, plain=False):
     """the sheet of a traced median fin or tail. base (M, 2): root row; outline: first root round the free edge to the last
     root; t: row heights. The outline's first stretch, if it stands on the root row, is the first ray (the first column);
     its last stretch likewise the last ray, on a tail (both: its two outer rays) or where it is the shorter of the two (the
@@ -331,7 +352,8 @@ def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, f
     longer than the one before, and read as one ray it bunched all the tips at the fin's rear (clownfish, 24 Dec: its black
     rim drew only the rear corner of the anal and the belly fin). Returns (grid, Winslow share)."""
     M = len(base); O = resample(np.asarray(outline, float), EDGE_FINE); n = len(O)
-    th = None if both or fault or (joined and joined.get('front')) else thread(O, base.mean(0))
+    th = None if plain or both or fault or (joined and joined.get('front')) else thread(O, base.mean(0))
+    if th and rear_thread(base, O, th): return corner_thread_grid(np.asarray(base, float), O, th, t, spines, first, last)
     if th: return thread_grid(np.asarray(base, float), O, th, t, spines)
     ja = side_ray(O, base[1] - base[0]) if first is None else int(np.clip(first, 0, 1) * (n - 1)); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1]) if last is None else int(np.clip(last, 0, 1) * (n - 1))
     seg = lambda i, j: float(np.linalg.norm(np.diff(O[i:j + 1], axis=0), axis=1).sum())

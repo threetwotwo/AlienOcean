@@ -508,9 +508,9 @@
    "name": "cream snout and cheek",
    "fins": false,
    "lab": [
-    89,
-    -5,
-    24
+    84,
+    -1,
+    28
    ],
    "outlines": [
     [
@@ -780,9 +780,9 @@
    "name": "yellow stripe from the lips to the side fin",
    "fins": false,
    "lab": [
-    86,
-    -3,
-    88
+    82,
+    6,
+    74
    ],
    "outlines": [
     [
@@ -1019,9 +1019,9 @@
    "name": "its orange end",
    "fins": false,
    "lab": [
-    78,
-    9,
-    84
+    74,
+    16,
+    72
    ],
    "outlines": [
     [
@@ -1542,9 +1542,9 @@
    "name": "tan rear",
    "fins": false,
    "lab": [
-    68,
-    -6,
-    34
+    66,
+    -1,
+    36
    ],
    "outlines": [
     [

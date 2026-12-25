@@ -394,7 +394,8 @@ def dress(D, P):
 
 def main(a):
     if a[0] == 'hand': os.makedirs(a[2], exist_ok=True); json.dump(by_reader(json.load(open(a[1]))), open(a[2] + '/paint.json', 'w'), indent=1); return 0
-    if a[0] == 'dress': json.dump(dress(json.load(open(a[1])), json.load(open(a[2]))), open(a[3], 'w'), indent=1); return 0
+    if a[0] == 'dress':
+        from . import in_game; D, off = in_game.turn(dress(json.load(open(a[1])), json.load(open(a[2])))); json.dump(D, open(a[3], 'w'), indent=1); print('colours off in the game, as read and turned:', off); return 0
     D = json.load(open(a[0])); T = RL.Outline(D); K = RL.consensus(T, RL.views(T, a[1])); LV = json.load(open(a[2])); os.makedirs(a[3], exist_ok=True); R, U, lead = skin(T, K, LV, None if "--no-white" in a else LV.get('white', 'belly'))
     im = lambda q: Image.fromarray((srgb(q) * 255).astype(np.uint8)); im(R).save(a[3] + '/skin.png'); n = -(-len(U) // 4); S = Image.new('RGB', (4 * NX // 2, n * NY // 2))
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))

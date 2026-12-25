@@ -673,9 +673,9 @@
    "name": "gold rear, back fin, tail and lower fin",
    "fins": true,
    "lab": [
-    78,
-    -4,
-    82
+    77,
+    6,
+    78
    ],
    "outlines": [
     [
@@ -1052,9 +1052,9 @@
    "name": "lemon on the lower fin and the tail root",
    "fins": true,
    "lab": [
-    86,
-    -15,
-    78
+    84,
+    -6,
+    76
    ],
    "outlines": [
     [
@@ -8903,14 +8903,14 @@
   },
   "anal": {
    "lab": [
-    86,
-    -15,
-    78
+    84,
+    -6,
+    76
    ],
    "tip_lab": [
-    86,
-    -15,
-    78
+    84,
+    -6,
+    76
    ],
    "film": 0.97,
    "web": 1.0,
@@ -8918,14 +8918,14 @@
   },
   "caudal": {
    "lab": [
-    86,
-    -15,
-    78
+    84,
+    -6,
+    76
    ],
    "tip_lab": [
-    86,
-    -15,
-    78
+    84,
+    -6,
+    76
    ],
    "film": 0.8,
    "web": 1.0,

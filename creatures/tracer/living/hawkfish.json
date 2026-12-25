@@ -497,9 +497,9 @@
  "eye_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "ground_tone": {
   "back": [
-   47,
-   36,
-   42
+   44,
+   42,
+   41
   ],
   "belly": [
    97,
@@ -917,9 +917,9 @@
    "name": "wine red toward the tail",
    "fins": false,
    "lab": [
-    50,
-    25,
-    14
+    49,
+    22,
+    11
    ],
    "outlines": [
     [
@@ -1113,9 +1113,9 @@
    "name": "golden back",
    "fins": false,
    "lab": [
-    84,
-    -3,
-    52
+    85,
+    -6,
+    46
    ],
    "outlines": [
     [

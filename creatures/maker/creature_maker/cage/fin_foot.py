@@ -46,8 +46,9 @@ ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 def stand(g, t, rays, spines, form, foot=None):
     """g: a back or belly fin's fine sheet (rows, columns, 3), t: its shares. -> for each column: x, where it leaves the skin (P0, share t0), its length
     L and way up, how high (H, share `edge`) and how wide (W) the flesh stands round it; None for a fin too low to have a foot. foot: the species' own
-    share of its rays (record skeleton.median.<fin>.baseBand.w): a clownfish's back and belly fins are body for a third of their height, a fin with a line along its base looked stuck on (24 Dec)."""
-    rows, nc = t.shape; q = (nc - 1) / (rays - 1); c = np.arange(nc); ph = c / q; top = bool(np.mean(g[-1, :, 1] - g[0, :, 1]) > 0); sg = 1.0 if top else -1.0
+    share of its rays (record skeleton.median.<fin>.baseBand.w): a clownfish's back and belly fins are body for a third of their height, a fin with a line along its base looked stuck on (24 Dec).
+    A back fin is the one that stands on the back: told by its tips over its roots, one whose rays trail lower than they start (threadfin butterflyfish) was a belly fin with no foot (25 Dec)."""
+    rows, nc = t.shape; q = (nc - 1) / (rays - 1); c = np.arange(nc); ph = c / q; x0 = g[0, :, 0]; top = bool(np.mean(g[0, :, 1] - 0.5 * (line(form, True)(x0) + line(form, False)(x0))) > 0); sg = 1.0 if top else -1.0
     h = sg * (g[..., 1] - line(form, top)(g[..., 0])); up_ = (h[:-1] < 0) & (h[1:] >= 0); r = np.array([np.flatnonzero(up_[:, i])[-1] if up_[:, i].any() else 0 for i in c]); a = np.clip(-h[r, c] / (h[r + 1, c] - h[r, c] + 1e-15), 0, 1)
     P0 = g[r, c] * (1 - a[:, None]) + g[r + 1, c] * a[:, None]; t0 = t[r, c] * (1 - a) + t[r + 1, c] * a; L = np.linalg.norm(g[-1] - P0, axis=1)
     if gaussian_filter1d(L, q, mode='nearest').max() < 3 * FOOT_LIM[0]: return None
