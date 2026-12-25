@@ -113,3 +113,17 @@ def test_a_round_tails_outer_rays_are_short_ones():
     a = np.linspace(-2.2, 2.2, 300); O = np.c_[0.6 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.zeros(15), np.linspace(-0.15, 0.15, 15)]; O = np.vstack([base[:1], O, base[-1:]]); t = np.linspace(0, 1, 9)
     G = fins.edge_grid(base, O, t, True, first=0.25, last=0.75)[0]; H = fins.edge_grid(base, O, t, True, first=0.4, last=0.6)[0]
     assert not fins.folded(G).any() and G[-1][0][0] < H[-1][0][0] - 0.05 and abs(G[-1][0][0] - G[-1][-1][0]) < 0.02
+
+
+def test_only_the_first_rays_run_out_into_a_trailing_thread():
+    """A moorish idol's banner: a fin whose front end is drawn out into a thread as long as the fish. Every ray stays inside the living outline (spread evenly along it they cut the corner under
+    the thread, and it came out as a triangle), none crosses its neighbour, and a fin without a thread is laid out as before."""
+    front = np.array([[0.5, 0.45], [0.6, 0.53], [0.75, 0.58], [1.0, 0.6], [1.3, 0.61], [1.7, 0.56]]); under = np.array([[1.3, 0.595], [1.0, 0.575], [0.85, 0.55], [0.78, 0.5], [0.79, 0.42], [0.85, 0.3], [0.95, 0.1]])
+    E = np.vstack([front, under]); O = fins.resample(E, fins.EDGE_FINE); xs = np.linspace(0.5, 0.95, 25); base = np.c_[xs, 0.44 - 0.78 * (xs - 0.5) - 0.8 * np.clip(xs - 0.5, 0, 1) * (0.45 - (xs - 0.5)) * -1]
+    assert fins.thread(O, base.mean(0)); assert fins.rows_of(E) == fins.THREAD_ROWS
+    G, _ = fins.edge_grid(base, E, np.linspace(0, 1, fins.THREAD_ROWS + 1), spines=3)
+    a, b, c, d = G[:-1, :-1], G[:-1, 1:], G[1:, 1:], G[1:, :-1]; tri = lambda p, q, r: 0.5 * ((q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0]))
+    A = tri(a, b, c) + tri(a, c, d); A = A * np.sign(A.sum()); ring = np.vstack([base[::-1], E]); x, y = ring.T; whole = 0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1)))
+    assert A[A < 0].sum() > -0.004 * whole and abs(A.sum() / whole - 1) < 0.03          # it covers the living outline once: nothing turned over, nothing in the water
+    far = G[-1, :, 0] > 0.95; assert 1 <= far.sum() <= 13 and far[0] and not far[13:].any() and abs(G[-1, 0, 0] - 1.7) < 0.01
+    lobe = np.array([[0.5, 0.2], [0.6, 0.35], [0.7, 0.42], [0.72, 0.35], [0.75, 0.27], [0.9, 0.2]]); assert fins.thread(fins.resample(lobe, 400), np.array([0.7, 0.2])) is None and fins.rows_of(lobe) == fins.EDGE_ROWS

@@ -493,7 +493,7 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
     ext['rig'] = dict(head_end_SL=round(float(C['head_end']), 4) if 'head_end' in C else None, head_bone='spine_00',
                       rule='spine_00 is the rigid head (snout to head_end: the gill cover rear line, no further back than the pectoral base); the wave starts at its end. Fin chains (fin_<fin>_root.._tip, fin_caudal_root/_upper/_lower) trail the body in swim_loop: each bone points at where its tip was lag x (level + 1) / levels of a beat earlier, taking up flex of the offset, at most flex_max_deg',
                       fin_lag_beats={k: round(v, 4) for k, v in lag.items()}, fin_flex=flex, flex_max_deg=FLEX_MAX_DEG, fin_measures=fin_meas,
-                      median_sway=dict(delay_beats=MED_DELAY, share='1 - COLOR_0.g', root='1 - COLOR_0.b', rule='a school shader without bones: z += share x z_body(s - root, phase - 2 pi delay_beats), the body wave alone at the ray\'s own root (rig.median_sway, rig.median_root)') if med else None,
+                      median_sway=dict(delay_beats=MED_DELAY, reach=rig.back_reach(C), share='1 - COLOR_0.g', root='reach x (1 - COLOR_0.b)', rule='a school shader without bones: z += share x z_body(s - root, phase - 2 pi delay_beats), the body wave alone at the ray\'s own root (rig.median_sway, rig.median_root)') if med else None,
                       fan_strokes=fan_strokes(C))
     if checks:
         ext['pose_limits'] = dict(SR1_safe=checks.get('SR1_safe'), real=dict(gape_deg=checks.get('real_gape_deg'), flare_deg=checks.get('real_flare_deg')),

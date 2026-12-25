@@ -100,6 +100,13 @@ SPINY_SPAN = 2.4     # DEFAULT: the margin over a spiny fin closes hollows narro
 MARGIN_TOL, MARGIN_LEN = 0.012, 0.1    # DEFAULTS (SL): the rear margin of a swept lobe, the tail's: held within the first, waves shorter than the second go
 
 
+def thin_fair(E, n=240):
+    """the fair outline of a fin with a thread: the margin's own fairing, but never by more than a part of the fin's width there (it closed a thread 1 % of the fish wide)"""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; tip = int(np.linalg.norm(E - 0.5 * (E[0] + E[-1]), axis=1).argmax()); G = np.stack([fair(s, E[:, k], MARGIN_TOL, MARGIN_LEN, (0, tip, len(E) - 1)) for k in (0, 1)], -1); P = resample(E, 400)
+    st = np.linspace(0, s[-1], 400); far = np.abs(st[None] - s[:, None]) > 0.08; w = np.where(far, np.linalg.norm(E[:, None] - P[None], axis=-1), 9.0).min(1); keep = np.clip(w / (8 * MARGIN_TOL), 0.05, 1)[:, None] * (np.abs(s - s[tip]) > 1e-9)[:, None]
+    return E + (G - E) * keep
+
+
 def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     """the outline a fin's rays end on. A trace follows whatever the photo shows: over a spiny fin it climbs some spine tips and drops into some of the webs
     between, so the card stood in a few crooked peaks, off the body at the front (angelfish, 23 Dec); where a second fin begins it hooks. The rays' tips lie on
@@ -107,6 +114,7 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept.
     skin: x -> the body's own edge there (None: a tail)."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
+    if skin and thread(resample(np.asarray(E, float), EDGE_FINE), np.array([np.mean(base), float(skin(np.mean(base)))])): return thin_fair(np.asarray(E, float))
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
     up = sgn * (E[:, 1] - skin(E[:, 0])) if skin else np.zeros(len(E)); far = int(np.argmax(E[:, 0]))      # (no skin: a tail, whose edge is followed along itself anyway)
     lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
@@ -266,6 +274,44 @@ SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a ma
                     # two anal spines, the first a third of the second, were read as one ray as long as the whole front edge)
 
 
+THREAD_LONG, THREAD_SLIM = 0.15, 6.0    # ESTIMATE from photos (moorish idol, threadfin butterflyfish): a fin trails a thread where the end of it is at least this long (SL) and this many times longer than wide
+THREAD_RAYS = 5      # DEFAULT: fewest columns that run out into a thread
+THREAD_ROWS = 18     # DEFAULT: rows on a fin that trails a thread (its first ray is as long as the fish; six rows drew it with corners)
+
+
+def thread(O, root):
+    """does this fin trail a thread, as a moorish idol's banner? O: the outline from the front root round to the rear one (dense); root: the middle of its base. Returns (tip, front, under): the
+    places on O of the thread's tip and of its two sides where it leaves the fin, or None."""
+    O = np.asarray(O, float); n = len(O); tip = int(np.linalg.norm(O - root, axis=1).argmax()); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(O, axis=0), axis=1))]; best = None
+    if not 3 < tip < n - 4: return None
+    D = np.linalg.norm(O[:tip, None] - O[None, tip:], axis=-1); j = D.argmin(1); w = D[np.arange(tip), j]; l = s[tip] - s[:tip]
+    for i in range(tip - 1, 0, -1):
+        if l[i] >= THREAD_LONG and l[i] >= THREAD_SLIM * w[i]: best = (tip, i, tip + int(j[i]))
+    return best if best and best[2] < n - 3 else None
+
+
+def rows_of(E): return THREAD_ROWS if thread(resample(np.asarray(E, float), EDGE_FINE), 0.5 * (np.asarray(E[0], float) + np.asarray(E[-1], float))) else EDGE_ROWS
+
+
+def thread_grid(base, O, th, t, spines=0):
+    """the sheet of a fin that trails a thread. As in the living fin only the first few rays (a banner is one drawn out spine with its web) run out into it, side by side, each ending where the
+    thread has no more room for it; all others end on the fin's rear margin. (Spread evenly along the outline, rays from half the back tried to reach the thread and cut
+    the corner under it: the banner came out as a triangle, 25 Dec.) base (M, 2); O the dense outline; th: thread(); t: row heights. Returns (grid, 0)."""
+    tip, a, b = th; M = len(base); front, under = O[:tip + 1], O[tip:b + 1][::-1]; sf = np.r_[0, np.cumsum(np.linalg.norm(np.diff(front, axis=0), axis=1))]; rear = O[b:]
+    wide = np.linalg.norm(O[a] - O[b]); lr = np.linalg.norm(np.diff(rear, axis=0), axis=1).sum(); k = int(np.clip(round((M - 1) * 1.6 * wide / (wide + lr)), max(THREAD_RAYS, spines if spines < M // 2 else 0), M // 2))
+    p = np.linspace(0, 1, 60)[:, None]; q0, q1 = base[k], O[b]; F = _arc(np.vstack([base[:1], O[:a + 1]]), p[:, 0]); bow = F - (F[0] + p * (F[-1] - F[0])); Ck = q0 + p * (q1 - q0) + 0.6 * bow      # the last ray of the thread's root: as the front edge runs, straighter
+    u = np.linspace(0, 1, 160); f2 = _arc(front[a:], u); g2 = _arc(under, u); room = np.linalg.norm(f2 - g2, axis=1); room = np.minimum.accumulate(room) / max(room[0], 1e-9)          # how much of the thread's width is left out there
+    n0 = max(3, int(round(0.4 * (len(t) - 1)))); lo = np.arange(n0 + 1) / n0; hi = np.linspace(0, 1, len(t) - n0)[1:]          # all rays share their stations: n0 rows up the fin, the others out along the thread
+    held = lambda v, end: np.where(v < 0.97 * end, v, end * (0.97 + 0.03 * np.arange(1, len(v) + 1) / len(v)))          # a ray that ends before a station keeps its last rows close under its tip
+    cols = []
+    for i in range(k + 1):
+        c = i / k; low = _arc((1 - c) * F + c * Ck + (1 - p) * (base[i] - ((1 - c) * base[0] + c * base[k])), lo); end = float(np.interp(-c, -room, u)) if i else 1.0
+        if i == k: cols.append(_arc(np.vstack([base[k:k + 1], Ck[1:]]), np.r_[lo * 0.97, 0.97 + 0.03 * np.arange(1, len(hi) + 1) / len(hi)])); continue
+        v = held(hi, max(end, 1e-3)); x = np.clip(c / np.maximum(np.interp(v, u, room), 1e-9), 0, 1)[:, None]; at = lambda P: np.stack([np.interp(v, u, P[:, q]) for q in (0, 1)], -1); cols.append(np.vstack([low, at(f2) * (1 - x) + at(g2) * x]))          # it keeps its place among its neighbours until the thread narrows to it
+    R = np.stack(cols, 1); st = np.r_[lo * 0.97, 0.97 + 0.03 * np.arange(1, len(hi) + 1) / len(hi)]; rest, _ = quad_grid(base[k:], Ck, np.vstack([base[-1:], rear[-1:]]), margin_row(rear, M - k), st)
+    return np.concatenate([R, rest[:, 1:]], 1), 0.0
+
+
 def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None, last=None):
     """the sheet of a traced median fin or tail. base (M, 2): root row; outline: first root round the free edge to the last
     root; t: row heights. The outline's first stretch, if it stands on the root row, is the first ray (the first column);
@@ -275,6 +321,8 @@ def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, f
     longer than the one before, and read as one ray it bunched all the tips at the fin's rear (clownfish, 24 Dec: its black
     rim drew only the rear corner of the anal and the belly fin). Returns (grid, Winslow share)."""
     M = len(base); O = resample(np.asarray(outline, float), EDGE_FINE); n = len(O)
+    th = None if both or fault or (joined and joined.get('front')) else thread(O, base.mean(0))
+    if th: return thread_grid(np.asarray(base, float), O, th, t, spines)
     ja = side_ray(O, base[1] - base[0]) if first is None else int(np.clip(first, 0, 1) * (n - 1)); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1]) if last is None else int(np.clip(last, 0, 1) * (n - 1))
     seg = lambda i, j: float(np.linalg.norm(np.diff(O[i:j + 1], axis=0), axis=1).sum())
     if not both and last is None and jb < n - 1 and seg(jb, n - 1) > seg(0, ja): jb = n - 1          # the rear edge is where the rays end, not a ray
@@ -1117,7 +1165,7 @@ def build_fins(form, rec, out, tris_left=None):
             if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0))
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
-        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first'), last=m.get('last')); return
+        if E is not None: edge_card(base, E, rows_of(E), m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first'), last=m.get('last')); return
         hs = np.interp(np.linspace(0, 1, Mb), np.linspace(0, 1, len(m['h'])), m['h'])
         lean = np.radians(np.interp(np.linspace(0, 1, Mb), [0, 1], m['lean']))   # ray lean back from the vertical (record)
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)

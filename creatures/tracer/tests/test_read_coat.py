@@ -62,9 +62,9 @@ def test_a_banded_fish():
 
 
 def test_bands_run_on_up_the_fins():
-    p, Q = RC.layers(banded()); M = RC.paint(p, Q, 'test', 0.3)['marks']; assert all(m['run_on'] for m in M)
-    for m in M:
-        for o in np.array(m['prepattern']['outlines'][0])[None]: t = o[o[:, 1] > 1.2]; assert (t[:, 1] == RC.FIN_TOP).all() and t[:, 0].mean() > o[np.abs(o[:, 1]) < 1.2][:, 0].mean() + 0.5 if (np.abs(o[:, 1]) < 1.2).any() else True
+    LV = dict(top=[[0, 0.02], [0.3, 0.2], [0.6, 0.2], [1, 0.05]], bot=[[0, -0.02], [0.3, -0.2], [0.6, -0.2], [1, -0.05]]); p, Q = RC.layers(banded()); M = RC.paint(p, Q, 'test', 1.0, LV)['marks']; assert all(m['run_on'] for m in M)
+    P = np.array([[0.4, 0.3], [0.9, 0.5], [1.3, 0.6]]); h = RC.heights(LV, P); assert abs(h[2, 1] - 0.6 / 0.05) < 0.5          # over the thin stalk the same height is many half depths
+    white = min(M, key=lambda m: np.linalg.norm(np.array(m['lab']) - WHITE_)); o = np.array(white['prepattern']['outlines'][0]); top = o[o[:, 1] > 1.3]; assert top[:, 0].max() > 0.5 + 0.9 * RC.FIN_TALL          # it leans back as told
 
 
 def test_a_dark_eye_stays_dark():

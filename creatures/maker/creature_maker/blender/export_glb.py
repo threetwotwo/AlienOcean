@@ -280,7 +280,7 @@ body.data.materials[INT_IDX] = int_m
 for m_ in (body_m, fin_m, int_m):
     try: m_.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
     except Exception: pass
-def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, body lengths)
+def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, rig.back_reach body lengths)
     # fold (hinge, turn): A 1 - how far it turns when its fin folds (of half a turn; 1 = not at all), TEXCOORD_1 its ray's hinge (x, y, metres): cage/fin_fold.py
     ca = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); one = np.ones_like(vals)
     ca.data.foreach_set('color', np.stack([vals, one if sway is None else 1 - sway, one if back is None else 1 - back, one if fold is None else 1 - np.abs(fold[1]) / np.pi], -1).ravel())
@@ -288,7 +288,7 @@ def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, 
     if fold is not None:
         me = ob.data; uv = np.stack([fold[0][:, 0] * S, 1 - fold[0][:, 1] * S], -1); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li)      # (the exporter turns v over)
         me.uv_layers.new(name='FinHinge').data.foreach_set('uv', uv[li].ravel()); me.uv_layers.active_index = 0
-sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'], 0, 1))
+sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'] / RIG.back_reach(c), 0, 1))
 colour0(body, np.ones(len(body.data.vertices)))
 from creature_maker.cage import fin_fold as FOLD      # noqa: E402
 from creature_maker.form import Form as _Form         # noqa: E402

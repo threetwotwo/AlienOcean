@@ -35,7 +35,7 @@ SOFT = 0.03                # a border wider than this (of the length) is a tint 
 BANDED = 1.2               # so many times more skin wears one colour than the fitted ground
 WIDE = 0.035               # of the length from a mark's edge to its middle: a broad one
 MEET = 8                   # samples (0.01 of the length)
-FIN_TOP = 3.4              # half depths: over the tallest fin
+FIN_TALL = 0.6             # of the length: over the tallest fin
 IRIS = (0.095, 0.48)       # luminance of an iris, and of its ring, that the style's own brightness suits: the convict surgeonfish's
 EVEN = 6.0                 # Lab: a mark's field, held to this either side of its border and smoothed 0.004 of the length, draws a clean line and not the blend's crumbs
 FAINT = 1.4                # APARTs: a soft tint nearer to its ground than this is shade
@@ -259,8 +259,23 @@ def layers(R, eye=None, W=()):
     return p, out
 
 
-def paint(p, Q, src, onto_fins=0):
-    """(onto_fins, LIVING.json: the bands go on up the back and belly fins, as on a moorish idol, and lean back so many lengths a half depth) the maker's own words for it: ground, and one grown layer a colour (coats.py)"""
+def heights(LV, P):
+    """[[x, y], ...] in living.py's frame -> [[s, h], ...] as the maker reads a mark over a fin (fins._run_on): the height in half depths of the body it stands on, behind the tail's root in the root's own"""
+    P = np.asarray(P, float); x = np.clip(P[:, 0], 0.002, 1); t, b = (np.interp(x, *body(LV[s]).T) for s in ('top', 'bot')); m = (t + b) / 2; return np.c_[P[:, 0], (P[:, 1] - m) / ((t - b) / 2)]
+
+
+def lean(LV, s, side, back):
+    """from the body's rim at s out over the fin, back by so many lengths a length of height"""
+    e = body(LV['top' if side > 0 else 'bot']); y0 = float(np.interp(s, *e.T)); u = np.linspace(0, FIN_TALL, 14); x = s + back * u; rim = side * np.interp(x, *e.T); return heights(LV, np.c_[x, side * np.maximum(side * y0 + u, np.where(x < 1, rim + 0.3 * u, -9))]).round(4).tolist()          # (never back into the body it left)
+
+
+def along(o, step=0.02):
+    """a reader's few corners -> an outline fine enough that its straight sides stay straight in half depths"""
+    o = np.asarray(o, float); return np.concatenate([np.linspace(a, b, max(2, int(np.ceil(np.linalg.norm(b - a) / step))), endpoint=False) for a, b in zip(o, np.roll(o, -1, 0))])
+
+
+def paint(p, Q, src, onto_fins=0, LV=None, T=None):
+    """(onto_fins, LIVING.json: the bands go on up the back and belly fins, as on a moorish idol, and lean back so many lengths a length of height; T, the outline: only where a fin stands) the maker's own words for it: ground, and one grown layer a colour (coats.py)"""
     from skimage.measure import approximate_polygon, find_contours
     from . import coats
     r = lambda v: [round(float(x), 1) for x in v]; up, lo = r(p[:3]), r(p[3:6]); M = []
@@ -273,9 +288,10 @@ def paint(p, Q, src, onto_fins=0):
         if onto_fins:          # what leaves the body by its rim runs on over the fin, back as the fin's rays lean
             for n, o in enumerate(O):
                 far = np.abs(o[:, 1]) > 1.25; e = []
+                if T is not None: far &= np.where(o[:, 1] > 0, *(np.interp(o[:, 0], RL.X, T.under(k).astype(float)) > 0.5 for k in ('top', 'bot')))
                 for j, (s, h) in enumerate(o):
                     if not far[j]: e.append([s, h]); continue
-                    rim = [s, np.sign(h) * 1.02]; e += [rim] * bool(not far[j - 1]) + [[s + onto_fins * (FIN_TOP - 1), np.sign(h) * FIN_TOP]] + [rim] * bool(not far[(j + 1) % len(o)])
+                    run = lean(LV, s, np.sign(h), onto_fins); e += (run if not far[j - 1] else []) + [run[-1]] + (run[::-1] if not far[(j + 1) % len(o)] else [])
                 O[n] = np.round(np.array(e), 4)
         O = [o.tolist() for o in O]
         if O: M.append(coats._mark(dict(name=f'colour {i + 1}, {len(O)} pieces', fins=bool(onto_fins), **(dict(fade_SL=round(q['soft_SL'] / 2, 3)) if q['soft_SL'] > SOFT else {})), q['lab'], O, src))
@@ -300,11 +316,23 @@ def reground(LV, P):
 
 def by_eye(LV, M):
     """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...] or
-    outlines [[[s, h], ...], ...], fins true if it lies on them}], in the
+    outlines [[[x, y], ...], ...] in living.py's frame, fins true if it lies on them}], in the
     colour of the darkest mark read"""
     from . import coats
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    return [coats._mark(dict(name=q['name'], fins=bool(q.get('fins'))), q.get('lab', dark), q.get('outlines') or [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    return [coats._mark(dict(name=q['name'], fins=bool(q.get('fins'))), q.get('lab', dark), [heights(LV, along(o)).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+
+
+def grown_rows(LV):
+    """the scales' own pattern, measured on the photos and grown on the scale rows: LIVING.json scale_lines {lab, from, soft, rows (coats.rows)}"""
+    from . import coats
+    q = LV.get('scale_lines'); return [coats._mark(dict(name='scale lines', fins=False, soft=q.get('soft', 0.25)), q['lab'], coats.rows(dict(q['rows'], half=[[x, float((np.interp(x, *body(LV['top']).T) - np.interp(x, *body(LV['bot']).T)) / 2)] for x in np.linspace(0.05, 1, 40)])), 'MEASURED spacing, the lines grown on the scale rows: ' + q['from'])] if q else []
+
+
+def corrected(LV, P, read_fins):
+    """the machine's reading with a reader's words over it; marks_read {keep: false, from}: a coat whose marks the machine can not tell from the fins and the water, all placed by the reader"""
+    P = reground(LV, P); M = P['marks'] if (LV.get('marks_read') or {}).get('keep', True) else []
+    M = retone(LV, M); P['marks'] = grown_rows(LV) + M + by_eye(LV, M); P['eye'] = LV.get('iris'); P['fins'] = {**read_fins, **seen_fins(LV)}; return P
 
 
 def seen_fins(LV):
@@ -349,7 +377,7 @@ def main(a):
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))
     S.save(a[3] + '/views.jpg'); np.save(a[3] + '/skin.npy', R.astype(np.float32)); e = LV.get('eye') or LV.get('eye_seen'); eye = None
     if e: x = e['x']; t, b = (float(np.interp(x, *body(LV[s]).T)) for s in ('top', 'bot')); eye = (x, (2 * e['y'] - t - b) / (t - b), e.get('R', T.eye[2]), (t - b) / 2)
-    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape", LV.get('onto_fins', 0)); P = reground(LV, P); P['marks'] = retone(LV, P['marks']); P['marks'] += by_eye(LV, P['marks']); P['eye'] = LV.get('iris'); P['fins'] = {**fins(T, K, LV, R), **seen_fins(LV)}; json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
+    p, Q = layers(R, eye, U); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape", LV.get('onto_fins', 0), LV, T); P = corrected(LV, P, fins(T, K, LV, R)); json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
     np.save(a[3] + '/views.npy', U.astype(np.float16)); print(P['fins']); print(P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['line'], [(np.round(q['lab']).tolist(), q['pieces'], round(q['share'], 3), round(q['soft_SL'], 3)) for q in Q]); print(len(U), 'of', len(K), 'views, led by', K[lead].q['photo']); return 0
 
 

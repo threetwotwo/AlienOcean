@@ -16,6 +16,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own; round_low the lower half (full cheeks, a flat throat)
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
+                 (xy true: true places [[x, y], ...] instead of heights, for a fin that trails past the body)
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
@@ -135,7 +136,7 @@ def apply(D, LV):
         for q in ('first', 'last'):
             if f.get(q): (M[k] if k in M else sk[k])[q] = round(float(L[np.linalg.norm(P - np.asarray(f[q], float), axis=1).argmin()] / L[-1]), 3)
         if k in ('d1', 'd2', 'd', 'an'):
-            s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
+            s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)] if f.get('xy') else [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
         elif k == 'caudal': M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; M[k]['_origin_edge'] = src
         else:
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
