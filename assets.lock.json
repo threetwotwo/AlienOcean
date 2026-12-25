@@ -34379,20 +34379,6 @@
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
-   "path": "engine/godot/assets/world/canyons/carved_c.png",
-   "md5": "6c5ceb3f5a79dd1d1a337e6b4f5cc4c4",
-   "bytes": 6066413,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/carved_n.png",
-   "md5": "3166958402be0fb8923c0bf5413cbeed",
-   "bytes": 8621408,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
-  },
-  {
    "path": "engine/godot/assets/world/canyons/cavelight2.res",
    "md5": "f1e13003dd99ca71540ec5601be3d3a8",
    "bytes": 146191,
@@ -34412,6 +34398,20 @@
    "bytes": 132783,
    "store": "project files assets/world/canyons_r14/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_c.png",
+   "md5": "cc6b75e95702a00dc822951850225e9c",
+   "bytes": 6087484,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_n.png",
+   "md5": "c70e1ad4c8c859337b16277f4df83c65",
+   "bytes": 7342939,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",

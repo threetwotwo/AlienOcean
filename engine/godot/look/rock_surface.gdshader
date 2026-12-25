@@ -52,6 +52,8 @@ uniform float wide_tile = 5.0;
 uniform float wide_top_tile = 2.2;
 uniform float wide_bump = 1.0;
 uniform float wide_top_own = 0.0;   // 1 = the tops wear the same tile as the sides (a level's "ledges": "other"): its paint in full and its relief too. Without it every ledge lay smooth and smeared under the light (25 Dec)
+uniform float wide_one = 4.0;   // how surely one of the tile's three directions wins on a slope: at 4 two lie over each other half transparent over most slopes, and every pit has a slanted ghost (streaks: every blind judge, 25 Dec); at 16 only along a narrow border ("ledges": "other": "one")
+uniform float wide_top_soft = 1.0;   // how many times wider the tops read their tile: at 1 as sharp as the sides; more = calmer tops ("ledges": "other": "top_soft")
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
 uniform float normal_k = 1.0;     // baked form normal strength (1 = as baked)
@@ -125,10 +127,10 @@ void fragment() {
 	}
 	vec3 wn = wnorm; float wide_ao = 1.0;
 	if (wide_k > 0.0) {
-		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile;
-		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / T, gy.zy / T) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / T, gy.xy / T) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / P, gy.xz / P) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
-		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / T, gy.zy / T).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / T, gy.xy / T).xy * 2.0 - 1.0;
-		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / P, gy.xz / P).xy * 2.0 - 1.0 : vec2(0.0);
+		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
+		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / S, gy.zy / S) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / S, gy.xy / S) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / F, gy.xz / F) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
+		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / S, gy.zy / S).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / S, gy.xy / S).xy * 2.0 - 1.0;
+		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / F, gy.xz / F).xy * 2.0 - 1.0 : vec2(0.0);
 		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y))); alb *= c.rgb * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
