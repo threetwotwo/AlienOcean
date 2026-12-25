@@ -331,6 +331,10 @@ func _move(a, dt: float) -> void:
 	if solid and feel.call(was, a.body.fwd()).w < 0.8: a.body.bend = 0.0      # its nose is at the rock: it folds round, on the spot
 	a.body.step(dt, goal, v, floor_y, [], face, tip, fast)
 	if a.state == SLEEP: a.body.shift(a.body.pos - was)      # moved in its sleep, by one that squeezes in: the whole of it, not nose first (its way then stood upright, and it rose with its head thrown back)
+	if loop.size() > 2 and (a.state == SLEEP and a.t < 12.0 or a.state == SETTLE and a.body.pos.distance_to(a.bed) < 1.2):      # it sinks onto the sand along its whole length, not only where its nose is (it slept as an arch)
+		var over_: float = maxf(0.0, _lie(a).y - float(floor_y.call(a.bed.x, a.bed.z))); var k := 1.0 - exp(-0.7 * dt); var tr: PackedVector3Array = a.body.trail
+		for i in range(1, tr.size()): tr[i].y = lerpf(tr[i].y, float(floor_y.call(tr[i].x, tr[i].z)) + over_, k * minf(1.0, i * 0.12))
+		a.body.trail = tr
 	if solid:
 		var h: Vector4 = press.call(a.body.pos)      # and rock is rock: what of its way goes into it is taken off, and it is eased away
 		if h.w > 0.0: var n_ := Vector3(h.x, h.y, h.z); var in_: float = (a.body.pos - was).dot(n_); a.body.pos += n_ * (maxf(-in_, 0.0) + h.w * minf(dt * 3.0, 1.0)); a.body.vel -= n_ * minf(a.body.vel.dot(n_), 0.0)

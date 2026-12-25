@@ -122,7 +122,7 @@ func _shot(d: float) -> void:
 	if _view == "face": var n: Vector3 = s.body.pos; var f: Vector3 = s.body.fwd(); want = n + f * 1.5 + f.cross(Vector3.UP) * 0.9 + Vector3.UP * 0.35; at = s.body.back(0.35); lens.fov = 45.0
 	if _view == "alone": want = w(28.2, -19.7, -18.85); at = w(25.4, -18.4, -19.35).lerp(p, 0.6); lens.fov = 45.0      # low over the sand, at the last one left in the bed
 	if _view == "rest": want = w(27.6, -20.5, -18.2); at = w(23.8, -22.3, -19.3); lens.fov = 45.0      # the bed in the shade
-	if _view == "meet": want = w(31.6, -23.2, -17.7); at = her.lerp(p, 0.5); lens.fov = 52.0      # from the far side of her: the one that comes to look swims into the picture
+	if _view == "meet": want = w(32.3, -20.6, -18.4); at = her.lerp(s.body.back(0.4), 0.45); lens.fov = 42.0      # at her height, from where it is heading: her face, and the one she looks at
 	if _view == "her": var side := (p - her); side.y = 0.0; side = side.normalized(); want = her - side * 1.5 + side.cross(Vector3.UP) * 1.3 + Vector3.UP * 0.35; at = her.lerp(p, 0.55); lens.fov = 58.0      # past her shoulder at whoever is up
 	g.world_root.set_fov(lens.fov); _hang(d, her, p)
 	_lp = want if first or lens_new else _lp.lerp(want, 1.0 - exp(-0.9 * d)); _la = at if first or lens_new else _la.lerp(at, 1.0 - exp(-0.8 * d)); lens.look_at_from_position(_lp, _la, Vector3.UP); lens_new = false
