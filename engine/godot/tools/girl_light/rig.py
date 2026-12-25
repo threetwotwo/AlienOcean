@@ -1,14 +1,18 @@
 """step 3: joints for the light girl. Every point gets the joints of the body under it, the skirt and the hair get joints of their own; writes girl.glb + girl_bind.json
 Godot axes: (x,y,z) of the builder -> (-x, z, y)"""
-import sys,json,struct,pickle,time,numpy as np; sys.path[:0]=['/home/user/gd','/home/user/gd/game']
+import sys,os,json,struct,pickle,time,numpy as np; sys.path[:0]=['/home/user/gd','/home/user/gd/game']
 from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix,diags; import low,body as B
 from lib import ss
 OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/game'; T0=time.time(); HK=1.24
 REP='/home/user/alienocean/engine/godot/assets/girl/route_a/'; BIND=json.load(open(REP+'girl_body_bind.json')); LEN=json.load(open(REP+'girl_route_a_lengths.json'))['measured']
 BV,BF,W,J=pickle.load(open('/home/user/gd/base.pkl','rb')); G=pickle.load(open('/tmp/baked.pkl','rb')); g3=lambda v:np.stack([-v[...,0],v[...,2],v[...,1]],-1); un=lambda v:np.stack([-v[...,0],v[...,2],v[...,1]],-1)
 body=np.array(sorted(set(i for i,w in W['body']))); nb,M=B.weights(W,J,len(BV)); M=M[body]; P0=BV[body].copy(); ok=M.sum(1)>0.5; P0,M=P0[ok],M[ok]
-BONES=[b for b in BIND['bones']]; SK=['skirt_%02d'%i for i in range(12)]; CU=['curl_1','curl_2','curl_3']; BO=['bob_%d'%i for i in range(8)]; BONES+=SK+CU+BO; IX={b:i for i,b in enumerate(BONES)}; NB=len(BONES)
+BONES=[b for b in BIND['bones']]; SK=[];  IX={b:i for i,b in enumerate(BONES)}; NB=len(BONES)
 fr={n:np.array([BIND['bones'][n][k] for k in 'oxyz'],float) for n in BIND['bones']}
+# her own neck: the base body is a child with a small head, its skull turned about a point under her jaw. m up from and behind spine_03 (audit of 25 Dec; body_lengths.gd reads the same block)
+NECK=dict(base_up=.098,base_back=.034,upper_up=.183,upper_back=.024,head_up=.263,head_back=.002); _s=fr['spine_03'][0]
+for n,k in (('neck_lower','base'),('neck_upper','upper'),('head','head')): fr[n][0]=[0,_s[1]+NECK[k+'_up'],_s[2]+NECK[k+'_back']]
+for n,c in (('neck_lower','neck_upper'),('neck_upper','head')): y=fr[c][0]-fr[n][0]; fr[n][2]=y/np.linalg.norm(y); fr[n][3]=np.cross(fr[n][1],fr[n][2])
 # her hands are 1.24 of the base body's: the finger joints stand further out on the same hand
 for sd in 'lr':
     wr=g3(np.asarray(J['hand_'+sd][0],float))
@@ -42,25 +46,39 @@ def smooth(Wt,T,V,it,fix=None):
 def one(n,d): o=np.zeros((n,NB)); [o.__setitem__((slice(None),IX[b]),w) for b,w in d.items()]; return o
 belt=np.array([0.,-.010]); ang=lambda p:np.arctan2(p[:,0]-belt[0],-(p[:,1]-belt[1]))%(2*np.pi)
 PACK={'spine_01':.55,'spine_02':.45}; WAIST={'pelvis':.55,'spine_01':.45}; HZ=.912
-def skirt(p):
-    a=ang(p)/(2*np.pi)*12; i=np.floor(a).astype(int)%12; f=a-np.floor(a); f=ss(0,1,f); d=ss(HZ,HZ-.075,p[:,2]); o=one(len(p),WAIST)*(1-d)[:,None]; r=np.arange(len(p)); o[r,[IX[SK[k]] for k in i]]+=d*(1-f); o[r,[IX[SK[(k+1)%12]] for k in i]]+=d*f; return o
+JT,JZ0,JZ1,JN=[float(x) for x in os.environ.get('JK','1,.860,.790,40').split(',')]
+def jacket(p):      # from the belt down it goes over from the waist to what the hips and thighs under it do, all the way: a raised thigh takes the band along
+    t=JT*ss(JZ0,JZ1,p[:,2])[:,None]; return one(len(p),WAIST)*(1-t)+split(p,near(tree,armM,p,int(JN)))*t
+part=lambda *n: cKDTree(np.vstack([q0['V'][np.isin(q0['own'],[i for i,x in enumerate(q0['names']) if x in n])] for q0 in (G['suit'],)]))
+ON=dict(collar=part('collar'),pack=part('pack','packrim','packwall','petal0','petal1','petal2','petal3','petal4'),belt=part('belt'))
+def under(p,q):      # cloth that lies under something fastened to her moves with that thing, not with the arm or the spine by itself: under belt and jacket, under the pack, round the collar's foot
+    if os.environ.get('UNDER')=='0': return q
+    arm=np.abs(p[:,0])>.19; z=p[:,2]; k=ss(.990,.925,z)*ss(.770,.800,z)*~arm; q=q*(1-k)[:,None]+jacket(p)*k[:,None]
+    k=ss(.070,.018,ON['pack'].query(p)[0])*(p[:,1]>.03)*ss(.93,.97,z)*~arm; q=q*(1-k)[:,None]+one(len(p),PACK)*k[:,None]
+    k=ss(.080,.022,ON['collar'].query(p)[0]); return q*(1-k)[:,None]+one(len(p),{'spine_03':.9,'neck_lower':.1})*k[:,None]
 def weights_of(name,p,T):
     n=len(p); a=name.split('_')[0]
     if name.startswith(('pack','light','petal','thr')) and a!='throat': return one(n,PACK)
-    if a in ('jacket','hem','cord'): return skirt(p)
-    if a=='belt': return one(n,WAIST)
+    if a in ("jacket","hem","cord"): q=jacket(p); k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03)*ss(.745,.785,p[:,2]); return q*(1-k)[:,None]+one(n,PACK)*k[:,None]
+    if a=="belt": k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03); return one(n,WAIST)*(1-k)[:,None]+one(n,PACK)*k[:,None]
     if a in ('band','chinband','pad','cushion','hinge','cap','capslot','caplight','gasket','lipin','throat','teeth','tongue','lash','brow','moist','film'): return one(n,{'head':1.})
     if a in ('cuff','wristring','wristline'): return one(n,{'lowerarm_tw3_'+name[-1]:1.})
-    if name=='skin_hands': return smooth(split(p,near(handtree,M[handpt],p,6)),T,p,3)
+    if name=='skin_hands':      # what is inside the cuff stays with the forearm: a bent hand pushed its wrist out through the knit
+        q=smooth(split(p,near(handtree,M[handpt],p,6)),T,p,3)
+        for s in 'lr': m=np.sign(p[:,0])==np.sign(J['hand_'+s][0][0]); w,d=J['hand_'+s][0],J['hand_'+s][0]-J['lowerarm_'+s][0]; h=(p-w)@(d/np.linalg.norm(d)); k=(ss(.012,-.005,h)*m)[:,None]; q=q*(1-k)+one(n,{'lowerarm_tw3_'+s:1.})*k
+        return q
     if name=='skin_head':
-        o=split(p,near(tree,M,p)); h=ss(1.215,1.285,p[:,2])[:,None]; return smooth(o*(1-h)+one(n,{'head':1.})*h,T,p,4)
-    if a=='collar': t=ss(1.18,1.25,p[:,2])[:,None]; return one(n,{'spine_03':.75,'neck_lower':.25})*(1-t)+one(n,{'spine_03':.2,'neck_lower':.8})*t
+        o=split(p,near(tree,M,p)); x,y,z=p.T      # the skull begins on a slant, from under her chin up to the hairline; below it the two neck bones share the turn, so the nape bends over its whole length
+        zs=np.interp(y,[-.06,.07],[1.258,1.332]); h=ss(zs-.040,zs+.012,z); up=ss(1.258,1.306,z); lo=ss(1.192,1.238,z); keep=np.clip(1-lo,0,1)[:,None]
+        nk=one(n,{'neck_lower':1.})*(1-up)[:,None]+one(n,{'neck_upper':1.})*up[:,None]; nk=o*keep+nk*(1-keep); return smooth(nk*(1-h)[:,None]+one(n,{'head':1.})*h[:,None],T,p,4)
+    if a=='collar': t=ss(1.18,1.25,p[:,2])[:,None]; return one(n,{'spine_03':.75,'neck_lower':.25})*(1-t)+one(n,{'spine_03':.3,'neck_lower':.7})*t
     if a=='sole': s=name[-1]; b=J['ball_'+s][0]; t=ss(b[1]+.022,b[1]-.022,p[:,1])[:,None]; return one(n,{'foot_'+s:1.})*(1-t)+one(n,{'ball_'+s:1.})*t
     q=split(p,near(tree,armM,p,12)); q=smooth(q,T,p,{'suit':14,'strap':14}.get(a,6))
+    if a in ('suit','strap'): q=under(p,q)
     if a=='strap': t=ss(.06,.115,p[:,1])[:,None]*ss(1.2,1.1,p[:,2])[:,None]; q=q*(1-t)+one(n,PACK)*t
     if a in ('patch','pocket','pocketbtn'): q[:]=q.mean(0)
-    if a=='suit':      # a thick boot does not bend round the ankle like skin: it takes the turn over a longer way
-        q=q
+    if a=='suit':      # between the legs the cloth goes over from one thigh to the other on a hand's width and stays a little with her hips; on 20 mm it turned inside out in a long stride
+        x,z=p[:,0],p[:,2]; r=p[:,0]*np.sign(J['thigh_l'][0][0]); l=ss(-.045,.045,r)[:,None]; k=(ss(.055,.020,np.abs(x))*ss(.505,.550,z)*ss(.80,.72,z))[:,None]; h=float(os.environ.get('SEAM','.35')); q=q*(1-k)+(one(n,{'pelvis':h})+(1-h)*(one(n,{'thigh_l':1.})*l+one(n,{'thigh_r':1.})*(1-l)))*k
     return q
 def four(Wt):
     i=np.argsort(-Wt,axis=1)[:,:4]; w=np.take_along_axis(Wt,i,1); w/=w.sum(1)[:,None]; q=np.floor(w*65535+.5); q[:,0]+=65535-q.sum(1); return i.astype(np.uint8),q.astype(np.uint16)
@@ -99,10 +117,7 @@ for sd in 'lr':      # what she stands on: the sole of her boot, in the foot joi
     bl=np.array([(fr['ball_'+sd][0]-an)@a for a in (fx,fy,fz)]); FT[sd]=dict(ankle_h=-un,heel_y=hy,toe_y=ty,heel_corner_in=.024,hw_heel=wide(hy+.024),toe_corner_in=.030,hw_toe=wide(ty-.030),ball_y=bl[1],ball_z=bl[2],heel_back=-L[:,1].min(),toe_tip=L[:,1].max(),half_width=np.ptp(L[:,0])/2,pitch_deg=np.degrees(pt)); print('foot',sd,{a:round(float(b),4) for a,b in FT[sd].items()})
 FOOT={k:float((FT['l'][k]+FT['r'][k])/2) for k in FT['l']}
 pickle.dump(dict(G=G,BONES=BONES),open('/tmp/rigged.pkl','wb'))
-import hairlow; hairlow.add(mesh,NB,IX,CU,BO,fr,g3,slim,T0)
-# rest frames of the new joints: skirt (x along the belt, y up, z outwards), curl and bob from hairlow
-for i,b in enumerate(SK):
-    a=2*np.pi*i/12; d=np.array([np.sin(a),-np.cos(a),0]); q=G['suit']; bi=[k for k,n in enumerate(q['names']) if n=='jacket']; m=np.isin(q['own'],bi)&(np.abs(q['V'][:,2]-HZ)<.02); pv=q['V'][m]; c=np.r_[belt,HZ]; e=(pv-c)@d; lat=np.linalg.norm((pv-c)[:,:2]-e[:,None]*d[:2],axis=1); r=np.median(e[(lat<.03)&(e>0)]); o=g3(c+d*r); z=g3(d); y=np.array([0,1.,0]); x=np.cross(y,z); fr[b]=np.array([o,x,y,z])
+# her hair is its own thing since 25 Dec 2026: locks.py, adapters/godot/girl_hair.gd
 # ---- glb
 buf=bytearray(); views=[]; acc=[]
 def put(a,ct,ty,target=None,norm=False,mm=False):
@@ -131,4 +146,4 @@ for q in meshes:
 sk=len(nodes); nodes.append(dict(name='girl_rig',children=list(range(NB)))); js=dict(asset=dict(version='2.0',generator='girl game/rig.py'),scene=0,scenes=[dict(nodes=[sk]+list(range(NB,sk)))],nodes=nodes,meshes=gm,skins=[dict(joints=list(range(NB)),inverseBindMatrices=ib,skeleton=sk)],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))])
 j=json.dumps(js,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); buf+=b'\0'*(-len(buf)%4); import os; os.makedirs(OUT,exist_ok=True)
 open(OUT+'/girl.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hand_scale=HK,foot_plate=FOOT,head_lift=[0.50,0.22],skirt=SK,curl=CU,bob=BO,eyes=eyes,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')
+json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hand_scale=HK,neck=NECK,foot_plate=FOOT,head_lift=[0.50,0.22],skirt=SK,eyes=eyes,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')
