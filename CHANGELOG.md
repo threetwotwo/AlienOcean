@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins quiet as skin, and no dots on them (25 Dec, close fish thread)
+- What you will see: on today's fish, back, belly and side fins no longer turn dark or coarsely dotted when the sun stands on their other side or runs along them, and the clear part of a side fin no longer turns mint green over blue water or pale sand. Once a species is packed again: fins whose rays are fine lines in even skin where they read as corrugated card.
+- Fins in their own shade: the light copy is one sheet with one normal, drawn in along it by `SHADE_IN`; seen from the other side that put it in front of the drawn fin. It now goes to the side away from the sun, and where the sun runs along the sheet it slides down the light by `FIN_DOWN`, about its own length (test S52).
+- Clear webs: what is seen through them keeps none of the yellow (`fin_hue`); their light eases to the flank's behind them; whether a flank lies behind is asked along the view through the near half of the body.
+- Rays: `cage/near_fins.py` `RAY_HIGH` 0.6 to 0.3, nemo fin `relief` 0.08 to 0.036, set beside four living snappers.
+- Left: a fine grain for a few pictures at a time where the soft edge of the body's own shadow falls on a belly fin.
+
 ## The snapper's eye and mouth, third round (25 Dec, fish faces thread)
 - What you will see once the snapper is packed: a smaller, blacker pupil with a small point toward the snout, an iris of broken gold where it was pale cream in the garden's light, a thin dark edge round the eye instead of a pale ring; the upper lip's blade slides under the cheek with a soft crease and the lower lip sinks under it; a crisper gill cover; both nostrils on each side.
 - Eye: record `look.point` (share, degrees over the snout; `eye_look/maps.py` `pointed`, engine `eye_point`); the silver sheet's tint is squared (the light passes the stain twice) and laid in streaks.
