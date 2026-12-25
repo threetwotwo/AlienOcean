@@ -18,6 +18,7 @@ var carried_by := 0.0           # m: half the size of the animal that carries he
 var _carried := 0.0
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
+var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts
 var yaw := 0.0
 var pitch := -0.14
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
@@ -73,6 +74,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	_look_done = false
 	var tp := not (shot == "first_person" or shot == "observe")
 	last_frame = body.motor.swimmer.get_actor_frame(t)
+	if frame_filter.is_valid(): last_frame = frame_filter.call(last_frame, t)
 	_carried = lerpf(_carried, carried_by, 1.0 - exp(-0.9 * dt))
 	if _carried > 0.02:
 		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)

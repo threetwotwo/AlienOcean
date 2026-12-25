@@ -1,21 +1,22 @@
 #version 450
-// The light at the surface round the eye 1.1.0, one picture a frame for the shafts (look/god_rays.gdshaderinc god_beam_tex): r g = the sand's light net 0.8 and 2 m down, x its
+// The light at the surface round the eye 1.2.0, one picture a frame for the shafts (look/god_rays.gdshaderinc god_beam_tex): r g = the sand's light net 0.8 and 2 m down, x its
 // mean, b = where a level says its sun lands (SunMap), x its base, a = the sun traced through the sea's own waves to the floor under the eye, x plain sun:
 // one ray a texel goes in, is bent by the slope of the wave it meets (all waves over 0.7 m, and in deep water those down to a hand's width) and leaves its light in the four texels where
 // it lands. So beams close, cross and fray where the drawn waves make them, and no light is made or lost. (1.0.0 estimated it from the surface's curvature, which cannot
 // cross: beams 9 m down in the gardens held half the contrast of traced sunlight.)
-// Steps (PC.mode): 0 the net's tile, 512 px, to 64; 1 a mip of either; 2 the picture; 3 the rays, before 2. adapters/godot/god_rays_effect.gd
+// Steps (PC.mode): 0 the net's tile, 512 px, to 64; 1 a mip of either; 2 the picture; 3 the rays, before 2; 4 the patches' shares, only when the eye has gone 32 texels. adapters/godot/god_rays_effect.gd
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 0) uniform sampler2D src;            // 0: the net (CausticsMap); 1: the mip before; 2: the small net with its mips (repeat)
 layout(set = 0, binding = 1) uniform sampler2DArray sea;       // the sea's slopes (FftSea), rg; layer 1 = waves 0.7 to 7.8 m, 2 = 0.08 to 0.7 m
 layout(set = 0, binding = 2) uniform sampler2D sun_map;        // SunMap
 layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2D dst;
-layout(set = 0, binding = 4, std430) restrict buffer Lit { uint lit[]; };       // what the rays left, a texel of the picture each; 2 reads and empties it
+layout(set = 0, binding = 4, std430) restrict buffer Lit { uint lit[]; };       // what the rays left: a word holds the light of a texel (low half) and of its right neighbour (high half), so a ray takes two adds, not four; emptied before each frame
+layout(set = 0, binding = 5) uniform sampler2D patches;        // 2: the shares of the net's three turned copies (4)
 layout(push_constant, std430) uniform PC_ {
 	vec4 org;      // centre x, z, size m, mode
 	vec4 sun;      // SunMap.org: centre x, z, size m, base (0 = none)
 	vec4 wave;     // xy = the patches of layers 1 and 2, m, z = 1: there is a sea, w = 1: there is a net
-	vec4 far;      // x = how far a ray moves for a slope of 1 on its way to the floor, m, y = the share of the small waves (the net holds them in shallow water)
+	vec4 far;      // x = how far a ray moves for a slope of 1 on its way to the floor, m, y = the share of the small waves (the net holds them in shallow water), zw = 2: where the picture's first texel lies in `patches`
 } C;
 const float TILE = 2.56, CELL = 7.0;      // look/caustic_waves CAUS_TILE, look/caustics CAUS_TB_CELL
 float patch_w(vec2 x, float v) {          // caus_tb_w: the three turned copies of the tile, laid over each other in patches of 7 m
@@ -23,8 +24,8 @@ float patch_w(vec2 x, float v) {          // caus_tb_w: the three turned copies 
 	vec4 h = fract(sin(vec4(dot(i, a), dot(i + vec2(1.0, 0.0), a), dot(i + vec2(0.0, 1.0), a), dot(i + vec2(1.0, 1.0), a))) * 43758.5453);
 	return smoothstep(0.25, 0.75, mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y)) + 0.05;
 }
-const float ONE = 1024.0;                 // plain sun in the buffer's whole numbers
-void land(ivec2 p, float w, int n) { if (all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, ivec2(n)))) atomicAdd(lit[p.y * n + p.x], uint(w * ONE + 0.5)); }
+const float ONE = 512.0;                  // plain sun in the buffer's whole numbers; half a word holds 127 x
+void land(ivec2 p, vec2 w, int n) { if (all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, ivec2(n)))) { uvec2 u = uvec2(w * ONE + 0.5); atomicAdd(lit[p.y * n + p.x], u.x | (u.y << 16)); } }
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = imageSize(dst); int mode = int(C.org.w);
 	if (any(greaterThanEqual(q, sz))) return;
@@ -37,13 +38,15 @@ void main() {
 		vec2 g = textureLod(sea, vec3(X / C.wave.x, 1.0), max(log2(tx * 256.0 / C.wave.x), 0.0)).rg;
 		if (C.far.y > 0.0) g += C.far.y * textureLod(sea, vec3(X / C.wave.y, 2.0), max(log2(tx * 256.0 / C.wave.y) - 1.5, 0.0)).rg;      // (finer than a texel: ripples a hand wide fray the beams)
 		vec2 at = vec2(q) + vec2(g.x, -g.y) * C.far.x / tx, i = floor(at), f = at - i; ivec2 p = ivec2(i);      // down a wave's front the ray leans in under its crest
-		land(p, (1.0 - f.x) * (1.0 - f.y), sz.x); land(p + ivec2(1, 0), f.x * (1.0 - f.y), sz.x); land(p + ivec2(0, 1), (1.0 - f.x) * f.y, sz.x); land(p + ivec2(1, 1), f.x * f.y, sz.x);
+		vec2 w = vec2(1.0 - f.x, f.x); land(p, w * (1.0 - f.y), sz.x); land(p + ivec2(0, 1), w * f.y, sz.x);
 		return;
 	}
-	else {
+	else if (mode == 4) {
+		vec2 e = C.org.xy + (uv - 0.5) * C.org.z, X = vec2(e.x, -e.y); vec3 w = vec3(patch_w(X, 0.0), patch_w(X, 1.0), patch_w(X, 2.0)); c.rgb = w * inversesqrt(dot(w, w));
+	} else {
 		vec2 e = C.org.xy + (uv - 0.5) * C.org.z, X = vec2(e.x, -e.y); c = vec4(1.0);
 		if (C.wave.w > 0.5) {
-			vec3 w = vec3(patch_w(X, 0.0), patch_w(X, 1.0), patch_w(X, 2.0)); w *= inversesqrt(dot(w, w));
+			vec3 w = texelFetch(patches, q + ivec2(C.far.zw), 0).rgb;
 			vec3 mean = max(textureLod(src, vec2(0.5), 9.0).rgb, vec3(0.1));
 			c.rgb += w.x * (textureLod(src, X / TILE, 0.0).rgb / mean - 1.0)
 				+ w.y * (textureLod(src, vec2(0.8 * X.x - 0.6 * X.y + 37.31, 0.6 * X.x + 0.8 * X.y + 11.87) / TILE, 0.0).rgb / mean - 1.0)
@@ -55,7 +58,7 @@ void main() {
 			vec2 s = (e - C.sun.xy) / C.sun.z + 0.5, r = min(s, 1.0 - s);
 			c.b = mix(1.0, textureLod(sun_map, s, 0.0).r / C.sun.w, smoothstep(0.0, 0.1, min(r.x, r.y)));
 		}
-		if (C.wave.z > 0.0) { int n = q.y * sz.x + q.x; c.a = float(lit[n]) / ONE; lit[n] = 0u; }
+		if (C.wave.z > 0.0) { int n = q.y * sz.x + q.x; c.a = float((lit[n] & 0xffffu) + (q.x > 0 ? lit[n - 1] >> 16 : 0u)) / ONE; }
 	}
 	imageStore(dst, q, c);
 }

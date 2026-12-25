@@ -6,6 +6,19 @@
 - Body: a slim neck with a nape and joints of its own (girl_bind.json "neck", read by body_lengths.gd), a folded collar that stands off it, a pack of 240 x 250 x 95 mm instead of 319 x 332 x 175, a jacket with a knitted band instead of the open skirt (its twelve hinges are gone), brows and lashes as strokes instead of dots.
 - look/girl_light.gdshader has the film look's law of light for cloth and skin, look/girl_hair.gdshader replaces girl_light_hair.gdshader. Measured from behind: hair lightness 31, hue 50 (film model 33 and 51, before 27 and 38).
 - See her: tools/girl_player_view.gd (the game's own water through the player's camera), tools/girl_hair_lab.gd (plain light, 20 seconds). Builders: tools/girl_light/{neck,locks}.py, tools/girl_hair_build.gd. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
+- Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to
+  7.22 M triangles, arrival 3.64 to 3.27 M. Sea fans keep Quality's levels: coarser, their fingers grew thick and they shaded themselves. Only places whose levels follow the lens (ScenePlace); the lagoon is as before. AO_CORAL_DETAIL=0 = off. tests/test_graphics.gd G5. Not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, ships thread): the small sub can be boarded and driven (a grey stand-in; the look is Gary's to pick)
+- core/m09_vessel/submersible.gd: Thalassa's sub steering, held to its own trace (0.15 mm over 15 s). Our small sub's numbers: 5.3 m/s cruise, 8.8 at full thrust, calmer turns.
+- She gets in from below through an open ring (the cabin holds air like a diving bell), sits, takes the sticks, and leaves the same way: core/m09_vessel/aboard.gd, one act of her motor, no cut and no fade. Triangle / F.
+- adapters/godot/vessel_rig.gd: solid hull, swept against rock, the camera eases from her to the sub and back; with nobody in it, it lifts itself until she fits under the door.
+- It needs about 4.5 m of water; the home lagoon (2.4 m) is too shallow for it.
+- tests/test_sub_play.gd: 18 cases with two planted faults (four sides, drifting, 5 m of water, walls up to 25 m/s, scraping, surface, beach, low over sand). Not yet: a sleeping or resting sub, docking, a passenger, lamps, sound. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): every big stone's sun shadow gets coarser far off
+- world_dress/shadow_copy.gd: a stone whose first coarser level missed the near error (3.5 cm), often by a millimetre, got no shadow copy at all, so it cast its full mesh however far off (14 of the new calm garden's 24 stones). Now it keeps its full shape
+  near by and the coarser levels far off. New calm garden, all passes: arrival 4.19 to 3.85 M triangles, ledge 6.32 to 6.10 M, way in 3.80 to 3.51 M; the shadows look the same (arrival and ledge compared with the water held still). The lagoon's rocks had their copies already. tests/test_shadow_copy.gd SC7. Not timed on the Mac.
 
 ## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn judges a lean only when both sides have one
 - tests/made_vs_drawn.py A4: skipped when the game's view was too thin to measure (it read as 0 degrees: a coral fan's far view showed 89.5 off) or when both have no clear direction (file only just above 0.25, game below). On the 25 Dec photos only those two rows change; the planted losses are still caught.

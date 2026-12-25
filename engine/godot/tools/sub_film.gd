@@ -1,0 +1,40 @@
+## Sub film 0.1.0 (thread "Design and build the ships", 25 Dec 2026): the girl boards the small sub from below, drives a round and climbs out, through the game's own
+## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin a camera beside the sub.
+## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames). Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
+extends SceneTree
+const Packet := preload("res://core/m01_input/input_packet.gd")
+var g: GameRoot; var v: VesselRig; var frame := 0; var n := 0; var t := 0.0; var cam: Camera3D = null; var sat := -1.0; var placed := false
+const DEEP := 4.6      # m the sand lies under the stand-in lagoon's: 7 m of water
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+var out := _env("OUT", "/tmp/sub"); var to_ := float(_env("TO", "24")); var from_ := float(_env("FROM", "0")); var every := int(_env("EVERY", "2")); var view := _env("CAM", "game")
+
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); DirAccess.make_dir_recursive_absolute(out)
+	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = Vector3(1.4, -1.6, 3.4); g.spawn_swim = true; g.start_hour = 11.0; g.schools = []; g.tide_on = false; root.add_child(g)
+
+func _inp(_t: float):
+	var k = Packet.new(); var a = g.girl.body.motor.act
+	if a.kind == "aboard" and a.phase == "seated" and sat < 0.0: sat = t
+	k.board_pressed = absf(t - 1.0) < 0.009 or (sat > 0.0 and absf(t - sat - 9.0) < 0.009)
+	if sat > 0.0:
+		var s := t - sat
+		if s > 1.0 and s < 8.0: k.move = Vector2(0, 1)
+		if s > 2.0 and s < 6.5: k.look = Vector2(0.6, 0.0)
+	return k
+
+func _physics_process(dt: float) -> bool:
+	if g.ready_done and not placed:
+		placed = true; g.lagoon.find_child("StandInFloor", true, false).position.y = -DEEP; g.world_root.floor_y = -DEEP; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), Vector3(0, -0.6, 0)); g.add_child(v); g.register_plug(v)
+		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
+	t += dt
+	return false
+
+func _process(_d: float) -> bool:
+	frame += 1
+	if v == null: return false
+	if cam != null:
+		var f := v.frame(); var o: Vector3 = {"side": Vector3(4.6, 0.1, -1.6), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(0.0, 0.45, -2.6)}[view]
+		cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * o, f * Vector3(0, -0.5 if view == "under" else -0.1, 0.2)); g.world_root.set_fov(50.0)
+	if t >= from_ and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.92); n += 1
+	if t >= to_: print("SUB film ", n, " pictures, seated at %.1f s, " % sat, Time.get_ticks_msec() / 1000, " s"); quit(); return true
+	return false

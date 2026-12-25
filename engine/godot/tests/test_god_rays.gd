@@ -8,6 +8,7 @@
 ##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
 ##   G7 a rock's shade gets softer the farther it falls: the edge is as wide as this sea's slopes make it (2 x the spread one way, .032 m a metre), and a rougher sea (.3) melts the steep edge of the hole's beam
 ##   G8 gliding past that beam, its soft edges change evenly from frame to frame (at most .05 of 255 more than the same glide without rays, 1 more at 999 points of 1000)
+##   G9 the shares of the sand's net are kept while the eye moves up to 32 texels: the same as drawn anew (.01 x plain sun); the brightest spot of the traced rays is under half of what a word holds (127 x)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -131,12 +132,27 @@ func _process(_d: float) -> bool:
 			if step == 11: wr.god_rays = false; _next(); return false
 			var w: Vector3 = got.glide11; var o: Vector3 = got.glide12      # without the rays: the roof's rim and the motes jump by themselves
 			_ok("G8", "a soft shade's edge glides with the eye, without jumps or grain", w.x < o.x + 0.05 and w.y < o.y + 1.01 and w.z < o.z + 1.01, {"mean, 99 %, 99.9 % of 255": w, "without the rays": o})
+			wr.god_rays = true; wr.god_fx.patches_drawn = 1; _next()
+		13:
+			cam.global_position += _sun_side() * 0.9; got.kept_n = wr.god_fx.patches_drawn; _next()      # nearer than the kept shares' rim
+		14: RenderingServer.call_on_render_thread(_keep_beams.bind("kept")); _next()
+		15: got.kept_n = wr.god_fx.patches_drawn - got.kept_n; wr.god_fx.patches_drawn = 0; _next()
+		16: RenderingServer.call_on_render_thread(_keep_beams.bind("anew")); _next()
+		17:
+			var off := 0.0
+			for o in range(0, got.kept.size(), 34): off = maxf(off, absf(got.kept.decode_half(o) - got.anew.decode_half(o)))
+			_ok("G9", "what is kept while the eye moves is what it would draw anew, and no ray's light runs over", got.kept_n == 0 and off < 0.01 and got.peak < 60.0, {"off": off, "drawn_again": got.kept_n, "brightest_spot": got.peak})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
+
+func _keep_beams(what: String) -> void: got[what] = RenderingServer.get_rendering_device().texture_get_data(wr.god_fx._beam, 0)
 
 ## the traced sun in the middle of the picture of the light at the surface: its mean, and its swing over looks four texels wide
 func _read_beams() -> void:
 	var rd := RenderingServer.get_rendering_device(); var px := GodRaysEffect.PX; var raw := rd.texture_get_data(wr.god_fx._beam, 0); var sum := 0.0; var sq := 0.0; var k := 0
+	var peak := 0.0
+	for o in range(6, raw.size(), 8): peak = maxf(peak, raw.decode_half(o))
+	got.peak = peak
 	for y in range(px / 5, px - px / 5, 4):
 		for x in range(px / 5, px - px / 5, 4):
 			var v := 0.0

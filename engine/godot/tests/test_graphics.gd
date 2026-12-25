@@ -17,7 +17,16 @@ func _run() -> void:
 	ok = _say(m.ui.graphics_get.is_valid() and m.ui.graphics_get.call() == "quality", "G3 the pause menu offers the preset") and ok
 	Graphics.apply(root, m.g.world_root.light, "performance"); await process_frame      # (not through the menu, which would save it)
 	ok = _say(root.content_scale_size.y == 1080 and m.g.world_root.light.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS and Engine.max_fps == 60, "G4 Performance: %s, two cascades, held at %d" % [root.content_scale_size, Engine.max_fps]) and ok
+	var bush := _begins("kf_kit_bush.glb"); var fan := _begins("kf_fan_a.glb"); Graphics.apply(root, m.g.world_root.light, "quality"); var full := _begins("kf_kit_bush.glb")
+	ok = _say(is_equal_approx(full, 10.0) and is_equal_approx(bush, 10.0 * Graphics.CORAL_DETAIL) and is_equal_approx(fan, 10.0), "G5 a coral's next level begins at %.1f m in Quality, %.1f in Performance, a sea fan's at %.1f in both" % [full, bush, fan]) and ok
 	print("== GRAPHICS: ", "ALL GREEN" if ok else "RED"); quit(0 if ok else 1)
+
+## Where the second level of a coral of 1 m begins in a place's reef, for the preset of now
+func _begins(file: String) -> float:
+	var c := ReefCell.new(); c.lens = 0.7536; var me := BoxMesh.new(); me.resource_name = file
+	for l in 2: var mm := MultiMesh.new(); mm.mesh = me; c.draw_mm.append(mm); c.draw_win.append(Vector3(10.0 * l, 10.0 if l == 0 else 1e4, float(l))); c.draw_tsq.append(Vector2(1e6, 0.0 if l == 1 else 1e6)); c.draw_tier.append(l)
+	c._shade_init(); var cam := Camera3D.new(); cam.fov = rad_to_deg(atan(c.lens)) * 2.0; root.add_child(cam); c._set_fpx(ReefCell.view_of(cam, 0.0)); var at: float = c._win[1].x
+	cam.free(); c.free(); return at
 
 func _say(good: bool, what: String) -> bool:
 	print("PASS " if good else "FAIL ", what); return good
