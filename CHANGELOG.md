@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Low cushion corals in rose and salmon, ready to place (25 Dec evening, hero corals thread)
+- What you will see once they are placed: one broad, low coral on the slope nearest the eye instead of only small finger corals: winding rows of fleshy lobes with pale lips, a deep darker middle and dark gaps (Lobophyllia).
+- `tools/reef/kit/hero_cushion.py` 0.1.0 grows `kf_cushion_a_rose_v245` (1.5 x 1.4 m) and `kf_cushion_b_salmon_v245` (1.7 x 1.4 m), no stalk, 46,000 triangles near, far levels from 4, 8, 14 and 25 m. No scene names them yet.
+
 ## Great shelf corals in teal and rose, ready to place (25 Dec evening, hero corals thread)
 - What you will see once they are placed: broad ribbed shelves one over the other, about 2.4 m wide, above the fields of small corals.
 - `tools/reef/kit/hero_shelf.py` 0.1.0 grows two shapes, each in teal and rose: `kf_shelf_a_*_v244` for level rock, `kf_shelf_b_*_v244` for a rock's side (46,000 triangles near, far levels from 5, 10, 18 and 30 m). They have the thin rims and finger-wide ribs of a real plate coral; the ochre stacks that stand now are the kit's 0.5 m coral at up to 4.6 times its size. No scene names them yet.
