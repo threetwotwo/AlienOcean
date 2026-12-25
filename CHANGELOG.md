@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Close fish turn on a real spine (25 Dec, close fish thread)
+- What you will see: a fish that turns bends along its back and keeps its length and its tail's size; its head stays stiff, the bend runs back along the body and the tail comes last. Its tail beats hard when it starts and trails when it slows. A yawning or biting fish's nape swells. The snapper's body will swing as filmed on a living grey snapper once its next pack is in.
+- Cause: every slice of the body was slid sideways along a parabola, so at the tightest turn a fish grew 17 % longer and its skull bent. `fish/creature_school.gdshader` (`spine_line`, `flesh`, `nape_swell`), `fish/head_motion.gd` (`trail`, `push`), `adapters/godot/school_node.gd` (`look_rear`, `look_push`), `fish/creature_school_mesh.gd` (`wave_points`). Supersedes the envelope tables `env_s/a/lag/n`.
+- The maker takes a species' swing from `creatures/tracer/swim/swings.json` (44 fishes filmed from above, Di Santo and others 2021, open data) where its `tracer/living` file names one: `swim.like`.
+- Tools: `tools/fish_spine_check.gd` (length and skull at the tightest bend, the old slide planted), `tools/fish_swim.gd` (movement in 15 to 40 seconds), `tools/fish_course.gd` (set courses), `tools/fish_bite.gd` order key `course`. Not on the Mac.
+
 ## A small school that grazes the rock (25 Dec, animal stories thread)
 - What you will see: in the lagoon, 18 convict surgeonfish (striped, a hand long) tip their heads down on sunlit stones and pick at them, look round, and move on together to the next stone. Be calm and they graze on around you; you can swim along. Rush in and they are off to another stone. At night they rest close to the stone.
 - `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.

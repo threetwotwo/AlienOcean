@@ -12,7 +12,7 @@ render_mode cull_disabled, depth_draw_opaque;
 // The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
-//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
+//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -274,53 +274,49 @@ varying vec4 cl_pack;                    // (several in one: a shader has 32 slo
 #define cl_finfl (fin_flank * cl_over)
 uniform float use_ao_tex = 0.0;
 #define cs_back cl_pl3.w       // (a free number of the creature's light, slots)
-uniform float env_s[16];
-uniform float env_a0[16];
-uniform float env_lag0[16];
-uniform float env_a1[16];
-uniform float env_lag1[16];
-uniform float env_a2[16];
-uniform float env_lag2[16];
-uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three tables
-uniform int env_n = 0;
+// the swim of the living fish (the maker's wave.envelopes_by_speed: half swing and lag at stations along it, at three speeds), held as the points of one smooth curve each
+// (creature_school_mesh.gd wave_points): 15 even steps from snout to tail and one point past each end. x goes with sin(phase), y with -cos(phase). A smooth curve and not a
+// table's straight pieces, because the bend itself is read off it: the muscles swell by it, and a corner in it would show as a crease.
+uniform vec2 wave_p0[18];
+uniform vec2 wave_p1[18];
+uniform vec2 wave_p2[18];
+uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #define CL_FLESH
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
-// the three tables blended at U: linear between the two nearest speeds, end tables held outside (export r2 rule)
-float row_a(int i, float u01, float u12, bool hi) { return hi ? mix(env_a1[i], env_a2[i], u12) : mix(env_a0[i], env_a1[i], u01); }
-float row_l(int i, float u01, float u12, bool hi) { return hi ? mix(env_lag1[i], env_lag2[i], u12) : mix(env_lag0[i], env_lag1[i], u01); }
-
-void table(float s, float U, out float a, out float lag) {
-	bool hi = U > env_u.y;
-	float u01 = clamp((U - env_u.x) / max(env_u.y - env_u.x, 1e-5), 0.0, 1.0);
-	float u12 = clamp((U - env_u.y) / max(env_u.z - env_u.y, 1e-5), 0.0, 1.0);
-	a = row_a(0, u01, u12, hi); lag = row_l(0, u01, u12, hi);
-	if (env_n <= 0) { a = 0.0; lag = s; return; }
-	if (s <= env_s[0]) { return; }
-	for (int i = 1; i < 16; i++) {
-		if (i >= env_n) break;
-		if (s <= env_s[i]) {
-			float u = (s - env_s[i - 1]) / max(env_s[i] - env_s[i - 1], 1e-5);
-			a = mix(row_a(i - 1, u01, u12, hi), row_a(i, u01, u12, hi), u);
-			lag = mix(row_l(i - 1, u01, u12, hi), row_l(i, u01, u12, hi), u);
-			return;
-		}
-	}
-	// past the last station (tail tip): extend the last segment's slope
-	int l = max(env_n - 1, 1);
-	float u = (s - env_s[l - 1]) / max(env_s[l] - env_s[l - 1], 1e-5);
-	a = mix(row_a(l - 1, u01, u12, hi), row_a(l, u01, u12, hi), u);
-	lag = mix(row_l(l - 1, u01, u12, hi), row_l(l, u01, u12, hi), u);
+// Where the wave holds station s at this phase: how far aside, how steeply (d/ds) and how sharply bent (d2/ds2). Blended at U between the two nearest speeds, the end ones held outside.
+vec3 lateral(float s, float ph, float U) {
+	bool hi = U > env_u.y; float u = hi ? clamp((U - env_u.y) / max(env_u.z - env_u.y, 1e-5), 0.0, 1.0) : clamp((U - env_u.x) / max(env_u.y - env_u.x, 1e-5), 0.0, 1.0);
+	float t = clamp(s, 0.0, 1.0) * 15.0; int i = min(int(t), 14); float f = t - float(i), g = 1.0 - f; vec2 beat = vec2(sin(ph), -cos(ph));
+	vec4 c; for (int j = 0; j < 4; j++) c[j] = dot(beat, hi ? mix(wave_p1[i + j], wave_p2[i + j], u) : mix(wave_p0[i + j], wave_p1[i + j], u));
+	vec3 o = vec3(dot(c, vec4(g * g * g, 3.0 * f * f * f - 6.0 * f * f + 4.0, 3.0 * g * g * g - 6.0 * g * g + 4.0, f * f * f)) / 6.0,
+		dot(c, vec4(-g * g, 3.0 * f * f - 4.0 * f, -3.0 * g * g + 4.0 * g, f * f)) * 7.5, dot(c, vec4(g, 1.0 - 3.0 * g, 1.0 - 3.0 * f, f)) * 225.0);
+	o.x += o.y * (s - clamp(s, 0.0, 1.0)); return o;
 }
 
-float lateral(float s, float ph, float U, float amp, float bend) {
-	float a; float lag;
-	table(s, U, a, lag);
-	float sb = s - 0.42;
-	return a * amp * sin(ph - 6.2831853 * lag) + 0.5 * bend * sb * sb;
+// The spine of a turning fish (25 Dec, Gary: "motion to be 10/10 too so the rigging and skeleton / muscle deformation etc need to accommodate for that"). Until now a turn slid
+// every slice of the body sideways along a parabola: the fish grew a fifth longer, its stalk lost half its thickness and its skull bent with it. Now the line of the spine
+// is truly curved: it keeps its length, every slice stands square to it, the head stays one stiff piece, and the bend runs back along the body, the front ahead of the rear.
+uniform vec4 spine_at = vec4(0.42, 0.32, 0.62, 0.92);      // stations (0 snout .. 1 tail): where the fish hangs on its path, the head's end, where the front bend hands over to the rear one, the tail's stalk
+vec3 spine_arc(float to, float k, float run) {      // a piece of the line `run` long, starting in the direction `to` (rad) and curved by k: how far it goes back, how far aside, its last direction
+	float h = 0.5 * k * run; float c = abs(h) < 1e-3 ? 1.0 : sin(h) / h; return vec3(cos(to + h) * c * run, sin(to + h) * c * run, to + k * run);
 }
+vec3 spine_line(float s, vec2 k) {      // the place and direction of the line at station s, seen from where it hangs: (back, aside, rad)
+	if (s < spine_at.x) { vec3 a = spine_arc(0.0, k.x, max(s, spine_at.y) - spine_at.x); float d = min(s - spine_at.y, 0.0); return a + vec3(cos(a.z) * d, sin(a.z) * d, 0.0); }
+	vec3 a = spine_arc(0.0, k.x, min(s, spine_at.z) - spine_at.x); if (s <= spine_at.z) return a;
+	vec3 b = spine_arc(a.z, k.y, min(s, spine_at.w) - spine_at.z); float d = max(s - spine_at.w, 0.0); return vec3(a.xy + b.xy + vec2(cos(b.z), sin(b.z)) * d, b.z);
+}
+
+// The flesh of a bent body (the same day): muscle keeps its volume, so where the skin is pressed together, on the inside of a bend, it stands out and up, and on the outside it is drawn flat.
+// By beam theory a slice bent by k swells across by k z / 2 of its size (z = how far a point lies to the inner side).
+uniform float flesh = 1.0;              // 1 = as measured flesh, 0 = a stiff hull
+uniform vec2 flesh_at = vec2(0.3, 0.44);      // the stations over which the stiff head gives way to it
+// The muscle that lifts the skull (the epaxials, from its back edge along the first two thirds of the trunk, Camp and Brainerd 2014): it shortens as the head comes up, so it stands higher
+// behind the nape, and what stands on it, the back fin's foot, rides up with it. The share is that of the skull's own reach, whatever its degrees.
+uniform float nape_swell = 0.09;        // DEFAULT, ESTIMATE: how much thicker the muscle over the spine is with the skull lifted all the way (it shortens by about a tenth and keeps its volume)
+uniform vec4 nape_at = vec4(0.24, 0.34, 0.42, 0.68);      // the stations where it begins, is full, is still full, and has run out
 
 // the back and belly fins' soft rays lean on top of the body wave: a share (COLOR.g = 1 - share, the maker's rig.median_sway) of the
 // sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
@@ -587,17 +583,22 @@ void vertex() {
 	float U = INSTANCE_CUSTOM.g;
 	float bend = INSTANCE_CUSTOM.b;
 	float amp = INSTANCE_CUSTOM.a * swim_on;
-	float w = lateral(s, ph, U, amp, bend);
-	float ds = 0.01;
-	float dw = (lateral(s + ds, ph, U, amp, bend) - lateral(s - ds, ph, U, amp, bend)) / (2.0 * ds);   // dz/ds
-	VERTEX.z += w;
-	float fsw = 1.0 - COLOR.g;
-	if (fsw > 0.003) VERTEX.z += fsw * lateral(s - 1.0 + COLOR.b, ph - 6.2831853 * fin_sway_delay, U, amp, 0.0);
-	// rotate the normal and tangent by the local midline slope (dz/dx = -dz/ds)
-	float ang = atan(-dw);
-	float c = cos(ang), sn = sin(ang);
-	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
-	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
+	// a side fin or a belly fin stands on the slice it grows from and is carried by it whole: led by the slices behind it, it would bend along a flank it does not touch
+	float on_fin = clamp(CUSTOM2.r + CUSTOM2.g + CUSTOM2.b + CUSTOM2.a, 0.0, 1.0); int of_fin = CUSTOM2.r + CUSTOM2.g > CUSTOM2.b + CUSTOM2.a ? 0 : 2; vec3 foot = 0.5 * (fan_pv[of_fin] + fan_pv[of_fin + 1]);
+	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; vec3 wave = amp * lateral(sl, ph, U); float w = wave.x, dw = clamp(wave.y, -0.9, 0.9);
+	vec2 turn = vec2(bend); if (head_on > 0.5) turn.y += texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).x;
+	vec3 line = spine_line(sl, turn);
+	float curve = wave.z + (sl < spine_at.z ? turn.x : turn.y);      // how sharply it bends here (1 / body length), plus = the +z side is the inner one
+	float inner = curve * flesh * smoothstep(flesh_at.x, flesh_at.y, sl) * (1.0 - smoothstep(0.9, 1.0, sl)) * (fan_on > 0.5 ? mix(VERTEX.z, sign(VERTEX.z) * abs(foot.z), on_fin) : VERTEX.z);
+	if (head_on > 0.5) VERTEX.y += nape_swell * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0).w * smoothstep(nape_at.x, nape_at.y, s) * (1.0 - smoothstep(nape_at.z, nape_at.w, s)) * clamp(VERTEX.y, 0.0, 0.2) * (1.0 - on_fin);
+	VERTEX.yz += 0.5 * inner * mix(vec2(VERTEX.y, 0.5 * VERTEX.z), vec2(foot.y, 0.5 * abs(foot.z) * sign(VERTEX.z)), fan_on > 0.5 ? on_fin : 0.0);
+	// the slice, square to the line: x back along it, z across it
+	float ang = line.z + asin(dw); float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);
+	float fsw = 1.0 - COLOR.g; if (fsw > 0.003) w += fsw * amp * lateral(s - 1.0 + COLOR.b, ph - 6.2831853 * fin_sway_delay, U).x;
+	float back = line.x - dw * dw * max(sl - 0.5, 0.0) / 6.0;      // (the wave takes its length out of the body too)
+	VERTEX.xz = vec2(0.5 - spine_at.x - back, line.y) + w * vec2(sin(line.z), cos(line.z)) + (VERTEX.x - 0.5 + sl) * ahead + VERTEX.z * aside;
+	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y).xzy);
+	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
 	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3);
@@ -607,7 +608,7 @@ void vertex() {
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
-	cl_side = vec4((MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
+	cl_side = vec4((MODEL_MATRIX * vec4(aside.x, 0.0, aside.y, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
 	if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
