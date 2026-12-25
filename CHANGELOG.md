@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you will see: the finished girl also in the aquarium hall, the test beach and lagoon, the open island and the grey Coral Garden; before, the grey swimmer stood in for her there. Other grey places keep it for now.
 - On a small landing between stairs she no longer half sits for a moment. Cause: she went over to the recorded steps for half a stride and had to leave them again; `body_rig.gd` `_pw_ground` now asks for clear ground further ahead and behind before she begins them.
 - Coming out of the sea no boot goes into the sand any more (it was 27 mm). Cause: where no bend of the toes clears the ground the largest one tried was kept, and with a thick sole that is the deepest; the shallowest is kept now (`_skeleton`, toes).
+- While she is on her feet the camera looks over her pack to what lies ahead (`camera_rig.gd` `OVER_PACK`, `actor_rig.gd` `stand_share`); it stood at her own eye height close behind her and hid the place. The grey swimmer keeps the old one. Three new camera cases, 13 of 13 at 30, 60 and 120.
 - Who swims where: `BodyLengths.choose` in `game_main.gd`, `test_level_main.gd`, `aquarium_main.gd`; `"swimmer"` in a place's record. `AO_GIRL_BODY=standin` brings the grey one back. The Mac speed check now runs with her: her numbers are not to be put beside older ones.
 - Film tool: `tools/girl_land_film.gd`, any place with a floor through the player's camera.
 - Body tests at 60 ticks: the girl 118 of 121 (B17, B18 cured; open B91b to d, how her hands rest close over the sand, each by a hair).
