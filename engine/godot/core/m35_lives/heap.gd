@@ -106,6 +106,9 @@ func _choose(a) -> void:
 		for b in sharks: if b != a and b.set_ == i and (in_bed(b) or b.state == SETTLE): v += 2.0
 		if v > bv: bv = v; best = i
 	a.set_ = best; a.bed = beds[best][k][0]; a.face = beds[best][k][1]
+func _runs_in(a) -> bool:
+	var to: Vector3 = (a.bed - a.body.pos) * Vector3(1, 0, 1); var far: float = to.dot(a.face); var aside: float = (to - a.face * far).length()
+	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
 func _settle(a) -> void: _choose(a); _go(a, SETTLE); a.leg = 0; _say(a, "goes to lie down")
 ## How far its mouth is open, 0..1: once, as it wakes, or lying there when another one has stirred it
 func yawning(a) -> float: var q: float = t - a.yawn_at; return smoothstep(0.0, 0.9, q) * (1.0 - smoothstep(1.7, 2.5, q)) if q > 0.0 and q < 2.6 and a.state != FLEE else 0.0
@@ -165,7 +168,9 @@ func _think(a, dt: float, lux: float) -> void:
 			if a.t > float(p.look_s) or her_v > float(p.calm_v): _go(a, ROUND if loop.size() > 2 and not a.why in ["hunger", "fright"] else HOME if a.why == "fright" else SEARCH if a.out_t < float(p.round_s) else HOME); a.looked = t; a.u = _loop_at(a.body.pos) if loop.size() > 2 else 0.0; a.laps = maxf(a.laps, _laps(a) - 0.35)      # that was its round, nearly
 		ROUND:
 			a.stiff = 0.0
-			if a.laps >= _laps(a): _settle(a)
+			if a.laps >= _laps(a):                          # it goes on round until it comes past its place the way it will lie: a long body lies as it swam in, and one that turned round on its bed slept folded in two
+				_choose(a)
+				if _runs_in(a) or a.laps > _laps(a) + 1.3: _settle(a); a.leg = int(_runs_in(a))
 		HOME:
 			if absf(here - along(a.bed)) < 1.6 or a.body.pos.distance_to(a.bed) < 2.5: _settle(a)
 		SETTLE:
@@ -320,7 +325,7 @@ func _move(a, dt: float) -> void:
 		for k in [-1.0, 1.0]:
 			var d: float = feel.call(a.body.pos, nose * 0.8 + side * k * 0.6).w
 			if d < FEELS: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) - side * k * (FEELS - d) * 2.5
-	a.body.bend = a.length * 0.32 if loop.size() > 2 and (a.state in [ROUND, LOOK] or a.state == SETTLE and a.leg == 0) else 0.0      # it swims its turns; before, it folded up on the spot
+	a.body.bend = a.length * 0.32 if loop.size() > 2 and (a.state in [ROUND, LOOK] or a.state == SETTLE and (a.leg == 0 or a.body.pos.distance_to(a.bed) > 0.8)) else 0.0      # it swims its turns; before, it folded up on the spot
 	a.body.gap = 0.0 if a.state == SETTLE and (a.leg == 1 or float(p.glide) <= 0.0) or a.state == SLEEP else 0.25
 	var solid: bool = a.body.bend > 0.0 and feel.is_valid(); var was: Vector3 = a.body.pos
 	if solid and feel.call(was, a.body.fwd()).w < 0.8: a.body.bend = 0.0      # its nose is at the rock: it folds round, on the spot

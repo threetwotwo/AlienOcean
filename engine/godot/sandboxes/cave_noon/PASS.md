@@ -21,13 +21,15 @@ Ours: that the sun on its face wakes one, that one left alone misses the others,
 | N8 | swimming, never in rock (balls of 0.22 m at nose and middle) more than 1 % of the time, by day and by night | the way was measured in the real rock |
 | N9 | by night in the real rock: all three go out, search 2 holes or more each and come home within 8 minutes | their night still works here |
 | N10 | through the game's own input: calm films 3 kinds of act or more; one who rushes in and then waits films nothing for the first minute (written first as "rushed at most 1", changed after the first run: the test's rusher does wait, and the sharks do come back) | patience is the skill |
+| N12 | asleep in the second bed no body is bent more than 60 degrees from head to tail (added 25 Dec: a picture showed one asleep folded in two) | a shark lies as it swam in |
 | N11 | the level's animals under 1.0 ms a tick; drawn bodies where their brains are, to 0.1 m | |
 
 25 Dec, round 1 (`GAME=1 tests/run_cave_noon.sh`): N1 to N10 pass. Nobody there: they rise after 46, 137 and 168 s, in order in 6 of 6; left without touch the curious one waits 115 s instead of 26. She hangs still in six places at six hours: the curious one comes to
 1.8 m or less, nobody flees. She rushes: the bed is empty after 3.4 s, the first asleep again 118 s after. In rock at most 0.2 % of the time.
 Found by the pictures, not by the numbers: stirred sand as white balls; a shark that folded up on the spot (it swims its turns now); one that rose with its head thrown back (its way stood upright, because it had been lifted in its sleep); one that slipped into the rock while it made room for her.
-Open: turning in over its bed one still folds up to 160 degrees.
+Turning in over its bed one still folded up to 160 degrees (cured in round 3).
 
 25 Dec, round 2, in the cave's new rock and light (PR 665), the sharks now part of the Canyons themselves (`sandboxes/canyons/heap.json`): all pass. The changed floor sent the old one past her at 0.7 m; it now turns round on the side away from her and slips by under her where the
 rock leaves no room: nobody nearer than 1.5 m in six places. In rock at most 0.1 %. N11: 0.81 ms a tick measured alone (1.16 while other programs ran); the Canyons' own visit 0.88 ms.
 Then a picture showed the sun on their backs in the "shade": the new cave's Chimney lets it in elsewhere. The shade bed lies in the south-western corner now, found on a map of where the sun falls from 11:37 to 13:37; 0 % of a sleeping back in the sun.
+Round 3: it now goes on round until it comes past its place the way it will lie, and swims in along it: bent 31 degrees at most asleep, 100 while swimming (was 162), and it lies down in 13 s instead of 18 to 54.
