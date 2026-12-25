@@ -619,7 +619,7 @@
   "x": 0.278,
   "y": 0.07,
   "R": 0.035,
-  "pupil": 0.7
+  "pupil": 0.76
  },
  "eye_from": "photo 253356402: right behind the end of the white brow line; its place carried to the leading photo",
  "white": [
@@ -706,7 +706,7 @@
      ]
     ]
    ],
-   "fade_SL": 0.06,
+   "fade_SL": 0.03,
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
   },
   {
@@ -1248,72 +1248,76 @@
    "outlines": [
     [
      [
-      -0.0033,
-      0.005
-     ],
-     [
-      0.0017,
-      0.0167
-     ],
-     [
-      0.05,
-      0.0267
-     ],
-     [
-      0.1167,
-      0.0267
-     ],
-     [
-      0.1583,
-      0.0467
-     ],
-     [
-      0.1867,
-      0.0767
-     ],
-     [
-      0.1767,
-      0.0433
-     ],
-     [
-      0.165,
-      0.015
-     ],
-     [
-      0.16,
-      -0.0125
-     ],
-     [
-      0.1575,
-      -0.0433
-     ],
-     [
-      0.1508,
-      -0.075
-     ],
-     [
-      0.1358,
-      -0.0833
-     ],
-     [
-      0.12,
-      -0.0767
-     ],
-     [
-      0.1,
-      -0.03
-     ],
-     [
-      0.0833,
+      -0.005,
       0.0033
      ],
      [
-      0.05,
-      0.01
+      -0.0017,
+      0.02
      ],
      [
-      0.0125,
-      0.005
+      0.05,
+      0.0317
+     ],
+     [
+      0.1167,
+      0.0317
+     ],
+     [
+      0.1583,
+      0.0517
+     ],
+     [
+      0.1867,
+      0.0817
+     ],
+     [
+      0.1783,
+      0.04
+     ],
+     [
+      0.1675,
+      0.0133
+     ],
+     [
+      0.1617,
+      -0.0133
+     ],
+     [
+      0.1592,
+      -0.045
+     ],
+     [
+      0.1517,
+      -0.0783
+     ],
+     [
+      0.1358,
+      -0.0858
+     ],
+     [
+      0.1183,
+      -0.0783
+     ],
+     [
+      0.0967,
+      -0.0367
+     ],
+     [
+      0.08,
+      -0.01
+     ],
+     [
+      0.0583,
+      -0.0017
+     ],
+     [
+      0.025,
+      0.0008
+     ],
+     [
+      0.0083,
+      0.0017
      ]
     ]
    ],
@@ -1381,31 +1385,89 @@
     [
      [
       -0.0083,
-      -0.0267
+      -0.0242
      ],
      [
       0.015,
-      -0.0317
+      -0.0258
      ],
      [
       0.0367,
-      -0.0375
+      -0.03
      ],
      [
-      0.0583,
-      -0.0525
+      0.06,
+      -0.0433
      ],
      [
-      0.0933,
-      -0.0692
+      0.095,
+      -0.0617
      ],
      [
-      0.0933,
-      -0.0917
+      0.0967,
+      -0.095
      ],
      [
       -0.0083,
-      -0.0667
+      -0.07
+     ]
+    ]
+   ],
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+  },
+  {
+   "name": "dark band between the horns",
+   "fins": false,
+   "lab": [
+    15,
+    2,
+    2
+   ],
+   "outlines": [
+    [
+     [
+      0.1683,
+      0.0917
+     ],
+     [
+      0.1917,
+      0.1333
+     ],
+     [
+      0.2,
+      0.1283
+     ],
+     [
+      0.2067,
+      0.1067
+     ],
+     [
+      0.215,
+      0.085
+     ],
+     [
+      0.225,
+      0.0633
+     ],
+     [
+      0.2342,
+      0.0458
+     ],
+     [
+      0.225,
+      0.0467
+     ],
+     [
+      0.21,
+      0.0767
+     ],
+     [
+      0.1967,
+      0.085
+     ],
+     [
+      0.1833,
+      0.0733
      ]
     ]
    ],
@@ -1854,6 +1916,110 @@
     ]
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+  },
+  {
+   "name": "white line along the throat",
+   "fins": false,
+   "lab": [
+    91,
+    0,
+    3
+   ],
+   "outlines": [
+    [
+     [
+      0.199,
+      -0.1198
+     ],
+     [
+      0.2131,
+      -0.1591
+     ],
+     [
+      0.233,
+      -0.198
+     ],
+     [
+      0.2688,
+      -0.2389
+     ],
+     [
+      0.3119,
+      -0.2715
+     ],
+     [
+      0.3607,
+      -0.295
+     ],
+     [
+      0.3643,
+      -0.2883
+     ],
+     [
+      0.3181,
+      -0.2618
+     ],
+     [
+      0.2778,
+      -0.2294
+     ],
+     [
+      0.2437,
+      -0.1904
+     ],
+     [
+      0.2236,
+      -0.1542
+     ],
+     [
+      0.206,
+      -0.1169
+     ]
+    ]
+   ],
+   "from": "photo 253356402"
+  },
+  {
+   "name": "white at the front of the eye",
+   "fins": false,
+   "lab": [
+    88,
+    2,
+    3
+   ],
+   "outlines": [
+    [
+     [
+      0.23,
+      0.0733
+     ],
+     [
+      0.2383,
+      0.0767
+     ],
+     [
+      0.2433,
+      0.0667
+     ],
+     [
+      0.2417,
+      0.0483
+     ],
+     [
+      0.2475,
+      0.0367
+     ],
+     [
+      0.2408,
+      0.0333
+     ],
+     [
+      0.2317,
+      0.0467
+     ]
+    ]
+   ],
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
   }
  ],
  "fins_seen": {
@@ -1868,7 +2034,9 @@
     0,
     3
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 0.96,
+   "web": 1.0
   },
   "dorsal2": {
    "lab": [
@@ -1881,7 +2049,9 @@
     0,
     3
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 0.96,
+   "web": 1.0
   },
   "anal": {
    "lab": [
@@ -1894,7 +2064,9 @@
     0,
     3
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 0.96,
+   "web": 1.0
   },
   "pelvic": {
    "lab": [
@@ -1907,7 +2079,19 @@
     9,
     5
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 1.0,
+   "web": 1.0,
+   "lead": [
+    {
+     "w": 0.006,
+     "lab": [
+      91,
+      0,
+      3
+     ]
+    }
+   ]
   },
   "caudal": {
    "lab": [
@@ -1920,7 +2104,9 @@
     2,
     2
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 1.0,
+   "web": 1.0
   },
   "pectoral": {
    "lab": [
@@ -1933,12 +2119,13 @@
     0,
     -6
    ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
+   "film": 0.35
   }
  },
  "iris": {
-  "iris": "#4a241d",
-  "iris_ring": "#8a4a34",
+  "iris": "#2b1613",
+  "iris_ring": "#54291f",
   "_origin": "photo 253356402: dark red brown, a little lighter at its rim, round a big blue-black pupil"
  },
  "ground_tone": {
@@ -1957,5 +2144,37 @@
  "marks_read": {
   "keep": false,
   "from": "one sharp photo shows every band whole; the blend of many had lost the outer parts of the fins"
- }
+ },
+ "cover": {
+  "rear": [
+   [
+    0.412,
+    0.07
+   ],
+   [
+    0.397,
+    0.0
+   ],
+   [
+    0.376,
+    -0.06
+   ],
+   [
+    0.352,
+    -0.12
+   ],
+   [
+    0.326,
+    -0.18
+   ],
+   [
+    0.3,
+    -0.235
+   ]
+  ],
+  "step": 0.0014
+ },
+ "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
+ "hand": {},
+ "hand_from": "nothing finished by hand yet"
 }

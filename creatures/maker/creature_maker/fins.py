@@ -276,7 +276,7 @@ SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a ma
 
 THREAD_LONG, THREAD_SLIM = 0.15, 6.0    # ESTIMATE from photos (moorish idol, threadfin butterflyfish): a fin trails a thread where the end of it is at least this long (SL) and this many times longer than wide
 THREAD_RAYS = 5      # DEFAULT: fewest columns that run out into a thread
-THREAD_ROWS = 18     # DEFAULT: rows on a fin that trails a thread (its first ray is as long as the fish; six rows drew it with corners)
+THREAD_ROWS = 26     # DEFAULT: rows on a fin that trails a thread (its first ray is as long as the fish; six rows drew it with corners)
 
 
 def thread(O, root):

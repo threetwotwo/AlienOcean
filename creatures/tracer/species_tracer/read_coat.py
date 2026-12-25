@@ -336,8 +336,8 @@ def corrected(LV, P, read_fins):
 
 
 def seen_fins(LV):
-    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}}"""
-    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from']) for f, q in (LV.get('fins_seen') or {}).items()}
+    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, rims, lead, root, as record.py takes them}"""
+    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'rims', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
 
 
 def drawn(p, M):
@@ -363,7 +363,7 @@ def dress(D, P):
     D = copy.deepcopy(D); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
-    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
+    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
     if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.35          # a pale fish stays pale: the style would take its tint to a full colour

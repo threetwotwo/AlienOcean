@@ -26,6 +26,10 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own);
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
+  cover          {rear, step}       the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
+                                    stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all)
+  hand           {path: value}      THE PLACE FOR HAND FINISHING: numbers of the record set by whoever finishes this fish, dotted path from the record's top ("skeleton.gills.step", "style.pure",
+                                    "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
 A fin that is not named keeps its traced height over the body's edge. Everything else in the head, and the side fins' girdle, rides on the new outline (creature_maker.reseat).
@@ -93,6 +97,15 @@ def move_mouth(R, R0, corner, up, lip_up=None):
             if part.get(k): part[k] = line(part[k], was[k], over)
 
 
+def by_hand(R, H):
+    """the finisher's own numbers over the record: {dotted path: value}"""
+    for path, v in H.items():
+        *way, last = path.split('.'); q = R
+        for k in way: q = q[int(k)] if isinstance(q, list) else q.setdefault(k, {})
+        if isinstance(q, list): q[int(last)] = copy.deepcopy(v)
+        else: q[last] = copy.deepcopy(v)
+
+
 def apply(D, LV):
     """-> a new record with the living shape of LV"""
     R0 = D['record']; D = copy.deepcopy(D); R = D['record']; O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; ax = axis(R)
@@ -149,6 +162,11 @@ def apply(D, LV):
         for i, o in enumerate(LV['bands']['outlines']):
             if o: O_[i] = band(o, y(skin['top']), y(skin['bot']))
         m['_origin_living'] = src
+    if LV.get('cover'):
+        G = sk['gills']; C = LV['cover']
+        if C.get('rear'): P = up(C['rear']); G['opercle']['margin'] = P; G['subopercle'] = []; R['gill'].update(u=max(q[0] for q in P), y0=P[-1][1], y1=P[0][1]); G['_origin_living'] = LV.get('cover_from', src)
+        if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
+    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(paths=sorted(LV['hand']), why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
 
