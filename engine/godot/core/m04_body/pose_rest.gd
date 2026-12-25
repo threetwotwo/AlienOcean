@@ -134,6 +134,7 @@ func solve_seat(dt: float, seat: Transform3D, kind: String, t: float, o := {}) -
 		var sh: Vector3 = shoulder_l if side < 0.0 else shoulder_r
 		var h := so * Vector3(side * 0.165, 0.145 + breath * 0.6, -0.24)
 		var pl := so * Vector3(side * 0.28, 0.11, 0.02)
+		if o.has("hands"): h = o.hands[0 if side < 0.0 else 1]; pl = so * Vector3(side * 0.34, 0.05, 0.06)      # on something held (a sub's sticks)
 		var ik := BM.two_bone(sh, h, pl, rig.upper_arm_len, rig.forearm_len, 0.990, 0.04, 136.0)
 		var fd: Vector3 = (ik.eff - ik.mid).normalized()
 		var zb: Vector3 = (body_axis_y * 0.85 + body_right * (side * 0.35)).normalized()

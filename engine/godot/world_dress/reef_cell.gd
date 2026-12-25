@@ -66,6 +66,8 @@ const ALL_ROUND := 0xffffff
 const SHADE_K := 1.0
 const SHADE_REF_H := 540.0                         # ... in pixels of a 540 px tall screen (screen fractions: a 1696 px screen at 1 px gave 3.3M drawn
                                                    # triangles; at 540 px the floor costs 2.4x the outline windows, drawn 328k <= 400k)
+static var detail := 1.0                           # the drawn picture's lines beside Quality's on the Mac (Graphics.canvas): where the windows follow the lens, corals change to a coarser level that much
+                                                   # sooner, so Performance has no more triangles a pixel than Quality. Not the sea fans: their fingers grew thick and they shaded themselves (25 Dec)
 const SHADE_MIN_PX := 48.0                         # ... only while it is wider than this on screen (small colonies' coarse levels read fine: budget)
 const DRAW_R := 1.17                               # drawn radius / grown r (library "draw")                             # colonies nearer than this are kept whatever the view (a fast turn never shows a hole)
 static var _registered := false
@@ -76,6 +78,7 @@ var _next := 0                                     # next chunk to fill
 var _tsq := PackedFloat32Array()                   # per entry: sqrt(its mesh's triangles), and its next level's (0 = last level)
 var _tsqn := PackedFloat32Array()
 var _win := PackedVector3Array()                   # per entry: draw_win with the shading floor for the current camera (= shader reef_win)
+var _detail := 1.0                                 # ... and for which `detail`
 var _fpx := 0.0                                    # the camera's pixels per radian the windows were made for
 var _rids: Array[RID] = []                         # rendering-server instance per draw_mm entry (RID() until made); round 5: one typed array, not an
                                                     # [rid, level, ids, src, win, mm] array per MultiMesh (1,400 of them cost ~1 ms of the main-thread add)
@@ -237,10 +240,10 @@ func _shade_init() -> void:
 func _set_fpx(view: Array) -> bool:
 	if view.size() < 6 or _tsq.size() != draw_mm.size(): return false
 	var fpx: float = view[5]
-	if _fpx > 0.0 and absf(fpx / _fpx - 1.0) < 0.05: return false
-	_fpx = fpx
+	if _fpx > 0.0 and absf(fpx / _fpx - 1.0) < 0.05 and _detail == detail: return false
+	_fpx = fpx; _detail = detail
 	for m in draw_mm.size():
-		var own := lens * fpx * 2.0 / SHADE_REF_H if lens > 0.0 else 1.0
+		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
 		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
 			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
@@ -368,7 +371,7 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
-		var skin := CoralSkin.of(mm.mesh.resource_path.get_file() if mm.mesh.resource_path != "" else mm.mesh.resource_name) if mm.mesh != null else 0.0
+		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		_life(rid, _made)
 		var light := _light_copy(_made)
@@ -420,6 +423,11 @@ func _light_copy(i: int) -> MultiMesh:
 	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
 	if draw_tier[i] >= from: return null
 	return _as(mm, _other(i, from))
+
+## The file an entry's mesh came from
+func _file(i: int) -> String:
+	var me: Mesh = (draw_mm[i] as MultiMesh).mesh
+	return "" if me == null else me.resource_path.get_file() if me.resource_path != "" else me.resource_name
 
 ## The same colony's mesh at another level (null = its kind has none), and a batch like mm that draws it.
 func _other(i: int, to: int) -> Mesh:

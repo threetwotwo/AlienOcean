@@ -12,6 +12,7 @@ var descend := false          # L2 past 0.5 (dive / crouch)
 var descend_amount := 0.0     # L2 analog 0..1 (Thalassa: analog dive)
 var jump_pressed := false     # Cross went down this tick
 var interact_pressed := false # Square went down this tick
+var board_pressed := false    # Triangle went down this tick: into a sub, out of it
 var cam_yaw := 0.0            # camera heading (rad), 0 = looking down -Z
 var cam_pitch := 0.0          # camera pitch (rad), + = looking up
 
@@ -34,6 +35,6 @@ static func shape_trigger(v: float) -> float:
 func copy():
 	var p = get_script().new()
 	p.move = move; p.look = look; p.thrust = thrust; p.ascend = ascend; p.descend = descend
-	p.descend_amount = descend_amount; p.jump_pressed = jump_pressed; p.interact_pressed = interact_pressed
+	p.descend_amount = descend_amount; p.jump_pressed = jump_pressed; p.interact_pressed = interact_pressed; p.board_pressed = board_pressed
 	p.cam_yaw = cam_yaw; p.cam_pitch = cam_pitch
 	return p

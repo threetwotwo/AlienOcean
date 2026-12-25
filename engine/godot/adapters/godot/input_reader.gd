@@ -165,4 +165,5 @@ func read(dt: float = 1.0 / 60.0) -> Object:
 	p.descend = p.descend_amount > 0.5
 	p.jump_pressed = Input.is_action_just_pressed("ascend")
 	p.interact_pressed = Input.is_action_just_pressed("interact")
+	p.board_pressed = Input.is_action_just_pressed("board")
 	return p
