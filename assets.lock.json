@@ -34372,6 +34372,41 @@
    "built_by": "tools/reef/kit/close_skin.py on the domes v218 and v220 and the brains v223 (hero corals, 25 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
+   "md5": "549df0dbdbd523020f6a551c999a9571",
+   "bytes": 2162584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
+   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
+   "bytes": 633324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
+   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
+   "bytes": 150092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
+   "md5": "4aca7ea6c42d434a96b99d87af89185b",
+   "bytes": 40840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
+   "md5": "48091ed0b5c32149cd7ea20a5948f735",
+   "bytes": 29012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/canyons/fine_c.png",
    "md5": "dfad6d65328e943d4d3f779aa89945a1",
    "bytes": 7982016,
