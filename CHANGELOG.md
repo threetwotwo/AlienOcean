@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's light, next step: a living surface at the meeting, her golden reef in the sun (25 Dec night, water and light thread), waiting for the garden lead's verdict and Gary's yes
+- What you will see: above the meeting the water shows a soft, pale, broken band of ripples where it was one flat teal; at her start the golden reef's top plates stand in the sun.
+- New level water number "under_band" (0 = not; the garden 1): looking level, no wave opens a window to the sky, so far waves that tip toward the eye catch some of its pale light. An art lever; places that do not ask for it keep their surface.
+- New placing of the garden's gaps of sun ("cloud_m" 8.78, "cloud_at", "cloud_t"), found with `tools/light_truth/gap_search.py`; the two ochre plates are named in "sun_on".
+- Tried and left out: letting a gap of sun darken the shafts in a place with a light grid. The garden has no grid and has that dark already (difference 0.18 of 255).
+
 ## The calm garden gets a far part: reefs in the haze, shafts of sun, a table coral (25 Dec evening, garden picture thread), waiting for a blind round and Gary's yes
 - What you will see: at her start and half way in, paler blue and turquoise reefs stand behind the near ones where the water was empty; soft shafts of sun come down; the pink slab at the domes is a grown table coral; the corner behind her head in the meeting picture is quiet and dusky.
 - New `tools/blockout/garden_step.py` 0.1.0: one more reef into a place that stands already, from a plan in words (`tools/blockout/garden_steps/far_reefs.json`): a stone turned, scaled and sunk to a height, whole fields of one kind grown on its faces, and as many corals taken out elsewhere (first those nobody can see), so the number stays 2,348. It also sets how light named corals stand in a box. Run it on the scene before the step, never on its own result.
