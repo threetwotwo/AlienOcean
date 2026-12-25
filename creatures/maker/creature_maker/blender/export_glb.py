@@ -743,7 +743,7 @@ if LK:
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
         if k in _NF and not (k == 'caudal' and k in _FEET): _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')

@@ -56,9 +56,19 @@ def test_flesh_thins_out_into_the_web():
 def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
     """a trevally's yellow side fin on a silver flank (25 Dec): its foot stands up steeply out of the skin, so by height it was all yellow a thousandth of the body from its edge: one hard line."""
     fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9); n = 512; col = int(0.25 * n)
-    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * np.minimum(6 * r, 1), rise=r, flesh=0.45); blue = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][:, col, 2][::-1]
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * np.minimum(6 * r, 1), rise=r, flesh=0.45, steep=True); blue = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][:, col, 2][::-1]
     a = blue(); assert a[int(0.05 * n)] > 180 and a[int(0.8 * n)] < 90 and np.abs(np.diff(a)).max() < 4      # silver at its edge, yellow well before the web
     monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
+
+
+def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder():
+    """the fin's colour comes down into a tail's foot along its rays in fingers (fin_foot FINGER). A pale stalk with a yellow tail (the snapper's lower corner, 25 Dec): along a ray it only ever turns yellower,
+    and never back to pale in rungs. (Its V says where the skin it wears comes from, and that is read back again past half way: fin_foot OUT_FROM.)"""
+    fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); n = 512; r = np.linspace(0, 1, 13).repeat(9); c = np.tile(np.arange(9), 13)
+    b = np.clip((r - 0.3) / 0.7, 0, 1); b = np.clip(b + 0.22 * np.cos(np.pi * c) * 4 * b * (1 - b), 0, 1); foot = dict(fin, V=np.c_[0.15 + 0.05 * (0.5 - np.abs(r - 0.5)), fin['V'][:, 1], 0 * r], free=0.2 * b ** 1.3, rise=r, flesh=0.45)
+    def back(**kw): m = NF.root_skin(dict(foot, **kw), skin, fm, sm)[0][0][:, int(0.06 * n):int(0.44 * n), 2][::-1]; return float((m - np.minimum.accumulate(m, 0)).max()), float(m[int(0.02 * n)].min()), float(m[int(0.97 * n)].max())
+    a = back(); assert a[0] < 6 and a[1] > 180 and a[2] < 90, a
+    assert back(steep=True)[0] > 40      # planted: its way along the skin measured there: it comes past the same corners again
 
 
 def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
