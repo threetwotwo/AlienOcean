@@ -248,3 +248,10 @@ def test_a_soft_fin_is_broad_rays_with_hairlines_of_skin_between():
     assert at(low, 5) < 0.02 and at(low, 5.5) > 0.95                    # a ray is clear on its crown, the line lies midway to the next
     assert at(high, 5) > 0.6 and at(high, 5.25) > 0.4                   # farther out the ray has forked, and its branches again
     thin = fins.hairlines(ph, np.full(len(ph), 0.25), 6.0); assert thin.max() < 0.6      # a line finer than a texel pales, it never grows heavy
+
+
+def test_a_belly_fins_rays_run_straight_from_a_short_root():
+    e = np.array([[.436, -.29], [.431, -.37], [.45, -.48], [.5, -.55], [.58, -.577], [.66, -.55], [.7, -.48], [.69, -.43], [.65, -.37], [.582, -.313]]); base = fins.resample(np.array([[.436, -.29], [.502, -.306], [.582, -.313]]), 25)
+    t = fins.pair_rows(0.12); G, _ = fins.ray_grid(base, fins.resample(e, 200), t, None, 0.262, 0.802); W, s = fins.insertion(G, t); assert 0.4 < s < 0.8 and np.allclose(W[-1], G[-1]) and np.allclose(W[:, 0], G[:, 0])      # tips and the leading ray stay as traced
+    def bend(P): d = np.diff(P, axis=0); a = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); return np.degrees(np.abs(np.diff(a))).max()
+    assert bend(W[:, -1]) < 20      # planted until 25 Dec: 26 deg in one step, the rear ray shot out sideways a third of the way up, a shoulder behind a short stalk

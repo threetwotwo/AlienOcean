@@ -464,29 +464,25 @@ PAIR_INSERT = 0.4   # DEFAULT: a paired fin's rays converge onto an insertion th
                     # pectorals and pelvics fan from a short basal arc, 25-40 % of the chord: Fable critique 4 Dec; the traced
                     # base line is where the fin meets the body in a photo, 0.5-0.65 of the width on the pectorals, about 1 on the
                     # pelvics, where a fin laid against the body reads as base). A traced base already that short stays as traced
-PAIR_FAN = 0.35     # DEFAULT: ... and spread to their traced places over this share of each ray's length from the root
-
-
+                    # From it every ray runs to its own traced tip, giving way evenly over its whole length. Until 25 Dec the rays were back on
+                    # their traced places a third of the way up: the rear one shot out sideways under the belly and came back, a shoulder
+                    # behind a short stalk (the clownfish's belly fin stood on a peg)
 PAIR_INSERT_MIN = 0.5
 
 
 def insertion(G, t, floor=None):
     """the rays of a paired fin fan from a short insertion (rays emerge from the base, Gary 21 Nov; HP-FINBASE-1): the root
-    row is drawn onto its leading PAIR_INSERT x the fin's widest width (never longer than traced), and each row above it
-    widens to its traced span by PAIR_FAN of the ray length (smoothstep). Each point slides along its own row from the
-    leading ray, which keeps its traced root and length; the membrane cut from behind the root is the corner a fin laid
-    against the body showed as base. Returns (grid, insertion as a share of the traced root row)."""
+    row is drawn onto its leading PAIR_INSERT x the fin's widest width (never longer than traced), and every ray leans from
+    its place there to its own traced tip, by an even share all the way up. The leading ray keeps its traced root and
+    length; the membrane cut from behind the root is the corner a fin laid against the body showed as base. Returns (grid, insertion as a share of the traced root row)."""
     G = np.asarray(G, float); nr, nc = G.shape[:2]
     P = G.reshape(-1, G.shape[2])[:, :2]; tip = P[np.linalg.norm(P - P[0], axis=1).argmax()]; ax = (tip - P[0]) / (np.linalg.norm(tip - P[0]) + 1e-12)
     width = float(np.ptp(P @ np.array([-ax[1], ax[0]])))                # the fin's widest width, across its leading ray
     L0 = float(np.linalg.norm(np.diff(G[0], axis=0), axis=1).sum()); s_ins = min(1.0, max(PAIR_INSERT_MIN if floor is None else floor, PAIR_INSERT * width / max(L0, 1e-12)))
     if s_ins >= 1.0: return G, 1.0
-    u = np.linspace(0, 1, nc); W = G.copy()
-    for r in range(nr):
-        q = np.clip(float(t[r]) / PAIR_FAN, 0, 1); q = q * q * (3 - 2 * q); kr = s_ins + (1 - s_ins) * q
-        if kr >= 1.0 - 1e-9: continue
-        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[r], axis=0), axis=1))]; s /= max(s[-1], 1e-12)
-        W[r] = np.stack([np.interp(u * kr, s, G[r, :, k]) for k in range(G.shape[2])], -1)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[0], axis=0), axis=1))]; s /= max(s[-1], 1e-12); u = np.linspace(0, 1, nc)
+    lean = np.stack([np.interp(u * s_ins, s, G[0, :, k]) for k in range(G.shape[2])], -1) - G[0]
+    W = G + lean[None] * (1 - np.asarray(t, float).reshape(-1, 1, 1))
     return W, s_ins
 
 
@@ -676,7 +672,7 @@ def flat_fan(f, fault=None, floor=None):
 
 PAIR_ROOT_ROUND = 0.25   # DEFAULT: share of a paired fin's columns at each end of its root cut round (fin atlas alpha) ...
 PAIR_ROOT_FADE = 0.06    # DEFAULT: share of a paired fin's rays from the root over which its base fades in from the skin (atlas alpha)
-PAIR_ROOT_DEPTH = 0.2    # DEFAULT: ... over this share of the rays' length from the root (within the rays' convergence, PAIR_FAN)
+PAIR_ROOT_DEPTH = 0.2    # DEFAULT: ... over this share of the rays' length from the root (within the rays' convergence)
 
 
 PAIR_REST_OUT = (19.0, 25.0)   # DEFAULT (deg): a flank fin leaves its fleshy base at the record's out angle clamped to this (critique r1
@@ -1088,11 +1084,13 @@ MEDIAN_JOIN = 0.02   # DEFAULT (SL): two traced median fins on the same edge who
                      # outline dips). Left apart, each card ended in a standing ray and the gap between read as a cut-out box (rescore 4 Dec,
                      # grouper F1). A trevally's two dorsals stand 8 % SL apart: two fins
 MEDIAN_NOTCH = 0.88  # DEFAULT: the joining membrane dips to this share of the lower of the two standing end rays (0.5 cut a slit through a snapper's back fin; photos of L. kasmira, a grouper and a sergeant major show one fin with a shallow dip)
+TRACED_ON = 0.012   # DEFAULT (SL): ... but where the two traced edges themselves meet, nearer than this, the trace has the dip that is there, and the shared ray ends on it. The
+                    # dip put in besides cut a slit into the one long edge of a sergeant major's back fin (25 Dec)
 
 
 def join_median(ms, form):
-    """traced median fins whose bases nearly meet run on to a shared ray at the middle of the gap, MEDIAN_NOTCH as tall as the
-    lower of the two end rays: one membrane with a notch, no gap. Returns new fin dicts (the record is not changed)."""
+    """traced median fins whose bases nearly meet run on to a shared ray at the middle of the gap: one membrane, no gap. It ends on the traced edge where the two
+    edges meet (TRACED_ON), else MEDIAN_NOTCH as high as the lower of the two end rays. Returns new fin dicts (the record is not changed)."""
     ms = [dict(m) for m in ms]
     for a, b in zip(ms, ms[1:]):
         if a.get('top') != b.get('top') or not (a.get('edge') and b.get('edge')): continue
@@ -1101,7 +1099,7 @@ def join_median(ms, form):
         xm = 0.5 * (a['base'][1] + b['base'][0])
         ha = sgn * (Ea[-1, 1] - float(sk(np.clip(Ea[-1, 0], 0, form.XEND)))); hb = sgn * (Eb[0, 1] - float(sk(np.clip(Eb[0, 0], 0, form.XEND))))
         if Ea[-1, 0] < Ea[0, 0] or Eb[-1, 0] < Eb[0, 0] or min(ha, hb) <= 0: continue    # outlines must run front to back, ends standing
-        p = np.array([xm, float(sk(xm)) + sgn * MEDIAN_NOTCH * min(ha, hb)])
+        p = np.array([xm, float(sk(xm)) + sgn * (0.5 * (ha + hb) if np.linalg.norm(Eb[0] - Ea[-1]) < TRACED_ON else MEDIAN_NOTCH * min(ha, hb))])
         a['joined'] = dict(a.get('joined') or {}, rear=True); b['joined'] = dict(b.get('joined') or {}, front=True)      # (their shared ray ends at p: edge_grid)
         a['edge'] = np.vstack([Ea, p]).tolist(); a['base'] = [a['base'][0], xm]
         b['edge'] = np.vstack([p, Eb]).tolist(); b['base'] = [xm, b['base'][1]]

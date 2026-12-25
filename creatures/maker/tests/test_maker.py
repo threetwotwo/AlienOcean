@@ -1270,10 +1270,11 @@ def test_near_touching_median_fins_join_with_a_notch():
         XEND = 1.0
         TOP = staticmethod(lambda x: 0.1 + 0 * np.asarray(x, float)); BOT = staticmethod(lambda x: -0.1 + 0 * np.asarray(x, float))
     a = dict(name='d1', top=True, base=[0.3, 0.5], edge=[[0.3, 0.12], [0.4, 0.15], [0.5, 0.12]])
-    b = dict(name='d2', top=True, base=[0.51, 0.8], edge=[[0.51, 0.13], [0.6, 0.14], [0.8, 0.1]])
+    b = dict(name='d2', top=True, base=[0.515, 0.8], edge=[[0.515, 0.13], [0.6, 0.14], [0.8, 0.1]])
     j = fm.join_median([a, b], Fm())
-    assert j[0]['base'][1] == j[1]['base'][0] == 0.505 and j[0]['edge'][-1] == j[1]['edge'][0]
+    assert j[0]['base'][1] == j[1]['base'][0] and abs(j[0]['base'][1] - 0.5075) < 1e-9 and j[0]['edge'][-1] == j[1]['edge'][0]
     assert abs(j[0]['edge'][-1][1] - (0.1 + fm.MEDIAN_NOTCH * 0.02)) < 1e-9 and a['base'] == [0.3, 0.5]
+    on = fm.join_median([a, dict(b, base=[0.505, 0.8], edge=[[0.505, 0.118], [0.6, 0.12], [0.8, 0.1]])], Fm()); assert abs(on[0]['edge'][-1][1] - 0.119) < 1e-9      # (edges that meet have their own dip: none is put in besides)
     far = dict(b, base=[0.6, 0.8], edge=[[0.6, 0.13], [0.8, 0.1]])
     assert fm.join_median([a, far], Fm())[0]['base'] == [0.3, 0.5]
 
