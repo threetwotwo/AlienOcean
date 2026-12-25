@@ -841,6 +841,16 @@ func _run() -> void:
 				if m49.surface_get_material(k).get_shader_parameter("lid_eye") != null: skin49 = on49[-1]
 			in49[id] = on49; ok49 = ok49 and on49.count(1.0) == 1 and skin49 == 0.0
 		_add("S50", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
+	# S54 (25 Dec): on a breath the lips part in front and their sides stay together (creature_school.gdshader lip_turn). Skin and lining must go by one line: with the skin's left out, the lining alone was drawn up through the lips.
+	if _want("S54"):
+		var got54 := {}; var ok54 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").contains("jaw_pv, g * lip_turn(V.xy, d.x)")
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			for m54 in load("res://fish/creature_school_mesh.gd").load_species(id).meshes:
+				var lines := []
+				for k in m54.get_surface_count(): var l54 = m54.surface_get_material(k).get_shader_parameter("lip_line"); if l54 != null: lines.append(l54)
+				for l54 in lines: ok54 = ok54 and l54.z > 0.46 and l54.z > l54.x + 0.02 and l54.distance_to(lines[0]) < 0.02
+				got54[id] = lines[0] if not lines.is_empty() else null; ok54 = ok54 and not lines.is_empty()
+		_add("S54", "a breath parts the lips in front only: skin and lining know the shut mouth's line, and it is the same one", ok54, got54)
 	# S52 (25 Dec, two blind judges: "a straight shadow line as if dipped", "dark blocks on the brow"): a school's shadow comes from the light copy (meshes[2]), whose flat faces stand out of the drawn skin
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):

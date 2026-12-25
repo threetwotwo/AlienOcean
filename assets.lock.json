@@ -20240,17 +20240,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
-   "md5": "4cb35a5bcfc9495aac65b006ca500464",
-   "bytes": 44199751,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "593c82f7b84ead89e2ef78c5913f461b",
+   "bytes": 32741260,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/coral_depth.gd"
   },
   {
    "path": "engine/godot/assets/world/canyons/light.res",
-   "md5": "4636d210d559328613a8f363d9b9ffb4",
-   "bytes": 14958755,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "f1ecfa4e0ec19cb6d4e4afaa58440af4",
+   "bytes": 14958314,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/place_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/nurse_shark.res",
@@ -23152,31 +23152,31 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight.res",
-   "md5": "90399f83fb2ac992aa2233375a56c0d0",
-   "bytes": 96598,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "69174d050b8ab0729707c15100ae959c",
+   "bytes": 147032,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_col.res",
-   "md5": "29277d6f39c20cfe91e74f125a7698a0",
-   "bytes": 106561,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "33d76eae1e3c002180eba73237ba48bc",
+   "bytes": 185143,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_shade.res",
-   "md5": "d7e4c28db002a93f1a351b6473c7fcab",
-   "bytes": 86656,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "acabb72bb381255c19c212a06f5aa1d7",
+   "bytes": 132993,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00.res",
-   "md5": "b88902617c5c629807a02a4a42645f45",
-   "bytes": 209958,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "1ed4f241ea8c7004052b126e9ff5a33a",
+   "bytes": 209913,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00_col.res",
@@ -23194,10 +23194,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01.res",
-   "md5": "4350c4c9bea5529c04e677ede730a4ab",
-   "bytes": 243020,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "90afbbb12fc3bbf75e1dc4af1e98e3d1",
+   "bytes": 242988,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01_col.res",
@@ -23215,10 +23215,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03.res",
-   "md5": "ccefab5388b6d2f5e36ee2ca7d0f27cd",
-   "bytes": 1183629,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8997eaa42a3cc72399a20517e45b85e5",
+   "bytes": 1183507,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03_col.res",
@@ -23236,10 +23236,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04.res",
-   "md5": "d72dad9f829a5cab84fb54ef8cd28ef7",
-   "bytes": 798923,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "9f9938bd9e9387c7a718256d5975598d",
+   "bytes": 798879,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04_col.res",
@@ -23278,10 +23278,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06.res",
-   "md5": "bb21b2a1b4c4de9aed5b55563079b7ed",
-   "bytes": 1137255,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "e2d843b2e5b2ab28f4abd73342a9bb0e",
+   "bytes": 1137239,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06_col.res",
@@ -23299,10 +23299,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07.res",
-   "md5": "77dd4b820a6c122e134cedb3c8186580",
-   "bytes": 1442764,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7f830ce85c337e27232d7e80da88ed6a",
+   "bytes": 1442817,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07_col.res",
@@ -23719,10 +23719,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20.res",
-   "md5": "b59fde600d763dd0f53e0ae61c0561b3",
-   "bytes": 78257,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8868ff5a5ff2fb0b6863efbd4f5c1048",
+   "bytes": 78261,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20_col.res",
@@ -23740,10 +23740,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21.res",
-   "md5": "e3b098b26425a01d3b605e8cba7b3619",
-   "bytes": 55510,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "17293b5d432cfb40e1051723f28c512f",
+   "bytes": 55494,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21_col.res",
@@ -23761,10 +23761,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22.res",
-   "md5": "d6d3f35a9ed573f09b5aadb0a21488e6",
-   "bytes": 80775,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "f2e884a392caa7e5bab6a3e7fd01b6f9",
+   "bytes": 80777,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22_col.res",
@@ -23824,10 +23824,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25.res",
-   "md5": "23c213ac7052f1822717e73ea2735c87",
-   "bytes": 51867,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "026eb55f6763df52dd113789d5fcbf63",
+   "bytes": 51853,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25_col.res",
@@ -23845,52 +23845,52 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26.res",
-   "md5": "f62be637aa5307fc22d79d20a256575d",
-   "bytes": 61339,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "3bd5c41164f5c074af7e75fa2ece2bbf",
+   "bytes": 55333,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_col.res",
-   "md5": "0cdb79f89402a28c9e84d67615944bb7",
-   "bytes": 38101,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7860d7336c99676fe729df3b8da6b51e",
+   "bytes": 90313,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_shade.res",
-   "md5": "4f1d6ba3cf0dd1e1be3c7d039c085614",
-   "bytes": 37881,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "17f0a02f961de4cceb4cc6ec0fcc93a3",
+   "bytes": 92826,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27.res",
-   "md5": "6a1bf92f6e790ce0a5ed56e524cd362e",
-   "bytes": 48764,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "fa7b7dbe78254ba0357841f34eeac729",
+   "bytes": 47783,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_col.res",
-   "md5": "c05f6859e6f99c6762549c48443af988",
-   "bytes": 50359,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7e02644547ae8a330755987ed80080d6",
+   "bytes": 104192,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_shade.res",
-   "md5": "eedf17c11d6f2eaa78a95b0c104786aa",
-   "bytes": 43406,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "51a8ce49a9880e567ad342d1cee19327",
+   "bytes": 83840,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28.res",
-   "md5": "d982251884813e621d6abd093593e547",
-   "bytes": 51911,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "9f9a8c31bc05c6e623997412c0833901",
+   "bytes": 51891,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28_col.res",
@@ -23929,10 +23929,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31.res",
-   "md5": "715f495862a8e76819883d845755f96d",
-   "bytes": 26955,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "cdcef968586fff7616773146a9dea6e7",
+   "bytes": 26952,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31_col.res",
@@ -23950,10 +23950,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32.res",
-   "md5": "d0ebddc3936159dacdd96b2bd793f530",
-   "bytes": 50042,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "86be14812067a3fd75d4f1f589185399",
+   "bytes": 50076,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32_col.res",
@@ -23971,31 +23971,31 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33.res",
-   "md5": "243f040926713a95a1e1439e32848617",
-   "bytes": 46940,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "4ef2290b29f38c6a79e524a30b7b3b6c",
+   "bytes": 46934,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_col.res",
-   "md5": "85ca0ec14b456e5d546798bd93f70a20",
-   "bytes": 42086,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "02310875693c8b1518200a9a3461d3b0",
+   "bytes": 42152,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_shade.res",
-   "md5": "16165cb84a427f4213dc8232de2395df",
-   "bytes": 39705,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "aa09ff13541db7277203c6d979bada92",
+   "bytes": 39823,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34.res",
-   "md5": "6f94cf90a84589d212cc2d66a6a67693",
-   "bytes": 33614,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0a39bf6915ac92e7355b4f168e4cc574",
+   "bytes": 33620,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34_col.res",
@@ -24013,10 +24013,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35.res",
-   "md5": "d918cdedcd48bafa7e0b833e63059303",
-   "bytes": 26312,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "14a358cb4d052f1fc91d7a157db83dcc",
+   "bytes": 26281,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35_col.res",
@@ -24034,10 +24034,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36.res",
-   "md5": "75c6a119211bf2a871bcb3a8930bccd1",
-   "bytes": 40254,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "4f453e4a61af6c306bad8b46f90ed066",
+   "bytes": 40242,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36_col.res",
@@ -24055,10 +24055,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37.res",
-   "md5": "f352c7643e77c9991292ea4ec5135c12",
-   "bytes": 43351,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0c49f88d9e99e30f19c0e6dbe1824032",
+   "bytes": 43371,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37_col.res",
@@ -24076,10 +24076,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38.res",
-   "md5": "6d4e35b2b149e678c415a48e362ee989",
+   "md5": "fe828210997c64cbdc6ff1040e6c276a",
    "bytes": 19957,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38_col.res",
@@ -24118,10 +24118,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40.res",
-   "md5": "0efe9e8371ffd52453674a73d58a2205",
+   "md5": "48ec10fbf65568fd8972f2cf1563caca",
    "bytes": 14716,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40_col.res",
@@ -24139,10 +24139,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41.res",
-   "md5": "d69c1a9b8429854d284c1e88ccb18b88",
+   "md5": "7314d35f4616106a2afc6c1e90b0a02e",
    "bytes": 9197,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41_col.res",
@@ -31096,55 +31096,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "cb694538bb8e1ab463260e11daa9d6be",
-   "bytes": 14169428,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "eb28cc104baf1794b75121a9a16e1043",
-   "bytes": 1992444,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "d7c23af1b306e22f00263fb1672a01c5",
-   "bytes": 489980,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "46aa5fd592a3109a4fc08b233aeb39ed",
-   "bytes": 385820,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "d5a454daf18e05260411243f2a1715d0",
-   "bytes": 50326,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
-   "md5": "5eabb98a44f53b3f20ca316d93906012",
-   "bytes": 24530,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "4f43447b45673d0bbb9875472363bd16",
-   "bytes": 21008,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
    "md5": "24b7009fd051edac4fc171e419825551",
    "bytes": 18514740,
@@ -34372,60 +34323,18 @@
    "built_by": "tools/reef/kit/close_skin.py on the domes v218 and v220 and the brains v223 (hero corals, 25 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
-   "md5": "549df0dbdbd523020f6a551c999a9571",
-   "bytes": 2162584,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
-   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
-   "bytes": 633324,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
-   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
-   "bytes": 150092,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
-   "md5": "4aca7ea6c42d434a96b99d87af89185b",
-   "bytes": 40840,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
-   "md5": "48091ed0b5c32149cd7ea20a5948f735",
-   "bytes": 29012,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/fine_c.png",
-   "md5": "dfad6d65328e943d4d3f779aa89945a1",
-   "bytes": 7982016,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/fine_n.png",
-   "md5": "6f0074b66baa4c4bf9da17b5f2738266",
-   "bytes": 9923000,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
-  },
-  {
    "path": "engine/godot/assets/girl/light/girl.glb",
    "md5": "9f63f760bbd97b4d8aa72e6970aa142c",
    "bytes": 9470200,
    "store": "project files assets/girl/light_r5.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_room.bin",
+   "md5": "1731f77ff4b568d1218ba2a4e5f717b8",
+   "bytes": 1192362,
+   "store": "project files assets/girl/light_r5.tar",
+   "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
@@ -34457,17 +34366,52 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "d8be3ef4929f58b91a5185a632ed3a5e",
-   "bytes": 1580878,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "498ee8b27ffa2e8996660b6823a82f93",
+   "bytes": 1584791,
+   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "77c566d5b5c276a6dcfaf586212f4868",
-   "bytes": 151882,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "c7752b8584298a4e3b21f77445bb5580",
+   "bytes": 151974,
+   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/carved_c.png",
+   "md5": "6c5ceb3f5a79dd1d1a337e6b4f5cc4c4",
+   "bytes": 6066413,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/carved_n.png",
+   "md5": "3166958402be0fb8923c0bf5413cbeed",
+   "bytes": 8621408,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2.res",
+   "md5": "f1e13003dd99ca71540ec5601be3d3a8",
+   "bytes": 146191,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2_col.res",
+   "md5": "4a712ac2f2b5d2901624e3f5af34618c",
+   "bytes": 182187,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2_shade.res",
+   "md5": "b35005df8f95161d1c827df8c04bf4a4",
+   "bytes": 132783,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",
@@ -34478,9 +34422,9 @@
   },
   {
    "path": "engine/godot/assets/creatures/nurse_shark/body.res",
-   "md5": "8ac1dd67a9172317f21292084e803a05",
-   "bytes": 704861,
-   "store": "project files assets/creatures/nurse_shark/",
+   "md5": "0888b7fc84fff47f0dc8a29fe19a3a69",
+   "bytes": 1477314,
+   "store": "project files assets/creatures/nurse_shark_r2/",
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
   },
   {
@@ -34552,6 +34496,111 @@
    "bytes": 167964,
    "store": "project files assets/vessel/",
    "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
+   "md5": "43c19929facb6ec48a2c54e1cd1de535",
+   "bytes": 898608,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
+   "md5": "56e8c58a41ed27d43af26af489d3c205",
+   "bytes": 266011,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
+   "md5": "9a67d9322194ba727ed0b12479fc55ee",
+   "bytes": 136397,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
+   "md5": "cb694538bb8e1ab463260e11daa9d6be",
+   "bytes": 14169428,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
+   "md5": "eb28cc104baf1794b75121a9a16e1043",
+   "bytes": 1992444,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
+   "md5": "d7c23af1b306e22f00263fb1672a01c5",
+   "bytes": 489980,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
+   "md5": "46aa5fd592a3109a4fc08b233aeb39ed",
+   "bytes": 385820,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
+   "md5": "d5a454daf18e05260411243f2a1715d0",
+   "bytes": 50326,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
+   "md5": "5eabb98a44f53b3f20ca316d93906012",
+   "bytes": 24530,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
+   "md5": "4f43447b45673d0bbb9875472363bd16",
+   "bytes": 21008,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
+   "md5": "549df0dbdbd523020f6a551c999a9571",
+   "bytes": 2162584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
+   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
+   "bytes": 633324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
+   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
+   "bytes": 150092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
+   "md5": "4aca7ea6c42d434a96b99d87af89185b",
+   "bytes": 40840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
+   "md5": "48091ed0b5c32149cd7ea20a5948f735",
+   "bytes": 29012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l3.glb",
@@ -35231,34 +35280,6 @@
    "bytes": 2607580,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "1731f77ff4b568d1218ba2a4e5f717b8",
-   "bytes": 1192362,
-   "store": "project files assets/girl/light_r5.tar",
-   "built_by": "engine/godot/tools/girl_light/room.py"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "43c19929facb6ec48a2c54e1cd1de535",
-   "bytes": 898608,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "56e8c58a41ed27d43af26af489d3c205",
-   "bytes": 266011,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "9a67d9322194ba727ed0b12479fc55ee",
-   "bytes": 136397,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden11_te.glb",

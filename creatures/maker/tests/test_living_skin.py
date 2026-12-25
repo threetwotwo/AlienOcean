@@ -323,3 +323,29 @@ def test_an_airbrushed_mark_keeps_its_soft_run_out():
     from species_tracer import read_coat as RC
     LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[9, 0, 0], fade_SL=.03, airbrush=True, outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'}), dict(name='b', lab=[9, 0, 0], outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'})])
     a, b = RC.by_eye(LV, []); assert a['fade_SL'] == .03 and a['airbrush'] and 'fade_SL' not in b and 'airbrush' not in b
+
+
+def test_a_scale_of_two_tones_is_pale_along_its_own_free_edge():
+    """a squirrelfish's scales are red in the pocket and silver at the free edge; drawn on rows of their own the pale rims missed the built scales and the coat came out blotched (25 Dec)"""
+    from creature_maker.maps import scale_lattice
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 12, 720), np.linspace(0, 12, 720))); h, SID, free = scale_lattice(a, b, free=True)
+    T = dict(rgb=[.6, .55, .5], reach=[.3, .8], soft=.12, share=1.0); red = np.tile([.3, .02, .02], (len(a), 1)); one = np.ones(len(a)); up, low = (skin.pale_edge(free, v * one, T) for v in (1, -1))
+    assert up[free < .1].min() > .9 and up[free > .5].max() < .1 and low.mean() > up.mean() + .2          # a thin rim on the back, most of the scale on the belly
+    ids = np.unique(SID[(a > 2) & (a < 10) & (b > 2) & (b < 10)]); s = [up[SID == i].mean() for i in ids if (SID == i).sum() > 500]; assert len(s) > 30 and np.std(s) < .1 * np.mean(s)          # every scale alike: neat rows
+    col = skin.scale_tone(red, up, one, one, T); assert np.allclose(col[up > .999], T['rgb'], atol=.01) and np.allclose(col[up < .001], red[0], atol=.01)
+    far = skin.scale_tone(red, up, one, np.r_[np.zeros(len(a) // 2), np.ones(len(a) - len(a) // 2)], T); n = len(a) // 2; assert np.ptp(far[:n], axis=0).max() < 1e-9 and np.allclose(far[:n].mean(0), col.mean(0), atol=.02)          # too fine to draw: its mean
+    assert np.allclose(skin.scale_tone(red, up, 0 * one, one, T), red)          # bare skin keeps its ground
+
+
+def test_a_running_out_mark_leaves_no_ring_on_scales_it_does_not_reach():
+    """scales differ in how much pigment they hold, and the edges of the leanest read as pigment where the mark had none: dark rings all over a squirrelfish's pale flank (25 Dec)"""
+    from creature_maker.maps import scale_lattice, SCALE_UNEVEN
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 14, 300), np.linspace(0, 14, 300))); h, SID, mid = scale_lattice(a, b, mid=True); P = np.stack([.4 + .023 * a, .019 * b, .05 + 0 * a], -1)
+    mid = mid + SCALE_UNEVEN * (np.mod(np.sin(SID * 57.31 + 11.7) * 24634.63, 1.0) - 0.5); core = skin.smooth(6, 3, a)
+    q = skin.lace(P, core, None, mid, np.ones(len(a)), .023, K, .02)[0]; assert q[core == 0].max() < 1e-6 and q[core == 1].min() > 1 - 1e-6 and np.ptp(q[(a > 4.4) & (a < 4.6)]) > .5          # (and where it runs out it still ends scale by scale)
+
+
+def test_a_nape_wears_the_bodys_scales_where_the_record_says_so():
+    from creature_maker.maps import scaled_from
+    y = np.array([-.1, .04, .2]); e = dict(y=.04, d=.07); assert scaled_from(None, .36, y, e) == .36
+    q = scaled_from(.25, .36, y, e); assert np.allclose(q[:2], .36) and np.isclose(q[2], .25)
