@@ -9,6 +9,7 @@ middle of the lot is one clean living skin, with no glare, no shadow and no sing
 whose belly is not.
 """
 import json, os, sys
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')      # (three forked workers, each with threads of its own, stand in each other's way)
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ND

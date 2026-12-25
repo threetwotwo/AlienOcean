@@ -1,5 +1,6 @@
 """read_coat on made fish: the same coat seen five times, each with its own light, water and place, must come back as it was."""
 import functools, os, sys
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
 from scipy import ndimage as ND
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'maker'))
