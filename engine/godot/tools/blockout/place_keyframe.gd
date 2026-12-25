@@ -41,8 +41,10 @@ func _process(_d: float) -> bool:
 	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
+	if S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
 	if n == 1: _light(tries[0])
-	if S.has("clock") and g.world_root._surface: g.world_root._surface.fft.time_s = float(S.clock) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
+	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
+	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
 	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
 	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
@@ -82,7 +84,7 @@ func _cast() -> void:
 		s.scale_k = 1.0; var k := float(q.span) / float(s.prof.span); s.set_physics_process(false)
 		s.global_transform = Transform3D(stand(d(q.face), d(q.up)).scaled_local(Vector3.ONE * k), p(q.at)); s._swim(TAU * float(q.get("beat", 0.0)) / s.omega); rays.append(s); SeaFloorMap.mark_mover(s)
 	if S.has("girl"):
-		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
+		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); mi.material_override.set_shader_parameter("tier_tint", Vector3(q.tint[0], q.tint[1], q.tint[2]) if q.has("tint") else Vector3.ONE); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
 		she = mi; _stand_girl(q)      # her maker lets her look to -y, that is to +z here
 	for q in S.get("fish", []): _fish(q)
 	if a["--cast"] != "":
@@ -102,6 +104,10 @@ func _paint() -> ShaderMaterial:
 	return o
 
 func _fish(q: Dictionary) -> void:
+	if String(q.file).ends_with(".res"):      # a body of the game, one unit long, nose to -z
+		var body: Mesh = load(q.file); var skin := _paint(); var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = body; many.instance_count = q.at.size(); var it := MultiMeshInstance3D.new(); it.multimesh = many; it.material_override = skin; g.add_child(it)
+		for i in q.at.size(): var f: Array = q.at[i]; many.set_instance_transform(i, Transform3D(stand(d([f[3], f[4], f[5]]), Vector3.UP).scaled_local(Vector3.ONE * float(f[6])), p([f[0], f[1], f[2]])))
+		return
 	if String(q.file).ends_with(".raw"):      # a stand-in form with its own paint, nose to +x, up +y, as tools/blockout/coral_trees_bake.gd reads it
 		var form := _raw(q.file); var own_ := _paint()
 		for f: Array in q.at:

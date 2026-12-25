@@ -171,7 +171,7 @@ const AGX_CON := 1.25
 ## "own" the light that falls from one branch, fold or finger of a thing to the next before it comes out, in the thing's own colour (1 = true, 0 = left out: hollows read too dark and too
 ## grey; look/reef_light.gdshaderinc ao_own)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
-## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = all of it; a place with much glow and dark rock near needs less)
+## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = all of it; a place with much glow and dark rock near needs less; more than "glow" = silty water, whose beam sends out more than the water round it)
 ## "slope" the slope of the waves overhead (rms) that widens the sun's disc: how soft a branch's shade has grown when it reaches the sand (left out = the lagoon's .09; a sheltered place .03: crisp)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
@@ -861,7 +861,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
-	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 1.0)); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
+	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 12.0) if level_water.has("glow_beams") else 1.0); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
 	rs.global_shader_parameter_set(&"god_beam_org", g.org); rs.global_shader_parameter_set(&"god_beam_k", g.k); rs.global_shader_parameter_set(&"god_loss", g.loss)
 
 ## how far the edge of a shade reaches to either side a metre behind what throws it: twice the spread (one way, root mean square) that the drawn sea's slopes give the sun's rays under water
