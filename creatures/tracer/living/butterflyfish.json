@@ -8886,6 +8886,21 @@
    "web": 1.0,
    "from": "iNaturalist 6973141 (flat side-on, 1400 px a body length)"
   },
+  "dorsal1": {
+   "lab": [
+    88,
+    -7,
+    30
+   ],
+   "tip_lab": [
+    88,
+    -7,
+    30
+   ],
+   "film": 0.97,
+   "web": 1.0,
+   "from": "iNaturalist 6973141 (flat side-on, 1400 px a body length)"
+  },
   "dorsal2": {
    "lab": [
     88,
@@ -9009,7 +9024,10 @@
   "skeleton.gills.show": [
    0.6,
    0.0
-  ]
+  ],
+  "skeleton.median.d2.rays_show": 0.5,
+  "skeleton.median.an.rays_show": 0.5,
+  "skeleton.median.caudal.rays_show": 0.7
  },
  "hand_from": "flash white skin; the cheek is smooth and closed by one fine line (6973141)"
 }

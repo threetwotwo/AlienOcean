@@ -12,6 +12,7 @@ from skimage.color import lab2rgb, rgb2lab
 FILM = (0.28057, -0.04155, 0.00113, -19.8, -11.021, -19.8, 1.14362, 0.95883)      # MEASURED: log light in R, G, B, log light added, contrast, colour
 DARK, GREY = 30.0, 12.0      # NUM: darker colours stay (nothing to see), greys are turned gently
 STEPS = 12
+SHARE = 0.5      # NUM: how much of the turn is taken: FILM is the sunlit side; in the bluish shade nothing turns, and a yellow turned the whole way read olive there (moorish idol, triggerfish's lips, 25 Dec 2026)
 lin = lambda s: np.where(s <= .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4)
 srgb = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) ** (1 / 2.4) - .055)
 _lab = lambda s: rgb2lab(np.clip(s, 0, 1)[None, None])[0, 0]
@@ -52,8 +53,8 @@ def shown(D):
     return o
 
 
-def turn(D, steps=STEPS, look=shown):
-    """a copy of the record whose colours arrive as D's were read, and how far off they were before and after (mean distance in a, b)"""
+def turn(D, steps=STEPS, look=shown, share=SHARE):
+    """a copy of the record whose colours arrive as D's were read, and how far off they were before and after in full sun, had the whole turn been taken (mean distance in a, b)"""
     D = copy.deepcopy(D); R = D.get('record', D)
     if R['paint'].get('_in_game'): return D, None
     W = {k: np.array(v['lab'], float) for k, v in places(R).items()}; best = {}; w_ = np.array([.35, 1, 1])
@@ -70,7 +71,7 @@ def turn(D, steps=STEPS, look=shown):
             if c > lim: x[1:] *= lim / c
             x[0] = np.clip(x[0], w[0] - 8, min(w[0] + 8, 97)); P[k]['lab'] = [round(float(q), 1) for q in x]
     for k, (q, v, q0) in best.items():          # (a colour the maker ties to another one stays as read); a fin's tip and foot go with it
-        h = places(R)[k]; new = v if q < .93 * q0 else W[k].tolist(); d = np.array(new) - W[k]; h['lab'] = [round(float(x), 1) for x in new]
+        h = places(R)[k]; new = W[k] + share * (np.array(v) - W[k]) if q < .93 * q0 else W[k]; d = np.array(new) - W[k]; h['lab'] = [round(float(x), 1) for x in new]
         if 'tip_lab' in h: h['tip_lab'] = [round(float(x), 1) for x in np.array(h['tip_lab'], float) + d]
     R['paint']['_in_game'] = "colours as read off living fish, turned so that they arrive as read in the game's light and film (species_tracer.in_game)"
     q = np.array([(b[2], min(b[0], b[2])) for b in best.values()]); return D, q.mean(0).round(1).tolist()

@@ -202,3 +202,9 @@ def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
     from creature_maker.cage import fin_foot
     form = S(TOP=lambda x: 0.1 + 0 * np.asarray(x), BOT=lambda x: -0.1 + 0 * np.asarray(x), XEND=1.0); r = np.linspace(0, 1, 13)[:, None]; x = np.linspace(0.3, 0.7, 33)[None]
     g = np.stack([x + 0.3 * r, 0.095 + 0.12 * np.sin(np.pi * r) - 0.04 * r + 0 * x, 0 * x * r], -1); b = fin_foot.stand(g, np.repeat(r, 33, 1), 9, 0, form); assert b and b['top'] and b['H'].min() > 0
+
+
+def test_a_plain_fin_hides_its_rays():
+    """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
+    from creature_maker.cage import near_fins as N
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE

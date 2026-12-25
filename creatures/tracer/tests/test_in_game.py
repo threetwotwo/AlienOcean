@@ -15,9 +15,14 @@ def test_the_film_turns_a_lemon_toward_orange():
 
 
 def test_turned_colours_arrive_as_read():
-    D, (before, after) = G.turn(record(), look=plain); a = plain(D)['ground', 'back']; assert after < .5 * before and np.hypot(*(a[1:] - [-6, 60])) < 4
+    D, (before, after) = G.turn(record(), look=plain, share=1.0); a = plain(D)['ground', 'back']; assert after < .5 * before and np.hypot(*(a[1:] - [-6, 60])) < 4
     P = D['record']['paint']; assert P['marks'][0]['lab'] == [9, 0, 1]; f = P['fins']['caudal']; assert np.allclose(np.array(f['tip_lab']) - [80, 0, 50], np.array(f['lab']) - [78, 2, 55], atol=.11)          # black stays, a fin's tip goes with it
 
 
 def test_a_turned_record_is_not_turned_twice():
     D, _ = G.turn(record(), look=plain); E, off = G.turn(D, look=plain); assert off is None and E == D
+
+
+def test_half_the_turn_is_taken_so_a_yellow_holds_in_the_shade():
+    lab = lambda share: np.array(G.turn(record(), look=plain, share=share)[0]['record']['paint']['ground']['back']['lab']); read = np.array(record()['record']['paint']['ground']['back']['lab'], float)
+    assert np.allclose(lab(G.SHARE) - read, G.SHARE * (lab(1.0) - read), atol=0.11) and 0.3 < G.SHARE < 0.8

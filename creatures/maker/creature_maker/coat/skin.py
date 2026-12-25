@@ -257,7 +257,7 @@ def _edges(P, plates, eye, reach):
         g = np.gradient(M, axis=0); n = np.c_[-g[:, 1], g[:, 0]]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
         n *= np.where(((M[:, :2] - np.array(eye[:2])) * n).sum(1) < 0, -1.0, 1.0)[:, None]      # out of the cover: away from the eye
         o = ((Q[on, :2] - M[i[on], :2]) * n[i[on]]).sum(1); a = np.clip(np.minimum(t, t[-1] - t) / 0.03, 0, 1)[i[on]]
-        yield p['name'], on, o, d[on], a * a * (3 - 2 * a)
+        yield p['name'], on, o, d[on], a * a * (3 - 2 * a) * p.get('show', 1.0)
 
 
 def bare_rim(P, plates, eye):

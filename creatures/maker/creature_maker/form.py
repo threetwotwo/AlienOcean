@@ -603,7 +603,7 @@ class Form:
         bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(pre_line, float); tg = np.gradient(pp, axis=0)
         nn = np.c_[-tg[:, 1], tg[:, 0]] / (np.linalg.norm(tg, axis=1, keepdims=True) + 1e-12)
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
-        pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
+        pre_u = side(pp + bev * nn); show = float(np.clip((CV.get('show') or (1.0, 1.0))[1], 0, 1)); tuck = min(1.0, PLATE_TUCK * PREOP_STEP) * show          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
             xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = low_end(pre_line)
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
@@ -615,7 +615,8 @@ class Form:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
-        plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
+        plate('preopercle', step * PREOP_STEP * max(show, 0.04), [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
+        if out and out[-1]['name'] == 'preopercle': out[-1]['show'] = show      # (record skeleton.gills.show: a triggerfish's or an idol's lies hidden under a thick skin; its low limb ran along the cheek as a second mouth, 25 Dec)
         if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
             # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is
             # step + what the cover has at the nearest stretch of the margin (stand: the cover's thickness along the margin; plates),
