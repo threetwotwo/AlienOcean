@@ -28,6 +28,7 @@ uniform float speck_k : hint_range(0.0, 2.0) = 0.8;       // single polyps aligh
 uniform float open_k : hint_range(0.0, 1.0) = 0.8;        // how pale the open polyps are by day (the ones that glow at night)
 uniform float skin_k : hint_range(0.0, 1.0) = 1.0;        // how clearly the closed polyps show on the wood
 uniform float age_k : hint_range(0.0, 1.5) = 1.0;         // how far the years show: broad drifts of plum and ochre, tops worn pale, crusts of other life low on the wood
+uniform float tip_k : hint_range(0.0, 1.0) = 0.5;         // how cream the young ends are: a branch grows from its tip, and new skeleton has no colour yet (the accepted picture's #ffd9c2)
 uniform vec3 wood_c = vec3(0.80, 0.55, 0.55);              // the wood's own depth: deep crimson, so that in open shade a girl or a pale fish before it is the brighter shape (24 Dec: at 1 it washed to candy pink as soon as the shade was open enough to see her)
 instance uniform vec4 tree_hue : source_color = vec4(1.0);        // each tree's own lean of colour (x its paint): rose, apricot, violet
 instance uniform float glow_mood : hint_range(0.0, 1.0) = 0.3;      // what the tree feels (core/m35_lives): low, only the tips; high, the light comes down into the limbs
@@ -92,7 +93,8 @@ void fragment() {
 	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 25.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across, every one touching the next: bare wood between them drew brown scribbles wherever the sun does not model the domes (24 Dec); never a pale dust; gone before a pixel holds two
 	if (seen > 0.0) { float fam = smoothstep(0.30, 0.70, d2), open_ = smoothstep(0.35, 0.65, d1); vec4 c = ct_carpet(cm_p, mix(0.92, 1.15, fam)); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.44 * seen); alb = mix(alb, mix(alb * 0.72, alb * mix(1.06, 1.16, open_) + mix(0.0, 0.02, open_) * vec3(1.0, 0.45, 0.42), smoothstep(-0.1, 0.85, c.x)), seen); }
 	alb *= mix(vec3(1.0), wood_c, 0.35 + 0.65 * old);
-	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px, 0.6, 0.095, 0.021) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
+	alb = mix(alb, vec3(0.95, 0.68, 0.50) * clamp(lum * 4.0, 0.55, 1.0), tip_k * smoothstep(0.45, 1.0, COLOR.a));
+	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px, 0.75, 0.095, 0.027) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;
 	vec3 bounce = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);
