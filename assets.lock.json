@@ -34512,6 +34512,146 @@
    "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244.glb",
+   "md5": "3f48c27feda3189fb6216de80b17cd19",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l1.glb",
+   "md5": "8aeda0560308e3345c793273776f98ec",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l2.glb",
+   "md5": "cfe4d05dc03f48ddb15b6bc9c0aa9ff7",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l3.glb",
+   "md5": "c46102dcfb77e92cd249c3c9564dbbe4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l4.glb",
+   "md5": "0ff38a2044400ce21a4bb979dd1fa72c",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244.glb",
+   "md5": "db6540bcbef0bf88f2977f00ded91a43",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l1.glb",
+   "md5": "e1e74bbf2045098fe2bc4949ab1625ce",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l2.glb",
+   "md5": "e6dfc669ad5e0e7bc04d181e043a9f4a",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l3.glb",
+   "md5": "8b1307a85cd8281db9f70738e54995f4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l4.glb",
+   "md5": "b84e391e8fff1cc9420afd750641afbb",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244.glb",
+   "md5": "9a431de500657339b1292dfba91e4183",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l1.glb",
+   "md5": "b4927cb398daac7170d739caed93a9f2",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l2.glb",
+   "md5": "3d654b3482e29b11476d78297b8819f9",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l3.glb",
+   "md5": "fd72ba3ec0559ac656e04db3d5fac43b",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l4.glb",
+   "md5": "138e0c461b92b22ed6b03081e5382c61",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244.glb",
+   "md5": "a4183455ebd4c6a088273f76d1e74ad9",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l1.glb",
+   "md5": "12fae6a91e2a22b9f8c437e77f4cdeed",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l2.glb",
+   "md5": "4d6bcfcfb406f0ee00e3bf2a02ca3d89",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l3.glb",
+   "md5": "f8a726426fc95959ede227465ba82696",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l4.glb",
+   "md5": "c6307aa8096ddcf8ec80bb183252be66",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/canyons/fine_c.png",
    "md5": "dfad6d65328e943d4d3f779aa89945a1",
    "bytes": 7982016,
