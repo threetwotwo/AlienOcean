@@ -34,6 +34,9 @@ echo "== Thalassa port checks (golden traces from the v20.19 JS)"
 "$G" --headless --path . --script res://tests/test_golden_body.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_golden_body.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_brain.gd 2>&1 | grep -E "FAIL|M04 brain"; "$G" --headless --path . --script res://tests/test_golden_brain.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_brain.gd -- --fault >/dev/null 2>&1 && { echo "BRAIN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Brain planted fault caught"
+echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
+"$G" --headless --path . --script res://tests/test_mechanism.gd 2>&1 | grep -E "FAIL|MECHANISM"; "$G" --headless --path . --script res://tests/test_mechanism.gd >/dev/null 2>&1 || rc=1
+for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
