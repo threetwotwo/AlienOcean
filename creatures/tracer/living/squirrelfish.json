@@ -720,7 +720,8 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.012
+   "fade_SL": 0.012,
+   "airbrush": true
   },
   {
    "name": "rose cheek and jaw",
@@ -783,7 +784,8 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.014
+   "fade_SL": 0.014,
+   "airbrush": true
   },
   {
    "name": "pale plate of the gill cover",
@@ -838,7 +840,8 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.01
+   "fade_SL": 0.01,
+   "airbrush": true
   },
   {
    "name": "crimson patch behind the eye",
@@ -1013,8 +1016,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.0025
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "pale lips",
@@ -1068,8 +1070,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.003
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "long pale spine on the cheek bone",
@@ -1111,8 +1112,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.003
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "red skin behind the gill cover",
@@ -1197,8 +1197,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.002
+   "from": "photos 258298416, 548539662, 145267349"
   }
  ],
  "fins_seen": {

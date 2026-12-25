@@ -629,6 +629,7 @@ def bake_body(B, uvr, res, out, fins=None):
         SK = LK and LK.get('skin')
         if SK:      # the pigment sits in the scales: densest along their edges, thinnest in the middle of each (coat/skin.py lace)
             for L, g in zip(PA['grown'], G):
+                if L.get('airbrush') and L.get('fade_SL'): continue          # (record airbrush: one tone runs into the next over many scales with no net between them, a triggerfish's black into its cream; laced, it ended scale by scale like a torn edge)
                 a_, b_ = skin.lace(P, g['core'][:nb], None if g['ring'] is None else g['ring'][:nb], mid, amp0, sp0, SK, L.get('fade_SL'), float((L.get('prepattern') or {}).get('lines_edge') or 0)); g['core'] = np.r_[a_, g['core'][nb:]]
                 if b_ is not None: g['ring'] = np.r_[b_, g['ring'][nb:]]
         col_g = col.copy()

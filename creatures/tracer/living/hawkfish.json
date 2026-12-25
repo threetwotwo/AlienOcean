@@ -911,7 +911,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.003,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -1107,6 +1106,7 @@
     ]
    ],
    "fade_SL": 0.035,
+   "airbrush": true,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -1313,6 +1313,7 @@
     ]
    ],
    "fade_SL": 0.02,
+   "airbrush": true,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -2053,7 +2054,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.004,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -2566,7 +2566,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.001,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -3779,7 +3778,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.0006,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   {
@@ -4242,7 +4240,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.0006,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   }
  ],

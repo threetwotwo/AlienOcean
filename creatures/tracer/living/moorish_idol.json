@@ -707,7 +707,8 @@
     ]
    ],
    "fade_SL": 0.03,
-   "from": "colour: the middle of 36,000 yellow points of photo 253356402 (a flash: hue 103 beside a white of [92, -2, -6]; five more photos: 107 to 114 in blue water); place: 391467817"
+   "from": "colour: the middle of 36,000 yellow points of photo 253356402 (a flash: hue 103 beside a white of [92, -2, -6]; five more photos: 107 to 114 in blue water); place: 391467817",
+   "airbrush": true
   },
   {
    "name": "front band, maroon black",

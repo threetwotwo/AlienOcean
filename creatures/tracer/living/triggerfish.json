@@ -117,19 +117,19 @@
  "bot": [
   [
    0,
-   -0.018
+   -0.026
   ],
   [
    0.01,
-   -0.04
+   -0.048
   ],
   [
    0.03,
-   -0.064
+   -0.069
   ],
   [
    0.06,
-   -0.084
+   -0.087
   ],
   [
    0.1,
@@ -469,14 +469,21 @@
   "keep": false,
   "from": "one flat photo shows every mark whole"
  },
+ "mouth": {
+  "corner": [
+   0.02,
+   -0.017
+  ]
+ },
+ "mouth_from": "599716479: a tiny mouth at the very tip",
  "marks_seen": [
   {
-   "name": "yellow green snout and cheek",
+   "name": "cream snout and cheek",
    "fins": false,
    "lab": [
-    76,
-    -6,
-    34
+    84,
+    -1,
+    28
    ],
    "outlines": [
     [
@@ -739,174 +746,200 @@
     ]
    ],
    "fade_SL": 0.02,
+   "airbrush": true,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
-   "name": "yellow stripe from the lips, orange at the side fin",
+   "name": "yellow stripe from the lips to the side fin",
    "fins": false,
    "lab": [
-    80,
-    -6,
-    66
+    82,
+    6,
+    74
    ],
    "outlines": [
     [
      [
-      0.0407,
-      0.0382
+      0.0447,
+      0.0285
      ],
      [
-      0.0538,
-      0.0311
+      0.0574,
+      0.021
      ],
      [
-      0.0669,
-      0.0235
+      0.07,
+      0.0131
      ],
      [
-      0.0797,
-      0.015
+      0.0827,
+      0.005
      ],
      [
-      0.0918,
-      0.0062
+      0.0949,
+      -0.0036
      ],
      [
-      0.103,
-      -0.0017
+      0.1061,
+      -0.0121
      ],
      [
-      0.1141,
-      -0.0083
+      0.1176,
+      -0.0196
      ],
      [
-      0.1261,
-      -0.0142
+      0.1297,
+      -0.0265
      ],
      [
-      0.1389,
-      -0.0198
+      0.1423,
+      -0.0331
      ],
      [
-      0.1515,
-      -0.0262
+      0.1547,
+      -0.0401
      ],
      [
-      0.1637,
-      -0.0334
+      0.1672,
+      -0.0469
      ],
      [
-      0.176,
-      -0.0405
+      0.18,
+      -0.0533
      ],
      [
-      0.1885,
-      -0.0471
+      0.193,
+      -0.0593
      ],
      [
-      0.201,
-      -0.0536
+      0.2059,
+      -0.0651
      ],
      [
-      0.2135,
-      -0.0602
+      0.2192,
+      -0.0705
      ],
      [
-      0.2263,
-      -0.0666
+      0.2327,
+      -0.0756
      ],
      [
-      0.2393,
-      -0.0727
+      0.2465,
+      -0.0805
      ],
      [
-      0.2527,
-      -0.0784
+      0.2602,
+      -0.0854
      ],
      [
-      0.2473,
-      -0.0976
+      0.274,
+      -0.0901
      ],
      [
-      0.2325,
-      -0.0954
+      0.2879,
+      -0.0948
      ],
      [
-      0.2177,
-      -0.0928
+      0.3018,
+      -0.0992
      ],
      [
-      0.203,
-      -0.0897
+      0.2982,
+      -0.1128
      ],
      [
-      0.1882,
-      -0.0863
+      0.2838,
+      -0.1097
      ],
      [
-      0.1737,
-      -0.0817
+      0.2694,
+      -0.1065
      ],
      [
-      0.1595,
-      -0.0765
+      0.255,
+      -0.1031
      ],
      [
-      0.1455,
-      -0.0711
+      0.2407,
+      -0.0997
      ],
      [
-      0.1316,
-      -0.0654
+      0.2264,
+      -0.0961
      ],
      [
-      0.1182,
-      -0.0583
+      0.2119,
+      -0.0923
      ],
      [
-      0.1053,
-      -0.0496
+      0.1975,
+      -0.0881
      ],
      [
-      0.0926,
-      -0.0403
+      0.1832,
+      -0.0834
      ],
      [
-      0.0805,
-      -0.0298
+      0.1691,
+      -0.078
      ],
      [
-      0.0697,
-      -0.0186
+      0.1552,
+      -0.0721
      ],
      [
-      0.0601,
-      -0.0076
+      0.1415,
+      -0.066
      ],
      [
-      0.0505,
-      0.0026
+      0.1279,
+      -0.0594
      ],
      [
-      0.0402,
-      0.0122
+      0.1149,
+      -0.0514
      ],
      [
-      0.0293,
-      0.0218
+      0.1022,
+      -0.0429
+     ],
+     [
+      0.0898,
+      -0.0337
+     ],
+     [
+      0.0783,
+      -0.0237
+     ],
+     [
+      0.0679,
+      -0.0133
+     ],
+     [
+      0.0574,
+      -0.0036
+     ],
+     [
+      0.0465,
+      0.006
+     ],
+     [
+      0.0353,
+      0.0155
      ]
     ]
    ],
    "fade_SL": 0.012,
+   "airbrush": true,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
    "name": "its orange end",
    "fins": false,
    "lab": [
-    66,
-    22,
-    62
+    74,
+    16,
+    72
    ],
    "outlines": [
     [
@@ -1032,7 +1065,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.004,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -1379,16 +1411,17 @@
      ]
     ]
    ],
-   "fade_SL": 0.028,
+   "fade_SL": 0.035,
+   "airbrush": true,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open); its black: iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
-   "name": "olive rear",
+   "name": "tan rear",
    "fins": false,
    "lab": [
-    52,
-    -10,
-    30
+    66,
+    -1,
+    36
    ],
    "outlines": [
     [
@@ -1535,15 +1568,16 @@
     ]
    ],
    "fade_SL": 0.03,
+   "airbrush": true,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
    "name": "orange saddle",
    "fins": false,
    "lab": [
-    56,
-    28,
-    64
+    62,
+    24,
+    68
    ],
    "outlines": [
     [
@@ -1706,6 +1740,7 @@
     ]
    ],
    "fade_SL": 0.012,
+   "airbrush": true,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open); iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -2132,7 +2167,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.002,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   },
   {
@@ -2801,16 +2835,15 @@
      ]
     ]
    ],
-   "fade_SL": 0.0015,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   },
   {
    "name": "their front ends in light blue",
    "fins": false,
    "lab": [
-    78,
-    -20,
-    -24
+    88,
+    -12,
+    -13
    ],
    "outlines": [
     [
@@ -3325,7 +3358,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.002,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -3810,7 +3842,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.0015,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open), iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -4309,7 +4340,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.001,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open), iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -4416,7 +4446,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.002,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   },
   {
@@ -4527,7 +4556,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.001,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -4630,7 +4658,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.004,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -4801,7 +4828,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.002,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   },
   {
@@ -5108,7 +5134,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.001,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open), iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -5199,7 +5224,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.003,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   },
   {
@@ -5392,9 +5416,9 @@
   }
  },
  "iris": {
-  "iris": "#7a6a30",
-  "iris_ring": "#c0a860",
-  "_origin": "photos 90408380, 766634531: olive gold"
+  "iris": "#b8862c",
+  "iris_ring": "#e0b050",
+  "_origin": "photos 473649583, 473384412 (CC BY, Darren Obbard): orange gold"
  },
  "cover": {
   "rear": [
@@ -5427,6 +5451,8 @@
  },
  "cover_from": "599716479: a short slit before the side fin",
  "hand": {
+  "style.pure": 0.45,
+  "scales.show": 0.3,
   "skeleton.gills.show": [
    0.5,
    0.0
