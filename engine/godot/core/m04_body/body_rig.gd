@@ -7266,7 +7266,7 @@ func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 	var own_c: Basis = (own.chestMat as Transform3D).basis; var br := own_c.get_scale(); p.chestMat = Transform3D(cb.scaled_local(br), p.chestPos)
 	var ob := own_c.orthonormalized(); var turn := cb * ob.transposed()
 	# (her neck stands half as far forward as the recorded grown-up's, who looks at the floor: she looks ahead)
-	var nk: Vector3 = (own.neckPos as Vector3) - own.chestPos; p.neckPos = p.chestPos + (turn * nk).normalized().slerp(nk.normalized(), 0.5) * nk.length()
+	var nk: Vector3 = (own.neckPos as Vector3) - own.chestPos; p.neckPos = p.chestPos + (turn * nk).normalized().slerp(nk.normalized(), 0.6) * nk.length()
 	p.headMat = Transform3D((own.headMat as Transform3D).basis, p.neckPos + ((own.headMat as Transform3D).origin - own.neckPos))
 	if p.has("headMotion"): p.headMotion = (own.headMotion as Dictionary).duplicate(); p.headMotion.pos = p.headMat.origin
 	for side in ["L", "R"]:
@@ -7274,7 +7274,7 @@ func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 		var sh: Vector3 = p.chestPos + turn * ((own["shoulder" + side] as Vector3) - own.chestPos); p["shoulder" + side] = sh; p["clavicle" + side] = (p.chestPos as Vector3).lerp(sh, 0.45)
 		var ub: Basis = (W["upperarm" + sd] as Basis) * (rb["upperarm" + sd] as Basis); var fb: Basis = (W["lowerarm" + sd] as Basis) * (rb["lowerarm" + sd] as Basis)
 		var el := sh + ub.y.normalized() * upper_arm_len; var wr := el + fb.y.normalized() * forearm_len
-		p["arm" + side] = BM.two_bone(sh, wr, el + ub.z.normalized() * 0.04, upper_arm_len, forearm_len, 0.9995, 0.0, 150.0)
+		p["arm" + side] = BM.two_bone(sh, wr, el + ub.z.normalized() * 0.04, upper_arm_len, forearm_len, 0.995, 0.0, 150.0)
 		p["hand" + side + "Mat"] = Transform3D(((W["hand" + sd] as Basis) * (rb["hand" + sd] as Basis)).orthonormalized(), p["arm" + side].eff)
 		var hip: Vector3 = hips + pb.x * sg * hip_half_w; p["hip" + side] = hip
 		var tb: Basis = W["thigh" + sd]; var an: Vector3 = o.ank[0 if side == "L" else 1]

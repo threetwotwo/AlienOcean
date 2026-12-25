@@ -4,7 +4,8 @@
 extends "res://tools/girl_film.gd"
 
 const BASE := 4.4
-const LAND := {"q": [Vector3(-2.3, 1.15, -2.3), Vector3(0, 0.80, 0), 36.0], "side": [Vector3(-3.3, 0.95, 0), Vector3(0, 0.72, 0), 34.0], "back": [Vector3(0.5, 1.85, 3.1), Vector3(0, 0.80, 0), 36.0], "front": [Vector3(0.3, 1.0, -3.2), Vector3(0, 0.72, 0), 34.0]}
+const LAND := {"q": [Vector3(-2.3, 1.15, -2.3), Vector3(0, 0.80, 0), 36.0], "side": [Vector3(-3.3, 0.95, 0), Vector3(0, 0.72, 0), 34.0], "back": [Vector3(0.5, 1.85, 3.1), Vector3(0, 0.80, 0), 36.0], "front": [Vector3(0.3, 1.0, -3.2), Vector3(0, 0.72, 0), 34.0], "hip_q": [Vector3(-1.5, 0.85, -1.5), Vector3(0, 0.72, 0), 30.0], "hip_side": [Vector3(-2.1, 0.80, 0), Vector3(0, 0.72, 0), 30.0],
+	"hip_right": [Vector3(2.1, 0.80, 0), Vector3(0, 0.72, 0), 30.0], "hip_front": [Vector3(0, 0.80, -2.1), Vector3(0, 0.72, 0), 30.0], "hip_back": [Vector3(0.5, 1.5, 1.8), Vector3(0, 0.75, 0), 30.0]}
 var doll: Node3D; var bones: Array = []; var data: PackedFloat32Array; var frames := 0; var fps := 60.0; var turns: Array = []; var sun: DirectionalLight3D
 
 func _box(at: Vector3, size: Vector3, tint: Vector3) -> void:
