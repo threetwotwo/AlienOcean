@@ -31089,13 +31089,20 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",
+   "md5": "99688f8447f1ded917f4a92051efa7b3",
+   "bytes": 6714,
+   "store": "project files assets/creatures/glassy_sweeper/",
+   "built_by": "engine/godot/tools/blockout/sweeper_bake.gd"
+  },
+  {
    "path": "engine/godot/assets/creatures/nurse_shark/body.res",
    "md5": "8ac1dd67a9172317f21292084e803a05",
    "bytes": 704861,
    "store": "project files assets/creatures/nurse_shark/",
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
-   },
-   {
+  },
+  {
    "path": "engine/godot/assets/girl/light/girl.glb",
    "md5": "a9d21891566d595f780d22efc280b25f",
    "bytes": 17775400,
@@ -31129,6 +31136,76 @@
    "bytes": 3243577,
    "store": "project files assets/girl/light_r1.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
+   "md5": "1d7c76a1caafd8abaf21181c2531355b",
+   "bytes": 9501328,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish.glb",
+   "md5": "7053a026919bb27393ca60d3f3b095f2",
+   "bytes": 1933660,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD1.glb",
+   "md5": "029482a01be06e4724b74e915a8eba78",
+   "bytes": 399608,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD2.glb",
+   "md5": "aeb8ee57a4eb7cddc8b0b2c3c6067215",
+   "bytes": 309872,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_base.png",
+   "md5": "0f224fd149d27dae0fcf32a68f4ac9ee",
+   "bytes": 31765,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_normal.png",
+   "md5": "f78df3850031a2133a7f62ae4399a0ec",
+   "bytes": 15421,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_orm.png",
+   "md5": "bf7036a10353a553d2758615f242a3cf",
+   "bytes": 6113,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_0.glb",
+   "md5": "f8662abbeb136e7890f9bad82627d1bc",
+   "bytes": 1540868,
+   "store": "project files assets/vessel/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_1.glb",
+   "md5": "40c79772661bc99d21883a808411aeeb",
+   "bytes": 612604,
+   "store": "project files assets/vessel/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_2.glb",
+   "md5": "e67f4a473aeafc562da8c169474ad40d",
+   "bytes": 167964,
+   "store": "project files assets/vessel/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
   }
  ]
 }

@@ -1449,6 +1449,10 @@ func _check(p: Dictionary, dt: float) -> void:
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
 			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL - rig.fd_heel, -0.046 - rig.fd_ank)
 			var ball: Vector3 = fin * Vector3(0, 0.11 + rig.fd_ball, -0.046 - rig.fd_ank)
+			# (a thick boot, fd_sole > 0, bends at a joint 52 mm over the ground: heel up, what stands on the ground is the
+			# toes' sole under the joint, which goes with the toe bone; the back part's sole swings away over it)
+			if rig.fd_sole > 0.0 and p["leg" + side].has("toeMat"):
+				ball = (p["leg" + side].toeMat as Transform3D) * Vector3(0, 0, -rig.fd_sole)
 			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
 			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
 			var fdt: float = rig.world_foot_placer.feet[side].down_t
@@ -4487,7 +4491,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 	var nl: Transform3D = sk.neck_lower
 	var nu: Transform3D = sk.neck_upper
 	var l1 := nl.origin.distance_to(nu.origin)
-	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.neck_seg
+	var top: Vector3 = nu.origin + nu.basis.y.normalized() * (rig.neck_seg_up if rig.neck_seg_up > 0.0 else rig.neck_seg)
 	if absf(l1 - rig.neck_seg) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.neck_seg * 1000.0])
 	if top.distance_to(hd.origin) > 0.02: _fail("J44 neck", "neck_upper ends %.0f mm from the head" % (top.distance_to(hd.origin) * 1000.0))
 	# J40

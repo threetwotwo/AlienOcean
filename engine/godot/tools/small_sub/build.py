@@ -1,0 +1,66 @@
+"""build.py: the small sub as game models (thread "Design and build the ships", 25 Dec 2026). Blender 5.1 python:
+  python build.py OUT_DIR [0|1|2]    -> small_sub_0.glb (near), _1, _2 (far), and one line of numbers each. About a minute.
+Game axes: x right, y up, -z ahead; origin = middle of the round window, the frame of core/m09_vessel/small_sub.json.
+Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool; nodes: body, prop_l, prop_r (turn round z), fan_l, fan_r (turn round y).
+COLOR = square root of the linear colour, a = how open the place is to light; UV = roughness, own glow."""
+import sys,os,json,struct,time
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import bpy,numpy as np,kit,sub_b as sub
+from mathutils import Matrix,Vector
+from mathutils.bvhtree import BVHTree
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); NODES=dict(body=(0,0,0),prop_l=(-1.42,-.10,2.05),prop_r=(1.42,-.10,2.05),fan_l=(-1.42,.36,.42),fan_r=(1.42,.36,.42)); PARTS={}
+HULL=('float_top','float_low','float_frame','pack','pack_frame','duct')      # the big outer forms: the solid balls of the record are measured against them
+def collect(ratio):
+    P={}; PARTS.clear(); g=bpy.context.evaluated_depsgraph_get()
+    for o in [o for o in bpy.data.objects if o.type in ('MESH','FONT') and not o.hide_render]:
+        n=o.name.split('.')[0].rsplit('_',1)[0] if o.name.split('.')[0][-1].isdigit() else o.name.split('.')[0]; me=bpy.data.meshes.new_from_object(o.evaluated_get(g),depsgraph=g); M=np.array(o.matrix_world); q=ratio(n)
+        if q<1:      # the shared parts come finer than the game needs
+            t=bpy.data.objects.new('thin',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=q; bpy.context.view_layer.update(); g=bpy.context.evaluated_depsgraph_get(); me2=bpy.data.meshes.new_from_object(t.evaluated_get(g)); bpy.data.objects.remove(t); g=bpy.context.evaluated_depsgraph_get(); me=me2
+        me.calc_loop_triangles(); L=np.array([t.loops for t in me.loop_triangles]); lv=np.array([l.vertex_index for l in me.loops]); X=np.array([v.co for v in me.vertices]); cn=np.array([c.vector for c in me.corner_normals])
+        key=np.round(np.c_[lv,cn*(1 if n!='nr' else 50)],1); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); V=X[lv[first]]; N=cn[first]; F=inv.reshape(-1)[L]      # one point for each side of a hard edge
+        V=V@M[:3,:3].T+M[:3,3]; N=N@np.linalg.inv(M[:3,:3]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9); V,N=V@G.T,N@G.T
+        if np.linalg.det(M[:3,:3])<0: F=F[:,::-1]
+        t=V[F]; fn=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); k=np.linalg.norm(fn,axis=1)>1e-10; F=F[k]
+        m=o.data.materials[0]; b=m.node_tree.nodes.get('Principled BSDF')
+        if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 0
+        else: col,r,e=np.ones(3),.03,0
+        s='pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node='body'
+        if n in ('blade','hub'): c=V.mean(0); node=min((k for k in NODES if k!='body'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
+        P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
+    return P
+GLOW=('m_lamp','m_stat','lamp','status','shine')
+def join(L):
+    k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
+def openness(J,rays=40,reach=1.3):      # part of the half ball over a point from which light can come
+    S=[J[k] for k in J if k[1] in ('hull','shell')]; k=np.cumsum([0]+[len(q[0]) for q in S]); T=BVHTree.FromPolygons(np.vstack([q[0] for q in S]).tolist(),np.vstack([q[2]+a for q,a in zip(S,k)]).tolist()); i=np.arange(rays)+.5; z=np.sqrt(1-i/rays); f=i*2.39996; D=np.stack([np.sqrt(1-z*z)*np.cos(f),np.sqrt(1-z*z)*np.sin(f),z],1)
+    for q in S:
+        for a,(v,n) in enumerate(zip(q[0],q[1])):
+            u=np.cross(n,[1,0,0] if abs(n[0])<.8 else [0,1,0]); u/=np.linalg.norm(u)+1e-9; w=np.cross(n,u); o=Vector(v+n*.006); h=0.
+            for d in D@np.array([u,w,n]):
+                r=T.ray_cast(o,Vector(d),reach)[3]; h+=1. if r is None else (r/reach)**.7
+            q[3][a,3]=h/rays
+def glb(path,J):
+    B=b''; views=[]; acc=[]; meshes=[]; nodes=[]; mats=sorted({k[1] for k in J})
+    def put(a,ct,ty,target,norm=False):
+        nonlocal B
+        B+=b'\0'*(-len(B)%4); d=a.tobytes(); views.append(dict(buffer=0,byteOffset=len(B),byteLength=len(d),target=target)); q=dict(bufferView=len(views)-1,componentType=ct,count=len(a) if ty!='SCALAR' else a.size,type=ty)
+        if norm: q['normalized']=True
+        if ty=='VEC3' and target==34962: q['min']=a.min(0).tolist(); q['max']=a.max(0).tolist()
+        acc.append(q); B+=d; return len(acc)-1
+    for node in NODES:
+        o=np.array(NODES[node],float); pr=[]
+        for k in sorted(J):
+            if k[0]!=node: continue
+            V,N,F,C,U=J[k]; pr.append(dict(attributes=dict(POSITION=put((V-o).astype('<f4'),5126,'VEC3',34962),NORMAL=put(N.astype('<f4'),5126,'VEC3',34962),COLOR_0=put((np.clip(C,0,1)*255+.5).astype('u1'),5121,'VEC4',34962,True),TEXCOORD_0=put(U.astype('<f4'),5126,'VEC2',34962)),indices=put(F.astype('<u4').ravel(),5125,'SCALAR',34963),material=mats.index(k[1])))
+        meshes.append(dict(name=node,primitives=pr)); nodes.append(dict(name=node,mesh=len(meshes)-1,translation=o.tolist()))
+    j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(NODES))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
+    open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
+FINE=('eye','iris','pupil','status','glint','lamp','blade','hub','vane','duct','handle','foot','nr','iris')
+FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','screen_back','vane')      # too small to be seen from the far model's distance
+for lod,(err,small) in enumerate(((.0036,.45),(.012,.18),(.05,.06))):
+    if ONLY is not None and lod!=ONLY: continue
+    t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: small if n.split('_')[0] in FINE else 1)
+    if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}
+    J={k:join(L) for k,L in P.items() if L}; openness(J,40 if lod<2 else 24); f=f'{OUTD}/small_sub_{lod}.glb'; glb(f,J)
+    A_=np.vstack([q[0] for q in J.values()]); print(f"lod {lod}: {sum(len(q[2]) for q in J.values())} triangles, {sum(len(q[0]) for q in J.values())} points, {len(J)} surfaces, {os.path.getsize(f)//1024} KB, box {A_.min(0).round(2)} {A_.max(0).round(2)}, {time.time()-t:.0f} s")
+    print('  heaviest:',sorted(PARTS.items(),key=lambda q:-q[1])[:14])
