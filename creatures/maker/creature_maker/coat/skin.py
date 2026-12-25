@@ -253,7 +253,7 @@ def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
 
 GAP_SL, RIM_SL = 0.0045, 0.0055      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
                                     # how wide the thin skin along the cover's own edge is (body lengths)
-GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([15.0, -1.0, -5.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale
+GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([7.0, -1.0, -3.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale
 CAST = (0.013, -11.0)      # DEFAULT: the soft shade a cover that stands off the body throws behind its edge: how far it reaches (SL), how dark (Lab L). A hairline alone reads as engraved (two blind judges, 25 Dec)
 GAP_OF = {'gill cover': 1.0, 'preopercle': 0.3}     # a real opening, and a bone's edge under the skin
 RIM_OF = {'gill cover': 1.0, 'preopercle': 0.35}      # both edges are thin and pale in the hand; on fish swimming free the cover's shows and the preopercle hardly does (snappers, trevallies, wrasses, 25 Dec)
