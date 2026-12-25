@@ -63,7 +63,7 @@ func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); var s = school.sim
 	if _game == null: _find()
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
-	family.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))      # from the sky's light: 0 while the sun is up, 1 when it is dark
+	if ticks % 15 == 0: family.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))      # from the sky's light: 0 while the sun is up, 1 when it is dark
 	school.advance(dt, false); clutch.tick(dt, family.let_go, _eye)
 	if heir != null:
 		heir.step(dt, family.hatch == 1 and _eye.distance_to(_at) < 6.0); _saved += dt

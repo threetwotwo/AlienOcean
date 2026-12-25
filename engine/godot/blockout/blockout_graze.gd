@@ -13,6 +13,20 @@ var net = null; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); 
 
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Graze"
 
+## The fish are made with the level, as every school is; they come alive once their stones are found.
+var _made: FishSchool
+func _ready() -> void:
+	var at: Array = _file().stones.map(func(q): return Vector3(q.c[0], q.c[1], q.c[2])) if rec.has("file") else rec.stones.map(func(q): return Vector3(float(q[0]), float(q[2]) + _y0, -float(q[1])))
+	for c: Vector3 in at: _mid += c / at.size()
+	_made = FishSchool.new(); _made.species_id = String(rec.get("species", "surgeonfish")); _made.count = int(rec.get("count", 20)); _made.seed_ = int(rec.get("seed", 1)); _made.home = _mid; _made.threaded = false; _made.thinks = Mind; _made.notices = false; _made.near_px = NEAR_PX; _made.bank_gain = 0.35; _made.process_mode = Node.PROCESS_MODE_DISABLED; _made.visible = false
+	var named: Dictionary = rec.get("params", {}).get("named", {})
+	for k in named: _made.by_hand[int(k)] = named[k]
+	add_child(_made)
+var _baked = null
+func _file() -> Dictionary:
+	if _baked == null: _baked = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).begins_with("res://") else _dir.path_join(rec.file)))
+	return _baked
+
 func _hit(a: Vector3, b: Vector3) -> Dictionary: _ray.from = a; _ray.to = b; return get_world_3d().direct_space_state.intersect_ray(_ray)
 func _floor(x: float, z: float) -> float: var h := _hit(Vector3(x, _y0 + 0.1, z), Vector3(x, _y0 - 40.0, z)); return h.position.y if h else _y0 - 40.0
 func _clear(a: Vector3, b: Vector3) -> bool: return _hit(a, b).is_empty()
@@ -21,7 +35,7 @@ func _clear(a: Vector3, b: Vector3) -> bool: return _hit(a, b).is_empty()
 func _places() -> Array:
 	var out := []
 	if rec.has("file"):
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).begins_with("res://") else _dir.path_join(rec.file)))
+		var d := _file()
 		_asked = d.stones.size()
 		for q in d.stones: out.append({"c": Vector3(q.c[0], q.c[1], q.c[2]), "r": float(q.r), "spots": q.spots.map(func(s): return [Vector3(s[0], s[1], s[2]), Vector3(s[3], s[4], s[5])])})
 		return out
@@ -45,10 +59,7 @@ func _start() -> void:
 	places = places.filter(func(q): return q.spots.size() >= 10)
 	if places.is_empty() or places.size() < _asked and _tries < TRIES: return      # (part of the rock may not stand yet)
 	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); var n: int = graze.fish.size()
-	for q in places: _mid += q.c / places.size()
-	school = FishSchool.new(); school.species_id = String(rec.get("species", "surgeonfish")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = _mid; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
-	for i in n: if graze.p.get("named", {}).has(str(i)): school.by_hand[i] = graze.p.named[str(i)]
-	add_child(school); var s = school.sim; s.brain = graze
+	school = _made; var s = school.sim; s.brain = graze
 	for i in n: s.L[i] = graze.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (graze.fish[i].pos - s.origin) / s.bl
 
 func far() -> bool:
@@ -70,7 +81,7 @@ func plug_tick(dt: float, services) -> void:
 	var s = school.sim
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return
-	graze.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))
+	if ticks % 15 == 0: graze.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))
 	school.advance(dt, false)
 	for q in s.felt:
 		if q[1] == "bite": bites += 1; if school.head != null: school.head.bite(q[0], q[2], Graze.HEAD_IN)
