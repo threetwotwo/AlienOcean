@@ -14,8 +14,11 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
 - Picture of the garden: tools/keyframe_fish.py OWN: every fish of a group stands at its own moment of the swim (seven snappers shared three poses, eighteen sergeant majors five).
 - Stripes came out darker than the coat under them: the ground is brought up from the photo's dim light, its pale marks were not. A mark paler than the back now shares the ground's light (ao_style PALER), and a colour the
   screen cannot show loses chroma, not one channel (a blue had turned cyan). The hue lock also holds over a broad patch (at most 2 degrees) and on the fins.
-- A FIN'S TWO FACES FAR FROM THE ORIGIN: corners rounded in world space (600 m out) let the back face through in small bricks on thin belly fins. The bend is now added to the place in the eye's space
+- A FIN'S TWO FACES FAR FROM THE ORIGIN: corners rounded in world space (600 m out) let the back face through on sheets thinner than a millimetre. The bend is now added to the place in the eye's space
   (look/port_view.gdshaderinc PORT_VIEW_THIN). Test TF1 (tests/test_thin_far.gd). RULE: a sheet thinner than a millimetre never goes through a world position.
+- tools/fish_close.gd: the fish's shadow is thrown by the school's light copy, as in the game (thrown by itself, a thin belly fin stood in its own shadow in small bricks no player ever saw); AO_CAUS_T or "net" holds
+  the sun's net still, so two pictures are lit alike; AO_CLOSE_SETTLE.
+- A tail's foot comes into its fin's colour along the rays in fingers (near_fins.root_skin steep): a snapper's had a ladder of yellow bits.
 - Maker: the broad average over the skin (coat/grown.py lowpass) works in parts: the same numbers to 1e-15 in half the time, without the peak in memory.
 - Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
 

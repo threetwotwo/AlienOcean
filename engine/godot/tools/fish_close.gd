@@ -146,6 +146,11 @@ func _next() -> bool:
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, 0.0, 0.0, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
+	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
+	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var shade := MultiMeshInstance3D.new(); var sm: MultiMesh = mm.duplicate(); sm.instance_count = 0; sm.mesh = s.meshes[mini(2, s.meshes.size() - 1)]; sm.instance_count = mm.instance_count
+	for i in mm.instance_count: sm.set_instance_transform(i, mm.get_instance_transform(i)); sm.set_instance_custom_data(i, mm.get_instance_custom_data(i))
+	shade.multimesh = sm; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
