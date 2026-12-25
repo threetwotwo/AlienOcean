@@ -18,6 +18,7 @@ ROWS = 13            # DEFAULT: rows from root to margin
 SAG = 0.045          # ESTIMATE from photos of spread fins: the web hangs this share of the gap between two rays out of their plane (0.11 until 24 Dec: every gap a pillow, a quilt beside a living fin's
                      # near-flat skin with fine lines in it)
 EASE = 0.026         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
+LONG = 1.6            # NUM: rays this much longer than the fin's middle one are a thread, not the fin's height
 SCALLOP = 0.03       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
 RAY_WIDE, RAY_HIGH = 0.95, 0.6      # NUM: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest lower
 LEAVE_MAX = 0.5      # NUM: the furthest out a side fin's card is looked for inside the body
@@ -57,7 +58,7 @@ def leave(g, t, body, q=4):
 def refine(f, name, flat=False, body=None, form=None):
     """one fin. body: the skin it stands on (points, normals), for where a side fin or the tail comes out of it. form: with it a back or belly fin stands in a foot of
     flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
-    G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1
+    G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
     ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
@@ -65,10 +66,13 @@ def refine(f, name, flat=False, body=None, form=None):
     if f.get('fan') and M == 2 * nr - 1:      # (a side fin's card has its web drawn in toward the body already, fins.PLEAT: the rest of the way)
         r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG - FINS.PLEAT
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
+    way = np.concatenate([np.zeros((1, nc)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=-1), 0)]); long_ = way[-1]; way = way / np.maximum(long_, 1e-12)      # each ray's own length, and how far along it each row lies
+    trails = not fleshy and long_.max() > LONG * np.median(long_)      # a fin with a trailing thread (moorish idol): its short rays reach their margin rows before the thread its tip
     base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot')) if form is not None and f.get('median') else None
     if not flat:
         # the web: tight at the root (it is skin there) and slack from a quarter of the way out; the margin's soft end lies easy
-        H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); soft = np.clip((ph - sp) / 2, 0, 1)[None, :, None]; put = lambda x: x * x * (3 - 2 * x)
+        H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); H = np.minimum(long_, LONG * np.median(long_))[None, :, None] if trails else H; out = way[..., None] if trails else out; free = out if trails else free      # (waved by the thread's length, the short rays behind it stood out sideways as a comb, 25 Dec)
+        soft = np.clip((ph - sp) / 2, 0, 1)[None, :, None]; put = lambda x: x * x * (3 - 2 * x)
         if fleshy:      # a side fin's web, and the tail's out of its stalk, comes out of the flesh whole: no pleat in it where the skin closes round it (it was cut along a zigzag there, a comb)
             k_ = np.r_[0.5, np.ones(q - 1), 0.5] / q; h_ = q // 2 + 1; e0, e1 = 2 * g[:, :1] - g[:, h_:0:-1], 2 * g[:, -1:] - g[:, -2:-h_ - 2:-1]; w_ = np.concatenate([e0, g, e1], 1)
             m_ = sum(k_[i] * w_[:, h_ - q // 2 + i:h_ - q // 2 + i + nc] for i in range(q + 1)); foot = FINS.RAY_FOOT; g = m_ + (g - m_) * put(np.clip((free - 0.5 * foot) / foot, 0, 1))

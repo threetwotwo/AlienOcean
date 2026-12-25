@@ -165,6 +165,11 @@ def median_root(C, k):
     return x
 
 
+def back_reach(C):
+    """what COLOR_0 blue counts to, body lengths: 1, or more where a thread streams further than that behind its root (a moorish idol's banner)."""
+    far = max((float((np.asarray(f['V'], float)[:, 0] - median_root(C, k)).max()) for k, f in C['fins'].items() if f.get('median')), default=0.0) / C['xend']; return 1.0 if far <= 1 else float(np.ceil(4 * far) / 4)
+
+
 def median_stand(C, k):
     """how far each vertex of a back or belly fin stands off its base line, up or down (the base runs on straight past its ends, under
     rays laid back over the stalk), and the fin's side: 1 back, -1 belly (the side its area lies on, not where its rays end: a

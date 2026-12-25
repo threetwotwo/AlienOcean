@@ -1,0 +1,287 @@
+{
+ "species": "rabbitfish",
+ "latin": "Siganus vulpinus",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "read_by": "species_tracer.read_living 0.1.0, 8 side views that agree of 16",
+ "photos": [
+  {
+   "id": "iNaturalist 241134018",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 271523187",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 268158186",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 366226310",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 306846068",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 390615099",
+   "license": "cc-by",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 317173748",
+   "license": "cc-by-sa",
+   "view": "side"
+  }
+ ],
+ "top": [
+  [
+   0.0,
+   0.0092
+  ],
+  [
+   0.02,
+   0.029
+  ],
+  [
+   0.05,
+   0.0386
+  ],
+  [
+   0.09,
+   0.0634
+  ],
+  [
+   0.14,
+   0.114
+  ],
+  [
+   0.2,
+   0.1729
+  ],
+  [
+   0.27,
+   0.2174
+  ],
+  [
+   0.35,
+   0.232
+  ],
+  [
+   0.44,
+   0.2403
+  ],
+  [
+   0.53,
+   0.2384
+  ],
+  [
+   0.62,
+   0.2317
+  ],
+  [
+   0.71,
+   0.2175
+  ],
+  [
+   0.8,
+   0.1846
+  ],
+  [
+   0.88,
+   0.1345
+  ],
+  [
+   0.94,
+   0.0534
+  ],
+  [
+   1.0,
+   0.0547
+  ]
+ ],
+ "bot": [
+  [
+   0.0,
+   -0.0137
+  ],
+  [
+   0.02,
+   -0.0431
+  ],
+  [
+   0.05,
+   -0.0473
+  ],
+  [
+   0.09,
+   -0.0465
+  ],
+  [
+   0.14,
+   -0.0643
+  ],
+  [
+   0.2,
+   -0.1226
+  ],
+  [
+   0.27,
+   -0.178
+  ],
+  [
+   0.35,
+   -0.2069
+  ],
+  [
+   0.44,
+   -0.2154
+  ],
+  [
+   0.53,
+   -0.2235
+  ],
+  [
+   0.62,
+   -0.209
+  ],
+  [
+   0.71,
+   -0.1998
+  ],
+  [
+   0.8,
+   -0.1742
+  ],
+  [
+   0.88,
+   -0.1112
+  ],
+  [
+   0.94,
+   -0.0486
+  ],
+  [
+   1.0,
+   -0.0481
+  ]
+ ],
+ "spread_pctSL": {
+  "top": 1.43,
+  "bot": 1.0
+ },
+ "fins": {},
+ "eye": {
+  "x": 0.168,
+  "y": 0.068,
+  "R": 0.026,
+  "pupil": 0.55
+ },
+ "eye_from": "one look at the sheet: photo ids 488412476 and 488412498 (macro shots, eye clear in the black mask: x .20, y .06, R .027), drawn in to the head length most views show",
+ "white": [
+  0.285,
+  0.33,
+  0.1,
+  0.55
+ ],
+ "marks_seen": [
+  {
+   "name": "white blaze down the forehead",
+   "from": "the rim of all eight side views; the nape down to the eye",
+   "lab": [
+    88.0,
+    0.0,
+    2.0
+   ],
+   "dots": [
+    [
+     0.125,
+     1.02,
+     0.08,
+     0.1
+    ]
+   ]
+  }
+ ],
+ "fins_seen": {
+  "dorsal": {
+   "lab": [
+    83,
+    -5,
+    80
+   ],
+   "tip_lab": [
+    79,
+    -1,
+    74
+   ],
+   "from": "the flared or half open fin on photos 429712978, 488412476, 481978788: the body's own yellow"
+  },
+  "anal": {
+   "lab": [
+    83,
+    -5,
+    80
+   ],
+   "tip_lab": [
+    79,
+    -1,
+    74
+   ],
+   "from": "the flared or half open fin on photos 429712978, 488412476, 481978788: the body's own yellow"
+  },
+  "pectoral": {
+   "lab": [
+    88,
+    0,
+    8
+   ],
+   "from": "photos 488412476, 481978788: clear, milky white, its first ray dark"
+  },
+  "pelvic": {
+   "lab": [
+    86,
+    2,
+    14
+   ],
+   "from": "photo 429712978: white, its spines yellowish"
+  },
+  "caudal": {
+   "lab": [
+    83,
+    -5,
+    80
+   ],
+   "tip_lab": [
+    80,
+    -2,
+    76
+   ],
+   "from": "photos 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow (488412476, 488412498 are deep orange)"
+  }
+ },
+ "iris": {
+  "iris": "#201d1a",
+  "iris_ring": "#4a4640",
+  "_origin": "by eye off photos 488412476, 488412498: the eye is as black as the mask it sits in, a faint paler ring"
+ },
+ "ground_tone": {
+  "back": [
+   85,
+   -7,
+   82
+  ],
+  "belly": [
+   82,
+   -3,
+   76
+  ],
+  "from": "photos 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow (488412476, 488412498 are deep orange)"
+ }
+}

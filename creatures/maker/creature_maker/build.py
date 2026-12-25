@@ -75,7 +75,7 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     openings = openings_of(B, rec, form)
     json.dump(dict(faces=[list(map(int, f)) for f in mesh.faces], ftag=mesh.ftag, uv=[u.tolist() for u in uvr['face_uv']],
                    fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T'], rays=int(v['rays']), R=ray_json(v), **({'fan': v['fan_grid']} if v.get('fan_grid') else {}),
-                                **({'median': dict(cols=len(v['lens']), rows=len(v['V']) // len(v['lens']), rays=int(v['rays']), spines=int(v['spines']), **({'foot': float(v['foot'])} if v.get('foot') else {}))} if 'spines' in v else {})) for k, v in fins.items()},
+                                **({'median': dict(cols=len(v['lens']), rows=len(v['V']) // len(v['lens']), rays=int(v['rays']), spines=int(v['spines']), **({'foot': float(v['foot'])} if v.get('foot') else {}), **({'fold': float(v['fold'])} if v.get('fold', 1.0) != 1.0 else {}))} if 'spines' in v else {})) for k, v in fins.items()},
                    s_uv=float(uvr['s_uv']), rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings,
                    sharp=[[int(a), int(b)] for a, b in B.sharp], tail_edge=[int(v) for v in B.tail_ring], sink=sorted(int(v) for v in B.sink), walls=sorted(int(v) for v in getattr(B, 'walls', ())), plate_rows=B.plates.rows, nostrils=B.nostrils,
                    eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], r_side=e['r_side'], side=e['side'], optics=e['optics'], shells=e['shells'], uv=e['uv']) for e in eyes],
@@ -84,5 +84,5 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
                    parts=dict(eyes=len(B.eye['rims']), fins=sorted(fins.keys())), form_rules=dict(paired_fins=getattr(form, 'PAIRED', {}), orbit_lift_pctSL=round(form.ORBIT_LIFT * 100, 2), jaw_lift_pctSL=round(form.JAW_LIFT * 100, 2), orbit=form.ORBIT),
                    uv_relax={str(k): v for k, v in uvr['uv_relax'].items()},
                    provenance=form.provenance() + map_prov,
-                   stats=stats, **{k: rec[k] for k in ('ao_style', 'ao_coat', 'ao_fins', 'ao_wet') if rec.get(k)}),
+                   stats=stats, **{k: rec[k] for k in ('ao_style', 'ao_coat', 'ao_fins', 'ao_wet', 'sculpt') if rec.get(k) or rec.get(k) == 0}),      # (a skin with no wet film at all says 0)
               open(os.path.join(out, 'cage.json'), 'w'))
