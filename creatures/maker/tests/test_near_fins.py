@@ -149,3 +149,14 @@ def test_a_marks_blur_near_its_border_is_the_whole_grids():
     try: W.lowpass_borders = lambda *a, **k: None; whole = W.lowpass(P, v, 0.004)
     finally: W.lowpass_borders = keep
     assert np.abs(few - whole).max() < 1e-9 and np.abs(few - v).max() > 0.05
+
+
+def test_a_finishers_stroke_pulls_a_horn_on_both_sides():
+    """cage/sculpt.py: a horn before each eye, the same on both sides, nothing moved past its reach, and a stroke that would make another fish is refused"""
+    from creature_maker.cage import sculpt
+    a, b = np.meshgrid(np.linspace(0, np.pi, 90), np.linspace(-np.pi, np.pi, 181)[:-1]); V = np.stack([0.5 - 0.5 * np.cos(a), 0.2 * np.sin(a) * np.cos(b), 0.08 * np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
+    q = dict(at=[0.3, 0.12], r=0.04, pull=[-0.03, 0.01, 0.005], sharp=2); W = sculpt.press(V, [q]); d = np.linalg.norm(W - V, axis=1); m = d > 1e-9
+    assert np.array_equal(sculpt.press(V, None), V) and m.any() and 0.02 < d.max() <= np.linalg.norm(q['pull']) + 1e-9
+    for s in (1, -1): k = m & (s * V[:, 2] > 0); assert abs(d[k].max() - d.max()) < 1e-9 and np.linalg.norm(V[k] - sculpt.grip(V, q['at'], s), axis=1).max() < 0.04 and (s * (W - V)[k, 2]).min() >= 0
+    for bad in (dict(q, pull=[0.2, 0, 0]), dict(q, lift=1), dict(q, at=[2.0, 0.0])):
+        with pytest.raises(ValueError): sculpt.press(V, [bad])

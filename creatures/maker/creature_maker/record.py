@@ -2,7 +2,7 @@
 One code path for every species; every value names the record field it came from (provenance), and a missing required field fails
 loudly, and every optional field that falls back to a default is listed as a DEFAULT provenance row (lesson 48: never swallow a missing input into a silent default).
 """
-import json, math
+import copy, json, math
 import numpy as np
 
 class MissingField(KeyError): pass
@@ -608,6 +608,7 @@ def adapt(path, style=None):
         P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_' and k_ != 'shape'}, **(style or {})}      # (style.shape bent the record itself: shape.py) record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
+    if R.get('sculpt'): out['sculpt'] = copy.deepcopy(R['sculpt']); P('sculpt', f"record.sculpt: {len(out['sculpt'])} strokes of the finisher's hand on the close fish (cage/sculpt.py)")
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)
