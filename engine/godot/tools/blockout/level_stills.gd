@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"clock": {name: seconds of the sea's time at which that place starts to settle}, "eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"clock": {name: seconds of the sea's time at which that place starts to settle}, "eye": true = through her own eyes, for close looks, "with_her": [names of places, first in the list, drawn from behind her all the same], "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -28,7 +28,7 @@ func _process(_d: float) -> bool:
 	if n == 0 and j == 0:
 		var b = g.girl.body; b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new()
-	if S.get("eye", false):      # seen by her own eye from that very place, for close looks: she stands still and isn't drawn
+	if S.get("eye", false) and not P[0] in S.get("with_her", []):      # seen by her own eye from that very place, for close looks: she stands still and isn't drawn
 		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))

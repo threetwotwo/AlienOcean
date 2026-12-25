@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.1.0 (garden picture thread, 25 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.2.0 (garden picture thread, 25 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
             with "box" [[x, y], [x, y]] no new stone: the bare faces of the stone of that piece nearest to "at" get corals there, round those it wears
+  gather    a mound's crowd of small equal corals becomes a few large smooth forms with fields of one colour round them (see gather)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
@@ -21,6 +22,7 @@ FIELD = {'lilac': ('thicket_e0_lilac', 'thicket_e1_lilac', 'thicket_e2_lilac'), 
          'cream': ('thicket_e_cream', 'thicket_e1_cream', 'thicket_e2_cream'), 'rose': ('bush_rose_o', 'bush_rose_w'), 'mintdome': ('dome_b1_mint', 'dome_b2_mint', 'dome_b4_mint'), 'violetdome': ('dome_a1_violet', 'dome_a2_violet', 'dome_a3_violet'),
          'violetplate': ('plate_a1_violet', 'plate_a2_violet', 'plate_a3_violet'), 'mintplate': ('plate_b1_mint', 'plate_b2_mint', 'plate_b3_mint'), 'pinkplate': ('plate_a1_pink', 'plate_a2_pink'), 'violetfan': ('fan_tall_lavender', 'fan_tall1_lavender', 'fan_tall2_lavender'),
          'pinkfan': ('fan_tall_pink', 'fan_tall1_pink', 'fan_tall2_pink'), 'lilacpillar': ('pillar_a_lilac', 'pillar_b_lilac')}
+HUES = ('lilac', 'bluebell', 'orchid', 'teal', 'gold', 'cream', 'rose', 'mint', 'violet', 'salmon', 'pink', 'lavender', 'ochre')
 norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
@@ -95,6 +97,38 @@ def out(s, n, added, ways, sand):
     print('out: %d corals, %d never seen, %d inside a bigger one, widest of the others %.2f m' % (len(o), (seen[o] == 0).sum(), ((inside[o] > .3) & (seen[o] > 0)).sum(), P[o, 3][(inside[o] <= .3) & (seen[o] > 0)].max(initial=0)))
 
 
+def gather(s, d):
+    """A mound's crowd of small equal corals becomes a few large smooth forms with calm fields of one colour round them ("too many small equal finger corals", both critics, round 56).
+    big: [[file words, width m, colours of the crowd it stands in (or any)], ...] each takes the seat of the small coral with the most small ones round it that faces the eye, and those under it go. fields: [[[x, y, z], r, field], ...] the branching corals within r of a point
+    take the field's kind, at the width they had. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour"""
+    wide = {e['file']: size(e['file'])[0] for e in s['reef'] if 'light' in e}; at, eye = np.array(d['at'], float), np.array(d['eye'], float); had = 0
+    def corals():
+        L = [(e, i) for e in s['reef'] if 'light' in e for i in range(len(e['at']))]; M = np.array([e['at'][i] for e, i in L]).reshape(-1, 3, 4); w = np.array([wide[e['file']] for e, i in L]) * np.linalg.norm(M[:, :, 0], axis=1); return L, M, w, np.linalg.norm(M[:, :2, 3] - at[:2], axis=1) < d['r']
+    def go(L, o):
+        k = {}
+        for i in o: k.setdefault(id(L[i][0]), set()).add(L[i][1])
+        for e in s['reef']:
+            if id(e) in k: q = [i for i in range(len(e['at'])) if i not in k[id(e)]]; [e.__setitem__(n, [e[n][i] for i in q]) for n in ('at', 'light', 'clump', 'role') if n in e]
+    twig = lambda e: any(w in e['file'] for w in ('thicket', 'fingers', 'bush', 'staghorn')); hue = lambda e: next((w for w in HUES if w in e['file']), '')
+    set_ = []
+    for words, w, *among in d.get('big', []):
+        L, M, W, near = corals(); had = had or int(near.sum()); P = M[:, :, 3]; U = norm(M[:, :, 2]); small = np.array([twig(e) for e, i in L]) & (W < d.get('lead', 1.6)); own = np.array([not among or hue(e) in among[0] for e, i in L]); t = cKDTree(P); best = (-1, 0)
+        for i in np.flatnonzero(near & small):
+            q = np.array(t.query_ball_point(P[i], .5 * w)); see = norm(eye - P[i]) @ U[i]; lead = q[~small[q]]
+            if see < .15 or (len(lead) and (W[lead] > .5 * w).any()) or any(np.linalg.norm(P[i] - x) < .62 * (w + y) for x, y in set_): continue
+            v = ((small & own)[q].sum() - (small & ~own)[q].sum()) * (.4 + see) / (1 + .04 * np.linalg.norm(eye - P[i])); best = max(best, (v, i))
+        if best[0] < 0: print('  no seat for a', words, w); continue
+        i = best[1]; e = min((e for e in s['reef'] if 'light' in e and any(a in e['file'] for a in words)), key=lambda e: abs(wide[e['file']] * 2 - w)); k = w / wide[e['file']]; up = norm(U[i] + [0, 0, .25]); x = norm(np.cross(up, M[i, :, 1] / np.linalg.norm(M[i, :, 1]))); y = np.cross(up, x)
+        c = np.round(np.c_[x * k, y * k, up * k, P[i] - up * d.get('sink', .1) * w].reshape(-1), 4).tolist(); lit = float(np.median([a['light'][j] for a, j in (L[q] for q in t.query_ball_point(P[i], .5 * w))])); set_.append((P[i], w))
+        r = np.linalg.norm(P - P[i], axis=1); go(L, np.flatnonzero((r < .36 * w + .3 * W) & (W < .8 * w))); e['at'].append(c); e['light'].append(round(lit, 3)); [e[n].append(e[n][-1]) for n in ('clump', 'role') if n in e]
+    for p, r, kind in d.get('fields', []):
+        L, M, W, near = corals(); had = had or int(near.sum()); to = [e for e in s['reef'] if 'light' in e and any(w in e['file'] for w in FIELD[kind])]; o = [i for i in np.flatnonzero(np.linalg.norm(M[:, :, 3] - p, axis=1) < r) if twig(L[i][0]) and not any(L[i][0] is e for e in to)]
+        for n, i in enumerate(o): e, j = L[i]; a = to[n % len(to)]; m = M[i].copy(); m[:, :3] *= wide[e['file']] / wide[a['file']]; a['at'].append(np.round(m.reshape(-1), 4).tolist()); a['light'].append(e['light'][j]); [a[q].append(e[q][j] if q in e else a[q][-1]) for q in ('clump', 'role') if q in a]
+        go(L, o)
+    L, M, W, near = corals(); had = had or int(near.sum()); t = cKDTree(M[:, :, 3]); small = np.flatnonzero(near & (W < .8) & np.array([twig(e) for e, i in L])); odd = [np.mean([hue(L[j][0]) != hue(L[i][0]) for j in t.query(M[i, :, 3], 7)[1][1:]]) + .3 * (.8 - W[i]) for i in small]
+    go(L, small[np.argsort(-np.array(odd), kind='stable')[:int(d.get('thin', 0) * len(small))]] if len(small) else []); n = int(corals()[3].sum()); print('gather %s: %d corals, %d before' % (d['name'], n, had))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('place'); ap.add_argument('plan'); ap.add_argument('--out'); a = ap.parse_args(); s = json.load(open(os.path.join(a.place, 'scene.json'))); rec = json.load(open(os.path.join(a.place, 'profile.json'))); plan = json.load(open(a.plan))
     sand = Sand(a.place, rec['ground']); ways = [np.array(w)[:, :2] for w in rec['ways'].values()]; count = lambda: sum(len(e['at']) for e in s['reef'] if 'light' in e); n0 = count(); all_ = sum(len(e['at']) for e in s['reef']); by = {}
@@ -104,6 +138,7 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
+    for d in plan.get('gather', []): gather(s, d)
     for d in plan.get('paint', []):
         n = 0
         for e in s['reef']:
