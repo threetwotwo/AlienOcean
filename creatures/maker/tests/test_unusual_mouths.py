@@ -89,3 +89,11 @@ def test_a_light_organ_is_a_bean():
     def corner(P): d = np.roll(P, -1, 0) - P; h = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); return np.degrees(np.abs(np.diff(h))).max()
     area = lambda P: abs(P[:, 0] @ np.roll(P[:, 1], -1) - P[:, 1] @ np.roll(P[:, 0], -1)) / 2
     S = bean(E, 120); assert corner(S) < 20 < 30 < corner(E) and abs(area(S) / area(E) - 1) < 0.02 and np.linalg.norm(S.mean(0) - [20, -9]) < 0.8
+
+
+def test_a_light_organ_moves_with_the_skin_it_sits_on():
+    """its front end follows the cheek the jaws push out, its rear the still skin behind; with everything moving alike it moves alike."""
+    from creature_maker.light_organ import ride
+    x, y = np.meshgrid(np.linspace(-2, 2, 60), np.linspace(-1, 1, 30)); V = np.c_[x.ravel(), y.ravel(), 0 * x.ravel()]
+    a = 2 * np.pi * np.arange(24) / 24; o = dict(V=np.c_[np.cos(a), 0.4 * np.sin(a), 0 * a + 0.05], r=0.7); w = ride(o, V); assert np.allclose(w.sum(1), 1)
+    m = w @ (V[:, 0] < 0).astype(float); assert m[12] > 0.95 and m[0] < 0.05 and np.abs(np.diff(m)).max() < 0.5

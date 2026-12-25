@@ -52,3 +52,12 @@ def build(rec, V, faces, n='near'):
     f = [[k * m + i, k * m + (i + 1) % m, (k + 1) * m + (i + 1) % m, (k + 1) * m + i] for k in range(len(R) - 1) for i in range(m)] + [[(len(R) - 1) * m + i, (len(R) - 1) * m + (i + 1) % m, len(P) - 1] for i in range(m)]
     a = 2 * np.pi * np.arange(m) / m; UV = np.vstack([0.5 + 0.5 * min(k, 1) * np.c_[np.cos(a), np.sin(a)] for k in R] + [[[0.5, 0.5]]]); r = float(np.linalg.norm(E - mid, axis=1).mean())
     return [dict(side=1, V=X, F=f, UV=UV, c=X[-1], r=r), dict(side=-1, V=X * [1, 1, -1], F=[g[::-1] for g in f], UV=UV, c=X[-1] * [1, 1, -1], r=r)]
+
+
+RIDE = 0.35      # DEFAULT: a point of the organ moves as the skin round it does within this share of the organ's radius (it is firm: no single skin point pulls at it)
+
+
+def ride(o, V):
+    """(organ points, skin points) shares: how far each point of the organ follows each point V of the skin. Rows sum to 1."""
+    d = np.linalg.norm(o['V'][:, None] - V[None], axis=2); d = np.sqrt(np.maximum(d ** 2 - d.min(1, keepdims=True) ** 2, 0)); w = np.exp(-0.5 * (d / (RIDE * o['r'])) ** 2); w[w < 1e-3] = 0
+    return w / w.sum(1, keepdims=True)

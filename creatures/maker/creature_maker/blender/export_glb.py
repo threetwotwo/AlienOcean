@@ -445,12 +445,14 @@ if REC.get('light_organ'):
     _lo = REC['light_organ']; glow_m = bpy.data.materials.new('glow'); glow_m.use_nodes = True; _bs = glow_m.node_tree.nodes['Principled BSDF']
     _gl = [float(v) for v in _aos.srgb_lin([int(_lo['glow'][i:i + 2], 16) for i in (1, 3, 5)])]
     _bs.inputs['Base Color'].default_value = (*[float(v) for v in _aos.lab_rgb(_lo['lab'])], 1.0); _bs.inputs['Roughness'].default_value = 0.35
-    def organs(V_, faces_, tags_, _lv, _to):
-        for o_ in LORG.build(REC, V_, [f_ for f_, t_ in zip(faces_, tags_) if t_ not in interior.INNER], _lv):
+    def organs(V_, faces_, tags_, W_, _lv, _to):      # (it rides on the skin it sits on. Bound to the spine alone, the cheek swelled over its front end as the jaws opened, 25 Dec)
+        _sk = [f_ for f_, t_ in zip(faces_, tags_) if t_ not in interior.INNER]; _iv = np.unique(np.concatenate([np.asarray(f_, int) for f_ in _sk]))
+        for o_ in LORG.build(REC, V_, _sk, _lv):
+            _ride = LORG.ride(o_, np.asarray(V_, float)[_iv])
             ob = mesh_obj(f"organ_{_lv}_{'L' if o_['side'] > 0 else 'R'}", o_['V'], o_['F'], [[o_['UV'][i] for i in f_] for f_ in o_['F']], glow_m)
-            colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([o_['c'][0]])).items()}); ob.hide_render = True; _to.append(ob)
+            colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: _ride @ np.asarray(w, float)[_iv] for n, w in W_.items()}); ob.hide_render = True; _to.append(ob)
         return o_
-    organs(V, C['faces'], C['ftag'], 'near', organ_obs); o_ = organs(V, C['faces'], C['ftag'], 'far', organ_far)
+    organs(V, C['faces'], C['ftag'], W_body, 'near', organ_obs); o_ = organs(V, C['faces'], C['ftag'], W_body, 'far', organ_far)
     MAT_X['glow'] = {'alien_ocean': dict(light_organ=dict(glow=_gl, at_m=[float(v) * S for v in o_['c'] * [1, 1, -1]], r_m=float(o_['r']) * S, rule='shines by itself, blinks: the engine drives it'))}
     if LK: MAT_X['glow']['alien_ocean']['style'] = LK['name']
 
@@ -716,7 +718,7 @@ for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
 _organs = []      # (its light organ sits on its own, finer skin: seated on the plain level's, that skin came through its rim, 25 Dec)
-if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], 'near', _organs)
+if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}, 'near', _organs)
 for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
