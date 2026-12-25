@@ -32,6 +32,10 @@ day the milestone was reached.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
 - The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
 
+## Her hair in the garden's key picture (25 Dec, girl's hair and neck thread)
+- Nothing changes in the game. For the key picture, where the camera looks up at her from close by, the same locks get a shape of their own: a curl half as thick again and a little higher above the band, with a broad foot, a rounder bob, a finer fringe (`tools/girl_light/key_hair.py`). Before, two critics called the curl thin and small there.
+- `girl_hair_build.gd` and `girl_hair_pose.gd` can work in a folder of their own, so a picture's hair never lands in the game's assets. `locks.py` takes the curl's strands, foot and point as settings; what it writes for the game is the same to the byte.
+
 ## The snapper's eye and mouth, third round (25 Dec, fish faces thread)
 - What you will see once the snapper is packed: a smaller, blacker pupil with a small point toward the snout, an iris of broken gold where it was pale cream in the garden's light, a thin dark edge round the eye instead of a pale ring; the upper lip's blade slides under the cheek with a soft crease and the lower lip sinks under it; a crisper gill cover; both nostrils on each side.
 - Eye: record `look.point` (share, degrees over the snout; `eye_look/maps.py` `pointed`, engine `eye_point`); the silver sheet's tint is squared (the light passes the stain twice) and laid in streaks.
