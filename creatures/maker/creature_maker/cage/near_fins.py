@@ -18,6 +18,8 @@ COLS_MAX = 220       # DEFAULT: a fin of very many rays takes fewer
 ROWS = 13            # DEFAULT: rows from root to margin
 SAG = 0.045          # ESTIMATE from photos of spread fins: the web hangs this share of the gap between two rays out of their plane (0.11 until 24 Dec: every gap a pillow, a quilt beside a living fin's
                      # near-flat skin with fine lines in it)
+SOFT_FLAT = 0.4      # ESTIMATE from photos (a clownfish's spread side fin, a bluestripe snapper's tail, 25 Dec): between soft rays the web hangs this much of that, and a soft ray stands out this much of a
+                     # spine's RAY_HIGH: such a ray is a flat band, not a rod. At 1 the light drew every gap as a deep fold and the fin's own fine lines were lost in it
 EASE = 0.026         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
 LONG = 1.6            # NUM: rays this much longer than the fin's middle one are a thread, not the fin's height
 SCALLOP = 0.03       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
@@ -45,8 +47,8 @@ def _shares(cu, ru, R, M):
     return coo_matrix((np.r_[(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], (np.r_[i, i, i, i], np.r_[r0 * M + c0, r0 * M + c0 + 1, (r0 + 1) * M + c0, (r0 + 1) * M + c0 + 1])), shape=(n, R * M)).tocsr()
 
 
-def _wide(st, show=1.0):
-    for s in st: s['a'], s['h'] = s['a'] * RAY_WIDE, s['h'] * RAY_HIGH * show
+def _wide(st, show=1.0, spines=0):
+    for i, s in enumerate(st): s['a'], s['h'] = s['a'] * RAY_WIDE, s['h'] * RAY_HIGH * show * (1.0 if i < spines else SOFT_FLAT)      # (the spines are the first strands: fins.ray_strands)
 
 
 def off_flank(g, t, form):
@@ -75,9 +77,9 @@ def refine(f, name, flat=False, body=None, form=None):
     if lies: g = off_flank(g, t, form)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
     ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
-    gap = np.linalg.norm(dU, axis=-1, keepdims=True) * q; out = np.clip(t, 0, 1)[..., None]; side, sag = 1.0, SAG; show = float((f.get('median') or {}).get('rays_show', 1.0)); sag = sag * show      # (a thick plain skin hangs less between its rays and buries their ridges)
+    gap = np.linalg.norm(dU, axis=-1, keepdims=True) * q; out = np.clip(t, 0, 1)[..., None]; side, sag = 1.0, SAG * (1 - (1 - SOFT_FLAT) * np.clip(ph - sp + 1, 0, 1))[None, :, None]; show = float((f.get('median') or {}).get('rays_show', 1.0)); sag = sag * show      # (a thick plain skin hangs less between its rays and buries their ridges)
     if f.get('fan') and M == 2 * nr - 1:      # (a side fin's card has its web drawn in toward the body already, fins.PLEAT: the rest of the way)
-        r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG - FINS.PLEAT
+        r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG * SOFT_FLAT - FINS.PLEAT
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
     way = np.concatenate([np.zeros((1, nc)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=-1), 0)]); long_ = way[-1]; way = way / np.maximum(long_, 1e-12)      # each ray's own length, and how far along it each row lies
     trails = not fleshy and long_.max() > LONG * np.median(long_)      # a fin with a trailing thread (moorish idol): its short rays reach their margin rows before the thread its tip
@@ -97,7 +99,7 @@ def refine(f, name, flat=False, body=None, form=None):
     if list(f['F'][0]) != [0, 1, M + 1, M]: F = [x[::-1] for x in F]      # (a side fin's faces look out from the body: fins.py winds them)
     S = _shares(np.tile(cu, ROWS), np.repeat(ru, nc), R, M)
     # the rays: every one a rod (fins.ray_strands on the fine sheet), kept to the stations that hold its curve
-    fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
+    fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show, sp); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
     if len(tb['V']):
         tu, tt = tb['UV'][:, 0], np.asarray(tb['T'], float); c = np.clip(tu, 0, 1) * (M - 1); tcol = t[:, np.clip(np.round(tu * (nc - 1)).astype(int), 0, nc - 1)]
         rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)

@@ -12,8 +12,8 @@ def card(nr=9, M=17, R=6, spines=0):
 
 
 def test_web_hangs_between_rods_and_the_weights_follow_the_card():
-    f = card(); a = N.refine(f, 'anal'); assert 0.035 < N.slack(a, 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec)
-    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.03                      # planted: a flat sheet
+    f = card(); a = N.refine(f, 'anal'); assert 0.012 < N.slack(a, 9) < 0.03 and 0.035 < N.slack(N.refine(card(spines=9), 'dorsal1'), 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec; at 0.045 still folds, between soft rays, 25 Dec)
+    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.01                      # planted: a flat sheet
     assert abs(a['S'].sum(1) - 1).max() < 1e-9 and np.abs(a['S'] @ f['V'] - a['V']).max() < 0.5 * 0.4 / 8      # each point within half a gap of where the card's own points put it
     n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
 
@@ -59,7 +59,8 @@ def comb(fine, h):
     x = np.arange(len(cut)); return np.abs(cut - np.polyval(np.polyfit(x, cut, 2), x)).max() / 0.05
 
 
-def test_a_side_fin_comes_out_of_the_flesh_in_one_line():
+def test_a_side_fin_comes_out_of_the_flesh_in_one_line(monkeypatch):
+    monkeypatch.setattr(N, 'SOFT_FLAT', 1.0)      # (webs as slack as a spiny fin's show it best)
     f = side_card(); fine = N.refine(f, 'pectoral_L'); assert comb(fine, 0.004) < 0.06, comb(fine, 0.004)
     assert comb(N.refine(f, 'caudal'), 0.004) < 0.06      # the tail's too, out of its stalk
     old = N.refine(f, 'anal'); assert comb(old, 0.004) > 2 * comb(fine, 0.004), comb(old, 0.004)      # planted: the web pleated at its very root, the teeth of a comb
@@ -208,7 +209,8 @@ def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
 def test_a_plain_fin_hides_its_rays():
     """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
     from creature_maker.cage import near_fins as N
-    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35, 1); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
+    st = [dict(a=1.0, h=1.0) for _ in range(2)]; N._wide(st, 1.0, 1); assert st[1]['h'] == N.SOFT_FLAT * st[0]['h']      # a soft ray is a flat band beside a spine
 
 
 def test_a_foots_ends_wear_what_lies_next_to_them_and_the_rest_is_left_alone():
