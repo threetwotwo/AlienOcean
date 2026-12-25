@@ -44,6 +44,7 @@ UP_RUN = 0.2           # DEFAULT: the upper lip hands to the corner over this sh
 FOLD_RUN = 0.35        # DEFAULT: beside the corner each lip eases into the fold the two share over this share of the mouth's length (all at once, the lips' outer rows, which
                        # lie behind the corner, swung on past it with the maxilla and cut through the lower lip at the full gape)
 REAR_RUN = 1.0         # DEFAULT: behind the corner the skin's pull runs out over this many mouth lengths
+WALL_FAR = 3.0     # DEFAULT (mouth lengths): the mouth's wall further than this behind the corner stays with the skull
 WALL_ROWS = 3          # DEFAULT: over this many rings
 SPLIT = 70.0           # DEFAULT (deg): behind the corner the jaw's side of the membrane hands to the maxilla's over this angle either side of the mouth line
 LOW_RUN = 1.0          # DEFAULT: under the lower lip it runs out over this share of the way to the head's underside
@@ -286,10 +287,11 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
         # behind the corner the sheet says how much goes with the mouth, the split says with which bone (F, above: straight behind the corner each by the other's
         # turn, a plain pull forward). Solved apart the two lost that balance on the way out, and a trevally's cheek rode up 0.11 % SL as its mouth opened (GP2)
         b_ = np.where(skin, cs(0, BALANCE * ml, x - c[0]), 0.0); t_ = wr + wm; wr, wm = (1 - b_) * wr + b_ * t_ * F, (1 - b_) * wm + b_ * t_ * (1 - F)
-    # the mouth's wall behind the lips' lining is braincase and pharynx, not lip: it lets go of these bones ring by ring
+    # the mouth's wall behind the lips' lining is braincase and pharynx, not lip: it lets go of these bones ring by ring, and with its distance from the lips
+    # (a filefish's second ring lies 12 mouth lengths behind them: the maxilla's turn swung the throat's roof through its floor, 104 crossing faces)
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     for i, row in enumerate(O['cavity_rows'][nl:], 1):
-        for w in (wr, wm, wp): w[row] *= 1 - _sstep(0, WALL_ROWS + 1, i)
+        for w in (wr, wm, wp): w[row] *= (1 - _sstep(0, WALL_ROWS + 1, i)) * (1 - _sstep(0, WALL_FAR * ml, x[row] - c[0]))
     # the covers' share is theirs (the flare's own pose): the mouth's bones take what they leave, and jaw, throat bar and body keep L['keep'] of theirs
     room = 1 - wc; tot = wr + wm + wp; f = np.where(tot > room, room / np.maximum(tot, 1e-12), 1.0); wr, wm, wp = wr * f, wm * f, wp * f
     L['keep'] = np.clip((room - (wr + wm + wp) * used) / np.maximum(room, 1e-12), 0, 1)
