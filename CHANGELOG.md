@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl looks into her turns (25 Dec, girl in the game thread)
+- What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
+- Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
+- Tests: the girl's 121 rows at 60 Hz fail on the same seven as before.
+
 ## The girl's thick boots stand on land (25 Dec, girl in the game thread)
 - What you will see: nothing yet; places with land keep the grey swimmer. Her land tests at 60 Hz: 46 rows failing before, 4 now.
 - Cause: a planted foot rolled over the sole's underside. Her boot bends at a toe joint 52 mm above the ground, so each heel rise pushed the toes 14 to 26 mm into it. It rolls over the joint now (`body_rig.gd` `fd_sole`, `foot_placer.gd` `rocker_ball`), the toes flat across their whole width.

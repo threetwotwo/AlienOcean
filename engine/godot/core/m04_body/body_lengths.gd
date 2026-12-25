@@ -146,5 +146,6 @@ static func apply(rig, thalassa: bool) -> void:
 	for k in NECK_KEYS:
 		if v.has(k): rig.set(k, float(v[k]))
 	if not thalassa and girl_bind().has("head_lift"): rig.head_lift = Vector2(float(girl_bind().head_lift[0]), float(girl_bind().head_lift[1]))
+	if not thalassa and not girl_bind().is_empty() and "turn_look" in rig: rig.turn_look = float(girl_bind().get("turn_look", 1.0))     # (girl turns) body_rig g_bank
 	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

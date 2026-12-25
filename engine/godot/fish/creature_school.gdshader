@@ -469,17 +469,22 @@ uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
 uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
+
+const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
 void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float larger) {
 	int f = w.x + w.y > w.z + w.w ? 0 : 1; vec2 a = f == 0 ? w.xy : w.zw;
 	if (a.x + a.y < 0.002) return;
 	vec3 m = vec3(1.0, 1.0, V.z * fan_pv[2 * f].z < 0.0 ? -1.0 : 1.0);
-	float up = (f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z) * fan_far[f].x * m.z, wide = d.w * m.z;
+	float up = f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z, wide = d.w * m.z, by = floor(up / 16.0);      // (head_motion.gd bent: the lift, and how far the tip hangs behind)
+	up = (up - 16.0 * by) * fan_far[f].x * m.z; by = by > 0.5 ? (0.01 * by - 1.28) * m.z : 0.0; float down = by * fan_sweep * sign(fan_far[f].y); by *= FAN_LONG * fan_far[f].x;
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = max(1.0 - a.x - a.y, 0.0); V *= r; N *= r; T *= r;
 	for (int k = 0; k < 2; k++) {
-		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z), q = k == 0 ? a.x : a.y;
-		V += q * (p + turn3(turn3(v - p, o, e), u, up)); N += q * turn3(turn3(n, o, e), u, up); T += q * turn3(turn3(t, o, e), u, up);
+		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z) + down, q = k == 0 ? a.x : a.y;
+		float w_up = up + by * length(v - p);
+		V += q * (p + turn3(turn3(v - p, o, e), u, w_up)); N += q * turn3(turn3(n, o, e), u, w_up); T += q * turn3(turn3(t, o, e), u, w_up);
 	}
 	N = normalize(N); T = normalize(T);
 }
@@ -503,7 +508,7 @@ uniform vec2 who_uv = vec2(0.0);         // the map's run over a body length, al
 uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks lie up to about this far from the species' own place (body lengths: along, up)
 uniform float who_laid = 0.0;            // 1 = this map runs its own way from place to place (a fin's: along and across its rays): its run is read off the surface, pixel by pixel
 uniform float who_half = 0.0;            // half the main mark's own width (body lengths; own_range mark_half_BL; 0 = its edges stay where they are)
-uniform float who_thin = 0.24;           // DEFAULT: how much a mark thins and widens along its run (x that half width, about; over ~0.5 a thin line breaks)
+uniform float who_thin = 0.07;           // MEASURED 25 Dec: how much a mark thins and widens along its run (x that half width, about). On three living bluestripe snappers a stripe's breadth varies by 3 to 9 % along its middle two thirds; at 0.24 it was 15 to 24 %, a wavy ribbon
 uniform float who_blush = 1.0;
 const vec3 WHO_WARM = vec3(1.05, 0.92, 0.83);      // DEFAULT (art direction): one step warmer (green gives way most: a yellow coat has no blue to lose, it goes from lemon to orange)
 const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
@@ -526,6 +531,11 @@ void who_build(inout vec3 v, vec3 rest, vec4 b) {
 	float g = b.x + b.y * smoothstep(0.03, -0.10, rest.y);
 	v.y *= 1.0 + trunk * g + b.w * smoothstep(0.86, 0.98, s); v.z *= 1.0 + 0.7 * trunk * g;
 }
+
+// (25 Dec) a fish throws its shadow from a little inside its own skin, by this share of its length. Its shadow comes from the simple copy, whose flat faces stand a few millimetres
+// out of the drawn skin, and one dot of the sun's map is 4 mm wide: a lit brow got dark blocks, and a flank went from light to dark along a ruled line where the copy's faces turned
+// away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
+const float SHADE_IN = 0.02;
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -598,7 +608,8 @@ void vertex() {
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = vec4((MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
-	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
+	if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;
+	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 // a fish within an arm's length (23 Dec, Gary: "real fish skin has layers ... mucus"): the scales' relief turns the water's light too, not the lamps' alone
@@ -624,7 +635,7 @@ uniform float under_shade = 0.0;
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
 uniform float enclosed = 0.0;
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
-const vec2 UNDER_LIGHT = vec2(0.36, 0.64);      // of the light from below | of the level water's (0.6 | 0.4 until the garden's trial of 24 Dec: the belly's lower edge still read as warm as the back)
+const vec2 UNDER_LIGHT = vec2(0.78, 0.24);      // of the light from below | of the level water's (0.36 | 0.64 from 24 Dec turned a snapper's pale lower side grey-green over bright sand, garden judges 25 Dec: its shade is less light, not blue light)
 const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of the water's)
 const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin turns under (its normal's height)
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
