@@ -95,7 +95,7 @@ def test_branches_stand_evenly_over_the_web_well_before_the_margin(tmp_path):
         s = np.linspace(4, nr - 5, 3000); a = at(s, t)[:, 3]; lit = a > 0.5 * (a.max() + a.min()); run = best = 0
         for v in lit: run = 0 if v else run + 1; best = max(best, run)
         return best / 3000 * (nr - 9)
-    at, nr, _ = paint(tmp_path, {}); now = bare(at, nr, 0.8); was = F.parting; F.parting = lambda tv, a: np.clip((tv - a) / max(1 - a, 1e-6), 0, 1)
-    try: at, nr, _ = paint(tmp_path, {}); before = bare(at, nr, 0.8)      # planted: parting evenly all the way
+    at, nr, _ = paint(tmp_path, {}, dict(band=None)); now = bare(at, nr, 0.8); was = F.parting; F.parting = lambda tv, a: np.clip((tv - a) / max(1 - a, 1e-6), 0, 1)
+    try: at, nr, _ = paint(tmp_path, {}, dict(band=None)); before = bare(at, nr, 0.8)      # planted: parting evenly all the way
     finally: F.parting = was
     assert now < 0.4 < before, (now, before)
