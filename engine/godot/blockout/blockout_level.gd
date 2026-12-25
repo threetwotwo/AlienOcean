@@ -13,6 +13,7 @@
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...], shapes: [[x, y], ...]}: taken out of them
 ##   family   four clownfish with ranks, and their anemone (blockout_family.gd, core/m35_lives/family.gd)
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
+##   graze    a small school that picks at sunlit stones and moves on together (blockout_graze.gd, core/m35_lives/graze.gd)
 ##   lamps    flashlight fish in a black cave (blockout_lamps.gd, core/m35_lives/lamps.gd)
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
@@ -79,7 +80,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
 	if rec.has("place"):
-		var n := ScenePlaceS.new(); parent.add_child(n); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
+		var n := ScenePlaceS.new(); parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
@@ -139,6 +140,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("meeting"):                       # a loose group of snappers, and the one that comes to look at her (blockout_meeting.gd)
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
+	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)
+		var n = load("res://blockout/blockout_graze.gd").new(); n.setup(rec.graze, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)

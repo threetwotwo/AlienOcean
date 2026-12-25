@@ -165,16 +165,17 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         Q, Nh = project(d, h, ((P - lo) / h).astype(np.float32), Nm.astype(np.float32), 0.05); bad = ~(np.linalg.norm(Nh, axis=1) > 0.5) | ~np.isfinite(Q).all(1); Nh[bad] = Nm[bad]; Q[bad] = ((P - lo) / h)[bad]
         Pw = Q * h + lo; U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); Vv = np.cross(Nh, U); Nh = Nh.astype(np.float64)
         tf = turf_(Q, Pw, Nh[:, 2]); S = skin(Pw, Nh, Q, tf, False)
-        if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h); sk = G.sample(sky, Q); S2 = L(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] for q in (U, Vv))
+        if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h, rec.get('felt', 0.80 if form_ else 0.38)); W_ = lambda P, only_h: old_reef.grain(P, size, seed, px, only_h) if form_ else np.zeros((len(P), 3), np.float32); sk = G.sample(sky, Q); S2 = L(Pw, False); Gr = W_(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] + W_(Pw + q * e, True)[:, 0] - Gr[:, 0] for q in (U, Vv))
         else: H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv))
         Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
         tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), (Nd * Nm).sum(1)], 1); tn[:, 2] = np.maximum(tn[:, 2], 0.08); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
-        if form_: S2 = cover.shaped(S2, G.sample(form_[0], Q), G.sample(form_[1], Q), G.sample(own_tone, Q))
+        worn = (lambda x: cover.shaped(x, G.sample(form_[0], Q), G.sample(form_[1], Q), G.sample(own_tone, Q), Gr, Pw, seed)) if form_ else (lambda x: x)
+        if liv: S0 = S2; S2 = worn(S2)
         rgb, sun, deep, fl = at_(Q, Pw, S, Nh[:, 2])
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
         shut = 0.5 * S[:, 6]
-        for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, cover.coat(S2, Pw, q, seed), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
-        if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C)); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
+        for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, worn(cover.coat(S0, Pw, q, seed)), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
+        if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C), rec.get('shades', {})); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
         maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
     log('skin %.1f s' % (time.time() - t0))
     def page(x): p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)

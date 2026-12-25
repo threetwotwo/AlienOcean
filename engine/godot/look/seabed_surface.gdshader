@@ -44,6 +44,7 @@ varying vec3 wnorm;
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
 // last 20 % they sink into the sand about their own base (the mesh origin rests on the floor), so a tile coming in never pops. 0 = off.
 uniform float fade_r = 0.0;
+uniform vec2 foot_paint = vec2(1.0);   // how a coral's stony foot (vertex alpha 0) is painted: x times its paint to the power y, the same as the bare stone it stands on (rock_surface paint_k, paint_deep; a level's "stones")
 uniform float fade_own = 0.0;      // 1 = COLOR.a says what share of fade_r a piece keeps (world_dress/polyp_field.gd: some go before the others)
 // Streamed ground (core/m12_streaming/terrain_mesher.gd, CDLOD): each vertex carries its nearest coarser-tier vertex (CUSTOM0 =
 // its world y + normal, CUSTOM1 = paint; x z = own x z snapped to morph_step); over morph_band (m from morph_eye, flat distance) the vertex slides onto it and the mesh becomes the coarse mesh, so
@@ -123,8 +124,10 @@ void fragment() {
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
-	ALBEDO = coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
-	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? COLOR.rgb : ALBEDO, lf_o ? v_tone.y : 1.0);
+	vec3 own_p = COLOR.rgb;
+	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+	ALBEDO = coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
+	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? own_p : ALBEDO, lf_o ? v_tone.y : 1.0);
 		v_tip = coral_life_tip(COLOR.rgb); vec3 lf_g = coral_life_rich(); ALBEDO = mix(ALBEDO, lf_g * min(1.15 * max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.64), 0.65 * v_tip); }
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches

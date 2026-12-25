@@ -7,6 +7,7 @@ extends SceneTree
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
 var g: GameRoot; var m: KitPlay; var S: Dictionary; var i := 0; var j := 0; var n := 0
 var _hidden: Array[Node] = []
+var _was: Array[Callable] = []      # how each knob stood before a look turned it: every look starts from the level as it is played
 const Y0 := LagoonWaterField.SURFACE_Y
 
 func _initialize() -> void:
@@ -32,13 +33,26 @@ func _process(_d: float) -> bool:
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0 and S.get("clock", {}).has(P[0]): g.world_root._surface.fft.time_s = float(S.clock[P[0]])      # the sea's own time, so a picture can be taken with a gap of sun on its place ("sun_on")
+	if n == 0:
+		for q in _was: q.call()
+		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
-		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
+		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
-		for k in S.looks[j][1].get("tree", {}): g.level.forest.mat.set_shader_parameter(k, S.looks[j][1].tree[k])
+		for k in S.looks[j][1].get("tree", {}): var t: ShaderMaterial = g.level.forest.mat; _was.append(t.set_shader_parameter.bind(k, t.get_shader_parameter(k))); t.set_shader_parameter(k, S.looks[j][1].tree[k])
+	if n == 0:                                             # the garden stones' skin: "rock": {"paint_k": 0.4} (look/rock_surface.gdshader)
+		var seen := {}      # (stones of one kind share a skin: once each)
+		for q: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false) if S.looks[j][1].has("rock") else []:
+			var r := q.material_override as ShaderMaterial
+			if r == null or seen.has(r) or not r.shader.resource_path.ends_with("rock_surface.gdshader"): continue
+			seen[r] = true
+			for k in S.looks[j][1].rock: _was.append(r.set_shader_parameter.bind(k, r.get_shader_parameter(k))); r.set_shader_parameter(k, S.looks[j][1].rock[k])
+		if not seen.is_empty(): print("ROCK SKINS ", seen.size())
 	if n == 0:                                             # the corals' skin: "coral": {"life_relief": 0.6} (look/coral_life.gdshaderinc)
-		for k in S.looks[j][1].get("coral", {}): var w: Variant = S.looks[j][1].coral[k]; for q in ReefCell._mats: ProgramFit.set_value(q, k, Vector2(w[0], w[1]) if w is Array else w)
+		for k in S.looks[j][1].get("coral", {}):
+			var w: Variant = S.looks[j][1].coral[k]
+			for q in ReefCell._mats: _was.append(ProgramFit.set_value.bind(q, k, q.get_shader_parameter(k))); ProgramFit.set_value(q, k, Vector2(w[0], w[1]) if w is Array else w)
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()

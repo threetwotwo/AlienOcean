@@ -8,6 +8,7 @@ way out for the Canyons. Pass numbers and results: PASS.md. Play: `run_calm_gard
 | the ground: the picture's sand, then the map's | `tools/blockout/calm_garden_ground.py` | this level |
 | the ways in and out, the door | `ways`, `doors` in profile.json (the map's path) | map thread / this level |
 | the clownfish family, the snapper's meeting | `family`, `meeting` in profile.json | story thread |
+| how dark the bare stones are | `stones` in profile.json: paint, deep, floor (look/rock_surface.gdshader) | garden lead |
 | the light | `world_dress/light/calm_garden.json`; turn, hour, depth and lee in profile.json | light thread |
 | building it: batches, solids, soft life | `adapters/godot/scene_place.gd` (any picture's scene can be a place this way) | this level |
 

@@ -4,6 +4,19 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
+- What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
+- Layout: 25 stones (one new ridge left of the way), 7,212 corals and shells as before (7,233). Made by the picture's own scripts (project files, big_shapes_dec24/next_round_dec25), baked by `tools/blockout/calm_garden_level.py`.
+- A level may now say how its bare stones are painted: `"stones": {"paint", "deep", "floor"}` in profile.json (`look/rock_surface.gdshader` paint_k, paint_deep, paint_floor); a coral's stony foot wears the same (`foot_paint`). Film stills: bare rock has a sixteenth of the light of the corals on it, ours had more than the corals. Every other place is as before (1, 1, 0).
+- `tools/blockout/level_stills.gd` puts every number back before the next look; until now a look could leak into the views after it.
+
+## The garden's next light: one group in the sun in every view, gold that stays gold (25 Dec, water and light thread)
+- What you will see: at the meeting the girl, the snapper, the pink ledge, the brain corals and the violet mound stand in the sun together, with the teal and lilac corals and the pink crown behind her in shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. Far dunes melt into the turquoise water. The ripples overhead have a clear form each, no blurred streaks.
+- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. `world_root.gd _grade_floor` now counts from the depth the place's light is made for (light_neutral_z; the lagoon is unchanged; canyons and coral trees now look in play as in their stills), test T13. `tools/blockout/place_keyframe.gd` gives the water the eye's own depth.
+- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) "sand_red" (the red of the floor's own paint), "sand_far" (how fast the floor loses it with distance) and "under_crisp" (the blurred rim of each bright ripple overhead drawn together).
+- `world_dress/light/calm_garden.json`: gaps of sun 11 m apart and deeper (clouds .84), shade no longer lifted, "red" 1 (gold keeps its red over the way to her eye), "sand_red" .78, "sand_pale" .42 and "sand_far" .12 (sand stays cream near her), "under_crisp" .7, "far_blue" 0. Supersedes this morning's.
+- New `tools/light_truth/gap_search.py`: finds where the gaps must lie so that all of a profile's "sun_on" and "sun_off" fit; test T12 then checks it.
+
 ## Corals wear velvet (25 Dec, hero corals thread)
 - What you will see in the calm garden: corals with a dark, rich body and a soft pale coat along every outline, instead of bright, even paint. Pinks are deep coral, violets and teals glow on their shaded side.
 - Why: nine critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge". Measured: a film coral's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8.
@@ -11,6 +24,44 @@ day the milestone was reached.
 - Polyps on near branches are less pale (`world_dress/polyp_field.gd`).
 - Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
 - Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
+
+## Stones of their own for the garden's weakest faces (25 Dec, rock thread)
+- What they show: the green ledge and the pale stone half way in and the two reefs at the start have crisp grain and ledges. They were great hills sunk into the sand, so only a part of their texture ever showed (green: 26 of 366 square metres).
+- `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
+- New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
+- The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+
+## Snappers and clownfish take turns too (25 Dec, animal stories thread)
+- What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
+- `core/m35_lives/turns.gd` 0.1.0, shared by `graze.gd`, `meeting.gd` 0.3.0 and `family.gd` 0.4.0. The grazers' fish are now made while the level loads, no longer in the first moment of play (a hitch of up to 0.8 s on a cloud machine).
+- Slow visit to the calm garden, cloud machine, mean of three side by side: the place's work 0.62 to 0.55 ms a tick. Not on the Mac.
+
+## The grazing school at under half its cost (25 Dec, animal stories thread)
+- What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
+- `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
+- Cloud machine, a tick: garden check 0.29 to 0.13 ms (14 fish), lagoon 0.46 to 0.21 ms (18 fish). Not on the Mac. Not in the calm garden yet: its next layout comes first.
+
+## Eyes that look alive, mouths where living fish have them (25 Dec, fish faces thread)
+- What you will see: the light in a fish's eye has the shape of the bright water surface, bends along the wet eye and wavers; once a species is packed again, an uneven iris (dark over the top, brightest under the pupil), a snapper whose long mouth slopes down under a deep cheek, a clownfish that no longer sulks.
+- Eye (`creature_school.gdshader` `eye_window`): one hard white dot, the same on every fish, read as a button. `eye_look/maps.py`, `ao_style.py` eye `uneven`, `near`, `saddle`, `ring_top`: read on four living snappers; an iris the record draws whole (clownfish) stays even.
+- Silver under the iris (`creature_school.gdshader` `eye_foil`, `maps.py` `foil`, `ao_style.py` eye `foil`): a living iris is a mirror under a thin stain. It is bright where it leans to the surface, under the pupil, dark above it, and shimmers as the eye turns. How much and what tint: the record's `look.silver`, `look.silverC`; a clownfish has none. Fish packed before today keep the painted iris.
+- Snapper: its record's `style.smile` 0.65 had lifted the mouth's corner from -0.054 (living: -0.046 to -0.067 of the length) to -0.019, right under the eye. Records with a smile lose it.
+- Mouth line (`tracer/species_tracer/living.py` `FALL`): it falls evenly to its corner; it ran level, then plunged. New `mouth.maxilla_show`: how much of the upper jaw bone's edge shows through the skin (clownfish 0.3).
+- A catch is chewed (`head_motion.gd` `CHEW`): after a bite the jaw works three times more, each less than the last, the throat pumping after it; the mouth used to shut and be still at once. Test S53.
+- Close pictures (`tools/fish_close.gd`): the fish is drawn alive, breathing and looking at you; `AO_CLOSE_HEAD=still` gives the fish as built, which was all they showed before.
+- Checks: `test_head_form.py`, `test_living.py`.
+
+## Close fish turn on a real spine (25 Dec, close fish thread)
+- What you will see: a fish that turns bends along its back and keeps its length and its tail's size; its head stays stiff, the bend runs back along the body and the tail comes last. Its tail beats hard when it starts and trails when it slows. A yawning or biting fish's nape swells. The snapper's body will swing as filmed on a living grey snapper once its next pack is in.
+- Cause: every slice of the body was slid sideways along a parabola, so at the tightest turn a fish grew 17 % longer and its skull bent. `fish/creature_school.gdshader` (`spine_line`, `flesh`, `nape_swell`), `fish/head_motion.gd` (`trail`, `push`), `adapters/godot/school_node.gd` (`look_rear`, `look_push`), `fish/creature_school_mesh.gd` (`wave_points`). Supersedes the envelope tables `env_s/a/lag/n`.
+- The maker takes a species' swing from `creatures/tracer/swim/swings.json` (44 fishes filmed from above, Di Santo and others 2021, open data) where its `tracer/living` file names one: `swim.like`.
+- Tools: `tools/fish_spine_check.gd` (length and skull at the tightest bend, the old slide planted), `tools/fish_swim.gd` (movement in 15 to 40 seconds), `tools/fish_course.gd` (set courses), `tools/fish_bite.gd` order key `course`. Not on the Mac.
+
+## A small school that grazes the rock (25 Dec, animal stories thread)
+- What you will see: in the lagoon, 18 convict surgeonfish (striped, a hand long) tip their heads down on sunlit stones and pick at them, look round, and move on together to the next stone. Be calm and they graze on around you; you can swim along. Rush in and they are off to another stone. At night they rest close to the stone.
+- `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
+- `swimmer_body.gd` "arrive" (how briskly a small fish closes the last centimetres; the old value stays the default). Not on the Mac.
+
 
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
@@ -27,6 +78,10 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
+- SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
+  20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
 - What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
