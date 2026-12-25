@@ -13,7 +13,7 @@ def test_record_takes_the_living_shape():
     for k in ('top', 'bot'):
         for x, y in LV[k][1:]: assert abs((edge_of(R['outline'][k])(x * SL) - ax(x * SL)) / SL - y) < 0.0015, (k, x)
     e = R['skeleton']['eye']; assert abs(e['u'] / SL - LV['eye']['x']) < 1e-3 and abs(e['R'] / SL - LV['eye']['R']) < 1e-3 and e['orbitR'] > e['R']
-    top = np.array(R['skeleton']['median']['caudal']['edge'], float); assert abs(np.ptp(top[:, 1]) / SL - (.262 + .272)) < 0.01
+    top = np.array(R['skeleton']['median']['caudal']['edge'], float); assert abs(np.ptp(top[:, 1]) / SL - np.ptp(np.array(LV['fins']['caudal']['edge'])[:, 1])) < 0.01
 
 
 def test_what_is_not_named_rides_on_the_body():
@@ -61,7 +61,7 @@ def test_the_mouth_ends_where_the_living_ones_do():
     # (24 Dec, Gary: "Do you see there are issues with clown fish mouth": half as wide as a living one's and curled up at its ends)
     import pytest
     R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03]))
-    R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(R0); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
+    R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(D['record']); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
     assert abs(s[0, 0] - R0['mouth']['seam'][0][0]) < 0.01 and abs(s[0, 1] - ax(0)) < 0.01 and (np.diff(s[:, 0]) > 0).all() and (np.diff(s[:, 1], 2) * np.sign(s[-1, 1] - s[0, 1]) > -0.01).all()      # flat in front, turning evenly to its end
     assert R['skeleton']['jawJoint'] == R0['skeleton']['jawJoint']
     low = lambda Q: [p for k in ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow') for p in (Q['jaw'].get(k) or [])]; a, b = low(R0), low(R); assert len(a) == len(b) and all(q == p for p, q in zip(a, b) if p[0] >= J) and any(q != p for p, q in zip(a, b))      # its bones go along, up to the joint
