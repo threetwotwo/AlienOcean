@@ -549,7 +549,7 @@ func _draw(alpha: float) -> void:
 		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
-			if has_asset: cd.a *= head.mood.swims(i).z; cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
+			if has_asset: cd.a *= head.mood.stroke(i); cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
@@ -561,7 +561,8 @@ func _draw(alpha: float) -> void:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
 		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0), head.curl(i) if acts else Vector2.ZERO); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(4, ns, look_rear[i] - look_bend[i] if acts else 0.0)
+			if acts: head.put_shadow(lod, k, ns, i, head.pull(i))
+			elif head != null: head.put(4, ns, Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(4, ns, 0.0)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	fm.visible_instance_count = nf
