@@ -1,0 +1,45 @@
+## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
+## SM1 weight: near model under 50,000 triangles, each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
+## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them.
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+extends SceneTree
+const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
+var fails := 0
+func ok(v: bool, s: String) -> void: print("PASS " if v else "FAIL ", s); fails += 0 if v else 1
+
+func _initialize() -> void:
+	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VesselRig_.RECORD)); var a := OS.get_cmdline_user_args(); var fault := a[a.find("--fault") + 1] if a.has("--fault") else ""
+	if not FileAccess.file_exists(VesselRig_.DIR % 0): print("SKIP the sub's model is not here (assets.lock.json, assets/vessel)"); quit(0); return
+	var tris := []; var pts := {}
+	for lod in 3:
+		var d := GLTFDocument.new(); var st := GLTFState.new(); ok(d.append_from_file(VesselRig_.DIR % lod, st) == OK, "model %d opens" % lod); var n: Node = d.generate_scene(st); var k := 0
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var arr: Array = mi.mesh.surface_get_arrays(i); k += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
+		tris.append(k); n.free()
+	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	var shell: PackedVector3Array = pts["body/shell"]; var hull: PackedVector3Array = pts["body/hull"]
+	var worst := 0.0
+	for s in rec.seats:
+		for h in s.hands:
+			var p := Vector3(h[0], h[1], h[2]) + (Vector3(0, 0.12, 0) if fault == "hands" else Vector3.ZERO); var near := 9.0
+			for v in shell: near = minf(near, v.distance_to(p))
+			worst = maxf(worst, near)
+	ok(worst < 0.045, "SM2 a grip at every hand place: furthest %.0f mm" % (worst * 1000.0))
+	var door := Vector3(rec.door[0], rec.door[1], rec.door[2]) + (Vector3(0, 0, -0.2) if fault == "door" else Vector3.ZERO); var inside := 0
+	for v in shell + hull:
+		if v.y > door.y - 0.3 and v.y < door.y + 0.5 and Vector2(v.x - door.x, v.z - door.z).length() < float(rec.door_radius) - 0.02: inside += 1
+	ok(inside == 0, "SM3 the way in is free (%d points stand in it)" % inside)
+	for s in rec.seats:
+		var top := -9.0
+		for v in shell:
+			if Vector2(v.x - s.at[0], v.z - s.at[2]).length() < 0.10 and v.y < s.at[1] + 0.05: top = maxf(top, v.y)
+		ok(float(s.at[1]) - top > 0.05 and float(s.at[1]) - top < 0.13, "SM4 cushion %.0f mm under her hips" % ((float(s.at[1]) - top) * 1000.0))
+	var out := 0.0
+	for v in hull:
+		var near := 9.0
+		for b in rec.hull_balls: near = minf(near, v.distance_to(Vector3(b[0], b[1], b[2])) - b[3])
+		out = maxf(out, near)
+	ok(out < 0.12, "SM5 the solid balls hold the hull: furthest point outside %.0f mm" % (out * 1000.0))
+	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

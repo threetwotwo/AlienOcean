@@ -4,6 +4,41 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl pulls with her arms, and the camera looks down over her back (25 Dec, girl in the game thread)
+- What you will see: swimming gently she pulls with both arms and rides each stroke; with the boost, or when you let go, she finishes the stroke and glides with her arms along her body (Gary's card: "Both: strokes slow, glide fast"). The camera no longer hangs behind her soles: it stands over her back, so you see her head, hair, arms and the way ahead. The grey swimmer and life on land keep today's camera.
+- Strokes (`body_rig.gd` `AS_*`, `arm_stroke`): a real breaststroke's path (Quaternius Universal Animation Library, CC0) from her own shoulders, in her own timing; it starts and ends at the pull's end, where the held trail is. Within 0.62 m of the sand she glides, and a pulling hand stays 21 cm over it. Only the girl's body.
+- Camera (`camera_rig.gd` `OVER_BACK`, `actor_rig.gd` `lie_share`): cause of the boots in the picture: the lens hung 1.4 m behind her eye along her line, and lying flat her boots are there. Pack and body hid 29 % of her hair in a swim, now 1 % (turning 59 to 15, climbing and diving 61 to 10, sprint 40 to 1).
+- Under a low roof the raised lens comes down before it comes nearer (`roof_duck`); looking steeply down it never tips over the vertical (it spun round in one tick). New cases C3 and a random run in `test_camera.gd`.
+- Neck: the rig reads a body's own neck joints from `girl_bind.json` "neck" (two bones of two lengths, a base behind the chest); without the block nothing changes.
+- `tools/girl_garden_film.gd` TOUR=2 SIDE=game: the pass film through the player's camera (hang, start, swim, sharp right, sharp left, garden, stop, start, boost). `tools/girl_film.gd` CAM=game.
+- Open: three hand checks close to the sand (B91b, B91c, B91d) fail with the girl's body, with or without strokes; thick boots on land.
+
+## The three sharks of the First Cave are alive (25 Dec, animal stories thread)
+- What you will see: toward noon the sun comes down the Chimney and crawls over three sleeping nurse sharks. The old one wakes, yawns and moves to the shade; the small one follows; the last one wakes because it lies alone, and comes to look at her if she hangs still. She who rushes in finds an empty bed for two minutes. By night they hunt as before (grey heap).
+- `core/m35_lives/heap.gd` 0.2.0: a day ("loop", "shade", what the sun and the others' touch do to a sleeper), the rock felt by ray and by contact, and her: a shark turns round on the side away from her. `swimmer_body.gd`: a long body swims its turns ("bend") instead of folding up on the spot.
+- A living body for them: `blockout/blockout_shark.gd`, `blockout_shark_skin.gd`, `tools/blockout/nurse_shark.py` (lids, breath, yawn; brown grey back, pale belly, soft clouds). `sandboxes/canyons/heap.json` replaces the resting "nurse_shark" colony in the Canyons; `first_cave_light.py` reads it.
+- Level `sandboxes/cave_noon` (`run_cave_noon.command`), checks N1 to N11 in `tests/run_cave_noon.sh`. 0.81 ms of brains a tick in the cloud. Not run on the Mac.
+- The clownfish's eggs and young wear the shade between things (screen AO gate G1, G2 were red in the night of 24 Dec).
+
+## God rays 1.3.0: the same rays, less work every frame (25 Dec, god rays thread)
+- What you see: nothing different (the test pictures differ by at most 1 of 255).
+- Why: Mac run six timed 1.2.0 at 1.7 to 2.0 ms a frame, 1.0.0 at about 1.0; the extra was there in empty sea too.
+- `look/god_shade_cells.glsl`: the rock picture's cells are made only with a new rock picture, the movers' with gathers and one direction after the other: about .65 million looks a frame instead of 3.3 million.
+- `look/god_beams.glsl`: a traced ray makes two atomic adds instead of four (two texels share a word); the net's patch shares are kept and drawn again only when the eye has gone 32 texels, instead of 12 hashes a texel each frame.
+- With AO_GPU_MARKS each step has its own row in the time table ("AO god rays: ..."). Not timed on the Mac yet.
+- Test: test_god_rays G9 (what is kept equals what is drawn anew; no counter runs over).
+
+## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
+- What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.
+- What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
+- The Canyons have a door back: she comes out at the calm garden's eastern door ("doors" with "arrive").
+- A place's light and each room's may now say "deep": how far the eye opens in the dark where a place wears its own light grid ("shade_lift" does nothing there). The high branches of the Coral Trees were black because of that.
+- The First Cave's sharks lie in a shallow bed worn into the sand (it stood 11 cm over the front one's belly and hid its jaw), and haze and sunbeam stand in the room ("clear" 3 m there; the Canyons' 11 m was longer than the cave).
+- A cave that states its own haze keeps it: the roof rule (sky_share.gd, "clear") thinned the First Cave's from 4 to 0.55, so no sunbeam stood in it. Caves that say nothing stay as they were.
+- Test C10: open water leads from her start in the Canyons to every door.
+- Causes: the cave's water had four times less contrast on the back wall than the picture (too much silt) and no red left; the bark's paint had a broad dark tone, gold drifts and strong own light over its relief.
+- `ledge_pores.py` makes a second skin, "fine", for rooms she swims close to. Bark 15,366 instructions on the M1 (was 15,417). Not timed on the Mac.
+
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.

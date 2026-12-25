@@ -168,7 +168,7 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 
 ## The whale shark: broad flat head, long fins, a tall tail; the same soft body over bones as the sleeping sharks.
 class Giant:
-	extends Heap.SharkSkin
+	extends "res://blockout/blockout_shark_skin.gd"
 	func _v(st: SurfaceTool, p: Vector3, L: float) -> void: st.set_uv(Vector2(p.x, p.z) / L); st.set_uv2(Vector2(p.y / L, 0.0)); super._v(st, p, L)
 	func _mesh(L: float, _torn: bool) -> ArrayMesh:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0); var rows := []; var n := 30

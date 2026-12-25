@@ -68,6 +68,12 @@ func _initialize() -> void:
 		func(tt):
 			var names := ["explore", "first_person", "observe", "explore", "swim"]
 			return [Packet.new(), Vector2(0.9, 0.3 * sin(tt)), names[int(tt / 0.3) % names.size()]])
+	# the raised camera (camera_rig OVER_BACK: she lies flat): level under a roof 0.4 m over her eye it comes down, it does not come close
+	_case("C3 over her back under a low roof", "overhang", {"start": Vector3(0, 0.05, 0), "lie": 1.0, "min_arm": 1.2}, 6.0,
+		func(_tt): return [Packet.new(), Vector2(0.25, 0.0), "swim"])
+	_case("C3 over her back, looking around under the roof", "overhang", {"start": Vector3(0, 0.05, 0), "lie": 1.0}, 12.0,
+		func(tt): return [Packet.new(), Vector2(0.8, 1.0 * sin(tt * 0.8)), "swim"])
+	_case("CM camera monkey over her back, seed 2100", "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5, "lie": 1.0}, monkey_secs, _monkey(2100))
 	for m in monkey_runs:
 		_case("CM camera monkey seed %d (%ds)" % [2000 + m, int(monkey_secs)], "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5 if m % 2 else 0.0}, monkey_secs, _monkey(2000 + m))
 
@@ -128,6 +134,7 @@ func _physics_process(dt: float) -> bool:
 	if inp[2] != rec.last_shot:
 		cam.request(inp[2]); rec.blends += 1; rec.last_shot = inp[2]
 	k.cam_yaw = cam.yaw; k.cam_pitch = cam.pitch
+	cam.lie = float(cur.p.get("lie", 0.0))
 	body.tick(dt, k, env, t)
 	t += dt
 	var eye := _eye()
@@ -174,6 +181,7 @@ func _check(f: Dictionary, eye: Vector3, wy: float) -> void:
 	var d := eye.distance_to(pos)
 	if d < 0.2 and f.body_alpha > 0.0:
 		rec.alpha += 1; _fail("body visible with lens inside head at t=%.2f" % t)
+	if cur.p.has("min_arm") and t > 2.0 and d < float(cur.p.min_arm): _fail("lens only %.2f m from her eye at t=%.2f" % [d, t])
 	var settled_fp: bool = (cam.shot == "first_person" or cam.shot == "observe") and f.blend >= 1.0
 	if settled_fp and (wy < -1e8 or absf(eye.y - wy) > 0.4):
 		# (at the surface the water-line rule moves the lens off the eye on purpose)

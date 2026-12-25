@@ -20,7 +20,52 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
   the sun's net still, so two pictures are lit alike; AO_CLOSE_SETTLE.
 - A tail's foot comes into its fin's colour along the rays in fingers (near_fins.root_skin steep): a snapper's had a ladder of yellow bits.
 - Maker: the broad average over the skin (coat/grown.py lowpass) works in parts: the same numbers to 1e-15 in half the time, without the peak in memory.
+- SECOND ROUND, two fresh judges on the new packs: the same totals (about 51), other first faults, so three more causes: a published scale count runs from the gill opening to the tail, the maker spread it from the snout and
+  every fish wore scales 1.4 times too large (maps.scale_step; the sergeant major's count was that of its short lateral line, now 28). A side fin's root wore the flank's scales a second time beside the true ones: it is a
+  smooth pad in the ground's colour with a fold round it, and the rays start in a clean arc (near_fins lobe, ground, folds), as on living fish. A school's shadow copy stood out of the drawn skin with a fifth of its faces:
+  a ruled shadow line along the flank, dark blocks on a lit brow. It throws its shadow from 2 % of the length inside its skin now (creature_school.gdshader SHADE_IN, test S52).
 - Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
+## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
+- The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.
+- look/painted_shell.gdshader: one paint for everything made (subs, robots, gear); colour, gloss, glow and shade stand in the points, no picture files. The grey stand-in uses it too: its plain Godot material got no screen shade (CORTAO G2 was red on main).
+- The view goes to the sub as she sets out for the door and comes round behind it at a calm pace (before, it got caught between her and the hull; biggest step while boarding 265 to 95 mm).
+- girl_model.gd: the near, middle and far version of a part share one box, so there is no distance left where none is drawn (her suit blinked away for a moment 4.5 m from the eye, which is where the sub's view stands).
+- tests/test_sub_play.gd: four more cases, boarding in a heavy swell. tests/test_sub_model.gd: a drawn sub agrees with small_sub.json (grips at her hands, cushions under her, the way in free, the solid balls round the hull), two planted faults.
+- tools/sub_film.gd CAM=turn: eight views. The cloud needs mesa-vulkan-drivers; without them Godot falls back to OpenGL and everything is far too bright.
+## 0.6.0-dev (25 Dec 2026, tests audit thread): the First Cave's noon checks run every night
+- tests/nightly.sh: new suite cave_noon (tests/run_cave_noon.sh with GAME=1, 12 checks, ~8 min).
+
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
+- Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to
+  7.22 M triangles, arrival 3.64 to 3.27 M. Sea fans keep Quality's levels: coarser, their fingers grew thick and they shaded themselves. Only places whose levels follow the lens (ScenePlace); the lagoon is as before. AO_CORAL_DETAIL=0 = off. tests/test_graphics.gd G5. Not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, ships thread): the small sub can be boarded and driven (a grey stand-in; the look is Gary's to pick)
+- core/m09_vessel/submersible.gd: Thalassa's sub steering, held to its own trace (0.15 mm over 15 s). Our small sub's numbers: 5.3 m/s cruise, 8.8 at full thrust, calmer turns.
+- She gets in from below through an open ring (the cabin holds air like a diving bell), sits, takes the sticks, and leaves the same way: core/m09_vessel/aboard.gd, one act of her motor, no cut and no fade. Triangle / F.
+- adapters/godot/vessel_rig.gd: solid hull, swept against rock, the camera eases from her to the sub and back; with nobody in it, it lifts itself until she fits under the door.
+- It needs about 4.5 m of water; the home lagoon (2.4 m) is too shallow for it.
+- tests/test_sub_play.gd: 18 cases with two planted faults (four sides, drifting, 5 m of water, walls up to 25 m/s, scraping, surface, beach, low over sand). Not yet: a sleeping or resting sub, docking, a passenger, lamps, sound. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): every big stone's sun shadow gets coarser far off
+- world_dress/shadow_copy.gd: a stone whose first coarser level missed the near error (3.5 cm), often by a millimetre, got no shadow copy at all, so it cast its full mesh however far off (14 of the new calm garden's 24 stones). Now it keeps its full shape
+  near by and the coarser levels far off. New calm garden, all passes: arrival 4.19 to 3.85 M triangles, ledge 6.32 to 6.10 M, way in 3.80 to 3.51 M; the shadows look the same (arrival and ledge compared with the water held still). The lagoon's rocks had their copies already. tests/test_shadow_copy.gd SC7. Not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn judges a lean only when both sides have one
+- tests/made_vs_drawn.py A4: skipped when the game's view was too thin to measure (it read as 0 degrees: a coral fan's far view showed 89.5 off) or when both have no clear direction (file only just above 0.25, game below). On the 25 Dec photos only those two rows change; the planted losses are still caught.
+
+## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
+- New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
+  swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. She is the swimmer in the calm garden (Gary's Yes, 25 Dec; record key "swimmer": "girl"); every other place keeps the grey stand-in.
+- Swimming, this body lifts her face 29 degrees more at an easy pace and 13 at full speed (body_rig.gd head_lift): she looks where she goes, not at the sand.
+- ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
+- tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
+- Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
+- tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
+  and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.
+- tests/data/plain_place.json: a sea floor and three grey shapes, for tests that need a place built from a record and no matter which. test_graphics.gd uses it instead of a sandbox's record (rule SB1); test_chimney.gd is registered with the Canyons it tests.
+
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn measures the corals' light again
+- tools/made_vs_drawn/booth.gd: the light check (S4 one paint) groups and names surfaces by the shader file they were made from. look/program_fit.gd gives materials code-only copies since 24 Dec, so the check lost the names, picked a coral fan whose top face is too sparse to measure and went red ("could not be measured"). Now: sand 1.01, rock 1.008, seabed (table coral) 1.011.
 
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): the maps draw the reef once, coarse and unlit; coral shadows go by distance
 - The pictures of the reef from above and below that the water's light is read from (SeaFloorMap, 13 to 15 looks each 12 m swum) drew every coral at the eye's own levels, and with the sun in sight Godot drew its shadow maps for each look too.

@@ -9,6 +9,7 @@
 class_name ActorRig
 extends Node3D
 
+const BodyLen := preload("res://core/m04_body/body_lengths.gd")
 const Body := preload("res://adapters/godot/player_body.gd")
 const BodyRig := preload("res://core/m04_body/body_rig.gd")
 const Mannequin := preload("res://adapters/godot/mannequin.gd")
@@ -79,14 +80,26 @@ func _capsule_from_pose() -> void:
 func parts() -> Array:
 	if pose.is_empty() or not visible: return []
 	var head: Transform3D = pose.headMat; var hip: Vector3 = pose.pelvisMat.origin; var chest: Vector3 = pose.chestMat.origin
-	var out := [[head * Vector3(0, 0.10, 0), head * Vector3(0, 0.06, 0), 0.13], [chest, hip, 0.13]]
+	var suit := not BodyLen.girl_bind().is_empty()      # the girl in her suit is wider than the bare body all over, and carries a pack
+	var r: Dictionary = {"head": 0.20, "trunk": 0.16, "thigh": 0.105, "shin": 0.09, "arm": 0.07} if suit else {"head": 0.13, "trunk": 0.13, "thigh": 0.08, "shin": 0.06, "arm": 0.045}
+	var out := [[head * Vector3(0, 0.12 if suit else 0.10, 0), head * Vector3(0, 0.06, 0), r.head], [chest, hip, r.trunk]]
+	if suit:
+		var back: Vector3 = (pose.chestMat as Transform3D).basis.z.normalized(); var line := chest - hip; var mid := hip + line * 0.65 + back * 0.20
+		out.append([mid - line * 0.2, mid + line * 0.2, 0.12])
 	for k in ["legL", "legR"]:
 		var ik: Dictionary = pose[k].ik; var shin := (ik.eff as Vector3) - (ik.mid as Vector3)
-		out.append([ik.root, ik.mid, 0.08]); out.append([ik.mid, (ik.eff as Vector3) + shin.normalized() * 0.10, 0.06])
+		out.append([ik.root, ik.mid, r.thigh]); out.append([ik.mid, (ik.eff as Vector3) + shin.normalized() * 0.10, r.shin])
 	for k in ["armL", "armR"]:
 		var ik: Dictionary = pose[k]
-		out.append([ik.root, ik.mid, 0.045]); out.append([ik.mid, (ik.eff as Vector3) + ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized() * 0.10, 0.045])
+		out.append([ik.root, ik.mid, r.arm]); out.append([ik.mid, (ik.eff as Vector3) + ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized() * 0.10, r.arm])
 	return out
+
+## How far she lies stretched out along where she looks, 0 upright .. 1 (the camera stands over her back then); 0 for the grey swimmer and on land.
+func lie_share() -> float:
+	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return 0.0
+	var s = body.motor.swimmer; var line: Vector3 = ((pose.chestMat as Transform3D).origin - (pose.pelvisMat as Transform3D).origin).normalized()
+	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
+	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
 
 ## A sound she may turn to (the brain's hearing organ): kind, where, how loud (0.1..1; >= 0.78 interrupts what she
 ## watches), how long it rings (s).
