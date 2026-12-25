@@ -474,6 +474,8 @@ known at a glance (a clownfish's blunt face, wide white bands, dark eye) comes f
 
 Style `fin.band` (nemo; None = off): a fin that is pigment through and through (`paint.fins.<fin>.translucent` false, film 0.6 or more) has flat bright rays and hairlines of darker, clearer skin between them (`fins.hairlines`: midway between two rays, then where each forks at 0.34 and 0.6 of its length). `lift` = how much lighter a ray is than the fin's colour, `line` = how much darker a hairline, `deep` = how much deeper its hue, `pale` = how much paler the hue of a ray, `through` = how much of a hairline's light the flat rays let through as well (bone, but thin: at 0 the fin was a tenth darker and a seventh more solid than before). Clear, glassy and spiny fins keep rays as lines on a web.
 
+`paint.marks[].dense` (silver fish, dark marks; default 0.9 = the black of a speck): how much of the light a mark's pigment takes. A jack's olive scutes 0.72.
+
 `scales.show` (0..1, default 1): how plainly the species' scales read at arm's length. `scales.grow.lateral_series` (scales from gill cover to tail) wins over `lateral_line.pored_scales`.
 
 `build --style eye=1.5,mouth=1.2,girth=0.8` deviates from the record (eye and orbit size, mouth length about its tip,

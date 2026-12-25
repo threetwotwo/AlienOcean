@@ -11,6 +11,10 @@ day the milestone was reached.
 - Belly fins on a peg: rays drawn onto a short root were back on their traced places a third of the way up, so the last one shot out sideways. Each now leans evenly from root to tip (`fins.insertion`).
 - Slit in a back fin of two parts: a fixed dip was cut in where the traces already met (`TRACED_ON`), and each part was stretched by its own push right up to the seam (`shape.py` `FINS_MEET`).
 
+## A silver fish's specks are black and small (25 Dec, close fish thread; maker code, no pack uses it yet)
+- What you will see on the bluefin trevally once packed again: fine black specks between electric blue flecks, where it wore grey blots.
+- Cause: the style drew every dark mark on a silver fish as a filter that still let 30 % of the light through (chosen on 22 Dec for a fish at three metres). Now 10 %, with a sharper edge; a mark that is not black says so (`paint.marks[].dense`).
+
 ## A record says how much grain and how much mirror its fish wears (25 Dec, close fish thread)
 - `style.grain` (default 1): the share of the bare skin's fine grain. On a clownfish's slimy head all of it read as dirt; it wears 0.3.
 - `paint.ground.mirror` (silver fish, default 1): the share of its mirror the flank holds. Found in film, no still showed it: as a trevally swung round, its belly went from sand white to the dark blue of open water while its duller cheek stayed white, with a hard edge at the gill cover. At 0.5 flank and cheek answer the water alike.

@@ -94,7 +94,9 @@ PROFILES = {
         # atlas's own resample about 6 mm 10-90 % edge: >= 1 px at 3 m), so it has a soft falloff instead of a stamped rim. size x8 (built
         # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
         # flickers between texels and pixels).
-        marks=dict(dark=dict(size=2.6, spacing=1.6, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.0015, soften_gain=1.3),
+        # 25 Dec, fish close up beside living ones (bluefin trevallies, iNaturalist, measured only): the specks are black, small and sharp there; at T 0.3 they were grey blots.
+        # T 0.1, soften 0.0008; far away the mip-maps still melt them into the back. How large they are is the record's cover and spacing, not `size` (coat/grow_rd.js: d = spacing x sqrt(cover / 0.907)).
+        marks=dict(dark=dict(size=1.5, spacing=1.6, keep=True, pigment=dict(T=0.1, metal=0.9, tint=0.2), soften_SL=0.0008, soften_gain=1.3),
                    light=dict(size=1.0, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=True, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
@@ -316,7 +318,7 @@ def apply_record(rec, P):
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
         if M.get('budget') is False: L['budget'] = False
-        if K.get('pigment'): L['_pigment'] = dict(K['pigment'])         # '_' keys stay out of the solver's job and cache key
+        if K.get('pigment'): L['_pigment'] = dict(K['pigment'], **({'T': 1 - float(L['dense'])} if L.get('dense') is not None else {}))         # '_' keys stay out of the solver's job and cache key (record marks[].dense: how much of the light its pigment takes, where it is not the black of a speck: a jack's olive scutes)
         if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
         if c and (P.get('palette') or {}).get(c) and not (P.get('silver') and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
