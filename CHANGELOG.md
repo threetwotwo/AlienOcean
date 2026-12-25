@@ -5,10 +5,10 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Close fish skin read off living ones: silver scale by scale, fraying stripes, fins with their corners (25 Dec, close fish thread)
-- What you will see: nothing yet, no packed fish changes here. Once a species is packed again: skin pictures twice as fine, every scale with its own share of silver, a grain on bare heads; on the bluestripe snapper stripes that fray along the scales, the five fine white and gold lines on its lower side, sharp belly fins, pointed tail tips.
+- What you will see: nothing yet, no packed fish changes here. Once a species is packed again: skin pictures twice as fine, a grain on bare heads; on the bluestripe snapper every scale with its own share of silver, stripes that fray along the scales, the five fine white and gold lines on its lower side, sharp belly fins, pointed tail tips.
 - Cause of the "clay" and "stickers" of both blind judges, found by laying our close-up beside sharp photos of living ones: the close skin picture held 780 dots a body length (`export_glb.py` `NEAR_PX_SKIN` 2048), the skin had no silver (`coat/skin.py` `shine`, record `paint.ground.shine`), a stripe's dark edge was one even ink line (`waver`, `ring_soft`), and fin outlines averaged over nine photos had lost every corner (`tracer/living/snapper.json`).
-- Every species at its next packing: the grain on bare skin (`ao_style.py` near_skin `grain`), scales of uneven shine (`maps.py` `SCALE_UNEVEN`), soft rays whose branches stand evenly over the web (`fins.py` `parting`, `RAY_BRANCH3`), and about 49 MB more picture memory for a close fish.
-- Words a record can use: `paint.ground.wet` (0 a velvet skin, 1 a wet one), `paint.ground.net`, a mark's `waver`, `ring_soft`, `ring_lab`, `heart.streak`, `shine`, `lines_strength`.
+- Every species at its next packing: the grain on bare skin (`ao_style.py` near_skin `grain`), marks that run out unevenly from scale to scale (`maps.py` `SCALE_UNEVEN`), a fading mark that thins out on bare skin, a little less tint in pale skin (`coat/skin.py`), soft rays whose branches stand evenly over the web (`fins.py` `parting`, `RAY_BRANCH3`), and about 49 MB more picture memory for a close fish.
+- Words a record can use: `paint.ground.wet` (0 a velvet skin, 1 a wet one), `paint.ground.net`, `paint.ground.shine`, a mark's `waver`, `ring_soft`, `ring_lab`, `heart.streak`, `shine`, `lines_strength`.
 - `tools/fish_close.gd`: with `AO_CAUS_T` the sun's net on a fish stands still, so two fish are lit alike (one and the same fish differed by a third).
 - Tests: `test_living_skin.py`, `test_fin_light.py`.
 
