@@ -6,7 +6,7 @@
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
 // What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
 // "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
-//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k velvet_k coral_macro_k skin_k
+//! fit: hide_k sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k velvet_k coral_macro_k skin_k
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -78,6 +78,7 @@ varying float v_turn;      // how much a wet skin turns inside this pixel
 uniform float velvet_k = 0.0;      // 1 = this place's corals wear a soft rim of light (look/coral_skin.gdshaderinc velvet_rim)
 varying float v_velvet;
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
+#include "res://look/hide_skin.gdshaderinc"       // a big shark's skin (off unless hide_k); its place on the straight body travels in CUSTOM0
 #include "res://look/coral_life.gdshaderinc"      // each colony its own tone, one coat from heart to edge, calm from afar, relief up close (off unless life_k)
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 void vertex() {
@@ -105,6 +106,7 @@ void vertex() {
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
 	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; float lf_r; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, lf_r, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_near = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_e = lf_e; life_r = lf_r; life_p = lf_p; NORMAL = lf_n; }
 	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
+	if (hide_k > 0.0) { cm_p = CUSTOM0.xyz * length(MODEL_MATRIX[0].xyz); cm_n = vec3(CUSTOM0.w); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (sway_tau > 0.0) {
@@ -128,6 +130,7 @@ void fragment() {
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
+	if (hide_k > 0.0) { vec3 hd_c = ALBEDO, hd_n = NORMAL; hide_skin(cm_p, cm_n.x, VERTEX, 0.5 * length(fwidth(cm_p)), hd_c, hd_n); ALBEDO = hd_c; NORMAL = hd_n; }
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2));
@@ -178,6 +181,7 @@ void light() {
 	DIFFUSE_LIGHT += (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
 	if (velvet_k > 0.0) DIFFUSE_LIGHT += v_velvet * clamp(ndl_r * 0.6 + 0.4, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
 	if (sheet_k > 0.0 && v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
