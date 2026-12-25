@@ -25,6 +25,11 @@ COVER, PREOP = 0.003, 0.0012      # DEFAULT: step at the gill cover's and the pr
 EDGE = 0.007       # DEFAULT: width of those steps (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height
 MAXI_W = 0.005     # DEFAULT: ... and how wide its edge's slope is: a sheer step cannot be carried by the near level's quads and came out in teeth
 MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
+PLATE_R = (0.7, 0.36)      # DEFAULT: with a plate (record mouth.plate) the maxilla is a blade, half as tall as this: x the upper roll's radius where it begins, x the eye's radius at its blunt end (living bluestripe
+                   # snappers, iNaturalist 25906811 and 14126203: 0.31 to 0.39 of the eye's width from edge to edge there)
+PLATE_OUT, PLATE_W = 0.0033, 0.0055      # DEFAULT: how far it stands out over the lower lip and the cheek, and how wide its edge's slope is
+PLATE_FROM, PLATE_PAST, PLATE_DIP = 0.22, 0.10, 0.25     # DEFAULT: it leaves the lip at this share of the jaw, runs past the corner by this share of the jaw's length, and hangs under the mouth's line by this share of its half height there
+LOWER_FULL = (1.12, 0.72)  # DEFAULT: ... and the lower lip is a cushion, this x its own height at the middle and at the corner, tucked under the blade: not a roll that thins to a spike
 SINK = 0.3         # DEFAULT: how deep the lips' rolls sink toward the corner where the skin is thick, x their radius
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
@@ -91,10 +96,15 @@ class Face:
         snout = np.maximum(F.TOP(np.clip(M[:, 0] + 0.012, 0, 1)) - M[:, 1], 0.004); lips = r.get('lips') or dict(up=[0.02, 0.014], lo=[0.02, 0.014])
         up, lo = (np.interp(s, [0, 1], lips[k]) * LIP_R * taper for k in ('up', 'lo'))
         self.ru = up = np.minimum(np.minimum(up, LIP_TOP * snout), LIP_LEN[0] * length); self.rl = lo = np.minimum(lo, LIP_LEN[1] * length)
-        out = LIP_PROUD * sstep(0.25 + s / 0.25)
+        out = LIP_PROUD * sstep(0.25 + s / 0.25); self.plate = pl = float(r['mouth'].get('plate') or 0.0); low = out
+        if pl:      # the jaws of a perch-like fish: one blunt blade over the corner, one thick lip under it
+            full = lips['lo'][0] * LIP_R * np.interp(s, [0, 0.45, 1], [1.0, LOWER_FULL[0], LOWER_FULL[1]]); self.rl = lo = lo + pl * (np.minimum(full, LIP_LEN[1] * length) - lo)
+            R = np.interp(s, [PLATE_FROM, 1], [PLATE_R[0], 0]) * up + PLATE_R[1] * F.er * sstep((s - PLATE_FROM) / (1.0 - PLATE_FROM)) ** 0.8; k = s >= PLATE_FROM; C = (M + U * (R * (1 - PLATE_DIP * sstep((s - 0.55) / 0.45)))[:, None])[k]; e = C[-1] - C[-4]
+            C = np.vstack([C, C[-1] + e / np.linalg.norm(e) * PLATE_PAST * length]); self.blade = _faired(C * [1, 1, 0], 61, 40); self.bladeR = np.interp(np.linspace(0, 1, 61), np.linspace(0, 1, k.sum() + 1), np.r_[R[k], 0.96 * R[-1]])
+            out = out - 1.1 * pl * sstep((s - 0.3) / 0.45); low = low - 0.35 * pl * sstep((s - 0.8) / 0.2)
         # under thick skin (record mouth.maxilla_show under 1: a clownfish) neither the bone nor the lips' rear ends show: the rolls sink into the cheek toward the corner and the gum fold runs out before it
-        self.show = float(r['mouth'].get('maxilla_show', 1.0)); out = out - SINK * (1 - self.show) * sstep((s - 0.35) / 0.65)
-        self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - out))[:, None]
+        self.show = float(r['mouth'].get('maxilla_show', 1.0)); sink = SINK * (1 - self.show) * sstep((s - 0.35) / 0.65); out = out - sink; low = low - sink
+        self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
         self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
         self.cheek_c, self.cheek_r = cheek(self.pre, F.ex, F.eyy, F.er)
@@ -138,6 +148,11 @@ class Face:
             du, _ = tube(q, self.Cu, self.ru); dl, _ = tube(q, self.Cl, self.rl); dm, um = tube(q, self.M, np.zeros(len(self.M))); rm = self.rm
             if jaw is not None: j = np.reshape(jaw, -1)[m] * (1 - sstep((um - CORNER) / (0.97 - CORNER))); du = du + rm * np.maximum(-j, 0); dl = dl + rm * np.maximum(j, 0)
             b = b + FOLD * rm * (0.5 + 0.5 * self.show) * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - (1 - 0.5 * self.show) * sstep((um - 0.75 + 0.45 * (1 - self.show)) / 0.25))
-            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
-            out[m] = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
+            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * (1 - self.plate) * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
+            f = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
+            if self.plate:
+                bar, _ = tube(q * [1, 1, 0], self.blade, self.bladeR); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep((0.5 * PLATE_W - bar) / PLATE_W) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
+                if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)
+                f = f + on * (np.minimum(f, b) - PLATE_OUT * sstep(0.2 + ub) - f)
+            out[m] = f
         return out.reshape(sh)
