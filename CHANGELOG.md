@@ -11,6 +11,11 @@ day the milestone was reached.
 - Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
 - Test: `test_level_light` T11.
 
+## Far corals keep their stone foot in the lagoon (25 Dec, hero corals thread)
+- What you will see: from 3 m on, the lagoon's slanting staghorns and wall sea fans no longer lose the wide stone foot they stand on, and the fan's foot is stone, not pink.
+- Cause: `hero_far.py` builds a far coral from its lines, and the foot is no line. `tools/reef/kit/far_feet.py` puts the near foot's own outline under every far level (21 to 120 triangles); `tools/reef/mesh_arrays.gd` hands a library's meshes over and back.
+- 40 far meshes of `lib_garden9` (pack `lib_garden9_feet.tar`), same names, no cell rebuilt. Run both again after the library is rebuilt from its .glb files.
+- made_vs_drawn on these ten corals: outline, colour and variety pass. Two "lean" rows stay red: the row reads an angle of 0 where it has too few pixels to measure one.
 ## Star cups on the domes, combs on the brain corals (25 Dec, hero corals thread)
 - What you will see in the calm garden: close up, a dome coral is covered in low round cups with small rays, a brain coral's walls carry fine blades and its valleys are a deeper, warmer violet. Both had the same smooth skin before. Their smooth base now turns under the crown and wears a duller crust.
 - `look/coral_macro.gdshaderinc` 0.5.0: UV.y 3 to 4 = star cups, 5 to 6 = comb. Every other piece is drawn as before.
@@ -20,6 +25,13 @@ day the milestone was reached.
 - What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
 - `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
 - `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
+## One group in the sun, the next in soft shade (25 Dec, water and light thread)
+- What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
+- `look/sun_map.gdshader`, `adapters/godot/sun_map.gd`: a level's "sun" may say `clouds`, `cloud_m`, `cloud_at`, `cloud_t`. An art gain, said so there. No spot is laid on a thing; the gaps go on for ever. All that the sun lights and the shafts read them; off (0) everywhere else.
+- The sea's surface from below: `under_hue`, `under_edge`, `under_reef` (a level's "water"): no more green blots, softer windows of sky.
+- Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
+- Test: `test_level_light` T11.
+
 ## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
 - What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
 - Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.

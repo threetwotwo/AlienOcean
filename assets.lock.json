@@ -25217,31 +25217,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v0_l1.res",
-   "md5": "547225d6074bdd657efcb14228d60722",
-   "bytes": 188769,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "3b6f8fd4bd7c52fb2b501c066ccab237",
+   "bytes": 192729,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v0_l2.res",
-   "md5": "770231c1dd3e78095bc849cfd0ab9f3e",
-   "bytes": 82185,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "1b757e113c92e41c8bed03d5dd459b0f",
+   "bytes": 84057,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v0_l3.res",
-   "md5": "eff861ea3c742e514111f4ec13f5e583",
-   "bytes": 20605,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "da04fb7b2a5de4ed25edbfd35edbcc06",
+   "bytes": 21949,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v0_l4.res",
-   "md5": "905f84f7bbfacbcc3711b815c1106dda",
-   "bytes": 11313,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "1c766098bb99c83b70801ee67e157fc4",
+   "bytes": 11797,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v1_l0.res",
@@ -25252,31 +25252,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v1_l1.res",
-   "md5": "1a1e6d3b07ca45e62bdbaa8efbdd0002",
-   "bytes": 134465,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "586f48644d15c823a4dbe1129a1ebc80",
+   "bytes": 138425,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v1_l2.res",
-   "md5": "68412e1cacb0f07e6b06b972a8769189",
-   "bytes": 59937,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "da46d402b553dbc2aa6708fbc63c6847",
+   "bytes": 61809,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v1_l3.res",
-   "md5": "a1e415b6c3601125eaa4704faf1f2a90",
-   "bytes": 16305,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "83f7d63073cc0bb050d1f61929038336",
+   "bytes": 17649,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v1_l4.res",
-   "md5": "7b7080276af9237e3265964d99aefea5",
-   "bytes": 9541,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "675e485e3d7ecaa92875dbd74b37b4a2",
+   "bytes": 10029,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v2_l0.res",
@@ -25287,31 +25287,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v2_l1.res",
-   "md5": "d696cf2c09d5da7b21befa2e7f9200a2",
-   "bytes": 99057,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "ab4d587078b04e5d8a4618853a793445",
+   "bytes": 103017,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v2_l2.res",
-   "md5": "3d99d1546195708064f5f1df90b2c28b",
-   "bytes": 43885,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "a2f63cfdfb1d547b49d9031eb1483453",
+   "bytes": 45757,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v2_l3.res",
-   "md5": "75ebf10f674e66f82a9f0d132f03d45d",
-   "bytes": 11317,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "a10f10aebe4e4d2f798b39c81f69d3ff",
+   "bytes": 12661,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v2_l4.res",
-   "md5": "1b25650eb752882b4721af7e2c92c153",
-   "bytes": 6777,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "4508a08673dfe6d5748fe5c1ddcb16c3",
+   "bytes": 7261,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v3_l0.res",
@@ -25322,31 +25322,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v3_l1.res",
-   "md5": "aad2db55351447cfe212890b66f4e382",
-   "bytes": 90401,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "c8e8c2be6f5d5a10692f89278109823c",
+   "bytes": 94361,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v3_l2.res",
-   "md5": "f47ceed325ab1e2b00772f2796aea3e0",
-   "bytes": 38913,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "fe9479bca21cf89661435a4f5842ccd7",
+   "bytes": 40785,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v3_l3.res",
-   "md5": "11a3b0f05fe79dcda061dd29cc502123",
-   "bytes": 9093,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "0439dcbb3f1f56b83ac97ddc1c401182",
+   "bytes": 10437,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/fan_t90_c1_v3_l4.res",
-   "md5": "066e14c88ce083b7b06211f62dbfb42a",
-   "bytes": 6217,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "a47109373f537528b16b57e2b1a875fc",
+   "bytes": 6705,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/finger_t0_c0_v0_l0.res",
@@ -28332,31 +28332,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v0_l1.res",
-   "md5": "b2af5c816ac71154db88748f5c22a88d",
-   "bytes": 42330,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "26817ae0e3e0e873238bf48cfcba7991",
+   "bytes": 46290,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v0_l2.res",
-   "md5": "cdbf6ec067326e94cb3825fb6ef0f2d3",
-   "bytes": 18390,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "ed991d0366f15b7d7a30911c5a5b7ee6",
+   "bytes": 20262,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v0_l3.res",
-   "md5": "1b8ef3470a0b36eb93ad28c2332ea4c6",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "67fdf5744eabdcda956d8f4af16349df",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v0_l4.res",
-   "md5": "0a911bddc03a034c05deb9aee0533691",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "c18e2aca64ea177b1c9619e669acf7db",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v1_l0.res",
@@ -28367,31 +28367,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v1_l1.res",
-   "md5": "46a008a10658b7ce9870ad1466de5e3a",
-   "bytes": 42858,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "6386c8c39e346e85e94823655b7467e4",
+   "bytes": 46818,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v1_l2.res",
-   "md5": "8bca9d3376cf0673229e5e2d8d4190b4",
-   "bytes": 19398,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "eb47b202f626add7c6cc53d3eb0b346d",
+   "bytes": 21270,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v1_l3.res",
-   "md5": "8ea751afcba2129546a285e7cecd68d8",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "b27fa670e7b2be65c52bfce75fabef82",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v1_l4.res",
-   "md5": "44037160b7dd65429b5e80be5d36bd08",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "f623143ba77de322603f72a463465667",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v2_l0.res",
@@ -28402,31 +28402,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v2_l1.res",
-   "md5": "a4fb4f3c0d8bf44bfa91756fc321c159",
-   "bytes": 37310,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "4e457fa8dae2e474aa339c3c13c4c132",
+   "bytes": 41270,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v2_l2.res",
-   "md5": "8f6ce679211375b9a9f461b8be5dfa7b",
-   "bytes": 16662,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "2d7e0ce20e04c57f3512383687ff97a7",
+   "bytes": 18534,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v2_l3.res",
-   "md5": "9de485c7e010cd32155c1b1fc6f85eae",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "0a725c3780aed6e31f7e6339afc6d835",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v2_l4.res",
-   "md5": "22cff2b04ae6144efa2dc02157601ca9",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "8ab4682434a3562cfefb54821140bd3e",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v3_l0.res",
@@ -28437,31 +28437,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v3_l1.res",
-   "md5": "8838e81a11cb02603a0d94e858c59817",
-   "bytes": 51530,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "ee1ead3bfc9ace98b2f18597cd6a7fa7",
+   "bytes": 55490,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v3_l2.res",
-   "md5": "aa26ecb0982790a982232efda4c2d129",
-   "bytes": 21702,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "49241308951379c395192d7c7575b3ca",
+   "bytes": 23574,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v3_l3.res",
-   "md5": "6e1d603610cd6c31658f8f3131a2a25a",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "6d38bb9b26aec119624d1196872b62d9",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v3_l4.res",
-   "md5": "9bdddc73153a50f919bfd258ebe97b74",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "4b0c3cb7d70e08f680b48ca89c49f768",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v4_l0.res",
@@ -28472,31 +28472,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v4_l1.res",
-   "md5": "65f3f275632b3df5d8fab73dd55c72c9",
-   "bytes": 36858,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "83897f39fa68197e94e05bd850d4fe3b",
+   "bytes": 40818,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v4_l2.res",
-   "md5": "160df8c9ac54eeaa9e4c73483cbf39b6",
-   "bytes": 17526,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "bd0548a2038e90056a1a6f783083ab16",
+   "bytes": 19398,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v4_l3.res",
-   "md5": "2b99d238daab2714f2a76a14c9c96891",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "703c48032ac515dd57efc38ea2efeb65",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v4_l4.res",
-   "md5": "0d3763d1e4b9febac74b188ae6b42fe6",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "3910f897e66ece1e70fbf14d7d8b612e",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v5_l0.res",
@@ -28507,31 +28507,31 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v5_l1.res",
-   "md5": "06472e30c7937815da41b81c28166b8e",
-   "bytes": 39178,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "eeb24497481b0eab6dfe381dd0f74989",
+   "bytes": 43138,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v5_l2.res",
-   "md5": "c634cd40bf332beb1cb2797acd3d735e",
-   "bytes": 18102,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "1aa2bc27b3176358611bb3f486280020",
+   "bytes": 19974,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v5_l3.res",
-   "md5": "24b4d51bb2b3adcca8b1f8b356d0cf52",
-   "bytes": 10758,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "d3af9f7f4a7741962bee3c70d45681c1",
+   "bytes": 12102,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t45_c1_v5_l4.res",
-   "md5": "c592b707e88ec2cc874c41bf773c9e34",
-   "bytes": 3342,
-   "store": "project files assets/world/reef/lib_garden9.tar",
-   "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+   "md5": "1d92e97942359d84480133b35a4332e4",
+   "bytes": 3830,
+   "store": "project files assets/world/reef/lib_garden9_feet.tar",
+   "built_by": "engine/godot/tools/reef/kit/far_feet.py on lib_garden9 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/meshes/staghorn_t90_c0_v0_l0.res",
