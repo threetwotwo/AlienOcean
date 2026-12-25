@@ -1,6 +1,7 @@
 """The living fish's colours and marks, read off the same photos as its shape (read_living.py), by the machine.
 
-  python -m species_tracer.read_coat RECORD.json DIR LIVING.json OUT_DIR
+  python -m species_tracer.read_coat RECORD.json DIR LIVING.json OUT_DIR      # skin.png, views.jpg, read.png (the skin over the paint read off it), paint.json
+  python -m species_tracer.read_coat dress RECORD.json OUT_DIR/paint.json OUT.json
 
 How: every side view that agrees with the others is laid flat (s along the fish, h between its own belly and back), so a stripe lies at the same place in each. The water's tint and the light's fall
 from back to belly are taken out by the photos themselves (even_light: each is brought to the middle of all), small differences in place by sliding each on to one that leads (slide), and the
@@ -19,6 +20,15 @@ IN = 0.985                 # of the half depth: the outermost rim is water as mu
 ROUNDS = 3
 ODD = 0.6                  # a view whose marks follow the others' less than this share as well as most do is another pattern (young, dead, wrong kind) and is left out
 WHITE = (84.0, 0.0, 2.0)   # Lab of a living fish's palest skin
+FROM_ABOVE = 0.22          # the light all photos share comes from above and pales every back; a half depth, logs. CALIBRATED on the snapper: its yellow back read 4 L* under its belly, by hand on five photos 8 to 12
+SMOOTH = 0.003             # of the length: grain goes, a line 0.01 wide stays
+EDGE = 0.03                # of the length at the lips and the tail's root where the photos do not meet
+VEIL = 0.9                 # of the light at the darkest spot
+INTO = 8                   # samples inside the rim where a mark is read that runs on over it
+RIM = 0.84                 # half depths: past this the photos see the edge, the fins' feet and the water
+APART = 24.0               # Lab: nearer than this to the ground a colour is the ground's own play
+LEAST, PIECE = 0.006, 0.0012       # of the side: a colour, and one piece of it, smaller than this is noise
+SOFT = 0.03                # a border wider than this (of the length) is a tint that runs out, not an edge
 S_, H_ = np.linspace(0, 1, NX), np.linspace(1, -1, NY)
 
 
@@ -41,14 +51,49 @@ def flat(T, v, LV):
     return lin(v.skin(P.reshape(-1, 2)).reshape(NY, NX, 3)).astype(np.float32)
 
 
-def even_light(U, R):
-    """U brought to R's light: a gain a colour, sloping from back to belly"""
-    q = np.log((U + 0.01) / (R + 0.01))[::4, ::4]; h = np.broadcast_to(H_[::4, None], q.shape[:2]); A = np.c_[np.ones(h.size), h.ravel()]; out = U.copy()
+def clear(U):
+    """the water's veil taken off: light the water itself throws into the lens, the same over the whole fish. Every fish has one black thing on its side, the pupil: what is brighter than that there is veil"""
+    return np.clip(U - veil(U), 0, None)
+
+
+def light_of(U, R):
+    """how U's light stands to R's: a gain a colour, sloping from back to belly -> three (at the middle, per half depth), logs"""
+    q = np.log((U + 0.01) / (R + 0.01))[::4, ::4]; h = np.broadcast_to(H_[::4, None], q.shape[:2]); A = np.c_[np.ones(h.size), h.ravel()]; out = []
     for c in range(3):
         y = q[..., c].ravel(); w = np.ones(len(y))
         for _ in range(8): k = np.linalg.lstsq(A * w[:, None], y * w, rcond=None)[0]; w = 1 / np.sqrt(1 + ((y - A @ k) / 0.15) ** 2)          # (a glare or a shadow does not count)
-        out[..., c] = (U[..., c] + 0.01) * np.exp(-(k[0] + k[1] * H_[:, None])) - 0.01
-    return np.clip(out, 0, 4)
+        out.append(k)
+    return np.array(out)
+
+
+def even_light(U, R): k = light_of(U, R); return np.clip((U + 0.01) * np.exp(-(k[:, 0] + H_[:, None, None] * k[:, 1])) - 0.01, 0, 4)
+
+
+def veil(U): return VEIL * np.percentile(U.reshape(-1, 3), 0.4, 0)
+
+
+FINS = dict(d1='dorsal', d2='dorsal2', d='dorsal', an='anal', caudal='caudal', pelvic='pelvic')
+
+
+def fins(T, K, LV, R):
+    """each fin's colour, near its root and near its rim, on the photos that show it open, in the light the skin is read in; (the side fins lie over the skin and are clear: not read)"""
+    from skimage.draw import polygon2mask
+    got = {}
+    for v in K:
+        raw = flat(T, v, LV); z = veil(raw); k = light_of(clear(raw), R); m = np.asarray(Image.open(f"{v.d}/{v.q['photo']}.mask.png"), np.float32) / 255
+        for f, e in T.fins.items():
+            if f not in FINS: continue
+            lo, hi = e.min(0), e.max(0); n = 70; g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], n), np.linspace(lo[1], hi[1], n)), -1); on = polygon2mask((n, n), ((e - lo) / (hi - lo) * (n - 1))[:, ::-1]); P = g[on]
+            t, b = (np.interp(P[:, 0], T.x, q) for q in (T.top, T.bot)); out = np.where(P[:, 0] > 1, P[:, 0] - 1, np.maximum(P[:, 1] - t, b - P[:, 1])); ok = out > 0.012; P, out = P[ok], out[ok]
+            if len(P) < 60: continue
+            w = RL.to_px(v.q['p'], P, v.q['flip']); seen = ND.map_coordinates(m, [w[:, 1], w[:, 0]], order=1, cval=0) > 0.8
+            if seen.mean() < 0.6: continue
+            a = np.asarray(photo_(v), np.float32) / 255; c = np.stack([ND.map_coordinates(a[..., i], [w[:, 1], w[:, 0]], order=1, mode='nearest') for i in range(3)], -1); c = np.clip(lin(c) - z, 0, None) * np.exp(-(k[:, 0] + np.sign(P[:, 1:]) * 0.5 * k[:, 1])); L = lab(c[None])[0]; far = out > np.quantile(out, 0.7)
+            got.setdefault(FINS[f], []).append([np.median(L[seen & ~far], 0), np.median(L[seen & far], 0) if (seen & far).sum() > 10 else [np.nan] * 3])
+    return {f: dict(lab=np.nanmedian([g[0] for g in G], 0).round(1).tolist(), tip_lab=np.nanmedian([g[1] for g in G], 0).round(1).tolist(), photos=len(G)) for f, G in got.items() if len(G) >= 3}
+
+
+def photo_(v): return RL.photo(v.d, v.q)
 
 
 def tone(R):
@@ -66,11 +111,25 @@ def slide(U, R, w, grid=(5, 11), stiff=0.02, only=3):
     the bars to rags.)"""
     k = 4; g = lambda a: ND.zoom(ND.gaussian_filter(lab(a) @ w, k / 2), 1 / k, order=1); A0, B0 = g(R), g(U); ny, nx = A0.shape; E = np.einsum('ia,jb->ijab', _hats(ny, grid[0]), _hats(nx, grid[1])).reshape(ny * nx, -1); n = E.shape[1]; c = np.zeros((2, n))
     y, x = np.mgrid[0:ny, 0:nx]; d2 = lambda m: np.diff(np.eye(m), 2, axis=0); I = [np.eye(m) for m in grid]; Z = np.r_[np.kron(d2(grid[0]), I[1]), np.kron(I[0], d2(grid[1])), 0.12 * np.eye(n)]; Z = Z.T @ Z
+    # first where along the fish it lies as a whole: a fish turned a little toward the lens shows its head short and its tail long
+    A, B = ND.gaussian_filter(A0, 3), ND.gaussian_filter(B0, 3); u = np.linspace(0, 1, nx); best = (-9, None); m = (slice(5, -5), slice(8, -8)); a = A[m] - A[m].mean()
+    for d0 in np.linspace(-0.08, 0.08, 17):
+        for d1 in np.linspace(-0.08, 0.08, 17):
+            for q in (-0.05, 0, 0.05):
+                v = u + d0 * (1 - u) + d1 * u + 4 * q * u * (1 - u); i = v * (nx - 1); i0 = np.clip(i.astype(int), 0, nx - 2); t = np.clip(i - i0, 0, 1); b = (B[:, i0] * (1 - t) + B[:, i0 + 1] * t)[m]; b = b - b.mean()
+                k_ = float((a * b).sum() / np.sqrt((b * b).sum() * (a * a).sum() + 1e-9)) - 1.0 * (d0 * d0 + d1 * d1 + q * q) / 0.08 ** 2 * 0.05
+                if k_ > best[0]: best = (k_, v - u)
+    c[1] = np.linalg.lstsq(E, np.broadcast_to(best[1] * (nx - 1), (ny, nx)).ravel(), rcond=None)[0]; f = (E @ c.T).T.reshape(2, ny, nx); B = ND.map_coordinates(B, [y, x + f[1]], order=1, mode='nearest'); a, best = A[m], (-9, None)
+    for d0 in np.linspace(-0.08, 0.08, 9):          # (then up or down, the head and the tail each by its own: long stripes)
+        for d1 in np.linspace(-0.08, 0.08, 9):
+            v = (d0 * (1 - u) + d1 * u)[None] * (ny - 1); b = ND.map_coordinates(B, [y + v, x], order=1, mode='nearest')[m]; k_ = float(np.corrcoef(a.ravel(), b.ravel())[0, 1]) - 0.03 * (d0 * d0 + d1 * d1) / 0.08 ** 2
+            if k_ > best[0]: best = (k_, v)
+    c[0] = np.linalg.lstsq(E, np.broadcast_to(best[1], (ny, nx)).ravel(), rcond=None)[0]; first = c.copy()
     for s, it in ((8, 12), (4, 12), (1.5, 12))[:only]:
         A, B = ND.gaussian_filter(A0, s), ND.gaussian_filter(B0, s); t = A.std() + 1e-6; A, B = A / t, B / t
         for _ in range(it):
             f = (E @ c.T).T.reshape(2, ny, nx); b = ND.map_coordinates(B, [y + f[0], x + f[1]], order=1, mode='nearest'); r = A - b; r = r - ND.gaussian_filter(r, 12); q = 1 / np.sqrt(1 + (r / 0.4) ** 2); dy, dx = np.gradient(b)
-            J = np.c_[E * (q * dy).reshape(-1, 1), E * (q * dx).reshape(-1, 1)]; H = J.T @ J; m = stiff * ny * nx * 0.05; H[:n, :n] += m * Z; H[n:, n:] += m * Z; rhs = J.T @ (q * r).ravel() - m * np.r_[Z @ c[0], Z @ c[1]]
+            J = np.c_[E * (q * dy).reshape(-1, 1), E * (q * dx).reshape(-1, 1)]; H = J.T @ J; m = stiff * ny * nx * 0.05; H[:n, :n] += m * Z; H[n:, n:] += m * Z; rhs = J.T @ (q * r).ravel() - m * np.r_[Z @ (c[0] - first[0]), Z @ (c[1] - first[1])]
             c = c + 0.8 * np.linalg.solve(H, rhs).reshape(2, n)
     f = (E @ c.T).T.reshape(2, ny, nx) * k; return np.stack([ND.zoom(v, (NY / ny, NX / nx), order=1) for v in f])
 
@@ -81,7 +140,7 @@ def slid(U, f): y, x = np.mgrid[0:NY, 0:NX]; return np.stack([ND.map_coordinates
 def skin(T, K, LV, white='belly'):
     """-> (the living skin, flat, linear; every view brought to it). One fish leads: the one most like the rest. The others are slid on to it, so the middle of them all stays sharp; then the
     whole is slid to where the marks lie on the middle fish."""
-    raw = [flat(T, v, LV) for v in K]; U = [u / max(np.median(u), 1e-3) * 0.2 for u in raw]; R = np.median(U, 0)
+    raw = [clear(flat(T, v, LV)) for v in K]; U = [u / max(np.median(u), 1e-3) * 0.2 for u in raw]; R = np.median(U, 0)
     for _ in range(ROUNDS): U = [even_light(u, R) for u in U]; R = np.median(U, 0)
     w = tone(R); g = lambda a: ND.gaussian_filter(lab(a) @ w, 4)[20:-20, 40:-40].ravel(); like = lambda W, R: np.array([np.corrcoef(g(u), g(R))[0, 1] for u in W])
     for _ in range(2): W = [slid(u, slide(u, R, w, only=1)) for u in U]; R = np.median(W, 0)
@@ -90,14 +149,101 @@ def skin(T, K, LV, white='belly'):
     back = -np.median([f for f, k in zip(F, keep) if k], 0); W = np.array([slid(u, back) for u, k in zip(W, keep) if k]); R = np.median(W, 0)
     if white: z = R[(H_ < -0.55) & (H_ > -0.85)][:, (S_ > 0.35) & (S_ < 0.7)]; k = rgb(np.array(WHITE)[None, None])[0, 0] / np.median(z.reshape(-1, 3), 0)
     else: k = np.array([1.0, 1, 1])
-    return R * k, W * k, lead
+    k = k * np.exp(-FROM_ABOVE * (H_ + 0.7))[:, None, None]; return R * k, W * k, lead
+
+
+# ---------------------------------------------------------------- what lies on the skin
+def ground(L, ok):
+    """the skin between the marks -> (back colour, belly colour, h where one turns to the other, over how much; the same laid over the side): marks are the few points that do not follow it"""
+    from scipy.optimize import least_squares
+    m = ok[::6, ::8]; h = np.broadcast_to(H_[::6, None], m.shape)[m]; Y = L[::6, ::8][m]; y0 = np.median(Y, 0); best = None
+    def G(p, h): t = 1 / (1 + np.exp(-2 * (h - p[6]) / p[7])); return p[None, 3:6] * (1 - t[:, None]) + p[None, :3] * t[:, None]
+    for ln in (-0.5, 0, 0.5):
+        r = least_squares(lambda p: np.r_[((G(p, h) - Y) / 5).ravel(), (p[7] - 0.5) * 3, 3 * (G(p, np.array([0.95, -0.95])) - p[:6].reshape(2, 3)).ravel()], np.r_[y0, y0, ln, 0.5], loss='cauchy', bounds=([-200] * 6 + [-0.9, 0.15], [200] * 6 + [0.9, 1.5]))
+        if best is None or r.cost < best.cost: best = r
+    p = best.x; return p, np.broadcast_to(G(p, H_)[:, None], L.shape)
+
+
+def under_eye(f, eye, turns=12):
+    """a mark that comes to the eye on one side and leaves it on the other goes on under it: every straight way across the eye, the better of them"""
+    r = 1.5 * eye[2]; cy, cx = (1 - eye[1]) / 2 * (NY - 1), eye[0] * (NX - 1); ry, rx = r / eye[3] / 2 * (NY - 1), r * (NX - 1); y, x = np.mgrid[0:NY, 0:NX]; Y, X_ = (y - cy) / ry, (x - cx) / rx; on = np.hypot(Y, X_) < 1; Y, X_ = Y[on], X_[on]; best = np.full(len(Y), -99.0)
+    for a in np.linspace(0, np.pi, turns, endpoint=False):
+        dy, dx = np.sin(a), np.cos(a); b = Y * dy + X_ * dx; k = np.sqrt(np.maximum(b * b - (Y * Y + X_ * X_ - 1.1), 0)); e = [ND.map_coordinates(f, [cy + ry * (Y + t * dy), cx + rx * (X_ + t * dx)], order=1, mode='nearest') for t in (-b + k, -b - k)]; best = np.maximum(best, np.minimum(*e))
+    f = f.copy(); f[on] = best; return f
+
+
+def layers(R, eye=None):
+    """-> (ground, [{lab, field (> 0 inside), share, tint}]): the colours that are not the ground's, the one that takes most of the skin first"""
+    from scipy.cluster.vq import kmeans2
+    L = lab(ND.gaussian_filter(R, (SMOOTH * NX, SMOOTH * NX, 0))); s, h = np.meshgrid(S_, H_); ok = (s > EDGE) & (s < 1 - EDGE) & (np.abs(h) < RIM)
+    if eye: ok &= np.hypot((s - eye[0]), (h - eye[1]) * eye[3]) > 1.5 * eye[2]
+    p, G = ground(L, ok); D = L - G; far = np.linalg.norm(D, axis=2); left = ok & (far > APART); C = []
+    for _ in range(5):          # the strongest colour left; what lies between it and the ground is its own soft edge
+        if left.mean() < LEAST: break
+        q = D[left]; c, w = kmeans2(q, min(3, len(q) // 50 + 1), seed=1, minit='++'); n = np.bincount(w, minlength=len(c)); c = c[n > 0.15 * len(q)]; c = max(c, key=np.linalg.norm); t = (D @ c) / (c @ c); off = np.linalg.norm(D - np.clip(t, 0, 1.6)[..., None] * c, axis=2)
+        mine = left & (t > 0.35) & (off < np.maximum(APART, 0.45 * far))
+        if mine.mean() >= LEAST: C.append(np.median(D[mine & (t > 0.7)], 0) if (mine & (t > 0.7)).sum() > 30 else c)
+        left &= ~mine & ~((t > 0.2) & (off < APART))
+    out = []
+    for i, c in enumerate(C):
+        d = [np.linalg.norm(D, axis=2), *(np.linalg.norm(D - k, axis=2) for j, k in enumerate(C) if j != i)]; f = np.min(d, 0) - np.linalg.norm(D - c, axis=2)
+        if eye:      
+            f = under_eye(f, eye)
+        for z in (h > RIM, h < -RIM): r = np.nonzero(z[:, 0])[0]; k = r[-1] + INTO if r[0] == 0 else r[0] - INTO; f = np.where(z, np.maximum(f, f[k]), f)          # what comes to the rim runs on over it
+        f = np.where(np.abs(h) > RIM - 0.12, ND.gaussian_filter1d(f, 5, axis=0), f)
+        f = np.where((s > EDGE) & (s < 1 - 0.4 * EDGE), f, -20); lab_, n = ND.label(f > 0); a = ND.sum((f > 0) & (np.abs(h) < RIM), lab_, range(1, n + 1)); keep = np.isin(lab_, 1 + np.nonzero(a >= PIECE * NX * NY)[0]); f = np.where(keep, np.maximum(f, 1e-3), np.minimum(f, -1e-3))
+        if not keep.any(): continue
+        edge = ND.binary_dilation(keep) & ~keep; step = np.linalg.norm(np.stack([ND.gaussian_gradient_magnitude(L[..., k], 1) for k in range(3)], -1), axis=2)[edge].mean() * NX / np.linalg.norm(c)      # the border's steepness, whole steps a length
+        out.append(dict(lab=np.median(L[keep & (f > np.quantile(f[keep], 0.8))], 0), field=f, share=float(keep.mean()), soft_SL=float(1 / max(step, 1e-3)), pieces=int((a >= PIECE * NX * NY).sum())))
+    return p, sorted(out, key=lambda q: -q['soft_SL'])          # soft tints lie under sharp marks
+
+
+def paint(p, Q, src):
+    """the maker's own words for it: ground, and one grown layer a colour (coats.py)"""
+    from skimage.measure import approximate_polygon, find_contours
+    from . import coats
+    r = lambda v: [round(float(x), 1) for x in v]; g = lambda h: (lambda t: p[3:6] * (1 - t) + p[:3] * t)(1 / (1 + np.exp(-2 * (h - p[6]) / p[7]))); up, lo = r(g(RIM)), r(g(-RIM)); M = []
+    for i, q in enumerate(Q):
+        f = np.pad(q['field'], ((int(0.18 * NY),) * 2, (0, 0)), mode='edge'); f = np.pad(f, 1, constant_values=-1.0); O = []; k = int(0.18 * NY) + 1
+        for c in find_contours(f, 0.0):
+            a = 0.5 * float((c[:-1, 1] * c[1:, 0] - c[1:, 1] * c[:-1, 0]).sum())
+            if a * coats._SIGN < PIECE * NX * NY: continue          # (a hole, or a speck)
+            c = approximate_polygon(c, 0.7)[:-1]; O.append(np.round(np.c_[(c[:, 1] - 1) / (NX - 1), (1 - 2 * (c[:, 0] - k) / (NY - 1)) * IN], 4).tolist())
+        if O: M.append(coats._mark(dict(name=f'colour {i + 1}, {len(O)} pieces', fins=False, **(dict(fade_SL=round(q['soft_SL'] / 2, 3)) if q['soft_SL'] > SOFT else {})), q['lab'], O, src))
+    return dict(ground=dict(back=dict(lab=up), belly=dict(lab=lo), line=round(float(p[6]), 3), soft=round(float(p[7]), 3), _origin=src), marks=M)
+
+
+def drawn(p, M):
+    """the paint laid flat again: what a reader holds beside the skin"""
+    from skimage.draw import polygon
+    t = 1 / (1 + np.exp(-2 * (H_ - p[6]) / p[7])); I = np.repeat((p[None, 3:6] * (1 - t[:, None]) + p[None, :3] * t[:, None])[:, None], NX, 1)
+    for m in M:
+        a = np.zeros((NY, NX), np.float32)
+        for o in m['prepattern']['outlines']: o = np.array(o); a[polygon((1 - o[:, 1] / IN) / 2 * (NY - 1), o[:, 0] * (NX - 1), a.shape)] = 1
+        a = ND.gaussian_filter(a, max(m.get('fade_SL', 0) * NX / 2, 0.7))[..., None]; I = I * (1 - a) + np.array(m['lab']) * a
+    return rgb(I)
+
+
+def dress(D, P):
+    """a record in the paint read: ground, marks and the fins that were read; what the photos do not show (eye, teeth, side fin, how clear a fin is) stays. Eight steps of ready.py count it as its own."""
+    import copy
+    D = copy.deepcopy(D); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
+    for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
+    G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
+    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], _origin=f"{o}; {v['photos']} photos show it open")
+    if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
+    return D
 
 
 def main(a):
+    if a[0] == 'dress': json.dump(dress(json.load(open(a[1])), json.load(open(a[2]))), open(a[3], 'w'), indent=1); return 0
     D = json.load(open(a[0])); T = RL.Outline(D); K = RL.consensus(T, RL.views(T, a[1])); LV = json.load(open(a[2])); os.makedirs(a[3], exist_ok=True); R, U, lead = skin(T, K, LV, None if "--no-white" in a else "belly")
     im = lambda q: Image.fromarray((srgb(q) * 255).astype(np.uint8)); im(R).save(a[3] + '/skin.png'); n = -(-len(U) // 4); S = Image.new('RGB', (4 * NX // 2, n * NY // 2))
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))
-    S.save(a[3] + '/views.jpg'); print(len(U), 'of', len(K), 'views, led by', K[lead].q['photo']); return 0
+    S.save(a[3] + '/views.jpg'); np.save(a[3] + '/skin.npy', R.astype(np.float32)); e = LV.get('eye') or LV.get('eye_seen'); eye = None
+    if e: x = e['x']; t, b = (float(np.interp(x, *body(LV[s]).T)) for s in ('top', 'bot')); eye = (x, (2 * e['y'] - t - b) / (t - b), e.get('R', T.eye[2]), (t - b) / 2)
+    p, Q = layers(R, eye); P = paint(p, Q, f"MEASURED: the middle of {len(U)} living fish, iNaturalist (species_tracer.read_coat); photos as in the living shape"); P['fins'] = fins(T, K, LV, R); json.dump(P, open(a[3] + '/paint.json', 'w'), indent=1); im(np.r_[R, drawn(p, P['marks'])]).save(a[3] + '/read.png')
+    print(P['fins']); print(P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['line'], [(np.round(q['lab']).tolist(), q['pieces'], round(q['share'], 3), round(q['soft_SL'], 3)) for q in Q]); print(len(U), 'of', len(K), 'views, led by', K[lead].q['photo']); return 0
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

@@ -177,10 +177,18 @@ class View:
         return np.stack([ND.map_coordinates(ND.gaussian_filter(a[..., c], s) if s else a[..., c], [w[:, 1], w[:, 0]], order=1, mode='nearest') for c in range(a.shape[2])], -1)
 
 
+def laid(T, d):
+    """every fish of every cut-out photo with the outline laid on it; kept in DIR/laid.json, since that is most of a reading's time"""
+    import hashlib
+    rows = [r for r in json.load(open(d + '/rows.json')) if os.path.exists(f"{d}/{r['photo']}.mask.png")]; key = VERSION + hashlib.sha1(T.P.tobytes() + T.b.tobytes() + T.f.tobytes() + T.o.tobytes()).hexdigest()[:12]; f = d + '/laid.json'
+    old = json.load(open(f)) if os.path.exists(f) else {}; old = old if old.get('key') == key else dict(key=key); new = [r for r in rows if str(r['photo']) not in old]
+    for r in new: old[str(r['photo'])] = lay(T, d, r)
+    if new: json.dump(old, open(f + '.tmp', 'w')); os.replace(f + '.tmp', f)
+    return [q for r in rows for q in old[str(r['photo'])]]
+
+
 def views(T, d):
-    out = []
-    for r in json.load(open(d + '/rows.json')):
-        if os.path.exists(f"{d}/{r['photo']}.mask.png"): out += [View(T, d, q) for q in lay(T, d, r) if q['cost'] < COST_MAX and q['L'] > SMALL]
+    out = [View(T, d, q) for q in laid(T, d) if q['cost'] < COST_MAX and q['L'] > SMALL]
     return sorted((v for v in out if v.ok), key=lambda v: v.q['cost'])
 
 

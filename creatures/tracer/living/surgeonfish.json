@@ -1,0 +1,202 @@
+{
+ "species": "surgeonfish",
+ "latin": "Acanthurus triostegus",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "read_by": "species_tracer.read_living 0.1.0, 11 side views that agree of 18",
+ "photos": [
+  {
+   "id": "iNaturalist 294665495",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 213315927",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 45564329",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 80381135",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 139171817",
+   "license": "cc-by-nc-sa",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 418176301",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 496522",
+   "license": "cc-by",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 11127062",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 268533307",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 272375063",
+   "license": "cc-by-nc",
+   "view": "side"
+  }
+ ],
+ "top": [
+  [
+   0.0,
+   0.0144
+  ],
+  [
+   0.02,
+   0.054
+  ],
+  [
+   0.05,
+   0.0933
+  ],
+  [
+   0.09,
+   0.1552
+  ],
+  [
+   0.14,
+   0.2108
+  ],
+  [
+   0.2,
+   0.2676
+  ],
+  [
+   0.27,
+   0.3055
+  ],
+  [
+   0.35,
+   0.3033
+  ],
+  [
+   0.44,
+   0.303
+  ],
+  [
+   0.53,
+   0.2992
+  ],
+  [
+   0.62,
+   0.28
+  ],
+  [
+   0.71,
+   0.2395
+  ],
+  [
+   0.8,
+   0.1774
+  ],
+  [
+   0.88,
+   0.0962
+  ],
+  [
+   0.94,
+   0.0796
+  ],
+  [
+   1.0,
+   0.0942
+  ]
+ ],
+ "bot": [
+  [
+   0.0,
+   -0.0113
+  ],
+  [
+   0.02,
+   -0.0368
+  ],
+  [
+   0.05,
+   -0.0473
+  ],
+  [
+   0.09,
+   -0.0648
+  ],
+  [
+   0.14,
+   -0.0935
+  ],
+  [
+   0.2,
+   -0.1303
+  ],
+  [
+   0.27,
+   -0.1726
+  ],
+  [
+   0.35,
+   -0.1937
+  ],
+  [
+   0.44,
+   -0.2098
+  ],
+  [
+   0.53,
+   -0.2044
+  ],
+  [
+   0.62,
+   -0.1884
+  ],
+  [
+   0.71,
+   -0.1688
+  ],
+  [
+   0.8,
+   -0.1281
+  ],
+  [
+   0.88,
+   -0.065
+  ],
+  [
+   0.94,
+   -0.0707
+  ],
+  [
+   1.0,
+   -0.0857
+  ]
+ ],
+ "spread_pctSL": {
+  "top": 4.0,
+  "bot": 1.42
+ },
+ "fins": {},
+ "eye": {
+  "x": 0.135,
+  "y": 0.142,
+  "R": 0.034,
+  "pupil": 0.42
+ },
+ "eye_from": "one look at the sheet: iNaturalist 15734548, 237987787, 530393566, 770410954 (photo ids), the true side views; the machine proposed x 0.127, y 0.139"
+}
