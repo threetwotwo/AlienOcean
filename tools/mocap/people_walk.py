@@ -1,6 +1,6 @@
 """Recorded walks of real people, turned to the girl's bones and cut into the tables engine/godot/core/m04_body/people_walk.gd plays from.
 
-    python3 people_walk.py --style <100STYLE dir> --cmu <dir of CMU .bvh> --out ../../engine/godot/assets/girl/walk [calm lively]
+    python3 people_walk.py --style <100STYLE dir> --cmu <dir of CMU .bvh> --out ../../engine/godot/assets/girl/walk [people]
 
 put()   lays one recording on her bones: her size and limb lengths, the person's angles, her boots standing where the person's feet stood.
 loop()  closes the cleanest whole stride of a short straight clip and repeats it.
@@ -21,10 +21,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 RUNS = ("16_35", "35_17")
 WALKS = ("08_01", "08_08", "35_01", "07_01", "08_04", "12_01")
 SETS = {
-    "calm": [("Neutral", g) for g in ("ID", "FW", "TR1")] + [("CMU", c) for c in RUNS + WALKS],
-    "lively": [("Neutral", "ID"), ("Neutral", "TR1"), ("Elated", "FW"), ("Elated", "FR"), ("Elated", "TR1")]
-    + [("CMU", c) for c in RUNS],
+    "people": [("Neutral", g) for g in ("ID", "FW", "TR1")] + [("CMU", c) for c in RUNS + WALKS] + [("Elated", g) for g in ("FW", "TR1")],
 }
+SPRINGY = "Elated_"  # the clips of the springy walk: looked at only while she is in that mood; the calm ones do everything else
 R = json.load(open(HERE / "girl_rest.json"))
 P0 = {k: np.array(v[:3]) for k, v in R.items()}
 B0 = {k: np.array(v[3:]).reshape(3, 3).T for k, v in R.items()}
@@ -145,6 +144,34 @@ def smooth(x, sd):
     return np.stack([np.convolve(c, k, "valid") for c in p.reshape(len(p), -1).T], 1).reshape(x.shape)
 
 
+WRIST = 14.0
+
+
+def wrist(arm, hand, along):
+    """A hand that hangs from its forearm. The recordings' hands are the loosest thing in them (100STYLE's stands up to 63 degrees bent and 79 rolled
+    in a turn, with nothing in it): each angle follows the person while it is small and never passes WRIST degrees."""
+    r = np.einsum("fji,fjk->fik", arm, hand)
+    w = np.sqrt(np.maximum(1 + np.einsum("fii->f", r), 1e-9)) / 2
+    v = np.stack([r[:, 2, 1] - r[:, 1, 2], r[:, 0, 2] - r[:, 2, 0], r[:, 1, 0] - r[:, 0, 1]], 1) / (4 * w[:, None])
+    q = np.concatenate([w[:, None], v], 1)
+    q /= np.linalg.norm(q, axis=1, keepdims=True)
+    a = along / np.linalg.norm(along)
+    soft = lambda x: WRIST * np.tanh(x / WRIST)
+    # roll about the forearm first, then what is left is the bend
+    tw = 2 * np.arctan2(q[:, 1:] @ a, q[:, 0])
+    c, z = np.cos(tw / 2), -np.sin(tw / 2)[:, None] * a
+    sw = np.concatenate([(q[:, 0] * c - (q[:, 1:] * z).sum(1))[:, None], q[:, :1] * z + c[:, None] * q[:, 1:] + np.cross(q[:, 1:], z)], 1)
+    ang = 2 * np.arctan2(np.linalg.norm(sw[:, 1:], axis=1), sw[:, 0])
+    axis = sw[:, 1:] / np.maximum(np.linalg.norm(sw[:, 1:], axis=1, keepdims=True), 1e-9)
+    turn = lambda ax, x: np.stack([_rot(ax[i], np.radians(soft(np.degrees(x[i])))) for i in range(len(x))])
+    return arm @ turn(axis, ang) @ turn(np.repeat(a[None], len(tw), 0), tw)
+
+
+def _rot(a, x):
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(x) * K + (1 - np.cos(x)) * K @ K
+
+
 def put(d, straight=True, lift=0.0, lock=True, stands=(0.45, 0.05)):
     D, pos, rest, fps = d["D"], d["pos"], d["rest"], d["fps"]
     F = len(pos["pelvis"])
@@ -170,6 +197,8 @@ def put(d, straight=True, lift=0.0, lock=True, stands=(0.45, 0.05)):
         else:
             L[k] = np.eye(3)
         W[k] = (D[k] @ L[k]) if k in D else W[PAR[k]]
+        if b == "hand":
+            W[k] = wrist(W[PAR[k]], W[k], P0[k] - P0[PAR[k]])
     # the head: neck_upper half way
     root = pos["pelvis"] * s
     root = root - root[0] * [1, 0, 1]
@@ -484,6 +513,7 @@ class Table:
         self.n = sum(len(c["yaw"]) for c in clips)
         self.q, self.pel, self.con, self.ball = cat("q"), cat("pel"), cat("con"), cat("ball")
         self.ank = np.stack([cat("ankL"), cat("ankR")], 1)
+        self.springy = np.concatenate([np.full(len(c["yaw"]), c["name"].startswith(SPRINGY), int) for c in clips])
         self.still = np.concatenate([np.full(len(c["yaw"]), c["name"].endswith("_ID"), int) for c in clips])
         self.left = np.concatenate([np.arange(len(c["yaw"]))[::-1] for c in clips])
         F, V, T, G = [], [], [], []
@@ -511,18 +541,19 @@ class Table:
         F = np.concatenate(F)
         self.vl, self.turn, self.gait = np.concatenate(V), np.concatenate(T), np.concatenate(G)
         weight = np.array([1.9, 1.9, 1.2, 1.2] * 3 + [1.0] * 6 + [0.8] * 6 + [1.0, 1.0])
-        sd = F.std(0)
+        own = F[self.springy == 0]  # (what is near is measured by the calm walk, so adding a mood does not change it)
+        sd = own.std(0)
         for a, b in ((0, 2), (4, 6), (8, 10), (12, 15), (15, 18), (18, 21), (21, 24), (24, 26)):
             sd[a:b] = sd[a:b].mean()
         sd[[2, 3, 6, 7, 10, 11]] = 0.35
-        self.mean, self.scale = F.mean(0), weight / sd
+        self.mean, self.scale = own.mean(0), weight / sd
         self.F = ((F - self.mean) * self.scale).astype(np.float32)
         self.ok = self.left > 24
 
 
 def pack(t, name, out):
     N, NF = t.n, t.F.shape[1]
-    fl = t.con[:, 0] * 1 + t.con[:, 1] * 2 + t.ball[:, 0] * 4 + t.ball[:, 1] * 8 + (t.gait == 1) * 16 + (t.gait == 2) * 32 + t.still * 64
+    fl = t.con[:, 0] * 1 + t.con[:, 1] * 2 + t.ball[:, 0] * 4 + t.ball[:, 1] * 8 + (t.gait == 1) * 16 + (t.gait == 2) * 32 + t.still * 64 + t.springy * 128
     pos = np.concatenate([t.pel, t.ank.reshape(N, 6), t.vl[:, [0, 2]], t.turn[:, None]], 1)
     f16 = t.F.astype("<f2")
     K = (N + 15) // 16

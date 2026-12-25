@@ -28,6 +28,7 @@ const UPPER := ["spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", 
 const HALF_W := 0.092          # m from her middle line to the ankle at least: her trouser legs are 85 mm thick inwards of the bone, a boot 71 mm
 const EDGE := 0.046            # m, half the narrow part of a sole, from its middle
 const STILL := 64              # the table's mark on frames of standing
+const SPRINGY := 128           # the table's mark on frames of the springy walk
 const APART := 0.180            # m between the ankles where one leg passes the other
 const SINK := 0.06             # m: her hips may come down this much further where only one boot stands and is out of reach
 const DIP := 0.05              # m
@@ -49,6 +50,7 @@ var gn := [Vector3.UP, Vector3.UP]
 var roll := [0.0, 0.0]; var drop := 0.0; var sr := 1.0
 var want_was := Vector3.INF
 var changes := 0
+var springy_was := false; var springy := false                    # she is in the mood for the springy walk, and there is room for it (body_rig _pw_mood)
 var con := [true, true]
 var home := [-1.0, -1.0]                # share of a step home that is done (-1: none)
 var land := [Vector3.ZERO, Vector3.ZERO]; var land_t := [0.0, 0.0]      # where and in how many s a swinging boot comes down
@@ -172,8 +174,8 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 	t_look += dt; frame += 30.0 * dt * pow(sr, 0.65)
 	var n: int = d.n; var i := mini(int(frame), n - 1); var bi: Dictionary = d.bi; var rp: Dictionary = d.rp
 	var turned := want_was.is_finite() and want.distance_to(want_was) > 0.35; var r_inv := Basis(Vector3.UP, -yaw)
-	if t_look >= LOOK_S or turned or d.left[i] < 2:
-		want_was = want; t_look = 0.0
+	if t_look >= LOOK_S or turned or springy_was != springy or d.left[i] < 2:
+		want_was = want; t_look = 0.0; springy_was = springy
 		var q := PackedFloat32Array(); q.resize(NF); var ft: PackedFloat32Array = d.ft
 		for k in NF: q[k] = ft[i * NF + k]
 		for h in 3:
@@ -190,6 +192,8 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		# people change from a walk to a run at one speed, not by taste (Froude 0.5): below it no running frame is looked at, above it no walking one
 		var soon := ((way[2][0] as Vector3) - (way[1][0] as Vector3)).length() / 0.2; var not_ := 16 if soon < WALK_RUN.x else (32 if soon > WALK_RUN.y else 0)
 		var only := STILL if soon < 0.05 and want.length() < 0.05 and vel.length() < 0.3 else 0      # she stands: only standing is looked at, however her boots are; they step home
+		if springy and only == 0 and soon < WALK_RUN.x: only = SPRINGY
+		else: not_ |= SPRINGY
 		if d.fl[i] & not_ or d.fl[i] & only != only: stay = 1e9
 		var got := _find(q, i, maxf(stay, 0.0), not_, only); var b := int(got.x)
 		if b != i and not (absi(b - i) < 8 and d.left[b] - d.left[i] == i - b): _go(b)
@@ -268,6 +272,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			if lock[s] == null: land[s] += _decay(of[s], ofv[s], clampf(tt * 0.3, 0.035, HL_FOOT), tt)[0]
 		else: land[s] = w; land_t[s] = 0.0
 		if home[s] >= 0.0:
+			w = _apart(w, s, R)      # (the other boot may stand a little inside its own place: keep her trouser legs off each other)
 			home[s] += dt / HOME_S; var u := clampf(home[s], 0.0, 1.0); var k := u * u * (3.0 - 2.0 * u)
 			if vs > 0.25 or u >= 1.0:
 				home[s] = -1.0; of[s] = Vector3.ZERO if u >= 1.0 else (cur - w).lerp(Vector3.ZERO, k); ofv[s] = Vector3.ZERO
