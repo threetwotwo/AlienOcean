@@ -33,6 +33,8 @@ const SUCK := Vector2(0.35, 1.55)     # a bite's water, in the clip's own time (
 const SPIT := Vector2(1.7, 5.0)       # ... and leaves under the covers between these, while they stand open
 const SEE_IT := 0.45                  # DEFAULT (s): a fish sees its bite this long before it takes it (what floats there is drawn from then on)
 
+const CHEW := Vector4(0.26, 3.0, 0.17, 0.3)      # DEFAULT: what is caught is chewed: every x s, y times and each less than the last, the jaw opens by z of its gape and the throat pumps by w of its turn
+                                      # (living snappers work a catch back to the throat's own jaws; a mouth that shut and was still again looked like a trap, 25 Dec)
 const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
@@ -117,6 +119,7 @@ var _owed := PackedVector2Array()     # seconds not yet run: (face, fins and lam
 var _beat := 0
 var _pull := PackedFloat32Array()     # how hard the jaw muscle works, 0 .. 1 = a hard bite
 var _gape := PackedFloat32Array()     # the jaw a step ago
+var _chew := PackedFloat32Array()     # seconds into the chewing after a catch (INF = none)
 var _due := PackedFloat32Array()      # seconds to a bite it has already seen (INF = none)
 var _bite := PackedFloat32Array()     # ... and how far it will open for it
 var _ways := PackedVector3Array()     # the mouth's middle (x, y, mesh frame) and its height at five gapes; empty = the export does not say
@@ -137,7 +140,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	if ru is Array and ru.size() == 2 and float(ru[1]) > float(ru[0]): row_u = Vector2(float(ru[0]), float(ru[1])); rower = true
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
 	_owed.resize(n); _wink.resize(n); for i in n: _wink[i] = _rng.randf() * BLINK_S.y
-	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n)
+	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n); _chew.resize(n); _chew.fill(INF)
 	var w: Dictionary = data.get("water", {}); var bl := float(swim.get("body_length_m", 0.0))
 	if not w.is_empty() and bl > 0.0:
 		for m in w.mouth_m: _ways.append(Vector3(0.5 - m[0] / bl, m[1] / bl, m[2] / bl))
@@ -323,9 +326,12 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 		if _due[i] < INF:
 			_due[i] -= dt
 			if _due[i] <= 0.0: _due[i] = INF; play(i, "feed", _bite[i])
+		if _chew[i] < INF: _chew[i] = _chew[i] + dt * _rate[i] if _chew[i] < CHEW.x * CHEW.y and not fear else INF
 		if _clip[i] != "":
 			_t[i] += dt
-			if _t[i] >= seconds(_clip[i]): _clip[i] = ""
+			if _t[i] >= seconds(_clip[i]):
+				if _clip[i] == "feed": _chew[i] = 0.0
+				_clip[i] = ""
 			continue
 		if fear:
 			if mood.feels(i) == "wary" or not show(i, "fright"): play(i, "startle")
@@ -346,6 +352,9 @@ func now(i: int) -> Color:
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])
 		for j in 4: c[j] = c[j] * (1.0 - ease_(d[j] * 3.0)) + d[j] * _far[i]       # the act takes the breath's place
+	elif _chew[i] < INF:
+		var k := _chew[i] / CHEW.x; var less := maxf(1.0 - 0.7 * k / CHEW.y, 0.0) * _far[i]; var on := sin(PI * fposmod(k, 1.0)); var runs := smoothstep(0.0, 0.4, k) * smoothstep(CHEW.y, CHEW.y - 0.4, k); var after := sin(PI * fposmod(k - 0.4, 1.0)) * float(k > 0.4) * runs
+		c.r = maxf(c.r * (1.0 - 0.7 * runs), CHEW.z * less * on * on); c.g = maxf(c.g, CHEW.w * less * after * after)
 	return mood.face(i, c)
 
 func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)
