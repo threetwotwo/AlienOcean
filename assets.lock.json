@@ -30742,308 +30742,308 @@
    "path": "engine/godot/assets/world/calm_garden/anemone_1.glb",
    "md5": "88f52c316ed56e823c6006ce420d7f4e",
    "bytes": 729256,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_broken_1.glb",
    "md5": "91a4f901f5487be671b2ebd20c64a98d",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_0.glb",
    "md5": "527750ecac29388ac46ec123db90e76f",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_1.glb",
    "md5": "fbbc96f2dd77b0f975ed5656120cf75d",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cone_fresh_0.glb",
    "md5": "e0f5a1d7436c76fb6ca9d6bd2b258466",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_broken_0.glb",
    "md5": "0f0c2e12b385dd91ccde8f0657efabde",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_fresh_0.glb",
    "md5": "7e9f3a37ac216f8d4082b82f3a23e2db",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_thicket_broken_0.glb",
    "md5": "131f1e9dea45c3950718404ed4363eb1",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_top_shell_fresh_0.glb",
    "md5": "946e8b348ea3c5884d541fcdc4c5e308",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "ec6710352100c68fee14a613c9af4b67",
-   "bytes": 1680172,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "f2a438db7b52be53e9cc368e12542cf2",
+   "bytes": 1682336,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
-   "md5": "6ca7f352a01d6c10ead313a24333c268",
-   "bytes": 8791512,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "02849ee971bb2d1bd3044998a48478c2",
+   "bytes": 8791472,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
-   "md5": "a8bf88806eefc964de0f8a460bc05d0b",
+   "md5": "ab144dac7e2ef0821820e65dc1602b38",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l1.glb",
-   "md5": "a7e929c592b491df187f3c921bbcbbf2",
+   "md5": "93a31db05280a5e468dddb28817bfc44",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l2.glb",
-   "md5": "33e3db1636f9a79e746cce126ac6e361",
-   "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "f609b5f1d17093e7725a9c7b3a4b0e4c",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1.glb",
-   "md5": "1260362b842383da28fe9a0f07394db8",
+   "md5": "d3a17f22569590292d5d5161165aacc0",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l1.glb",
-   "md5": "f56f79e3182e7d3d2f3939c9a9a72ef2",
+   "md5": "c0afdfe697774497110eaa729bd655a8",
    "bytes": 6416,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l2.glb",
-   "md5": "124c56484ef1aa4e62215dbb546fa89d",
+   "md5": "ec294e611b319e4d1e60de69c449e0c7",
    "bytes": 2508,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0.glb",
-   "md5": "da86aeb5734f607b5b9b435d3ae28917",
+   "md5": "329643a6a144ed19236287952a80739e",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l1.glb",
-   "md5": "98250411fc3e86af551f7c39f459d774",
+   "md5": "e4f743216410ea78fcb31ef7db5d3eae",
    "bytes": 6300,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l2.glb",
-   "md5": "98250411fc3e86af551f7c39f459d774",
+   "md5": "e4f743216410ea78fcb31ef7db5d3eae",
    "bytes": 6300,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0.glb",
-   "md5": "8ce1b76f0f9f08923d5e69b146571056",
-   "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "a6a74d5969c599c4802466d94178b1d3",
+   "bytes": 24680,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l1.glb",
-   "md5": "1f727a3aa537f8e331579033c7857842",
+   "md5": "1c5dd7e083b0631d0cefcc3d98e145a9",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l2.glb",
-   "md5": "fcb1c856a7a41714fcba5a9f81b6adef",
+   "md5": "7976e8f511e0774199da7dd60edf8464",
    "bytes": 2564,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0.glb",
-   "md5": "d6b7abb9b0123346657d93d995736310",
+   "md5": "a9f5bbc3d91d07811af8fc4f7bcd21ba",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l1.glb",
-   "md5": "982d572d23051dbfa41b7f0787571bb4",
+   "md5": "189436e9400ba9d51b734f4e60a28b93",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l2.glb",
-   "md5": "d6bd8198e087ecb4f3043bf2c4f540e5",
-   "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "646e6ee178281061a13b8d2a7847e3da",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0.glb",
-   "md5": "a5b9741d97b492077b66239551828932",
+   "md5": "b5f91e77985da7ee2de492e98dfe7b35",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l1.glb",
-   "md5": "a9d1e2a893f03cbe8f8ae0512967a4f4",
+   "md5": "b4b26c1655e68e89950f2c2be862a410",
    "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l2.glb",
-   "md5": "2163cb9b9804fb8314346c6bae740385",
-   "bytes": 2564,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "b1261a7ca1f7977781a9f0569a5d67dd",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1.glb",
-   "md5": "96c2691dd09fe654de9359aac1ed3dbd",
+   "md5": "701f89db7cfb4a8a5ef5bd2bd8cf31d1",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l1.glb",
-   "md5": "8c801e6dbd2406c35ae579da04d17bf5",
+   "md5": "321ce4cf7a5088b765289c70c8671789",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l2.glb",
-   "md5": "53d9654928d55205fe622107d5c1e22e",
+   "md5": "00851ba7e373546d3e5ff9d9bdc3556c",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0.glb",
-   "md5": "fd4b0fdb7f26ae8ed5ef8a573c5a3323",
+   "md5": "444a40fee91b2315903c707fb8c9235a",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l1.glb",
-   "md5": "a06fcb611e8a5cf8b66b273bca5d1554",
+   "md5": "7a2a77f14da396ba8b6800a231d61a3a",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l2.glb",
-   "md5": "638978306891370574c42f25ac193ddf",
+   "md5": "5f2c775832608c6195f258e1b60d4b3d",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0.glb",
-   "md5": "d58a5cad138346a47e21ab349664ed24",
+   "md5": "88025937c2ddd7c9d6ca07ec55a53819",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l1.glb",
-   "md5": "c4676955fa2bf0b3532be194cea4733c",
+   "md5": "70934d3dd55ef60611bb36a6dba73ff0",
    "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l2.glb",
-   "md5": "8a6c2fb3facf37b013891d0d279e5453",
+   "md5": "872ecb5ca344ca481a0084d18b10f7cb",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1.glb",
-   "md5": "a8f176be2b4d06c32794269e8d718c38",
-   "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "66cbf5f36475e67cc8da775a0f1cad9c",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l1.glb",
-   "md5": "415c0707cd94c441a28445a60cc0f0d5",
-   "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "md5": "cfa1f24a9e4219613cc002cf51698522",
+   "bytes": 6468,
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l2.glb",
-   "md5": "97723d61b70e41f52d46f728bf82a9ad",
+   "md5": "6475e74cf99023b434b9b15932ec9f66",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0.glb",
    "md5": "bb9fdebe324d9ff1ed1d31b61e1aa954",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l1.glb",
    "md5": "e71348f0e787b2214110bbfeacb7483e",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l2.glb",
    "md5": "3c271a4c082644d2c9faadbea1ad7aeb",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r5/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r6/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
