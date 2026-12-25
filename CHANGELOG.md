@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Finger corals that are no round balls, and roots under the shelf and cushion corals (25 Dec evening, hero corals thread)
+- What you will see once they are placed: the gold reef at her start is no longer a row of equal round balls, and the teal shelf grows down over the edge of its rock instead of standing over a black hole.
+- `tools/reef/kit/hero_fingers.py` 0.1.0 grows `kf_kit_fingers_<gold|violet>_<d|e|f>_v246`: d a flat mat with bays (1.6 x 1.0 m), e high at one end (1.5 x 0.9 m), f with one side broken off, bare stubs and young fingers (1.1 x 1.1 m). Far levels from 3, 6, 11 and 17 m.
+- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace. No scene names them yet.
+
 ## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), waiting for the garden lead's verdict and Gary's yes
 - What you will see: at her start the violet tower and the cream sand before it stand in one warm pool of sun (the sand there was grey brown); the water right behind the reefs is calm and deep, only the upper part of the picture ripples.
 - New "sunny" of a level's warm place ("sun": "places", 0 = as before): how far it keeps the drifting shade between the gaps of sun off itself. For the star of a view that no placing of the gaps can serve without losing another. Test T14.
