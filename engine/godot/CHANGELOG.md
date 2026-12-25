@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): Quality is enlarged to 1440 lines, not to every line of the screen (Gary's pick)
+- Quality draws the same pixels as before (0.42 of each side of a Retina screen: 712 lines on Gary's Mac), but FSR 2, SMAA and the passes over the whole picture now work at 2296 x 1440 instead of 2704 x 1696, 72 % of the pixels; the window stretches it over
+  the screen, as Performance does. Menu text is a touch softer. Graphics.QUALITY_LINES, picture_lines; a small window or a screen that is not Retina is as before. AO_QUALITY_LINES=0, or an AO_SCALE (which stays a share of the window's own pixels) = the old way;
+  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. The lagoon filmed at both sizes against the true picture: difference while swimming 5.0 before, 4.7 now; fine detail .65 and .62; flicker .54 and .48. About 2 ms a frame by estimate, not timed on the Mac.
+
 ## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
 - The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.
 - look/painted_shell.gdshader: one paint for everything made (subs, robots, gear); colour, gloss, glow and shade stand in the points, no picture files. The grey stand-in uses it too: its plain Godot material got no screen shade (CORTAO G2 was red on main).
