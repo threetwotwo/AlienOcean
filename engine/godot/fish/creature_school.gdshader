@@ -1024,7 +1024,7 @@ void fragment() {
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {
 			vec3 out_w = normalize((INV_VIEW_MATRIX * vec4(eye_out, 0.0)).xyz); vec2 low = normalize(eye_at + vec2(0.0, 1e-4)); float e = length(ep), rim_ = (e - 0.94) / 0.03, g2 = length(ep + 0.62 * low) / 0.08;
-			EMISSION += creature_water_env(cl_wpos, out_w) * (eye_foil.a > 0.0 ? 0.25 : 0.7) * eye_clear * (1.0 - eye_mirror);
+			EMISSION += creature_water_env(cl_wpos, out_w) * 0.25 * eye_clear * (1.0 - eye_mirror);
 			// the slime: a little milky through its length, a bright line where it meets the skin on the side away from the light, a small second glint there
 			EMISSION += lit * (eye_slime.x * smoothstep(0.55, 1.0, e) + eye_slime.y * exp(-rim_ * rim_) * smoothstep(0.25, 0.95, dot(ep / max(e, 1e-3), -low)) + 0.06 * exp(-g2 * g2)) * (1.0 - eye_mirror); }
 	}
