@@ -4,12 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-
 ## The garden's stones are made of old coral (25 Dec, rock thread)
 - What you will see: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
+- What you will see in the calm garden: the window of sky over her is pale daylight that fades into the blue, not hard cyan patches; and smaller pools of sun (6.5 m apart), one on the meeting, one on her first goal between the two reefs when she starts.
+- Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
+  "under_pale" (how far the window turns to pale daylight) and "under_foam" (how much foam shows from below; 1 = all, as before). Every other place is unchanged.
+- A place names what must stand in the sun and when, in its profile's "sun_on"; tests/test_level_light.gd T12 checks it. T1 knows "clouds" and "cloud_m" (it had failed since they came in).
 
 ## One group in the sun, the next in soft shade (25 Dec, water and light thread)
 - What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
