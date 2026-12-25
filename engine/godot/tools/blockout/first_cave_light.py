@@ -79,6 +79,7 @@ def turf(RAW, parts, cell=.12, lo=np.array([10., -32., -21.5]), hi=np.array([42.
         w = soft[at:at + len(a), None] * .82; at += len(a); K = K.copy(); K[:, :3] = K[:, :3] * (1 - w) + (TURF * tone[at - len(a):at, None] + K[:, :3] * .12) * w; raw(os.path.join(RAW, q + ".raw"), a, b, K, t)
     print("algae where the sun falls: %.1f %% of the cave's stone" % (100 * (soft > .4).mean()))
 
+SAND = ["#f2e8b4", "#e0d59e"]
 def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own heights, over them the ripples of the picture (30 cm apart, 6 cm high). On the 1 m ground the sand lay there blank
     from scipy.ndimage import gaussian_filter, map_coordinates
     g = P["ground"]; f = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"); G = np.frombuffer(base64.b64decode(open(f).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
@@ -88,7 +89,7 @@ def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own 
     def out(k, name, col):
         x, y, q, w = X[::k, ::k], Y[::k, ::k], Z[::k, ::k], N[::k, ::k]; a, b = q.shape; u, v = [t.ravel() for t in np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing="ij")]; p = u * b + v; t = np.r_[np.c_[p, p + b, p + 1], np.c_[p + b, p + b + 1, p + 1]]; V = np.c_[x.ravel(), y.ravel(), q.ravel()]; raw(os.path.join(RAW, name), V, w.reshape(-1, 3), np.ones((len(V), 4)), t); return len(t)
     print("sand sheet:", out(1, "cavesand.raw", 0), "triangles, ripples", np.percentile(r[np.ix_(i, j)], [2, 98]).round(3)); out(3, "cavesand_col.raw", 1)
-    y, x = np.mgrid[0:g["ny"], 0:g["nx"]]; x = x + g["x0"]; y = y + g["y0"]; on = covered(x, y); G = np.where(on, G - UNDER, G); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); g["sheets"] = [P["ledges"]["dir"] + "/cavesand"]
+    y, x = np.mgrid[0:g["ny"], 0:g["nx"]]; x = x + g["x0"]; y = y + g["y0"]; on = covered(x, y); G = np.where(on, G - UNDER, G); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); g["sheets"] = [P["ledges"]["dir"] + "/cavesand"]; g["sheet_paint"] = SAND      # (the light in there is blue: the picture's olive cream needs a yellower sand)
 
 def main():
     RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []

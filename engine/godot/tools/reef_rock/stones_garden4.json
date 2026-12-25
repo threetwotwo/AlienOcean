@@ -1,0 +1,12 @@
+[
+ {"item": 0, "stone": "mesh/stone_M1.glb", "piece": "v8_head_garden4_m1", "seed": 71, "cell": 0.012, "tris": 36000, "res": 2048, "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden_m1"},
+ {"item": 1, "stone": "mesh/stone_M2.glb", "piece": "v8_head_garden4_m2", "seed": 72, "cell": 0.012, "tris": 40000, "res": 2048, "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden_m2"},
+ {"item": 2, "stone": "mesh/stone_TP.glb", "piece": "v8_head_garden4_tp", "seed": 73, "cell": 0.012, "tris": 28000, "res": 2048, "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden_tp"},
+ {"item": 3, "piece": "v8_head_garden4_ta", "seed": 74, "cell": 0.024, "tris": 60000, "res": 4096, "grow": ["records/garden2.json", "TA"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden2_ta", "rec_keys": {"solid_tris": 16000}},
+ {"item": 4, "piece": "v8_head_garden4_tb", "seed": 75, "cell": 0.024, "tris": 60000, "res": 4096, "rec_keys": {"solid_tris": 16000}, "grow": ["records/garden2.json", "TB"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden2_tb"},
+ {"item": 5, "piece": "v8_head_garden4_tc", "seed": 76, "cell": 0.05, "tris": 44000, "res": 4096, "rec_keys": {"broad": 2.0, "cover": 0.85, "solid_tris": 11000}, "grow": ["records/garden2.json", "TC"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden2_tc"},
+ {"item": 6, "piece": "v8_head_garden4_td", "seed": 77, "cell": 0.05, "tris": 36000, "res": 2048, "rec_keys": {"broad": 2.0, "cover": 0.85, "solid_tris": 9000}, "grow": ["records/garden2.json", "TD"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden2_td"},
+ {"item": 7, "piece": "v8_head_garden4_lp", "seed": 78, "cell": 0.012, "tris": 16000, "res": 2048, "grow": ["records/garden2.json", "LP"], "grow_cell": 0.03, "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden2_lp"},
+ {"item": 8, "piece": "v8_head_garden4_te", "seed": 79, "cell": 0.08, "tris": 40000, "res": 4096, "rec_keys": {"solid_tris": 22000, "broad": 4.0, "cover": 0.7}, "grow": ["records/garden3.json", "TE"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden3_te"},
+ {"item": 9, "piece": "v8_head_garden4_tf", "seed": 80, "cell": 0.12, "tris": 30000, "res": 4096, "rec_keys": {"solid_tris": 16000, "broad": 5.0, "cover": 0.7}, "grow": ["records/garden3.json", "TF"], "living": "sandboxes/calm_garden/scene.json", "was": "v8_head_garden3_tf"}
+]

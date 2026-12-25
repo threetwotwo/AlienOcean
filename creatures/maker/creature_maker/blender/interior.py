@@ -109,6 +109,35 @@ def gills(q, red):
     return red * v[..., None]
 
 
+VILLI_WIDE = 0.8               # DEFAULT, ESTIMATE: a villiform band (record teeth row, crown 'villiform') is this many lining rows wide (one: about 0.5 % SL): the strip
+                               # of sandpaper along the gum of a sweeper, a soldierfish, a flashlight fish
+BAND_RAGGED = 0.35             # DEFAULT, ESTIMATE: a villiform band's edges wander by up to this share of a lining row
+BAND_IVORY = 0.65              # DEFAULT, ESTIMATE: ... its ivory over the lining: minute teeth with the gum's flesh between them
+BAND_FROM = 0.85               # DEFAULT: ... and it starts here, in lining rows from the lips (row 1 is the gum's edge, where single teeth stand)
+
+
+def band_place(C, nv):
+    """per vertex of the mouth's first rows: (row / 4, place along the jaw 0 tip .. 1 corner, 1 = upper jaw), and whether it is one."""
+    q = np.zeros((nv, 3)); O = C['openings']; jr = O['jr']; rows = O['cavity_rows'][:5]; n0 = len(rows[0]); on = np.zeros(nv, bool)
+    for k, row in enumerate(rows):
+        n = len(row); j_ = jr * n / n0
+        for c, v in enumerate(row):
+            m = min(c, n - c); up = m <= j_; q[v] = (k / 4, m / j_ if up else (n / 2 - m) / max(n / 2 - j_, 1e-9), float(up)); on[v] = True
+    return q, on
+
+
+def tooth_band(q, spans):
+    """share of ivory at a texel (q as band_place, ... x 3): a strip of sandpaper along the gum, grained tooth by tooth, thinning out at its ends"""
+    k = 4 * q[..., 0]; t = q[..., 1]; rng = np.random.default_rng(7); out = np.zeros(k.shape); grain = rng.random(k.shape)
+    wander = BAND_RAGGED * np.sin(41 * t + 2 * np.sin(17 * t)); ramp = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    for up, S in ((True, spans.get('up') or []), (False, spans.get('lo') or [])):
+        for a, b in S:
+            e = ramp((b - t) / 0.12) * (ramp((t - a) / 0.05) if a > 0.06 else 1.0)
+            w = ramp((k - BAND_FROM) / 0.25) * ramp((BAND_FROM + VILLI_WIDE * (0.5 + 0.5 * e) + 0.3 * wander - k) / 0.35) * e
+            out = np.maximum(out, np.where((q[..., 2] > 0.5) == up, w, 0))
+    return BAND_IVORY * out * (0.7 + 0.3 * grain)
+
+
 def tissue(C, nv):
     """per vertex: 0 = mucosa, 1 = gill red. Gill passage rows: row 0 is the slit (lining), the last row the hole in the cavity wall."""
     t = np.zeros(nv)
@@ -201,6 +230,12 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
     gq = gill_place(C, len(me.vertices)); gq[:, 2] = np.where(gq[:, 2] > 0, t * rw, 0.0); flat = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'gills_flat' or red_wall      # tests only: one flat red
     ca.data.foreach_set('color', np.c_[np.where(lgill[:, None], gq[lv], 0.0), np.ones(len(lv))].ravel()); GQ = bake('EMIT', 'interior_gill', 1)[..., :3]; gs = np.clip(GQ[..., 2:3], 0, 1)
     if not flat: base = base + gs * (gills(GQ, GILL_RED) - GILL_RED)
+    spans = (C.get('teeth') or {}).get('bands') or {}
+    if any(spans.values()):
+        bq, bon = band_place(C, len(me.vertices)); lon = np.zeros(len(lv), bool)
+        for p in me.polygons: lon[p.loop_start:p.loop_start + p.loop_total] = C['ftag'][p.index] == 'cavity' and all(bon[v] for v in p.vertices)
+        ca.data.foreach_set('color', np.c_[np.where(lon[:, None], bq[lv], 0.0), np.ones(len(lv))].ravel()); band = tooth_band(bake('EMIT', 'interior_band', 1)[..., :3], spans)
+        base = base + band[..., None] * (IVORY - base)
     base = np.clip(base, 0, 1)
     # Structure rule: a lining is lit as it is seen, and the mouth's lining is only seen with the mouth open. Baked with the
     # lips closed the whole cavity is a sealed tube: every texel at the floor but the few a ray reaches through the lips'
