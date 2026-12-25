@@ -5,12 +5,14 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
 #include "res://look/reef_window.gdshaderinc"
+#include "res://look/coral_own.gdshaderinc"
 uniform vec3 morph_eye = vec3(0.0);
 uniform vec2 morph_band = vec2(0.0);
 uniform vec3 c = vec3(0.0, 0.0, 1.0);   // linear class colour (mode 0)
 uniform int mode = 0;                     // 0 flat class colour, 1 depth grey (byte = distance / depth_m)
 uniform float depth_m = 64.0;
 void vertex() {
+	if (reef_tier >= 0 && own_k > 0.0) coral_own(VERTEX, NORMAL, MODEL_MATRIX, INSTANCE_CUSTOM.x);
 	if (reef_tier >= 0) VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
 }
 void fragment() {

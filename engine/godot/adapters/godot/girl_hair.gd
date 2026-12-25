@@ -1,0 +1,120 @@
+## The girl's hair, built to move (25 Dec 2026). Some sixty real locks (tools/girl_light/locks.py), each a closed body with a chain of four joints of its own, plus one combed cap on her crown.
+## Every joint is a small weight in the water: the water drags on it, the lock's own shape pulls it back, and it may not go through her head, neck, collar, shoulders, ear cups or pack.
+## So hanging still the ends drift with the swell, on a turn they swing after the head, and in a swim they stream back over her neck. Nothing here is a clip: it follows from her motion.
+## Its skeleton hangs on the head bone: girl_model.gd calls step() once per physics tick with the head's place and the neck and pack she has now.
+extends Node3D
+
+const DIR := "res://assets/girl/hair/"
+const NJ := 4
+## how the water holds a joint, 1/s: hair is light against the water it drags along, so it creeps back into shape rather than swinging like a spring
+const DRAG := 18.0; const DRAG_V := 1.0
+## how strongly a lock keeps its shape, 1/s2, from the first free joint to its end; share of the shape held against the head itself (the rest against the joint before)
+const HOLD := [510.0, 300.0, 198.0, 138.0]; const TO_HEAD := [1.0, 0.65, 0.42, 0.28]
+## the water close behind her head travels with her: of her speed u the hair feels u / (1 + u / LEE). That water takes LEE_T seconds to get going, and to come to rest: it carries the hair on a little when she stops
+const LEE := 1.5; const LEE_T := [0.25, 0.08]
+const FLOAT_UP := 1.0       # m/s2: hair is a little lighter than water
+const SWELL := 0.05         # m/s: the water's own slow stir round her head
+const FLUTTER := 0.065        # share of her speed that comes back as eddies behind her head
+const SKIN := 0.010          # m: half a lock
+
+var skel := Skeleton3D.new()
+var mi: Array[MeshInstance3D] = []
+var mat := ShaderMaterial.new()
+var n := 0                                  # locks
+var rest := PackedVector3Array()            # n * (NJ+1) places in the skeleton's rest space
+var seg := PackedVector3Array()             # the way from one joint to the next, rest
+var len_ := PackedFloat32Array()
+var stiff := PackedFloat32Array()
+var low := PackedFloat32Array()             # how deep inside the head's form a joint may lie (as it was made)
+var low_cup := PackedFloat32Array()         # 1 = this joint is made outside the ear cups and stays outside
+var p := PackedVector3Array(); var v := PackedVector3Array()
+var phase := PackedFloat32Array()
+var head_rest := Transform3D()              # the head bone's rest frame in her skeleton
+var t := 0.0
+var started := false
+var last := Transform3D()
+var usec := 0
+
+## her head without hair, in the skeleton's rest space: middle and half sizes (a little inside the scalp)
+const HEAD_C := Vector3(0, 1.440, 0.0); const HEAD_R := Vector3(0.140, 0.165, 0.140)
+const CUPS := [Vector3(0.182, 1.400, -0.008), Vector3(-0.182, 1.400, -0.008)]; const CUP_R := 0.046
+
+static func available() -> bool: return ResourceLoader.exists(DIR + "girl_hair_0.res") and FileAccess.file_exists(DIR + "girl_hair.json")
+func load_from(rest_head: Transform3D) -> void:
+	setup(rest_head, JSON.parse_string(FileAccess.get_file_as_string(DIR + "girl_hair.json"))); mat.shader = load("res://look/girl_hair.gdshader")
+	for i in 3: add_mesh(load(DIR + "girl_hair_%d.res" % i), [0.0, 4.5, 11.0][i], [4.5, 11.0, 40.0][i])
+	var box := mi[0].mesh.get_aabb()      # one box for the three sizes, or none is drawn at some distance where they change (girl_model.gd _one_box)
+	for x in mi: box = box.merge(x.mesh.get_aabb())
+	for x in mi: x.custom_aabb = box
+
+func setup(rest_head: Transform3D, m: Dictionary) -> void:
+	head_rest = rest_head; add_child(skel)
+	skel.add_bone("root"); var nn: int = m.locks.size(); n = nn
+	for i in n:
+		var l: Dictionary = m.locks[i]
+		for j in NJ + 1: rest.append(Vector3(l.j[j][0], l.j[j][1], l.j[j][2]))
+		stiff.append(l.stiff); phase.append(fposmod(i * 2.399, TAU))
+		for j in NJ:
+			var a := rest[i * (NJ + 1) + j]; var b := rest[i * (NJ + 1) + j + 1]; seg.append(b - a); len_.append((b - a).length())
+			skel.add_bone("h%d_%d" % [i, j]); skel.set_bone_rest(1 + i * NJ + j, Transform3D(Basis(), a)); skel.set_bone_pose_position(1 + i * NJ + j, a)
+	for q in rest: low.append(minf(1.0, _level(q))); low_cup.append(1.0 if q.distance_to(CUPS[0]) > CUP_R + SKIN and q.distance_to(CUPS[1]) > CUP_R + SKIN else 0.0)
+	p = rest.duplicate(); v.resize(p.size())
+
+static func _level(q: Vector3) -> float: return ((q - HEAD_C) / (HEAD_R + Vector3.ONE * SKIN)).length()
+
+func add_mesh(m: Mesh, near: float, far: float) -> void:
+	var x := MeshInstance3D.new(); x.mesh = m; var sk := Skin.new(); sk.add_bind(0, Transform3D())
+	for i in n:
+		for j in NJ: sk.add_bind(1 + i * NJ + j, Transform3D(Basis(), -rest[i * (NJ + 1) + j]))
+	x.skin = sk; x.material_override = mat; x.visibility_range_begin = near; x.visibility_range_end = far; x.extra_cull_margin = 0.4; skel.add_child(x); x.skeleton = x.get_path_to(skel); mi.append(x)
+
+## head: the head bone now, in the world. neck: [from, to, radius] capsules in the world (neck, collar, shoulders, pack) no lock goes through. flow: the water's own current, m/s
+func step(head: Transform3D, solids: Array, dt: float, flow := Vector3.ZERO) -> void:
+	var t0 := Time.get_ticks_usec(); var x := head * head_rest.affine_inverse()
+	if not started or x.origin.distance_to(last.origin) > 1.0:
+		for i in p.size(): p[i] = x * rest[i]; v[i] = Vector3.ZERO
+		started = true; last = x; _hc = Vector3.INF; _lee = Vector3.ZERO
+	var left := minf(dt, 0.1); var k := maxi(1, ceili(left * 60.0 - 0.01)); var h := left / k
+	for s in k: _tick(last.interpolate_with(x, float(s + 1) / k), solids, h, flow)
+	last = x; _pose(x); usec = Time.get_ticks_usec() - t0
+
+func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
+	t += h; var b := x.basis; var inv := x.affine_inverse(); var vh := (x.origin + b * HEAD_C - _hc) / h if _hc != Vector3.INF else Vector3.ZERO; _hc = x.origin + b * HEAD_C
+	var u := minf(vh.length(), 4.0); var lt := vh * (1.0 - 1.0 / (1.0 + u / LEE)); _lee = _lee.lerp(lt, 1.0 - exp(-h / (LEE_T[0] if lt.length() > _lee.length() else LEE_T[1]))); var s0 := SWELL + FLUTTER * minf(u, 1.6); var om := 1.1 + 3.2 * minf(u, 2.0); _ph += h * om; var side := b.x; var up := Vector3.UP
+	for i in n:
+		var a := i * (NJ + 1); var st: float = stiff[i]; p[a] = x * rest[a]; v[a] = Vector3.ZERO; var turn := Quaternion(b); var f: float = phase[i]
+		for j in NJ:
+			var q := a + j + 1; var o := p[q]; var d := turn * seg[i * NJ + j]; var L: float = len_[i * NJ + j]
+			var to: Vector3 = (p[q - 1] + d).lerp(x * rest[q], TO_HEAD[j])
+			var w := flow + _lee + side * (s0 * sin(_ph + f - j * 0.8)) + up * (s0 * 0.6 * sin(_ph * 0.73 + f * 1.7 - j * 0.6)) if st < 3.0 else vh
+			var rel := w - v[q]; var c := 1.0 - exp(-(DRAG + DRAG_V * rel.length()) * h); var vv: Vector3 = v[q] + rel * c + ((to - o) * (HOLD[j] * st) + up * FLOAT_UP) * h
+			vv *= 1.0 / (1.0 + HOLD[j] * st * h * h)      # stays calm at any stiffness
+			var e := o + vv * h
+			# her head, ear cups, neck and pack: a joint may lie as deep as it was made, no deeper. Pushed out, then back to its length, twice, so that neither undoes the other
+			var way := d / L
+			for r2 in 2:
+				var hit := false; var l := inv * e
+				if low_cup[q] >= 1.0:
+					for cup in CUPS:
+						var u2: Vector3 = l - cup; var ul := u2.length()
+						if ul < CUP_R + SKIN and ul > 1e-4: e = x * (cup + u2 * ((CUP_R + SKIN) / ul)); hit = true
+				for z in solids:
+					var ab: Vector3 = z[1] - z[0]; var cc: Vector3 = z[0] + ab * clampf((e - z[0]).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0); var g := e - cc; var gl := g.length(); var rr: float = z[2] + SKIN
+					if gl < rr and gl > 1e-5: e = cc + g * (rr / gl); hit = true
+				l = inv * e; var m := ((l - HEAD_C) / (HEAD_R + Vector3.ONE * SKIN)).length()      # her head last: what the cup pushes away must not end in her ear
+				if m < low[q] and m > 1e-4: e = x * (HEAD_C + (l - HEAD_C) * (low[q] / m)); hit = true
+				var w2 := e - p[q - 1]; var wl := w2.length(); if wl > 1e-6: way = w2 / wl
+				if r2 == 0 or not hit: e = p[q - 1] + way * L
+				if not hit: break
+			v[q] = (e - o) / h; p[q] = e; turn = Quaternion(d / L, way) * turn
+var _hc := Vector3.INF
+var _ph := 0.0
+var _lee := Vector3.ZERO      # how the water behind her head moves, m/s
+
+func _pose(x: Transform3D) -> void:
+	skel.global_transform = x; var inv := x.affine_inverse()
+	for i in n:
+		var a := i * (NJ + 1); var turn := Quaternion.IDENTITY
+		for j in NJ:
+			var bn := 1 + i * NJ + j; var o := inv * p[a + j]; var way := (inv * p[a + j + 1] - o).normalized(); var d := turn * seg[i * NJ + j]; turn = Quaternion(d.normalized(), way) * turn
+			skel.set_bone_pose_position(bn, o); skel.set_bone_pose_rotation(bn, turn)

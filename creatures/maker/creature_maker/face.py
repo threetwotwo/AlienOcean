@@ -25,6 +25,7 @@ COVER, PREOP = 0.003, 0.0012      # DEFAULT: step at the gill cover's and the pr
 EDGE = 0.007       # DEFAULT: width of those steps (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height
 MAXI_W = 0.005     # DEFAULT: ... and how wide its edge's slope is: a sheer step cannot be carried by the near level's quads and came out in teeth
 MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
+SINK = 0.3         # DEFAULT: how deep the lips' rolls sink toward the corner where the skin is thick, x their radius
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
 NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
@@ -91,12 +92,14 @@ class Face:
         up, lo = (np.interp(s, [0, 1], lips[k]) * LIP_R * taper for k in ('up', 'lo'))
         self.ru = up = np.minimum(np.minimum(up, LIP_TOP * snout), LIP_LEN[0] * length); self.rl = lo = np.minimum(lo, LIP_LEN[1] * length)
         out = LIP_PROUD * sstep(0.25 + s / 0.25)
+        # under thick skin (record mouth.maxilla_show under 1: a clownfish) neither the bone nor the lips' rear ends show: the rolls sink into the cheek toward the corner and the gum fold runs out before it
+        self.show = float(r['mouth'].get('maxilla_show', 1.0)); out = out - SINK * (1 - self.show) * sstep((s - 0.35) / 0.65)
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - out))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
         self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
         self.cheek_c, self.cheek_r = cheek(self.pre, F.ex, F.eyy, F.er)
         # a record with no maxilla of its own (an older trace) gets the bone where it lies on every one that has: along the back two thirds of the jaw
-        mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; self.mx = np.c_[mx, np.zeros(len(mx))]
+        mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; mx = _faired(np.c_[mx, np.zeros(len(mx))], 17, 8); self.mx = mx      # (a bone has no corners: along the record's few points the bar's edge caught the light in two lines with a kink, 25 Dec)
         self.mxr = 0.8 * (r['mouth'].get('maxilla_h') or 0.14 * length) * np.interp(np.linspace(0, 1, len(mx)), [0, 1], [0.3, 0.5]); self.end = r['gill_u'] + 0.05
 
         # the flank fin stands on its muscle: the form's own fleshy base, the one its root row is laid in. (A lower lobe of the face's own, 22 Dec, left
@@ -134,7 +137,7 @@ class Face:
             b = b - self.relief(q) * sstep(q[:, 2] / (0.35 * np.maximum(F.HW(np.clip(q[:, 0], 0, 1)), 1e-3)))      # (the sides' alone: none over the crown and throat)
             du, _ = tube(q, self.Cu, self.ru); dl, _ = tube(q, self.Cl, self.rl); dm, um = tube(q, self.M, np.zeros(len(self.M))); rm = self.rm
             if jaw is not None: j = np.reshape(jaw, -1)[m] * (1 - sstep((um - CORNER) / (0.97 - CORNER))); du = du + rm * np.maximum(-j, 0); dl = dl + rm * np.maximum(j, 0)
-            b = b + FOLD * rm * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - 0.5 * sstep((um - 0.75) / 0.25))
-            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
+            b = b + FOLD * rm * (0.5 + 0.5 * self.show) * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - (1 - 0.5 * self.show) * sstep((um - 0.75 + 0.45 * (1 - self.show)) / 0.25))
+            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
             out[m] = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
         return out.reshape(sh)

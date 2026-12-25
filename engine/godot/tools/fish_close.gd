@@ -11,6 +11,7 @@
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
 ##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   Unsaid: a living fish, breathing, its eye on the camera, its lids at rest. "still" = as built, a mannequin: every close picture until 25 Dec showed that, and four blind judges found nobody at home
 ##   AO_CLOSE_FIT=1: each material with the smaller program it has in the game (look/program_fit.gd); without it the whole one, so that values can be laid over it.
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
@@ -18,6 +19,8 @@
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
 ##   (AO_CLOSE_TURN=90 turns the place under the sun: a face met head-on is lit from behind when the sun lies on the flank; unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
+##   AO_CAUS_T=7: the sun's moving net on it held at this second (also "net" in an order), so that two pictures to be compared are lit alike: left running, one fish may stand in a
+##   bright knot of the net and the other in a dark cell, two and a half times apart (25 Dec: a new coat looked bleached beside the old one, and only the net had moved).
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -33,7 +36,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
 	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "photo": [Vector3(1, 0.47, 0.0), 2.4, 0.08, 11.0],      # (as divers photograph a face: from 25 degrees above)
 	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
-const SETTLE := 40
+var SETTLE := int(OS.get_environment("AO_CLOSE_SETTLE")) if OS.get_environment("AO_CLOSE_SETTLE") != "" else 40      # frames a picture stands before it is taken (TAA wants 16)
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
 var out := ""
@@ -59,8 +62,11 @@ func _initialize() -> void:
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
-		_level_light(OS.get_environment("AO_CLOSE_LIGHT"))
+		_level_light(OS.get_environment("AO_CLOSE_LIGHT")); _hold_net(OS.get_environment("AO_CAUS_T"))
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+func _hold_net(at: String) -> void:
+	if at != "": g.world_root.caustics.frozen_time = float(at)
 
 func _level_light(name: String) -> void:
 	if name == "": return
@@ -91,6 +97,7 @@ func _serve(file: String) -> void:
 	if o.has("views"): views = String(o.views).split(",")
 	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
 	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
+	_hold_net(str(o.get("net", "")))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
 	if sh.code != inc: sh.code = inc
@@ -126,20 +133,32 @@ func _next() -> bool:
 			var dir := -(VIEWS[jobs[ji][1]][0] as Vector3).normalized(); var side := dir.cross(Vector3.UP).normalized()
 			mm.set_instance_transform(i + 1, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) .scaled(Vector3.ONE * bl * rng.randf_range(0.8, 1.1)), at + (dir * far + side * out.x * far * 0.75 + Vector3.UP * out.y * far * 0.75) * bl)); mm.set_instance_custom_data(i + 1, Color(rng.randf() * TAU, 1.0, 0.0, 0.5))
 	var hs := String(jobs[ji][3])
-	if hs != "" and s.swim.has("head_motion"):
-		var hm := HeadMotion.new(s.swim, 1 + crowd); var d := Color(0, 0, 0, 0)
+	if hs != "still" and s.swim.has("head_motion"):
+		var turn := views.find(jobs[ji][1]) + 5 * ids.find(jobs[ji][0]); var hm := HeadMotion.new(s.swim, 1 + crowd, 1 + turn); var d := Color(0, 0, 0, 0); var lid := 0.0; var hard := 0.0
 		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75), i + 1)
-		if "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
+		if hs == "":      # as a living one hangs there: somewhere in its breath, each view and each fish at another moment, its near eye on whoever looks at it
+			hm.hold_acts()
+			for f in 70 + 23 * turn: hm.look(0, VIEWS[jobs[ji][1]][0]); hm.advance(1.0 / 30.0)
+			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0)); lid = HeadMotion.lids_packed(hm.lids(0)); hard = hm.pull(0)
+		elif "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))
 			if hs.get_slice_count("/") > 5: var gz := Vector2(float(hs.get_slice("/", 4)), float(hs.get_slice("/", 5))); hm.put_gaze(0, 0, Color(gz.x, gz.y, gz.x, gz.y))
-		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off
+		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off (and "/-0.5/-0.5" more: how far their tips hang behind)
 		var who := OS.get_environment("AO_CLOSE_WHO"); var whos := PackedInt64Array(); for i in 1 + crowd: whos.append(int(row[i]) if row.size() > 0 else int(who) + i)
-		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))))
-		var fu := OS.get_environment("AO_CLOSE_FOLD"); if fu != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))))      # "1/0.8/0.8/0.5": back fin's spines, its soft rays, belly fin, tail folded
+		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))), Vector2(float(fo.get_slice("/", 4)), float(fo.get_slice("/", 5))) if fo.get_slice_count("/") > 5 else Vector2.ZERO)
+		# AO_CLOSE_FOLD="1/0.8/0.8/0.5": back fin's spines, its soft rays, belly fin, tail folded; unsaid, as a cruising fish in the game holds them ("0/0/0/0": all spread, as built. Every close picture until
+		# 25 Dec showed that, and two blind judges called the back fins sails)
+		var fu := OS.get_environment("AO_CLOSE_FOLD"); var fold := Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))) if fu != "" else HeadMotion.FOLD_CRUISE
+		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, 0.0, 0.0, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
+	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
+	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var shade := MultiMeshInstance3D.new(); var sm: MultiMesh = mm.duplicate(); sm.instance_count = 0; sm.mesh = s.meshes[mini(2, s.meshes.size() - 1)]; sm.instance_count = mm.instance_count
+	for i in mm.instance_count: sm.set_instance_transform(i, mm.get_instance_transform(i)); sm.set_instance_custom_data(i, mm.get_instance_custom_data(i))
+	shade.multimesh = sm; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 

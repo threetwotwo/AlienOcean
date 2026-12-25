@@ -41,6 +41,7 @@ def main():
             if w.get('grow') and not a.stage: run(P('stone_grow.py'), P(w['grow'][0]), w['grow'][1], src, *(['--cell', w['grow_cell']] if w.get('grow_cell') else []), log=log)
             a.stage or run(P('stone_in.py'), src, t + '.npz', t + '.json', '--cell', w['cell'], '--seed', w['seed'], log=log)
             if w.get('rec_keys') and not a.stage: r = json.load(open(t + '.json')); r.update(w['rec_keys']); json.dump(r, open(t + '.json', 'w'))   # what the finisher should know of this stone (`broad`, `cover`)
+            if w.get('living'): run(P('cover.py'), os.path.join(HERE, '../..', w['living']), os.path.join(HERE, '../..'), w['piece'], t + '.json', w.get('was', ''), log=log)   # the place it stands in: its corals lead the colours of the living cover
             run(P('finish_head.py'), t + '.npz', t + '.json', w['piece'], a.work, '--res', w['res'], *(['--on', glb] if a.stage == 'skin' else ['--tris', w['tris']]), log=log); print(w['item'], w['piece'], open(log).read().splitlines()[-1], flush=True); continue
         if not w.get('rec') and not os.path.exists(site): run(P('site.py'), a.layout, a.pieces, w['item'], '--name', w['piece'], '--out', site, log=os.path.join(a.work, 'site.log'))
         seed = w.get('seed', 1)

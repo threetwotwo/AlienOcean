@@ -9,18 +9,22 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 import picture_corals as PC
 from canyons_level import at_once, raw, skin_down
 from ledge_rock import noise3
-BLUER = np.array([.76, 1.08, .95])      # x the picture's paint: the eye's own red (a level's "warmth", "neutral") turns its violet stone to magenta in the game
+BLUER = np.array([.73, 1.06, .95])      # x the picture's paint: the eye's own red (a level's "warmth", "neutral") turns its violet stone to magenta in the game
 BLOCK = 7.0      # m, one piece
 KEEP = {"stone_near": .36, "stone_room": .45}      # the share of the picture's triangles each part keeps
 SLEEP = (22.6, 28.1, -22.4, -18.0, -19.45)      # the sharks' bed: x, x, y, y, height
 NEAR_BOX = ((19.5, 33.5), (-26.8, -14.0))      # x, y the finer rock covers; past it the stone pales with distance
+FILM, FILM_PAINT = .90, np.array([1.04, 1.12, .50])      # how much of it a level top wears, its hue
 def aged(v, n, K):      # what time does to bare stone: hollows and joints hold dark growth, worn edges are paler. How hollow: how far the skin round a spot stands before it, over 15 cm and over half a metre. And one paint for the two parts, so that no seam of tone runs through a block
     K = K.copy(); far = np.maximum.reduce([NEAR_BOX[0][0] - v[:, 0], v[:, 0] - NEAR_BOX[0][1], NEAR_BOX[1][0] - v[:, 1], v[:, 1] - NEAR_BOX[1][1]]); far = np.clip((far + .5) / 3.5, 0, 1); far = (far * far * (3 - 2 * far))[:, None]; grey = (K @ [.3, .55, .15])[:, None]; K = K + ((grey + (K - grey) * .6) * 1.4 - K) * far
     beds = noise3(v[:, 0] * .08, v[:, 1] * .08, v[:, 2] + .22 * noise3(*v.T, 2.5, 51), .42, 52); hue = noise3(v[:, 0] * .3, v[:, 1] * .3, v[:, 2], 1.1, 53); K = K * (1 + far * np.clip(.30 * beds, -.45, .45)[:, None]) * (1 + far * hue[:, None] * np.array([.20, -.02, .08]))      # the far walls: bed after bed of its own tone and colour, which still reads through ten metres of haze
     r = np.random.default_rng(3); dark = np.zeros(len(v))
     for size, much in ((.16, 1.0), (.55, .75)):
         some = v[r.permutation(len(v))[:max(int(len(v) / (1 + 14 * (size > .3))), 1)]]; d, i = cKDTree(some).query(v, k=24, distance_upper_bound=size, workers=-1); ok = np.isfinite(d); q = np.where(ok[..., None], some[np.minimum(i, len(some) - 1)] - v[:, None], 0); h = (q * n[:, None]).sum(-1).sum(1) / np.maximum(ok.sum(1), 1) / size; dark += much * h
-    hollow = np.clip(dark / .22, 0, 1); edge = np.clip(-dark / .25, 0, 1); return K * (1 - .66 * hollow + .05 * edge)[:, None] * (1 - hollow[:, None] * np.array([.10, .04, -.06]))
+    hollow = np.clip(dark / .22, 0, 1); edge = np.clip(-dark / .25, 0, 1)
+    # light and silt come from above: what faces up wears a pale green film and fine sand, what faces sideways keeps the bare violet stone, with stains of its own in between
+    stain = noise3(*v.T, .75, 54); K = K * (1 + (1 - far) * stain[:, None] * np.array([.05, -.03, .0])); up = np.clip((n[:, 2] + .10 * noise3(*v.T, .3, 55) - .42) / .3, 0, 1); up = (up * up * (3 - 2 * up) * (1 - .8 * hollow))[:, None] * FILM; K = K * (1 - up) + (.45 * (K @ [.3, .55, .15])[:, None] + .55 * .45) * FILM_PAINT * up
+    return K * (1 - .74 * hollow + .10 * edge)[:, None] * (1 - hollow[:, None] * np.array([.10, .04, -.06]))
 
 upright = lambda P: np.c_[P[:, 0], -P[:, 2], P[:, 1]].astype(float)      # a GLB's axes -> x east, y north, z up
 

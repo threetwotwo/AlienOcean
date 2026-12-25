@@ -230,7 +230,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
-			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
+			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes, out.swim.has("row_U_BLps"))
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
@@ -277,6 +277,7 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 ## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
+	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in))      # (packed since 25 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
@@ -450,14 +451,17 @@ static func flank_seen(v: PackedVector3Array, uv: PackedVector2Array, idx: Packe
 	return out
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
-static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
+const SWEEP_ROWER := 28.0     # DEFAULT (deg per stroke its tip hangs behind, at most about 1): how far a rower's side fin beats down and up; a wrasse's flaps steeply (Walker and Westneat 1997) ...
+const SWEEP := 14.0           # DEFAULT: ... and any other fish's, that only holds its place with it
+
+static func fan_uniforms(sm: ShaderMaterial, st: Dictionary, rower := false) -> void:
 	var p := PackedVector3Array(); var x := PackedVector3Array(); var r := PackedVector3Array()
 	for nm in ["pectoral", "pelvic"]:
 		var f: Dictionary = st.get(nm, {})
 		for k in ["first_BL", "last_BL"]: var a: Array = f.get(k, [0, 0, 0]); p.append(Vector3(0.5 - a[0], a[1], -a[2]))
 		for k in ["lift_axis", "open_axis"]: var a: Array = f.get(k, [0, 0, 1]); x.append(Vector3(-a[0], a[1], -a[2]).normalized())
 		var o: Array = f.get("open_deg", [0, 0]); r.append(Vector3(deg_to_rad(f.get("lift_deg", 0.0)), deg_to_rad(o[0]), deg_to_rad(o[1])))
-	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_on", 1.0)
+	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_sweep", deg_to_rad(SWEEP_ROWER if rower else SWEEP)); sm.set_shader_parameter("fan_on", 1.0)
 
 ## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
 static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:
@@ -653,25 +657,36 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 		var one: Array = w.get("amplitude_envelope_BL", [])
 		sets = [one, one, one]; us = PackedFloat32Array([1.0, 2.0, 3.0])
 	while sets.size() < 3: sets.append(sets[sets.size() - 1]); us.append(us[us.size() - 1] + 1.0)
-	var es := PackedFloat32Array()
-	for j in 3:
-		var rows: Array = sets[j]
-		var ea := PackedFloat32Array(); var el := PackedFloat32Array()
-		for r in rows:
-			if j == 0: es.append(r[0])
-			ea.append(r[1]); el.append(r[2] if r.size() > 2 else float(r[0]) / float(w.get("lam_BL", 1.0)))
-		while ea.size() < 16:       # pad (the shader reads env_n rows)
-			ea.append(ea[ea.size() - 1] if ea.size() > 0 else 0.0); el.append(el[el.size() - 1] if el.size() > 0 else 0.0)
-		sm.set_shader_parameter("env_a%d" % j, ea); sm.set_shader_parameter("env_lag%d" % j, el)
-	var n_rows: int = es.size()
-	while es.size() < 16: es.append(1.0)
-	sm.set_shader_parameter("env_s", es)
+	for j in 3: sm.set_shader_parameter("wave_p%d" % j, wave_points(sets[j], float(w.get("lam_BL", 1.0))))
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
-	sm.set_shader_parameter("env_n", n_rows)
 	var ms = swim.get("rig", {}).get("median_sway")
 	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125)))
 	for k in look: sm.set_shader_parameter(k, look[k])
 	return sm
+
+## An export's swim at one speed, rows of [station, half swing, lag in turns], as the shader's curve (creature_school.gdshader lateral): the 18 points of an even cubic B-spline that runs
+## through it. Each row is one vector (swing at that lag), so between two rows of the stiff head it stays a straight line, which swing and lag apart did not.
+const WAVE_STEPS := 15
+static func wave_points(rows: Array, lam := 1.0) -> PackedVector2Array:
+	var out := PackedVector2Array(); out.resize(WAVE_STEPS + 3); if rows.size() < 2: return out
+	var at := PackedFloat64Array(); var v := PackedVector2Array()
+	for r in rows: at.append(float(r[0])); v.append(Vector2.from_angle(TAU * float(r[2] if r.size() > 2 else float(r[0]) / lam)) * float(r[1]))
+	var n := at.size(); var slope := PackedVector2Array(); slope.resize(n)
+	for i in n: var p := maxi(i - 1, 0); var q := mini(i + 1, n - 1); slope[i] = (v[q] - v[p]) / maxf(at[q] - at[p], 1e-5)
+	slope[0] = (v[1] - v[0]) / maxf(at[1] - at[0], 1e-5); if n > 2 and at[2] < 0.36: slope[1] = slope[0]      # (the stiff head: its rows lie on one line)
+	var on := PackedVector2Array()
+	for k in WAVE_STEPS + 1:
+		var x := float(k) / WAVE_STEPS; var i := 0
+		while i < n - 2 and x > at[i + 1]: i += 1
+		if x <= at[0]: on.append(v[0] + slope[0] * (x - at[0])); continue
+		if x >= at[n - 1]: on.append(v[n - 1] + slope[n - 1] * (x - at[n - 1])); continue
+		var h := at[i + 1] - at[i]; on.append(v[i].cubic_interpolate(v[i + 1], v[i + 1] - 2.0 * h * slope[i], v[i] + 2.0 * h * slope[i + 1], (x - at[i]) / h))
+	# the points of the curve that passes through `on`, its ends unbent: (c[k-1] + 4 c[k] + c[k+1]) / 6 = on[k]
+	var m := WAVE_STEPS + 1; var c := on.duplicate(); var e := PackedFloat64Array(); e.resize(m)
+	for k in range(1, m - 1): var d := 4.0 - (e[k - 1] if k > 1 else 0.0); e[k] = 1.0 / d; c[k] = (6.0 * on[k] - c[k - 1]) / d
+	for k in range(m - 2, 0, -1): c[k] -= e[k] * c[k + 1]
+	for k in m: out[k + 1] = c[k]
+	out[0] = 2.0 * c[0] - c[1]; out[m + 1] = 2.0 * c[m - 1] - c[m - 2]; return out
 
 ## Swim playback from the extras. Speeds in BL/s.
 static func has_speed_envelopes(swim: Dictionary) -> bool:

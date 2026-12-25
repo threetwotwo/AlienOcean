@@ -655,7 +655,7 @@ class Form:
                     tail_l, tail_u = side(np.c_[xs + 0.004, ylo]), side(np.c_[xs, yup])
                     mx_src += '; runs on behind the corner to the end of record jaw.maxilla (a blade MAXILLA_END_H of its height at its end)'
         lo_all = np.r_[lower, tail_l]; up_all = np.r_[upper, tail_u]
-        plate('maxilla', step * MAXILLA_STEP, [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
+        plate('maxilla', step * MAXILLA_STEP * MO.get('maxilla_show', 1.0), [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
         # lower jaw: each ramus lies between the dentary line (outer, seen from the side) and the mandible's lower edge
         # (inner, seen from below); the two meet at the chin, so from below they read as a V with the throat skin between
         JW = rec.get('jaw') or {}; dn, lo = JW.get('dentary'), JW.get('low'); tip = self.ml[np.argmin(self.ml[:, 0])]
@@ -786,6 +786,10 @@ class Form:
 
     def BOT(self, x):
         y, on = self._seam_y(x); return -smax(-self._BOT0(x), np.where(on, JAW_MIN - y, -1.0), JAW_K)
+
+    def stalk(self, top, x, half=False):
+        """the tail stalk's upper or lower outline as it would run on without the rounded edge the skin ends in (TAIL_LOBE), level past the body's end; half: its half height."""
+        x = np.minimum(np.asarray(x, float), self.XEND - TAIL_TIP); t, b = self.TOP(x), self.BOT(x); h = 0.5 * (t - b) / self.lobe(x); return h if half else 0.5 * (t + b) + np.where(top, h, -h)
 
     # ---- the cross-section. Without traced sections it is two half superellipses (record nUp above, nLo below the
     # section centre), widest at mid-height. A traced section (record outline.sections) is the photo's own shape: half-width
