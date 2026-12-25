@@ -11,6 +11,8 @@ day the milestone was reached.
 - Belly fins on a peg: rays drawn onto a short root were back on their traced places a third of the way up, so the last one shot out sideways. Each now leans evenly from root to tip (`fins.insertion`).
 - A step in a long back fin (moon wrasse: twice as high from one ray to the next): as a fish cruises its spines lie down further than its soft rays, and the one went over to the other across a single web. It now takes `SEAM` 0.65 of the spiny base (`cage/fin_fold.py`).
 - A clear rim round a fin is a comb of fine white ray ends (`COMB`), not a pane of blue glass.
+- A hard pale line along the back under a trevally's fins: the back's own paint ran two thirds of the way up the fins' foot, which stands like a small wall in the sun. The fin's colour takes over sooner (`cage/fin_foot.py` `SKIN_UP` 0.6).
+- A moon wrasse's red lines are strings of beads, one on each scale's free edge: tracer `coats.rows` `bead` [scale row, swell, lean].
 - Slit in a back fin of two parts: a fixed dip was cut in where the traces already met (`TRACED_ON`), and each part was stretched by its own push right up to the seam (`shape.py` `FINS_MEET`).
 
 ## A silver fish's specks are black and small (25 Dec, close fish thread; maker code, no pack uses it yet)

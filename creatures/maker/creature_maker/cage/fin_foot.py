@@ -21,6 +21,7 @@ FOOT_HIGH = 0.16            # ESTIMATE from the photos: share of a soft ray's le
 FOOT_SPINE = 0.09           # ESTIMATE: ... of a spine's: it stands in a low sheath and folds down into it
 FOOT_LIM = (0.004, 0.017)   # DEFAULT (SL): and never less or more than this
 FOOT_OWN = 0.06             # DEFAULT (SL): ... or than this, where the record says how high it is
+SKIN_UP = 0.6               # DEFAULT: how soon a back or belly fin's own colour takes over on its foot (power of the way up; at 0.6 half way at 0.4 of it). At 1.3 the back's paint stood up the foot to two thirds, a wall that faces the sun: one hard pale line along a trevally's blue fins (blind judge, 25 Dec)
 FOOT_RISE = 0.45            # DEFAULT: a high foot rises to its height over the fin's first rays, this much for each step behind its front: at full height from the first ray it ran out over the nape as a hood (moorish idol, 25 Dec)
 FOOT_WIDE = 1.15            # DEFAULT: its reach down the flank x its height (the slips run down between the body's muscles at about 45 deg)
 RIB = 0.09                  # ESTIMATE from the photos: how far a ray's head and its slips stand out of the band, x the rays' spacing (or the band's width, where that is less)

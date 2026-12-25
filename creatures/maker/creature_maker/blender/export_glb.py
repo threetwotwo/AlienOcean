@@ -756,7 +756,7 @@ if LK:
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
             _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     _e = [np.asarray(_FEET[k_]['V'], float).reshape(-1, len(FOOTF.Q2), 3)[:, 0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
     if _e:      # (and round the side fins' feet the flank has their fold)

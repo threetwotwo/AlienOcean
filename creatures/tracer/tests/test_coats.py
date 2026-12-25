@@ -104,3 +104,13 @@ def test_rows_are_blades_on_the_scale_rows():
     for a in A:
         n = len(a) // 2; b = a[n:, 0][::-1] - a[:n, 0]; assert 0 < b.max() <= 0.31 * 0.0155 and b[0] < 0.6 * b.max() and b[-1] < 0.6 * b.max()      # pointed at both ends
         assert a[:, 1].min() >= -0.89 and a[:, 1].max() <= 0.63
+
+
+def test_a_line_of_beads_swells_once_a_scale():
+    """a moon wrasse's red lines are pigment on each scale's own edge: with `bead` a line swells once a scale row and never tears, and its neighbour swells half a row lower."""
+    from species_tracer.coats import rows
+    Q = dict(SL=0.0155, s=[0.3, 0.6], h=[-0.9, 0.7], w=0.4, second=1.0, blade_h=1.05, gap_h=0.05, bead=[0.27, 0.4, 0.003]); A = [np.array(o) for o in rows(Q)]; swell = {}
+    for a in A:
+        n = len(a) // 2; b = (a[n:, 0][::-1] - a[:n, 0])[2:-2]; h = a[:n, 1][2:-2]; assert b.min() > 0 and b.max() <= 1.41 * 0.4 * 0.0155
+        up = np.flatnonzero((b[1:-1] > b[:-2]) & (b[1:-1] > b[2:])) + 1; k = int(round((a[:, 0].mean() - 0.3) / (0.3 / 19))) % 2; swell.setdefault(k, []).extend(h[up] / 0.27 % 1)
+    low, high = (np.angle(np.mean(np.exp(2j * np.pi * np.array(swell[k])))) for k in (0, 1)); assert abs(abs(np.angle(np.exp(1j * (low - high)))) - np.pi) < 0.5

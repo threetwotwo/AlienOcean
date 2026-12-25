@@ -91,7 +91,7 @@ def test_no_ray_comes_out_through_the_foot_of_its_fin():
     for k, f in fines.items():
         n = f['cols'] * f['rows']; T = np.asarray(f['T'])[n:]; c = np.clip(np.round(np.asarray(f['UV'])[n:, 0] * (f['cols'] - 1)).astype(int), 0, f['cols'] - 1); e = f['stand']['edge'][c]; z, o = np.abs(f['V'][n:, 2]), np.abs(was[k][n:, 2]); low, high = T < 0.35 * e, T > 1.3 * e
         assert np.allclose(f['V'][:n], was[k][:n]) and np.allclose(f['V'][n:][high], was[k][n:][high]) and np.allclose(f['V'][n:, :2], was[k][n:, :2])      # the web and the open rays are left alone
-        assert z[low].max() < 0.35 * o[low].max() and o[low].max() > 2 * fin_foot.LIFT, (k, z[low].max(), o[low].max())      # planted: the rays as they were
+        assert z[low].max() < 0.35 * o[low].max() and o[low].max() > 1.5 * fin_foot.LIFT, (k, z[low].max(), o[low].max())      # planted: the rays as they were stood out of the skin (soft ones 1.8 x LIFT since near_fins SOFT_FLAT, spines more)
 
 
 def test_the_tails_foot_covers_the_end_of_the_stalk():
