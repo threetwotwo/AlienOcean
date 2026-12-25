@@ -69,6 +69,7 @@ LAST_STAND, LAST_BOW = 48.0, 0.22   # DEFAULTS: a fan's last ray ends at least t
                     # down to its tip. (35 deg and straight before 23 Dec: root and last ray read as one long straight cut, the fin as a leaf glued
                     # on. A real pectoral's lowest ray leaves its short fleshy base backwards and curves away)
 LEAD_WIN = 0.025    # DEFAULT: headings are read over this share of the outline (a trace steps from pixel to pixel)
+PAIR_MARGIN = 0.1   # DEFAULT: the margin between a belly fin's inner corner and its tip is at least this share of the outline
 PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share of its rear edge
 LEAD_MARGIN = 0.25  # DEFAULT: the margin between the two end rays keeps at least this share of the outline
 RAY_GIVE = (0.25, 0.5, 0.75)        # DEFAULT: shares of the fold-free grid tried, least first, where straight rays would cross
@@ -90,6 +91,12 @@ def fair_edge(E, hold=()):
     return np.stack([fair(sa, E[:, k], EDGE_FAIR_TOL, EDGE_FAIR_LEN, (0, len(E) - 1) + tuple(hold)) for k in (0, 1)], -1)
 
 
+def between(E, corners, fairing):
+    """an outline faired stretch by stretch, so that it still turns sharply at its corners (their places in E). Held in place but faired in one, a corner became a bend through the same point: a bluestripe
+    snapper's anal fin was "a rounded paddle" (a blind judge, 25 Dec)."""
+    ends = sorted(set(corners) | {0, len(E) - 1}); return np.vstack([fairing(E[i:j + 1])[i > 0:] for i, j in zip(ends[:-1], ends[1:])])
+
+
 def spiny(spines, rays):
     """is this fin held by spines, each standing to the margin with a web between (a perch's first back fin)? The two or three spines of an anal or a soft back fin lie bound
     in its front edge: the skin there runs whole. (Given the spiny fin's saw, a web a fifth of the ray deep was cut out beside the front edge: a slit at the lobe's tip on the clownfish, 24 Dec.)"""
@@ -108,18 +115,18 @@ def thin_fair(E, n=240):
     return E + (G - E) * keep
 
 
-def margin(E, skin, sgn, base, rays, spines=0, hold=()):
+def margin(E, skin, sgn, base, rays, spines=0, hold=(), corners=()):
     """the outline a fin's rays end on. A trace follows whatever the photo shows: over a spiny fin it climbs some spine tips and drops into some of the webs
     between, so the card stood in a few crooked peaks, off the body at the front (angelfish, 23 Dec); where a second fin begins it hooks. The rays' tips lie on
     one fair curve: over spines, the curve that rests on their tips (the web between them is spiny_edge's); over a soft fin the trace without waves shorter
-    than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept.
+    than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept, each stretch between two corners (their places in E) by itself.
     skin: x -> the body's own edge there (None: a tail)."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
     if skin and thread(resample(np.asarray(E, float), EDGE_FINE), np.array([np.mean(base), float(skin(np.mean(base)))])): return thin_fair(np.asarray(E, float))
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
     up = sgn * (E[:, 1] - skin(E[:, 0])) if skin else np.zeros(len(E)); far = int(np.argmax(E[:, 0]))      # (no skin: a tail, whose edge is followed along itself anyway)
     lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
-    if not lobe and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
+    if not lobe and not corners and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
         k = np.r_[True, E[1:, 0] > run[:-1] + 1e-6]; k[-1] = True; P = E[k & (E[:, 0] <= E[-1, 0])]; x = np.linspace(P[0, 0], P[-1, 0], 600); h = sgn * (np.interp(x, P[:, 0], P[:, 1]) - skin(x)); d = x[1] - x[0]
         m = h
         if spiny(spines, rays): n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
@@ -128,7 +135,8 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     sa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]
     if len(E) < 6 or np.any(np.diff(sa) <= 0): return E
     c = 0.5 * (E[0] + E[-1]); keep = set(hold) | {0, len(E) - 1, int(np.argmax(np.linalg.norm(E - c, axis=1)))}
-    return np.stack([fair(sa, E[:, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted(keep))) for k in (0, 1)], -1)
+    ends = sorted(set(corners) | {0, len(E) - 1})
+    return np.stack([np.concatenate([fair(sa[i:j + 1], E[i:j + 1, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted({0, j - i} | {q - i for q in keep if i <= q <= j})))[i > 0:] for i, j in zip(ends[:-1], ends[1:])]) for k in (0, 1)], -1)
 
 
 FRINGE = 0.014       # ESTIMATE from photos (bluefin trevally, bluestripe snapper; SL): between its two ends a back or belly fin's free edge stands at least this far off the skin
@@ -356,8 +364,11 @@ def ray_grid(base, outline, t, fault=None, first=None, last=None):
     Returns (grid, share of the fold-free grid used)."""
     M = len(base); O = resample(np.asarray(outline, float), 400); p0 = base[0]; c = base[-1] - p0; cl = np.linalg.norm(c); c = c / cl
     D = np.abs((O - p0) @ np.array([-c[1], c[0]])); free = D > EDGE_FAIR_TOL       # the tip is free edge, not where the outline runs into the root line
-    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)) if first is None else int(np.clip(first * (len(O) - 1), 2, len(O) - 3)); far = np.nonzero(D[ja:] > EDGE_FAIR_TOL)[0]
-    jb = ja + int(far[-1]) if len(far) else ja                                   # where the outline comes back to the root line
+    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)) if first is None else int(np.clip(first * (len(O) - 1), 2, len(O) - 3)); 
+    # where the outline comes back to the root line; behind the root's rear end it is free edge again, however near the line it lies
+    # (a belly fin laid back: its inner edge runs on along the root's own line)
+    far = np.nonzero((D[ja:] > EDGE_FAIR_TOL) | ((O[ja:] - p0) @ c > cl + EDGE_FAIR_TOL))[0]
+    jb = ja + int(far[-1]) if len(far) else ja
     jb = min(jb, ja + int(round((len(O) - 1 - ja) * (1 - 1 / M)))); s1 = float(np.clip((O[jb] - p0) @ c, 0.3 * cl, cl))
     sb = (base - p0) @ c; base = resample(np.vstack([base[sb < s1 - 1e-9], p0 + s1 * c]), M) if s1 < cl - 1e-9 else base
     # the last ray: where the rear edge stands on the root row it is a ray (side_ray: as far as it runs on from the root
@@ -365,7 +376,14 @@ def ray_grid(base, outline, t, fault=None, first=None, last=None):
     # edge of a fan. Without it every ray ended somewhere on the rear edge down to the root itself, the last with no
     # length: the rays crossed the fin slantwise and fanned out of the rear root corner
     jr = jb
-    if fault != 'nolast' and jb - ja > 8: jr = jb - min(side_ray(O[ja:jb + 1][::-1], base[-2] - base[-1]), int(PAIR_LAST * (jb - ja)))
+    if fault != 'nolast' and jb - ja > 8:
+        rear = O[ja:jb + 1][::-1]; n = side_ray(rear, base[-2] - base[-1]); most = int(PAIR_LAST * (jb - ja))
+        if n > 0:       # ... and to its corner, where side_ray reads past one (fan_grid's rule for the first ray): a pointed belly
+                        # fin's inner edge is a ray all the way, and its rays end on the short margin between that corner and the tip
+            wt = max(2, int(round(0.4 * LEAD_WIN * len(O)))); tn = turns(rear, wt)[:n + 1]; tn[:2 * wt] = 0
+            tn[max(len(rear) - int(PAIR_MARGIN * len(O)), 0):] = 0      # a turn at the tip is the tip's own, not a corner before it
+            if tn.max() >= EDGE_CORNER: n = most = int(tn.argmax())
+        jr = jb - min(n, most)
     if last is not None: jr = int(np.clip(last * (len(O) - 1), ja + 2, jb))
     T = _arc(O[ja:jr + 1], np.linspace(0, 1, M))
     return quad_grid(base, np.vstack([base[:1], O[1:ja + 1]]), np.vstack([base[-1:], O[jr:jb + 1][::-1]]), T, t, fault)
@@ -869,10 +887,12 @@ RAY_H = 0.09        # DEFAULT: and how far it stands proud of each face, share o
 RAY_TAPER = 0.6     # DEFAULT: a ray thins by this share from its root to its tip (the segments narrow toward the margin)
 RAY_TIP = 0.008     # DEFAULT: a soft ray's tip runs on past the membrane by this share of its length: the margin is led by the rays
 RAY_BRANCH = 0.34   # ESTIMATE from photos (living clownfish and bluestripe snapper, 24 Dec): a soft ray forks this share of the way along it (lepidotrichia branch dichotomously toward the margin; at 0.55 wide bare webs stood between single rays, a quilt)
-RAY_FORK = 0.25     # DEFAULT: its two branches part to this share of the spacing between rays at the margin
+RAY_FORK = 0.25     # its two branches part to this share of the spacing between rays, and each later fork to half of the last one: so the branches of neighbours come to stand evenly over the web
 RAY_BRANCH_THIN = 0.7   # DEFAULT: a branch is this thick against the stem
 SPINE_THICK = 1.6   # DEFAULT: a spine is this much thicker than a soft ray (solid bone, unsegmented)
 RAY_BRANCH2 = 0.6   # ESTIMATE from photos (a bluestripe snapper's tail, a coral grouper's side fin): and each branch again, nearer the margin
+RAY_BRANCH3 = 0.78  # ESTIMATE from photos (its belly fins, 25 Dec): ... and a third time, where a fin has few rays and the map can hold it (BRANCH_PX)
+BRANCH_PX = 7.0     # DEFAULT: texels from one branch to the next that a third fork needs (the close map is half as fine as this atlas)
 RAY_HEAD = 0.8      # ESTIMATE (muscle layer notes, 21 Nov: a ray's head is 1.5-2 x its shaft): the two halves flare to straddle the knob of the bone
 RAY_FOOT = 0.2       # ESTIMATE from photos of side fins: the rays rise out of the fin's fleshy base over this share of their length; their heads lie in the
                     # muscle there. (Bare from the first row, flared heads and all, they ran over the scales as a comb of spikes: both judges, 23 Dec)
@@ -885,6 +905,12 @@ RAY_TOL = 1.0       # DEFAULT: a ray tube keeps the card rows it needs to stay w
                     # (rows added where it strays most, all fins at once, while LOD0's budget lasts); a tube on every card row put
                     # 10,016 ray triangles on the trevally and took LOD0 to 18,740 (P1 10,000 and EX7 failed on main, export thread
                     # 4 Dec). Forked branches are geometry only when every ray fits as a straight tube with them
+
+
+def parting(tv, at):
+    """how far two branches have parted, 0 where they fork (at) .. 1 at the margin: quickly at first, then they run side by side. (Parting evenly all the way they stood evenly over the web
+    only at the very margin; short of it every ray was a narrow broom with a bare web beside it, a pillow each: belly fins like cushions, blind judge 25 Dec.)"""
+    s = np.clip((tv - at) / max(1 - at, 1e-6), 0, 1); return s * (2 - s)
 
 
 def ray_json(fd):
@@ -936,8 +962,7 @@ def ray_strands(fd, nr, spines=0, forks=True, near=False, foot=False):
         if not forks or not soft or k in (0, nr - 1) or jb >= nrow - 1:
             strand(u0, su, SPINE_THICK if not soft or (tubes is not None and k == 0) else 1.0, 0, soft, pointed=not soft); continue
         strand(u0, su, 1.0, 0, False, jb + 1)                              # the stem to the fork, then two branches to the margin
-        s_ = np.clip((tv0 - tv0[jb]) / max(1 - tv0[jb], 1e-6), 0, 1)
-        j2 = int(np.searchsorted(tv0, RAY_BRANCH2)) if near else nrow; s2 = np.clip((tv0 - tv0[min(j2, nrow - 1)]) / max(1 - tv0[min(j2, nrow - 1)], 1e-6), 0, 1)
+        s_ = parting(tv0, tv0[jb]); j2 = int(np.searchsorted(tv0, RAY_BRANCH2)) if near else nrow; s2 = parting(tv0, tv0[min(j2, nrow - 1)])
         for sgn in (-1, 1):
             uu = su + sgn * RAY_FORK * s_ / (nr - 1)
             if j2 >= nrow - 2: strand(uu, su, RAY_BRANCH_THIN, jb, True); continue
@@ -1053,6 +1078,7 @@ POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn wit
 RIM_SWAY = 0.12     # ESTIMATE from photos: a rim is this share of its width wider or narrower from one stretch of the fin to the next
 RIM_FEATHER = 0.4   # ESTIMATE from photos (three living clownfish): the black of a rim runs down single lines of the fin by up to this share of its width: its inner edge is a feather's, not a cut
 RIM_ENDS = 0.55     # ESTIMATE from the same: at the fin's first and last ray a rim is this share as wide
+CLEAR_RAY = 0.75    # DEFAULT: how much a fine ray hides in a web that was measured clear (record paint.fins.<fin>.ray_film; the web's own share is .film)
 COMB = 0.3, 0.5    # ESTIMATE from the same: in a clear rim the skin between the ray tips has this alpha and the tips themselves this one: a comb of fine hairs in clear film
 STREAK = 7.0, 3.0   # ESTIMATE from photos: fine lines from one ray to the next, and stretches up a ray over which a line keeps its tone (streaks)
 
@@ -1181,8 +1207,8 @@ def build_fins(form, rec, out, tris_left=None):
             if F.get('fault') != 'sunk': E = fringe(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn)
         elif m.get('edge'): E = np.asarray(m['edge'], float)
         if E is not None and F.get('fault') != 'relaxed':
-            E = fair_edge(E)
-            if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0))
+            cut = tuple(int(np.linalg.norm(E - q, axis=1).argmin()) for q in np.asarray(m.get('corners') or (), float).reshape(-1, 2)); E = between(E, cut, fair_edge)      # (a corner somebody read is the fin's, not the trace's)
+            if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0), corners=cut)
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
         if E is not None: edge_card(base, E, rows_of(E), m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first'), last=m.get('last')); return
@@ -1274,8 +1300,10 @@ def build_fins(form, rec, out, tris_left=None):
             # rays are drawn as they are built (critic loop round 5): each soft ray but the outer two forks from RAY_BRANCH of
             # its length, its branches parting to RAY_FORK of the spacing at the margin (the tubes' rule, now in the mip-mapped atlas),
             # and the first ray is stout (FIRST_RAY_W x a ray's width, unbranched)
-            kk = np.round(ph); sfk = np.clip((tv - RAY_BRANCH) / max(1 - RAY_BRANCH, 1e-6), 0, 1); inner = (kk > 0) & (kk < nr - 1) & (kk >= fins[fname].get('spines', 0)); f2 = 0.5 * RAY_FORK * np.clip((tv - RAY_BRANCH2) / (1 - RAY_BRANCH2), 0, 1)
-            wd = 0.075 - 0.03 * (f2 > 0) * np.clip((tv - RAY_BRANCH2) / 0.05, 0, 1); br = np.max([np.exp(-((fr - a_ * RAY_FORK * sfk - b_ * f2) / wd) ** 2) for a_ in (-1, 1) for b_ in (-1, 1)], axis=0)
+            kk = np.round(ph); sfk = parting(tv, RAY_BRANCH); inner = (kk > 0) & (kk < nr - 1) & (kk >= fins[fname].get('spines', 0)); f2 = 0.5 * RAY_FORK * parting(tv, RAY_BRANCH2)
+            third = (u1 - u0) * FR / (nr - 1) / 8 >= BRANCH_PX; f3 = 0.25 * RAY_FORK * parting(tv, RAY_BRANCH3) * third
+            wd = 0.075 - 0.03 * (f2 > 0) * np.clip((tv - RAY_BRANCH2) / 0.05, 0, 1) - 0.017 * (f3 > 0) * np.clip((tv - RAY_BRANCH3) / 0.05, 0, 1)
+            br = np.max([np.exp(-((fr - a_ * RAY_FORK * sfk - b_ * f2 - c_ * f3) / wd) ** 2) for a_ in (-1, 1) for b_ in (-1, 1) for c_ in ((-1, 1) if third else (0,))], axis=0)
             ray = np.where(inner & (tv > RAY_BRANCH), np.maximum(br, ray * (1 - sfk)), ray)
             ray = np.where((kk == 0) & fan_, np.exp(-(fr / (0.13 * FIRST_RAY_W)) ** 2), ray)
         if LF and not LF['rays']: ray = np.zeros_like(ray)           # abzu: a flat fin, no rays in colour, alpha or normal
@@ -1367,7 +1395,7 @@ def build_fins(form, rec, out, tris_left=None):
         # the colour seen (record.py fins_see)
         film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         own_ = (rec['paint'].get('fins_film') or {}).get(key)
-        if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); ray = ray * (0.75 + 0.25 * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
+        if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)

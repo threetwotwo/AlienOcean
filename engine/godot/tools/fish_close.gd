@@ -66,7 +66,11 @@ func _initialize() -> void:
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
 
 func _hold_net(at: String) -> void:
-	if at != "": g.world_root.caustics.frozen_time = float(at)
+	if at == "": return
+	g.world_root.caustics.frozen_time = float(at)
+	# the sun's net on a fish itself runs on the shaders' TIME (look/creature_light sun_under), which nothing held: the same fish stood in the sun in one picture and in the shade in the next,
+	# a third of its brightness apart (25 Dec, pairs of an old and a new coat could not be told from a change of light). A TIME that rolls over at once stands still.
+	ProjectSettings.set_setting("rendering/limits/time/time_rollover_secs", 1.0 / 64.0)
 
 func _level_light(name: String) -> void:
 	if name == "": return
