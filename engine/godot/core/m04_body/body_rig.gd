@@ -7258,7 +7258,7 @@ func _pw_tell(ground_y: float) -> void:
 		else:
 			var l: Vector3 = _pw.land[i]; f.to = Vector3(l.x, ground_y, l.z); f.to_raw = f.to; f.to_yaw = fy; f.dur = 0.36; f.t = clampf(1.0 - float(_pw.land_t[i]) / f.dur, 0.0, 0.85)
 			# (no further on than the boot has come: taken up near its end with half the way to go, the swing would throw it there)
-			var go := Vector2(f.to.x - f.from.x, f.to.z - f.from.z); var part := clampf(Vector2(here.x - f.from.x, here.z - f.from.z).dot(go) / maxf(go.length_squared(), 1e-4), 0.0, 1.0); f.t = minf(f.t, 0.5 - sin(asin(1.0 - 2.0 * part) / 3.0)); f.dur = clampf(float(_pw.land_t[i]) / maxf(1.0 - f.t, 0.15), 0.30, 0.90)
+			var go := Vector2(f.to.x - f.from.x, f.to.z - f.from.z); var part := clampf(Vector2(here.x - f.from.x, here.z - f.from.z).dot(go) / maxf(go.length_squared(), 1e-4), 0.0, 1.0); f.t = minf(f.t, 0.5 - sin(asin(1.0 - 2.0 * part) / 3.0))
 			f.sole = a.y - 0.052 - fd_ank; f.uh_last = f.t
 	world_foot_placer.step_count = pw_steps
 	world_foot_placer.gait_w = 0.0      # (the rules' own gait clock does not run meanwhile; it comes in again as from a stand)
