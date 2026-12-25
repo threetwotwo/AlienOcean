@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, ships thread): the small sub gets its real body
+- assets/vessel/small_sub_0..2.glb, built by tools/small_sub (42,300, 18,800 and 7,300 triangles): a round window that wears the girl's headphones, two seats with soft handlebars, a real hole in the belly to swim in by, a window behind through which you see her while you follow. vessel_rig.gd draws it, turns the propellers by the throttle and lights two lamps while she is aboard; without the files the grey stand-in is drawn as before.
+- look/painted_shell.gdshader: one paint for everything made (subs, robots, gear), lit by the same law as the girl's suit; colour, gloss, glow and shade stand in the points, no picture files.
+- The view goes to the sub as she sets out for the door and comes round behind it at a calm pace (before, it got caught between her and the hull; biggest step while boarding 265 to 95 mm).
+- girl_model.gd: the near, middle and far version of a part share one box, so there is no distance left where none is drawn (her suit blinked away for a moment 4.5 m from the eye, which is where the sub's view stands).
+- tests/test_sub_model.gd: the drawn sub agrees with small_sub.json (grips at her hands, cushions under her, the way in free, the solid balls round the hull), two planted faults.
+- tools/sub_film.gd CAM=turn: eight views. The cloud needs mesa-vulkan-drivers; without them Godot falls back to OpenGL and everything is far too bright.
 ## 0.6.0-dev (25 Dec 2026, ships thread): the small sub can be boarded and driven (a grey stand-in; the look is Gary's to pick)
 - core/m09_vessel/submersible.gd: Thalassa's sub steering, held to its own trace (0.15 mm over 15 s). Our small sub's numbers: 5.3 m/s cruise, 8.8 at full thrust, calmer turns.
 - She gets in from below through an open ring (the cabin holds air like a diving bell), sits, takes the sticks, and leaves the same way: core/m09_vessel/aboard.gd, one act of her motor, no cut and no fade. Triangle / F.

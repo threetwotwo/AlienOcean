@@ -1,0 +1,71 @@
+// THE PAINTED SHELL (25 Dec 2026, thread "Design and build the ships"): made things in the sea: subs, robots, gear. Lacquer over colour, rubber, cloth and lining in one
+// surface, lit by the same law as the girl's suit (look/girl_light.gdshader), so girl and machine read as one hand. No picture files: everything stands in the points.
+// COLOR.rgb = square root of the linear colour, COLOR.a = how open the place is to light (1 = free); UV.x = roughness (below 0.5 = lacquer), UV.y = its own glow.
+// two_tone > 0.5: a drawn line parts two colours, below y = line_at.x + line_at.y |x| the low colour, and one band goes round the body between z = band_z.x and band_z.y.
+shader_type spatial;
+render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
+#include "res://look/water_physics.gdshaderinc"
+#include "res://look/water_fill_read.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"
+#include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
+#include "res://look/style_light.gdshaderinc"
+uniform float two_tone = 0.0;
+uniform vec3 paint_top : source_color = vec3(0.957, 0.667, 0.094);
+uniform vec3 paint_low : source_color = vec3(0.969, 0.929, 0.847);
+uniform vec3 paint_line : source_color = vec3(0.114, 0.345, 0.400);
+uniform vec2 line_at = vec2(-0.34, -0.10);
+uniform vec2 band_z = vec2(1.02, 1.34);
+uniform float line_w = 0.032;
+uniform float coat_k = 1.0;          // how much of the sea the lacquer mirrors
+uniform float dust_k = 0.25;         // fine pale dust of the sea on what looks up
+uniform float lamp_k = 0.0;          // the glow of its lamps and dials, set by the rig
+uniform float water_rim_k = 0.12;
+uniform float rim_k = 0.25;
+uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
+uniform float net_wrap = 0.35;
+varying vec3 v_fr;
+varying vec3 wpos;
+varying vec3 v_at;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_at = VERTEX; PORT_VIEW(wpos); }
+float past(float v) { return clamp(v / max(fwidth(v), 1e-5) + 0.5, 0.0, 1.0); }
+void fragment() {
+	vec3 base = COLOR.rgb * COLOR.rgb; float open = COLOR.a; float gloss = 1.0 - smoothstep(0.3, 0.6, UV.x);
+	if (two_tone > 0.5) {
+		float f = v_at.y - line_at.x - line_at.y * abs(v_at.x); float e = line_w * 0.8;
+		base = mix(paint_top, paint_line, past(v_at.z - band_z.x + e) * past(band_z.y + e - v_at.z));
+		base = mix(base, paint_low, past(v_at.z - band_z.x) * past(band_z.y - v_at.z));
+		base = mix(base, paint_line, past(line_w - f)); base = mix(base, paint_low, past(-f));
+	}
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open; base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
+	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(UV.x, 0.2, 0.9), 0.8, dust);
+	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
+	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
+	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
+	if (water_fill_ao > 0.5) {
+		vec3 fr = w_fill_here(wpos, nw, z, up);
+		AO = ao_reef(min(open, sa), fr, z, up);
+		fr *= ao_own(AO, base); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
+	EMISSION += bounce * sa + base * UV.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
+}
+void light() {
+	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
+	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
+	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
+	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
+	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
+	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * lk;
+	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
+	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
+	SPECULAR_LIGHT += mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+}

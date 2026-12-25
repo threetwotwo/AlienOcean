@@ -9,6 +9,12 @@ extends Node3D
 const Sub := preload("res://core/m09_vessel/submersible.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const RECORD := "res://core/m09_vessel/small_sub.json"
+const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_sub/build.py; without them the grey stand-in is drawn
+const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
+const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
+const LAMP_SEEN := 60.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMPS := [Vector3(-0.46, -0.86, -0.88), Vector3(0.46, -0.86, -0.88)]
+const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -25,8 +31,10 @@ var _wq = null
 var _driven := false
 var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
-var _cam_w := 0.0
+var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
+var _props: Array[Node3D] = []; var _spin := [0.0, 0.0]; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
+var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
 
 func _init() -> void:
@@ -42,7 +50,8 @@ func plug_ready(services) -> void:
 	hull.sync_to_physics = false; hull.collision_layer = 1; hull.collision_mask = 0; hull.top_level = true
 	for q in rec.hull_balls:
 		var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = q[3]; c.shape = s; c.position = Vector3(q[0], q[1], q[2]); hull.add_child(c)
-	add_child(hull); body.top_level = true; add_child(body); _draw_grey()
+	add_child(hull); body.top_level = true; add_child(body)
+	if not _draw_model(): _draw_grey()
 	_wq = WorldQuery.new(get_world_3d(), 1); _wq.exclude.append(hull.get_rid()); _wq.exclude.append(_girl.body.get_rid())
 	_env = {"resolve_collisions": _resolve}
 	sub.set_pose(start.origin, start.basis.get_euler().y); _last = sub.pos; _x0 = frame(); _x1 = _x0; _place()
@@ -72,11 +81,23 @@ func plug_tick(dt: float, _services) -> void:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)
 	if not _driven: drive(dt, {})
-	_driven = false; _x0 = _x1; _x1 = frame(); _place()
-	var on := girl_aboard(); _exclude(on)
+	_life(dt); _driven = false; _x0 = _x1; _x1 = frame(); _place()
+	var on := girl_aboard(); var coming: bool = a.kind == "aboard" and a.aboard.vessel == self and a.phase != "leave"      # the view goes to the sub as she sets out for the door, so it never gets caught between her and the hull
+	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0)
 	if a.kind == "aboard" and a.aboard.vessel == self and game.cam != null:      # the view belongs to the aim she really has
 		game.cam.yaw = _girl.body.motor.swimmer.target_yaw; game.cam.pitch = _girl.body.motor.swimmer.target_pitch
-	_cam_w = move_toward(_cam_w, 1.0 if on and act().phase != "leave" else 0.0, dt / CAM_EASE)
+	_turn_view(dt, coming and a.phase != "seated")
+	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
+
+## the propellers follow the throttle, the outer one faster in a turn; the lamps are on while she is aboard
+func _life(dt: float) -> void:
+	for k in _props.size():
+		var left := _props[k].position.x < 0.0; var want: float = clampf(sub.throttle.z + (0.4 if left else -0.4) * -sub.yaw_rate, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0)
+		var i := 0 if left else 1; if k < 2: _spin[i] += (want - _spin[i]) * (1.0 - exp(-3.0 * dt))
+		_props[k].rotation.z = wrapf(_props[k].rotation.z - _spin[i] * dt, -PI, PI)
+	_lit = move_toward(_lit, 1.0 if girl_aboard() else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
+	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
+	if mats.has("shell"): (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
 func plug_write_actors(services) -> void: services.actors.move(id, frame() * Vector3(0, 0, 0.5), velocity, -frame().basis.z, 1.0)
 func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _x1
@@ -84,16 +105,26 @@ func _process(_d: float) -> void:
 	if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0: body.global_transform = _x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction())
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
-func _exclude(on: bool) -> void:
-	for q in [_girl.wq, game.cam]:
-		if q == null: continue
-		var has: bool = q.exclude.has(hull.get_rid())
-		if on and not has: q.exclude.append(hull.get_rid())
-		elif not on and has: q.exclude.erase(hull.get_rid())
+func _exclude(q, on: bool) -> void:
+	if q == null: return
+	var has: bool = q.exclude.has(hull.get_rid())
+	if on and not has: q.exclude.append(hull.get_rid())
+	elif not on and has: q.exclude.erase(hull.get_rid())
+
+## Where the view looks. While she swims to the door and climbs in it comes round behind the sub at its own calm pace, whatever way her body turns; once she sits,
+## and again after she has left, it finds her own aim and stays with it.
+func _turn_view(dt: float, boarding: bool) -> void:
+	var sw = _girl.body.motor.swimmer
+	var to := Vector2(sub.yaw, sub.aim_pitch) if boarding else Vector2(sw.target_yaw, sw.target_pitch)
+	if boarding: _free = false
+	elif absf(wrapf(to.x - _view.x, -PI, PI)) + absf(to.y - _view.y) < 0.03: _free = true
+	if _free: _view = to; return
+	var e := Vector2(wrapf(to.x - _view.x, -PI, PI), to.y - _view.y); var most := SWING * dt; var k := 1.0 - exp(-(3.0 if boarding else 6.0) * dt)
+	_view += Vector2(clampf(e.x * k, -most, most), clampf(e.y * k, -most, most)); _view.x = wrapf(_view.x, -PI, PI)
 
 func _follow(f: Dictionary, _t: float) -> Dictionary:
-	if _cam_w <= 0.0: return f
-	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); var c: Dictionary = rec.camera
+	if _cam_w <= 0.0 and _free: return f
+	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
 	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
@@ -121,6 +152,36 @@ func _resolve(p: Vector3, v: Vector3, r: float) -> Dictionary:
 	out.pos = p; out.vel = v
 	if r == float(sub.config.radius): _last = p
 	return out
+
+## one weight of the model: as Godot imported it (an exported game has only that), or straight from its file where nothing was imported
+static func _scene(lod: int) -> Node3D:
+	if ResourceLoader.exists(DIR % lod): return (load(DIR % lod) as PackedScene).instantiate()
+	if not FileAccess.file_exists(DIR % lod): return null
+	var d := GLTFDocument.new(); var st := GLTFState.new()
+	return d.generate_scene(st) if d.append_from_file(DIR % lod, st) == OK else null
+
+## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
+func _draw_model() -> bool:
+	var first := _scene(0)
+	if first == null: return false
+	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
+	var film := func(edge: float, sky: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); return m
+	mats = {"hull": shell.call(1.0), "shell": shell.call(0.0), "glass": film.call(0.35, 0.10), "pool": film.call(0.8, 0.3)}
+	for at: Vector3 in LAMPS:
+		var l := SpotLight3D.new(); l.position = at; l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; body.add_child(l); _lamps.append(l)
+	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
+	for lod in 3:
+		var n: Node3D = first if lod == 0 else _scene(lod)
+		if n == null: return true
+		body.add_child(n)
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(k, mats[String(mi.mesh.surface_get_material(k).resource_name)])
+			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
+			mi.custom_aabb = box[String(mi.name)]
+			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
+			if String(mi.name).begins_with("prop"): _props.append(mi)
+	return true
 
 ## Grey stand-in, the same sizes as the design (A): hull, window, ears, ducts, skids, seats, the ring.
 func _draw_grey() -> void:
