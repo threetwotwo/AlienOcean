@@ -4,6 +4,7 @@
 // (look/god_rays.gdshaderinc), so a shaft always ends in a bright patch on something. Two parts:
 //   the level's own places (its manifest's "sun"): the sun lands on chosen pieces, a little less of it (base) falls elsewhere;
 //   what the long waves gather (waves): six long waves, summed and raised to a few bright spots on a wide dim ground, which wander.
+//   broad soft gaps of full sun (clouds), a share of it taken between them, so that one group stands in the light and the next in shade.
 // The fine net (water_caus_map, lines 0.3 m apart) is laid over both by the readers.
 shader_type canvas_item;
 render_mode blend_disabled, unshaded;
@@ -12,6 +13,10 @@ uniform vec4 at[16];              // a place: x, z where its sunlight comes thro
 uniform int n = 0;
 uniform float waves = 0.0;        // the long waves' share
 uniform float wave_m = 1.5;       // m, the middle one of the six (0.6 to 1.7 x this)
+uniform float clouds = 0.0;       // the share of the sun taken between the gaps
+uniform float cloud_m = 16.0;     // m, how far the gaps lie apart, about
+uniform vec2 cloud_at = vec2(0.0);   // where one gap stands at that moment (at the still surface)
+uniform float cloud_shift = 0.0;     // s, when it stands there
 uniform float t = 0.0;            // s, the drawn sea's clock (it wraps at 1000 s: whole turns below)
 
 // x: what they gather, its mean over e 0; yz: the slope of those same waves (island x, y; root mean square 1), for the surface seen from below,
@@ -25,6 +30,14 @@ vec4 beams(vec2 e) {
 	return vec4(min(exp(0.52 * x - 0.405), 3.2) - 0.97, g / 5.72, x / 1.732);
 }
 
+// five long waves of light and shade that all peak at cloud_at when t = cloud_shift and drift the same way, slowly, whole turns in the clock's 1000 s. 1 = in a gap, 0 = between
+const vec3 C[5] = {vec3(0.94, 0.34, 17.0), vec3(-0.42, 0.91, -13.0), vec3(0.55, -0.83, 11.0), vec3(1.28, 0.62, 23.0), vec3(-0.31, 1.45, -19.0)};   // x, z in turns / cloud_m, turns in 1000 s
+float gap(vec2 e) {
+	e = (e - cloud_at) * 6.2831853 / cloud_m;
+	float x = 0.0; for (int i = 0; i < 5; i++) x += cos(dot(C[i].xy, e) - C[i].z * (t - cloud_shift) * 0.0062831853);
+	return smoothstep(-0.45, 0.35, x / 5.0);
+}
+
 void fragment() {
 	vec2 e = org.xy + (UV - 0.5) * org.z;
 	float g = org.w;
@@ -35,5 +48,6 @@ void fragment() {
 		g = max(g, mix(org.w, at[i].w, 1.0 - smoothstep(0.35, 1.0, length(d) / r)));
 	}
 	vec4 b = beams(vec2(e.x, -e.y));
+	if (clouds > 0.0) g *= 1.0 - clouds * (1.0 - gap(e));
 	COLOR = vec4(g * (1.0 + waves * b.x), b.yz, b.w);
 }

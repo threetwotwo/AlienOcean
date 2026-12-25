@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, water and light thread): sand stays sand along the calm garden's ways
+- Swimming in, all sand but the corals' own mound was pond green (in front of the reef a* -35, now -5; the approved picture's sand has -4). Two causes, both in the garden's light: the light kept its colour only down to
+  9.6 m, the key picture's sand, but her ways lead over ground 10 to 19 m down; and between sand and eye too much red was lost. Cream without red is green. Now "neutral" 17 (was 9.6, by itself) and "red" .8 (was .62). The
+  water's own blue is unchanged; corals more than some 5 m away keep more of their pink and still sink into the blue.
 ## 0.6.0-dev (25 Dec 2026, close fish thread): what two blind judges named first on the five close fish
 Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clownfish 59, sergeant major 52, trevally 48, moon wrasse 48, snapper 45. Both named the same three faults first.
 - FINS LOOK PUT ON. The tail's fan was as wide as its traced edge from its first ray on, wider than the stalk it grows from: a step in the outline. It now leaves the stalk at the stalk's own width and opens in a
