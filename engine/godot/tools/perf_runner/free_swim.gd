@@ -158,7 +158,7 @@ func _run(main) -> void:
 			"driver": RenderingServer.get_video_adapter_api_version(), "godot": Engine.get_version_info().string},
 		"preset": preset, "tp": tp, "tp_name": str(lvl.teleports[clampi(tp, 0, lvl.teleports.size() - 1)].name),
 		"minutes": minutes, "turn_s": turn_s, "speed": speed, "uncapped": not capped, "fault": fault,
-		"window": [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale,
+		"window": [root.size.x, root.size.y], "picture": [int(root.get_visible_rect().size.x), int(root.get_visible_rect().size.y)], "render_scale": root.scaling_3d_scale,
 		"fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN,
 		"summary": res, "memory": mem, "frame_ms": Array(ms), "pos": Array(pos), "look": Array(look),
 		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms), "sky_rebuild": Array(sky)}
