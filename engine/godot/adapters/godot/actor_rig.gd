@@ -64,6 +64,8 @@ func tick(dt: float, inp, water, t: float) -> void:
 func draw(alpha := 1.0) -> void:
 	if mq == null or pose.is_empty(): return
 	mq.set_alpha(alpha)
+	if mq.skin_body != null and "on_land" in mq.skin_body: mq.skin_body.on_land = clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)      # (suit_room.gd) feet that stand stay where they stand
+	if mq.skin_body != null and "in_air" in mq.skin_body: mq.skin_body.in_air = smoothstep(0.0, 0.12, (pose.headMat as Transform3D).origin.y - float(body.motor.swimmer.config.get("surface_y", 0.0))) if float(body.motor.swimmer.config.get("surface_y", 0.0)) > -900.0 else 1.0
 	mq.apply(pose, head_visible)
 
 func _capsule_from_pose() -> void:

@@ -45,7 +45,7 @@ class Body:
     def __init__(s,dump,pt):
         z=np.load(pt); s.V,s.T,s.K,s.W,s.L,B=[z[k] for k in ('V','T','K','W','L','B')]; s.V=s.V.astype(float); s.HV,s.HT,s.HB,s.HW=[z[k] for k in ('hv','ht','hb','hw')]; s.B=[str(b) for b in B]; s.ids=sorted(set(s.L)); s.Li=np.array([s.ids.index(x) for x in s.L]); s.mid=s.V[s.T].mean(1)
         f=open(dump,'rb'); hd=json.loads(f.read(int(np.frombuffer(f.read(4),'<u4')[0]))); s.nb,s.nh=len(hd['bones']),hd['hair']; s.R=np.frombuffer(f.read(),'<f4').reshape(-1,1+12*(s.nb+s.nh)); s.col=[hd['bones'].index(b) for b in s.B]; s.land=hd['course']=='land'; s.HL=np.full(len(s.HT),'hair')
-        t0=BVHTree.FromPolygons(s.V.tolist(),s.T.tolist()); P=np.array(t0.overlap(t0)); P=P[s.Li[P[:,0]]!=s.Li[P[:,1]]]; key=s.Li[P[:,0]]*1000+s.Li[P[:,1]]; s.sewn={k:cKDTree(s.mid[P[key==k,0]]) for k in np.unique(key)}
+        t0=BVHTree.FromPolygons(s.V.tolist(),s.T.tolist()); P=np.array(t0.overlap(t0)); P=P[(s.Li[P[:,0]]!=s.Li[P[:,1]])|(np.linalg.norm(s.mid[P[:,0]]-s.mid[P[:,1]],axis=1)>.004)]; key=s.Li[P[:,0]]*1000+s.Li[P[:,1]]; s.sewn={k:cKDTree(s.mid[P[key==k,0]]) for k in np.unique(key)}
     def mats(s,i): M=s.R[i][1:].reshape(-1,4,3).astype(float); return M[:s.nb][s.col],M[s.nb:]
     def pose(s,i):
         M,H=s.mats(i); X=sum(s.W[:,j,None]*(np.einsum('ni,nij->nj',s.V,M[s.K[:,j]][:,:3])+M[s.K[:,j]][:,3]) for j in range(4)); Y=sum(s.HW[:,j,None]*(np.einsum('ni,nij->nj',s.HV,H[s.HB[:,j]][:,:3])+H[s.HB[:,j]][:,3]) for j in range(4)); return X,Y
