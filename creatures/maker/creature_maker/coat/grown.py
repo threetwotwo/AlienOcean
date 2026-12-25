@@ -111,12 +111,40 @@ LOWPASS_POINTS, LOWPASS_CELLS = 1 << 21, 1 << 22      # at a time: a trevally's 
                                                     # fish 5 GB again (three builds stopped for lack of memory, 25 Dec)
 
 
+BLOCK = 40           # NUM: cells a side of the blocks a mark's blur is worked in
+FLAT = 1e-6          # NUM: a field that changes less than this over a block and its neighbours is itself after the blur
+
+
+def lowpass_borders(P, val, lo, cs, reach=7):
+    """lowpass() of a field that is flat over most of the skin, as a mark's cover is: only the blocks where it changes are blurred, each as the whole grid would have it.
+    (Every mark was blurred over the whole fish at the size of a scale: seven minutes of a moorish idol's build, 25 Dec.) None = it changes nearly everywhere, or the grid is small."""
+    from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, minimum_filter
+    b = np.floor((P.astype(float) - lo) / (cs * BLOCK)).astype(np.int64); n = b.max(0) + 1
+    if n.prod() < 64 or n.prod() > 4e7: return None
+    k = (b[:, 0] * n[1] + b[:, 1]) * n[2] + b[:, 2]; order = np.argsort(k, kind='stable'); ks = k[order]; at = np.flatnonzero(np.r_[True, ks[1:] != ks[:-1]]); held = ks[at]; ends = np.r_[at[1:], len(ks)]; v = val[order]
+    hi, low = np.full(n.prod(), -np.inf), np.full(n.prod(), np.inf); hi[held] = np.maximum.reduceat(v, at); low[held] = np.minimum.reduceat(v, at)
+    live = (maximum_filter(hi.reshape(n), 3, mode='constant', cval=-np.inf) - minimum_filter(low.reshape(n), 3, mode='constant', cval=np.inf)).ravel()[held] > FLAT
+    if live.mean() > 0.5: return None
+    run = dict(zip(held.tolist(), zip(at.tolist(), ends.tolist()))); out = np.array(val, float); c = np.array([[i, j, l] for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1)]); shp = (BLOCK + 2 * reach + 2,) * 3; step = np.array([shp[1] * shp[2], shp[2], 1])
+    for h in held[live]:
+        q = np.array(np.unravel_index(h, n)); m = q + c; m = m[((m >= 0) & (m < n)).all(1)]; o = q * BLOCK - reach
+        near = np.concatenate([order[slice(*run[i])] for i in np.ravel_multi_index(m.T, n).tolist() if i in run]); g = (P[near].astype(float) - lo) / cs - o; i0 = np.floor(g).astype(int); keep = ((i0 >= 0) & (i0 < BLOCK + 2 * reach + 1)).all(1); g, i0, w0 = g[keep], i0[keep], val[near[keep]]
+        t = g - i0; base = i0 @ step; A = np.zeros(int(np.prod(shp))); W = np.zeros(len(A))
+        for e in np.ndindex(2, 2, 2): w = np.prod(np.where(e, t, 1 - t), 1); i = base + step @ e; A += np.bincount(i, w * w0, len(A)); W += np.bincount(i, w, len(W))
+        A = gaussian_filter(A.reshape(shp), 2, truncate=3); W = gaussian_filter(W.reshape(shp), 2, truncate=3); mine = order[slice(*run[int(h)])]; r = ((P[mine].astype(float) - lo) / cs - o).T
+        out[mine] = map_coordinates(A, r, order=1) / np.maximum(map_coordinates(W, r, order=1), 1e-9)
+    return out
+
+
 def lowpass(P, val, sig):
     """Gaussian low-pass of per-point values over the skin points (paint.js r11 lowpassPts): splat to a 3D grid of sig/2 cells, blur
     sigma 2 cells, read back trilinear, normalised by the splatted weight so only skin points count. P (n,3) SL, sig in SL.
     Worked from snout to tail in slices of one and the same grid, each with the blur's reach on both sides, so a slice reads what the whole grid would give."""
     from scipy.ndimage import gaussian_filter, map_coordinates
-    P = np.asarray(P); val = np.broadcast_to(np.asarray(val, float), len(P)); lo = P.min(0).astype(float); cs = sig / 2; reach = 7      # (cells: the blur is cut at 3 sigma = 6, a point feeds its cell's two sides)
+    P = np.asarray(P); val = np.broadcast_to(np.asarray(val, float), len(P)); lo = P.min(0).astype(float); cs = sig / 2
+    few = lowpass_borders(P, val, lo, cs)
+    if few is not None: return few
+    reach = 7      # (cells: the blur is cut at 3 sigma = 6, a point feeds its cell's two sides)
     n = np.floor((P.max(0) - lo) / cs).astype(int) + 1; wide = max(4 * reach, LOWPASS_CELLS // int((n[1] + 2 * reach) * (n[2] + 2 * reach))); X = np.floor((P[:, 0].astype(float) - lo[0]) / cs).astype(np.int32)
     place = lambda q: (P[q].astype(float) - lo) / cs; parts = lambda i: [i[k:k + LOWPASS_POINTS] for k in range(0, len(i), LOWPASS_POINTS)]; out = np.empty(len(P))
     for x0 in range(0, n[0], wide):

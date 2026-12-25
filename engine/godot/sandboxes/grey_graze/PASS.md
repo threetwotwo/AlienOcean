@@ -15,5 +15,7 @@ Real: shoals of this very species (Palmyra, Mo'orea) cover about 9.5 m a minute 
 | G6 | she rushes in (3.5 m/s): all within 2.5 m of her are off inside 0.5 s, none touched, heads up; grazing again inside 30 s, somewhere else or once she is gone | rushing costs something |
 | G7 | dark (night 1): no bite, they hang close over the stone; bites again in the morning | it sleeps in the reef at night |
 | G8 | the same at 30, 60 and 120 steps a second (share of grazing within 0.1); outside a fright no change of speed over 0.35 m/s in 1/30 s | no jitter |
-| G9 | under 0.5 ms a tick for 20 (cloud machine) | |
-| G10 | in the real lagoon and the calm garden, a minute: they graze, a fish's middle in rock in under 1 % of looks, under 0.5 ms a tick, their places within 3 cm of the ground the game stands on | the world is not the test's |
+| G9 | 20 of them, a tick of the game (cloud machine): under 0.25 ms near her, under 0.15 ms far; aim 0.15 and 0.10 (was 0.5 before 0.2.0) | |
+| G10 | in the real lagoon and the calm garden, a minute: they graze, a fish's middle in rock in under 1 % of looks, under 0.4 ms a tick (was 0.5), their places within 3 cm of the ground the game stands on | the world is not the test's |
+
+25 Dec, 0.2.0 (they think in turns): G1 to G4 are measured twice as seen from near and once as from far, where they turn less often and do not nod; G2 holds for near, far only that no body is in the stone. G3 counts no fish that set off, found nobody with it and came back: those had been counted as the start of a move.

@@ -34,7 +34,7 @@ func _clear(a: Vector3, b: Vector3) -> bool: return a.distance_to(b) > 60.0 or _
 func _settle() -> void:
 	for f in meeting.fish:
 		var p: Vector3 = meeting.home + f.at; _from_y = p.y + 1.0; var y := _floor(p.x, p.z) + 0.28
-		if p.y < y: f.at.y += y - p.y; f.body.place(meeting.home + f.at, meeting.heading); f.pos = f.body.pos
+		if p.y < y: f.at.y += y - p.y; f.body.place(meeting.home + f.at, meeting.heading); f.pos = f.body.pos; f.glide.place(f.pos, meeting.heading)
 
 func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); var s = school.sim
