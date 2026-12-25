@@ -18,6 +18,8 @@
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
 ##   (AO_CLOSE_TURN=90 turns the place under the sun: a face met head-on is lit from behind when the sun lies on the flank; unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
+##   AO_CAUS_T=7: the sun's moving net on it held at this second (also "net" in an order), so that two pictures to be compared are lit alike: left running, one fish may stand in a
+##   bright knot of the net and the other in a dark cell, two and a half times apart (25 Dec: a new coat looked bleached beside the old one, and only the net had moved).
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -59,8 +61,11 @@ func _initialize() -> void:
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
-		_level_light(OS.get_environment("AO_CLOSE_LIGHT"))
+		_level_light(OS.get_environment("AO_CLOSE_LIGHT")); _hold_net(OS.get_environment("AO_CAUS_T"))
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+func _hold_net(at: String) -> void:
+	if at != "": g.world_root.caustics.frozen_time = float(at)
 
 func _level_light(name: String) -> void:
 	if name == "": return
@@ -91,6 +96,7 @@ func _serve(file: String) -> void:
 	if o.has("views"): views = String(o.views).split(",")
 	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
 	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
+	_hold_net(str(o.get("net", "")))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
 	if sh.code != inc: sh.code = inc
