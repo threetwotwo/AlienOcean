@@ -194,6 +194,12 @@ var waist_chest_len := 0.195     # waist to the chest point (spine_03, SH_UP und
 var neck_len := 0.118            # chest point to the skull base (the head joint)
 var neck_base := 0.045           # m from the chest bone (spine_03) up to the base of the neck (neck_lower's root)
 var neck_seg := 0.040            # m: neck_lower and neck_upper, each
+# (girl neck) a body with its own neck joints (girl_bind.json "neck", body_lengths.gd); 0: the neck stands on the chest's line, both bones neck_seg long
+var neck_back := 0.0             # m: its base this far behind the chest's line
+var neck_rise := 0.0             # m from its base to the skull base
+var neck_lean := 0.0             # rad: that line's lean forward, her head straight
+var neck_seg_up := 0.0           # m: neck_upper
+var neck_side := 1.0             # the middle joint before (1) or behind (-1) that line
 var head_lift := Vector2.ZERO    # rad: added to SF_HEAD while she swims (body_lengths.gd: the girl's is in girl_bind.json, so she looks where she is going, not at the sand)
 const NECK_LEN_T := 0.118        # (lever 1b) Thalassa's neck_len and neck_base: the head's line off the neck's base the looks were tuned on (head_land)
 const NECK_BASE_T := 0.045
@@ -702,7 +708,11 @@ func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Ve
 		# 15 deg, sliding the base off the chest. Here the head joint keeps Thalassa's line off the base, on the base ->
 		# skull-base length of this body (neck_len - neck_base: what neck_lower + neck_upper span).
 		var n_base := chest_pos + c_up * neck_base
-		curved = n_base + BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T)) * (neck_len - neck_base)
+		var n_dir := BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T))
+		if neck_rise > 0.0:
+			n_base -= c_fwd * neck_back
+			n_dir = BM.nrm(n_dir + c_fwd * tan(neck_lean))
+		curved = n_base + n_dir * (neck_rise if neck_rise > 0.0 else neck_len - neck_base)
 	var head_pos := curved + (hy * -0.008 + head_fwd * (-maxf(0.0, -sp) * 0.012))
 	return {"neckPos": curved, "headPos": head_pos, "headMat": BM.basis_xf(head_pos, hx, hy, hz), "headFwd": head_fwd, "neckYaw": sy, "neckPitch": sp}
 
@@ -2071,8 +2081,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var rng: RandomNumberGenerator = H.rng
 	H.clock += dt
 	# ---- neck: two segments of fixed length from the base of the neck to the skull base (the gentle forward curve)
-	var n0 := c.origin + c_up * neck_base
-	var reach := neck_seg * 2.0 * 0.995
+	var n0 := c.origin + c_up * neck_base - c_fwd * neck_back
+	var seg_u := neck_seg_up if neck_seg_up > 0.0 else neck_seg
+	var reach := (neck_seg + seg_u) * (0.995 if neck_rise <= 0.0 else maxf(0.995, minf(0.9995, neck_rise / (neck_seg + seg_u) + 1e-4)))
 	if n0.distance_to(n2) > reach: n0 = n2 + (n0 - n2).normalized() * reach
 	var chord := n2 - n0
 	var dl := chord.length()
@@ -2080,6 +2091,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var pole := (c_fwd - hb.z) - ch * (c_fwd - hb.z).dot(ch)
 	if pole.length() < 1e-4: pole = c_fwd - ch * c_fwd.dot(ch)
 	var n1 := n0 + chord * 0.5 + pole.normalized() * sqrt(maxf(0.0, neck_seg * neck_seg - dl * dl * 0.25))
+	if neck_seg_up > 0.0:
+		var n_at := (neck_seg * neck_seg - seg_u * seg_u + dl * dl) / maxf(1e-6, 2.0 * dl)      # along the line to the middle joint, two bones of two lengths
+		n1 = n0 + ch * n_at + pole.normalized() * (neck_side * sqrt(maxf(0.0, neck_seg * neck_seg - n_at * n_at)))
 	var qc := cb.get_rotation_quaternion()
 	var rel := qc.inverse() * hb.get_rotation_quaternion()
 	var st := _swing_twist(rel)
@@ -3107,6 +3121,45 @@ const SA_NBP_HEAD := 0.34                          # rad: (swim r9; critique r8 
 var _sa_back := 0.0              # s: this rig sub-step ends this long before the motor's now
 var swim_wave_phi := NAN         # rad: the kick oscillator's phase at her head (TAU a cycle; tests fit against it)
 var swim_tide := 0.0             # the hover's sway signal, -1..1 (tests)
+
+# ---- (girl strokes; Gary 25 Dec: "Both: strokes slow, glide fast") arm strokes at an easy pace ----
+## A body with arm_stroke > 0 (body_lengths.gd: the girl's) pulls with her arms while she swims gently, and lays them back
+## in the held trail (hw) when she boosts, lets go of the stick or her hands are busy. The path is a real swimmer's
+## breaststroke (Quaternius Universal Animation Library, Swim_Fwd_Loop, CC0), both arms' mean, read from the shoulder in the
+## chest's frame (out to the side, toward the head, toward the belly) in arm lengths, in her own timing: from the pull's end
+## at her hips the hands come in under her chest and reach forward (0 .. 0.42), she rides it (.. 0.60), and pulls (.. 1).
+## It begins and ends where the held trail is, at the pull's end: a stroke once begun is finished before the trail takes over.
+const AS_ELBOW := [Vector3(0.225, -0.443, 0.076), Vector3(0.210, -0.450, 0.073), Vector3(0.194, -0.457, 0.075), Vector3(0.178, -0.458, 0.100), Vector3(0.160, -0.453, 0.143), Vector3(0.156, -0.418, 0.227), Vector3(0.189, -0.318, 0.339), Vector3(0.133, -0.025, 0.482), Vector3(0.119, 0.357, 0.326), Vector3(0.064, 0.469, 0.160), Vector3(0.043, 0.494, 0.075), Vector3(0.032, 0.499, 0.037), Vector3(0.027, 0.500, 0.024), Vector3(0.031, 0.500, 0.027), Vector3(0.052, 0.497, 0.044), Vector3(0.105, 0.483, 0.083), Vector3(0.207, 0.436, 0.136), Vector3(0.344, 0.330, 0.154), Vector3(0.462, 0.166, 0.103), Vector3(0.496, -0.053, 0.054), Vector3(0.417, -0.266, 0.075), Vector3(0.314, -0.382, 0.086), Vector3(0.255, -0.425, 0.082), Vector3(0.234, -0.438, 0.078)]
+const AS_WRIST := [Vector3(0.504, -0.822, 0.242), Vector3(0.480, -0.827, 0.256), Vector3(0.452, -0.812, 0.307), Vector3(0.407, -0.719, 0.458), Vector3(0.302, -0.521, 0.615), Vector3(0.191, -0.236, 0.688), Vector3(0.087, 0.031, 0.679), Vector3(-0.110, 0.404, 0.559), Vector3(-0.135, 0.777, 0.398), Vector3(-0.120, 0.915, 0.285), Vector3(-0.087, 0.966, 0.167), Vector3(-0.081, 0.981, 0.102), Vector3(-0.077, 0.985, 0.078), Vector3(-0.061, 0.986, 0.082), Vector3(-0.014, 0.986, 0.116), Vector3(0.100, 0.970, 0.193), Vector3(0.313, 0.894, 0.302), Vector3(0.608, 0.705, 0.349), Vector3(0.876, 0.398, 0.257), Vector3(0.984, -0.026, 0.154), Vector3(0.861, -0.456, 0.196), Vector3(0.670, -0.701, 0.226), Vector3(0.559, -0.790, 0.232), Vector3(0.520, -0.814, 0.238)]
+const AS_PERIOD := Vector2(2.35, 1.75)             # s: a stroke at 1 m/s .. at her cruise (3.4 m/s)
+const AS_FAST := Vector2(3.9, 4.5)                 # m/s: over this she glides on her pack
+const AS_IN := 0.45                                # s: the trail hands the arms to the stroke
+const AS_OUT := 0.40                               # s: and takes them back, once the pull is done
+const AS_FINISH := 1.7                             # how much quicker she finishes a stroke she is leaving
+const AS_CLEAR := Vector2(0.62, 0.80)            # m: her eye nearer the sand than this she glides on her trail (skimming, her hands feel for it), and further than this she pulls
+const AS_HAND := 0.21                              # m: a pulling wrist stays this far over the sand (the hand hangs below it)
+const AS_REACH := 0.965                            # of the arm's length: the reach forward keeps a soft elbow
+var arm_stroke := 0.0                              # 0 none .. 1 (the body's own, body_lengths.gd)
+var _as_w := 0.0                                   # 0..1: the strokes' share of the arms
+var _as_u := 0.0                                   # 0..1: where in the stroke
+var _as_n := 0                                     # strokes since she began (their small differences)
+
+## one step of the stroke's clock: 'want' she is swimming gently now, 'ready' her arms lie in the trail
+func _as_step(want: bool, ready: bool, spd: float, dt: float) -> void:
+	if _as_w <= 0.0:
+		if not (want and ready): return
+		_as_u = 0.0; _as_n = 0
+	var per := lerpf(AS_PERIOD.x, AS_PERIOD.y, smoothstep(1.0, 3.4, spd)) * (1.0 + 0.07 * sin(float(_as_n) * 2.4))
+	var done := not want and (_as_u >= 0.96 or _as_u < 0.07)     # the hands are at her hips: the trail can have them
+	if done: _as_w = maxf(0.0, _as_w - dt / AS_OUT)
+	else:
+		_as_w = minf(1.0, _as_w + dt / AS_IN)
+		_as_u += dt / per * (1.0 if want else AS_FINISH)
+		if _as_u >= 1.0: _as_u -= 1.0; _as_n += 1
+
+static func _as_at(tab: Array, u: float) -> Vector3:
+	var x := fposmod(u, 1.0) * tab.size(); var i := int(x); var n := tab.size()
+	return (tab[i % n] as Vector3).cubic_interpolate(tab[(i + 1) % n], tab[(i + n - 1) % n], tab[(i + 2) % n], x - i)
 
 ## the hover's sway, -1..1: the water's slow push (two tides that never line up), 'lag' rad later for what trails
 static func _sa_tide(t: float, lag: float) -> float:
@@ -4583,6 +4636,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			h_then = lerpf(h0.y, h1.y, clampf((total_time - SC_HOLD_TRAIL - h0.x) / maxf(1e-6, h1.x - h0.x), 0.0, 1.0))
 		_sc_hold_trail = sc_hold.x if thalassa_exact else maxf(sc_hold.x, h_then)
 		_sc_hold_lead = -float(s._fold_lead) if "_fold_lead" in s else -1.0
+		if arm_stroke > 0.0 and not thalassa_exact:
+			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
+			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
+			var as_can: bool = sf_passive < 0.5 and not s.sprinting and spd < lerpf(AS_FAST.x, AS_FAST.y, _as_w) and spd > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
+			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, spd, dt)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
 	# ---- swim wave END (torso)
@@ -5101,6 +5159,24 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			target = target.lerp(override_target, smoothstep(0.0, 0.85, bp))
 		if cur_brace > 0.05 and brace_normal != null:
 			pole += brace_normal * (cur_brace * 0.16)
+		# (girl strokes) the stroke's hand and elbow, from this shoulder; a hand that is braced, feeling or holding the torch is not hers to pull with
+		var as_w := 0.0
+		if _as_w > 0.0:
+			as_w = smoothstep(0.0, 1.0, _as_w) * arm_stroke * (1.0 - cur_brace) * (1.0 - bp) * (1.0 - tread) \
+				* (1.0 - (clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0))
+			var as_u := _as_u - 0.006 * (1.0 + side)     # (the right hand a hair behind the left)
+			var as_l := upper_arm_len + forearm_len
+			var as_p := (_as_at(AS_WRIST, as_u) as Vector3).limit_length(AS_REACH) * as_l
+			var as_e := _as_at(AS_ELBOW, as_u)
+			var as_t := sh + body_right * (side * as_p.x) + body_axis_y * as_p.y + body_belly * as_p.z
+			if get_floor != null:
+				var as_f: float = get_floor.call(as_t.x, as_t.z)
+				if is_finite(as_f):
+					var as_h := as_t.y - (as_f + AS_HAND)
+					as_t.y = as_f + AS_HAND + 0.5 * (as_h + sqrt(as_h * as_h + 0.0036))     # (never under it, softly)
+					as_w *= smoothstep(0.30, 0.45, sh.y - as_f)
+			target = target.lerp(as_t, as_w)
+			pole = pole.lerp(sh + (body_right * (side * (as_e.x + 0.12)) + body_axis_y * as_e.y + body_belly * as_e.z) * as_l * 1.4, as_w)
 		var want_push := Vector3.ZERO
 		var hmin := lerpf(0.065, 0.026, cur_brace)
 		if query != null:
@@ -5122,6 +5198,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# (r4 launch) her carried arm is held long too (in the frame's other passes, the pendulum's own is 0.999: the soft
 			# stop drew the carried arm 3 cm short there, its elbow 50 deg)
 			asr = lerpf(asr, 0.994, cl_aim); asm = lerpf(asm, 0.012, cl_aim)
+		asr = lerpf(asr, 0.994, as_w); asm = lerpf(asm, 0.012, as_w)
 		if not thalassa_exact:
 			# (swim r8) the arm in the water (_arm_pendulum): the drawn pose is the muscles' aim, held stiffly while she
 			# acts and nearly let go when she does not (open water only: on the sand, treading, wading or busy it is drawn)
@@ -5209,6 +5286,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				if not fp.is_empty():
 					target = target.lerp(fp.w, fl_w); pole = pole.lerp(fp.p, fl_w)
 					po_w = maxf(po_w, fl_w); po_act = maxf(po_act, fl_w)
+			as_w *= pd_on
+			if as_w > 0.0: po_w = maxf(po_w, as_w); po_act = maxf(po_act, as_w)
 			# what she does with the arm: the scull (let go, as she comes to rest: _sc_rest, swim r9), the strokes and the
 			# held trail (the stick held: let go, a drift across or against her line is no stroke), a brace, the torch
 			var pd_scull := nbp_w * lerpf(1.0, _sc_rest, sf_passive)
