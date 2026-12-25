@@ -30,3 +30,10 @@ def surface(D,lo,h):
         o1,o2=[v for v in range(3) if v!=ax]; A=[slice(None)]*3; B=[slice(None)]*3; A[ax]=slice(0,-1); B[ax]=slice(1,None); E=np.argwhere(S[tuple(A)]!=S[tuple(B)]); E=E[(E[:,o1]>0)&(E[:,o2]>0)&(E[:,o1]<n[o1]-1)&(E[:,o2]<n[o2]-1)]; e1,e2=np.eye(3,dtype=int)[o1],np.eye(3,dtype=int)[o2]
         Q=np.stack([idx[tuple((E-d).T)] for d in (e1*0,e1,e1+e2,e2)],1); flip=S[tuple(E.T)]^(ax==1); Q[~flip]=Q[~flip][:,::-1]; F.append(Q)
     return V,np.vstack(F)
+def near_surface(f,lo,hi,h,m=5):
+    """the surface of the form f(X,Y,Z), worked out finely only where a grid m times coarser says it passes"""
+    H=h*m; n=np.ceil((hi-lo)/H).astype(int)+1; C=[lo[i]+H*np.arange(n[i]) for i in range(3)]; c=f(*np.meshgrid(*C,indexing='ij')); near=np.abs(c)<H*1.8
+    N=n*m; D=np.repeat(np.repeat(np.repeat(np.where(c<0,-H,H).astype(np.float32),m,0),m,1),m,2); I=np.argwhere(near); o=np.stack(np.meshgrid(*[np.arange(m)]*3,indexing='ij'),-1).reshape(-1,3)
+    for part in np.array_split(I,max(1,len(I)//4000)):
+        P=(part[:,None]*m+o[None]).reshape(-1,3); D[tuple(P.T)]=f(*(lo-H*.4+0*lo+P*h).T)
+    return surface(D,lo-H*.4,h)

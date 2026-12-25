@@ -13,7 +13,7 @@ const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_
 const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const LAMP_SEEN := 60.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
-const LAMPS := [Vector3(-0.62, -1.10, -0.94), Vector3(0.62, -1.10, -0.94)]      # just before the glass of the two low lamps
+const TILT := 0.42           # rad: how far the rotors' rings turn to lift the stern or push it down
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
@@ -33,7 +33,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
+var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _eyes: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _tilt := 0.0; var _side := 0.0; var _gaze := Vector2.ZERO; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
 
@@ -89,14 +89,24 @@ func plug_tick(dt: float, _services) -> void:
 	_turn_view(dt, coming and a.phase != "seated")
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
 
-## the propellers follow the throttle, the outer one faster in a turn; the lamps are on while she is aboard
+## What moves on the hull shows what the sub is doing: the rotors follow the throttle, the outer one faster in a turn, and their rings tilt to climb, to dive and to raise the nose;
+## the lift fans and the sideways fan run when they push; the eye on the crown looks where she aims; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard.
 func _life(dt: float) -> void:
 	for k in _props.size():
 		var left := _props[k].position.x < 0.0; var want: float = clampf(sub.throttle.z + (0.4 if left else -0.4) * -sub.yaw_rate, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0)
 		var i := 0 if left else 1; if k < 2: _spin[i] += (want - _spin[i]) * (1.0 - exp(-3.0 * dt))
-		_props[k].rotation.z = wrapf(_props[k].rotation.z - _spin[i] * dt, -PI, PI)
+		_props[k].set_meta("a", wrapf(float(_props[k].get_meta("a", 0.0)) - _spin[i] * dt, -PI, PI))
+	_tilt += (clampf(sub.throttle.y * 0.8 - sub.pitch_rate * 0.9, -1.0, 1.0) * TILT - _tilt) * (1.0 - exp(-5.0 * dt)); var ring := Basis(Vector3.RIGHT, _tilt)
+	for q in _pods: q.basis = ring
+	for q in _props: q.basis = ring * Basis(Vector3.BACK, float(q.get_meta("a", 0.0)))
 	_lift += (clampf(sub.throttle.y, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0) - _lift) * (1.0 - exp(-3.0 * dt))      # the two fans in the floats lift and lower it
-	for f in _fans: f.rotation.y = wrapf(f.rotation.y + _lift * dt, -PI, PI)
+	_side += (clampf(sub.throttle.x, -1.0, 1.0) * PROP_TURN - _side) * (1.0 - exp(-3.0 * dt))
+	for f in _fans:
+		if String(f.name).begins_with("fan_x"): f.rotation.x = wrapf(f.rotation.x + _side * dt, -PI, PI)
+		else: f.rotation.y = wrapf(f.rotation.y + _lift * dt, -PI, PI)
+	var look := Vector2(clampf(wrapf(sub.aim_yaw - sub.yaw, -PI, PI) * 1.2, -1.0, 1.0), clampf((sub.aim_pitch - sub.pitch) * 1.2, -0.5, 0.35)); _gaze += (look - _gaze) * (1.0 - exp(-6.0 * dt))
+	for e in _eyes: e.basis = Basis(Vector3.UP, _gaze.x) * Basis(Vector3.RIGHT, _gaze.y)
+	for b in _bars: b.scale.x = maxf(sub.boost / 100.0, 0.02)
 	_lit = move_toward(_lit, 1.0 if girl_aboard() else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
 	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
 	if mats.has("shell"): (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
@@ -169,8 +179,8 @@ func _draw_model() -> bool:
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
-	for at: Vector3 in LAMPS:
-		var l := SpotLight3D.new(); l.position = at; l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; body.add_child(l); _lamps.append(l)
+	for q in rec.lamps:
+		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; body.add_child(l); _lamps.append(l)
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
@@ -184,6 +194,9 @@ func _draw_model() -> bool:
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
 			if String(mi.name).begins_with("prop"): _props.append(mi)
 			if String(mi.name).begins_with("fan"): _fans.append(mi)
+			if String(mi.name).begins_with("pod"): _pods.append(mi)
+			if String(mi.name).begins_with("eye"): _eyes.append(mi)
+			if String(mi.name).begins_with("charge"): _bars.append(mi)
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.
