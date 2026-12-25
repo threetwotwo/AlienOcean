@@ -64,7 +64,7 @@ const OAR_HZ_MAX := 5.0               # DEFAULT (1/s): ... and strokes no faster
 const OAR_BOTH := Vector2(0.35, 0.9)  # DEFAULT (body lengths a second): hanging, the two fins stroke in turn; under way, both at once
 const OAR_LAG := 0.11                 # DEFAULT: a fin is soft: its tip comes this share of a stroke after its root
 const ROW_STILL := 0.18               # DEFAULT: how much of its body's wave is left while it rows
-const SETS := 5                       # sets of rows: head, eyes, lamp, side fins, the other fins
+const SETS := 6                       # sets of rows: head, eyes, lamp, side fins, the other fins, the spine
 const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows and the other fins' are ever written (their mouth, eyes and side fins rest)
 const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 
@@ -287,6 +287,17 @@ func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn; _rest[i] = w; return _fold[i]
 
 func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
+
+## The spine in a turn (a sixth set of rows, 25 Dec; creature_school.gdshader spine_line): the front of the body takes the bend first and the rear follows when it comes to the place where
+## the front took it, TRAIL body lengths later: so a turn runs back along the fish. `front`, `rear` in 1 / body length, v in body lengths a second.
+const TRAIL := 0.3      # DEFAULT: from the middle of the front bend to the middle of the rear one (shader spine_at)
+static func trail(rear: float, front: float, v: float, dt: float) -> float: return rear + (front - rear) * minf(dt * maxf(v, 0.6) / TRAIL, 1.0)
+## How hard the tail works: thrust = what the water takes at this speed and what the fish gains (DRAG, 1 / body length: ESTIMATE, a gliding fish is down to half its speed after a length and a
+## half), and thrust goes with the square of the swing. 1 = it holds its speed; it drives when it starts and lets the tail trail when it slows.
+const DRAG := 0.45
+static func push(v: float, gain: float) -> float: var hold := DRAG * maxf(v * v, 0.25); return clampf(sqrt(maxf(hold + gain, 0.0) / hold), 0.3, 1.5)
+## ... how far the rear's bend is off the front's (the front's rides with the fish's own four numbers).
+func put_spine(row: int, k: int, off: float) -> void: put(5 * ROWS + row, k, Color(off, 0.0, 0.0, 0.0))
 
 ## The fins move on a damped spring: they start and stop softly, and nothing makes them jump.
 func fold_step(i: int, dt: float, startled: bool) -> void:
