@@ -314,3 +314,12 @@ def test_platelets_shine_scale_by_scale():
     assert 1.7 < m[back == 0].mean() / m[back > 0].mean() < 2.3 and skin.shine(P, dict(K_, uneven=0.0), back, SID, one, 0 * one, 0.03)[back > 0].std() < 1e-9
     g = dict(core=(P[:, 0] < 0.1) * 1.0, ring=((P[:, 0] >= 0.1) & (P[:, 0] < 0.13)) * 1.0); q = skin.shine(P, dict(K_, uneven=0.0), one, SID, one, 0 * one, 0.03, [(dict(shine=0.35), g)], len(P))
     assert abs(q[P[:, 0] < 0.1].mean() - 0.35) < 1e-9 and q[g['ring'] > 0].mean() < 0.04 and abs(q[P[:, 0] > 0.13].mean() - 0.2) < 1e-9
+
+
+def test_an_airbrushed_mark_keeps_its_soft_run_out():
+    """25 Dec: a triggerfish's black runs into its cream over many scales; laced into the scales it ended like a torn edge. A reader's fade_SL and airbrush reach the mark."""
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer'))
+    from species_tracer import read_coat as RC
+    LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[9, 0, 0], fade_SL=.03, airbrush=True, outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'}), dict(name='b', lab=[9, 0, 0], outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'})])
+    a, b = RC.by_eye(LV, []); assert a['fade_SL'] == .03 and a['airbrush'] and 'fade_SL' not in b and 'airbrush' not in b

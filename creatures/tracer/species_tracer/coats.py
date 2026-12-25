@@ -119,6 +119,7 @@ def _mark(L, lab, O, origin):
          'prepattern': dict(bars_s=[round(mid[i], 3) for i in o_], bars_w=[round(w[i], 3) for i in o_], strength=[1] * len(O), outlines=[O[i] for i in o_], lines_hold=1, field_iters=FIELD_ITERS, lines_edge=float(E.get('w', 0)))}
     if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
     if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
+    if L.get('airbrush'): m['airbrush'] = True
     return m
 
 

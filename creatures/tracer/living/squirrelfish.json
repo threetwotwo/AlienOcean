@@ -612,16 +612,18 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   50,
-   56,
-   38
+   57,
+   46,
+   40
   ],
   "belly": [
-   66,
-   30,
-   46
+   72,
+   20,
+   56
   ],
-  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle"
+  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle",
+  "line": -0.35,
+  "soft": 1.2
  },
  "marks_read": {
   "keep": false,
@@ -629,11 +631,11 @@
  },
  "scale_lines": {
   "lab": [
-   92,
-   7,
+   84,
+   9,
    8
   ],
-  "soft": 0.25,
+  "soft": 0.35,
   "rows": {
    "SL": 0.0165,
    "s": [
@@ -644,12 +646,12 @@
     -0.95,
     0.97
    ],
-   "w": 0.5,
-   "second": 0.95,
-   "blade_h": 0.19,
-   "gap_h": 0.09,
-   "bow_SL": 0.004,
-   "even": 0.8,
+   "w": 0.74,
+   "second": 1.0,
+   "blade_h": 0.21,
+   "gap_h": 0.035,
+   "bow_SL": 0.005,
+   "even": 0.92,
    "fine_to": 0.44,
    "dash_from": 0.9,
    "seed": 5
@@ -661,9 +663,9 @@
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    64,
-    26,
-    8
+    62,
+    34,
+    20
    ],
    "outlines": [
     [
@@ -717,15 +719,17 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.012,
+   "airbrush": true
   },
   {
    "name": "rose cheek and jaw",
    "fins": false,
    "lab": [
-    74,
-    24,
-    10
+    68,
+    30,
+    18
    ],
    "outlines": [
     [
@@ -754,40 +758,42 @@
       0.03
      ],
      [
-      0.2,
+      0.205,
       -0.06
      ],
      [
-      0.19,
+      0.2,
       -0.1
      ],
      [
-      0.15,
-      -0.115
+      0.21,
+      -0.16
      ],
      [
-      0.1,
-      -0.12
+      0.21,
+      -0.22
      ],
      [
-      0.05,
-      -0.09
+      -0.01,
+      -0.22
      ],
      [
-      0.0,
+      -0.01,
       -0.045
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.014,
+   "airbrush": true
   },
   {
    "name": "pale plate of the gill cover",
    "fins": false,
    "lab": [
-    79,
-    17,
-    4
+    74,
+    22,
+    10
    ],
    "outlines": [
     [
@@ -833,7 +839,9 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.01,
+   "airbrush": true
   },
   {
    "name": "crimson patch behind the eye",
@@ -887,15 +895,16 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.006
   },
   {
    "name": "white bone round the eye and down the cheek",
    "fins": false,
    "lab": [
-    93,
-    4,
-    2
+    88,
+    8,
+    5
    ],
    "outlines": [
     [
@@ -1067,9 +1076,9 @@
    "name": "long pale spine on the cheek bone",
    "fins": false,
    "lab": [
-    86,
-    12,
-    10
+    82,
+    16,
+    12
    ],
    "outlines": [
     [
@@ -1149,7 +1158,8 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.005
   },
   {
    "name": "white over the side fin",
@@ -1344,5 +1354,15 @@
    -0.07
   ]
  },
- "mouth_from": "photo 548539662 (shut) placed on the leading photo"
+ "mouth_from": "photo 548539662 (shut) placed on the leading photo",
+ "hand": {
+  "style.pure": 0.55,
+  "paint.eye.look": {
+   "bright": 0.95,
+   "ring": 0.45,
+   "iris2": "#d88a50",
+   "inner": 0.12
+  }
+ },
+ "hand_from": "photos 258298416, 548539662: an orange red, not a crimson one; each scale is pale lilac with a narrow red edge; the iris a deep red with a thread of gold at the pupil"
 }

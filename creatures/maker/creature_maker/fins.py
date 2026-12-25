@@ -1121,8 +1121,11 @@ def _run_on(rec):
         PB = L.get('prepattern') or {}
         if not (PB.get('outlines') and L.get('run_on')): continue
         rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
-        for o in PB['outlines']:
-            def poly(form, o=np.asarray(o, float)):
+        # places: the same outlines where a reader saw them, [[x, y], ...] in SL. Over a fin they are taken as they are: told in half depths of the body, a line in the lower fin near the tail's root, where the
+        # body is a sixth of its depth, jumped by a fin ray's length wherever the made body was a hair thinner than the traced one (a butterflyfish, 25 Dec)
+        for o, seen in zip(PB['outlines'], PB.get('places') or [None] * len(PB['outlines'])):
+            def poly(form, o=np.asarray(o, float), seen=seen):
+                if seen is not None: return _smooth_ring(np.asarray(seen, float))
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
             out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on'])))
