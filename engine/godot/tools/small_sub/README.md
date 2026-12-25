@@ -1,4 +1,5 @@
 # The small sub's model (thread "Design and build the ships", 25 Dec 2026)
+**`sub_a.py` is a dropped design** (Gary, 25 Dec: ships belong to the corporation's mission and must not follow the girl's design). It stays only as the worked example for the kit until the picked design replaces it; its model is not in the store and the game draws the grey stand-in.
 - `kit.py`: rounded machine parts from a few numbers (loft, lathe, tube, ring, ball); `ERR` = how far a lighter model may leave the fine form, in metres.
 - `sub_a.py`: design A, the round window that wears the girl's headphones. Change the sub here.
 - `build.py OUT_DIR [0|1|2]`: the three game weights as .glb, 10 seconds each. Copy them to `assets/vessel/`, then renew their lines in `assets.lock.json`.

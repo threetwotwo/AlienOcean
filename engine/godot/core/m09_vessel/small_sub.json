@@ -1,5 +1,5 @@
 {
- "id": "small_sub", "name": "small two-seat sub (design A; Gary has not picked yet)",
+ "id": "small_sub", "name": "small two-seat sub (grey stand-in until Gary picks the look)",
  "frame": "metres; x right, y up, z back (-z = forward); origin = the middle of the round window",
  "drive": {
   "radius": 1.12, "pitch_limit": 0.75, "aim_yaw_max": 0.78,

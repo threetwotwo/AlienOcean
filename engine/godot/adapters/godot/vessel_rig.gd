@@ -183,27 +183,27 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("prop"): _props.append(mi)
 	return true
 
-## Grey stand-in, the same sizes as the design (A): hull, window, ears, ducts, skids, seats, the ring.
+## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.
 func _draw_grey() -> void:
 	var g := func(m: Mesh, at: Vector3, col: Color, sc := Vector3.ONE, rot := Vector3.ZERO, alpha := 1.0) -> void:
 		var i := MeshInstance3D.new(); i.mesh = m; i.transform = Transform3D(Basis.from_euler(rot) * Basis.from_scale(sc), at)
-		var mt := StandardMaterial3D.new(); mt.albedo_color = Color(col, alpha); mt.roughness = 0.6; mt.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if alpha < 1.0: mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var mt := ShaderMaterial.new(); mt.shader = load("res://look/painted_shell.gdshader") if alpha >= 1.0 else load("res://look/girl_light_glass.gdshader")
+		if alpha >= 1.0: mt.set_shader_parameter("plain", col)
 		i.material_override = mt; body.add_child(i)
 	var tor := func(r: float, w: float) -> TorusMesh: var t := TorusMesh.new(); t.inner_radius = r - w; t.outer_radius = r + w; return t
-	var yel := Color("f4aa18"); var cre := Color("f7edd8"); var tea := Color("1d5866"); var red := Color("b3202c")
-	g.call(_shell(), Vector3.ZERO, yel)
+	var pearl := Color("e6ebf0"); var slate := Color("57636f"); var steel := Color("8599a8"); var ochre := Color("eba338")      # the mission's colours (project files plans/companions/MISSION_LOOK.md): shell, frame, fittings, where a hand goes
+	g.call(_shell(), Vector3.ZERO, pearl)
 	var dome := SphereMesh.new(); dome.radius = 0.95; dome.height = 0.95; dome.is_hemisphere = true
 	g.call(dome, Vector3(0, 0, -0.08), Color(0.7, 0.9, 0.95), Vector3.ONE, Vector3(-PI * 0.5, 0, 0), 0.16)
-	g.call(tor.call(1.02, 0.08), Vector3(0, 0, -0.08), red, Vector3.ONE, Vector3(PI * 0.5, 0, 0)); g.call(tor.call(0.44, 0.05), Vector3(rec.door[0], rec.door[1], rec.door[2]), red)
-	var cy := CylinderMesh.new(); cy.top_radius = 0.36; cy.bottom_radius = 0.36; cy.height = 0.34; var bx := SphereMesh.new(); bx.radius = 0.5; bx.height = 1.0
+	g.call(tor.call(1.02, 0.08), Vector3(0, 0, -0.08), slate, Vector3.ONE, Vector3(PI * 0.5, 0, 0)); g.call(tor.call(0.44, 0.05), Vector3(rec.door[0], rec.door[1], rec.door[2]), ochre)
+	var bx := SphereMesh.new(); bx.radius = 0.5; bx.height = 1.0
 	var sk := CapsuleMesh.new(); sk.radius = 0.08; sk.height = 2.2
 	for s: float in [-1.0, 1.0]:
-		g.call(cy, Vector3(1.10 * s, 0.02, -0.05), red, Vector3(0.9, 0.6, 0.9), Vector3(0, 0, PI * 0.5)); g.call(tor.call(0.34, 0.07), Vector3(1.16 * s, 0.16, 1.28), cre, Vector3(1, 2.4, 1), Vector3(PI * 0.5, 0, 0)); g.call(sk, Vector3(0.74 * s, -1.30, 0.2), cre, Vector3.ONE, Vector3(PI * 0.5, 0, 0))
+		g.call(tor.call(0.34, 0.07), Vector3(1.16 * s, 0.16, 1.28), steel, Vector3(1, 2.4, 1), Vector3(PI * 0.5, 0, 0)); g.call(sk, Vector3(0.74 * s, -1.30, 0.2), steel, Vector3.ONE, Vector3(PI * 0.5, 0, 0))
 	for q in rec.seats:
-		var a := Vector3(q.at[0], q.at[1], q.at[2]); g.call(bx, a + Vector3(0, -0.08, 0), cre, Vector3(0.46, 0.16, 0.5)); g.call(bx, a + Vector3(0, 0.28, 0.30), cre, Vector3(0.46, 0.56, 0.16))
-		for h in q.hands: g.call(bx, Vector3(h[0], h[1] - 0.02, h[2] - 0.02), red, Vector3(0.05, 0.09, 0.05))
-	g.call(bx, Vector3(0, -0.52, -0.50), tea, Vector3(1.3, 0.2, 0.3)); g.call(bx, Vector3(0, -0.72, -0.05), cre, Vector3(1.2, 0.05, 0.9))
+		var a := Vector3(q.at[0], q.at[1], q.at[2]); g.call(bx, a + Vector3(0, -0.08, 0), steel, Vector3(0.46, 0.16, 0.5)); g.call(bx, a + Vector3(0, 0.28, 0.30), steel, Vector3(0.46, 0.56, 0.16))
+		for h in q.hands: g.call(bx, Vector3(h[0], h[1] - 0.02, h[2] - 0.02), ochre, Vector3(0.05, 0.09, 0.05))
+	g.call(bx, Vector3(0, -0.52, -0.50), slate, Vector3(1.3, 0.2, 0.3)); g.call(bx, Vector3(0, -0.72, -0.05), steel, Vector3(1.2, 0.05, 0.9))
 
 ## a round hull open in front and behind (round window) with the ring's hole left out of the belly
 func _shell() -> Mesh:

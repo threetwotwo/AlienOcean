@@ -12,6 +12,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 uniform float two_tone = 0.0;
+uniform vec4 plain : source_color = vec4(0.0);      // a > 0.5: one colour, for plain shapes that carry nothing in their points (stand-ins)
 uniform vec3 paint_top : source_color = vec3(0.957, 0.667, 0.094);
 uniform vec3 paint_low : source_color = vec3(0.969, 0.929, 0.847);
 uniform vec3 paint_line : source_color = vec3(0.114, 0.345, 0.400);
@@ -31,7 +32,9 @@ varying vec3 v_at;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_at = VERTEX; PORT_VIEW(wpos); }
 float past(float v) { return clamp(v / max(fwidth(v), 1e-5) + 0.5, 0.0, 1.0); }
 void fragment() {
-	vec3 base = COLOR.rgb * COLOR.rgb; float open = COLOR.a; float gloss = 1.0 - smoothstep(0.3, 0.6, UV.x);
+	vec3 base = COLOR.rgb * COLOR.rgb; float open = COLOR.a; vec2 sur = UV;
+	if (plain.a > 0.5) { base = plain.rgb; open = 1.0; sur = vec2(0.45, 0.0); }
+	float gloss = 1.0 - smoothstep(0.3, 0.6, sur.x);
 	if (two_tone > 0.5) {
 		float f = v_at.y - line_at.x - line_at.y * abs(v_at.x); float e = line_w * 0.8;
 		base = mix(paint_top, paint_line, past(v_at.z - band_z.x + e) * past(band_z.y + e - v_at.z));
@@ -40,7 +43,7 @@ void fragment() {
 	}
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open; base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
-	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(UV.x, 0.2, 0.9), 0.8, dust);
+	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
@@ -51,7 +54,7 @@ void fragment() {
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
-	EMISSION += bounce * sa + base * UV.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
+	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);

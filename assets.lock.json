@@ -31122,27 +31122,6 @@
    "bytes": 3243577,
    "store": "project files assets/girl/light_r1.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
-  },
-  {
-   "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "1a6d05f9e039b8a8f2f2ca31f056ab75",
-   "bytes": 1317472,
-   "store": "project files assets/vessel/small_sub_r1.tar",
-   "built_by": "engine/godot/tools/small_sub/build.py"
-  },
-  {
-   "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "dd4cee8502fc6d4a3e9bb1b989f62ceb",
-   "bytes": 602052,
-   "store": "project files assets/vessel/small_sub_r1.tar",
-   "built_by": "engine/godot/tools/small_sub/build.py"
-  },
-  {
-   "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "9567c09bb13634deb17b44d1f64170b7",
-   "bytes": 241124,
-   "store": "project files assets/vessel/small_sub_r1.tar",
-   "built_by": "engine/godot/tools/small_sub/build.py"
   }
  ]
 }

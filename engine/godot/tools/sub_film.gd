@@ -1,5 +1,5 @@
 ## Sub film 0.1.0 (thread "Design and build the ships", 25 Dec 2026): the girl boards the small sub from below, drives a round and climbs out, through the game's own
-## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin a camera beside the sub, CAM=turn its eight views.
+## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
 ## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames). Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -32,12 +32,18 @@ func _physics_process(dt: float) -> bool:
 	t += dt
 	return false
 
+const EYES := {"side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3)}
+func _beside(f: Transform3D, eye: String) -> void:
+	cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * (EYES[eye] as Vector3), f * Vector3(0, -0.5 if eye == "under" else -0.1, 0.2)); g.world_root.set_fov(50.0)
+
 func _process(_d: float) -> bool:
 	frame += 1
 	if v == null: return false
 	if cam != null and view != "turn":
-		var f := v.frame(); var o: Vector3 = {"side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3)}[view]
-		cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * o, f * Vector3(0, -0.5 if view == "under" else -0.1, 0.2)); g.world_root.set_fov(50.0)
+		var f := v.frame(); var now := view
+		if view == "cut": now = "side" if sat < 0.0 else ("cabin" if t < sat + 3.4 else "game")      # beside her on her way in, before the window as she drives off, then what the player sees
+		if now == "game": cam.global_transform = g.cam.global_transform; g.world_root.set_fov(g.cam.fov)
+		else: _beside(f, now)
 	if view == "turn" and t >= from_:      # eight views and the way in, the sub standing still; then the end
 		if turn_ > 0 and frame % 6 == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
 		if n >= VIEWS.size(): print("SUB turn ", n, " pictures, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
