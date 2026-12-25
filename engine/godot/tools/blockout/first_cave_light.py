@@ -5,6 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from canyons_level import raw, skin_down
+import picture_corals
 from picture_corals import glb
 from ledge_rock import noise3
 SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # toward the midday sun, in the water
@@ -85,12 +86,18 @@ def turf(RAW, parts, cell=.12, lo=np.array([10., -32., -21.5]), hi=np.array([42.
         w = soft[at:at + len(a), None] * .82; at += len(a); K = K.copy(); K[:, :3] = K[:, :3] * (1 - w) + (TURF * tone[at - len(a):at, None] + K[:, :3] * .12) * w; raw(os.path.join(RAW, q + ".raw"), a, b, K, t)
     print("algae where the sun falls: %.1f %% of the cave's stone" % (100 * (soft > .4).mean()))
 
+BANK = (.3, .05, .25)      # m: how near stone the ripples fade, how high the sand lies up against it, how wide that bank is
 SAND = ["#f2e8b4", "#e0d59e"]
 def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own heights, over them the ripples of the picture (30 cm apart, 6 cm high). On the 1 m ground the sand lay there blank
-    from scipy.ndimage import gaussian_filter, map_coordinates
+    from scipy.ndimage import gaussian_filter, label, map_coordinates, maximum_filter
     g = P["ground"]; f = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"); G = np.frombuffer(base64.b64decode(open(f).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
     s = np.load(os.path.join(PACK, "sand_heights.npz")); hx, hy, z = s["x"], s["y"], s["z"]; c = hx[1] - hx[0]; r = z - gaussian_filter(z, .25 / c); i = np.where((hx >= SHEET[0]) & (hx <= SHEET[1]))[0]; j = np.where((hy >= SHEET[2]) & (hy <= SHEET[3]))[0]; X, Y = np.meshgrid(hx[i], hy[j], indexing="ij")
-    e = np.clip(np.minimum.reduce([X - SHEET[0], SHEET[1] - X, Y - SHEET[2], SHEET[3] - Y]) / 1.2, 0, 1); e = e * e * (3 - 2 * e); H = map_coordinates(gaussian_filter(G, .0001), [Y - g["y0"], X - g["x0"]], order=1); H = H + (gaussian_filter(H, .35 / c) - H) * e; Z = H + np.clip(r[np.ix_(i, j)], -.045, .06) * 1.15 * e - .05 * (1 - e)
+    e = np.clip(np.minimum.reduce([X - SHEET[0], SHEET[1] - X, Y - SHEET[2], SHEET[3] - Y]) / 1.2, 0, 1); e = e * e * (3 - 2 * e); H = map_coordinates(gaussian_filter(G, .0001), [Y - g["y0"], X - g["x0"]], order=1); H = H + (gaussian_filter(H, .35 / c) - H) * e; Z = H + np.clip(r[np.ix_(i, j)], -.06, .08) * 1.6 * e - .05 * (1 - e)
+    v = np.concatenate([read(os.path.join(RAW, q + ".raw"))[0] for q in P["ledges"]["parts"] if q.startswith("cave") and "light" not in q]); v = v[(v[:, 0] > SHEET[0] - 1) & (v[:, 0] < SHEET[1] + 1) & (v[:, 1] > SHEET[2] - 1) & (v[:, 1] < SHEET[3] + 1)]
+    h = map_coordinates(H, [(v[:, 0] - hx[i[0]]) / c, (v[:, 1] - hy[j[0]]) / c], order=1, mode="nearest"); shore = v[(v[:, 2] - h > -.02) & (v[:, 2] - h < .07)]; d = cKDTree(shore[:, :2]).query(np.c_[X.ravel(), Y.ravel()], workers=-1)[0].reshape(X.shape); d = gaussian_filter(d, .05 / c); q = lambda m: (lambda k: k * k * (3 - 2 * k))(np.clip(d / m, 0, 1))
+    Z = H + (Z - H) * q(BANK[0]) + BANK[1] * (1 - q(BANK[2])) * e      # sand drifts up against stone and lies smooth there. Ripples run straight into a flat stone showed their crests only: a sawtooth along every edge, yellow streaks on the slabs, a pale chip where a stone just came through (judges, 25 Dec)
+    top = np.full(Z.shape, -99.); a = np.round((v[:, 0] - hx[i[0]]) / c).astype(int); b = np.round((v[:, 1] - hy[j[0]]) / c).astype(int); w = (a >= 0) & (b >= 0) & (a < Z.shape[0]) & (b < Z.shape[1]); np.maximum.at(top, (a[w], b[w]), v[w, 2]); top = maximum_filter(top, 3); L, k = label(top > Z); size = np.bincount(L.ravel()); chips = np.isin(L, np.where(size * c * c < .15)[0][0:]) & (L > 0)      # a stone's tip smaller than a hand's breadth of sand lies under it
+    Z = np.maximum(Z, gaussian_filter(np.where(maximum_filter(chips, 5), np.clip(maximum_filter(top * chips - 99 * ~chips, 5) + .03 - Z, 0, .2), 0), 1.2) + Z); print(k, "stones through the sand,", len(np.unique(L[chips])), "of them chips, covered")
     dx, dy = np.gradient(Z, c); N = np.dstack([-dx, -dy, np.ones_like(Z)]); N /= np.linalg.norm(N, axis=2, keepdims=True); n, m = Z.shape
     def out(k, name, col):
         x, y, q, w = X[::k, ::k], Y[::k, ::k], Z[::k, ::k], N[::k, ::k]; a, b = q.shape; u, v = [t.ravel() for t in np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing="ij")]; p = u * b + v; t = np.r_[np.c_[p, p + b, p + 1], np.c_[p + b, p + b + 1, p + 1]]; V = np.c_[x.ravel(), y.ravel(), q.ravel()]; raw(os.path.join(RAW, name), V, w.reshape(-1, 3), np.ones((len(V), 4)), t); return len(t)
@@ -128,7 +135,9 @@ def open_roof(RAW, keep, parts, name):      # one opening (over()) through every
 def main():
     RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if not q.startswith("cavelight")]
     for f in os.listdir(keep): shutil.copy(os.path.join(keep, f), os.path.join(RAW, f))      # whole again, then cut
-    out = 0
+    out = 0; as_laid = os.path.join(RAW, "life_bare.json")      # the corals as first_cave.py laid them: a second run must not root the rooted ones again
+    if os.path.exists(as_laid): P["forest"]["life"] = json.load(open(as_laid))
+    else: json.dump(P["forest"]["life"], open(as_laid, "w"))
     for name, *hole in HOLES:
         over(*hole); open_roof(RAW, keep, parts, name); life = P["forest"]["life"]; a, r, h = flat(np.array([q[1] for q in life])); on = (np.array([q[1][2] for q in life]) > LOW) & (r < rim(a, h) + .25); out += on.sum(); P["forest"]["life"] = [q for q, o in zip(life, on) if not o]
     over(*HOLES[0][1:]); P["ledges"]["parts"] = parts + [q[0] for q in HOLES]; print(out, "corals over the holes out")
@@ -140,6 +149,8 @@ def main():
     if os.path.exists(kept): shutil.copy(kept, ground); P["ground"].pop("sheets", None)
     elif P["ground"].get("sheets"): sys.exit("the ground is dug already and its first state is not in the raw folder: run canyons_level.py, or put its ground.b64 there as ground_bare.b64")
     else: shutil.copy(ground, kept)
+    skin = [read(os.path.join(RAW, q + ".raw")) for q in P["ledges"]["parts"] if q.startswith("cave")]; v, n, K = [np.concatenate([q[i] for q in skin]) for i in range(3)]; tree = cKDTree(v); lo, hi = v.min(0), v.max(0)
+    P["forest"]["life"] = picture_corals.rooted(P["forest"]["life"], v, n, lambda q: .45 + .55 * K[tree.query(q, k=5)[1]][..., 3].mean(1), lambda p: (p > lo).all() and (p < hi).all())
     hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])
     json.dump(P, open(F, "w"), separators=(",", ":"))
 

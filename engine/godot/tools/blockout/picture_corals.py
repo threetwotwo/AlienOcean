@@ -77,6 +77,22 @@ def feet(life, v, N, light, seed=7):      # what grows round the foot of a large
             new.append(["pic_" + kinds[int(r.random() < .3)], k(v[i] - up * .02), k(up), round(float(r.uniform(.42, .8) * (1.15 - .4 * d)), 3), 0, round(float(light(v[i][None] + up * .15)[0]), 2), k(x)])
     return life + new
 
+def rooted(life, v, N, light, inside, seed=11):      # soft corals on a rounded edge: the stone cut the stem off at a slant, like a peg stuck into clay, and its foot came out again lower down as a loose chip. A stem leaves the stone along the stone's own normal and then bends up; its young stand round the place. v, N: the rock's skin
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); rock = cKDTree(v); there = cKDTree(np.array([q[1] for q in life])); new, turned = [], 0; k = lambda a, n=2: [round(float(c), n) for c in a]; one = lambda a: a / np.linalg.norm(a)
+    for q in life:
+        if "soft" not in q[0] or q[3] < .7 or not inside(np.array(q[1])): continue
+        at = np.array(q[1], float); up = one(np.array(q[2], float)); d, i = rock.query(at, k=12)
+        if d[0] > .4: continue
+        n = one(N[i].mean(0)); face = v[i[0]]
+        if up @ n < .8: up = one(up * .65 + n * .5); q[1] = k(face - n * .035 * q[3]); q[2] = k(up); x = np.array(q[6], float); q[6] = k(one(x - up * (x @ up))); turned += 1
+        near = np.array(rock.query_ball_point(face, .2 + .13 * q[3])); got = []
+        for j in r.permutation(near)[:80]:
+            if len(got) >= (4 if q[3] > 1.3 else 2): break
+            if np.linalg.norm(v[j] - face) < .06 + .05 * q[3] or N[j][2] < -.35 or any(np.linalg.norm(v[j] - g) < .11 for g in got) or len(there.query_ball_point(v[j], .1)): continue
+            u = one(N[j] * .7 + np.array([0, 0, .5])); x = np.cross(u, r.normal(size=3)); x = one(x); got.append(v[j]); new.append([q[0], k(v[j] - N[j] * .015), k(u), round(float(r.uniform(.2, .36) * min(q[3], 1.7) ** .5), 3), 0, round(float(light(v[j][None] + u * .1)[0]), 2), k(x)])
+    print(turned, "soft corals turned out of the stone,", len(new), "young ones at their feet"); return life + new
+
 def kit(pack, raw, skin_down, at_once):
     names = [p["piece"] for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"] if p["group"] == "life"]; o = {}
     for n in names:
