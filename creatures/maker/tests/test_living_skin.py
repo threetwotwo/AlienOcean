@@ -132,6 +132,14 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     finally: skin.UNDYED = keep
 
 
+def test_a_species_says_how_far_blood_reddens_its_bare_skin():
+    """a grey snout stays grey where the record says so (style.flush), and says nothing about its vessels."""
+    P, hs, col, _ = flank((0.27, 0.26, 0.28)); n = len(P); T, blood = np.full(n, 0.8), np.full(n, 0.9)
+    red = lambda k: (skin.to_lab(skin.layers(col, P, hs, k, T, blood)) - skin.to_lab(col))[:, 1].mean() - (skin.to_lab(skin.layers(col, P, hs, dict(k, blood=0.0), T, blood)) - skin.to_lab(col))[:, 1].mean()
+    full, less = skin.of_species(K), skin.of_species(K, dict(flush=0.25)); assert red(full) > 0.7 and red(less) < 0.4 * red(full), (red(full), red(less))
+    assert less['vein'] == K['vein'] and skin.of_species(K, dict(vessels=0.2))['blood'] == K['blood']
+
+
 def test_a_dense_pigment_keeps_its_hue_over_blood():
     def turn(c):      # the most its hue is turned by what lies under it (deg)
         P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))

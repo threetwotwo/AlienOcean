@@ -280,6 +280,12 @@ def margins(col, P, plates, eye, K):
     L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
 
 
+def of_species(K, style=None, silvery=False):
+    """what lies under a species' skin, as its record says (record.style, shares, default 1). vessels: a species whose pigment lies dense over them shows few. flush: how far blood reddens thin bare skin
+    (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec)."""
+    s = style or {}; return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0), vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
+
+
 def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):
     """the finished coat with what lies under it and in it. T: how thin the skin is, blood: how near the blood lies (thin); vein: vessels' cover; SID, w, h:
     the scale at each point, how much of the skin is scaled there, the scale's height (0 in its pocket .. 1 at its free edge); meat: the muscle map (flesh);
