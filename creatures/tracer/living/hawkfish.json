@@ -5817,7 +5817,7 @@
     16,
     20
    ],
-   "film": 0.4,
+   "film": 0.62,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
@@ -5832,7 +5832,7 @@
     16,
     20
    ],
-   "film": 0.4,
+   "film": 0.62,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
@@ -5847,7 +5847,7 @@
     16,
     20
    ],
-   "film": 0.4,
+   "film": 0.62,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
@@ -5862,22 +5862,22 @@
     8,
     24
    ],
-   "film": 0.4,
+   "film": 0.62,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
   "caudal": {
    "lab": [
-    58,
+    64,
     20,
-    10
-   ],
-   "tip_lab": [
-    62,
-    18,
     12
    ],
-   "film": 0.5,
+   "tip_lab": [
+    68,
+    18,
+    13
+   ],
+   "film": 0.7,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
@@ -5892,8 +5892,8 @@
     10,
     14
    ],
-   "film": 0.5,
-   "web": 0.85,
+   "film": 0.7,
+   "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
   "pectoral": {
@@ -5907,8 +5907,8 @@
     10,
     16
    ],
-   "film": 0.35,
-   "web": 0.8,
+   "film": 0.65,
+   "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   }
  },
@@ -5950,6 +5950,10 @@
  "hand": {
   "style.pure": 0.45,
   "style.vessels": 0.3,
+  "skeleton.median.d1.rays_show": 0.6,
+  "skeleton.median.d2.rays_show": 0.45,
+  "skeleton.median.an.rays_show": 0.45,
+  "skeleton.median.caudal.rays_show": 0.5,
   "scales.show": 0.45,
   "paint.eye.look": {
    "bright": 0.55,
