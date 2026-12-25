@@ -173,7 +173,7 @@ def apply(D, LV):
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
             p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
     a, b = M.get('d1'), M.get('d2')
-    if a and b and not a.get('edge') and b.get('edge') and min(p[0] for p in b['edge']) <= a['u'][0] and a['u'][1] <= b['u'][1]: M.pop('d1'); b['spines'] = int(a.get('spines', 0)); b['_origin_spines'] = 'the traced sheet holds the spines too (a moorish idol): the drafted first fin would stand in it a second time'
+    if a and b and 'd1' not in LV['fins'] and 'd2' in LV['fins'] and min(p[0] for p in b['edge']) <= a['u'][0] and a['u'][1] <= b['u'][1]: M.pop('d1'); b['spines'] = int(a.get('spines', 0)); b['_origin_spines'] = 'the traced sheet holds the spines too (a moorish idol): the drafted first fin would stand in it a second time'
     carry_marks(R, R0)
     if LV.get('bands'):
         m = R['paint']['marks'][LV['bands']['mark']]; y = lambda f: (lambda x: (f(np.asarray(x) * SL) - ax(np.asarray(x) * SL)) / SL); O_ = m['prepattern']['outlines']

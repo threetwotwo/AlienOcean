@@ -1,6 +1,7 @@
 """The living fish's colours and marks, read off the same photos as its shape (read_living.py), by the machine.
 
   python -m species_tracer.read_coat RECORD.json DIR LIVING.json OUT_DIR      # skin.png, views.jpg, read.png (the skin over the paint read off it), paint.json
+  python -m species_tracer.read_coat hand LIVING.json OUT_DIR                 # paint.json read whole by a reader off one sharp photo, no blend of many needed
   python -m species_tracer.read_coat dress RECORD.json OUT_DIR/paint.json OUT.json
 
 How: every side view that agrees with the others is laid flat (s along the fish, h between its own belly and back), so a stripe lies at the same place in each. The water's tint and the light's fall
@@ -336,6 +337,12 @@ def corrected(LV, P, read_fins):
     M = retone(LV, M); P['marks'] = grown_rows(LV) + M + by_eye(LV, M); P['eye'] = LV.get('iris'); P['fins'] = {**read_fins, **seen_fins(LV)}; return P
 
 
+def by_reader(LV):
+    """a coat read whole by a reader off one sharp photo (LIVING.json ground_tone, marks_seen, fins_seen, iris), where no blend of many is needed or can hold its stripes"""
+    q = LV['ground_tone']; g = dict(back={}, belly={}, line=q.get('line', -0.3), soft=q.get('soft', 1.0), _origin='MEASURED by a reader: ' + q['from'])
+    return corrected(dict(LV, marks_read=dict(keep=False)), dict(ground=g, marks=[]), {})
+
+
 def seen_fins(LV):
     """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, rims, lead, root, as record.py takes them}"""
     return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'rims', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
@@ -373,6 +380,7 @@ def dress(D, P):
 
 
 def main(a):
+    if a[0] == 'hand': os.makedirs(a[2], exist_ok=True); json.dump(by_reader(json.load(open(a[1]))), open(a[2] + '/paint.json', 'w'), indent=1); return 0
     if a[0] == 'dress': json.dump(dress(json.load(open(a[1])), json.load(open(a[2]))), open(a[3], 'w'), indent=1); return 0
     D = json.load(open(a[0])); T = RL.Outline(D); K = RL.consensus(T, RL.views(T, a[1])); LV = json.load(open(a[2])); os.makedirs(a[3], exist_ok=True); R, U, lead = skin(T, K, LV, None if "--no-white" in a else LV.get('white', 'belly'))
     im = lambda q: Image.fromarray((srgb(q) * 255).astype(np.uint8)); im(R).save(a[3] + '/skin.png'); n = -(-len(U) // 4); S = Image.new('RGB', (4 * NX // 2, n * NY // 2))
