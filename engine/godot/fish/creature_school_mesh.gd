@@ -372,7 +372,7 @@ static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) ->
 
 ## How the back fins, the belly's and the tail fold (maker cage/fin_fold.py, extras fin_fold): each point's own hinge (x, y, this mesh's frame), how far it turns about
 ## it when its fin lies down (rad, counterclockwise seen from +z), and which drive it answers: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail; four half floats.
-## Where a spiny and a soft back fin meet at one ray (seam_m), the last web of the spiny part goes over from the one drive to the other.
+## Where a spiny and a soft back fin meet at one ray (seam_m), the rear of the spiny part goes over from the one drive to the other.
 static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, folds: Dictionary, bl: float) -> void:
 	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c3.size(); c3.resize(a + 8 * n); var uv2 = arr[Mesh.ARRAY_TEX_UV2]; var cs = arr[Mesh.ARRAY_COLOR]
 	var nm := String(nd.name); var f: Dictionary = folds.get(nm.substr(nm.find("_") + 1), {}); var step := float(folds.get("far_step_m", 0.0))

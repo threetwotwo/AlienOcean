@@ -62,6 +62,16 @@ def test_every_ray_lies_down_on_its_own_hinge_and_none_goes_through_the_back():
     apart = lambda A, D: np.linalg.norm(A[:, -1] - D[:, 0], axis=-1).max(); up = apart(*(np.reshape(C['fins'][k]['V'], (-1, M, 3)) for k in ('dorsal1', 'dorsal2'))); assert apart(La, Ld) < 1.05 * up and abs(a['seam'][0] - d['hinge'].reshape(-1, M, 2)[0, 0, 0]) < 1e-9 and 'seam' not in d      # the two stay one fin, folded
 
 
+def test_a_back_fin_in_two_parts_keeps_one_edge_at_a_cruise(monkeypatch):
+    """the spiny part lies down further than the soft one as a fish cruises (head_motion.gd FOLD_CRUISE): the edge they share must not jump where they meet (a moon wrasse, 25 Dec)."""
+    b, C, _, _ = fish(); M = 21; edge = lambda V: np.asarray(V).reshape(-1, M, 3)[-1, :, :2]
+    def step(seam):
+        monkeypatch.setattr(fin_fold, 'SEAM', seam); fo = fin_fold.folds(C, b); a, d = fo['dorsal1'], fo['dorsal2']; t = np.clip(1 - (a['seam'][0] - a['hinge'][:, 0]) / a['seam'][1], 0, 1); w = t * t * (3 - 2 * t)      # (creature_school_mesh.gd _fold_weights)
+        A, D = (edge(fin_fold.laid(C['fins'][k]['V'], f['hinge'], f['turn'], f['way'], u)) for k, f, u in (('dorsal1', a, 0.6 * (1 - w) + 0.22 * w), ('dorsal2', d, 0.22))); assert np.linalg.norm(A[-1] - D[0]) < 1.05 * np.linalg.norm(edge(C['fins']['dorsal1']['V'])[-1] - edge(C['fins']['dorsal2']['V'])[0])
+        s_ = np.diff(A, axis=0); return np.degrees(np.abs(np.arctan2(s_[-6:, 1], s_[-6:, 0]))).max()      # how steep the edge gets on its way to the seam
+    now, before = step(fin_fold.SEAM), step(0.0); assert now < 30 and before > now + 20, (now, before)      # planted: the change over the last web alone
+
+
 def crossed(outer, ring, inner):
     """quads between the loops with a triangle the wrong way round, whichever way they are cut."""
     n = 0
