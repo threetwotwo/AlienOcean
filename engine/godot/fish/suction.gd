@@ -75,8 +75,8 @@ func step(head, dt: float) -> void:
 	for b in _pool:
 		if b.fish < 0: continue
 		var i: int = b.fish; b.seen += dt; var w: Vector3 = head.water(i); var was: float = b.took
-		var m := _mouth(head, i, b.xf); var full: float = pow(REACH * float(b.gape) * w.z, 3.0)
-		if w.x > 0.0 and w.x < 1.0: b.sink = m[0]
+		var full: float = pow(REACH * float(b.gape) * w.z, 3.0)
+		if w.x > 0.0 and w.x < 1.0: b.sink = _mouth(head, i, b.xf)[0]      # (only while it draws: a bite is followed for up to twelve seconds, and draws for a moment)
 		if w.x > 0.0: b.took = maxf(b.took, full * w.x)
 		if w.y > 0.0 and b.since_out < 0.0:
 			b.since_out = 0.0; b.out_xf = b.xf; b.out_v = b.v

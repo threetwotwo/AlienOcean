@@ -12,6 +12,11 @@ day the milestone was reached.
 ## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
 - What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; hair in the full shape Gary picked on 23 December (floaty bob, broad curl); under water a thin clear film of air before her face; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
 - How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+## A perch-like fish has the mouth of one (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: its upper lip widens into a blunt blade that hangs over the corner of the mouth, a thick lower lip is tucked under it, the line runs nearly level in front; its iris is molten gold in a thin ring. A blind judge had read the two thin lips as tusks and the mouth as sullen.
+- `face.py` `plate` (record `mouth.plate`): the maxilla as a blade, measured on two living snappers close up; the lower lip no longer thins to a point; the lower jaw's skin carries none of the blade, so it stays with the upper jaw when the mouth opens. `tracer/species_tracer/living.py`: `mouth.fall`, `mouth.plate`; numbers in `living/snapper.json`. Fish whose record says nothing keep their mouths.
+- Eye: `eye_foil` calmer and purer (`FOIL_WAVE` 0.08), `maps.py` `foil` keeps more of the metal's own colour, `ao_style.py` `iris_share` 0.96 (0.92).
+- Checks: `test_head_form.py`, `test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip`.
 
 ## Snappers and clownfish take turns too (25 Dec, animal stories thread)
 - What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
@@ -60,6 +65,10 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
+- SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
+  20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
 - What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say

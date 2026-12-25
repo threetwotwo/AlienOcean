@@ -39,7 +39,7 @@ def _median(f, form):
             Q = _turned(P, at[c], -sg * a)
             if (sg * (Q[:, 1] - line(np.minimum(Q[:, 0], form.XEND))) < CLEAR).any(): break
             room[c] = a
-    ph = np.arange(M) / q; soft = np.clip(ph - (sp - 1), 0, 1) if sp else np.ones(M); turn = gaussian_filter1d(np.minimum(room, TURN_MAX), q, mode='nearest') * (1 - (1 - SOFT) * soft)
+    ph = np.arange(M) / q; soft = np.clip(ph - (sp - 1), 0, 1) if sp else np.ones(M); turn = gaussian_filter1d(np.minimum(room, TURN_MAX), q, mode='nearest') * (1 - (1 - SOFT) * soft) * float(1.0 if f['median'].get('fold') is None else f['median']['fold'])      # (fold: a fin that always stands. A moorish idol's banner, laid down and raised like a snapper's back fin, snapped upright in every turn, 25 Dec)
     return dict(hinge=np.repeat(at[None], R, 0).reshape(-1, 2), turn=(turn[None] * held(T, b['t0'][None])).ravel(), full=turn, t0=np.asarray(b['t0'], float), way=-sg, room=[float(np.degrees(turn.min())), float(np.degrees(turn.max()))])
 
 

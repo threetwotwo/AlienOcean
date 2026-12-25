@@ -209,5 +209,20 @@ def test_a_silver_iris_shows_the_sheet_under_its_stain():
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
     ST = ao_style.PROFILES['nemo']['eye']; f = lambda **lk: M.foil(dict(silver=0.42, look=lk), ST); snap = f(silver=0.6, silverC='#c9a640')
-    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.2, snap
+    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.1, snap
     assert f(silver=0.2)[3] < 0.35 and f(ring=0.8, silver=0.6)[3] == 0.0 and f(ring=0.8, foil=0.5)[3] == 0.5 and max(f(silver=2.0)) <= 0.9
+
+
+def test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip():
+    """record mouth.plate (a perch-like fish, 25 Dec: two lips that thinned to points read as tusks): the blade is a third of the eye's width tall at its end and stands out over the skin round it and
+    over the lower lip, which stays thick to the corner; the lower jaw's own skin carries none of it, so it stays behind when the mouth opens"""
+    import os
+    from creature_maker.face import Face, PLATE_OUT
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']; bare = Face(F); mo['plate'] = 1.0; f = Face(F)
+    bare.show = 0.0; c, r = f.blade[-1, :2], f.bladeR[-1]; assert 0.28 < r / F.er < 0.42 and f.rl[-3] > 1.5 * bare.rl[-3] and abs(f.rl[0] / bare.rl[0] - 1) < 0.05
+    on = lambda x, y: np.stack([x, y, F.z_on(x, y)], -1); e = f.blade[-1, :2] - f.blade[-8, :2]; e /= np.linalg.norm(e); n = np.array([-e[1], e[0]]); mid = f.blade[-12, :2]
+    inside = on(np.array([mid[0]]), np.array([mid[1]])); round_ = np.array([mid + n * (r + 0.006), c + e * (r + 0.006)]); round_ = on(round_[:, 0], round_[:, 1])
+    h = lambda G, P, **k: -G.sd(P, **k); rise = lambda P: h(f, P) - h(bare, P); assert rise(inside)[0] > 0.5 * PLATE_OUT and np.abs(rise(round_)).max() < 0.2 * PLATE_OUT, (rise(inside), rise(round_))      # (against the same face without it or the old thin bar: the cheek swells there too)
+    under = f.M[13:16] + [0, 0.001, 0]; low = f.sd(under, jaw=-np.ones(3)) - f.sd(under, jaw=np.ones(3)); assert low.min() > 0.4 * PLATE_OUT, low

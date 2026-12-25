@@ -378,6 +378,13 @@ func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
 	if data.is_empty(): return
 	put(2 * ROWS + row, k, Color(_lit[i], i, 0.0, 0.0)); put(4 * ROWS + row, k, unpaired_now(i, u, bend))
 
+## The shadow's row `ns` of a fish with a face: what was just written for the eye at (row, k), with its lamp full on and without lids or corners. (Not worked out a second time.)
+func put_shadow(row: int, k: int, ns: int, i: int, hard: float) -> void:
+	for set_: int in [0, 3, 4, 5]:
+		var f := 4 * ((set_ * ROWS + row) * _n + k); var t := 4 * ((set_ * ROWS + 4) * _n + ns)
+		_buf[t] = _buf[f]; _buf[t + 1] = _buf[f + 1]; _buf[t + 2] = _buf[f + 2]; _buf[t + 3] = _buf[f + 3]
+	put_light(4, ns, 1.0, i, hard)
+
 ## The frame's numbers to the graphics card.
 func flush() -> void:
 	if data.is_empty(): return

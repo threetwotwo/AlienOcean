@@ -201,7 +201,7 @@ def foil(EY, ST):
     """the sheet of silver under a fish's iris, for the engine to light (creature_school.gdshader eye_foil): [r, g, b (linear), share]. A living iris is a mirror under a thin stain, not
     paint (bluestripe snappers, iNaturalist 25906811, 14126203). How much of it shows is the record's own mirror share (paint.eye.silver) x the style's `foil`, its tint the record's silver
     (look.silverC); look.foil states the share outright. An iris the record draws whole in the face's own colour (look.ring: a clownfish) has none."""
-    look = EY.get('look') or {}; k = look.get('foil', 0.0 if 'ring' in look else ST.get('foil', 0.0) * look.get('silver', EY.get('silver', 0.42))); c = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.86, 0.76, 0.52]); c = 0.75 * c / max(float(c.max()), 1e-6) + 0.25      # (a tint of silver, not a dye)
+    look = EY.get('look') or {}; k = look.get('foil', 0.0 if 'ring' in look else ST.get('foil', 0.0) * look.get('silver', EY.get('silver', 0.42))); c = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.86, 0.76, 0.52]); c = 0.9 * c / max(float(c.max()), 1e-6) + 0.1      # (a tint of silver, not a dye)
     return [round(float(v), 4) for v in 0.88 * c] + [round(float(np.clip(k, 0, 0.9)), 3)]
 
 
