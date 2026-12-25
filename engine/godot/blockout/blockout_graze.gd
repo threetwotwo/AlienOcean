@@ -22,26 +22,28 @@ func _places() -> Array:
 	var out := []
 	if rec.has("file"):
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).begins_with("res://") else _dir.path_join(rec.file)))
+		_asked = d.stones.size()
 		for q in d.stones: out.append({"c": Vector3(q.c[0], q.c[1], q.c[2]), "r": float(q.r), "spots": q.spots.map(func(s): return [Vector3(s[0], s[1], s[2]), Vector3(s[3], s[4], s[5])])})
 		return out
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
+	_asked = rec.stones.size()
 	for q in rec.stones:
 		var c := Vector3(float(q[0]), float(q[2]) + _y0, -float(q[1])); var r := float(q[3]); var sp := []
 		for k in SPOTS:
 			var a := rng.randf() * TAU; var d := sqrt(rng.randf()) * r; var x := c.x + cos(a) * d; var z := c.z + sin(a) * d; var h := _hit(Vector3(x, minf(c.y + 1.2, _y0), z), Vector3(x, c.y - 0.9, z))
 			if h and h.normal.y > 0.6: sp.append([h.position, h.normal])
 		if sp.size() >= 15: out.append({"c": c, "r": r, "spots": sp})
-		else: push_warning("graze: no room to pick on the stone at %s" % [q])
+		elif _tries == TRIES: push_warning("graze: no room to pick on the stone at %s" % [q])
 	return out
 
-var _tried := false
+var _wait := 0; var _asked := 0; var _tries := 0; const TRIES := 20      # the rock may stand only some ticks after the level is ready: look again twice a second, ten seconds long
 ## The world's rock must stand: at the first tick.
 func _start() -> void:
 	add_to_group("observe_subjects"); net = Graze.Ground.new(_floor); graze.floor_y = net.y; graze.clear = _clear; graze.top_y = _y0; var places := _places(); var sh := SphereShape3D.new(); sh.radius = 0.062; var room := PhysicsShapeQueryParameters3D.new(); room.shape = sh; room.collision_mask = 1
 	for q in places:                         # no room for a body in a corner between two stones
 		q.spots = q.spots.filter(func(s): room.transform.origin = s[0] + s[1] * 0.09; return get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty() and absf(_floor(s[0].x, s[0].z) - s[0].y) < 0.05)      # nor under something
 	places = places.filter(func(q): return q.spots.size() >= 10)
-	if places.size() < 1: return
+	if places.is_empty() or places.size() < _asked and _tries < TRIES: return      # (part of the rock may not stand yet)
 	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); var n: int = graze.fish.size()
 	for q in places: _mid += q.c / places.size()
 	school = FishSchool.new(); school.species_id = String(rec.get("species", "surgeonfish")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = _mid; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
@@ -60,8 +62,10 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if school == null:
-		if _tried: return      # no stone here to pick at: said once, not asked again each tick
-		_tried = true; _start()
+		_wait -= 1
+		if _wait > 0 or _tries >= TRIES: return
+		_wait = 30; _tries += 1; _start()
+		if school == null and _tries == TRIES: push_warning("graze: no stone here with room to pick at, so no school")
 		if school == null: return
 	var s = school.sim
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
