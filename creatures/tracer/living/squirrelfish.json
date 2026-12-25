@@ -83,6 +83,11 @@
    "id": "iNaturalist 337993460",
    "license": "cc-by-nc",
    "view": "side"
+  },
+  {
+   "id": "iNaturalist 611895881",
+   "license": "cc-by",
+   "view": "side, colours of head and flank"
   }
  ],
  "top": [
@@ -612,16 +617,16 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   57,
-   46,
-   40
+   50,
+   42,
+   27
   ],
   "belly": [
-   72,
-   20,
-   56
+   76,
+   14,
+   14
   ],
-  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle",
+  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle; 25 Dec evening, beside 611895881: the ground pales to silver rose below, no orange",
   "line": -0.35,
   "soft": 1.2
  },
@@ -631,9 +636,9 @@
  },
  "scale_lines": {
   "lab": [
-   73,
-   19,
-   16
+   82,
+   9,
+   8
   ],
   "soft": 0.5,
   "rows": {
@@ -663,9 +668,9 @@
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    62,
-    34,
-    20
+    66,
+    26,
+    15
    ],
    "outlines": [
     [
@@ -727,9 +732,9 @@
    "name": "rose cheek and jaw",
    "fins": false,
    "lab": [
-    68,
-    30,
-    18
+    77,
+    14,
+    8
    ],
    "outlines": [
     [
@@ -791,9 +796,9 @@
    "name": "pale plate of the gill cover",
    "fins": false,
    "lab": [
-    74,
-    22,
-    10
+    80,
+    7,
+    1
    ],
    "outlines": [
     [
@@ -840,16 +845,16 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.01,
+   "fade_SL": 0.007,
    "airbrush": true
   },
   {
    "name": "crimson patch behind the eye",
    "fins": false,
    "lab": [
-    38,
-    62,
-    38
+    36,
+    54,
+    30
    ],
    "outlines": [
     [
@@ -896,7 +901,125 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.006
+   "fade_SL": 0.003
+  },
+  {
+   "name": "second red patch, behind the cheek bone",
+   "fins": false,
+   "lab": [
+    36,
+    54,
+    30
+   ],
+   "outlines": [
+    [
+     [
+      0.272,
+      0.1
+     ],
+     [
+      0.288,
+      0.105
+     ],
+     [
+      0.296,
+      0.09
+     ],
+     [
+      0.29,
+      0.07
+     ],
+     [
+      0.28,
+      0.05
+     ],
+     [
+      0.268,
+      0.03
+     ],
+     [
+      0.262,
+      0.045
+     ],
+     [
+      0.268,
+      0.075
+     ]
+    ]
+   ],
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.003,
+   "src": "iNaturalist 611895881 (Rui Ribeiro, CC BY): flash, flat side-on"
+  },
+  {
+   "name": "red in front of the eye, down to the lip",
+   "fins": false,
+   "lab": [
+    52,
+    48,
+    28
+   ],
+   "outlines": [
+    [
+     [
+      0.02,
+      0.012
+     ],
+     [
+      0.06,
+      0.045
+     ],
+     [
+      0.1,
+      0.072
+     ],
+     [
+      0.115,
+      0.06
+     ],
+     [
+      0.08,
+      0.035
+     ],
+     [
+      0.045,
+      0.005
+     ],
+     [
+      0.03,
+      -0.006
+     ]
+    ],
+    [
+     [
+      0.07,
+      -0.03
+     ],
+     [
+      0.095,
+      -0.03
+     ],
+     [
+      0.115,
+      -0.05
+     ],
+     [
+      0.13,
+      -0.075
+     ],
+     [
+      0.115,
+      -0.08
+     ],
+     [
+      0.09,
+      -0.06
+     ]
+    ]
+   ],
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.006,
+   "src": "iNaturalist 611895881 (Rui Ribeiro, CC BY): flash, flat side-on"
   },
   {
    "name": "white bone round the eye and down the cheek",
@@ -1022,9 +1145,9 @@
    "name": "pale lips",
    "fins": false,
    "lab": [
-    76,
-    22,
-    14
+    74,
+    24,
+    15
    ],
    "outlines": [
     [
@@ -1077,9 +1200,9 @@
    "name": "long pale spine on the cheek bone",
    "fins": false,
    "lab": [
-    82,
-    16,
-    12
+    86,
+    8,
+    5
    ],
    "outlines": [
     [
@@ -1119,9 +1242,9 @@
    "name": "red skin behind the gill cover",
    "fins": false,
    "lab": [
-    42,
-    62,
-    42
+    38,
+    56,
+    32
    ],
    "outlines": [
     [
@@ -1160,7 +1283,7 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.005
+   "fade_SL": 0.003
   },
   {
    "name": "white over the side fin",
@@ -1357,7 +1480,7 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.pure": 0.42,
+  "style.pure": 0.35,
   "paint.eye.look": {
    "bright": 0.6,
    "ring": 0.35,
