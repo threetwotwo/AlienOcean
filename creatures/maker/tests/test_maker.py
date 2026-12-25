@@ -1679,7 +1679,7 @@ def test_the_eye_surround_is_the_forms_own_soft_tissue(tmp_path, monkeypatch):
         # crest, a spoke squeezed by the patch border where the skin turns across the body under the head's crown counted as room: that
         # loop stood half-way up the roll's far side)
         rim, l3, l2 = V[rg[4]], V[rg[3]], V[rg[2]]; room = np.array(ft) >= 0.999
-        top = np.max([roll_at(rim + t * (l2 - rim)) for t in np.linspace(0, 1, 33)], axis=0); room &= top > 0.5 * fm.ORBIT_TISSUE
+        top = np.max([roll_at(rim + t * (l2 - rim)) for t in np.linspace(0, 1, 33)], axis=0); room &= top > 0.2 * fm.ORBIT_TISSUE      # (under the eye the roll keeps a quarter of its height, form.UNDER_EYE)
         assert room.sum() >= 4 and (roll_at(l3)[room] >= 0.8 * top[room]).all() and (roll_at(l2)[room] <= 0.5 * top[room]).all(), (room.sum(), roll_at(l3)[room], roll_at(l2)[room], top[room])
     monkeypatch.setattr(fm, 'ORBIT_TISSUE', 0.0); F0 = fm.Form(rec)                # the rim and the aim are the swelling's, with the roll or without
     assert F0.ORBIT['rim_off_plane_R'] == form.ORBIT['rim_off_plane_R'] and F0.ORBIT['aim_up_deg'] == form.ORBIT['aim_up_deg']

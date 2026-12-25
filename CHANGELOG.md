@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
+- What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
+- Once a species is packed again: the skin under the eye lies flush on the cheek. It rose to the eye like a mound, whose underside read as a dirty smudge.
+- Engine: `creature_school.gdshader` `lip_turn` with `lip_line` read off the lining by `creature_school_mesh.gd` `mouth_front` (test S54); `EYE_FOOT`; the lids' thickness runs from the upper to the lower round their corner. Maker: `form.py` `UNDER_EYE`.
+
 ## Gills and teeth are lit as far as mouth and cover stand open (25 Dec, fish faces thread)
 - What you will see: when a fish breathes, its gill cover lifts over a thin dark crack instead of a hard bright red line; teeth in a mouth hardly open lie in the lips' shade instead of standing out like false teeth. All close fish, without a new pack.
 - Cause: the lining's shade is baked with mouth and cover wide open. `creature_school.gdshader` (`enclosed`: `GILL_LIT`, `TOOTH_SHUT`) now follows the jaw and the cover (`head_motion.gd` row 0).
