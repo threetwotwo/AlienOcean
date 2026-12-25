@@ -471,6 +471,12 @@ known at a glance (a clownfish's blunt face, wide white bands, dark eye) comes f
 
 `paint.ground.mirror` (silver fish only, default 1): how much of its mirror the flank holds. At 1 a turning fish's belly goes from sand white to the dark blue of open water in a quarter of a second while the bare cheek (`maps.FACE_DULL`) stays white; at 0.5 flank and cheek answer the water alike. The bluefin trevally wears 0.5.
 
+Scales (26 Dec): `maps.scale_rows` counts them from the snout and from the ridge as sums of the sizes passed on the way, so a scale keeps its shape wherever it lies (smaller on the belly, the ridge and the tail's root). `coat/skin.lean`: every scale leans its own way (style `near_skin.lean`, degrees: own, together), written into the near normal map beside the relief (`near_skin.npy`: relief, pigment, lean x 2); the engine's close mirror leans with it (`scale_mirror`). It is drawn from 1.8 texels a scale on (`LEAN_TEXELS`), the relief from 4.
+
+`cage/near_fins.shade_map`: the water's light a fin loses to its own fish (red of `fin_near_orm`), asked of the built skin in 96 directions, most of the light from above.
+
+`paint.marks[].heart`: `lab` and `rim_SL` = a mark whose middle has another colour than its edge; `run` = [from, to] (SL): the middle's colour holds up to the first and has given way to the edge's at the second.
+
 `style.grain` (default 1): how much of the bare skin's fine grain a species shows (`coat/skin.grain`). A snapper's or a trevally's rough scaly head wears all of it, a clownfish's slimy one 0.3.
 
 Style `fin.band` (nemo; None = off): a fin that is pigment through and through (`paint.fins.<fin>.translucent` false, film 0.6 or more) has flat bright rays and hairlines of darker, clearer skin between them (`fins.hairlines`: midway between two rays, then where each forks at 0.34 and 0.6 of its length). `lift` = how much lighter a ray is than the fin's colour, `line` = how much darker a hairline, `deep` = how much deeper its hue, `pale` = how much paler the hue of a ray, `through` = how much of a hairline's light the flat rays let through as well (bone, but thin: at 0 the fin was a tenth darker and a seventh more solid than before). Clear, glassy and spiny fins keep rays as lines on a web.

@@ -186,6 +186,26 @@ def warts(P, size, seed):
     return s - 0.17
 
 
+LEAN_GROUP = 4.0      # how fast the common lean drifts along the skin (scales to a radian: a dozen on, it leans the other way)
+
+
+def lean(SIDS, own):
+    """how each scale leans away from the skin it sits in (radians, two ways across the skin). A scale is a flat plate in its own pocket and every one leans a
+    little its own way (own, degrees), so a silver side, whose mirror lies in the scales, breaks the water it reflects into a flash here and a dark plate there
+    instead of showing one smooth sheet (every blind judge's first fault on the silver fish, 24 to 26 Dec; the lean of the reflecting plates: Gur et al. 2014).
+    SIDS: the scale at each of a texel's sub-points (their mean softens the plates' edges)."""
+    from scipy.special import ndtri
+    t = np.zeros((len(SIDS[0]), 2))
+    for S in SIDS:
+        for c, (a, b) in enumerate(((12.9898, 1.7), (39.425, 4.1))): t[:, c] += ndtri(np.clip(np.mod(np.sin(S * a + b) * 43758.5453, 1.0), 0.023, 0.977)) / len(SIDS)
+    return np.radians(own) * t
+
+
+def lean_together(P, size, deg):
+    """... and neighbours lean together (deg, degrees), drifting over LEAN_GROUP scales (size: a scale's length)."""
+    g = np.stack([field(P, 201 + c, LEAN_GROUP * size) for c in range(2)], -1); return np.radians(deg) * g / np.maximum(g.std(0), 1e-9)
+
+
 def grain(P, scale, seed=3, shown=None):
     """the surface of skin that wears no scales (x a scale's height, mean 0): low warts close together, over a slow unevenness. A head was as smooth as its cage up to 25 Dec, so light stood on it in one
     clean spot: "plastic", every blind judge. scale: a scale's length (SL). shown(size) -> 0..1: how far the picture can carry warts of that size (SL); what is too fine for it is left out, the rest stays."""
@@ -322,7 +342,7 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
         add = add + (PLATE[n] - PLATE.mean(0)) * (a * edge * w)[:, None] * K['plate']
         if h is not None: add = add + ((0.55 - np.clip(h, 0, 1)) * w)[:, None] * np.array([-5.0, 5.0, -5.0]) * K['plate']      # the pocket is deep and plum, the free edge warm
     add = add + (field(P, 123, 0.0045) * (0.3 + 0.7 * T))[:, None] * np.array([1.6, 1.2, -1.2]) * K['bruise']      # clusters of pigment cells, a few to a scale
-    q = q * (1 - 0.6 * smooth(68, 88, L[:, 0]) * (1 - smooth(8, 22, C)))        # (white skin tints readily: at full strength a belly was a rainbow, at 0.6 of it from L 80 up a snapper's silver jaw and breast were slate, "like dirt", 25 Dec)
+    q = q * (1 - 0.8 * smooth(64, 84, L[:, 0]) * (1 - smooth(8, 22, C)))        # (white skin tints readily: at full strength a belly was a rainbow, at 0.6 of it from L 80 up a snapper's silver jaw and breast were slate, "like dirt", 25 Dec; at 0.6 its belly still held a pink and teal speckle that no living one has, 26 Dec)
     q = q * (0.55 + 0.45 * smooth(6, 30, C))        # (a silver or olive coat has no pigment to hide a tint in: the same flush made its snout crimson)
     add = add * q[:, None]
     from .grown import lowpass

@@ -12,7 +12,7 @@ render_mode cull_disabled, depth_draw_opaque;
 // The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
-//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
+//! fit: tone_spread fin_flank fin_over mirror_neutral scale_mirror mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen pale_fill
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -241,6 +241,10 @@ uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahe
 // chromatophores over it (the back) and from what it reflects, never from the mirror. mirror_neutral: the share by which every
 // silver term's reflectance is its coat colour's luminance (flat) instead of the colour itself. 0 = today's.
 uniform float mirror_neutral = 0.0;
+// scale_mirror (26 Dec): the mirror lies IN the scales. Up close it leans with each one (the near normal map: maker coat/skin.lean and the scales' own relief), so a
+// silver side breaks the water it reflects into a flash here and a dark plate there; on the body's smooth form alone it was one even grey sheet, the blind judges'
+// first fault on every silver fish. 1 = as the scales lie; it goes as the fish grows small (cl_small), where a scale is under a pixel. 0 = the smooth form.
+uniform float scale_mirror = 0.0;
 // mirror_lobe (round A12b, Fable advisor 18 Dec): the silver is a ROUGH mirror. Carangid platelets scatter a few degrees about the
 // vertical and a curved flank turns inside a pixel, so a pixel's mirror holds the MEAN of the water's light over a vertical fan of
 // reflected rays, not the light along the one level ray (mirror_aa / px_small lay the normal level: the level ray is nearly the
@@ -880,6 +884,7 @@ void fragment() {
 			float k = max(mirror_aa * smoothstep(mirror_aa_px.x, mirror_aa_px.y, length(fwidth(pn))), cl_small);
 			pn = normalize(vec3(pn.x, pn.y * (1.0 - k), pn.z) + vec3(0.0, 1e-4, 0.0));
 		}
+		if (scale_mirror > 0.0) pn = normalize(pn + scale_mirror * (1.0 - cl_small) * (INV_VIEW_MATRIX * vec4(NORMAL - skin_n, 0.0)).xyz);      // (each scale's own lean)
 		if (dot(pn, vw) < 0.0) pn = -pn;   // the inner face (cull disabled)
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;

@@ -263,3 +263,13 @@ def test_a_belly_fins_rays_run_straight_from_a_short_root():
     t = fins.pair_rows(0.12); G, _ = fins.ray_grid(base, fins.resample(e, 200), t, None, 0.262, 0.802); W, s = fins.insertion(G, t); assert 0.4 < s < 0.8 and np.allclose(W[-1], G[-1]) and np.allclose(W[:, 0], G[:, 0])      # tips and the leading ray stay as traced
     def bend(P): d = np.diff(P, axis=0); a = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); return np.degrees(np.abs(np.diff(a))).max()
     assert bend(W[:, -1]) < 20      # planted until 25 Dec: 26 deg in one step, the rear ray shot out sideways a third of the way up, a shoulder behind a short stalk
+
+
+def test_a_fin_hangs_in_the_shade_of_its_fish():
+    """a pale belly fin lit as if nothing hung above it shone brighter than the belly: a scrap of paper (26 Dec)"""
+    from creature_maker.cage.near_fins import body_shade
+    slab = lambda o, d: (d[:, 1] > 0) & (np.abs(o[:, 0] - o[:, 1] / np.where(d[:, 1] == 0, 1, d[:, 1]) * d[:, 0]) < .3) & (np.abs(o[:, 2] - o[:, 1] / np.where(d[:, 1] == 0, 1, d[:, 1]) * d[:, 2]) < .1)      # a belly: 0.6 long, 0.2 wide, at y 0
+    V = np.array([[0, -.01, 0], [0, -.08, 0], [0, -.4, 0]]); N = np.tile([0, 0, 1.], (3, 1)); s = body_shade(V, N, slab); assert .4 < s[0] < .7 and s[0] < s[1] < s[2] <= 1 and s[2] > .9          # darkest at the root, open far below
+    assert np.allclose(body_shade(V, N, lambda o, d: np.zeros(len(o), bool)), 1) and body_shade(V, N, slab, rho=.8)[0] > s[0] + .05          # nothing in the way: all of it; a white belly gives more back
+    flank = lambda o, d: d[:, 2] < -.02; q = body_shade(np.zeros((1, 3)), N[:1], flank)[0]; assert .55 < q < .75          # a side fin before a flank keeps its outer half of the sky, and the flank's own light
+    deep = lambda o, d: slab(o, d) | (o[:, 1] > 0); w = body_shade(np.vstack([[[0, .02, 0]], V]), np.tile([0, 0, 1.], (4, 1)), deep); assert np.isclose(w[0], w[1]) and np.allclose(w[1:], s)          # a root sunk in the flesh wears what the fin has where it comes out: no dark ring

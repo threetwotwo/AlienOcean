@@ -361,3 +361,31 @@ def test_a_nape_wears_the_bodys_scales_where_the_record_says_so():
     from creature_maker.maps import scaled_from
     y = np.array([-.1, .04, .2]); e = dict(y=.04, d=.07); assert scaled_from(None, .36, y, e) == .36
     q = scaled_from(.25, .36, y, e); assert np.allclose(q[:2], .36) and np.isclose(q[2], .25)
+
+
+def test_a_scale_is_a_scale_wherever_it_lies():
+    """scales shrink toward the belly; divided by the size at the point itself, the count of scales from the snout slid each belly row far past the next, and a silver belly wore long
+    slanted streaks instead of scales (26 Dec)"""
+    from creature_maker.maps import scale_rows
+    n = 900; x, fh = np.meshgrid(np.linspace(.05, .98, n), np.linspace(.01, .99, n)); cap, sp = .42, .0048; la, lb = (v.reshape(n, n) for v in scale_rows(x.ravel(), fh.ravel(), np.full(n * n, cap), sp))
+    dx, da = (x[0, 1] - x[0, 0]) / sp, (fh[1, 0] - fh[0, 0]) * cap / sp; J = np.stack([np.stack([np.gradient(v, axis=1) / dx, np.gradient(v, axis=0) / da], -1) for v in (la, lb)], -2)
+    s = np.linalg.svd(J[::9, ::9], compute_uv=False); assert (s[..., 0] / s[..., 1]).max() < 1.7          # nowhere drawn out (before: more than 10 to 1 on the belly)
+    assert np.allclose(np.gradient(la[n // 2])[:600] / dx, 1, atol=.02) and np.gradient(lb[:, 100])[int(.9 * n)] > 1.15 * np.gradient(lb[:, 100])[n // 2] and np.gradient(la[n // 2])[-9] > 1.15 * dx          # a flank's own size, smaller on the belly and the tail's root
+
+
+def test_every_scale_of_a_silver_side_leans_its_own_way():
+    """a silver side that mirrors the water as one smooth sheet is grey plaster: each scale is a small mirror with a lean of its own (26 Dec)"""
+    from creature_maker.maps import scale_lattice
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 40, 480), np.linspace(0, 40, 480))); S = scale_lattice(a, b)[1]; t = np.degrees(skin.lean([S, S], 4.0))
+    ids, inv = np.unique(S, return_inverse=True); m = np.stack([np.bincount(inv, t[:, c]) / np.bincount(inv) for c in (0, 1)], -1); assert np.abs(t - m[inv]).max() < 1e-9          # one plate, one lean
+    assert np.all(np.abs(m.std(0) - 4) < .7) and np.all(np.abs(m.mean(0)) < .4) and np.abs(t).max() < 8.1 and abs(np.corrcoef(m.T)[0, 1]) < .1
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 120, 600), np.linspace(0, 40, 200))); g = np.degrees(skin.lean_together(np.stack([a * .0048, b * .004, .05 + 0 * a], -1), .0048, 3.0))
+    k = g[:, 0].reshape(200, 600); like = lambda n: np.corrcoef(k[:, :-5 * n].ravel(), k[:, 5 * n:].ravel())[0, 1]; assert np.allclose(g.std(0), 3, atol=.01) and like(1) > .95 and like(12) < .4          # neighbours together, a dozen on their own way
+
+
+def test_a_bands_middle_gives_way_along_the_fish():
+    """a moon wrasse's face bands are violet pink round the eye and coral where they end on the gill cover (26 Dec)"""
+    from creature_maker.coat import grown
+    x, y = (v.ravel() for v in np.meshgrid(np.linspace(0, .3, 301), np.linspace(-.05, .05, 101))); P = np.stack([x, y, 0 * x], -1); core = (np.abs(y) < .02).astype(float); red = np.array([.6, .1, .1])
+    L = dict(heart=dict(lab=[53, 50, -29], rim_SL=.0016)); flat = grown.hearted(L, dict(core=core, ring=None), red, P); run = grown.hearted(dict(heart=dict(L['heart'], run=[.13, .2])), dict(core=core, ring=None), red, P)
+    mid = np.abs(y) < .01; assert np.allclose(run[mid & (x < .13)], flat[mid & (x < .13)]) and np.allclose(run[mid & (x > .2)], red) and not np.allclose(flat[mid & (x > .2)], red) and (np.diff(run[(np.abs(y) < 1e-9), 2]) <= 1e-9).all()

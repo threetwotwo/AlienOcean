@@ -214,6 +214,37 @@ def folds(skin, skin_map, edges, scale=1.0):
     out[at] = np.concatenate([_srgb(_lin(out[at][:, :3]) * q[:, None]), out[at][:, 3:]], 1); return out[::-1]
 
 
+SKY = 0.3, 0.7      # DEFAULT, ESTIMATE from the game's own water a few metres down over sand: what comes from below and level, and how much more from straight above
+SUNK = 0.33         # DEFAULT: a point with less of the whole round open to it than this lies in the flesh (one lying on it has half)
+SHADE_DIRS = 96     # DEFAULT: directions asked round each point
+
+
+def body_shade(V, N, hit, rho=0.4):
+    """how much of the water's light reaches each point of a fin past the fish it stands on (0 .. 1). Water light comes from all round and most of it from above, so a belly fin
+    hangs in the shade of the belly and a side fin has the flank before half its sky; without it a pale belly fin shone brighter than the belly over it, a scrap of paper (four
+    blind judges, 25 and 26 Dec). A fin is thin and lets light through: both its faces count, each by how squarely the light falls on it. V, N: points and the sheet's normals;
+    hit(origins, directions) -> True where the body is in the way; rho: how bright the body is, which gives some of that light back."""
+    i = np.arange(SHADE_DIRS) + 0.5; y = 1 - 2 * i / SHADE_DIRS; a = i * np.pi * (1 + 5 ** 0.5); D = np.stack([np.sqrt(1 - y * y) * np.cos(a), y, np.sqrt(1 - y * y) * np.sin(a)], -1)
+    L = SKY[0] + SKY[1] * np.clip(y, 0, 1); q = 0.15 + 0.85 * np.abs(N @ D.T); W = q * L; seen = 1.0 - np.asarray(hit(np.repeat(V, SHADE_DIRS, 0), np.tile(D, (len(V), 1))), float).reshape(len(V), SHADE_DIRS)
+    s = (W * seen).sum(1) / W.sum(1); s = s / (1 - rho * (1 - s))      # (what is blocked is not black: the belly, in its own shade, gives back a share of what it gets)
+    sunk = seen.mean(1) < SUNK      # (the root's own rows inside the flesh see nothing at all: they take what the fin has where it comes out, or a dark ring stood round the tail's root)
+    if sunk.any() and not sunk.all(): s[sunk] = s[~sunk][cKDTree(V[~sunk]).query(V[sunk])[1]]
+    return s
+
+
+def shade_map(fins, orm, hit, clear=0.012):
+    """the shade the fish throws over its own fins (body_shade), laid into their occlusion map (red; the picture's own rows). A pair shares one map: the left one is asked. clear: how
+    far off a point the asking starts (SL): the skin a root is sunk in is not in its way."""
+    up = np.array(orm, float)[::-1].copy(); n = len(up)
+    for k, f in fins.items():
+        if k.endswith('_R'): continue
+        V, F = np.asarray(f['V'], float), [list(q) for q in f['F']]; UV = np.asarray(f['UV'], float); N = np.zeros_like(V)
+        for q in F: N[q] += np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]])
+        s = body_shade(V, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-15), lambda o, d: hit(o + clear * d, d))
+        P, v = _on_map(F, [UV[q] for q in F], V, s, n); on = np.isfinite(v) & np.isfinite(P[..., 0]); up[on, 0] *= np.clip(v[on], 0, 1)
+    return up[::-1]
+
+
 FOOT_END = 1 / 400           # DEFAULT: the part of a fin's map at each end of a foot that wears what lies next to it (of the map's width)
 
 

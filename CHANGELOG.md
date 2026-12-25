@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Scales that flash (26 Dec, close fish thread; maker code and shader, no pack uses it yet)
+- What you will see once a species is packed again: a silver side that glitters scale by scale as the fish turns, scales all the way down to the belly, and belly fins that no longer shine like scraps of paper.
+- Cause of "no scales on the belly" (every species): scales shrink toward the belly and the back's ridge, and the count of scales from the snout was the distance divided by the size at the point itself, so a hundred scales back each row slid far past the next. The belly's scales were drawn out into long slanted streaks, too thin for the picture to hold. Both counts are now sums of the sizes on the way there (`maps.scale_rows`).
+- Cause of the "one even grey sheet" (every blind judge on the silver fish): the mirror stood on the body's smooth form. Each scale now leans a little its own way and neighbours a little together (`coat/skin.lean`, style `near_skin.lean` = 4 and 3 degrees), and up close the mirror lies in the scales (`creature_school.gdshader` `scale_mirror`). Weighed: the body's program 10,353 of 12,000 (was 10,332), the fins' unchanged.
+- The muscle under the skin no longer shows through a mirror: faint slanted lines on a silver belly.
+- The fish throws its shade over its own fins (`cage/near_fins.shade_map`): a belly fin hangs under the belly, a side fin before the flank.
+- A mark's middle colour may give way along the fish (`marks[].heart.run`): a moon wrasse's face bands are violet pink round the eye and coral where they end.
+
 ## Fins you can see light through (25 Dec, close fish thread; maker code, no pack uses it yet)
 - What you will see once a species is packed again: soft fins of broad bright rays with hair-thin darker lines between them, in place of thin dark rays on a pale card; belly fins that fan straight from the belly; a sergeant major's back fin in one piece.
 - Cause of "solid cards" (every blind judge): the rays were painted inside out. Past its root a soft ray is a flat band that forks until rays fill the fin, and only hairlines of skin are left between them. `fins.hairlines`, style `fin.band` (lift, line, deep); clear, glassy and spiny fins as before.
