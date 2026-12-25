@@ -201,6 +201,16 @@ def lean(SIDS, own):
     return np.radians(own) * t
 
 
+LEAN_SKIN = 0.25      # ESTIMATE from photos: how much of a scale's lean shows on a skin without silver (a clownfish's: velvet, every scale under one smooth thick slime)
+LEAN_SILVER = 0.2     # ESTIMATE: from this much mirror on, all of it
+
+
+def lean_share(mirror):
+    """how much of its scales' lean a skin shows, by how much mirror it holds (0 .. 1, the coat's own). What leans is the silver in a scale; pigment lies in soft skin over it and takes the light evenly. Leaning just as
+    far, a clownfish glittered like a dress of sequins and a snapper's yellow went brown scale by scale (26 Dec)."""
+    return LEAN_SKIN + (1 - LEAN_SKIN) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1)
+
+
 def lean_together(P, size, deg):
     """... and neighbours lean together (deg, degrees), drifting over LEAN_GROUP scales (size: a scale's length)."""
     g = np.stack([field(P, 201 + c, LEAN_GROUP * size) for c in range(2)], -1); return np.radians(deg) * g / np.maximum(g.std(0), 1e-9)

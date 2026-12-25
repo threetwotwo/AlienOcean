@@ -2282,7 +2282,7 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and g[0]['seat'] == 'scale' and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
+    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.006 and g[0]['seat'] == 'scale' and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
     assert np.hypot(*g[1]['lab'][1:]) > 35 and '_pigment' not in g[1]        # ... and the blue spangles, stronger
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
     pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0

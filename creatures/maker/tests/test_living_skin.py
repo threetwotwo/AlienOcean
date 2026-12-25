@@ -383,6 +383,11 @@ def test_every_scale_of_a_silver_side_leans_its_own_way():
     k = g[:, 0].reshape(200, 600); like = lambda n: np.corrcoef(k[:, :-5 * n].ravel(), k[:, 5 * n:].ravel())[0, 1]; assert np.allclose(g.std(0), 3, atol=.01) and like(1) > .95 and like(12) < .4          # neighbours together, a dozen on their own way
 
 
+def test_only_silver_flashes_scale_by_scale():
+    """a clownfish has no silver: leaning as far as a trevally's its scales glittered like sequins (26 Dec)"""
+    s = skin.lean_share(np.array([0.0, 0.05, skin.LEAN_SILVER, 0.5, 1.0])); assert s[0] == skin.LEAN_SKIN < 0.3 and np.all(np.diff(s) >= 0) and np.allclose(s[2:], 1) and s[1] < 0.5
+
+
 def test_a_bands_middle_gives_way_along_the_fish():
     """a moon wrasse's face bands are violet pink round the eye and coral where they end on the gill cover (26 Dec)"""
     from creature_maker.coat import grown

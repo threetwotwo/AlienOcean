@@ -758,8 +758,9 @@ def bake_body(B, uvr, res, out, fins=None):
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
     lay = both_alike(P, fins) if fins else None
     if lay:
-        col, metal, rough = lay(col), lay(metal), lay(rough); at_ = os.path.join(out, 'near_skin.npy')
-        if LK and LK.get('near_skin'): NS = np.load(at_); NS[M] = lay(NS[M]); np.save(at_, NS.astype(np.float32))
+        col, metal, rough = lay(col), lay(metal), lay(rough)
+    if LK and LK.get('near_skin'):
+        at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal)[:, None]; NS[M] = lay(q_) if lay else q_; np.save(at_, NS.astype(np.float32))
     own = (col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
