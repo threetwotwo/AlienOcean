@@ -13,6 +13,12 @@ day the milestone was reached.
 - Close pictures (`tools/fish_close.gd`): the fish is drawn alive, breathing and looking at you; `AO_CLOSE_HEAD=still` gives the fish as built, which was all they showed before.
 - Checks: `test_head_form.py`, `test_living.py`.
 
+## A small school that grazes the rock (25 Dec, animal stories thread)
+- What you will see: in the lagoon, 18 convict surgeonfish (striped, a hand long) tip their heads down on sunlit stones and pick at them, look round, and move on together to the next stone. Be calm and they graze on around you; you can swim along. Rush in and they are off to another stone. At night they rest close to the stone.
+- `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
+- `swimmer_body.gd` "arrive" (how briskly a small fish closes the last centimetres; the old value stays the default). Not on the Mac.
+
+
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
 - Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.

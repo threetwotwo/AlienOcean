@@ -1,0 +1,19 @@
+# The grazers: pass numbers (written before building, 25 Dec 2026)
+Question: does a small school of convict surgeonfish read as fish that live off this rock? For the lagoon first, then the calm garden.
+**What happens.** Some twenty striped fish come down on a sunlit stone, tip their heads down and pick at it, a few quick bites here, a few there. Now and then one lifts its head and looks round. When the stone is picked over a few set off, the others see them go and follow, and all come down on the next one. She may hang among them if she is calm: they
+make room and graze on around her. If she rushes in they are off to another stone.
+Prior work: `core/m35_lives/table.gd` (wrasses that come to a digging ray), `meeting.gd`, `swimmer_body.gd`, `core/m08_wary`, `blockout/family_sim.gd` (a mind that moves the game's own fish). M31's schools swim round a home; none of them eats. New: `core/m35_lives/graze.gd`.
+Real: shoals of this very species (Palmyra, Mo'orea) cover about 9.5 m a minute and graze for about 0.6 of the time (Guerra et al. 2023, Ecology and Evolution); 25 to 500 fish. A group moves on once enough of it is seen to go (quorum responses, Ward et al. 2008). Ours: bites a visit, the food a stone holds and how fast it comes back, all distances to her.
+
+| # | Number | Why |
+|---|---|---|
+| G1 | nobody there, 6 minutes: 0.45 to 0.75 of all fish-seconds spent grazing (on the way to the next bite counts); the group covers 5 to 15 m a minute | the real shoals |
+| G2 | at every bite the mouth is within 1.5 cm of the stone and the nose points 30 degrees or more below the stone's face; no body's middle nearer than 3 cm to it | heads down, not hovering, not inside the rock |
+| G3 | they visit 4 or more stones in 6 minutes; from the third to leave to the last under 12 s (first written: from the first; but one or two may set off and come back when nobody follows); on a stone 0.8 of them within its radius and a metre | they move on together, and not as one block |
+| G4 | two fish nearer than 0.45 of a body for less than 1 % of the time; first and last bite on arrival spread over 1 s or more | no clump, no parade |
+| G5 | she comes calmly, hangs still beside their stone and swims calmly after them when they move on, 2 minutes: on average 10 or more of them within 3 m of her, none nearer than 0.35 m to her eye, nobody frightened (first written as: she hangs over one stone for 60 s; but a stone feeds them for about 40 s, as the real pace asks) | she can be among them |
+| G6 | she rushes in (3.5 m/s): all within 2.5 m of her are off inside 0.5 s, none touched, heads up; grazing again inside 30 s, somewhere else or once she is gone | rushing costs something |
+| G7 | dark (night 1): no bite, they hang close over the stone; bites again in the morning | it sleeps in the reef at night |
+| G8 | the same at 30, 60 and 120 steps a second (share of grazing within 0.1); outside a fright no change of speed over 0.35 m/s in 1/30 s | no jitter |
+| G9 | under 0.5 ms a tick for 20 (cloud machine) | |
+| G10 | in the real lagoon and the calm garden, a minute: they graze, a fish's middle in rock in under 1 % of looks, under 0.5 ms a tick, their places within 3 cm of the ground the game stands on | the world is not the test's |
