@@ -99,6 +99,10 @@ void vertex() {
 
 vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky, d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
 
+global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
+global uniform vec4 water_glint1;
+float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
+
 void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
@@ -442,7 +446,35 @@ void fragment() {
 			// "under_band": looking level, no wave tips far enough to open a window, so the surface far off is one flat teal (critics, twice). ART: those that tip toward the eye, and so
 			// come nearest to a window, catch some of its pale light: a broken band that follows the drawn waves
 			if (water_under_band > 0.0) x += water_under_band * pow(clamp(-dot(I.xy, S.xy) / 0.2, 0.0, 1.0), 1.5) * smoothstep(0.22, 0.36, I.z) * (1.0 - smoothstep(0.38, 0.52, I.z));
-			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
+			// "under_patch": a sheltered sea ("slick") has no wave under half a metre, so each pale patch ran out in one long soft slope: "smears", "motion blur" (critics, round 60). In the
+			// film stills a patch has a firm edge, uneven from the small waves riding on it. ART: the patch gets its edge here, about the middle of the slope; what makes it uneven is the drawn
+			// sea's own second cascade read 2.7 times as fine. Between the patches the swells go quieter.
+			// HOLD STILL (filmed at 30 pictures a second, 25 Dec): a harder edge (0.13) or a finer read (6.1 times) looks crisper in a still and flickers in motion, the small patches come and go.
+			// The big patches overhead, most of all on the sunward side of a wave, melt out softer still: hard all round they read as torn paper
+			// WHERE ("glints" of the level's sun, adapters/godot/sun_map.gd): only over the things named there, one spot in a view; everywhere else the surface stays one moving skin (round 61:
+			// firm patches all over read as white scraps that pull the eye off the corals). No spot named = everywhere.
+			// "under_inside": a patch many metres wide was one flat white with a soft rim; the same fine read tilts its light, lighter and darker
+			if (water_under_patch + water_under_inside > 0.0) {
+				float reach = sea_c_sel(sea_patch, 1), px = length(wi - cam) * 1.5 / VIEWPORT_SIZE.y / max(I.z, 0.1);
+				float fine = dot(normalize(I.xy + vec2(1e-5, 0.0)), textureLod(sea_deriv, vec3(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * still * 2.7 / reach, 1.0), max(log2(px * 2.7 * 256.0 / reach), 0.0)).xy);
+				vec2 here = sea_gdt(wi).xz;
+				float firm = water_under_patch * (water_glint0.z + water_glint1.z > 0.0 ? max(glint_near(here, water_glint0), glint_near(here, water_glint1)) : 1.0);
+				float q = x - 2.0 * fine * smoothstep(0.05, 0.5, x);
+				float rim = 0.3 + 0.45 * smoothstep(0.42, 0.64, I.z) * (0.35 + 0.65 * smoothstep(-0.12, 0.12, dot(S.xy, vec2(0.8, -0.6))));
+				rim = max(rim, 0.7 * fwidth(q));
+				x = mix(x, mix(0.45 * min(x, 1.0), 1.0 + 0.6 * x, smoothstep(0.45 - rim, 0.45 + rim, q)), firm);
+				x *= 1.0 + water_under_inside * clamp(4.0 * fine, -0.7, 0.7) * smoothstep(0.8, 2.5, x);
+			}
+			vec3 tone = vec3(0.45, 1.13, 1.30);   // pale turquoise, as the flashes in the film stills
+			float pale = smoothstep(0.3, 2.5, x);
+			// "under_top": a small glint may flash, a patch metres wide as bright as that is a sheet of torn paper (round 65). All light over the level water runs softly toward this top.
+			// Its hue goes by the light that is left, water's own turquoise first, pale only in the brightest: the flash's pale tone at half its light is beige, and the sky's own blue is cobalt (both measured)
+			if (water_under_top > 0.0 && x > 0.0) {
+				x = water_under_top * (1.0 - exp(-x / water_under_top));
+				tone = mix(vec3(0.16, 1.17, 1.79), tone, smoothstep(0.5, 3.5, x));
+				pale = smoothstep(0.0, 1.5, x);
+			}
+			col = b * (1.0 + x) * mix(col / l, tone, water_under_pale * pale);
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
