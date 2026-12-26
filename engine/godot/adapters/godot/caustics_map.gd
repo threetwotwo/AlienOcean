@@ -86,6 +86,8 @@ func _push() -> void:
 	if not is_inside_tree(): return
 	k_now = Vector4(0.0 if per_pixel else deep_tile * net_size() if deep_vp and DEEP else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()); RenderingServer.global_shader_parameter_set("water_caus_k", k_now)
 	RenderingServer.global_shader_parameter_set("water_net_far", Vector3(FAR.x, WorldRoot.of_level("net_to", FAR.y), FAR.z) if WorldRoot.REDONE and lagoon else FAR_OLD)
+	for c in (deep_raw.get_children() if deep_raw else []):
+		if c is MeshInstance2D: (c.material as ShaderMaterial).set_shader_parameter("long_m", clampf(WorldRoot.of_level("net_long", 0.0), 0.0, 2.0) if WorldRoot.REDONE else 0.0)
 	for vp: SubViewport in ([deep_mid, deep_vp] if deep_vp else []): _mat(vp).set_shader_parameter("soft", clampf(WorldRoot.of_level("net_soft", 1.0), 1.0, 3.0) if WorldRoot.REDONE else 1.0)
 	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode

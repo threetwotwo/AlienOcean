@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Ripples of light like a film's (26 Dec, water and light thread; Gary: "Caustics. Can we make it Perrier? Like in subnautica 2", "Prettier", "Tastefully"), waiting for Gary's yes to the clip
+- What you will see: on the garden's sand a connected, slowly drifting web of soft, warm light: faint lines, bright knots where they meet, a thin rainbow at their edges, calm ground between. Before, all lines were thin, white and equally strong, and nearly turned off ("net" -.7).
+- Five new numbers of a level's water, each off by default, so no other place changes (test T17): "net_long" only waves longer than this draw the net (the garden .95 m: whole lines round calm cells that the eye can follow; with every wave a line lived a tenth of a second), "net_soft" x the width of a line's soft edge, "net_knots" weak lines step back and knots roll off softly instead of burning out, "net_dark" x how dark the ground between goes, "net_hue" how far red and blue part at an edge (1 = as water bends them under this sun).
+- `look/sun_screen.glsl` 0.5.0: the hue shares the b channel with the movers' shade (the digits hold the shade, the power of two and the sign the hue), so the picture is no wider and nothing is read twice (`look/sun_screen.gdshaderinc` sun_seen_shade, sun_seen_hue; test N8). Two more reads of the net's map a pixel, only where a level asks.
+- LEARNT, from the game's own trailer: its lines are not sharp and not many. Beauty came from the difference between faint lines and bright knots, and from colour at the edge, not from strength. On sand near white a line has nowhere to go: the ground between must give up what the line gains.
+
 ## Elkhorn coral, rough and uneven (26 Dec, hero corals thread; asked by the garden's lead)
 - What you will see: palms with small knobs, notches and broken ends, no two of one width or length, pale tips that fade into a darker body. From 7 m the first ones looked like even blades of a toy.
 - `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.

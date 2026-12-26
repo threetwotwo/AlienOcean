@@ -8,6 +8,7 @@
 ##   N5 lever off: no pixel asks the pass, the light stays
 ##   N6 from the air, where things under the sea are drawn bent (look/port_view sea_seen): still each thing's own light, from 5 cm to 3 m over the water
 ##   N7 the water's mirror finds its own points in the pass too, and the eye's picture beside it still has all of its own (AO_MIRROR_SUN_ONCE=0: must fail)
+##   N8 with the lines' red and blue parted (a level's "net_hue") the shade shares its channel with the hue: still the same shade
 ##   --fault late | shift | straight: the pass draws from where the eye was a frame ago / 6 pixels aside / takes bent things to lie where they are drawn: must fail
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sun_screen.gd
 extends SceneTree
@@ -23,11 +24,11 @@ void fragment() {
 	vec4 s = SUN_SCREEN(wp);
 	float px = sun_under_pixel_m(wp, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), d = water_y - wp.y;
 	if (%s) ALBEDO = vec3(s.a, 0.4 * caustic_sun_seen(s, wp, d, water_sun_w, px, TIME, 1.0), 0.4 * caustic_sun(wp, d, water_sun_w, px, TIME, 1.0));
-	else ALBEDO = vec3(s.a, mix(mover_shade(wp, TIME), s.b, s.a), mover_shade(wp, TIME));
+	else ALBEDO = vec3(s.a, mix(mover_shade(wp, TIME), sun_seen_shade(s.b), s.a), mover_shade(wp, TIME));
 	%s
 }
 """
-var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var mats := []; var glass: MeshInstance3D; var small: SubViewport; var fault := ""
+var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var mats := []; var glass: MeshInstance3D; var small: SubViewport; var fault := ""; var parted := false
 
 func _mat(net: bool, clear := false) -> ShaderMaterial:
 	var sh := Shader.new(); sh.code = CODE % [", blend_mix" if clear else "", "true" if net else "false", "ALPHA = 0.999;" if clear else ""]
@@ -105,7 +106,10 @@ func _process(_d: float) -> bool:
 				for ry in 4: for rx in 6:
 					var r := _read(im, Rect2(rx / 6.0, 0.45 + ry * 0.13, 1 / 6.0, 0.13)); if r.solid < 500: continue
 					worst = maxf(worst, absf(r.seen - r["self"])); dark = minf(dark, r["self"])
-				_ok("N3", "the movers' shade is the same shade", worst < 0.03 and dark < 0.9, {"worst_region": worst, "darkest_region": dark})
+				_ok("N8" if parted else "N3", "the movers' shade is the same shade" + (", the lines' colours beside it" if parted else ""), worst < 0.03 and dark < 0.9 and (not parted or wr.sun_fx.net_hue > 1.0), {"worst_region": worst, "darkest_region": dark})
+				if not parted:
+					parted = true; n = 47; WorldRoot.set_light({"water": {"net_hue": 1.3}}, Transform3D.IDENTITY, self); return false
+				WorldRoot.drop_level_water(self)
 				SunScreenEffect.ON = false; step = 3; n = 55
 				for m in get_nodes_in_group("probe"): m.material_override = mats[0]
 		3:

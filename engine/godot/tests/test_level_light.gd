@@ -15,6 +15,7 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
+##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
 extends SceneTree
 
 var bad := 0
@@ -59,6 +60,12 @@ func _bounce(level: Node) -> void:
 		WorldRoot.drop_level_water(level); return got
 	var floors := [floor_of.call({"sand_deep_shade": 1.4, "sand_deep": 1.05, "sand_deep_red": 0.93}), floor_of.call({"neutral": 20.0})]
 	_say("T16 deep sand's own paint and lighter shade reach the floor of the place that asks: %s, no other's: %s" % floors, floors == [[1.4, 1.05, 0.93], [1.0, 0.0, 1.0]])
+	var net_code := FileAccess.get_file_as_string("res://look/caustics.gdshaderinc") + FileAccess.get_file_as_string("res://look/sun_under.gdshaderinc"); var rip_of := func(w: Dictionary) -> Array:      # (the same for the ripples of light)
+		WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); var got := []
+		for n: String in ["net_knots", "net_dark", "net_hue"]: var m := RegEx.create_from_string('put\\("water_%s", of_level\\("%s", ([\\d.]+)\\)\\)' % [n, n]).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and net_code.contains("water_" + n) else NAN)
+		WorldRoot.drop_level_water(level); return got
+	var rips := [rip_of.call({"net_knots": 0.2, "net_dark": 0.8, "net_hue": 0.9}), rip_of.call({"neutral": 20.0})]
+	_say("T17 the ripples' bright knots, light ground and coloured edges reach the place that asks: %s, no other: %s" % rips, rips == [[0.2, 0.8, 0.9], [0.0, 1.0, 0.0]] and FileAccess.get_file_as_string("res://adapters/godot/caustics_map.gd").contains('of_level("net_long", 0.0)'))
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
