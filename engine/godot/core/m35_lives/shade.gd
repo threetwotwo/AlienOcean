@@ -16,6 +16,8 @@ enum State {HANG, SHIFT, LOOK, BACK, FLEE}
 const DOING := ["hanging in the shade", "moving to another place in the shade", "looking at you", "backing into the dark", "fled into the dark"]
 const DEF := {"fid_m": 1.2, "calm_v": 1.5, "still_k": 0.85, "rush_k": 2.6, "trust_k": 0.95, "trust_s": 30.0, "notice_m": 5.0, "trust_loss": 0.45, "sees_m": 6.0, "len": 0.30, "most": 0.20, "stay_s": [25.0, 80.0], "cruise": 0.22, "apart": 1.25}
 
+const LOOKS := 48
+
 class One:
 	extends RefCounted
 	var i := 0; var len := 0.3; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 99.0; var body = Body.new(); var glide = Turns.new()
@@ -44,17 +46,19 @@ func reach_of(f: One) -> float: return _reach * Nature.mine(trust, float(p.trust
 
 ## The place it would rather have: dark, a body and more from the others, and if she is about, not toward her. hide: as far from her as the roof goes.
 func _best(f: One, hide: bool) -> int:
-	var best := f.spot; var most := -INF; var about := _her.distance_to(f.pos) < float(p.sees_m) and f.spot >= 0
-	for k in spots.size():
-		var s: Dictionary = spots[k]; if s.open > float(p.most) or not hide and not s.get("front", true): continue
+	var about := _her.distance_to(f.pos) < float(p.sees_m) and f.spot >= 0; var own := float(p.apart) * float(p.len) * (0.75 if hide else 1.0); var good := []
+	for i in (LOOKS if f.spot >= 0 else spots.size()):      # it looks at some of them, not at all
+		var k := _rng.randi() % spots.size() if f.spot >= 0 else i; var s: Dictionary = spots[k]; if s.open > float(p.most) or not hide and not s.get("front", true): continue
 		var near := INF
 		for g: One in fish: if g != f and g.spot >= 0: near = minf(near, (spots[g.spot].p as Vector3).distance_to(s.p))
-		if near < float(p.apart) * float(p.len) * (0.75 if hide else 1.0): continue
+		if near < own or about and hide and Geometry3D.get_closest_point_to_segment(_her, f.pos, s.p).distance_to(_her) < f.far - 0.1: continue      # (nor past her to get there)
 		var v := -2.0 * float(s.open) - 0.25 * maxf(1.6 * float(p.len) - near, 0.0) + 0.45 * _rng.randf()
 		if f.spot >= 0: v -= 0.12 * f.pos.distance_to(s.p)
 		if about: v += (1.0 if hide else 0.35) * minf(_her.distance_to(s.p), 5.0)
-		if v > most and (f.spot < 0 or way.call(f.pos, s.p)): most = v; best = k
-	return maxi(best, 0)
+		good.append([v, k])
+	good.sort_custom(func(u, w): return u[0] > w[0])
+	for q in good.slice(0, 4): if f.spot < 0 or way.call(f.pos, spots[q[1]].p): return q[1]
+	return maxi(f.spot, 0)
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	t += dt; _n += 1; feels.clear(); _her = her; _her_v = her_v; _reach = Wariness.reach(her_v, trust, p); _still = _still + dt if her_v < 0.3 else 0.0; var nearest := INF; var scared := 0

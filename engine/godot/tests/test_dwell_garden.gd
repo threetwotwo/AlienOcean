@@ -6,25 +6,38 @@ func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/p
 var got := {}; var last := -1.0; var log_ := []
 func _initialize() -> void:
 	super._initialize(); plan = [["mark", "start"]] + _way("in", {"slow": 0.3, "rushed": 2.0}.get(_arg("--who", "calm"), 0.6), 1, 7) + [["end"]]
-	if _arg("--stop", "") == "shade": plan = [["mark", "start"]] + _way("in", 1.0, 1, 4) + _way("in", 0.4, 4, 5) + [["go", w(0.5, 3.4, -7.2), 0.3, 0.6], ["mark", "turns to them"], ["go", w(2.1, 5.1, -6.8), 0.25, 0.5], ["mark", "hangs still"], ["wait", func(): return false, 11.0, _shade_mid], ["mark", "nearer"], ["go", w(2.9, 5.8, -6.6), 0.25, 0.5], ["wait", func(): return false, 8.0, _shade_mid], ["mark", "over"], ["end"]]
-	if _arg("--stop", "") == "digger": plan = [["mark", "start"]] + _way("in", 1.0, 1, 2) + [["go", w(-11.5, -30.0, -9.7), 0.5, 1.2], ["go", w(-9.6, -27.4, -9.9), 0.3, 0.6], ["mark", "hangs still"], ["wait", func(): return false, 14.0, _dig_mid], ["mark", "nearer"], ["go", w(-9.0, -25.6, -10.5), 0.3, 0.5], ["wait", func(): return false, 14.0, _dig_mid], ["mark", "over"], ["end"]]
-func _dig_mid() -> Vector3:
+	if _arg("--stop", "") == "shade": plan = [["mark", "start"]] + _way("in", 1.0, 1, 4) + _way("in", 0.4, 4, 5) + [["go", w(0.6, 3.9, -7.3), 0.3, 1.0], ["mark", "comes nearer"], ["come", 2.0, 0.15, 7.0], ["mark", "looks through her glass"], ["peek", 2.0, 9.0], ["mark", "over"], ["end"]]
+	if _arg("--stop", "") == "digger": plan = [["mark", "start"]] + _way("in", 1.0, 1, 2) + [["go", w(-11.5, -30.0, -9.7), 0.5, 1.2], ["mark", "comes nearer"], ["come", 3.0, 0.25, 12.0], ["mark", "looks through her glass"], ["peek", 2.6, 12.0], ["mark", "over"], ["end"]]
+
+## come: toward the nearest of them to so many metres, softly, and hang there; peek: the same with her glass up
+func _pad(t: float):
+	if m.kit == null or not g.ready_done or done or i >= plan.size() or not plan[i][0] in ["come", "peek"]: return super._pad(t)
+	var s: Array = plan[i]; var inp = Packet.new(); step_t += 1.0 / 60.0; var at := _nearest(); var eye: Vector3 = g.girl.eye_point(); var up: bool = s[0] == "peek"
+	_button("observe", step_t < 0.1 and m.kit.want_up != up); _aim(inp, at, 0.5)
+	if up:
+		var fill: float = m.kit.cam_core.subject.get("fill", 0.1); _zoom = clampf(_zoom + (0.35 - fill) / 60.0 * 1.2, 0.0, 1.0); inp.thrust = _zoom
+	inp.move.y = _hold(at + (eye - at).normalized() * float(s[1]), 0.12 if up else float(s[2]))
+	if step_t > float(s[-1]): _button("observe", false); _next()
+	return inp
+var _eye_on := -1
+## The one she watches: the nearest she can see, and she stays with it.
+func _nearest() -> Vector3:
 	for n in g.level.plugs:
-		if is_instance_valid(n) and n.get("mind") != null and n.rec.mind == "digger": return n.mind.fish[0].pos
+		if not is_instance_valid(n) or n.get("mind") == null or n.rec.mind != _arg("--stop", ""): continue
+		var eye: Vector3 = g.girl.eye_point(); var best := 1e9
+		if _eye_on >= 0 and g.services.world.ray(eye, n.mind.fish[_eye_on].pos).is_empty(): return n.mind.fish[_eye_on].pos
+		for f in n.mind.fish:
+			if f.pos.distance_to(eye) < best and g.services.world.ray(eye, f.pos).is_empty(): best = f.pos.distance_to(eye); _eye_on = f.i
+		return n.mind.fish[maxi(_eye_on, 0)].pos
 	return Vector3.ZERO
-func _shade_mid() -> Vector3:
-	var c := Vector3.ZERO
-	for n in g.level.plugs:
-		if is_instance_valid(n) and n.get("mind") != null and n.rec.mind == "shade":
-			for f in n.mind.fish: c += f.pos / n.mind.fish.size()
-	return c
+
 func _row() -> Array:
 	var r := super._row(); var cam: Camera3D = g.cam; var t: float = g.clock.t; var d := t - last if last >= 0.0 else 0.0; last = t; var size := root.get_visible_rect().size
 	for n in g.level.plugs:
 		if not is_instance_valid(n) or n.get("mind") == null: continue
 		var q: Dictionary = got.get_or_add(n.rec.mind, {"s": 0.0, "near": 1e9, "far": 0.0, "rock": 0, "n": 0, "fright": 0, "px": 0.0}); var big := false; var see := 0; var most := 0.0
 		for f in n.mind.fish:
-			q.near = minf(q.near, f.pos.distance_to(g.girl.eye_point())); q.n += 1; q.rock += int(_inside(f.pos))
+			q.near = minf(q.near, f.pos.distance_to(g.girl.eye_point())); q.n += 1; var in_ := _inside(f.pos); q.rock += int(in_); if in_: print("  in rock at %s, %s, at %.1f s" % [f.pos, n.mind.State.find_key(f.state), t])
 			if cam.is_position_behind(f.pos): continue
 			var at := cam.unproject_position(f.pos); var h: Vector3 = f.face * f.len * 0.5; if not Rect2(Vector2.ZERO, size).has_point(at) or not g.services.world.ray(cam.global_position, f.pos).is_empty(): continue
 			var px := cam.unproject_position(f.pos + h).distance_to(cam.unproject_position(f.pos - h)) * 1920.0 / size.x; see += 1; most = maxf(most, px)
@@ -46,6 +59,7 @@ func _finish() -> void:
 	for k in got:
 		var q: Dictionary = got[k]; var fled := 0
 		for n in g.level.plugs: if is_instance_valid(n) and n.get("mind") != null and n.rec.mind == k: fled = n.mind.events.filter(func(e): return e[2] == "flee").size()
-		var ok: bool = q.rock == 0 and q.near > 0.5 and (who != "slow" or fled == 0 and q.s >= NEED[k][1] and (k != "shade" or q.far < 7.0))
+		var body: bool = not g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null and n.rec.mind == k)[0].school.asset.is_empty(); if not body: print("  its real body is not here (godot --headless --import): drawn as a stand-in")
+		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or fled == 0 and q.s >= NEED[k][1] and (k != "shade" or q.far < 7.0))
 		print("%s D10 %s %s: %d px or more in view for %.1f s, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.px, q.far, q.near, fled, q.rock, q.n])
-	print("both a tick %.3f ms" % ms)
+	print("both a tick %.3f ms; one by one %s, the longest %s" % [ms, g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null).map(func(n): return snappedf(n.tick_ms / maxf(n.ticks, 1), .001)), g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null).map(func(n): return snappedf(n.worst_ms, .01))])

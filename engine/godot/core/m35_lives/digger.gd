@@ -24,6 +24,7 @@ class One:
 var p := {}; var fish: Array = []; var spots: Array = []; var hole := {}      # spots: [{p, at: when it last dug there}], hole: {p: where it lies, out: which way it looks out, door: before it}
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []; var dug := 0; var eaten := 0
 var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
+var way := func(_a: Vector3, _b: Vector3) -> bool: return true        # does its body fit through from here to there
 var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var solids: Array = []
 var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _shy := 0.0; var _ease := 0.0
@@ -41,12 +42,15 @@ func _feel(why: String, k: float, at := Vector3.ZERO) -> void: feels.append([0, 
 func reach() -> float: var f: One = fish[0]; return Wariness.reach(_her_v, trust, p) * Nature.reach_k(f.bold) * clampf(0.75 + 0.12 * f.pos.distance_to(hole.door), 0.75, 1.5)
 
 func _next(f: One) -> void:
-	var best := f.spot; var most := -INF; var r := reach()
+	var best := f.spot; var good := []; var r := reach()
 	for k in spots.size():
 		if k == f.spot: continue
 		var q: Vector3 = spots[k].p; var d := f.pos.distance_to(q); var v := minf((t - float(spots[k].at)) / float(p.again_s), 1.5) - 0.22 * absf(d - 1.6) + 0.7 * _rng.randf()
 		if f.sees and q.distance_to(_her) < r * 1.25: v -= 3.0
-		if v > most: most = v; best = k
+		good.append([v, k])
+	good.sort_custom(func(u, w): return u[0] > w[0]); best = good[0][1]
+	for g in good.slice(0, 4):
+		if way.call(f.pos, spots[g[1]].p + Vector3.UP * float(p.over)): best = g[1]; break
 	f.spot = best; f.dir = _flat(spots[best].p - f.pos); _to(f, State.ROAM)
 static func _flat(o: Vector3) -> Vector3: o.y = 0.0; return o.normalized() if o.length() > 0.02 else Vector3.RIGHT
 
@@ -114,7 +118,9 @@ func _swim(f: One, dt: float, until: float) -> void:
 			goal.y = maxf(goal.y, float(floor_y.call(goal.x, goal.z)) + 0.3)
 		State.FLEE:
 			hurry = f.quiet < 2.5; v = 2.2 if hurry else 0.8; goal = hole.door if f.pos.distance_to(hole.door) > 0.22 and f.pos.distance_to(hole.p) > (hole.door as Vector3).distance_to(hole.p) else hole.p; f.body.gap = 0.05
-			if goal == hole.p: fl = _none
+			if goal == hole.p: fl = _none; hurry = false; v = 0.35      # in softly: at full speed it struck the wall
+			elif f.pos.distance_to(goal) < 0.5: hurry = false; v = 0.8
+			if goal != hole.p and not way.call(f.pos, goal): goal = hole.door + hole.out * 0.5 + Vector3.UP * 0.7      # something stands between: over it, and in from the front
 		State.HOLE: goal = hole.p; face = hole.out; v = 0.2; fl = _none; f.body.gap = 0.0
 		State.PEEP: goal = (hole.p as Vector3).lerp(hole.door, 0.55) + wob * 0.4; face = hole.out; v = 0.15; fl = _none; f.body.gap = 0.0
 	f.body.step(dt, goal, v, fl, solids, face, nose, hurry); f.vel = f.body.vel; f.glide.to(f.body.pos, f.body.fwd(), f.vel, dt, until)

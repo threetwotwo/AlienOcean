@@ -11,7 +11,7 @@ const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
 const FAR_M := 40.0                     # farther off nobody sees them: they are not drawn, and wait
 const JET_S := 0.25                     # s: how long a jet of water takes
-var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var ticks := 0; var took := {}
+var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
 
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
@@ -19,9 +19,9 @@ func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = r
 func _ready() -> void:
 	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).begins_with("res://") else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
 	mind.clear = func(a: Vector3, b: Vector3) -> bool: _ray.from = a; _ray.to = b; return get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
+	var ball := SphereShape3D.new(); ball.radius = 0.09 if rec.mind == "shade" else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
+	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0
 	if rec.mind == "shade":
-		var ball := SphereShape3D.new(); ball.radius = 0.09; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
-		mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0
 		n = int(rec.get("count", 5)); params = {"most": float(d.get("dark", 0.22))}.merged(params, true); mind.setup(d.spots.map(func(q): return {"p": Vector3(q[0], q[1], q[2]), "open": float(q[3]), "out": Vector3(q[4], 0, q[5]), "front": q[6] == 1}), n, seed_, params)
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
@@ -62,7 +62,7 @@ func plug_tick(dt: float, services) -> void:
 		else: school.head.show(q[0], q[1], q[2], FishSchool.fish_basis(school.drawn_heading(q[0]), school._bank[q[0]]).inverse() * (at - mind.fish[q[0]].pos))
 	s.felt.clear()
 	if silt != null and (not silt.leaks.is_empty() or not silt.puffs.is_empty()): silt.step(dt)
-	tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
+	var ms := (Time.get_ticks_usec() - u) / 1000.0; tick_ms += ms; ticks += 1; if ticks > 60: worst_ms = maxf(worst_ms, ms)
 
 func _process(d: float) -> void:
 	if school == null or not _live: return

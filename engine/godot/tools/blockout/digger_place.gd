@@ -28,7 +28,8 @@ func _run() -> void:
 			print("map ", line, "| %.1f" % (ground.call(c.x, c.z - j * 0.5).y - y0))
 		print("map        x from ", rec.at[0] - r, " by 0.5"); quit(); return
 	var rng := RandomNumberGenerator.new(); rng.seed = 7; var spots := []; var holes := []
-	for k in 4000:
+	var ball := SphereShape3D.new(); ball.radius = 0.07; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1      # its body, a hand high
+	for k in 9000:
 		var w := rng.randf() * TAU; var d := sqrt(rng.randf()) * (r + 1.0); var p: Vector3 = ground.call(c.x + cos(w) * d, c.z + sin(w) * d); var e := 0.15
 		if absf(ground.call(p.x + e, p.z).y - ground.call(p.x - e, p.z).y) + absf(ground.call(p.x, p.z + e).y - ground.call(p.x, p.z - e).y) > 0.16: continue
 		var b: float = bare.call(p)
@@ -40,6 +41,10 @@ func _run() -> void:
 			else: shut += 1
 		var door := p + out.normalized() * 0.5
 		if shut < 11 or shut > 21 or bare.call(door) < 0.16: continue
+		fit.transform.origin = p + Vector3.UP * 0.09; fit.motion = Vector3.ZERO
+		if not space.intersect_shape(fit, 1).is_empty(): continue
+		fit.motion = door + Vector3.UP * 0.16 - fit.transform.origin
+		if space.cast_motion(fit)[0] < 1.0: continue
 		holes.append([shut + (6 if hit.call(m, m + Vector3.UP * 1.0) else 0) - 1.5 * d / r, p, out.normalized(), door])
 	holes.sort_custom(func(u, v): return u[0] > v[0]); var v3 := func(q: Vector3) -> Array: return [snappedf(q.x, .001), snappedf(q.y, .001), snappedf(q.z, .001)]
 	rec.spots = spots.map(func(q): return v3.call(q)); print("digger ", rec.at, " r ", r, ": ", spots.size(), " places, ", holes.size(), " nooks")
