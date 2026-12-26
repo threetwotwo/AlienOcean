@@ -3,48 +3,13 @@
  "level": "kit-level/1",
  "id": "grey_graze",
  "base": "res://sandboxes/calm_garden/profile.json",
- "note": "The calm garden with a small school of convict surgeonfish that grazes the bare ledges left of the snapper (core/m35_lives/graze.gd). The line is offered to the garden's own profile.",
+ "note": "The calm garden with her start beside its small school of convict surgeonfish (core/m35_lives/graze.gd). The school itself is in the garden's own profile.",
  "spawn": {
   "at": [
-   -6.6,
-   -3.2,
-   -6.6
+   -19.0,
+   -46.5,
+   -7.3
   ],
-  "yaw": 10
- },
- "graze": {
-  "species": "surgeonfish",
-  "label": "Convict surgeonfish",
-  "count": 14,
-  "seed": 4,
-  "stones": [
-   [
-    -7.6,
-    3.6,
-    -7.57,
-    1.0
-   ],
-   [
-    -3.6,
-    6.8,
-    -7.13,
-    0.9
-   ],
-   [
-    -2.4,
-    9.0,
-    -9.17,
-    0.9
-   ],
-   [
-    -5.0,
-    11.0,
-    -6.49,
-    1.0
-   ]
-  ],
-  "params": {
-   "first": 0
-  }
+  "yaw": 45
  }
 }
