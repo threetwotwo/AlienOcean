@@ -384,6 +384,7 @@ def main():
         if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': not soft, 'to': 0, 'at': [], 'light': []})
     drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
+    lives = [json.load(open(os.path.join(GODOT, q['file'].replace('res://', '')))) for q in rec.get('dwell', []) if 'file' in q]; taken = home + [[*q['at'][:2], q['r'] + .6] for q in lives]      # where an animal of this place lives
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('apart', []): apart(s, d)
     for d in plan.get('soft', []):
@@ -392,7 +393,7 @@ def main():
     for d in plan.get('put', []): put(s, sand, d)
     for d in plan.get('drift', []): drift(s, sand, d)
     for d in plan.get('group', []):
-        for x, y, r in home: assert np.hypot(d['at'][0] - x, d['at'][1] - y) > r, '%s: stands in the clownfish family\'s anemone (profile.json, family)' % d['name']
+        for x, y, r in taken: assert np.hypot(d['at'][0] - x, d['at'][1] - y) > r, '%s: an animal lives at %.1f, %.1f, within %.2f m (profile.json, family and dwell)' % (d['name'], x, y, r)
         group(s, sand, d)
     for d in plan.get('put', []): rounds(s, d)
     for d in plan.get('cover', []): cover(s, sand, d)
