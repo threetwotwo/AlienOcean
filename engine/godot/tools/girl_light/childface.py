@@ -86,6 +86,7 @@ class Child:
     SHAPES=SHAPES; scale=1.0
     def __init__(s,lev=3):
         s.V=Z['V'].astype(float); s.rims={}; s.U={str(n):d.astype(float) for n,d in zip(Z['units'],Z['D'])}; s.i={str(n):k for k,n in enumerate(Z['units'])}; s.M=[]; F=Z['F']; n=len(s.V)
+        s.U['laugh-open']=s.even(s.U['laugh-open'],1-ss(1.312,1.330,s.V[:,2]))
         for _ in range(lev): F,m=finer(F,n); s.M.append(m); n=m.shape[0]
         s.all=F; s.F=F; s.R=s.points({}); s.fine=s.up(s.R); q=s.fine[s.F].mean(1); s.F=s.F[q[:,2]>1.185]; s.tree=cKDTree(s.R); s.lids=[(own(s.curve(u)),own(s.curve(l))) for u,l in ((Z['upr'],Z['lor']),(Z['upl'],Z['lol']))]; s.h=s.height(); s.C=s.paint(s.fine); s.brows=[s.brow(Z['brow_'+k].astype(float),Z['brow_'+k+'F']) for k in 'rl']; s.tooth=(teeth(False),teeth(True))
     def light(s,want,shapes):
@@ -96,6 +97,10 @@ class Child:
         c=s.R[F0].mean(1); X=[s.skin(s.R)]+[s.skin(s.points(SHAPES[k]),s.calm(SHAPES[k])) for k in shapes]; ball=np.min([np.linalg.norm((c-o)/(r+.004),axis=1) for o,r in zip(Z['ball_c'],Z['ball_r'])],0); rim=(ball<1.02)&(c[:,1]<-.14)
         lips=(Z['lip'][F0].max(1)>.05)|(np.abs(c-np.array([0,-.178,1.335]))<np.array([.040,.012,.014])).all(1); must=(rim|lips)&(c[:,1]<-.12); ins=Z['mouth'][F0].all(1)
         w=np.where(c[:,1]<-.06,1.,.35)*np.where(np.abs(c[:,0])>.105,.3,1.)*np.where(ins,.15,1.)*np.where(c[:,2]<1.29,.5,1.); T,Q,U=cage(F0,n,ed,X,want,must&~ins,w); ok=c[Q][:,2]>1.185; print('light head: %d quads, %d must be cut, %d triangles'%(len(F0),(must&~ins).sum(),ok.sum())); return T[ok],dict(quad=Q[ok],uv=U[ok],grid=grids(s.all,len(F0)))
+    def even(s,d,w,n=30):      # a unit without its folds where w is 1: the child's own laugh laid a crease under each side of the jaw (seen from below, 26 Dec)
+        e=s.edges(); w=w*(1-np.clip(np.maximum(Z['mouth'],Z['lip'])*4,0,1))
+        for _ in range(n): d=d+.6*w[:,None]*(np.stack([np.bincount(e[:,0],d[e[:,1],k],len(d))+np.bincount(e[:,1],d[e[:,0],k],len(d)) for k in range(3)],1)/s.deg[:,None]-d)
+        return d
     def edges(s):
         if not hasattr(s,'e_'): F0=Z['F'].astype(int); s.e_=np.unique(np.sort(np.vstack([F0[:,[j,(j+1)%4]] for j in range(4)]),1),axis=0); s.deg=np.maximum(np.bincount(s.e_.ravel(),minlength=len(s.V)),1.)
         return s.e_
@@ -105,7 +110,7 @@ class Child:
         return s.up(o/np.maximum(w,1)[:,None])
     def height(s):      # the sculpture's surface over the smooth head; none in the mouth, and soft in the crease under the nose, where one point stood out as a splinter
         if 'h' not in Z.files: return None
-        h=Z['h'].astype(float)*(1-np.clip(s.up(Z['mouth'].astype(float)[:,None])[:,0]*2-.6,0,1)); w=1-ss(.0045,.009,np.linalg.norm(s.fine-np.array([0,-.1925,1.3580]),axis=1)); i=np.flatnonzero(w>0); g=np.exp(-(np.linalg.norm(s.fine[i][:,None]-s.fine[i][None],axis=2)/.003)**2) if len(i)<6000 else None; o=h.copy(); o[i]+=w[i]*((g@np.clip(h[i],-.00015,.00015))/g.sum(1)-h[i]); return o
+        h=Z['h'].astype(float)*(1-np.clip(s.up(Z['mouth'].astype(float)[:,None])[:,0]*2-.6,0,1)); w=1-ss(.0045,.009,np.linalg.norm(s.fine-np.array([0,-.1925,1.3580]),axis=1)); i=np.flatnonzero(w>0); g=np.exp(-(np.linalg.norm(s.fine[i][:,None]-s.fine[i][None],axis=2)/.003)**2) if len(i)<6000 else None; o=h.copy(); o[i]+=w[i]*((g@np.clip(h[i],-.00015,.00015))/g.sum(1)-h[i]); return o*(1-(1-ss(1.300,1.314,s.fine[:,2]))*ss(-.13,-.15,s.fine[:,1])*(1-ss(1.262,1.250,s.fine[:,2])))      # none in the crease under her chin: a notch half a millimetre deep drew a ragged line there from below
     def calm(s,u):      # the fold of the open lid is not on the closed one
         w=[min(1,u.get(k+'closure',0)+.4*u.get(k+'slit',0)+.7*u.get(k+'opened-up',0)) for k in ('eye-right-','eye-left-')]
         return None if max(w)<.05 else 1-.85*np.clip(s.up((w[0]*Z['lidr']+w[1]*Z['lidl'])[:,None].astype(float))[:,0],0,1)
