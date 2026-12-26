@@ -17,6 +17,7 @@ Two judges who knew nothing of the question looked for matching pairs among 12 s
 
 - Turning a rock about its upright axis, as our garden did, hides nothing: its top line and its beds stay level and known. **Any side up is the whole trick**, scale adds little.
 - In a scene one rock goes unseen up to about 12 times in one view; at 24 people begin to sense it. After that a second rock buys more than more turning.
+- LANDMARKS. A tall marker cannot lie on any side, so one stone set up five times is found again at once (a fresh judge, first pictures in the game: "the same leaning spire recurs"; outlines .92 to .94 alike). One block set beside each did not help: "the same recipe repeats", "the rocks look dropped onto the sand". So a landmark is built as the sea makes one: two ledges come out of the sand, what was hard is left standing on them (two or three pieces run into each other, five kinds: blades, a worn hump, a row of teeth, a blade in a heap, a heap with a crest), and broken pieces lie round about. Outlines .5 to .78 alike, as strangers are. `rock_way.py` outcrop() and KINDS build them, its pass numbers measure it.
 - A rock that may lie on any side needs three things a normal one does not: worth looking at from below too, no colour and no light painted into its maps (what grows must be on top whichever side that is), and no beds that would have to lie level.
 
 ## The cast (`cast.json`)
@@ -34,7 +35,7 @@ Rock in place is laid as beds lie: all of one place dip the same way (within 12 
 - `cast_grow.py`: the loose rock. A block is cut out by joints, then loses its corners in broken steps (never one smooth cut: that reads as a machined face), then wears. No side is its top.
 - `ledge_grow.py`: rock in place. Two or three beds, each with its own broken outline, the upper ones smaller; gaps where a joint opened, a slab that slid off, crumbs, a foot that runs out flat and uneven.
 - `cast.py <piece> <out>`: record -> finished piece. `../reef_rock/install.py cast.json <out>`: into the store and the lock file.
-- `rock_way.py <place.json> <level> <pieces> <out.json>`: lays the cast along a way so that it leads. Its words (mark, bank, ridge, gate, rest) and pass numbers stand at its top; it looks for the places itself and says which number is missed.
+- `rock_way.py <place.json> <level> <pieces> <out.json>`: lays the cast along a way so that it leads. Its words (mark = landmark, bank, ridge, gate, rest) and pass numbers stand at its top; it looks for the places itself and says which number is missed.
 - `way_film.gd`: she swims a level's way through the game's own input and camera; with `--hide` the same swim without the rocks. `ways/`: what was asked of `rock_way.py` in each place.
 - `yard.py`: clay pictures of any arrangement, seconds each. `alike.py`: a machine's eye for copies, to sort arrangements before a person or a judge looks.
 
