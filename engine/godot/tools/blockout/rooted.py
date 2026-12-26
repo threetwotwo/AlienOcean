@@ -45,14 +45,30 @@ def bare(V, sand, top):      # -> m2 of bare sand a body V touches, and its shar
     b = top.query(np.unique((V[k, :2] / .04).round().astype(int), axis=0) * .04)[0] > .06; return float(b.sum() * .0016), float(b.mean())
 
 def touches(s, sand, most=.4, least=.012):
-    """-> one row a coral that looks as if it stood on sand: file, number in its list, place, width, m2 of bare sand it touches, share; the worst first"""
+    """-> one row a coral that looks as if it stood on sand: file, number in its list, place, width, m2 of bare sand it touches, share; the worst first. A thin stem (a fan's) covers next to nothing: a foot counts when three quarters of its own line are bare"""
     top = tops(s, sand); rows = []
     for e in corals(s):
         f = os.path.join(GODOT, e["file"]); l = f.replace(".glb", "_l1.glb"); P = points(l if os.path.exists(l) else f)
         for i, m in enumerate(e["at"]):
-            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]; a, b = bare(V, sand, top)
-            if a > least and b > most: rows.append(dict(file=os.path.basename(e["file"])[:-4], i=i, at=M[:, 3].round(2).tolist(), wide=round(float(np.ptp(V[:, :2], axis=0).max()), 2), bare=round(a, 3), share=round(b, 2)))
+            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]
+            if M[2, 2] < 0: continue      # hangs from a roof: its tips may brush the sand
+            a, b = bare(V, sand, top); fa, fb = bare(foot(P) @ M[:, :3].T + M[:, 3], sand, top)
+            if (a > least and b > most) or (fa > 0 and fb > .75): rows.append(dict(file=os.path.basename(e["file"])[:-4], i=i, at=M[:, 3].round(2).tolist(), wide=round(float(np.ptp(V[:, :2], axis=0).max()), 2), bare=round(a, 3), share=round(b, 2)))
     return sorted(rows, key=lambda r: -r["bare"])
+
+def animals(s, sand, most=.75, big=.5, top=None):
+    """sea anemones are no corals, but a large one on bare sand reads as one: -> [entry of s["soft"], number, place, size, share of bare sand round and under it] of those that sit on it"""
+    top = top or tops(s, sand); rows = []
+    for e in s.get("soft", []):
+        if "anemone" not in e["kind"]: continue
+        for i, m in enumerate(e["at"]):
+            M = np.array(m, float).reshape(3, 4); k = np.linalg.norm(M[:, 0]); c = M[:, 3]
+            if k >= big and c[2] - float(sand(c[None])[0]) < .35:
+                b = under(c, k, top)
+                if b > most: rows.append((e, i, c, k, b))
+    return rows
+
+def under(c, k, top): a = np.linspace(0, 2 * np.pi, 20, endpoint=False); return float((top.query(np.concatenate([np.stack([c[0] + r * k * np.cos(a), c[1] + r * k * np.sin(a)], 1) for r in (.15, .3, .42)]))[0] > .06).mean())
 
 def check(s, sand):
     """-> one row a coral that is not rooted: file, number in its list, place, width, share of the foot on rock, metres to the nearest rock"""
@@ -68,6 +84,6 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("scene"); a.add_argument("--list", action="store_true"); a.add_argument("--seen", action="store_true"); a.add_argument("--json"); a.add_argument("--most", type=int, default=0); a = a.parse_args(); s = json.load(open(a.scene)); box = os.path.join(GODOT, "sandboxes", "calm_garden") if not os.path.exists(os.path.join(os.path.dirname(a.scene), "profile.json")) else os.path.dirname(a.scene)
     sand = g.Sand(box, json.load(open(os.path.join(box, "profile.json")))["ground"]); rows, n = check(s, sand); far = sum(r["rock_m"] > .5 for r in rows)
     if a.list: [print("%-32s %s  %.2f m wide, %3.0f %% of its foot on rock, rock %.2f m away" % (r["file"], r["at"], r["wide"], 100 * r["on"], r["rock_m"])) for r in rows]
-    if a.seen: t = touches(s, sand); [print("%-32s %s  %.2f m wide, touches %.2f m2 of bare sand (%.0f %% of its line)" % (r["file"], r["at"], r["wide"], r["bare"], 100 * r["share"])) for r in t]; print("SEEN %d corals look as if they stood on sand" % len(t))
+    if a.seen: t = touches(s, sand); [print("%-32s %s  %.2f m wide, touches %.2f m2 of bare sand (%.0f %% of its line)" % (r["file"], r["at"], r["wide"], r["bare"], 100 * r["share"])) for r in t]; q = animals(s, sand); [print("%-32s %s  size %.2f, %.0f %% bare sand under it" % (e["kind"], c.round(2).tolist(), k, 100 * b)) for e, i, c, k, b in q]; print("SEEN %d corals look as if they stood on sand, %d large anemones" % (len(t), len(q)))
     if a.json: json.dump(rows, open(a.json, "w"))
     print("ROOTED %s: %d corals, %d stand on sand (%d of them more than half a metre from any rock)" % ("ok" if len(rows) <= a.most else "FAIL", n, len(rows), far)); sys.exit(len(rows) > a.most)
