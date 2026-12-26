@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl sprints and jumps like a person (26 Dec, girl in the game thread; Gary: "Sprinting and jumping would be good too")
+- What you will see: with the run button all the way down she works up from a jog to a real sprint, 3.8 m/s instead of 2.45 (half way down is still the jog). Before a jump from a stand she crouches and springs, and gives in her knees when she lands; out of a run she leaps off one foot and runs on. Before, every jump was one stiff pose with the arms held out.
+- Real people's recordings (CMU mocap, free for games; assets/girl/walk/CREDITS.md): three faster runs in people.walk, three jumps in the new jumps.walk, played by core/m04_body/people_jump.gd to the motor's own clock and height. How high and far she jumps is as before. She eases back to a jog before the water, and jogs on stairs and up to ledges, where the recordings do not carry her.
+- Cured in her recorded walk: a knee that snapped for a tick at a change of recording, a boot that jumped back 10 cm after passing the other, a boot swinging into a wall beside her, a boot let go just after it landed.
+- Only her: the grey swimmer moves as before. AO_GIRL_JUMP=own and AO_GIRL_SPRINT=0 bring the old ways back for comparing. New check J163, planted faults stiffjump and jogonly.
+
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
 - What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.
 - Packs: `caranx_melampygus_nemo` r17_dec26 (replaces r16), `abudefduf_vaigiensis_nemo` r5_dec26 (r4), `thalassoma_lunare_nemo` r5_dec26 (r4), `lutjanus_kasmira_nemo` r17_dec26 (r16); their records beside them in the store. The older packs stay in the store.
