@@ -6,6 +6,7 @@
 ## SC5 every big coral of the dress casts from a copy too, half its triangles or fewer and within CORAL_ERR, but no sea fan does (it sways, a copy would not)
 ## SC6 the copies have coarser levels for far off, and each level is a whole copy (no triangle of a level uses a corner of another)
 ## SC7 a big stone with no coarser level good enough for near by still gets a copy: its full shape near, coarser levels far off
+## SC8 near by a stone is simplified by its shape alone: fewer triangles, still within MAX_ERR
 ## Planted fault: --fault noerr (no error allowed near by, so every copy keeps its full shape there) must fail SC2.
 ## Run: godot --headless --path . --script res://tests/test_shadow_copy.gd [-- --fault noerr]     exit 0 = green
 extends SceneTree
@@ -55,7 +56,7 @@ func _initialize() -> void:
 	var lv := 0; var none := 0; var mixed := 0
 	for k in d._shadow_copies:
 		if not d._shadow_copies[k].has("mesh"): continue
-		var m: Mesh = d._shadow_copies[k].mesh; var lods: Array = RenderingServer.mesh_get_surface(m.get_rid(), 0).get("lods", []); none += 1 if lods.is_empty() else 0
+		var m: Mesh = d._shadow_copies[k].mesh; var lods: Array = RenderingServer.mesh_get_surface(m.get_rid(), 0).get("lods", []); none += 1 if lods.is_empty() and m.surface_get_array_index_len(0) / 3 > 6 * ShadowCopy.FAR_MIN else 0      # (a copy that small has nothing to gain far off)
 		var ix: PackedInt32Array = m.surface_get_arrays(0)[Mesh.ARRAY_INDEX]; var top := Array(ix).max() as int
 		for l in lods:
 			var li := ShadowCopy._indices(l.index_data, m.surface_get_array_len(0)); lv += 1
@@ -63,7 +64,14 @@ func _initialize() -> void:
 			top = Array(li).max()
 	bad += rep.call("SC6", lv > 0 and none == 0 and mixed == 0, "%d far levels, copies without %d, levels that share corners %d" % [lv, none, mixed])
 	var ball := SphereMesh.new(); ball.radial_segments = 96; ball.rings = 48; var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, ball.get_mesh_arrays()); im.generate_lods(25.0, 60.0, [])
+	ShadowCopy.shape_only = false      # (the engine's own levels, as AO_ROCK_SHADOW_SHAPE=0; SC8 has the levels by shape)
 	var stone := im.get_mesh(); var first := float(RenderingServer.mesh_get_surface(stone.get_rid(), 0).lods[0].edge_length); var c7 := ShadowCopy.make(stone, ShadowCopy.MAX_ERR * 1.1 / first)      # its finest coarser level just misses
 	bad += rep.call("SC7", not c7.is_empty() and c7.tris == c7.src_tris and c7.err == 0.0 and c7.far > 0, "a stone that just misses: %s" % str(c7))
+	ShadowCopy.shape_only = true; var c8 := ShadowCopy.make(stone, ShadowCopy.MAX_ERR * 1.1 / first); var off := 0.0; var fs: PackedVector3Array = c8.mesh.get_faces()      # by its shape alone: how far do its faces stray from the ball?
+	for k in range(0, fs.size(), 3): off = maxf(off, 0.5 - ((fs[k] + fs[k + 1] + fs[k + 2]) / 3.0).length())
+	var fw := stone.get_faces(); var own := 0.0
+	for k in range(0, fw.size(), 3): own = maxf(own, 0.5 - ((fw[k] + fw[k + 1] + fw[k + 2]) / 3.0).length())      # (the drawn ball's own flat faces lie inside it too)
+	off -= own
+	var s8 := ShadowCopy.MAX_ERR * 1.1 / first; bad += rep.call("SC8", c8.tris < c7.tris * 0.8 and c8.far > 0 and off * s8 <= ShadowCopy.MAX_ERR, "a near stone by its shape alone: %d of %d triangles, off by %.1f mm at most" % [c8.tris, c7.tris, off * s8 * 1000.0])
 	print("SHADOW_COPY ", "green" if bad == 0 else "RED")
 	d.free(); quit(0 if bad == 0 else 1)
