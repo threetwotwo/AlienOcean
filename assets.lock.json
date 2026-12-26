@@ -34163,10 +34163,24 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "9f63f760bbd97b4d8aa72e6970aa142c",
-   "bytes": 9470200,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "cf58618fbcbf998cc9f4f9585620a970",
+   "bytes": 8910052,
+   "store": "project files assets/girl/light_r6c.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_hands_color.png",
+   "md5": "1df15d62f66225f769f34c50bfd1cd53",
+   "bytes": 91550,
+   "store": "project files assets/girl/light_r6c.tar",
+   "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
+   "md5": "d305b5ae446ba38690bc3d4e376e2f68",
+   "bytes": 408119,
+   "store": "project files assets/girl/light_r6c.tar",
+   "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
