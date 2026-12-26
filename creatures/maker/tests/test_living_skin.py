@@ -611,6 +611,8 @@ def test_bare_flecks_are_round_on_a_steep_forehead():
         k = skin.flecks(P, P[:, 0], W.ravel(), z, rec, 0.14 / n).reshape(T.shape) > 0.5; o = [q for q in find_objects(label(k)[0]) if q[0].start > 0 and q[1].start > 0 and q[0].stop < n and q[1].stop < n]; assert len(o) > 8
         return float(np.median([(q[1].stop - q[1].start) / (q[0].stop - q[0].start) for q in o]))
     rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
+    k = skin.flecks(np.c_[T.ravel(), W.ravel(), 0 * T.ravel()], T.ravel(), W.ravel(), z, dict(rec, bare=True), 0.14 / n).reshape(T.shape) > 0.5; L = label(k)[0]; full = [float((L[q] == i + 1).mean()) for i, q in enumerate(find_objects(L)) if (L == i + 1).sum() > 40]
+    assert np.median(full) > 0.7 and np.std([np.sqrt((L == i + 1).sum()) for i in range(L.max())]) > 1.5          # a disc fills 0.79 of its box, a cut cell of skin about 0.6; and no two alike in size
 
 
 def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):

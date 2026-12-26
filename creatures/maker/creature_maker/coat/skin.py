@@ -144,6 +144,13 @@ def in_zones(zones, x, hs):
     return w
 
 
+def round_in(Q, k, n, r, turn, texel):
+    """each point's share of a round speck about the middle of its cell (k: which cell, n: points in each, r: each speck's radius, turn: which way it lies), its edge soft by a texel. Whole cells of skin as specks had straight sides and
+    corners, "confetti": a living trevally's are round, some twice the size of others (photos A and B, 27 Dec)."""
+    M = np.stack([np.bincount(k, Q[:, i]) / n for i in range(3)], -1); r = np.minimum(r, 0.8 * np.sqrt(n / np.pi) * texel)      # (no wider than its cell lets it be round)
+    v = Q - M[k]; far = np.linalg.norm(v, axis=1); wave = 1 + 0.10 * np.sin(2 * np.arctan2(v[:, 1], v[:, 0]) + 6.28 * turn[k]) + 0.05 * np.sin(3 * np.arctan2(v[:, 1], v[:, 0]) + 17.0 * turn[k]); return np.clip((r[k] * wave - far) / texel + 0.5, 0, 1)      # (round as grown, not as punched)
+
+
 def flecks(P, along, round_, zone, rec, texel, seed=0):
     """single scales that wear a colour of their own, in ragged groups with bare skin between (record layer `flecks`: {size: a scale, SL; group: [how wide a group is, SL, the share of the skin under
     groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]; bare: the specks lie on skin without scales}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
@@ -155,8 +162,8 @@ def flecks(P, along, round_, zone, rec, texel, seed=0):
     out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
     if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
         for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
-            u, k = np.unique(bare_cells(P[near] + np.array([*d_, 0.0]) * texel, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
-            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k]
+            Q = P[near] + np.array([*d_, 0.0]) * texel; u, k = np.unique(bare_cells(Q, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
+            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k] * round_in(Q, k, n, c * (0.34 + 0.26 * _toss(u, 41 + seed)), _toss(u, 53 + seed), texel)
         return out
     for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
         x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
