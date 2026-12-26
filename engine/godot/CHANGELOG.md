@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas tucks his wings in on the ship
+- What you will see (Gary: "Atlas wings should be tucked in when docked"): he lands with his wings raised, and about a second after he sits they fold down along his flanks like a resting bird's. Before he leaves they come up first. While he sits only his eye and eyelids speak.
+- Room he needs, from the middle of the dish: 30.5 cm to each side, 37 cm behind (that is also his circle when he turns), 15 cm up; the wings end 7.8 cm above his belly.
+- Checked with the fine body over the whole way there and back, on a standing, a cruising and a diving ship: no part touches another (tools/atlas/lop_tuck.py). Tests: L12 in test_atlas_perch (fault loose), the tucked pose in test_atlas_rig (fault tuck).
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): wide thin corals throw a clean shadow close by (two garden threads)
 - What you will see: under the green leaf corals on the way out the shadow on the sand has the leaf's own wavy rim instead of steps of about 5 cm; under the pink tiered coral at the domes the spots of sun that fall through its blades are smaller and no longer torn.
 - Cause: every coral close by threw the shadow of its level 2, which keeps 1,100 of a plate's 24,000 triangles. In a bush that is hidden; a plate throws its outline alone. The tiered coral has real gaps between its blades, and the coarse copy tore them wider.

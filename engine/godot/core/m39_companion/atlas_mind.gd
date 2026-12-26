@@ -15,6 +15,7 @@ const SLOW := 0.45; const LEAVES := 0.85      # m/s
 const REST := 24.0              # s between two studies
 const ARMS_OUT := 2.2; const ARMS_IN := 1.5; const WORK_S := 3.2; const SHOW_S := 2.6      # s
 const HANG := Vector2(0, 0); const BACK := Vector2(25, 62); const LISTEN := Vector2(70, -8); const CURIOUS := Vector2(38, -4); const SMILE := Vector2(52, 4)
+const TUCK_S := 1.1      # s to fold his wings once he sits on a ship (Gary 26 Dec 17:26Z: "Atlas wings should be tucked in when docked"); the pose itself: atlas_rig.gd TUCK
 const LIDS := {"ease": Vector2(8, 4), "curious": Vector2(3, 4), "happy": Vector2(22, 26)}      # eyelids: upper down, lower up, degrees (his moods: adapters/godot/atlas_rig.gd MOODS)
 const SHUT := Vector2(74, 22); const BLINK := 0.16      # s from open to open
 const SEES := 5.0               # m: a find he turns his eye to
@@ -34,6 +35,7 @@ var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
 var feels := "ease"; var lids := Vector2(8, 4); var bend := [0.0, 0.0]; var blink := 3.0      # what he shows; eyelids; the wings' second joints, + = tip outward; s to the next blink
 var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_perch.gd sets it): no studies, wings up, and once he sits he turns all the way round
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
+var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
 var spin := 0.0                 # rad/s of his props
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
@@ -144,11 +146,12 @@ func _blades(dt: float, f, v: float) -> void:
 	if state in [GO, OPEN, WORK] or perch != "away": goal = LISTEN
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
+	tuck = clampf(tuck + (dt if perch == "sits" else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
 	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		# the water has its say: sinking lifts them, swimming ahead lays them back, a turn swings the outer one
-		var g := goal + Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
-		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s))
+		var g := goal + (1.0 - laid) * Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
+		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s)) * (1.0 - laid)
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
 		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0))

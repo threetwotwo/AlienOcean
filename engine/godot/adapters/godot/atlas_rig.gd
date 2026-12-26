@@ -24,9 +24,15 @@ func _put(n: String, b: Basis, at := Vector3.ZERO) -> void:
 func blades(up: float, back: float) -> void: blade("l", up, back); blade("r", up, back)
 ## bend: the second joint, half way along a wing; + swings its tip outward
 var ear := {}
-func blade(s: String, up: float, back: float, bend := 0.0) -> void:
+## laid: 0 as told, 1 tucked in for a seat on a ship: down along his flanks like a resting bird's, below the top of his head (found with the fine body, tools/atlas/lop_tuck.py; same numbers in lop_pose.py)
+const TUCK := Vector3(-0.847, -0.214, 0.904); const TUCK_BEND := -8.8      # left wing: axis times angle, radians; the right one is its mirror
+func blade(s: String, up: float, back: float, bend := 0.0, laid := 0.0) -> void:
+	bend = lerpf(bend, TUCK_BEND, laid)
 	if node.has("ear_" + s) and ear.has(s): _put("ear_" + s, Basis(ear[s], deg_to_rad(bend)))
-	_put("blade_" + s, Basis(Vector3.BACK, deg_to_rad(up * (-1.0 if s == "l" else 1.0))) * Basis(Vector3.RIGHT, deg_to_rad(-back)))
+	var b := Basis(Vector3.BACK, deg_to_rad(up * (-1.0 if s == "l" else 1.0))) * Basis(Vector3.RIGHT, deg_to_rad(-back))
+	if laid > 0.0:
+		var a := TUCK * (Vector3.ONE if s == "l" else Vector3(1, -1, -1)); b = Basis(b.get_rotation_quaternion().slerp(Quaternion(a.normalized(), a.length()), laid))
+	_put("blade_" + s, b)
 ## his eyelids, degrees. up: the upper one comes down from under his brow (0 wide open, 8 at ease, 62 nearly asleep); low: the lower one lifts (26 = a smiling cheek); roll: both lean (a question)
 func lids(up: float, low := 0.0, roll := 0.0) -> void:
 	var r := Basis(Vector3.BACK, deg_to_rad(-roll)); _put("lid_u", r * Basis(Vector3.RIGHT, deg_to_rad(-up))); _put("lid_l", r * Basis(Vector3.RIGHT, deg_to_rad(low)))
