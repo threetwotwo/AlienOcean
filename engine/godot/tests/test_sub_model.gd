@@ -10,6 +10,15 @@ const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
 var fails := 0
 func ok(v: bool, s: String) -> void: print("PASS " if v else "FAIL ", s); fails += 0 if v else 1
 
+## how far a point is from the nearest triangle
+func surface(v: PackedVector3Array, t: PackedInt32Array, p: Vector3) -> float:
+	var near := INF
+	for i in range(0, t.size(), 3):
+		var a := v[t[i]]; var b := v[t[i + 1]]; var c := v[t[i + 2]]; var n := (b - a).cross(c - a); if n.length_squared() < 1e-14: continue
+		n = n.normalized(); var q := p - n * n.dot(p - a); var inside := n.dot((b - a).cross(q - a)) >= 0.0 and n.dot((c - b).cross(q - b)) >= 0.0 and n.dot((a - c).cross(q - c)) >= 0.0
+		near = minf(near, q.distance_to(p) if inside else minf(minf(Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p), Geometry3D.get_closest_point_to_segment(p, b, c).distance_to(p)), Geometry3D.get_closest_point_to_segment(p, c, a).distance_to(p)))
+	return near
+
 ## the cushion under a seat's hips: the highest drawn surface below them, 100 mm ahead of the joints
 func cushion_top(v: PackedVector3Array, t: PackedInt32Array, s: Dictionary) -> float:
 	var from := Vector3(s.at[0], s.at[1] + 0.03, s.at[2] - 0.10); var top := -9.0
@@ -40,6 +49,7 @@ func _initialize() -> void:
 		for h in s.hands:
 			var p := Vector3(h[0], h[1], h[2]) + (Vector3(0, 0.12, 0) if fault == "hands" else Vector3.ZERO); var near := 9.0
 			for v in shell: near = minf(near, v.distance_to(p))
+			if near < 0.25: near = minf(near, surface(pts["room/shell"], tri["room/shell"], p))      # (a thinned smooth part has its points far apart: what counts is its skin)
 			worst = maxf(worst, near)
 	ok(worst < 0.045, "SM2 a grip at every hand place: furthest %.0f mm" % (worst * 1000.0))
 	var free: Array = rec.dish_free; var over := -90.0; var timid := -90.0

@@ -58,7 +58,7 @@ def well(p):
         F=[]      # each foot stands on the deck where the deck really is, square to it
         for x in (-.185,.185):
             q=M@Vector((x,w*s,.05)); g=Vector(ch.onto('cover_top',[tuple(q)],(0,0,-1.),0.)[0]); u=Vector(ch.onto('cover_top',[(g.x+.02,g.y,g.z+.05)],(0,0,-1.),0.)[0])-g; v=Vector(ch.onto('cover_top',[(g.x,g.y+.02,g.z+.05)],(0,0,-1.),0.)[0])-g; F.append((I@g,(I.to_3x3()@u.cross(v)).normalized()))
-        (f0,n0),(f1,n1)=F; P=[f0,f0+n0*.045,(-.09,(w-.012)*s,GR-.045),(.0,(w-.014)*s,GR-.010),(.09,(w-.012)*s,GR-.045),f1+n1*.045,f1]; fine(.0017,lambda: tube('gy_bar',P,.0150,p['ti'],M,n=12,k=44)); g=[Vector(q) for q in cr([tuple(q) for q in P],45)[13:32]]; fine(.0017,lambda: tube('gy_grip',[tuple(q) for q in g],.0190,p['graph'],M,n=12,k=19))
+        (f0,n0),(f1,n1)=F; P=[f0,f0+n0*.045,(-.09,(w-.012)*s,GR-.045),(.0,(w-.014)*s,GR-.010),(.09,(w-.012)*s,GR-.045),f1+n1*.045,f1]; fine(.0017,lambda: tube('gy_bar',P,.0150,p['ti'],M,n=12,k=22)); g=[Vector(q) for q in cr([tuple(q) for q in P],45)[13:32]]; fine(.0017,lambda: tube('gy_grip',[tuple(q) for q in g],.0190,p['graph'],M,n=12,k=11))
         for a_,b_ in ((g[0],g[1]),(g[-1],g[-2])): lathe('gy_bead',[(-.007,.0145),(-.007,.0195),(-.003,.0225),(.003,.0225),(.007,.0190)],p['graph'],M@gear.at(a_,b_-a_),n=14,smooth=False)      # the rubber ends in a bead, not in a cut
         for f_,n_ in F: lathe('gy_root',[(-.006,.036),(.006,.034),(.010,.029),(.013,.020),(.022,.0165)],p['ti'],M@gear.at(f_,n_),n=18,smooth=False)
     for x in (-1,1): lathe('gy_pin',[(.186,.020),(.214,.020),(.220,.027),(GR-.012,.027)],p['ti'],T(*AT)@(Rt('Z',180) if x<0 else Matrix()),n=16,smooth=False)      # what the outer ring hangs in: fore and aft
@@ -81,7 +81,7 @@ def rotor(p):      # the weight: a thick rim on a thin web, as a flywheel is
         for s in (-1,1): ball('gy_spot',(.0040,.0135,.0135),p['ochre'],J@Rt('X',72*i)@T(.0350*s,0,R-.024),e=2.4,n=8)
 def hull(p):      # what stands still
     fine(.0020,lambda: well(p)); [(mount(p,a,e,1 if a>=0 else -1),stand(p,a,e)) for a,e in WAY]
-def glass_ball(): fine(.0020,lambda: ball('gy_glass',(GR-.010,)*3,glass(),T(*AT),n=40))
+def glass_ball(): fine(.0020,lambda: ball('gy_glass',(GR-.010,)*3,glass(),T(*AT),n=32))
 def moving(p,node):
     [node(k,lambda g=g: fine(.0014,lambda: g(p))) for k,g in (('gyro_o',outer),('gyro_i',inner),('gyro_w',rotor))]
     for (a,e),n in zip(WAY,('wheel_l','wheel_r')): node(n,lambda: fine(.0016,lambda: wheel(p,a,e)))

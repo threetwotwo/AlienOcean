@@ -1,7 +1,7 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
-## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -45,6 +45,7 @@ func _physics_process(dt: float) -> bool:
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
+	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])
 	t += dt; return false
 
 ## ATLAS=degrees his wings are raised by: his body stands on the lid from ATLAS_FROM s on (a still figure, to see how the two look together)
@@ -80,6 +81,7 @@ func _aim(now: String) -> void:
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
+		"waits": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(her + d * 3.4 + Vector3(0, 0.9, 0) + d.cross(Vector3.UP) * 1.7, (her * 0.6 + f.origin * 0.4)); fov = 58.0      # behind her: she waits, it comes
 		"after": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(f.origin - d * 5.2 + Vector3(0, 1.9, 0) + d.cross(Vector3.UP) * 1.6, f.origin + Vector3(0, 0.7, 0) + d * 2.0); fov = 55.0      # from behind it, as it looks after her
 		"front": cam.look_at_from_position(here + b * Vector3(-3.6, 1.0, -6.4), here + Vector3(0, 0.1, 0))
 		"back": cam.look_at_from_position(here + b * Vector3(-1.5, 0.9, 7.5), here + Vector3(0, 0.1, 0))
