@@ -304,6 +304,12 @@ def sunk_shade(faces, uvs, n, sink, res, least):
     return 1 - (1 - least) * w * w * (3 - 2 * w)
 
 
+def slopes(H, M, k):
+    """the slope of a height map along its columns and rows, times k. The skin's heights first run on past the edge of their island (M): bare texels hold 0, and read
+    against them the last texel of skin leaned like a wall. Both flanks meet at such an edge, so every head wore a hard line down the middle of its forehead (judge 22,
+    26 Dec: 10 degrees each way on the snout, where the skin itself turns under 2)."""
+    H = dilate(np.asarray(H, float), M, 3); return np.gradient(H, axis=1) * k, np.gradient(H, axis=0) * k
+
 def dilate(A, M, n=12):
     """the painted texels grown n steps over the bare ones, each new texel the mean of its painted neighbours. Only the front is touched at each step (whole maps were rolled eight times a step up
     to 25 Dec: 29 s of a build, same numbers)."""

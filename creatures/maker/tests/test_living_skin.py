@@ -534,3 +534,12 @@ def test_a_fin_of_its_own_pigment_is_as_strong_under_the_belly_as_on_the_back():
     from creature_maker.ao_style import profile
     n = 4000; P = np.random.default_rng(0).uniform(-.05, .05, (n, 3)); K = dict(profile('nemo')['skin'], drift=0.0); c = skin.to_rgb(np.tile([84., -21., 82.], (n, 1))); below, whole = (np.median(skin.to_lab(skin.living(c, P, np.full(n, h), K)), 0) for h in (-1., 0.))
     assert np.hypot(*whole[1:]) > np.hypot(*below[1:]) + 4 and whole[0] < below[0] - 2          # (what the pale end takes from a strong yellow)
+
+
+def test_skin_runs_on_past_the_edge_of_its_map():
+    """the last texel of skin before the edge of its island leans as the skin beside it, not as the wall down to the bare texels (a hard line down every forehead)."""
+    from creature_maker.maps import slopes
+    y, x = np.mgrid[:40, :40].astype(float); ok = y < 25; H = np.where(ok, 0.5 + 0.01 * y + 0.002 * x, 0.0)
+    gx, gy = slopes(H, ok, 10.0)
+    assert np.allclose(gx[ok & (x > 0) & (x < 39)], 0.02, atol=1e-6) and np.allclose(gy[1:24], 0.1, atol=1e-6)
+    assert np.abs(gy[24]).max() <= 0.1 + 1e-6 and np.abs(np.gradient(H, axis=0)[24] * 10).min() > 3      # (and the old way was a wall)
