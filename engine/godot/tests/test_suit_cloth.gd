@@ -34,6 +34,17 @@ func _alone() -> void:
 	ok("C2 shaken wildly, with pictures that stall, no knot goes past its slack", worst < 1e-5 and c.d[0].is_finite(), "%.2f mm over" % (maxf(worst, 0.0) * 1000.0))
 	_place(c, Transform3D(Basis.IDENTITY, Vector3(50, 0, 0)), 1.0 / 60.0); var l := 0.0; for e: Vector3 in c.d: l = maxf(l, e.length())
 	ok("C3 set down somewhere else it begins anew, at rest", l < 1e-6, "%.2f mm" % (l * 1000.0))
+	var lie := []      # she sits still in a cabin: once it stands, once it drives at 5 m/s and turns
+	for drives in [false, true]:
+		c = _new(bind); var room := Transform3D.IDENTITY
+		for k in 180:
+			if drives: room = Transform3D(Basis(Vector3.UP, 0.6 * sin(k / 60.0)), Vector3(0, 0, -5.0 * k / 60.0))
+			if not fault: c.ride(room)
+			_place(c, room, 1.0 / 60.0, 1.0)
+		var e := []; for q: Vector3 in c.d: e.append(room.basis.inverse() * q)
+		lie.append(e)
+	var off := 0.0; for i in lie[0].size(): off = maxf(off, (lie[0][i] - lie[1][i]).length())
+	ok("C8 in a cabin that drives at 5 m/s and turns, the cloth lies as at rest, under half a millimetre off", off < 0.0005, "%.1f mm" % (off * 1000.0))
 var _bones := {}
 func _new(bind: Dictionary) -> RefCounted:
 	var r := {}
@@ -41,9 +52,9 @@ func _new(bind: Dictionary) -> RefCounted:
 	_bones = {}; for b in r: _bones[b] = (r[b] as Transform3D).origin
 	return SuitCloth.new(bind, r)
 func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
-func _place(c: RefCounted, x: Transform3D, dt: float) -> void:
+func _place(c: RefCounted, x: Transform3D, dt: float, air := 0.0) -> void:
 	var m := []; m.resize(c.used.size()); m.fill(Transform3D(x.basis, Vector3.ZERO)); var at := {}; for b in _bones: at[b] = x.basis * _bones[b]
-	c.step(m, x.origin, at, 0.0, dt)
+	c.step(m, x.origin, at, air, dt)
 func _start(on_land: bool) -> void:
 	land = on_land; t = 0.0; yaw = 0.0; was = PackedVector3Array(); was2 = PackedVector3Array(); over = 0.0; hop = 0.0; hops = 0; seen = 0; live = 0.0; n = 0; us = 0
 	rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, 4.45, 8) if land else Vector3(0, -6, 0), not land)

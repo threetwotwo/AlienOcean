@@ -17,6 +17,8 @@ class_name SeaSpray
 extends Node3D
 
 const KIT_CELLS := 64
+static var UNDER := true  # (the bench asks what it brings)
+const UNDER_M := 1.5     # so far under the still level no trough reaches the eye
 const KIT_SLOTS := 14   # 0.3.0: + 2 slots of crest bursts (look/sea_spray.gdshader)
 const SPUME_PATH := "res://assets/sea/T_OO_Spume.png"
 var amount := 1.0                # the tank's Spray.x (SprayAmount): the share of slots in use
@@ -73,6 +75,7 @@ func _process(dt: float) -> void:
 	if not mesh_instance.visible: return
 	var cam := get_viewport().get_camera_3d()
 	if cam: global_position = cam.global_position
+	if UNDER and cam and get_parent() is SeaSurface and cam.global_position.y < ReefCell.water_at - UNDER_M - 1.2 * hs: mesh_instance.visible = false; haze_instance.visible = false; return      # both shaders fold everything away for an eye under the water, but its 114,000 triangles were worked through first (26 Dec 2026)
 	mat.set_shader_parameter("kit", Vector4(fft.time_s, clampf(dt, 1.0 / 120.0, 1.0 / 20.0), 0.0, 0.0))
 	mat.set_shader_parameter("sea_k", Vector4(0.0, fft.moments.get("hs", 0.0), fft.foam.get("cbreak", 2.0), U))
 	mat.set_shader_parameter("spray", Vector4(amount, 1.0, sprite_size, 1.0))

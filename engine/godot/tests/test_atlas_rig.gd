@@ -1,5 +1,5 @@
 ## Atlas's moving parts in the game against the poses he was designed and checked in (tools/atlas/lop_pose.py; no two parts cross there).
-## Run: godot --headless --path . --script res://tests/test_atlas_rig.gd [-- --fault swing|order|mood]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_atlas_rig.gd [-- --fault swing|order|mood|tuck]     exit 0 = pass
 extends SceneTree
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 var bad := 0
@@ -24,6 +24,9 @@ func _initialize() -> void:
 		p.merge({"work": false}); var l: Dictionary = Rig.REACH_OUT.duplicate() if p.work else {}; var r: Dictionary = Rig.HOLD_UP.duplicate() if p.work else {}
 		if fault == "swing": l["swing"] = 20.0
 		if p.has("mood"): rig.mood(p.mood if fault != "mood" else "ease")
+		elif p.has("blade"):
+			rig.lids(0.0); rig.turn("eye", Basis())
+			for s in ["l", "r"]: rig.blade(s, p.blade[0], p.blade[1], p.blade[2], p.blade[3] if fault != "tuck" else 0.0)
 		else: rig.lids(0.0); rig.blades(p.blades[0], p.blades[1])
 		rig.arms(minf(p.t + (0.1 if fault == "order" else 0.0), 1.0), l, r)
 		for n: String in p.at:

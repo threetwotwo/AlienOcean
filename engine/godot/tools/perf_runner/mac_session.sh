@@ -23,6 +23,8 @@
 #   swim_slots (only when named; third session) the swim again as before 23 Dec: the corals' buffers not made anew (AO_REEF_STILL=0: does their smoothing cost time?), the camera on the game's 60 steps (AO_VIEW_SMOOTH=0: how uneven was the motion?)
 #   programs   (only when named; fourth session) the game stands still and each material's program is written anew with a part left out: where the shading time goes (tools/perf_runner/program_bench.gd)
 #   garden_level (only when named; sixth session) the calm garden as a level: five views in Quality with what its parts cost, then in Performance, each with a swim along the way in; each pass on the card (Vulkan); without the corals' own life (tools/perf_runner/place_time.gd)
+#   garden_now, garden_fast, garden_parts, garden_old, garden_net, garden_card, garden_sway, garden_next, swim_lagoon (only when named; seventh session, 27 Dec) the calm garden as in play in Quality, then in Performance; what each of its parts,
+#              each thing that lives there and each cut costs; the same garden with every cut of 25 to 27 Dec off; with the light net of 24 Dec; each drawing pass; with bending sea fans; the garden still waiting for its yes (a build of its own beside this one, NEXT=dir); two minutes of the lagoon
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -53,11 +55,31 @@ cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runn
 programs() { AO_TIMEOUT=2700 AO_PRESET=quality OUT="$D" PERF_SCRIPT=res://tools/perf_runner/program_bench.gd bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,garden_close} --no-toggles --settle $([ "$W" = 1 ] && echo 0.2 || echo 8) --measure 1.5 --toggle-measure $([ "$W" = 1 ] && echo 0.2 || echo 1.5) --part-times 1; }
 garden_level() {      # card: on Vulkan, what each drawing pass takes on the card; plain: Quality without the corals' own life (tones, relief, velvet, polyps); grey: with the grey stand-in, so the difference is what the girl costs
   local p ok=0; for p in ${GARDEN_RUNS:-quality performance card plain}; do local e=(AO_UNCAPPED=1 AO_PRESET=quality) f=() q=(--questions none)
-    case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);; esac
-    mkdir -p "$D/$p"; AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
-      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) "${q[@]}" $([ "$W" = 1 ] && echo --windowed)
+    case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);;
+      now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
+      net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);;
+      old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
+    mkdir -p "$D/$p"; AO_LAST="PLACE done" AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
+      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) ${q[@]+"${q[@]}"} $([ "$W" = 1 ] && echo --windowed ${REHEARSE:---count --only arrival})
     grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
 }
+garden_now() { GARDEN_RUNS=now garden_level; }
+garden_fast() { GARDEN_RUNS=fast garden_level; }
+garden_parts() { GARDEN_RUNS=parts PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }
+garden_old() { GARDEN_RUNS=old garden_level; }
+garden_net() { GARDEN_RUNS=net garden_level; }
+garden_card() { GARDEN_RUNS=card garden_level; }
+garden_sway() { GARDEN_RUNS=sway garden_level; }
+garden_next() {      # another build's folder beside this one: its own files, the same questions
+  local up; up="$(cd "$P/../../.." && pwd)"
+  if [ -z "${NEXT:-}" ] && [ -d "$up/next_files" ]; then      # made here and not before: a clone of this build, with all that Godot has read in for it, and the next garden's own files over it
+    [ -d "$up/AlienOcean_c" ] && mv "$up/AlienOcean_c" "$up/parts/old_c_$(date +%s)"
+    { cp -Rc "$up/AlienOcean_b" "$up/AlienOcean_c" || cp -R "$up/AlienOcean_b" "$up/AlienOcean_c"; } && cp -R "$up/next_files/." "$up/AlienOcean_c/"
+  fi
+  local P=${NEXT:-$up/AlienOcean_c/engine/godot}; [ -f "$P/project.godot" ] || { echo "no next garden beside this build"; return 1; }
+  P="$(cd "$P" && pwd)"; "$GODOT" --headless --path "$P" --import > "$D/import.log" 2>&1; GARDEN_RUNS="next next_plain fast" garden_level
+}
+swim_lagoon() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }
 film() { WINDOWED=$W AO_TIMEOUT=2400 bash tools/clean_film.sh "$D"; }
 swim_slots() { SWIM_ENV="AO_REEF_STILL=0 AO_VIEW_SMOOTH=0" OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }

@@ -58,6 +58,15 @@ func _init(bind: Dictionary, r: Dictionary) -> void:
 		side.append(near)
 	av.resize(act.size()); v.resize(act.size()); a0.resize(act.size()); d.resize(act.size()); out.resize(5 * nu * nv); axis.resize(5 * nv); mid.resize(2 * nv); fold.resize(4); fold2.resize(4); ok = true
 
+## the room she is in, when it moves with her (the ball of the small sub), else null: the cloth feels only how she moves in it, not how fast the ship is (as girl_hair.gd ride). Call before step, every picture
+var _room = null
+func ride(room) -> void:
+	if room != null and _room != null and started:
+		var x: Transform3D = (room as Transform3D) * (_room as Transform3D).affine_inverse(); var b := x.basis
+		for i in a0.size(): a0[i] = x * a0[i]; d[i] = b * d[i]; v[i] = b * v[i]; if av[i] != Vector3.INF: av[i] = b * av[i]
+		was = x * was; lee = b * lee
+	_room = room
+
 ## m: joint -> Transform3D(made pose -> now, in the skeleton's space) for every joint in `used`; o: the skeleton's place in the world; bones: where the joints themselves are, in the skeleton's space.
 ## air: 0 in the water, 1 out of it. dt: s since the last picture, 0 = begin anew
 func step(m: Array, o: Vector3, bones: Dictionary, air: float, dt: float) -> void:

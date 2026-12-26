@@ -37,6 +37,7 @@ const SKIN_SOFT := 0.6
 const SuitCloth := preload("res://core/m04_body/suit_cloth.gd")
 var cloth: RefCounted = null
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
+var rides = null        # the moving room her head is in (Transform3D), or null (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
 
@@ -146,8 +147,8 @@ func apply(bones: Dictionary) -> void:
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
-	if cloth != null and cloth.ok: _cloth(_clock if _clock > 0.0 else dt)
-	if hair != null: hair.air = in_air; hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
+	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
 
 ## last of all the cloth: it follows the finished pose and moves nothing but itself
 func _cloth(dt: float) -> void:
