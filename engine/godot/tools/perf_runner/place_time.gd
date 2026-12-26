@@ -126,8 +126,6 @@ func _run() -> void:
 			_save()
 		_save()
 	if float(a["--ride"]) > 0.0: await _ride(float(a["--ride"]))
-	var at: Node = root.find_child("AtlasPlug", true, false)
-	if at != null and at.ticks > 0: rows.append({"view": "atlas_thinks", "ms_a_tick": at.used_us / 1000.0 / at.ticks, "ticks": at.ticks}); _save(); print("PLACE atlas thinks %.2f ms a tick (%d ticks)" % [rows[-1].ms_a_tick, at.ticks])
 	print("PLACE done"); quit()
 
 ## To where the grazing school is now, 3 m from its middle on a side with open water between
