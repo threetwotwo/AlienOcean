@@ -27,7 +27,7 @@ def fit(s, sand, d, way, loose):
         a = np.radians(turn); Q = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
         for x in np.arange(-f, f + .01, .2):
             for y in np.arange(-f, f + .01, .2):
-                at = at0 + [x, y]; L = (P - at) @ Q; k = ((L + half) / c).astype(int); ok = ((k >= 0) & (k < n)).all(1); h = np.where(ok, top[k[:, 0].clip(0, n - 1), k[:, 1].clip(0, n - 1)], -9); on = np.clip(h / .08, 0, 1)
+                at = at0 + [x, y]; L = (P - at) @ Q; k = ((L + half) / c).astype(int); ok = ((k >= 0) & (k < n)).all(1); h = np.where(ok, top[k[:, 0].clip(0, n - 1), k[:, 1].clip(0, n - 1)], -9); on = np.clip((h - .02) / .10, 0, 1)
                 bare = (cKDTree(every).query(up @ Q.T + at)[0] > .45).mean() * len(up) * 4 * c * c; score = (on * W).sum() - .35 * bare + .5 * np.cos(a - to_way)
                 if score > best[0]: best = (score, at, turn, (on > .4).sum(), bare, on)
     print("fit: %s to %s, turn %d: %d of %d corals stand over it as they are, %.1f m2 bare" % (d["name"], best[1].round(2).tolist(), best[2], best[3], len(rows), best[4])); d["at"], d["turn"] = best[1].round(2).tolist(), float(best[2]); held = [id(r) for r, o in zip(rows, best[5]) if o > .4]; loose[:] = [r for r in loose if id(r) not in held]
