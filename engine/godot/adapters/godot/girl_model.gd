@@ -6,6 +6,10 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
+const SMILE_REST := 0.45      # the sculpted face is still; friendly and calm is about half of her smile
+const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
+const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
+const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
 const FAR := {"LOD0": 0.0, "LOD1": 4.5, "LOD2": 13.0}
@@ -44,6 +48,7 @@ func _load() -> bool:
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
+	smile_rest = SMILE_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
@@ -177,5 +182,8 @@ func _apply_eyes(hd: Transform3D) -> void:
 	for sd in eye_mi:
 		(eye_mi[sd] as MeshInstance3D).transform = hd * (rest["head"] as Transform3D).affine_inverse()
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
+		var e := g.get_euler()
+		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
+		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("lid_up", LID_UP_UV * float(face_now.get("eye_up_" + sd, 0.0)))
 

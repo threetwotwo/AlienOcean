@@ -28,12 +28,15 @@ SMOOTH=.60
 WS=.004                             # how deep it lies in the crown there
 PROF=([0,.18,.45,.62,.78,.90,.97,1],[None,.86,1,.98,.84,.60,.37,.16])
 FACE=None
-def off_face(P,h):
+def off_face(P,h,B=None,w=0.):
     """the fringe lies on her forehead, never in it: her skin's depth by x and z (face_front.npz)"""
     global FACE
     if FACE is None:
         import os; G=RegularGridInterpolator; f=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'face_front.npz')); FACE=G((f['z'],f['x']),f['y'],bounds_error=False,fill_value=.05)
-    P=P.copy(); P[:,1]=np.minimum(P[:,1],FACE(P[:,[2,0]])-h*.35-.0025); P[1:-1,1]=np.minimum(P[1:-1,1],.5*P[1:-1,1]+.25*(P[:-2,1]+P[2:,1])); return P
+    P=P.copy(); y=FACE(P[:,[2,0]])-h*.35-.0025
+    if B is not None:      # its edges too: beside the eye the lock's inner edge took in the end of her lashes
+        for k in (-.42,.42): Q=P+B*(w*k)[:,None]; y=np.minimum(y,FACE(Q[:,[2,0]])-h*.30-.001-(Q[:,1]-P[:,1]))
+    P[:,1]=np.minimum(P[:,1],y); P[1:-1,1]=np.minimum(P[1:-1,1],.5*P[1:-1,1]+.25*(P[:-2,1]+P[2:,1])); return P
 def frame(L,n):
     """middle line of a hank with its way, outside and side"""
     P=cr(L.P,n); T=nm(np.gradient(P,axis=0)); O=P-a([0,Y0,0]); O[:,2]=(P[:,2]-1.45)*.8*ss(1.40,1.56,P[:,2]); t=np.linspace(0,1,n)
@@ -61,7 +64,7 @@ def body(L,g,most=9):
     for (P,N,w0,e,tone,ox) in strands(L,g,most):
         q=np.linspace(0,1,Rn)**.94*e; s0=np.linspace(0,1,len(P)); P=np.stack([np.interp(q,s0,P[:,k]) for k in range(3)],1); N=np.stack([np.interp(q,s0,N[:,k]) for k in range(3)],1); T=nm(np.gradient(P,axis=0)); N=nm(N-(N*T).sum(1)[:,None]*T); B=np.cross(T,N); t=np.linspace(0,1,Rn)
         w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:]); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
-        if L.kind==6: P=off_face(P,h)
+        if L.kind==6: P=off_face(P,h,B,w)
         if L.kind==7: k=1-RUN*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
         X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; V.append(np.vstack([X.reshape(-1,3),P[0]-T[0]*.004,P[-1]+T[-1]*.002])); m=Rn*Sn; f_=[]
         for i in range(Rn-1):

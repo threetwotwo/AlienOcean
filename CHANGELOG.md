@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; Gary's yes 26 Dec 7:08 PM Bangkok)
+- What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.
+- FIXED at the root: a still thing's cast shadow took the whole sun away and left only dim blue light. Water throws part of the sun's beam a few degrees aside on its way down, and that part comes round a branch or a stone; animals' shadows have had it since 14 Dec, corals' and stones' had not. New level number "shade_open" (garden .2, everywhere else 0 = as before) on the sun itself (`WorldRoot.light.shadow_opacity`), so every material takes it. Costs nothing: no new reads. Test T18.
+
 ## Sea whips with a deep foot and pale ends (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_whip_a and b _v257, lavender and cream (`kit/hero_species.py`): each rod starts deep in its own colour and its last tenth is pale. Shapes, stone and seats are those of v255, so only the name changes. Seen in the garden from 3 m, placed in no scene.

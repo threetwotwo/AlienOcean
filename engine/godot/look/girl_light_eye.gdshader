@@ -10,7 +10,8 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
-uniform vec3 eye_o; uniform mat3 eye_b; uniform float iris_r = 0.5617; uniform float pupil_r = 0.5;
+uniform vec3 eye_o; uniform mat3 eye_b; uniform float iris_r = 0.5617; uniform float pupil_r = 0.5; uniform float lid_up = 0.0;      // the upper lid follows her eyes upwards
+
 uniform vec3 iris_deep = vec3(0.018, 0.007, 0.004); uniform vec3 iris_mid = vec3(0.074, 0.028, 0.011); uniform vec3 iris_gold = vec3(0.165, 0.068, 0.022);
 varying vec3 v_fr; varying vec3 wpos; varying vec3 v_lid; varying vec3 v_e; varying vec3 v_ce; varying vec3 v_up; varying vec3 v_gl;
 void vertex() {
@@ -22,7 +23,7 @@ void vertex() {
 	PORT_VIEW(wpos);
 }
 void fragment() {
-	SPECULAR = 0.0; ROUGHNESS = 0.5; float du = v_lid.x; float dl = v_lid.y; vec3 ne = normalize(v_e); vec3 rd = normalize(v_e - v_ce); vec3 upe = normalize(v_up);
+	SPECULAR = 0.0; ROUGHNESS = 0.5; float du = v_lid.x + lid_up; float dl = v_lid.y; vec3 ne = normalize(v_e); vec3 rd = normalize(v_e - v_ce); vec3 upe = normalize(v_up);
 	float rs = ne.y < 0.0 ? length(ne.xz) / iris_r : 9.0; float im = smoothstep(1.030, 0.955, rs);
 	vec3 rf = refract(rd, normalize(v_e + vec3(0.0, 0.30, 0.0)), 1.0 / 1.336); float yi = -sqrt(1.0 - iris_r * iris_r) + 0.060; vec2 h = (v_e + rf * ((yi - v_e.y) / max(rf.y, 0.10))).xz; float rho = length(h) / iris_r; vec2 c = h / max(length(h), 1e-4);
 	// the fibres of the iris: waves round the pupil at three sizes

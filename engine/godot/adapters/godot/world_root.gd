@@ -182,11 +182,13 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "shade_open": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
 ## (the place's own light grid holds it), so what lies in the sun is lit less hard against its shade
 ## The net of light in deep water, after films and games that draw it prettily (26 Dec 2026): "net_long" the shortest wave overhead that takes part, m (0 = all; 1 = long whole lines round calm cells that change slowly), "net_soft" x the width of its lines' soft edge (1 = true), "net_knots" how far weak lines step back behind the bright knots
 ## where lines meet (0 = as the waves gather it; .3 to 1), "net_dark" x how dark the ground between them goes (1 = true), "net_hue" how far red and blue part at a line's edges (0 = white, 1 = true)
+## "shade_open" the share of the sun that still reaches a spot in a thing's cast shadow (0 = none, as in air). Water throws part of the beam a few degrees aside on its way down, and that part comes round a branch or a stone: movers'
+## shadows have had it since 14 Dec (MoverShade.SCATTER .4, seen whole only close under a small thing), still things' had none, so they lay as hard navy patches between sunlit corals (Gary, 26 Dec). One place, the light itself, for every material
 ## "sand_cool" how far the floor's shade leans to blue-green. "sand_deep" the floor's paint where it lies deep, in place of "sand" (0 = "sand" everywhere), with its own
 ## "sand_deep_pale", "sand_deep_red" (x its red) and "sand_deep_shade" (x its soft light, sun left as it is; 1 = true); it begins "sand_deep_m" metres down and is whole 2 m further: a paint darkened for bright shallow sand turns brown deeper down
 ## "sand_red" x the red of the floor's own paint (1 = as painted): where "red" gives things nearly all their red back over a distance, so that gold stays gold, cream sand would go orange
@@ -1159,7 +1161,7 @@ func apply(cam_y: float) -> Dictionary:
 		# test lever (look thread, A22 soft-sun round: 6 deg split): a floor on the sun's angular size under water, AO_SUN_SPREAD_DEG
 		if OS.get_environment("AO_SUN_SPREAD_DEG") != "":
 			spread = maxf(spread, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
-		set_sun_width(light, spread)
+		set_sun_width(light, spread); light.shadow_opacity = 1.0 - clampf(of_level("shade_open", 0.0), 0.0, 1.0)
 		# Without GI, the ambient stays one colour (the field's mean); Godot's sky-sourced ambient read black in the 28 Nov
 		# check (cubemap ambient path, open question), and SDFGI replaces the ambient anyway.
 		var amb: Vector3 = (ek + eu) * 0.5 / PI * exposure            # ambient is in buffer units (measured 27 Nov)
@@ -1183,7 +1185,7 @@ func apply(cam_y: float) -> Dictionary:
 		light.look_at_from_position(Vector3.ZERO, -up_air, Vector3.FORWARD if absf(up_air.y) > 0.99 else Vector3.UP)
 		light.light_intensity_lux = beam_h / maxf(up_air.y, 0.02)
 		light.light_color = tint.lerp(tint.linear_to_srgb(), SUN_AIR * high)
-		set_sun_width(light, SUN_DISC_DEG)
+		set_sun_width(light, SUN_DISC_DEG); light.shadow_opacity = 1.0
 		# the GI's sand is under water: its bounce sees the sun as it arrives at z_ref (through the surface, refracted, attenuated),
 		# not the air's full beam (Godot's indirect energy is one scalar: the luminance of that loss)
 		var lum_att := att.r * 0.2126 + att.g * 0.7152 + att.b * 0.0722
