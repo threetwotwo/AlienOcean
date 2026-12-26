@@ -11,6 +11,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#include "res://look/cabin_finish.gdshaderinc"
 uniform float two_tone = 0.0;
 uniform vec4 plain : source_color = vec4(0.0);      // a > 0.5: one colour, for plain shapes that carry nothing in their points (stand-ins)
 uniform vec3 paint_top : source_color = vec3(0.957, 0.667, 0.094);
@@ -29,6 +30,7 @@ uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
 uniform float turn_k = 0.0;          // 1: a side that turns from the sun is dark already, its own shadow does not count again, as on the girl's suit; round bodies need it, or the light ends in rags
+uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
 varying vec3 wpos;
 varying vec3 v_at;
@@ -46,6 +48,7 @@ void fragment() {
 	}
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (finish > 0.5) cabin_finish(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * nw), open, base, sur);
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

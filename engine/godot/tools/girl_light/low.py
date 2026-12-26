@@ -35,13 +35,16 @@ def sewn(ps):
     """armpit, sleeve ends and trousers made clean first (sew.py); the new cuffs come as a light piece with a dense one to take its ribs from"""
     import sew
     by={p[0]:list(p) for p in ps if p[0] in ('suit','wristring_l','wristring_r','cuff_l','cuff_r','skin_hands')}; s=by['suit']; V=np.asarray(s[1],float); T=outward(V,tri(s[2]).astype(np.int32)).astype(np.int64); C=sew.plain(V,np.asarray(s[3],float)[:,:3]); V,C=sew.gusset(V,T,C)
-    r={k:np.asarray(by['wristring_'+k][1],float) for k in 'lr'}; T=sew.trim(V,T,r.values()); h=np.asarray(by['skin_hands'][1],float); KNIT.update({'cuff_'+k:sew.cuffs(r[k],h[h[:,0]*r[k][:,0].mean()>0],np.array([.60,.186,.015])) for k in 'lr'}); s[1],s[2],s[3]=V,T,C; out=[]
+    r={k:np.asarray(by['wristring_'+k][1],float) for k in 'lr'}; T=sew.trim(V,T,r.values()); h=np.asarray(by['skin_hands'][1],float); KNIT.update({'cuff_'+k:sew.cuffs(r[k],h[h[:,0]*r[k][:,0].mean()>0],np.array([.60,.186,.015])) for k in 'lr'}); 
+    import ease,weights as WG; WG.fasten([(p[0],np.asarray(p[1],float)[::7]) for p in ps if p[0].startswith(('collar','belt','pack','petal'))])      # cloth for a raised arm and a long stride, which the film model's low arms and closed legs hid
+    V,T,C,EASED['suit']=ease.ease(V,T,C,lambda X,t: light(X,t,B.normals(X,t),np.zeros((len(X),3)),90000,wC=0,err=.02))
+    s[1],s[2],s[3]=V,T,C; out=[]
     for p in ps:
         if p[0]=='suit': p=tuple(s)
         elif p[0]=='jacket': p=list(p); V=np.asarray(p[1],float); T=outward(V,tri(p[2]).astype(np.int32)).astype(np.int64); p[1],p[3]=sew.crumbs(V,T,np.asarray(p[3],float)[:,:3],'jacket'); p[2]=T; p=tuple(p)
         out.append(p)
     return out
-KNIT={}
+KNIT={}; EASED={}
 def main():
     ps=worn
     lay0=MF.lay; MF.lay=lambda s,V2,c:(lay0(s,V2,c)[0],None)      # the game's mouth keeps the points of the closed one: no walls are cut
@@ -70,11 +73,12 @@ def main():
         if n=='skin_head' and not old: L,grid=fr.light(int(k[1]*K),('eye_close_l','eye_close_r','eye_up_l','eye_up_r','mouth_open','smile'))
         else: L=T if stroke or (not old and n in ('teeth','tongue')) else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head')
         u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
+        if n in EASED: e=EASED[n]; q.update(eased=(e['mask'][u],e['K'][u],e['W'][u]),hi=e['hi'])      # its joints come with it (ease.py)
         if grid is not None:
             if (np.cross(V[L[:,1]]-V[L[:,0]],V[L[:,2]]-V[L[:,0]])*N[L[:,0]]).sum()<0: q['T']=q['T'][:,::-1].copy(); grid['uv']=grid['uv'][:,::-1].copy()
             q['grid']=grid
         if n=='cord': import sew; q['V'],q['N'],q['C'],q['T']=sew.shut(q['V'],q['N'],q['C'],q['T'])
-        if not q['full']: q['hi']=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32))
+        if not q['full'] and n not in EASED: q['hi']=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32))
         if k[2] and n!='skin_hands':
             i=bi.get(n,0); bi[n]=i+1; b=[x for x in base if x[0]==n][i]; q['shape']={}
             if len(b[1])==len(V):

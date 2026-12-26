@@ -1,0 +1,83 @@
+## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
+## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
+## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
+## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film needs --fixed-fps 24.
+## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
+extends SceneTree
+const Packet := preload("res://core/m01_input/input_packet.gd")
+var g: GameRoot; var v: VesselRig; var t := 0.0; var n := 0; var frame := 0; var cam: Camera3D; var ready_ := false; var here := Vector3.ZERO; var ahead := Vector3.FORWARD
+const SAND := Vector3(110, 0, 110)
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+var out := _env("OUT", "/tmp/ship"); var place := _env("PLACE", ""); var at_ := []; var views := []; var cuts := []; var every := int(_env("EVERY", "2")); 
+## where she swims to, from the hull's first frame: until s, right, up, back; an entry without a place = she rests and looks at it. WAY=... changes it
+var way := Array(_env("WAY", "12,-1,-0.2,6.8;14.5;60,4.5,0.3,-45").split(";")).map(func(q) -> Array: return Array(q.split_floats(",")))
+
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; DirAccess.make_dir_recursive_absolute(out)
+	for q in _env("AT", "").split(",", false): var p := q.split(":"); at_.append(float(p[0])); views.append(p[1] if p.size() > 1 else "game")
+	for q in _env("CUTS", "").split(",", false): var p := q.split(":"); cuts.append([p[0], float(p[1]), float(p[2])])
+	if place != "": g = preload("res://adapters/godot/kit_play.gd").make_game(place); g.input_source = _inp; root.add_child(g); return
+	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = SAND + Vector3(2.0, -1.6, 29.0); g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false; root.add_child(g)
+
+func _inp(_t: float):
+	var k = Packet.new(); var s = g.girl.body.motor.swimmer; var q := []
+	for w in way: if t < w[0]: q = w; break
+	if not ready_: return k
+	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
+	var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5) - s.target_pitch
+	k.look = Vector2(clampf(-err * 1.6, -1.0, 1.0), clampf(up * 1.6, -0.6, 0.6)); k.move = Vector2(0, clampf(to.length() / 3.0, 0.45, 1.0)) if absf(err) < 0.9 and not rests else Vector2.ZERO; return k
+
+func _physics_process(dt: float) -> bool:
+	if not g.ready_done: return false
+	if not ready_:
+		ready_ = true
+		if place == "":
+			g.lagoon.find_child("StandInFloor", true, false).position.y = -4.6; g.world_root.floor_y = -4.6; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), SAND + Vector3(0, -0.6, 0)); g.add_child(v); g.register_plug(v)
+		else:
+			v = get_nodes_in_group("vessels")[0]; var q := _env("SUB", "").split_floats(",", false)
+			if q.size() == 4: v.sub.set_pose(Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1]), preload("res://blockout/blockout_level.gd").yaw_of(q[3])); v._last = v.sub.pos; v._x0 = v.frame(); v._x1 = v._x0; v._place()
+			var f := _env("FROM", "").split_floats(",", false); var p: Vector3 = Vector3(f[0], f[2] + LagoonWaterField.SURFACE_Y, -f[1]) if f.size() == 3 else v.frame() * Vector3(-3, 0, 19); var to: Vector3 = v.sub.pos - p; g.girl.body.motor.swimmer.set_pose(p, atan2(-to.x, -to.z), 0.0); g.girl.body.global_position = p - Vector3(0, 0.42, 0)
+		if _env("ATLAS", "") != "": _seat_atlas()
+		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
+	t += dt; return false
+
+## ATLAS=degrees his wings are raised by: his body stands on the lid from ATLAS_FROM s on (a still figure, to see how the two look together)
+var seated: Node3D = null
+func _seat_atlas() -> void:
+	var n: Node3D = (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0); v.body.add_child(n); var low := INF
+	var r = load("res://adapters/godot/atlas_rig.gd").new(n); for s in ["l", "r"]: r.blade(s, float(_env("ATLAS", "40")), 0.0)
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = m; var x: Transform3D = n.global_transform.affine_inverse() * mi.global_transform
+		for k in mi.mesh.get_surface_count(): for p: Vector3 in mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: var q := x * p; low = minf(low, q.y if Vector2(q.x, q.z).length() < 0.10 else INF)
+	seated = n; n.position = Vector3(0, 1.303 - low, 0); print("ATLAS stands %.3f m over the ball's middle, his lowest point %.3f under his" % [n.position.y, -low])
+
+func _aim(now: String) -> void:
+	var f := v.frame(); var b := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z)); var her: Vector3 = g.girl.body.motor.swimmer.pos; var fov := 50.0
+	match now:
+		"game": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
+		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
+		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
+		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
+		"after": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(f.origin - d * 5.2 + Vector3(0, 1.9, 0) + d.cross(Vector3.UP) * 1.6, f.origin + Vector3(0, 0.7, 0) + d * 2.0); fov = 55.0      # from behind it, as it looks after her
+		"front": cam.look_at_from_position(here + b * Vector3(-3.6, 1.0, -6.4), here + Vector3(0, 0.1, 0))
+		"back": cam.look_at_from_position(here + b * Vector3(-1.5, 0.9, 7.5), here + Vector3(0, 0.1, 0))
+		"side": cam.look_at_from_position(here + b * Vector3(8.5, 0.6, 3.0), here + b * Vector3(-0.5, 0.0, 2.0)); fov = 58.0
+	g.world_root.set_fov(fov)
+
+func _process(_d: float) -> bool:
+	frame += 1
+	if not ready_: RenderingServer.render_loop_enabled = false; return false      # what is not saved is not drawn
+	var last: float = at_.max() if not at_.is_empty() else cuts[-1][2]; var now := ""; var near := false
+	for q in at_: near = near or (q > t - 0.06 and q < t + (0.35 if n > 0 else 0.75))
+	for q in cuts:
+		if t >= q[1] and t < q[2]: now = q[0]
+		near = near or (t > q[1] - 0.5 and t < q[2])
+	RenderingServer.render_loop_enabled = near; if seated != null: seated.visible = t > float(_env("ATLAS_FROM", "0"))
+	if now != "": _aim(now)
+	if not at_.is_empty():
+		for i in at_.size(): if t < at_[i] + 0.099: _aim(views[i]); break
+		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, attends %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.heed])
+	elif now != "" and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
+	if frame % 30 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d: state %d looks at %s, she is %.1f m away, bows %d, goodbyes %d, turn %.2f" % [t, Time.get_ticks_msec(), v.mind.state, v.mind.what, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.nods, v.mind.byes, v.mind.turn])
+	if t > last + 0.05: print("SHIP LOOK done, %d pictures, %d s" % [n, Time.get_ticks_msec() / 1000]); quit(); return true
+	return false
