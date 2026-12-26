@@ -1,0 +1,111 @@
+## M39 Atlas's mind 0.1.0 (companions thread, 26 Dec 2026): what he looks at, how he holds his blades and when his arms come out. Engine-free; it steers companion_flight.gd
+## and gives the drawn body (adapters/godot/atlas.gd) its pose. His first task is scouting: he notices, looks close, shows her, and never touches a living thing.
+## step(dt, flight, her, finds): her as in companion_flight.gd; finds = [{id, pos, study, r}]: what is worth seeing near her; study = it stands still and may be looked at from close by, r = its own size (m)
+## GAZE: ahead with her; now and then a look at her, or at the nearest find. While she swims he turns to a thing only as far as he can and still swims straight.
+## STUDY: she lingers near a find: he goes there, blades up, arms out, looks close (GO, OPEN, WORK), turns to her with what he learnt (SHOW), tucks in (CLOSE). When she leaves he drops it at once.
+extends RefCounted
+
+enum {WITH, GO, OPEN, WORK, SHOW, CLOSE}
+const NEAR := 0.62              # m from a find to his middle while he looks close: his hand ends a good 0.2 m before it
+const CLEAR := 0.52              # m of open water he asks for where he stops: his widest blade is 0.4 m from his middle
+const REACH_FIND := 2.6         # m: so far he leaves his place for a find
+const LINGER := 1.0             # s she must have been slow
+const SLOW := 0.45; const LEAVES := 0.85      # m/s
+const REST := 24.0              # s between two studies
+const ARMS_OUT := 2.2; const ARMS_IN := 1.5; const WORK_S := 3.2; const SHOW_S := 2.6      # s
+const HANG := Vector2(0, 0); const BACK := Vector2(25, 62); const LISTEN := Vector2(78, -8); const CURIOUS := Vector2(38, -4)
+const SEES := 5.0               # m: a find he turns his eye to
+
+var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
+var find := {}                  # what he studies
+var gaze := "ahead"; var gaze_t := 3.0; var turns := 0; var seen := {}      # find id -> s since he last looked at it
+var arms := 0.0                 # 0 tucked in, 1 out
+var work := 0.0; var show_ := 0.0      # share of the reaching pose, of the pose that holds something up
+var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2.ZERO]      # left, right: up, back in degrees, and their speed
+var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
+var spin := 0.0                 # rad/s of his props
+
+static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
+
+func _to(s: int) -> void: state = s; t = 0.0
+
+func step(dt: float, f, her: Dictionary, finds: Array = [], world = null) -> void:
+	t += dt; rest = maxf(0.0, rest - dt); var v: float = her.vel.length(); slow = slow + dt if v < SLOW else 0.0
+	for k in seen.keys(): seen[k] += dt
+	var leaves: bool = v > LEAVES or f.pos.distance_to(her.pos) > 4.5
+	match state:
+		WITH:
+			if slow > LINGER and rest <= 0.0 and not her.get("busy", false):
+				var best := REACH_FIND
+				for q in finds:
+					if q.get("study", false) and f.pos.distance_to(q.pos) < best: best = f.pos.distance_to(q.pos); find = q
+				if best < REACH_FIND: _to(GO); _place(f, her, world)
+		GO:
+			if f.pos.distance_to(f.errand) < 0.22 and f.vel.length() < 0.35 or t > 4.0: _to(OPEN)
+		OPEN: if arms >= 1.0: _to(WORK)
+		WORK: if t > WORK_S: _to(SHOW)
+		SHOW: if t > SHOW_S: _to(CLOSE)
+		CLOSE: if arms <= 0.0: _to(WITH)
+	if state in [GO, OPEN, WORK, SHOW] and leaves: _to(CLOSE)
+	if state in [WITH, CLOSE]: f.errand = null
+	if state == CLOSE and t <= dt * 1.5: rest = REST; seen[find.id] = 0.0
+	arms = clampf(arms + dt / ARMS_OUT, 0.0, 1.0) if state in [OPEN, WORK, SHOW] else maxf(0.0, arms - dt / ARMS_IN)
+	work = _soft(work, 1.0 if state == WORK else 0.0, 0.22, dt); show_ = _soft(show_, 1.0 if state == SHOW else 0.0, 0.22, dt)
+	_look(dt, f, her, finds, v); _blades(dt, f, v)
+	spin = _soft(spin, 5.0 + 5.5 * f.push.length(), 0.12, dt)
+
+## The place to look at a thing from: a little above it, round it where the water is open, the nearest such place to him that is not in front of her eyes. None: he leaves it be.
+func _place(f, her: Dictionary, world) -> void:
+	var away: float = NEAR + find.get("r", 0.0); var best := INF; var at = null
+	for i in 16:
+		var a := TAU * i / 16.0; var q: Vector3 = find.pos + Vector3(sin(a) * away, 0.20, cos(a) * away)
+		if world != null and (not world.nearest_surface(q, CLEAR).is_empty() or not world.ray(f.pos, q).is_empty()): continue
+		var sight := Geometry3D.get_closest_point_to_segment(q, her.pos, find.pos).distance_to(q)
+		var cost: float = q.distance_to(f.pos) + 2.0 * maxf(0.0, 0.6 - sight) + 3.0 * maxf(0.0, 1.0 - q.distance_to(her.pos))
+		if cost < best: best = cost; at = q
+	if at == null: rest = 8.0; _to(WITH)
+	f.errand = at
+
+func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
+	var at = null
+	if state in [GO, OPEN, WORK]: at = find.pos
+	elif state == SHOW: at = her.pos + Vector3.UP * 0.05
+	else:
+		gaze_t -= dt
+		if gaze_t <= 0.0:
+			turns += 1
+			if gaze != "ahead": gaze = "ahead"; gaze_t = 2.6 + 1.7 * fposmod(turns * 0.618, 1.0)
+			else:
+				gaze = "her"; gaze_t = 1.5; var best := -1.0
+				if turns % 4 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
+					for q in finds:
+						if q.pos.distance_to(f.pos) < SEES and (q.pos - her.pos).normalized().dot(her.look) > -0.2 and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = 2.4
+				if gaze == "find": seen[find.id] = 0.0
+		if gaze == "find":
+			for q in finds: if q.id == find.id: find = q      # it swims on
+			at = find.pos
+		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
+	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
+	var way: Vector3 = her.vel if v > 0.3 else her.look
+	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
+	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
+		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)); var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
+		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -0.7 * flat, 0.7 * flat), -cos(c) * flat)
+	else: f.look_at = at
+	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
+	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
+	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
+
+func _blades(dt: float, f, v: float) -> void:
+	var goal := HANG.lerp(BACK, smoothstep(0.9, 2.6, maxf(v, f.vel.length())))
+	if state in [GO, OPEN, WORK]: goal = LISTEN
+	elif state == SHOW: goal = CURIOUS
+	elif gaze == "find" and v < 1.4: goal = CURIOUS
+	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
+	for i in 2:
+		var s := -1.0 if i == 0 else 1.0
+		# the water has its say: sinking lifts them, swimming ahead lays them back, a turn swings the outer one
+		var g := goal + Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
+		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s))
+		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
+		blade[i] = Vector2(clampf(blade[i].x, -3.0, 88.0), clampf(blade[i].y, -12.0, 70.0))
