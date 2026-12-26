@@ -75,6 +75,11 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 	var low := (parts[1] as MeshInstance3D).duplicate() as MeshInstance3D; low.visibility_range_begin = 0.0; low.visibility_range_end = K.lod[0] * k; low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for q in ["tone", "shut", "dye"]: low.set_instance_shader_parameter(q, parts[1].get_instance_shader_parameter(q))
 	add_child(low); parts.append(low)
+	# the maps from above (SeaFloorMap, RockShade: a texel is 9 to 19 cm) have the far level alone: their cameras pass close over the bodies and drew the finest
+	var flat := MeshInstance3D.new(); flat.mesh = _meshes[kind][2]; flat.material_override = _mats[kind][2]; flat.transform = at; flat.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q in ["tone", "shut", "dye"]: flat.set_instance_shader_parameter(q, parts[2].get_instance_shader_parameter(q))
+	for q in parts.slice(0, -1): q.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)
+	add_child(flat)
 	if K.core[0] > 0.0:
 		var sh := CapsuleShape3D.new(); sh.radius = K.core[0] * k; sh.height = maxf(K.core[1], 2.0 * K.core[0]) * k
 		var cs := CollisionShape3D.new(); cs.shape = sh; var b := StaticBody3D.new(); b.name = "firm%d" % animals.size(); b.add_child(cs); add_child(b)

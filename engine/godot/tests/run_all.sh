@@ -352,6 +352,7 @@ echo "== Giants: light whale and manta over the stand-ins (limits, touched where
 "$G" --headless --path . --script res://tests/test_giant.gd -- --fault winding >/dev/null 2>&1 && { echo "GIANT WINDING PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Giant winding planted fault caught"
 "$G" --headless --path . --script res://tests/test_soft_life.gd 2>&1 | grep -E "FAIL|SOFT LIFE"; "$G" --headless --path . --script res://tests/test_soft_life.gd >/dev/null 2>&1 || rc=1
 for f in rest inside; do "$G" --headless --path . --script res://tests/test_soft_life.gd -- --fault $f >/dev/null 2>&1 && { echo "SOFT LIFE PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Soft life planted fault $f caught"; done
+"$G" --headless --path . --script res://tests/test_stirred_light.gd 2>&1 | grep -E "FAIL|STIRRED"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1; "$G" --headless --path . --script res://tests/test_stirred_light.gd -- --fault >/dev/null 2>&1 && { echo "STIRRED LIGHT PLANTED FAULT NOT CAUGHT"; rc=1; }
 echo "== The girl's hair in the water (stays behind on a turn, streams back, never through her)"
 "$G" --headless --path . --script res://tests/test_girl_hair.gd 2>&1 | grep -E "FAIL|girl hair"; "$G" --headless --path . --script res://tests/test_girl_hair.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
