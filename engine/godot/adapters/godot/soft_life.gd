@@ -18,12 +18,12 @@ const KINDS := {
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 	# feather stars (creatures/soft/feather_star.py): all arms stay at every level, only their side branches grow fewer and wider; it is no wall at all
-	"feather_star_gold_a": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_gold_b": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_gold_c": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_a": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_b": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_c": {"close": 1.8, "lod": [6.0, 12.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
 }
 const CLOSE_S := 0.28        # s: how quickly it folds in when touched
 const OPEN_S := 2.6          # and how slowly it opens
@@ -56,7 +56,7 @@ static func _load(kind: String) -> void:
 			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
 			m.set_shader_parameter("lod_share", K.share[j]); m.set_shader_parameter("lod_size", K.size[j])
-		m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35)))
+		m.set_shader_parameter("shade_far", float(K.get("shade_far", 0.0))); m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35)))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 
@@ -76,10 +76,10 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 		elif i in [1, 2]: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
 		mi.visibility_range_end = (near if i == 3 else K.lod[i] if i < 2 else float(K.far)) * k
 		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", dye_of(kind, colour))
-		if i != 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if i != 1 or K.has("shade_far"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi); parts.append(mi)
 	# near by too the middle level throws the shadow: the finest have 28,000 to 87,000 triangles, and every shadow split drew them all again
-	var low := (parts[1] as MeshInstance3D).duplicate() as MeshInstance3D; low.visibility_range_begin = 0.0; low.visibility_range_end = K.lod[0] * k; low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var low := (parts[1] as MeshInstance3D).duplicate() as MeshInstance3D; low.visibility_range_begin = 0.0; low.visibility_range_end = minf(K.lod[0], K.get("shade_far", INF)) * k; low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for q in ["tone", "shut", "dye"]: low.set_instance_shader_parameter(q, parts[1].get_instance_shader_parameter(q))
 	add_child(low); parts.append(low)
 	# the maps from above (SeaFloorMap, RockShade: a texel is 9 to 19 cm) have the far level alone: their cameras pass close over the bodies and drew the finest

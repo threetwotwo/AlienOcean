@@ -38888,171 +38888,171 @@
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft.glb",
-   "md5": "b8cd8f1f32b124ae762a4776211349ac",
-   "bytes": 3090408,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "a2a9d5ffe10d710960d9638b924eb386",
+   "bytes": 2229740,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_LOD1.glb",
-   "md5": "98e88f58e5ed1be43ef3f5ec702bb275",
-   "bytes": 742980,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "0cf9e059a643fd3cf4c0fac5a1670554",
+   "bytes": 740488,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_LOD2.glb",
-   "md5": "8b1b9e5d52376324c4cad48f629e923c",
-   "bytes": 166512,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "73f890cc1e9f080926e8b0759f280479",
+   "bytes": 124368,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_close.glb",
-   "md5": "7a10f3a58a9f05251729b59e8d6f301f",
-   "bytes": 4673928,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "b78d977aaa8660fb16b4163996d1214b",
+   "bytes": 4669200,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft.glb",
-   "md5": "ff2c8eadc2aac57ff53f88bfa884d1d9",
-   "bytes": 3243308,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "d9f833092f6eba7a7032011cca9c2426",
+   "bytes": 2339444,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_LOD1.glb",
-   "md5": "3e9e7c6e09e50716992b467597319782",
-   "bytes": 779292,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "f4f1720157c8b8f2ac660a317ce84e9e",
+   "bytes": 740484,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_LOD2.glb",
-   "md5": "435f6db50a3b2893c96c25e52f0ff667",
-   "bytes": 174356,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "5f18a69fd494f64b7000b229a4c88561",
+   "bytes": 124372,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_close.glb",
-   "md5": "c8469bc9d5037c0f282776cb7ef80f3d",
-   "bytes": 4905048,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "7d235669b8457287c12d502b8d23e525",
+   "bytes": 4900320,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft.glb",
-   "md5": "f85dd17ec4b0a7e0e5421c04fda6014c",
-   "bytes": 2325884,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "3e158780944d0dd7e5dfe0e2097ea668",
+   "bytes": 1681220,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_LOD1.glb",
-   "md5": "100c52430e12bed53d9b2b4804830ca5",
-   "bytes": 561420,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "dad2be749af954209351487e5f773769",
+   "bytes": 559548,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_LOD2.glb",
-   "md5": "795a8b64f3bdd68a1d708075baf91dfd",
-   "bytes": 127308,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "3f52a7bd45a12451ad1f0548c983231f",
+   "bytes": 95932,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_close.glb",
-   "md5": "6f512651b482c44822426aec1849b0ac",
-   "bytes": 3518328,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "8ef27ce2912ae780c81cd2dfc74cf2d8",
+   "bytes": 3513600,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft.glb",
-   "md5": "5a3f6b6115ced1dcf322ae2c279c0322",
-   "bytes": 3090408,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "926b7bb622b36e76936e4744cee9d451",
+   "bytes": 2229740,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_LOD1.glb",
-   "md5": "bb53f68d384fd45dadfd8c4a85d08b05",
-   "bytes": 742980,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "425f0906566c8eceb96b28ecfff6c344",
+   "bytes": 740488,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_LOD2.glb",
-   "md5": "536e14f1671459e32d880ac6a1d1a773",
-   "bytes": 166512,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "d39284f0580b032f32fd10b9d89e5cac",
+   "bytes": 124368,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_close.glb",
-   "md5": "1f9ea1a04daa785f0c683966b730980d",
-   "bytes": 4673928,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "72e29f600137dc68154d6dfd2ed26e4f",
+   "bytes": 4669200,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft.glb",
-   "md5": "169a719e56e79e57e0c2e6a0418aa5f6",
-   "bytes": 3243308,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "44447a76798beb4f55560177c1110404",
+   "bytes": 2339444,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_LOD1.glb",
-   "md5": "5144cb0c767a78470564f0b3c1477422",
-   "bytes": 779292,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "5cb83b46325a34216a41f9c6096e6005",
+   "bytes": 740484,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_LOD2.glb",
-   "md5": "b40984318445d07d775d30475dc2bf41",
-   "bytes": 174356,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "da5b9b5c19dfe9ce8aa7d0b747ef7c1e",
+   "bytes": 124372,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_close.glb",
-   "md5": "859417b37302369cbe5174aa06665265",
-   "bytes": 4905048,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "52b56e010b0b270198c618d9d599baad",
+   "bytes": 4900320,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft.glb",
-   "md5": "342d73ad85c798246700ccb31cf1395e",
-   "bytes": 2325884,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "d93580f3c31b83861ab3d51b4fa2e2e0",
+   "bytes": 1681220,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_LOD1.glb",
-   "md5": "66f9304361f38b19f367c37ed0a8f0af",
-   "bytes": 561420,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "10e79fb2b65e245082efbdec3a291901",
+   "bytes": 559548,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_LOD2.glb",
-   "md5": "5dec0208c4cd83d5d68a86639953f710",
-   "bytes": 127308,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "9149e5dfda4911b39eacf1b3bf26bd9d",
+   "bytes": 95932,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_close.glb",
-   "md5": "eb3aa4eed11240d486ad5a72fc7434ed",
-   "bytes": 3518328,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v3_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.3.0 (reef thread, 26 Dec 2026)"
+   "md5": "d7f0a80c18957a61eb6c9645b8a950ae",
+   "bytes": 3513600,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v4_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.4.0 (reef thread, 26 Dec 2026)"
   }
  ]
 }
