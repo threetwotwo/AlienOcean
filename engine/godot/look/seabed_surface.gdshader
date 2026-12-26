@@ -113,7 +113,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (sway_tau > 0.0) {
-		vec3 sw = colony_sway(wpos, MODEL_MATRIX[3].xyz, sway_h, sway_tau);
+		vec3 sw = colony_sway(wpos, MODEL_MATRIX[3].xyz, sway_h, sway_tau, sway_ago(TIME));
 		wpos += sw; VERTEX += inverse(mat3(MODEL_MATRIX)) * sw;
 	}
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
