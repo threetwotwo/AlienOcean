@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): only the sand in view, and no sea spray for an eye under water
+- What you will see: nothing different. Beside the garden's domes .1 million triangles a frame less from the sand, .37 through the glass at full zoom, and .11 less everywhere under water from the spray. Not timed on the Mac.
+- Cause: the garden's near sand is one mesh of 381,000 triangles, given whole wherever she looks; the spray's sprites were folded away by their shader only after all their corners had been worked through.
+- Repair: adapters/godot/sand_tiles.gd cuts the sand into 72 pieces with as many triangles each, for the eye alone (the mirror, the maps and a far eye keep the whole mesh with its far levels; AO_SAND_TILES=0 = the whole one for all); adapters/godot/sea_spray.gd hides the spray once the eye is deeper than any trough.
+- Checked (tests/test_sand_tiles.gd, new): shape, normals and coordinates of the sand from 16 eyes, in its box and up to 2.5 m over it: at most one level of 255 apart; the fault is caught.
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): the glass she films through no longer draws what lies beside the picture
 - What you will see: nothing different. Filming at full zoom beside the domes' tiered coral, where people stop for the squirrelfish, takes 5.9 million triangles a frame instead of 7.8 (mark: 6), at half zoom 5.5 instead of 6.1, without the glass .2 less. Not timed on the Mac.
 - Cause: through the glass the picture narrows to 32 degrees and the corals in it are drawn finer, as they should. But the eye was still given every coral within 12 degrees round the picture, judged by a ball far larger than the coral, and all of them threw their shadow, also where nobody looks.

@@ -22,6 +22,7 @@ const SMALL := 0.12         # m: what stands lower than this is no obstacle
 var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
+var height := Callable()                 # (x, z) -> the ground's height, for what lies on a stone's foot
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
@@ -54,7 +55,7 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 		var own := stamp.duplicate(); if i > 0: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape())
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
 		i += 1
 
 static func _skin(mesh: Mesh) -> float:
@@ -79,9 +80,16 @@ func _stones(list: Array) -> void:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); add_child(mi)
+			mi.name = String(s.piece); add_child(mi, true); if height.is_valid() and skin != null and skin.get_shader_parameter("use_rc") == 1.0: mi.set_instance_shader_parameter("foot", _foot(mi))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
+
+## The sand under a stone as a plane (height = x * a + z * b + c), fitted to 5 x 5 places of its outline: a rock of the cast wears its dust at the line where the two meet
+func _foot(mi: MeshInstance3D) -> Vector4:
+	var b := mi.transform * mi.get_aabb(); var c := b.get_center(); var s := Vector3.ZERO; var q := Vector2.ZERO
+	for i in 5:
+		for j in 5: var x := (i - 2) * 0.2 * b.size.x; var z := (j - 2) * 0.2 * b.size.z; var h: float = height.call(c.x + x, c.z + z); s += Vector3(x * h, z * h, h); q += Vector2(x * x, z * z)
+	var k := Vector2(s.x / maxf(q.x, 1e-4), s.y / maxf(q.y, 1e-4)); return Vector4(k.x, k.y, s.z / 25.0 - k.x * c.x - k.y * c.z, 1.0)
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
