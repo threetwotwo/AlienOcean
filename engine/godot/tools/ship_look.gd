@@ -2,7 +2,7 @@
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
 ## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
-## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
+## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -46,6 +46,7 @@ func _physics_process(dt: float) -> bool:
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
 		if _env("STRESS", "") != "":      # it drives itself, all six ways and over the top
 			var wild = preload("res://tools/tumbling_sub.gd").new(); wild.config = v.sub.config; wild.set_pose(v.sub.pos, v.sub.yaw); wild.t = -float(_env("STRESS", "0")); v.sub = wild
+			if _env("PLAN", "") != "": wild.plan = Array(_env("PLAN", "").split(";")).map(func(q) -> Array: return Array(q.split_floats(",")))
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
 	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])
@@ -73,8 +74,9 @@ func _aim(now: String) -> void:
 		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
-		"gyro": cam.look_at_from_position(f * Vector3(-0.60, 0.62, 2.75), f * Vector3(0, -0.11, 1.43)); fov = 24.0      # what holds the ball level, from behind the sofa; it tips with the hull
-		"upright": var c := f * Vector3(0, -0.11, 1.43); var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-0.72, 0.86, 1.42), c + y * Vector3(0, 0.03, -0.10)); fov = 32.0      # the same, but the camera stays level: the gyroscope stands still and the ship tips round it
+		"wheels": cam.look_at_from_position(f * Vector3(-0.05, 0.62, 2.35), f * Vector3(0.60, 0.0, 1.10)); fov = 26.0      # the right wheel at the ball's back, close; it tips with the hull
+		"ball": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-4.6, 0.9, -3.6), c + Vector3(0, 0.1, 0)); fov = 50.0      # from before it, level: the hull turns over, she does not
+		"ball2": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(3.9, 1.3, 4.6), c + Vector3(0, 0.1, 0)); fov = 50.0
 		"roller": cam.look_at_from_position(f * Vector3(-0.10, 0.62, 2.30), f * Vector3(-0.70, -0.04, 1.20)); fov = 25.0      # the left one of the two wheels that turn the ball
 		"dock": cam.look_at_from_position(f * Vector3(-1.30, 1.98, 1.55), f * Vector3(0, 1.50, 0)); fov = 34.0      # what holds Atlas, from behind and above
 		"arms": cam.look_at_from_position(f * Vector3(1.02, 1.80, -1.05), f * Vector3(0, 1.53, 0)); fov = 30.0      # the same from before him, close: his face, and the two arms that hold him
