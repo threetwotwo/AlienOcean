@@ -465,7 +465,16 @@ void fragment() {
 				x = mix(x, mix(0.45 * min(x, 1.0), 1.0 + 0.6 * x, smoothstep(0.45 - rim, 0.45 + rim, q)), firm);
 				x *= 1.0 + water_under_inside * clamp(4.0 * fine, -0.7, 0.7) * smoothstep(0.8, 2.5, x);
 			}
-			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
+			vec3 tone = vec3(0.45, 1.13, 1.30);   // pale turquoise, as the flashes in the film stills
+			float pale = smoothstep(0.3, 2.5, x);
+			// "under_top": a small glint may flash, a patch metres wide as bright as that is a sheet of torn paper (round 65). All light over the level water runs softly toward this top.
+			// Its hue goes by the light that is left, water's own turquoise first, pale only in the brightest: the flash's pale tone at half its light is beige, and the sky's own blue is cobalt (both measured)
+			if (water_under_top > 0.0 && x > 0.0) {
+				x = water_under_top * (1.0 - exp(-x / water_under_top));
+				tone = mix(vec3(0.16, 1.17, 1.79), tone, smoothstep(0.5, 3.5, x));
+				pale = smoothstep(0.0, 1.5, x);
+			}
+			col = b * (1.0 + x) * mix(col / l, tone, water_under_pale * pale);
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
