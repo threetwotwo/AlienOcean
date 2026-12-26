@@ -9,12 +9,14 @@
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
 ##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
+##                "her", "lamp", "fish": the light on the --cast's girl and fish, see _cast_light
 ## --cast PACK: the picture's own girl and posed fish from a key frame pack (PACK/scene.json), stood as tools/keyframe_stage.gd stands them; needs GIRL=PACK/girl/girl.bin and LEVELS=0
 ##   guests    ["girl", "hero", "snaps", ...]: which of them (groups of the pack's scene); who lives in the level itself stays out
 ## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}, "camera": {what differs from the picture's own}, "coral": {number of the corals' skin: value}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
+## --live S: after the last try wait up to S seconds for <out>/next.json, more tries of the same form (write it under another name, then rename it)
 extends SceneTree
 
-var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": ""}; var size_ := Vector2i(960, 540)
+var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": "", "--live": ""}; var size_ := Vector2i(960, 540)
 var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var F := Transform3D(); var tries := [{}]; var shot := 0; var rays: Array[GiantSwimmer] = []
 
 func _initialize() -> void:
@@ -37,6 +39,31 @@ func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
 func _coral(t: Dictionary) -> void:
 	for k in t.get("coral", {}):
 		for q in ReefCell._mats: ProgramFit.set_value(q, k, t.coral[k])
+	var fs = g.level.get("forest")
+	for k in t.get("skin", {}): if fs != null and fs._skin != null: fs._skin.set_shader_parameter(k, Vector2(t.skin[k][0], t.skin[k][1]) if t.skin[k] is Array else t.skin[k])      # the living skin of a place's own corals: "skin": {"life_k": 0}
+	if t.has("life") and fs != null:      # "life": {"own": the level's life.res, "as": another file of the same corals, or the same one to go back}: the same places in another paint (tools/blockout/coral_depth.gd)
+		if _was.is_empty():
+			var k0: Dictionary = load(t.life.own).get_meta("kit")
+			for k in k0:
+				for c in k0[k].mesh.size(): _was[k0[k].mesh[c]] = [k, c]
+		var kit: Dictionary = load(t.life.as).get_meta("kit")
+		for b in fs._beds:
+			for mi in b.draw:
+				var who: Array = mi.get_meta("who", _was.get(mi.multimesh.mesh, [])); mi.set_meta("who", who)
+				if not who.is_empty(): mi.multimesh.mesh = kit[who[0]].mesh[who[1]]
+	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so
+		var c := DressCell.new()
+		for w in root.find_children("Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
+			var q: ShaderMaterial = w.material_override
+			for k in t.stone:
+				if k == "tile": q.set_shader_parameter("wide_c", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_top", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_n", _tex(c, t.stone.tile + "_n.png", true))
+				elif k != "begins": q.set_shader_parameter(k, t.stone[k])
+		c.free()
+var _texs := {}
+var _was := {}
+func _tex(c: DressCell, f: String, bent: bool) -> Texture2D:
+	if not _texs.has(f): _texs[f] = c._image_tex(f, bent)
+	return _texs[f]
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
@@ -46,17 +73,20 @@ func _process(_d: float) -> bool:
 	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
 	if S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
-	if n == 1: _light(tries[0]); _coral(tries[0])
+	if n == 1: _light(tries[0]); _coral(tries[0]); _cast_light.call_deferred(tries[0])      # (her maker's own numbers are laid at the end of this frame)
 	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
 	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
-	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
-	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
+	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(_eye_y())      # as in play, where the clock runs on: what stands over her has its say in the water
+	if n == 8 and shot == 0: g.world_root.apply(_eye_y())      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
 		shot += 1
 		if shot >= tries.size(): return true
-		_light(tries[shot]); _coral(tries[shot]); n = 1
+		_light(tries[shot]); _coral(tries[shot]); _cast_light(tries[shot]); n = 1
 	return false
+
+## the eye's own height, as in play (game_root.gd _world_phase). Until 25 Dec a fixed -1 m: every picture had the light, haze and grade of an eye 3.4 m down
+func _eye_y() -> float: return g.cam.global_position.y - (g.world_root._surface.fft.height_at(g.cam.global_position.x, g.cam.global_position.z) if g.world_root._surface else 0.0)
 
 var she: MeshInstance3D
 var guests: SceneTree      # the key frame stage, asked only for the cast it knows how to dress; it draws nothing itself
@@ -68,7 +98,7 @@ func _light(t: Dictionary) -> void:
 	both.rooms = own.get("rooms", []).duplicate(true); for q: Dictionary in both.rooms: q.water.merge(t.get("water", {}), true)      # what a try says counts in every room
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours
-	g.world_root.apply(-1.0)      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
+	g.world_root.apply(_eye_y())      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
 	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
 	if t.has("deep"):
 		var roof := g.find_child("SkyShare", true, false)
@@ -77,6 +107,19 @@ func _light(t: Dictionary) -> void:
 	for r in rays:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, Vector3(t.ray[k][0], t.ray[k][1], t.ray[k][2]) if t.ray[k] is Array else t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
+
+## a try's own light on the --cast's girl and fish: {"her": ["suit,jacket:own_fill 0.6", ...], "lamp": [energy of each lamp in her visor], "fish": ["hero all caustic_strength 2", ...]}: a line of hers as in her
+## knobs.txt (pieces whose name begins so : value of their shader), a line of theirs as in FISH_LOOK (tools/keyframe_stage.gd). Every try names each number it means to change: what the last one set stays
+func _cast_light(t: Dictionary) -> void:
+	if guests == null: return
+	for l: String in t.get("her", []):
+		var w := l.split(" ", false); var who := w[0].get_slice(":", 0).split(","); var v: Variant = float(w[1]) if w.size() < 4 else Vector3(float(w[1]), float(w[2]), float(w[3])); var hit := 0
+		for c in guests.her.get_children(): if c is MeshInstance3D and c.material_override is ShaderMaterial and Array(who).any(func(k: String) -> bool: return str(c.name).begins_with(k)): c.material_override.set_shader_parameter(w[0].get_slice(":", 1), v); hit += 1
+		if hit == 0: push_error("no piece of hers for: " + l)
+	for i in t.get("lamp", []).size(): var c = guests.her.find_children("*", "OmniLight3D", false, false)[i] as OmniLight3D; c.light_energy = float(t.lamp[i])
+	for l: String in t.get("fish", []):
+		var w := l.split(" ", false); var skins: Dictionary = guests.coats.get(guests.COATS.get(w[0], ""), {})
+		for k: String in skins: if k == w[1] or w[1] == "all": ProgramFit.set_value(skins[k], w[2], float(w[3]) if w.size() < 6 else Vector3(float(w[3]), float(w[4]), float(w[5])))
 
 func _stand_girl(q: Dictionary) -> void: she.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))
 
@@ -135,4 +178,10 @@ func _plain(c: Color) -> ImageTexture: var i := Image.create(4, 4, false, Image.
 func _save() -> void:
 	var f := "%s/%s%s.png" % [a["--out"], String(a["--shot"]).get_file().get_basename(), "" if tries.size() == 1 else "_" + String(tries[shot].name)]; root.get_texture().get_image().save_png(f)
 	var r := RenderingServer; print("key frame ", f, "  %d draw calls, %d thousand triangles" % [r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	if shot == tries.size() - 1 and a["--live"] != "":      # stay open: loading is minutes, one more try seconds
+		var next := []; var t0 := Time.get_ticks_msec()
+		while next.is_empty() and Time.get_ticks_msec() - t0 < 1000 * int(a["--live"]):
+			OS.delay_msec(500)
+			if FileAccess.file_exists(a["--out"] + "/next.json"): var got = JSON.parse_string(FileAccess.get_file_as_string(a["--out"] + "/next.json")); DirAccess.remove_absolute(a["--out"] + "/next.json"); next = got if got is Array else []
+		tries.append_array(next)
 	if shot == tries.size() - 1: OS.kill(OS.get_process_id())      # (leaving in good order can hang for minutes on a machine without a graphics card)

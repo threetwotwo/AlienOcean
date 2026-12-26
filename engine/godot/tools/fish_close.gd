@@ -19,6 +19,7 @@
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
 ##   (AO_CLOSE_TURN=90 turns the place under the sun: a face met head-on is lit from behind when the sun lies on the flank; unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
+##   It stands in the sun; AO_CLOSE_SHADE=1 leaves the level's broad drifting shades where they fall (since 26 Dec the calm garden's lies on this spot).
 ##   AO_CAUS_T=7: the sun's moving net on it held at this second (also "net" in an order), so that two pictures to be compared are lit alike: left running, one fish may stand in a
 ##   bright knot of the net and the other in a dark cell, two and a half times apart (25 Dec: a new coat looked bleached beside the old one, and only the net had moved).
 ## Out: OUT_DIR/<id>_<view>.png
@@ -50,6 +51,7 @@ var ji := -1
 var hold := 0
 var shown: MultiMeshInstance3D
 var assets := {}
+var home := Vector3.INF      # where the pictures are taken from the girl's place, read once
 var away := Vector3.ZERO
 
 func _initialize() -> void:
@@ -63,15 +65,21 @@ func _initialize() -> void:
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
 		_level_light(OS.get_environment("AO_CLOSE_LIGHT")); _hold_net(OS.get_environment("AO_CAUS_T"))
+		for r in g.find_children("*", "AnimatableBody3D", true, false): if "species" in r: r.visible = false      # (the grey whale swims its loop: behind one picture of a pair and not the other)
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
 
 func _hold_net(at: String) -> void:
-	if at != "": g.world_root.caustics.frozen_time = float(at)
+	if at == "": return
+	g.world_root.caustics.frozen_time = float(at)
+	# the sun's net on a fish itself runs on the shaders' TIME (look/creature_light sun_under), which nothing held: the same fish stood in the sun in one picture and in the shade in the next,
+	# a third of its brightness apart (25 Dec, pairs of an old and a new coat could not be told from a change of light). A TIME that rolls over at once stands still.
+	ProjectSettings.set_setting("rendering/limits/time/time_rollover_secs", 1.0 / 64.0)
 
 func _level_light(name: String) -> void:
 	if name == "": return
 	var says: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % name)); var deep := float(says.get("water", {}).get("depth", 6.0))
 	if OS.get_environment("AO_CLOSE_TURN") != "": says.sun.turn = float(says.sun.turn) + float(OS.get_environment("AO_CLOSE_TURN"))
+	if OS.get_environment("AO_CLOSE_SHADE") != "1": says.sun.clouds = 0.0      # (in the sun between a level's drifting shades: where they fall changes with every step of the level's light, and a fish drawn today stood in the sun, tomorrow in the shade)
 	WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3.UP * (LagoonWaterField.SURFACE_Y - deep)), self); g.world_root.hours = float(says.get("moment", {}).get("hour", g.world_root.hours))
 	away = Vector3(600, 0, 0)      # (clear of the pools: their floors would stand over it)
 	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
@@ -116,7 +124,8 @@ func _next() -> bool:
 	var s: Dictionary = assets[key]
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
-	var at: Vector3 = g.girl.body.global_position + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
+	if home == Vector3.INF: home = g.girl.body.global_position      # (once: she drifts while the pictures are taken, and a fish of 7 cm stood in a bright knot of the light net in one and in a dark cell in the next, 25 Dec)
+	var at: Vector3 = home + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
@@ -138,7 +147,8 @@ func _next() -> bool:
 		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75), i + 1)
 		if hs == "":      # as a living one hangs there: somewhere in its breath, each view and each fish at another moment, its near eye on whoever looks at it
 			hm.hold_acts()
-			for f in 70 + 23 * turn: hm.look(0, VIEWS[jobs[ji][1]][0]); hm.advance(1.0 / 30.0)
+			var way: Vector3 = VIEWS[jobs[ji][1]][0]; var to := way if absf(way.normalized().z) < 0.7 else Vector3(HeadMotion.GAZE_REST.x, HeadMotion.GAZE_REST.y, signf(way.z)) * Vector3(HeadMotion.GAZE_FAR, HeadMotion.GAZE_FAR, 1.0)      # (seen from the side it looks where it swims: at the viewer, its pupil stood in the middle and stared)
+			for f in 70 + 23 * turn: hm.look(0, to); hm.advance(1.0 / 30.0)
 			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0)); lid = HeadMotion.lids_packed(hm.lids(0)); hard = hm.pull(0)
 		elif "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
@@ -152,7 +162,7 @@ func _next() -> bool:
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); var fold := Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))) if fu != "" else HeadMotion.FOLD_CRUISE
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)

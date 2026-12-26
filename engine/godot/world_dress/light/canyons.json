@@ -9,6 +9,7 @@
  },
  "water": {
   "cdom": 0.022,
+  "tint_from": 16,
   "silt": 0.75,
   "clear": 11,
   "eye": 0.95,
@@ -55,16 +56,16 @@
    "r": 14.5,
    "scatter": 7, "edge": 6,
    "water": {
-    "ev": 0.48, "red": 0.93,
-    "silt": 1.15, "clear": 4.6,
-    "glow_beams": 13,
+    "ev": 0.52, "red": 0.93,
+    "silt": 1.15, "clear": 6.2,
+    "glow_beams": 20,
     "warmth": 0.12,
-    "bounce": 1.3,
+    "bounce": 1.6,
     "film_contrast": 1.6,
     "sand": 0.5,
     "glow": 5.5,
     "fill": 6,
-    "slope": 0.09, "deep": 0.39, "neutral": 19.2, "beam": 0.55, "own": 0.8, "film_strength": 0.93, "cdom": 0.065
+    "slope": 0.09, "deep": 0.46, "neutral": 19.5, "beam": 0.55, "own": 0.8, "film_strength": 0.93, "cdom": 0.045
    }
   }
  ]

@@ -1,0 +1,3 @@
+[
+ {"item": 0, "piece": "v8_head_garden11_te", "was": "v8_head_garden10_te", "seed": 79, "cell": 0.05, "tris": 60000, "res": 4096, "grow": ["records/garden3.json", "TE"], "rec_keys": {"solid_tris": 32000, "broad": 4.0, "cover": 0.7, "coats": ["rose", "violet", "green", "gold"], "store_res": 2048, "ground": -6.2, "foot": [1.6, -6.7], "old": {"deep": 0.21, "size": 1.8, "steps": 1.4}}, "living": "sandboxes/calm_garden/scene.json"}
+]

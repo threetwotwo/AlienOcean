@@ -40,7 +40,8 @@ func _live() -> Array:
 	for n in g.level.plugs: if n.get("groups") is Array: for q in n.groups: l.append([q.mid, "far fish"])
 	for s in g.school_nodes: l.append([s.sim.centroid() if s.sim != null and s.sim.has_method("centroid") else s.home, "school"])
 	return l
-func _before(m_: float) -> Vector3: return _mid() + (w(STAND[0], STAND[1], STAND[2]) - _mid()).normalized() * m_
+## She comes to them by STAND; once her camera is up she stays on the side where she is (drawn back to STAND from the far side she swam round and round over them and never had one still in the picture).
+func _before(m_: float) -> Vector3: return _mid() + ((g.girl.eye_point() if i < plan.size() and plan[i][0] == "watch" else w(STAND[0], STAND[1], STAND[2])) - _mid()).normalized() * m_
 
 ## Every coral and stone that should be solid: a line from above to its middle meets something before it gets there. -> [solid, asked]
 func _solid() -> Array:

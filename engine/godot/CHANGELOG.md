@@ -1,5 +1,30 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): corals behind stones are left out in the calm garden
+- The eye was given every coral in its view, also those a stone hides: a tenth of the coral triangles at the pink ledge, a third at her start. world_dress/reef_cell.gd now looks on a worker thread from the eye to a box round each coral, against the stones (adapters/godot/scene_place.gd hands over a light copy of them that lies inside the drawn ones). Hidden = not given to the eye; its sun shadow, the mirror and the maps keep it. While she swims only the costly corals are asked, once she is still all of them. AO_REEF_BEHIND=0 = as before.
+- Million triangles, all passes, without the mirror: her start 2.92 to 2.66, pink ledge 6.04 to 5.84. Same picture: tests/test_reef_behind.gd (nightly, with a planted fault), 19 places without one pixel changed; with the eye .7 m on from where the job looked, at most 2 of 578,000 pixels in 133 pictures. Loading takes about a second longer on the cloud machine. Not timed on the Mac: place_time.gd asks "behind_stones" there.
+
+## 0.6.0-dev (26 Dec 2026, speed thread): the garden's speed run counts from the same spot and asks two more questions
+- tools/perf_runner/place_time.gd 0.3.0: she is held at each view (her drift moved the pink ledge by .1 million triangles between runs), and the corals' pick is taken again standing still: after a jump it kept the slack of a very fast eye, up to .6 million triangles too many (ReefCell._process).
+- "suit_room": what her suit's say in her pose (core/m04_body/suit_room.gd) takes, a call on the processor and the frame with and without. "redraw": the single slow frame when the maps of the sea floor and the rock's shade are drawn again, each frame's time and triangles. Both in the Quality run of the calm garden.
+- views_calm_garden.json: her real start as a fifth view, "brief" = speed only, no questions. Triangles are counted in one frame; every second frame draws the sea's mirror too (+.6 to .9 million).
+
+## 0.6.0-dev (25 Dec 2026, caves and coral trees thread): the deep places look in play as in their pictures
+- Root: tools/blockout/place_keyframe.gd lit every key picture as for an eye 3.4 m down (a fixed -1 m), so the deep water's blue near the eye never showed in a judged picture, but lay whole over the Canyons, the First Cave and the Coral Trees in play. The tool now takes the eye's own height (found by the calm garden's thread, PR 703, same lines).
+- "tint_from" (a level's "water", from PR 703, same lines): how many metres deeper than over the lagoon that blue begins. Canyons with the First Cave 16, Coral Trees 17; every other place 0, as before.
+- Two blind judges, both orders, now against play before: Canyons 7.9 / 6.9, forest gate 7.1 / 6.5, First Cave 6.55 / 6.1. In the cave a thinner veil with stronger beams was tried and lost.
+
+## 0.6.0-dev (25 Dec 2026, caves and coral trees thread): the sun breaks through at the forest gate
+- world_dress/light/coral_trees.json "sun" has five "places" where the waves let more sun through: three on the gate's right limb, two in the clearing behind it. They draw rays through the water, light on the limb and glints on the far sand. Two blind judges, both orders: 7.2, before 6.75, the Blender picture 8.4. A stronger set (7.3) was dropped: from behind the arch it burnt the clearing's sand white. Always look from the other side of a pool of sun.
+- Tried and left out, all judged worse than before: the sun turned 30, 60, 68, 82 degrees, dunes at the gate, calmer or rougher bark, clearer water, the girl nearer with a ring of batfish.
+- tools/blockout/place_keyframe.gd `--live S`: the game stays open S seconds after its last try and takes more from OUT/next.json, so a new light costs about two minutes and not eight. world_dress/keyframes/forest_gate.json names its "clock" (20 s).
+
+## 0.6.0-dev (25 Dec 2026, girl's hair and neck thread): the girl from behind: new hair that moves, new neck, jacket, smaller pack
+- Gary: "Still does not look in game, especially looking at the back of the head, in which we will do most of the time. Physics not present in hair also. Neck also needs work." Her hair is built new, from behind first: 71 closed locks (31,000 points near, two lighter sizes far) combed from a whorl on her crown to the base of her neck, instead of 2,720 strips over a closed bowl.
+- adapters/godot/girl_hair.gd: every lock has four joints that move in the water: they stay behind on a turn, stream back in a swim, drift when she hangs still and glide back into shape; never through head, ear cups, neck, collar, shoulders or pack. 0.5 to 0.7 ms a tick on the cloud machine. tests/test_girl_hair.gd (H1 to H6, with a planted fault) is in run_all.
+- Body: a slim neck with a nape and joints of its own (girl_bind.json "neck", read by body_lengths.gd), a folded collar that stands off it, a pack of 240 x 250 x 95 mm instead of 319 x 332 x 175, a jacket with a knitted band instead of the open skirt (its twelve hinges are gone), brows and lashes as strokes instead of dots.
+- look/girl_light.gdshader has the film look's law of light for cloth and skin, look/girl_hair.gdshader replaces girl_light_hair.gdshader. Measured from behind: hair lightness 31, hue 50 (film model 33 and 51, before 27 and 38).
+- See her: tools/girl_player_view.gd (the game's own water through the player's camera), tools/girl_hair_lab.gd (plain light, 20 seconds). Builders: tools/girl_light/{neck,locks}.py, tools/girl_hair_build.gd. Not run on the Mac.
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): the garden run asks more
 - tools/perf_runner/place_time.gd 0.2.0: a view through her own eyes (the polyps are gone 2.8 m from the lens, so from behind her none is drawn), `--ride` = carried along the way in with the game running, the time of each drawing pass on Vulkan, and what the
   smaller finished picture of Quality brings. "polyps" now really leaves them out. mac_session.sh garden_level: Quality, Performance, the passes, and the corals without their own life.

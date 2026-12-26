@@ -62,7 +62,7 @@ func _physics_process(dt: float) -> bool:
 	if still: model.apply(_rest_pose()); return false
 	if wait > 0: return false
 	var k = _input_at(t); rig.tick(dt, k, water, t); t += dt
-	if gcam != null: gcam.lie = rig.lie_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
+	if gcam != null: gcam.lie = rig.lie_share(); gcam.stand = rig.stand_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
 	return false
 
 func _process(_d: float) -> bool:

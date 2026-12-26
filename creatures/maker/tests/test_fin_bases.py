@@ -62,6 +62,16 @@ def test_every_ray_lies_down_on_its_own_hinge_and_none_goes_through_the_back():
     apart = lambda A, D: np.linalg.norm(A[:, -1] - D[:, 0], axis=-1).max(); up = apart(*(np.reshape(C['fins'][k]['V'], (-1, M, 3)) for k in ('dorsal1', 'dorsal2'))); assert apart(La, Ld) < 1.05 * up and abs(a['seam'][0] - d['hinge'].reshape(-1, M, 2)[0, 0, 0]) < 1e-9 and 'seam' not in d      # the two stay one fin, folded
 
 
+def test_a_back_fin_in_two_parts_keeps_one_edge_at_a_cruise(monkeypatch):
+    """the spiny part lies down further than the soft one as a fish cruises (head_motion.gd FOLD_CRUISE): the edge they share must not jump where they meet (a moon wrasse, 25 Dec)."""
+    b, C, _, _ = fish(); M = 21; edge = lambda V: np.asarray(V).reshape(-1, M, 3)[-1, :, :2]
+    def step(seam):
+        monkeypatch.setattr(fin_fold, 'SEAM', seam); fo = fin_fold.folds(C, b); a, d = fo['dorsal1'], fo['dorsal2']; t = np.clip(1 - (a['seam'][0] - a['hinge'][:, 0]) / a['seam'][1], 0, 1); w = t * t * (3 - 2 * t)      # (creature_school_mesh.gd _fold_weights)
+        A, D = (edge(fin_fold.laid(C['fins'][k]['V'], f['hinge'], f['turn'], f['way'], u)) for k, f, u in (('dorsal1', a, 0.6 * (1 - w) + 0.22 * w), ('dorsal2', d, 0.22))); assert np.linalg.norm(A[-1] - D[0]) < 1.05 * np.linalg.norm(edge(C['fins']['dorsal1']['V'])[-1] - edge(C['fins']['dorsal2']['V'])[0])
+        s_ = np.diff(A, axis=0); return np.degrees(np.abs(np.arctan2(s_[-6:, 1], s_[-6:, 0]))).max()      # how steep the edge gets on its way to the seam
+    now, before = step(fin_fold.SEAM), step(0.0); assert now < 30 and before > now + 20, (now, before)      # planted: the change over the last web alone
+
+
 def crossed(outer, ring, inner):
     """quads between the loops with a triangle the wrong way round, whichever way they are cut."""
     n = 0
@@ -243,3 +253,16 @@ def test_the_skin_climbs_the_rays_in_streaks_and_the_pigment_comes_down_between(
     was, maps.SKIN_CLIMB = maps.SKIN_CLIMB, (1.2, 1.0)
     try: _, up, own = streaks(); assert up < 1.2, (up, own)      # planted: no higher on a ray than beside it
     finally: maps.SKIN_CLIMB = was
+
+
+def test_a_low_foot_stands_up_out_of_the_ridge_in_the_light_too():
+    """a low back fin's foot is hardly higher than the band in which a foot keeps the skin's own shading, and all of it was lit as the ridge of the back, flat to the sky: a pale thread along the back (26 Dec)."""
+    b = Body(); C = dict(dorsal2=card(0.6, 0.85, 11, 0, 0.03, b)); fines = {'dorsal2': NF.refine(C['dorsal2'], 'dorsal2', form=b)}; k = len(fin_foot.Q)
+    x, a = np.meshgrid(np.linspace(0.5, 0.95, 90), np.linspace(-np.pi, np.pi, 72), indexing='ij'); h = b.half(x); V = np.stack([x, h * np.cos(a), h / 3 * np.sin(a)], -1).reshape(-1, 3); F = [[i * 72 + j, i * 72 + j + 1, (i + 1) * 72 + j + 1, (i + 1) * 72 + j] for i in range(89) for j in range(71)]
+
+    def up_there():      # how far its middle part (half to three quarters up) faces the sky
+        f = fin_foot.tuck(fin_foot.build(C, fines, b)['dorsal2'], (V, F), b.sd_body); n = len(f['V']); up = np.resize(f['rise'], n); m = (up > 0.45) & (up < 0.8); return float(np.median(f['N'][m, 1]))
+    now, was = up_there(), fin_foot.TUCK_LIT_UP; fin_foot.TUCK_LIT_UP = 1e6
+    try: then = up_there()
+    finally: fin_foot.TUCK_LIT_UP = was
+    print(now, then); assert now < 0.35 < 0.6 < then      # planted: by the height alone

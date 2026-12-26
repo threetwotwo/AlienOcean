@@ -1,6 +1,7 @@
 ## The lagoon's grazers in the real level (scenes/test_level.tscn; sandboxes/grey_graze/PASS.md G10): are their stones there, does no fish stand in rock, what do they cost. Headless: godot --headless --fixed-fps 30 --path . --script res://tests/test_lagoon_graze.gd -- --secs 90
 ## Another level: --record res://sandboxes/grey_graze/profile.json (the calm garden with a school of them).
 ## Pictures: --out dir --at "20,40" (seconds) --cam near|wide|top [--every 1 for a film of --secs from the first --at on]
+##           --from "x,y,z;..." (level metres, z over the sea) = a fixed eye for each picture, looking at the most of them, fov 60: what she would see
 ##           --film "near:4:6:200,go:30:8:120" = cuts of a film: camera, when in their day it begins (s, or "move" = as they set off, "there" = when they have arrived; they live on till then unseen), its seconds, compass side
 extends SceneTree
 var cuts: Array = []; var cut_t := 0.0
@@ -15,7 +16,7 @@ func _initialize() -> void:
 	else: var main = load("res://scenes/test_level.tscn").instantiate(); root.add_child(main); _find.call_deferred(main)
 func _kit(kp) -> void:
 	while not kp.g.ready_done: await process_frame
-	gm = kp.g; plug = gm.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("graze") != null)[0]
+	gm = kp.g; RenderingServer.render_loop_enabled = not a.has("--from"); plug = gm.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("graze") != null)[0]
 func _find(main) -> void:
 	var lvl: TestLevel = null
 	while lvl == null or not lvl.ready_done: await process_frame; lvl = main.get_child(0) as TestLevel
@@ -25,6 +26,7 @@ func _find(main) -> void:
 func _process(d: float) -> bool:
 	if plug == null or plug.school == null or over: return false
 	t += d; n += 1
+	if a.has("--from"): RenderingServer.render_loop_enabled = saved < due or not shots.is_empty() and t > shots[0] - 0.8      # stills: nothing is drawn until the last 24 frames before one
 	if n == 30: plug.tick_ms = 0.0; plug.ticks = 0      # (not the first look at the stones)
 	var G = plug; var g = G.graze
 	if n % 15 == 0:
@@ -65,5 +67,6 @@ func _camera(d: float) -> void:
 	for f in g.fish: if f.patch == at: c += f.pos; k += 1
 	if arg("--cam", "") == "go": c = Vector3.ZERO; k = 0; for f in g.fish: c += f.pos; k += 1
 	c /= maxi(k, 1); var how := arg("--cam", "near"); var dist: float = {"near": 1.1, "wide": 2.6, "top": 1.6, "go": 2.3}[how]; var az := deg_to_rad(float(arg("--az", "200"))); var up: float = {"near": 0.12, "wide": 0.10, "top": 0.2, "go": 0.15}[how]
+	if a.has("--from"): var l: PackedStringArray = a["--from"].split(";"); var e: PackedFloat64Array = l[mini(due, l.size() - 1)].split_floats(","); lens.fov = 60.0; gm.world_root.set_fov(60.0); lens.look_at_from_position(Vector3(e[0], e[2] + LagoonWaterField.SURFACE_Y, -e[1]), c, Vector3.UP); return
 	var want := c + Vector3(sin(az), 0, cos(az)) * dist + Vector3.UP * up; want.y = clampf(want.y, plug.net.y(want.x, want.z) + 0.2, LagoonWaterField.SURFACE_Y - 0.28); var s := 1.0 if lp == Vector3.INF else 1.0 - exp(-0.9 * d)
 	lp = want if lp == Vector3.INF else lp.lerp(want, s); la = c if la == Vector3.INF else la.lerp(c, s); lens.fov = 50.0; gm.world_root.set_fov(50.0); lens.look_at_from_position(lp, la + Vector3.DOWN * 0.05, Vector3.UP)

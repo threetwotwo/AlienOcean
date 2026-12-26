@@ -293,7 +293,7 @@ def build(C, V0, form, face):
     # it takes the shade of the skin beside it
     free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
-    _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1)      # ... and the line where the lips meet
+    _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m])      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
     faces, uv = along_the_folds(V, VN, faces, uv)
     R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)

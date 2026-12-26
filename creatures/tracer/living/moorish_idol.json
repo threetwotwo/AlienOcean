@@ -517,24 +517,32 @@
      -0.315
     ],
     [
-     0.5167,
-     -0.3583
+     0.497,
+     -0.358
     ],
     [
-     0.6,
-     -0.38
+     0.575,
+     -0.397
     ],
     [
-     0.7017,
-     -0.4008
+     0.655,
+     -0.424
     ],
     [
-     0.6583,
-     -0.3717
+     0.715,
+     -0.432
     ],
     [
-     0.6,
-     -0.3483
+     0.695,
+     -0.405
+    ],
+    [
+     0.65,
+     -0.374
+    ],
+    [
+     0.592,
+     -0.348
     ],
     [
      0.5333,
@@ -556,7 +564,7 @@
     ]
    ],
    "corners": [
-    3
+    4
    ]
   },
   "pectoral": {
@@ -634,9 +642,9 @@
    "name": "yellow side, fading to white in front and below",
    "fins": true,
    "lab": [
-    92,
-    -15,
-    68
+    90,
+    -9,
+    60
    ],
    "outlines": [
     [
@@ -707,15 +715,16 @@
     ]
    ],
    "fade_SL": 0.03,
-   "from": "colour: the middle of 36,000 yellow points of photo 253356402 (a flash: hue 103 beside a white of [92, -2, -6]; five more photos: 107 to 114 in blue water); place: 391467817"
+   "from": "colour: the middle of 36,000 yellow points of photo 253356402 (a flash: hue 103 beside a white of [92, -2, -6]; five more photos: 107 to 114 in blue water); place: 391467817",
+   "airbrush": true
   },
   {
    "name": "front band, maroon black",
    "fins": false,
    "lab": [
-    16,
-    9,
-    5
+    21,
+    19,
+    8
    ],
    "outlines": [
     [
@@ -843,9 +852,9 @@
    "name": "second band, up into the back fin and down to the lower fin's tip",
    "fins": true,
    "lab": [
-    15,
-    2,
-    2
+    18,
+    7,
+    4
    ],
    "outlines": [
     [
@@ -993,9 +1002,9 @@
    "name": "yellow behind it, over the fin's rear and the tail's root",
    "fins": true,
    "lab": [
-    90,
-    -13,
-    74
+    86,
+    -9,
+    72
    ],
    "outlines": [
     [
@@ -1242,7 +1251,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1327,9 +1336,9 @@
    "name": "golden saddle",
    "fins": false,
    "lab": [
-    72,
-    22,
-    70
+    77,
+    13,
+    56
    ],
    "outlines": [
     [
@@ -1378,7 +1387,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1420,7 +1429,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1484,44 +1493,44 @@
    "outlines": [
     [
      [
-      0.3367,
-      0.24
+      0.3373,
+      0.2394
      ],
      [
-      0.3013,
-      0.2075
+      0.3024,
+      0.2066
      ],
      [
-      0.2716,
-      0.169
+      0.2729,
+      0.1681
      ],
      [
-      0.2482,
-      0.1299
+      0.2495,
+      0.1293
      ],
      [
-      0.241,
-      0.099
+      0.2419,
+      0.0988
      ],
      [
-      0.2456,
-      0.0977
+      0.2447,
+      0.0979
      ],
      [
-      0.2551,
-      0.1267
+      0.2538,
+      0.1273
      ],
      [
-      0.2784,
-      0.1643
+      0.2771,
+      0.1652
      ],
      [
-      0.307,
-      0.2025
+      0.3059,
+      0.2035
      ],
      [
-      0.34,
-      0.2366
+      0.3394,
+      0.2372
      ]
     ],
     [
@@ -1622,60 +1631,6 @@
     ]
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
-  },
-  {
-   "name": "orange at the side fin's root",
-   "fins": false,
-   "lab": [
-    72,
-    28,
-    74
-   ],
-   "outlines": [
-    [
-     [
-      0.389,
-      -0.118
-     ],
-     [
-      0.399,
-      -0.116
-     ],
-     [
-      0.409,
-      -0.13
-     ],
-     [
-      0.423,
-      -0.152
-     ],
-     [
-      0.443,
-      -0.167
-     ],
-     [
-      0.457,
-      -0.172
-     ],
-     [
-      0.451,
-      -0.182
-     ],
-     [
-      0.429,
-      -0.178
-     ],
-     [
-      0.407,
-      -0.16
-     ],
-     [
-      0.394,
-      -0.139
-     ]
-    ]
-   ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402; it lines the front of the fin's root and runs out on the fin itself (fins_seen.pectoral.root)"
   },
   {
    "name": "clear fringe of the tail",
@@ -1940,16 +1895,20 @@
    "outlines": [
     [
      [
-      0.199,
-      -0.1093
+      0.206,
+      -0.07
      ],
      [
       0.206,
-      -0.1224
+      -0.105
      ],
      [
-      0.215,
-      -0.1483
+      0.208,
+      -0.13
+     ],
+     [
+      0.217,
+      -0.155
      ],
      [
       0.233,
@@ -1972,24 +1931,32 @@
       -0.2708
      ],
      [
-      0.325,
-      -0.2817
+      0.33,
+      -0.285
      ],
      [
-      0.325,
-      -0.3317
+      0.33,
+      -0.36
      ],
      [
-      0.27,
-      -0.2903
+      0.26,
+      -0.33
      ],
      [
-      0.22,
-      -0.22
+      0.2,
+      -0.26
      ],
      [
-      0.19,
-      -0.1657
+      0.165,
+      -0.19
+     ],
+     [
+      0.155,
+      -0.12
+     ],
+     [
+      0.165,
+      -0.07
      ]
     ]
    ],
@@ -2086,14 +2053,14 @@
   },
   "pelvic": {
    "lab": [
-    16,
-    9,
-    5
+    20,
+    17,
+    8
    ],
    "tip_lab": [
-    16,
-    9,
-    5
+    20,
+    17,
+    8
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
    "film": 1.0,
@@ -2140,11 +2107,12 @@
    "root": {
     "lab": [
      74,
-     18,
-     76
+     24,
+     78
     ],
-    "reach": 0.12,
-    "soft": 0.08
+    "reach": 0.24,
+    "soft": 0.07,
+    "rays": 0.55
    },
    "from": "photo 391467817 (spread over the dark front band: clear skin between pale blue rays, a yellow orange crescent at its root), 615784212 (clear over the white side)"
   }
@@ -2202,6 +2170,7 @@
  },
  "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
  "hand": {
+  "style.own": 0.15,
   "style.cream": 0.0,
   "scales.show": 0.35,
   "skeleton.median.d2.fold": 0.1,
@@ -2223,13 +2192,27 @@
    }
   ],
   "skeleton.gills.show": [
-   0.45,
+   0.3,
    0.0
   ],
   "mouth.maxilla_show": 0.15,
-  "paint.ground.wet": 0.1
+  "paint.ground.wet": 0.1,
+  "skeleton.median.d2.rays_show": 0.35,
+  "skeleton.median.an.rays_show": 0.35,
+  "paint.eye.look": {
+   "bright": 0.04,
+   "ring": 0.04,
+   "iris2": "#33201b"
+  },
+  "skeleton.eye.pupil": 0.54,
+  "skeleton.median.d2.baseBand": {
+   "w": 0.42
+  },
+  "skeleton.median.an.baseBand": {
+   "w": 0.42
+  }
  },
- "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in)",
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root. Its body runs up into both sails: flesh for two fifths of their height (253356402).",
  "swim": {
   "like": "Chaetodipterus_faber"
  }

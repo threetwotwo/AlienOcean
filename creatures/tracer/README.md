@@ -80,6 +80,24 @@ What a reader may say in living/$S.json where the machine cannot tell (each with
 `marks_seen` a small mark placed by hand; `marks_tone [{at [s, h], lab}]` a colour set right; `fins_seen {fin: {lab, tip_lab}}`; `iris`, `iris_ring` (a dark iris is written as dark for the style, too);
 `onto_fins 0.27` bands that run on up the back and belly fins, leaning back so much.
 
+### By eye, off one sharp photo (one_photo.py): the better way for stripes, faces and bright patterns
+
+    python -m species_tracer.one_photo square PHOTO sx sy tx ty flat.png              # the pixels of the snout and of the tail's root; pick a flat side view, 1000 px a length and up
+    python -m species_tracer.one_photo crop flat.png 0 .5 -.3 .4 head.png 2           # a piece under a grid: read the outline, fins, eye and marks off it into living/$S.json
+    python -m species_tracer.one_photo lab flat.png .3,.1 .8,0                        # colours
+    python -m species_tracer.read_coat hand living/$S.json out/                       # instead of the blend: ground_tone, marks_seen, fins_seen and iris are the whole paint
+    python -m species_tracer.living living/$S.json $R a.json && python -m species_tracer.read_coat dress a.json out/paint.json NEW.json
+
+`one_photo.line`, `patch` and `spot` give a stripe, a patch and a freckle for `marks_seen`. Lay a wide colour UNDER the one that borders it (a gap shows the ground as white dots); give a patch on the
+face `fade_SL` about 0.01; a fish bent over its coral has its middle line taken out of every reading first. A mark with `fins: true` lies on a fin exactly where it was read.
+An outline read point by point is run as one calm curve but at its corners (`one_photo.calm`); between clicks it showed as facets.
+**Colours** go into the living file exactly as they were read. The game's light and film turn yellows toward orange and pale every colour, so `dress` ends with `in_game.turn`: half of the way that brings
+each colour back in full sun (the whole way left yellows olive in the shade). A dressed record carries `paint._in_game`; dress it again from the living file, never by hand.
+Large scales of two tones (a squirrelfish): `scale_lines {lab, reach [back, belly], soft, from}`: every built scale is pale from its free edge inward, `reach` in scale lengths; `scales.nape` (x) lets the body's scales run on over the nape.
+Words for `hand` that a close look asked for: `skeleton.median.<fin>.rays_show` 0..1 (a thick plain fin hides its rays), `skeleton.gills.show [cover, cheek bone]` (0 = the cheek bone lies hidden),
+`skeleton.eye.pupil` (its radius, a share of the visible eye); `fins_seen.<fin>.root {lab, reach, soft, rays}` the pigment of a side fin's fleshy root, `rays` = the share of rays it covers from the foremost.
+`hand {dotted.record.path: value}` is laid last of all, over the photos' colours too. A photo the reader used is named with its licence.
+
 ## Pectoral re-trace (pectoral.py)
 
 A pectoral lying on the flank is inside the body silhouette, so the mask cannot give it (the pelvic outline comes from the mask

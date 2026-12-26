@@ -21,6 +21,9 @@ FOOT_HIGH = 0.16            # ESTIMATE from the photos: share of a soft ray's le
 FOOT_SPINE = 0.09           # ESTIMATE: ... of a spine's: it stands in a low sheath and folds down into it
 FOOT_LIM = (0.004, 0.017)   # DEFAULT (SL): and never less or more than this
 FOOT_OWN = 0.06             # DEFAULT (SL): ... or than this, where the record says how high it is
+WALL = 0.8                  # DEFAULT: how far a back or belly fin's foot turns its shading to the side over its first third: a low foot is nearly a saddle and faced the sky, while the back beside it lay in the fin's own shadow: a sunlit thread along a trevally's back (25 Dec)
+SKIN_UP = 0.6               # DEFAULT: how soon a back or belly fin's own colour takes over on its foot (power of the way up; at 0.6 half way at 0.4 of it). At 1.3 the back's paint stood up the foot to two thirds, a wall that faces the sun: one hard pale line along a trevally's blue fins (blind judge, 25 Dec)
+FOOT_RISE = 0.45            # DEFAULT: a high foot rises to its height over the fin's first rays, this much for each step behind its front: at full height from the first ray it ran out over the nape as a hood (moorish idol, 25 Dec)
 FOOT_WIDE = 1.15            # DEFAULT: its reach down the flank x its height (the slips run down between the body's muscles at about 45 deg)
 RIB = 0.09                  # ESTIMATE from the photos: how far a ray's head and its slips stand out of the band, x the rays' spacing (or the band's width, where that is less)
 COVER = 1.2                 # DEFAULT: flesh over a ray's head, x the ray's half width ...
@@ -28,7 +31,8 @@ BARE = 0.2                  # DEFAULT: ... which thins to this share of it at th
 ROOMY = 1.8                 # DEFAULT: the band is at least this many times as wide as what stands in it is thick
 TUCK = 1.0, 6.0             # DEFAULT: a foot's points that stand less than the first x LIFT over the drawn skin lie under it, over the second x LIFT they stay where they are
 SHEATH = 0.65               # DEFAULT: a ray thickens over this share of the flesh round it below the flesh's edge, and comes to its full thickness a quarter of its height past it
-TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own
+TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own ...
+TUCK_LIT_UP = 0.4           # DEFAULT: ... or over this share of its height, where that is less: a low foot stood within those LIFTs up to its edge and kept the shading of the ridge under it, flat to the sky: a pale thread along the back under a trevally's fins (26 Dec)
 TUCK_DEEP = 0.02            # NUM (SL): how far the skin under a foot's point is looked for
 LIFT = 0.0003               # DEFAULT (SL): the foot's lower edge lies this far under the skin it comes out of, its upper edge this far off the web
 THIN = 0.15                 # DEFAULT: between two rays the flesh's edge lies this x LIFT over the web: on it, not through it
@@ -43,18 +47,20 @@ unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-15)
 ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 
 
-def stand(g, t, rays, spines, form, foot=None):
-    """g: a back or belly fin's fine sheet (rows, columns, 3), t: its shares. -> for each column: x, where it leaves the skin (P0, share t0), its length
+def stand(g, t, rays, spines, form, foot=None, show=1.0):
+    """g: a back or belly fin's fine sheet (rows, columns, 3), t: its shares. show: how much of its rays the flesh tells of (record skeleton.median.<fin>.rays_show). -> for each column: x, where it leaves the skin (P0, share t0), its length
     L and way up, how high (H, share `edge`) and how wide (W) the flesh stands round it; None for a fin too low to have a foot. foot: the species' own
-    share of its rays (record skeleton.median.<fin>.baseBand.w): a clownfish's back and belly fins are body for a third of their height, a fin with a line along its base looked stuck on (24 Dec)."""
-    rows, nc = t.shape; q = (nc - 1) / (rays - 1); c = np.arange(nc); ph = c / q; top = bool(np.mean(g[-1, :, 1] - g[0, :, 1]) > 0); sg = 1.0 if top else -1.0
+    share of its rays (record skeleton.median.<fin>.baseBand.w): a clownfish's back and belly fins are body for a third of their height, a fin with a line along its base looked stuck on (24 Dec).
+    A back fin is the one that stands on the back: told by its tips over its roots, one whose rays trail lower than they start (threadfin butterflyfish) was a belly fin with no foot (25 Dec)."""
+    rows, nc = t.shape; q = (nc - 1) / (rays - 1); c = np.arange(nc); ph = c / q; x0 = g[0, :, 0]; top = bool(np.mean(g[0, :, 1] - 0.5 * (line(form, True)(x0) + line(form, False)(x0))) > 0); sg = 1.0 if top else -1.0
     h = sg * (g[..., 1] - line(form, top)(g[..., 0])); up_ = (h[:-1] < 0) & (h[1:] >= 0); r = np.array([np.flatnonzero(up_[:, i])[-1] if up_[:, i].any() else 0 for i in c]); a = np.clip(-h[r, c] / (h[r + 1, c] - h[r, c] + 1e-15), 0, 1)
     P0 = g[r, c] * (1 - a[:, None]) + g[r + 1, c] * a[:, None]; t0 = t[r, c] * (1 - a) + t[r + 1, c] * a; L = np.linalg.norm(g[-1] - P0, axis=1)
     if gaussian_filter1d(L, q, mode='nearest').max() < 3 * FOOT_LIM[0]: return None
     soft = np.clip((ph - (spines - 1)) / 2, 0, 1) if spines else np.ones(nc); L_ = gaussian_filter1d(L, q, mode='nearest')
     high, lim = (foot, (FOOT_LIM[0], FOOT_OWN)) if foot else (FOOT_HIGH, FOOT_LIM); H = gaussian_filter1d(np.minimum(np.clip(L_ * (FOOT_SPINE + (high - FOOT_SPINE) * soft), *lim), 0.4 * L_), q, mode='nearest')
+    if foot: H = np.minimum(H, FOOT_LIM[1] + FOOT_RISE * np.minimum(P0[:, 0] - P0[:, 0].min(), P0[:, 0].max() - P0[:, 0]))
     gap = gaussian_filter1d(np.abs(np.gradient(P0[:, 0])) * q, q, mode='nearest')
-    return dict(top=top, sg=sg, q=q, x=P0[:, 0], y=P0[:, 1], t0=t0, L=L, up=unit(g[np.minimum(r + 3, rows - 1), c] - P0), H=H, W=FOOT_WIDE * H, edge=np.minimum(t0 + H / np.maximum(L, 1e-9) * (1 - t0), 0.6), rib=RIB * np.minimum(gap, FOOT_WIDE * H) * (0.15 + 0.5 * np.cos(2 * np.pi * (ph - np.round(ph)))))
+    return dict(top=top, sg=sg, q=q, x=P0[:, 0], y=P0[:, 1], t0=t0, L=L, up=unit(g[np.minimum(r + 3, rows - 1), c] - P0), H=H, W=FOOT_WIDE * H, edge=np.minimum(t0 + H / np.maximum(L, 1e-9) * (1 - t0), 0.6), rib=RIB * show * np.minimum(gap, FOOT_WIDE * H) * (0.15 + 0.5 * np.cos(2 * np.pi * (ph - np.round(ph)))))
 
 
 def line(form, top):
@@ -125,7 +131,7 @@ def tuck(foot, skin, sd):
     of LIFTs over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line. sd: the body's distance field, for which way is out."""
     from ..form import grad
     V = foot['V']; n = unit(grad(sd, V)); d = seat(skin, V, n, TUCK_DEEP); h = -d; up = np.resize(foot['rise'], len(V)); free = (d != 0) * (1 - ease((up - 0.55) / 0.25)); x = ease((h / LIFT - TUCK[0]) / (TUCK[1] - TUCK[0]))
-    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease((h / LIFT - TUCK[0]) / TUCK_LIT)))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, up / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
 
 
 def sheathe(fines):
@@ -185,6 +191,7 @@ def _foot(card, fine, b, joined, pts, form, skin=None):
     V[..., 2] = np.maximum(V[..., 2], ease(q1 / 0.2)[None] * (stout[:, None] * (1 - ease((q1 - 0.3) / 0.7))[None] + E[:, 2:] * ease((q1 - 0.3) / 0.7)[None])); V[:, -1] = E + up * (H * (Q[-1] - 1))[:, None]; V[:, -1, 2] = 0.0      # the lip: the edge turns in to the web
     way = np.cumsum(np.linalg.norm(np.diff(V[:, :-1], axis=1), axis=-1), 1); way = np.c_[np.zeros(n), way / (way[:, -1:] + 1e-15), np.ones(n)]; look = _at(P, s, W[:, None] * (1 - way))[0]
     N = face(V, np.arange(k)); N[:, -1] = N[:, -2]; w0 = 1 - ease(q1 / 0.35)[None, :, None]; N = unit(N * (1 - w0) + nrm[:, None] * w0)
+    N = unit(N * (1 - WALL * (1 - w0)) + np.array([0, 0, 1.0]) * WALL * (1 - w0))      # (its light is the wall's it stands as, not the saddle's under it)
     # its place in the fin's map: the strip the web has inside the foot; its hold: none on the flank, the ray's own at the edge
     T = way * A['edge'][:, None]; T[:, -1] = A['edge'] * 1.12; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); UV = np.stack([np.repeat(A['u'][:, None], k, 1), v0 + T * (v1 - v0)], -1)
     ru = np.linspace(0, R - 1, rows); hold = ease(way) * np.clip(2 * live, 0, 1)[:, None]; near = np.clip(np.round(np.interp(A['co'], col, np.arange(nc))).astype(int), 0, nc - 1)
@@ -369,8 +376,11 @@ SHUT = np.radians([14, 28, 42, 56, 70, 81, 90])      # DEFAULT: past the first a
 TAIL_RAGGED = 0.25          # ESTIMATE from photos (snapper, sergeant major): no two rays carry the flesh equally far, and it runs out a little farther between two than on one: all ending on one line it was a seam
                             # across the whole tail, where two sheets of web become one (clownfish and moon wrasse, both blind judges, 25 Dec)
 FINGER = 0.22               # ESTIMATE from photos (moon wrasse, clownfish): the fin's own colour comes down into that skin along the rays and the skin runs out between them: at half way this much more and less
-OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on it is the same skin read back again (a stretched one drew
-                            # its scales as long smears), in the tone it has there, and thins away into the fin's own coat
+OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on the same skin goes on once more in the same direction (again), in the
+                            # tone it has there, and thins away into the fin's own coat. (A stretched one drew its scales as long smears; read back the way it came, two rows of scales stood back to
+                            # back and closed into dark holes as soon as scales showed on a stalk at all: snapper, 26 Dec)
+AGAIN = 0.8                 # DEFAULT: that second reading starts this far (x the first's length) behind the first
+AGAIN_OVER = 0.16           # DEFAULT: ... and takes over from it within this part of its length: less than a scale
 
 
 def build_tail(cards, fines, form, skin=None):
@@ -412,9 +422,10 @@ def _tail(card, fine, form, skin=None):
         S0 = np.c_[P[:, 0, :2], h0]; n0 = unit(grad(form.sd_flank, S0)); d = np.minimum(seat(skin, S0, n0), 0)[:, None] * n0; back = (1 - ease(u / 0.3)); P = P + np.concatenate([d[:, :2], 0 * d[:, :1]], 1)[:, None] * back[..., None]; h = h + d[:, 2:] * back
     row = lambda A: np.stack([[np.interp(Q3, way, A[i, :, j]) for j in range(A.shape[2])] for i in range(m)]).transpose(0, 2, 1); Pq, hq, uq = row(P), row(h[..., None])[..., 0], row(u[..., None])[..., 0]; k = len(Q3)
     # the skin it wears (OUT_FROM), and how far the fin's own coat takes over
-    full = (ahead + (1 - ahead) * np.interp(c, np.arange(nc), lv / edge)) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; back = full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full); back = np.clip(back, 0, 1); held = np.where(uq < full, back, np.maximum(back, (np.sqrt(full ** 2 + soft ** 2) - soft)))
+    full = (ahead + (1 - ahead) * np.interp(c, np.arange(nc), lv / edge)) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; held = np.where(uq < full, np.clip(full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full), 0, 1), np.sqrt(full ** 2 + soft ** 2) - soft)
+    more = full - np.abs(np.clip(uq - AGAIN * full, 0, None) - full); over = ease((uq - full * (1 - AGAIN_OVER)) / (full * AGAIN_OVER))
     def on(b): q = np.stack([[np.interp(b[i], u[i], P[i, :, j]) for j in range(2)] for i in range(m)]).transpose(0, 2, 1); return np.concatenate([q, np.asarray(form.skin_z(q[..., 0], q[..., 1]), float)[..., None]], -1)
-    look, tone = on(back), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1); bare = np.clip(bare + FINGER * np.cos(2 * np.pi * (ph - np.round(ph)))[:, None] * 4 * bare * (1 - bare), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
+    look, again, tone = on(held), on(np.clip(more, 0, 1)), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1); bare = np.clip(bare + FINGER * np.cos(2 * np.pi * (ph - np.round(ph)))[:, None] * 4 * bare * (1 - bare), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
     T = (Q3 ** (1 / (1 - ahead)))[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); side = np.where(np.arange(m) < len(SHUT), -1, 1); U = uv[0, c, 0] + side * np.sin(turn) * np.minimum(1.5 * abs(du), 0.012) * np.sign(du); UV = np.stack([np.repeat(U[:, None], k, 1), v0 + T * (v1 - v0)], -1)
     ru = np.linspace(0, R - 1, rows); cc = np.repeat((c * (M - 1) / (nc - 1))[:, None], k, 1).ravel(); rr = np.stack([np.interp(T[i], t[:, c[i]], ru) for i in range(m)]).ravel(); hold = np.repeat(ease(Q3)[None], m, 0).ravel(); S = diags(1 - hold) @ _shares(cc, 0 * rr, R, M) + diags(hold) @ _shares(cc, rr, R, M)
     i = np.arange(m * k).reshape(m, k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); out = []
@@ -423,4 +434,4 @@ def _tail(card, fine, form, skin=None):
         N[:, 0] = unit(grad(form.sd_flank, V[:, 0])); w = 1 - ease(uq / 0.2)[..., None]; N = unit(N * (1 - w) + N[:, :1] * w); f = F if (np.cross(V.reshape(-1, 3)[F[:, 1]] - V.reshape(-1, 3)[F[:, 0]], V.reshape(-1, 3)[F[:, 3]] - V.reshape(-1, 3)[F[:, 0]])[:, 2] * z).sum() > 0 else F[:, ::-1]
         out.append((V.reshape(-1, 3), N.reshape(-1, 3), [list(map(int, a)) for a in f]))
     (V, N, F1), (V2, N2, F2) = out; one = len(V)
-    return dict(V=np.vstack([V, V2]), N=np.vstack([N, N2]), F=F1 + [[j + one for j in a] for a in F2], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), tone=tone.reshape(-1, 3), place=V, rise=np.repeat(Q3[None], m, 0).ravel(), bare=bare.ravel(), one=one, top=np.tile(np.repeat(np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]), k), 2), high=float(((edge - lv) * long_).max()), wide=float(long_f.max()), edge=edge, cols=m, rows=k)
+    return dict(V=np.vstack([V, V2]), N=np.vstack([N, N2]), F=F1 + [[j + one for j in a] for a in F2], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), again=(again.reshape(-1, 3), over.ravel()), tone=tone.reshape(-1, 3), place=V, rise=np.repeat(Q3[None], m, 0).ravel(), bare=bare.ravel(), one=one, top=np.tile(np.repeat(np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]), k), 2), high=float(((edge - lv) * long_).max()), wide=float(long_f.max()), edge=edge, cols=m, rows=k)

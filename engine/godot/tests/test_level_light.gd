@@ -10,8 +10,9 @@
 ##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
 ##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
+##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
-##      sand throws back up is told (SunMap.GAP_SHARE), and no jump where the sea's clock wraps
+##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
 extends SceneTree
 
 var bad := 0
@@ -23,7 +24,7 @@ func _init() -> void:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
 		if not j is Dictionary: wrong.append(f); continue
 		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
-		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t"]: wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t", "cloud_edge", "beam_soft"]: wrong.append("%s: %s" % [f, k])
 	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
 	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
 	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
@@ -50,8 +51,10 @@ func _bounce(level: Node) -> void:
 	var l: Dictionary = seas[1]
 	_say("T5 the level's sea: wind %s, fetch %s, slick %s; before and after it %s" % [l.U10, l.fetch_km, l.calm_k, "the same" if seas[0] == seas[2] else "not the same"], [l.U10, l.fetch_km, l.calm_k, l.swell_hs] == [4.0, 20.0, 8.0, seas[0].swell_hs] and seas[0] == seas[2] and seas[0].U10 == SeaSpectrum.LAGOON.U10)
 	var nz := [WorldRoot.light_neutral_z]
-	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
-	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
+	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
+	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
+	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); deep_blue.append(wr._grade_floor(2.4, -7.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)      # (the Canyons and the Coral Trees: a place that does not ask keeps its look)
+	_say("T13 the deep blue laid over near things, eye 9 m down in a place whose \"tint_from\" is 17 m: %.2f, 32 m down there: %.2f, 9 m down in the lagoon's water: %.2f, in a neutral place that does not ask: %.2f" % deep_blue, deep_blue[0] == 0.0 and deep_blue[1] > 0.9 and deep_blue[2] > 0.3 and deep_blue[3] == deep_blue[2])
 	_say("T6 the light stays neutral down to %s m before, with and after the level" % [nz], nz[1] == 20.0 and nz[0] == nz[2] and nz[0] != 20.0)
 	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a cave", "at": [10, 20, -5], "r": 4, "edge": 4, "water": {"ev": 1.0, "silt": 3.0}}]}, Transform3D.IDENTITY, level)
 	var mid := Vector3(10, LagoonWaterField.SURFACE_Y - 5.0, -20); var evs := []; var steps := 0
@@ -103,18 +106,22 @@ func _say(what: String, ok: bool) -> void:
 func _gaps() -> void:
 	var code := FileAccess.get_file_as_string("res://look/sun_map.gdshader"); var C := []
 	for m in RegEx.create_from_string("vec3\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)").search_all(code.get_slice("const vec3 C[5]", 1).get_slice(";", 0)): C.append(Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))))
-	var e := RegEx.create_from_string("smoothstep\\((-?[\\d.]+), ([\\d.]+), x / 5").search(code)
+	var e := RegEx.create_from_string("cloud_edge = vec2\\((-?[\\d.]+), (-?[\\d.]+)\\)").search(code)
+	var own: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_edge      # (the garden's crisper edge)
 	if C.size() != 5 or e == null: _say("T11 the gaps' numbers read", false); return
+	var plain := Vector2(float(e.get_string(1)), float(e.get_string(2))); var edge := [plain]
 	var gap := func(x: float, y: float, t: float) -> float:
 		var s := 0.0
 		for c: Vector3 in C: s += cos(TAU * (c.x * x + c.y * y - c.z * t / 1000.0))
-		return smoothstep(float(e.get_string(1)), float(e.get_string(2)), s / 5.0)
-	var sum := 0.0; var wrap := 0.0
-	for i in 120:
-		for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
-		wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
-	var mean := sum / 14400.0
-	_say("T11 gaps of sun: %.2f on the thing named, %.3f in the mean (told %.2f), %.4f apart where the clock wraps" % [gap.call(0.0, 0.0, 0.0), mean, SunMap.GAP_SHARE, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - SunMap.GAP_SHARE) < 0.03 and wrap < 1e-3)
+		return smoothstep(edge[0].x, edge[0].y, s / 5.0)
+	for of: Vector2 in [plain, Vector2(own[0], own[1])]:      # (the garden's last: T12 goes on with it)
+		edge[0] = of; var sum := 0.0; var wrap := 0.0
+		for i in 120:
+			for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
+			wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
+		var mean := sum / 14400.0; var told := SunMap.gap_share(of)
+		_say("T11 gaps of sun, edge %s: %.2f on the thing named, %.3f in the mean (told %.3f), %.4f apart where the clock wraps" % [of, gap.call(0.0, 0.0, 0.0), mean, told, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - told) < 0.03 and wrap < 1e-3)
+	_say("T11 a level that does not ask keeps the shader's own edge %s" % plain, SunMap.GAP_EDGE == plain and plain == Vector2(-0.45, 0.35))
 	# what the calm garden wants in the sun, each at its moment: [x right, y away, m over the sea, s of the sea's clock from, to]
 	var g: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")) as Dictionary).sun
 	var m := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_m)
@@ -130,3 +137,9 @@ func _gaps() -> void:
 		for t: float in [float(q[3]), float(q[4])]:
 			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; high = maxf(high, gap.call(d.x, -d.y, t - float(g.cloud_t)))
 		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)
+	# T14: the garden's warm places
+	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
+	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e), open)"))
+	SunMap.drop_level(self)
+	var base := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.base)
+	for q: Dictionary in g.get("places", []): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)
