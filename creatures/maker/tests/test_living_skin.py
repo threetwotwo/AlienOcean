@@ -601,6 +601,18 @@ def test_flecks_are_whole_scales_in_ragged_groups():
     assert np.abs(look(P * [1, 1, -1], rec) - k).mean() > 0.5 * share
 
 
+def test_bare_flecks_are_round_on_a_steep_forehead():
+    """record layer `flecks` with `bare` (blind judge 28, 27 Dec: a trevally's specks were dashes on its forehead): the rows of scales are laid along and round the body, and on skin that climbs at 70 degrees
+    a step along the body is three steps on the skin. Planted: the same specks without the word."""
+    from creature_maker.coat import skin
+    from scipy.ndimage import label, find_objects
+    n = 420; T, W = np.meshgrid(np.linspace(0, 0.14, n), np.linspace(0.02, 0.16, n)); a = np.radians(70); P = np.c_[0.05 + T.ravel() * np.cos(a), T.ravel() * np.sin(a), W.ravel()]; z = np.ones(len(P))
+    def drawn_out(rec):
+        k = skin.flecks(P, P[:, 0], W.ravel(), z, rec, 0.14 / n).reshape(T.shape) > 0.5; o = [q for q in find_objects(label(k)[0]) if q[0].start > 0 and q[1].start > 0 and q[0].stop < n and q[1].stop < n]; assert len(o) > 8
+        return float(np.median([(q[1].stop - q[1].start) / (q[0].stop - q[0].start) for q in o]))
+    rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
+
+
 def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
     """coat/grown.grow keeps each layer's pattern by what the solver was told of it: a mark in another colour, or a neighbour that changed, is read back; only the changed layer grows"""
     import json, shutil, types

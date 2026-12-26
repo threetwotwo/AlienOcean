@@ -220,14 +220,32 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
     return col
 
 
+PATCH_TOSS = 0.4      # ESTIMATE from three photos of living sergeant majors: how far one scale strays from the scales round it, against the drift of the patches
+PATCH_EDGE = 1.0       # ESTIMATE from the same: over this much of the drift a scale is in between, neither the mark's colour nor the heart's
+
+
+def scale_patches(P, ids, wide, up=0.0, seed=0):
+    """how much of the heart's colour each point of a mark takes, 0..1, where large scales carry the mark (record layer heart: patch, how wide a patch is, SL; up: how much more of it lies towards the back).
+    A sergeant major's bar is blue plates that go black in ragged patches, scale by scale, and more so up its back; black in the middle and blue along its rim it was an airbrushed glow (blind judge 28,
+    27 Dec). ids: the scale at each of a point's sub-points: a whole scale takes one value; None (a fin has none): the slow drift alone."""
+    from scipy.special import ndtri
+    from .skin import _toss, field, smooth
+    v = field(P, 401 + seed, wide / np.pi); v = (v - v.mean()) / max(float(v.std()), 1e-9); lo, hi = np.percentile(P[:, 1], [2, 98]); v = v + up * np.clip(2 * (P[:, 1] - lo) / max(hi - lo, 1e-9) - 1, -1, 1)
+    if ids is None: return smooth(-PATCH_EDGE, PATCH_EDGE, v)
+    u, k = np.unique(np.concatenate(ids), return_inverse=True); k = k.reshape(len(ids), -1); n = np.bincount(k.ravel(), minlength=len(u)); mean = np.bincount(k.ravel(), np.tile(v, len(ids)), len(u)) / n
+    one = smooth(-PATCH_EDGE, PATCH_EDGE, mean + PATCH_TOSS * ndtri(np.clip(_toss(u, 401 + seed), 0.03, 0.97)))
+    return one[k].mean(0)      # (at a scale's edge a point lies in two: their mean, so the edge is soft by one texel)
+
+
 def hearted(L, g, m, P, own=None):
     """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
     magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
     from scipy.spatial import cKDTree
     from ..record import lab_to_lin
-    on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
-    if not on.any() or on.all(): return out if own is None else own
-    d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
+    patch = L['heart'].get('patch'); on = np.asarray(g['core']) > (0.02 if patch else 0.5); out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
+    if not on.any() or (on.all() and not patch): return out if own is None else own
+    if patch: w = scale_patches(P[on], None if g.get('ids') is None else [np.asarray(S)[on] for S in g['ids']], float(patch), float(L['heart'].get('up', 0.0)))
+    else: d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
     if L['heart'].get('run'):      # it holds along the fish up to here and has given way to the mark's own colour there (SL: a moon wrasse's bands are violet pink round the eye and coral where they end on the gill cover)
         s0, s1 = L['heart']['run']; q = np.clip((P[on][:, 0] - s0) / (s1 - s0), 0, 1); w = w * (1 - q * q * (3 - 2 * q))
     if L['heart'].get('streak'):      # its cells stand in streaks across the run of a stripe (a bluestripe snapper's close up: pale and deep blue side by side), this wide (SL)

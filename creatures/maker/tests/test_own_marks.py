@@ -82,3 +82,17 @@ def test_a_living_mark_keeps_its_heart():
     P, sh = _flank(240); bar = (np.abs(P[:, 1]) < 0.04).astype(float); H = K.Hide(P); a, own = K.lay(bar, [40.0, 0, -30], H); L = dict(lab=[40.0, 0, -30], heart=dict(lab=[90.0, 0, 0], rim_SL=0.01), express='hard')
     g = dict(core=a, ring=None, cells=[], ringCells=None, cls='bars', own_rgb=own); c = S.to_lab(G.paint(np.full((len(P), 3), 0.5), [g], None, P, [L])); mid, rim = np.abs(P[:, 1]) < 0.02, (np.abs(P[:, 1]) > 0.034) & (np.abs(P[:, 1]) < 0.037)
     assert c[mid, 0].mean() > 85 and c[mid, 0].std() > 0.5 and c[rim, 0].mean() < 60 and c[rim, 2].mean() < -12
+
+
+def test_a_heart_in_patches_goes_scale_by_scale_and_up_the_back():
+    # (blind judge 28, 27 Dec: a sergeant major's bar, black in the middle with an even blue rim, was an airbrushed glow; living ones are blue plates that go black in ragged patches, more so up the back)
+    from creature_maker.coat import grown as G, skin as S
+    P, sh = _flank(240); bar = (np.abs(P[:, 0] - 0.55) < 0.1).astype(float); ids = np.floor(P[:, 0] / 0.02) * 1000 + np.floor((P[:, 1] + 1) / 0.02); blue, black = [40.0, 0, -30], [10.0, 0, 0]
+    def L_of(heart, sub=None): return S.to_lab(G.paint(np.full((len(P), 3), 0.5), [dict(core=bar, ring=None, cells=[], ringCells=None, cls='bars', ids=sub)], None, P, [dict(lab=blue, heart=dict(lab=black, **heart), express='hard')]))[:, 0]
+    a = L_of(dict(patch=0.05, up=0.5), [ids, ids]); on = bar > 0.5; u, k = np.unique(ids[on], return_inverse=True); n = np.bincount(k); m = np.bincount(k, a[on]) / n
+    assert np.sqrt(np.maximum(np.bincount(k, a[on] ** 2) / n - m ** 2, 0)).max() < 0.05                                  # one scale, one value
+    assert (m < 16).mean() > 0.15 and (m > 34).mean() > 0.15 and ((m > 16) & (m < 34)).mean() < 0.65                      # black plates and blue ones
+    assert a[on & (P[:, 1] > 0.08)].mean() < a[on & (P[:, 1] < -0.08)].mean() - 4                                         # darker up the back
+    x = np.abs(P[:, 0] - 0.55); assert abs(a[on & (x > 0.08)].mean() - a[on & (x < 0.03)].mean()) < 9                       # and no rim along its sides
+    f = L_of(dict(patch=0.05)); assert f[on].std() > 3                                                                    # a fin has no scales: the drift alone
+    assert (a[~on] == a[~on][0]).all()
