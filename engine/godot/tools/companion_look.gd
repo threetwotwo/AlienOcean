@@ -64,7 +64,7 @@ func _live_shots() -> bool:
 	# words at the end: "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
 	for w in shot:
 		for b in kin:
-			if b.find_child("cradle", true, false) == null: continue
+			if b.find_child("blade_l", true, false) == null: continue
 			var rig: Rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
 			if w.begins_with("blades="): var q := w.trim_prefix("blades=").split_floats("/"); rig.blades(q[0], q[1])
 			if w == "arms=work": rig.arms(1.0, Rig.REACH_OUT, Rig.HOLD_UP)
