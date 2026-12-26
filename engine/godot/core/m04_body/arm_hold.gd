@@ -39,13 +39,25 @@ func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
 	if h.get("g") == g and h.get("part") == part and h.way != "back": return
 	var key := str([g.kind, g.r, g.get("length"), g.get("waves"), g.get("top"), g.get("trigger")])
 	if not known.has(key): known[key] = grip.close(g)
-	now[side] = {"g": g, "part": part, "way": "there", "s": 0.0, "dur": 0.0, "close": known[key], "sw": h.get("sw", 0.0), "from": h.get("w", 0.0)}
+	now[side] = {"g": g, "part": part, "way": "there", "s": 0.0, "dur": 0.0, "close": known[key], "sw": h.get("sw", 0.0)}; _carry(now[side], h)
 
 func let_go(side: String) -> void:
 	var h: Dictionary = now[side]
 	if h.is_empty() or h.way == "back": return
 	# not there yet: the way back begins from as far as she came
-	h.from = h.get("w", 1.0); h.s = 0.0 if h.way == "hold" else LEAVE; h.way = "back"; h.dur = float(curves[h.g.kind].back.s)
+	_carry(h, h); h.s = 0.0 if h.way == "hold" else LEAVE; h.way = "back"; h.dur = float(curves[h.g.kind].back.s)
+
+## a change of mind on the way: wrist, turn, fingers and the distance to the thing go on from where they are now, nothing jumps
+func _carry(to: Dictionary, h: Dictionary) -> void:
+	to.from = h.get("w", 0.0); to.turned = h.get("tn", 0.0); to.shaped = h.get("fw", 0.0); to.apart = h.get("aside", 0.0) if to.from > 0.0 else 1.0; to.mix = 0.0
+	if h.has("hand"): to.old = h.hand
+func _mixed(h: Dictionary, dt: float) -> Dictionary:
+	var c := _hand(h); h.mix = minf(1.0, h.mix + dt / 0.25)
+	if h.has("old") and h.mix < 1.0:
+		var k := smoothstep(0.0, 1.0, h.mix); c = c.duplicate(true)
+		for f in c.fingers: if h.old.fingers.has(f): c.fingers[f] = (h.old.fingers[f] as Vector4).lerp(c.fingers[f], k)
+		for i in 5: c.thumb[i] = lerpf(h.old.thumb[i], c.thumb[i], k)
+	h.hand = c; return c
 
 func holds(side: String) -> bool: return now[side].get("way", "") == "hold"
 
@@ -65,6 +77,7 @@ func _hand(h: Dictionary) -> Dictionary:
 	if h.way == "hold": return c
 	var there: bool = h.way == "there"; var rec: Dictionary = curves[h.g.kind]["there" if there else "back"]; var s: float = h.s
 	var on := smoothstep(0.55, 1.0, s) if there else 1.0 - smoothstep(0.0, 0.45, s); var end := 1.0 if there else 0.0
+	if float(h.g.get("through", 0.0)) > 0.0: on = smoothstep(0.74, 1.0, s) if there else 1.0 - smoothstep(0.0, 0.26, s)
 	var out := {"fingers": {}, "thumb": [], "kind": c.kind}
 	for f in c.fingers:
 		var a: Vector4 = c.fingers[f]; var r: Array = rec[f]
@@ -92,12 +105,19 @@ func step(b: Dictionary, dt: float) -> void:
 				h.way = "hold"; h.s = 1.0
 		var w := 1.0; var turn := 1.0; var aside := 0.0; var fw := 1.0      # the wrist's share, its turn, m before the thing, the fingers' share
 		if h.way == "there":
-			w = lerpf(h.from, 1.0, _bell(h.s / ARRIVE)); turn = lerpf(h.from, 1.0, _bell(h.s / (ARRIVE * 0.85))); fw = maxf(h.from, smoothstep(0.0, 0.35, h.s)); aside = 1.0 - smoothstep(0.50, ARRIVE + 0.02, h.s)
+			w = lerpf(h.from, 1.0, _bell(h.s / ARRIVE)); turn = lerpf(h.turned, 1.0, _bell(h.s / (ARRIVE * 0.85))); fw = maxf(h.shaped, smoothstep(0.0, 0.35, h.s)); aside = 1.0 - smoothstep(0.50, ARRIVE + 0.02, h.s)
 		elif h.way == "back":
-			w = h.from * (1.0 - _bell((h.s - LEAVE) / (1.0 - LEAVE))); turn = w; fw = h.from * (1.0 - smoothstep(0.45, 1.0, h.s)); aside = smoothstep(LEAVE - 0.08, 0.65, h.s)
-		h.w = w; to.origin -= (g.palm as Vector3).normalized() * float(ASIDE[h.g.kind]) * aside
+			w = h.from * (1.0 - _bell((h.s - LEAVE) / (1.0 - LEAVE))); turn = w / maxf(h.from, 1e-6) * h.turned; fw = h.shaped * (1.0 - smoothstep(0.45, 1.0, h.s)); aside = smoothstep(LEAVE - 0.08, 0.65, h.s)
+		# a grip in a window (the record's "through", metres): her fingers go in straight, along their own line, and only then she closes; the same way out
+		var deep: float = h.g.get("through", 0.0)
+		if deep > 0.0:
+			if h.way == "there": w = lerpf(h.from, 1.0, _bell(h.s / 0.58)); turn = lerpf(h.turned, 1.0, _bell(h.s / 0.50)); aside = 1.0 - smoothstep(0.52, ARRIVE + 0.02, h.s)
+			elif h.way == "back": w = h.from * (1.0 - _bell((h.s - 0.58) / 0.42)); turn = w / maxf(h.from, 1e-6) * h.turned; aside = smoothstep(0.22, 0.60, h.s)
+		if h.way == "there": aside = minf(aside, lerpf(h.apart, 1.0, smoothstep(0.0, 0.40, h.s)))
+		elif h.way == "back": aside = maxf(aside, h.apart)
+		h.w = w; h.tn = turn; h.fw = fw; h.aside = aside; to.origin -= to.basis.y.normalized() * deep * aside if deep > 0.0 else (g.palm as Vector3).normalized() * float(ASIDE[h.g.kind]) * aside
 		_arm(b, side, to, w, turn, h, dt)
-		_fingers(b, side, _hand(h), fw)
+		_fingers(b, side, _mixed(h, dt), fw)
 
 ## the elbow's best turn about the line from shoulder to wrist, from hanging and a little out, and how unkind that is: [rad, cost]
 func _elbow(S: Vector3, H: Vector3, hb: Basis, l1: float, l2: float, ch: Basis, waist: Vector3, out: float) -> Array:

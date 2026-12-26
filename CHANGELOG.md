@@ -10,6 +10,7 @@ day the milestone was reached.
 - `core/m04_body/hand_grip.gd`: where a thing lies in her palm and how far each joint bends until the skin meets it; worked out once for each thing (about 20 ms), then kept. `core/m04_body/arm_hold.gd`: her arm's way there and back, last pass on the drawn pose. `girl_model.gd`: `hold(side, record, part)`, `let_go(side)`. Records: project files plans/companions/GRIPS.md.
 - Ready-made motion: recorded hands of 22 people (KIN-MUS UJI, CC BY 4.0), `tools/mocap/people_hands.py`, assets/girl/walk/hands.json.
 - Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
+- A record may say `through` (metres): a grip in a window, the open hand goes straight in before it closes (Atlas thread). She may change her mind on the way without a jump.
 - Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
 
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)

@@ -61,6 +61,18 @@ func _run() -> void:
 		ok("N6 at %d: no jump, nothing faster than 2.5 m/s" % fps, fast < 2.5, "%.2f m/s" % fast)
 		ok("N7 at %d: the wrist bends less than 45 degrees" % fps, bend < 45.0, "%.0f deg" % bend)
 		ok("N8 at %d: and after letting go she is as she was" % fps, left < 1e-4, "%.2f mm" % (left * 1000.0)); part.queue_free()
+	# N11: she changes her mind on the way, there and back, also with a grip that stands in a window
+	for deep in [0.0, 0.12]:
+		var A := ArmHold.new(bind); var fast := 0.0; var was := {}; var spin := 0.0; var last_q := {}
+		var rec := {"kind": "bar", "at": Vector3(-0.19, sh.y - 0.20, sh.z - 0.36), "axis": [1, 0, 0], "palm": [0, -0.6, -0.8], "r": 0.0145, "length": 0.3, "through": deep}
+		for i in 420:
+			if i in [10, 110, 260]: A.hold("L", rec)
+			if i in [60, 160, 230, 380]: A.let_go("L")
+			var b := rest.duplicate(); A.step(b, 1.0 / 60.0)
+			for q in ["hand_l", "middle_03_l", "thumb_03_l"]:
+				var x: Transform3D = b[q]; if was.has(q): fast = maxf(fast, x.origin.distance_to(was[q]) * 60.0); spin = maxf(spin, Quaternion(x.basis.orthonormalized()).angle_to(last_q[q]) * 60.0)
+				was[q] = x.origin; last_q[q] = Quaternion(x.basis.orthonormalized())
+		ok("N11 changing her mind on the way, %s: no jump, under 2.5 m/s and 20 rad/s" % ("window" if deep > 0.0 else "free"), fast < 2.5 and spin < 20.0, "%.2f m/s, %.1f rad/s" % [fast, spin])
 	ok("N9 the same hold at 20 and at 120 pictures a second", (end["20L"] as Vector3).distance_to(end["120L"]) < 0.002, "%.2f mm" % ((end["20L"] as Vector3).distance_to(end["120L"]) * 1000.0))
 	ok("N10 left and right are mirrors", (end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) < 0.002, "%.2f mm" % ((end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) * 1000.0))
 	print("girl hands: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
