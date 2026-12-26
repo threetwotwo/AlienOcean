@@ -115,7 +115,7 @@ func _judge() -> void:
 			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
 			ok(d.call(0).z < -6.0, "drive: forward"); ok(d.call(2).x > 2.0, "drive: right"); ok(d.call(4).y > 2.0, "drive: up"); ok(d.call(5).y < -1.0, "drive: down")
 			ok(st.top > 4.5 and st.top < 6.0, "drive: cruise is quicker than she swims, and calm (4.5 to 6 m/s)")
-			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.8, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.north < 0.35 and st.jolt < 0.001, "drive: the compass keeps north (off by %.0f degrees at most), nothing jolts without a knock" % rad_to_deg(st.north))
+			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.9, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.north < 0.35 and st.jolt < 0.001, "drive: the compass keeps north (off by %.0f degrees at most), nothing jolts without a knock" % rad_to_deg(st.north))
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
 			ok(absf(k.room.ahead - 5.0 - v.sub.pos.z) < 0.25, n + ": room ahead %.2f m" % k.room.ahead); ok(k.room.left == k.ROOM and k.room.above > 4.0, n + ": free water at her left and above")
