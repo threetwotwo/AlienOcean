@@ -33,6 +33,7 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
 uniform float turn_k = 0.0;          // 1: a side that turns from the sun is dark already, its own shadow does not count again, as on the girl's suit; round bodies need it, or the light ends in rags
 uniform float baked = 0.0;
+uniform float halves = 0.0;          // 1 (tools/small_sub/paint.py): the picture holds how the fine skin's direction differs from the light body's own (sign * square root, 0.8 = full), and the side of x < 0 wears it mirrored
 uniform sampler2D tex_skin : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D tex_mark : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform float window_k = 0.0;        // how clearly lacquer and metal mirror the sky's bright round window overhead (a diver sees the whole sky in it, 97 degrees wide)
@@ -57,7 +58,9 @@ void fragment() {
 	}
 	float metal = step(sur.y, -0.5); sur.y = max(sur.y, 0.0); float rub = 0.0; float silt = 0.0;
 	if (baked > 0.5 && UV2.x >= 0.0) {
-		vec4 k = texture(tex_skin, UV2); vec4 m = texture(tex_mark, UV2); NORMAL = mat3(MODEL_MATRIX) * (k.rgb * 2.0 - 1.0); NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec4 k = texture(tex_skin, UV2); vec4 m = texture(tex_mark, UV2); vec3 d = k.rgb * 2.0 - 1.0;
+		if (halves > 0.5) { d = d * abs(d) * 0.8; if (v_at.x < 0.0) d.x = -d.x; d += normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+		NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * d, 0.0)).xyz);
 		open = k.a; rub = m.r; silt = m.g; base = mix(base, vec3(0.83, 0.34, 0.03), m.b); float ink = 0.5 - m.a; base = mix(base, vec3(0.045, 0.065, 0.085), clamp(ink / max(fwidth(m.a), 0.02) + 0.5, 0.0, 1.0));
 	}
 	base = mix(base, mix(base, vec3(0.27, 0.30, 0.32), 0.75), rub); metal = max(metal, rub * 0.6); base = mix(base, vec3(0.20, 0.19, 0.12), silt * 0.55); sur.x = mix(sur.x, 0.75, silt * 0.8);

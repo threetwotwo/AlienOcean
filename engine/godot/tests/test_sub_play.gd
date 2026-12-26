@@ -1,6 +1,6 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns]     exit 0 = all pass
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -118,7 +118,10 @@ func _after(_n: int) -> void:
 	if c.kind == "wall" and t < 1.0 and v.sub.pos.z > -12.0: v.sub.vel = Vector3(0, 0, -c.speed)
 	if fault == "jump" and a.kind == "aboard" and a.aboard.phase == "enter": a.aboard.phase_t = 99.0
 	if c.has("swell") and a.kind == "aboard" and a.aboard.phase == "to_door": s.vel += Vector3(sin(t * 2.1 + c.seed * 1.7), 0.7 * sin(t * 1.7 + c.seed * 2.3), cos(t * 1.9 + c.seed)) * c.swell * dt
-	var eye: Vector3 = s.pos; var frame: Transform3D = v.frame()
+	var eye: Vector3 = s.pos; var frame: Transform3D = v.cabin()      # (the ball she sits in: it stays level while the hull dives and leans round it)
+	v.fault_dial = fault == "dials"
+	if fault == "stuck": for r in v._rooms: r.basis = Basis()
+	if a.kind == "aboard" and a.phase == "seated" and not v._rooms.is_empty(): st.tip = maxf(st.get("tip", 0.0), v.body.global_basis.y.angle_to(Vector3.UP)); st.room = maxf(st.get("room", 0.0), v._rooms[0].global_basis.y.angle_to(Vector3.UP)); st.dial = maxf(st.get("dial", 0.0), v.cockpit.global_basis.y.angle_to(v._rooms[0].global_basis.y)); st.dry = minf(st.get("dry", 1.0), v.air_at(sw().pos))
 	if st.prev_eye != null:
 		var own: float = maxf(v.velocity.length(), st.get("prev_v", 0.0)) * dt if a.kind == "aboard" else 0.0      # the step in which it hits a wall is still made at the old speed
 		st.eye = maxf(st.eye, eye.distance_to(st.prev_eye) - own); 
@@ -161,6 +164,7 @@ func _judge() -> void:
 	g.ticked.disconnect(_after); var n: String = c.name
 	print("-- %s: eye step %.0f mm, camera step %.0f mm, in rock %.0f mm, top %.1f m/s, seated at %.1f s, out at %.1f s, hands off %.0f mm%s" % [n, st.eye * 1e3, st.cam * 1e3, st.deep * 1e3, st.top, st.sat, st.out, st.get("hand", 0.0) * 1e3, " (" + act().refused + ")" if act().refused != "" else ""])
 	ok(st.eye < 0.12, n + ": her eye never jumps (under 120 mm a step more than the sub)"); ok(st.cam < 0.25, n + ": the camera never cuts (under 250 mm a step more than the sub)"); ok(st.deep < 0.10, n + ": the hull stays out of rock (under 100 mm)")
+	if c.kind == "drive" and st.has("tip"): ok(st.tip > 0.2 and st.room < 0.01, n + ": the hull tips %.0f degrees, the ball in its collar %.1f" % [rad_to_deg(st.tip), rad_to_deg(st.room)]); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
 	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
 	match c.kind:
 		"board": ok(st.sat > 0.0 and st.sat < 12.0, n + ": seated within 12 s"); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)

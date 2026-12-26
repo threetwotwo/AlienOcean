@@ -46,14 +46,16 @@ func u() -> float: return clampf(phase_t / dur, 0.0, 1.0)
 func holding() -> bool: return phase != "to_door"
 func door() -> Vector3: return _v(vessel.rec.door)
 func seat_local() -> Transform3D: return Transform3D(Basis(), _v(vessel.rec.seats[seat].at))
-func seat_xf() -> Transform3D: return vessel.frame() * seat_local()
+func seat_xf() -> Transform3D: return cabin() * seat_local()
+func cabin() -> Transform3D: return vessel.cabin() if vessel.has_method("cabin") else vessel.frame()      # the ball she sits in: it stays level while the hull dives and leans round it
+func _tip() -> float: return 0.0 if vessel.has_method("cabin") else vessel.sub.pitch
 func eye_local() -> Vector3: return seat_local() * Vector3(0, EYE_UP, -EYE_FWD)
 func under_door() -> Vector3: return door() + Vector3(0, -UNDER, 0)
 func hands() -> Array:
-	var f: Transform3D = vessel.frame(); var h: Array = vessel.rec.seats[seat].hands
+	var f: Transform3D = cabin(); var h: Array = vessel.rec.seats[seat].hands
 	return [f * _v(h[0]), f * _v(h[1])]
 func feet(side_of: Callable) -> Array:      # side_of(seat, side) -> where her foot hangs; here it stands on the cabin floor
-	var f: Transform3D = vessel.frame(); var out := []
+	var f: Transform3D = cabin(); var out := []
 	for s: float in [-1.0, 1.0]:
 		var p: Vector3 = f.affine_inverse() * (side_of.call(seat_xf(), s) as Vector3)
 		p.y = maxf(p.y, float(vessel.rec.seats[seat].feet_y) + 0.065); out.append(f * p)
@@ -116,24 +118,24 @@ func step(dt: float, s, inp: Dictionary) -> bool:
 		"seated":
 			if want_out: _go("wait_out"); vessel.drive(dt, {})
 			elif seat == 0: vessel.drive(dt, inp)
-	var f: Transform3D = vessel.frame(); var before: Vector3 = s.pos; var yaw: float = vessel.sub.yaw
+	var f: Transform3D = cabin(); var before: Vector3 = s.pos; var yaw: float = vessel.sub.yaw
 	match phase:
 		"enter":
 			var w := ease5(u())
 			s.pos = f * (_at(w) + _off * (1.0 - ease5(u() * 2.0)))
 			s.yaw = wrapf(yaw + _yaw0 * (1.0 - ease5(u() * 1.6)), -PI, PI)
 			_upright(s, lerpf(_att0, PI * 0.5, ease5(u() * 2.5)), dt)
-			s.pitch = lerpf(s.pitch, vessel.sub.pitch, 1.0 - exp(-4.0 * dt)); look_yaw = 0.0; look_pitch = 0.0
+			s.pitch = lerpf(s.pitch, _tip(), 1.0 - exp(-4.0 * dt)); look_yaw = 0.0; look_pitch = 0.0
 			s.target_yaw = s.yaw; s.target_pitch = s.pitch
 			if u() >= 1.0: _go("seated")
 		"seated", "wait_out":
-			s.pos = f * eye_local(); s.yaw = yaw; s.pitch = vessel.sub.pitch
+			s.pos = f * eye_local(); s.yaw = yaw; s.pitch = _tip()
 			if seat == 0 and phase == "seated":
 				s.target_yaw = vessel.sub.aim_yaw; s.target_pitch = vessel.sub.aim_pitch
-				look_yaw = wrapf(vessel.sub.aim_yaw - yaw, -PI, PI); look_pitch = vessel.sub.aim_pitch - vessel.sub.pitch
+				look_yaw = wrapf(vessel.sub.aim_yaw - yaw, -PI, PI); look_pitch = vessel.sub.aim_pitch - _tip()
 			else:      # a passenger looks round freely
-				look_yaw = clampf(wrapf(s.target_yaw + inp.get("yaw_delta", 0.0) - yaw, -PI, PI), -LOOK.x, LOOK.x); look_pitch = clampf(s.target_pitch + inp.get("pitch_delta", 0.0) - vessel.sub.pitch, -LOOK.y, LOOK.y)
-				s.target_yaw = wrapf(yaw + look_yaw, -PI, PI); s.target_pitch = vessel.sub.pitch + look_pitch
+				look_yaw = clampf(wrapf(s.target_yaw + inp.get("yaw_delta", 0.0) - yaw, -PI, PI), -LOOK.x, LOOK.x); look_pitch = clampf(s.target_pitch + inp.get("pitch_delta", 0.0) - _tip(), -LOOK.y, LOOK.y)
+				s.target_yaw = wrapf(yaw + look_yaw, -PI, PI); s.target_pitch = _tip() + look_pitch
 			_upright(s, PI * 0.5, dt)
 		"leave":
 			s.pos = f * _at(1.0 - ease5(u())); s.yaw = yaw; s.pitch = lerpf(s.pitch, 0.0, 1.0 - exp(-3.0 * dt)); look_yaw *= exp(-5.0 * dt); look_pitch *= exp(-5.0 * dt)

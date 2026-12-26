@@ -60,7 +60,7 @@ func step(dt: float, on: bool) -> void:
 	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
 	_see(dt, on)
 	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; _card = 0.0; return
-	_feel_floor(f.origin); _feel_ring(f); _listen(dt, f.origin)
+	_feel_floor(f.origin); _feel_ring(v.cabin()); _listen(dt, f.origin)
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0)); var here := Vector2(f.origin.x, f.origin.z)
 	if trail.is_empty() or trail[-1].distance_to(here) > 1.6: trail.append(here); if trail.size() > 40: trail.remove_at(0)
 	var least := _least()

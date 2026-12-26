@@ -1,7 +1,7 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
-## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -25,7 +25,7 @@ func _inp(_t: float):
 	for w in way: if t < w[0]: q = w; break
 	if not ready_: return k
 	if _env("SEAT", "") != "":
-		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], 0)
+		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
 	var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5) - s.target_pitch
@@ -65,6 +65,9 @@ func _aim(now: String) -> void:
 		"screen": var s: Vector3 = Vector3(v.rec.screens.at[0][0], v.rec.screens.at[0][1], v.rec.screens.at[0][2]); cam.look_at_from_position(f * (s + Vector3(0.10, 0.16, 0.42)), f * s); fov = 46.0
 		"console": cam.look_at_from_position(f * Vector3(0.05, 0.24, -0.24), f * Vector3(0, -0.15, -0.62)); fov = 40.0
 		"ride": cam.look_at_from_position(f * Vector3(2.6, 2.6, 5.2), f * Vector3(0, 0.9, -0.6)); fov = 52.0
+		"beside": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(5.0, 0.7, -1.4), c + y * Vector3(0, 0.05, -0.1)); fov = 48.0      # goes along with it, but never tips with it
+		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
+		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0

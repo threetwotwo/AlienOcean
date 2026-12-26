@@ -31,7 +31,7 @@ func _initialize() -> void:
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
 	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
-	var shell: PackedVector3Array = pts["body/shell"]; var hull: PackedVector3Array = pts["body/hull"]
+	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
 	var worst := 0.0
@@ -56,13 +56,13 @@ func _initialize() -> void:
 		if v.y > door.y - 0.3 and v.y < door.y + 0.5 and Vector2(v.x - door.x, v.z - door.z).length() < float(rec.door_radius) - 0.02: inside += 1
 	ok(inside == 0, "SM3 the way in is free (%d points stand in it)" % inside)
 	for s in rec.seats:
-		var top := cushion_top(shell, tri["body/shell"], s)
+		var top := cushion_top(pts["room/shell"], tri["room/shell"], s)
 		ok(float(s.at[1]) - top > 0.05 and float(s.at[1]) - top < 0.13, "SM4 cushion %.0f mm under her hips" % ((float(s.at[1]) - top) * 1000.0))
 	var glass := 9.0
-	for v: Vector3 in pts["body/glass"]:
+	for v: Vector3 in pts["room/glass"]:
 		if v.y > 0.0: glass = minf(glass, v.length())
 	for s in rec.seats:
-		var cushion := cushion_top(shell, tri["body/shell"], s)
+		var cushion := cushion_top(pts["room/shell"], tri["room/shell"], s)
 		var high := cushion - float(s.feet_y) + (0.10 if fault == "low" else 0.0); var head := Vector3(s.at[0], cushion + 0.525 * 1.87 - 0.10, s.at[2] + 0.04).length() + 0.10      # sitting height = 0.525 of the body, a ball of 100 mm for the head
 		ok(high > 0.34 and high < 0.42 and head < glass - 0.04, "SM6 seat %.0f mm over the floor, a tall man's head %.0f mm from the glass" % [high * 1000.0, (glass - head) * 1000.0])
 	for h in rec.seats[0].hands:

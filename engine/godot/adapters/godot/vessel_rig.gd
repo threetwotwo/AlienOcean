@@ -78,6 +78,18 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
+## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, stays level. Same middle and heading as the hull.
+func cabin() -> Transform3D: return Transform3D(Basis(Vector3.UP, sub.yaw), sub.pos)
+var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
+const ROOM := ["room", "flap", "compass", "charm", "lever", "push", "ready", "call", "called", "line", "needle", "deep", "ground", "stick_l", "stick_r"]
+func _level() -> void:
+	var b := body.global_transform.basis.orthonormalized(); var f := -b.z; var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z))
+	for r in _rooms: r.basis = to
+	if cockpit != null and not fault_dial: cockpit.basis = to      # what is lit on her dials rides in the ball too
+var fault_dial := false
+## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
+func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
+func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < 1.12 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()
 func room_below() -> float:
@@ -197,7 +209,7 @@ func _perch() -> String: return String(atlas.get("perch")) if is_instance_valid(
 
 ## her head is held by a neck: it stays behind as the sub starts and nods forward as it stops
 func _sway(dt: float) -> void:
-	var acc := frame().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
+	var acc := cabin().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
 	_lean_v += ((to - _lean) * 90.0 - _lean_v * 19.0) * dt; _lean += _lean_v * dt
 
 ## What hangs loose in the cabin tells how the sub moves: the compass ball stays level and points north, the keepsake is a small pendulum, and a knock goes through cabin and hands, never through her eyes.
@@ -205,7 +217,7 @@ var _ball: Array[Node3D] = []; var _charm: Array[Node3D] = []; var _bob := Vecto
 const GLARE := 1.56; const THREAD := 0.09; const JOLT := 0.55      # m from its hook to its weight; m/s a full knock gives the cabin
 func _loose(dt: float) -> void:
 	if _ball.is_empty() or dt <= 0.0: return
-	var f := frame(); var hook := f * _charm[0].position
+	var f := cabin(); var hook := f * _charm[0].position
 	if hook.distance_to(_hung) > 1.0: _bob = hook + Vector3.DOWN * THREAD; _bob_v = Vector3.ZERO; _hung = hook
 	for i in 2:      # half ticks: its swing takes 0.6 s
 		var h := dt * 0.5; var at := _hung.lerp(hook, 0.5 * (i + 1)); _bob_v += (Vector3.DOWN * 9.8 - (_bob_v - velocity) * 3.2) * h; var to := at + (_bob + _bob_v * h - at).normalized() * THREAD; _bob_v = (to - _bob) / h; _bob = to
@@ -269,7 +281,7 @@ func _feel(dt: float) -> void:
 	(mats.pulse as ShaderMaterial).set_shader_parameter("glow", 2.6 * mind.beat); (mats.way as ShaderMaterial).set_shader_parameter("lamp_k", 0.8 * mind.door); (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
 func plug_write_actors(services) -> void: services.actors.move(id, frame() * Vector3(0, 0, 0.5), velocity, -frame().basis.z, 1.0)
-func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1)
+func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1); _level()
 func _rocking(x: Transform3D) -> Transform3D:
 	if _jolt.length_squared() > 1e-8: x = x * Transform3D(Basis.from_euler(Vector3(_jolt.z, 0, -_jolt.x) * 0.6), _jolt)
 	var k := smoothstep(0.0, 1.0, _waits); var p: Vector3 = mind.pose * lerpf(0.4, 1.0, k)
@@ -277,7 +289,7 @@ func _rocking(x: Transform3D) -> Transform3D:
 	return x * Transform3D(Basis.from_euler(p + Vector3(0.010 * sin(mind.sway * 0.71 + 1.0), 0, 0.014 * sin(mind.sway * 0.53)) * k), Vector3(0, (mind.heave + ROCK * mind.breath) * k, 0))
 func _process(_d: float) -> void:
 	if not (ViewSmoother.on or _waits > 0.0): return
-	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1)
+	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1); _level()
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
 func _exclude(q, on: bool) -> void:
@@ -301,10 +313,11 @@ func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
 	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
+	var level := 1.0
 	if girl_aboard() and act().phase == "seated": 
-		var eye: Vector3 = frame() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes, the cabin turns with the sub
-		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e)
-	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
+		var eye: Vector3 = cabin() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes; the cabin turns with the sub and stays level
+		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e); level = 1.0 - e
+	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll * level, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
 	for k in c: p[k] = lerpf(float(p.get(k, c[k])), float(c[k]), w)
 	o.camera_profile = p
@@ -338,6 +351,16 @@ static func _scene(lod: int) -> Node3D:
 	var d := GLTFDocument.new(); var st := GLTFState.new()
 	return d.generate_scene(st) if d.append_from_file(DIR % lod, st) == OK else null
 
+## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
+const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
+static func _skin(m: ShaderMaterial, lod: int) -> void:
+	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
+	var p := (DIR % lod).get_basename()
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
+		if not ResourceLoader.exists(p + q[1]): return
+		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
+
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
 func _draw_model() -> bool:
 	var first := _scene(0)
@@ -348,7 +371,8 @@ func _draw_model() -> bool:
 	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within
-	(mats.hull as ShaderMaterial).set_shader_parameter("collar", Color(Color("26313a"), GLARE / 4.0)); (mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
+	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
+	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:
 		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
@@ -357,12 +381,13 @@ func _draw_model() -> bool:
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
 		if n == null: return true
-		body.add_child(n)
+		body.add_child(n); var room := Node3D.new(); room.name = "Room"; body.add_child(room); _rooms.append(room)
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for k in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(k, mats[String(mi.mesh.surface_get_material(k).resource_name)])
+				var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, mats[nm + str(lod)] if nm == "hull" and lod > 0 else mats[nm])
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
 			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
+			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
 			if String(mi.name).begins_with("prop"): _props.append(mi)
 			if String(mi.name).begins_with("fan"): _fans.append(mi)
