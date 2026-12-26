@@ -23,6 +23,12 @@ def fine(o):
     k /= np.maximum(c, 1)
     for _ in range(2): q = np.zeros(n); np.add.at(q, E[:,0], k[E[:,1]]); np.add.at(q, E[:,1], k[E[:,0]]); k = .4*k+.6*q/np.maximum(c, 1)
     return X, N, k
+def spread(P, N, A, reach):
+    """values on the skin laid evenly along it (not round a corner): what is measured at the light body's few points shows their triangles as teeth on every edge"""
+    q = np.unique(np.floor(P/(reach*.45)).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); side = (N > .5)@np.array([1,2,4])+(N < -.5)@np.array([8,16,32]); q = np.unique(q*64+side, return_inverse=True)[1].reshape(-1); n = np.bincount(q); mean = lambda v: np.bincount(q, v)/n
+    Pc = np.stack([mean(P[:,i]) for i in range(3)], 1); Nc = np.stack([mean(N[:,i]) for i in range(3)], 1); Nc /= np.linalg.norm(Nc, axis=1)[:,None]+1e-9; Ac = np.stack([mean(a) for a in A.T], 1); d, j = cKDTree(Pc).query(P, k=min(14, len(Pc)), workers=-1)
+    if d.ndim == 1: return A
+    w = np.exp(-(d/(reach*.6))**2)*np.clip(np.einsum("ijk,ik->ij", Nc[j], N)-.2, 0, 1)*n[j]+1e-12; return np.einsum("ij,ijk->ik", w, Ac[j])/w.sum(1)[:,None]
 def unwrap(V, F, ids, size):
     """one flat sheet for all parts; points that only differ in direction are one point here"""
     _, first, inv = np.unique(np.c_[np.round(V*1e6), ids], axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); G_ = inv[F]; u, G_ = np.unique(G_, return_inverse=True); me = bpy.data.meshes.new("sheet"); me.from_pydata(V[first][u].tolist(), [], G_.reshape(-1,3).tolist()); o = bpy.data.objects.new("sheet", me); bpy.context.collection.objects.link(o)
@@ -64,7 +70,7 @@ def bake(J, objs, G, FRAME, path, size=2048):
     for i in np.unique(pid):
         s = np.nonzero(pid == i)[0]; o, big = objs[i]; p = P[s]
         if big:
-            X, Nn, kk = K[i]; d, j = tree[i].query(p, k=8, workers=-1); a = np.exp(-(d/.0016)**2)*np.maximum((Nn[j]*Nl[s][:,None]).sum(2)-.15, 0)+1e-12; q = (Nn[j]*a[...,None]).sum(1); good = a.sum(1) > 1e-6; L = np.linalg.norm(q, axis=1)[:,None]; Nf[s] = np.where(good[:,None], q/np.maximum(L, 1e-12), Nl[s]); bend[s] = (kk[j]*a).sum(1)/a.sum(1)*good
+            X, Nn, kk = K[i]; d, j = tree[i].query(p, k=12, workers=-1); a = np.exp(-(d/.0020)**2)*np.maximum((Nn[j]*Nl[s][:,None]).sum(2)-.15, 0)+1e-12; q = (Nn[j]*a[...,None]).sum(1); good = a.sum(1) > 1e-6; L = np.linalg.norm(q, axis=1)[:,None]; Nf[s] = np.where(good[:,None], q/np.maximum(L, 1e-12), Nl[s]); on = np.where(good[:,None], (X[j]*a[...,None]).sum(1)/a.sum(1)[:,None], p); p = p+((on-p)*Nf[s]).sum(1)[:,None]*Nf[s]; bend[s] = (kk[j]*a).sum(1)/a.sum(1)*good
         for j, (lo, hi) in box.items():      # how near the next part is (an eyelid slides past the shell: neither gathers silt from the other)
             lids = [objs[q][0].name.startswith("lid") for q in (i, j)]
             if j == i or lids[0] != lids[1] or (lo > p.max(0)+.006).any() or (hi < p.min(0)-.006).any(): continue
@@ -73,12 +79,13 @@ def bake(J, objs, G, FRAME, path, size=2048):
             if objs[j][1]: to = K[j][0][jj[c]]
             else: B_ = BVHTree.FromPolygons(K[j][0].tolist(), [q.vertices for q in objs[j][0].data.polygons]); c = c[light0[s[c]] > .02]; to = np.array([B_.find_nearest(Vector(v))[0] for v in p[c]]).reshape(-1,3)
             v = to-p[c]; L = np.linalg.norm(v, axis=1); beside = (v*Nf[s[c]]).sum(1) > -.55*L; near[s[c]] = np.where(beside, np.minimum(near[s[c]], L), near[s[c]])      # what lies under a plate is no gap
+        if big: q = spread(p, Nf[s], np.c_[near[s], bend[s]], .0025); near[s], bend[s] = q.T; op[s] = spread(p, Nf[s], op[s][:,None], .006)[:,0]
         och[s], dark[s] = marks(p, Nl[s], o.name.split(".")[0])
     n1, n2 = fbm(P*120), fbm(P*14, 7); edge = soft(45, 130, bend)
-    wear = soft(.52, .74, edge*.62+(n1-.5)*.75+(n2-.5)*.9)*soft(.05, .35, edge)      # rubbed through on edges, here and there, never all along
+    wear = soft(.52, .74, edge*.62+(n1-.5)*.75+(n2-.5)*.9)*soft(.05, .35, edge)*.6      # rubbed through on edges, here and there, never all along
     silt = np.clip(soft(.0055, .0010, near)*.9+soft(30, 160, -bend)*.6, 0, 1)*(.45+.75*n2)*(1-wear)
     light = op*(1-.45*soft(.0050, .0012, near)); R = np.stack([FRAME[n] for n in names])[node[t]]; Nn = np.einsum("ij,ijk->ik", Nf, R)
-    A = np.zeros((size, size, 8)); A[yy,xx] = np.c_[Nn*.5+.5, light, wear, np.clip(silt, 0, 1), och, 1-dark]; idx = distance_transform_edt(T < 0, return_distances=False, return_indices=True); A = A[idx[0], idx[1]]; A = (np.clip(A, 0, 1)*255+.5).astype("u1")
+    A = np.zeros((size, size, 8)); A[yy,xx] = np.c_[Nn*.5+.5, light, wear, np.clip(silt, 0, 1), och, 1-dark]; idx = distance_transform_edt(T < 0, return_distances=False, return_indices=True); A = A[idx[0], idx[1]]; A = (np.clip(A, 0, 1)*255+.5).astype("u1"); A[...,[3,7]] = np.maximum(A[...,[3,7]], 21)      # below 20 the game's import takes a dot for see-through and paints over it
     for a, e in ((A[...,:4], "n"), (A[...,4:], "m")): Image.fromarray(a, "RGBA").save(f"{path}_{e}.png")      # row 0 = v 0, as glTF counts
     ar = np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]], V[F[:,2]]-V[F[:,0]]), axis=1)/2; who = {}
     for i in np.unique(ids): q = objs[i][0].name.split(".")[0]; who[q] = who.get(q, 0)+ar[ids[F[:,0]] == i].sum()

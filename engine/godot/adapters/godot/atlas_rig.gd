@@ -30,11 +30,12 @@ func blade(s: String, up: float, back: float, bend := 0.0) -> void:
 ## his eyelids, degrees. up: the upper one comes down from under his brow (0 wide open, 8 at ease, 62 nearly asleep); low: the lower one lifts (26 = a smiling cheek); roll: both lean (a question)
 func lids(up: float, low := 0.0, roll := 0.0) -> void:
 	var r := Basis(Vector3.BACK, deg_to_rad(-roll)); _put("lid_u", r * Basis(Vector3.RIGHT, deg_to_rad(-up))); _put("lid_l", r * Basis(Vector3.RIGHT, deg_to_rad(low)))
-## what he feels, told by eyelids and wings together (Gary 26 Dec 12:43Z: "We are also using the wings as means to emote"): eyelids (up, low, roll), left wing, right wing (up, back, bend). Same numbers as tools/atlas/lop_pose.py
+## what he feels, told by eyelids and wings together (Gary 26 Dec 12:43Z: "We are also using the wings as means to emote"): eyelids (up, low, roll), left wing, right wing (up, back, bend), where the eye looks (left, up). Same numbers as tools/atlas/lop_pose.py
 const MOODS := {"ease": [Vector3(8, 4, 0), Vector3.ZERO, Vector3.ZERO], "curious": [Vector3(12, 4, 0), Vector3(10, 0, 0), Vector3(70, -8, 8)], "happy": [Vector3(22, 26, 0), Vector3(52, 4, -30), Vector3(52, 4, -30)],
-	"sad": [Vector3(40, 0, 0), Vector3(16, 22, -18), Vector3(16, 22, -18)], "alarmed": [Vector3.ZERO, Vector3(72, -8, 24), Vector3(72, -8, 24)], "sleepy": [Vector3(50, 8, 0), Vector3(0, 30, 0), Vector3(0, 30, 0)]}
+	"sad": [Vector3(36, 4, 0), Vector3(12, -12, -20), Vector3(12, -12, -20), Vector2(0, -9)], "alarmed": [Vector3.ZERO, Vector3(72, -8, 24), Vector3(72, -8, 24)], "sleepy": [Vector3(66, 4, 0), Vector3(0, 14, 0), Vector3(0, 44, 0), Vector2(0, -6)]}
 func mood(m: String, k := 1.0) -> void:
 	var q: Array = MOODS[m]; lids(q[0].x * k, q[0].y * k, q[0].z * k); blade("l", q[1].x * k, q[1].y * k, q[1].z * k); blade("r", q[2].x * k, q[2].y * k, q[2].z * k)
+	var e: Vector2 = q[3] if q.size() > 3 else Vector2.ZERO; turn("eye", Basis(Vector3.UP, deg_to_rad(e.x * k)) * Basis(Vector3.RIGHT, deg_to_rad(e.y * k)))
 ## the eye in its socket, a prop round its axis (local z)
 func turn(n: String, b: Basis) -> void: _put(n, b)
 

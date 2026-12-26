@@ -22,6 +22,9 @@ global uniform float water_under_facets;
 global uniform float water_under_pale;   // how far the window of sky overhead turns pale (a level's "under_pale", an art lever, 0 = true)
 global uniform float water_under_foam;   // how much of the sea's foam shows from below (a level's "under_foam"; 1 = all of it, as before)
 global uniform float water_under_soft;   // how much of the surface's contrast from below is taken out (a level's "under_soft", an art lever; 0 = true)
+global uniform float water_under_patch;  // how far each pale patch overhead gets a firm, uneven edge (a level's "under_patch", an art lever; 0 = as the waves are)
+global uniform float water_under_inside; // small ripples inside the wide pale patches (a level's "under_inside", an art lever; 0 = none)
+global uniform float water_under_top;    // how bright a wide patch overhead may get over the level water, x it (a level's "under_top", an art lever; 0 = as it falls)
 global uniform float water_under_band;   // the pale, broken band of surface far off (a level's "under_band", an art lever); 0 = none
 global uniform float water_under_crisp;  // how far the soft rim of each bright ripple overhead is drawn together to an edge (a level's "under_crisp", an art lever; 0 = true)
 global uniform float water_under_long;   // the shortest wave the surface is drawn with from below, m (a level's "under_long"; 0 = all)
@@ -46,6 +49,14 @@ global uniform float water_sand_pale;   // the share of the floor's own colour t
 global uniform float water_sand_red;    // x the red of the floor's own paint (a level's "sand_red"); 1 = as painted
 global uniform float water_sand_far;    // how fast the floor's red goes with the way to the eye, /m past 10 m (a level's "sand_far"); 0 = with everything else
 global uniform float water_red_to;      // how far off things still have the red that the eye gives them back, m (a level's "red_to"); 0 = all the way
+global uniform float water_sand_deep;    // the floor's paint x k where it lies deep (a level's "sand_deep"; 0 = "sand" everywhere)
+global uniform float water_sand_deep_pale; // and how pale it is there (a level's "sand_deep_pale")
+global uniform float water_sand_deep_red; // x the red of its paint there (a level's "sand_deep_red"; the deep green light is graded back to white and leaves cream sand rosy)
+global uniform float water_sand_deep_m;  // from this many metres down, whole 2 m further (a level's "sand_deep_m")
+global uniform float water_sand_deep_shade;  // x the soft light on it there (a level's "sand_deep_shade", an art lever); 1 = true
+global uniform float water_net_knots;   // ripples of light: how far their weak lines step back behind the bright knots where lines meet (a level's "net_knots", an art lever); 0 = as the waves gather it
+global uniform float water_net_dark;    // x how dark the ground between the lines goes (a level's "net_dark", an art lever); 1 = as much light as the lines took from it
+global uniform float water_net_hue;     // how far red and blue part at a line's edges (a level's "net_hue"): 1 = as water bends them, 0 = white light
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;

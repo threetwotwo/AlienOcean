@@ -4,6 +4,40 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; Gary's yes 26 Dec 7:08 PM Bangkok)
+- What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.
+- FIXED at the root: a still thing's cast shadow took the whole sun away and left only dim blue light. Water throws part of the sun's beam a few degrees aside on its way down, and that part comes round a branch or a stone; animals' shadows have had it since 14 Dec, corals' and stones' had not. New level number "shade_open" (garden .2, everywhere else 0 = as before) on the sun itself (`WorldRoot.light.shadow_opacity`), so every material takes it. Costs nothing: no new reads. Test T18.
+
+## A cabin she works with her hands (26 Dec, ships thread; Gary: "One of the core design principles that dictated thalassa design is a diegetic design. Like in firewatch or other games. Tactile.")
+- What you will see: a small console between the sticks with a lamp lever, an orange plunger for the sonar and a charge dial with a needle. Press the key and her hand leaves the stick, presses the plunger or throws the lever, and it happens at her touch; the plunger comes up again as the sonar gathers itself. The sticks lean as she steers. The aiming ring on the glass, the charge bar and the line of key names are gone: the line of light along the dashboard glows orange on the side where rock is close, and the sub shows its controls on its own screen as she sits down. The pad lets her fingers feel the plunger, the lever and a knock.
+- `vessel_rig.gd` reach(), `core/m09_vessel/small_sub.json` controls, `look/sub_line.gdshader`, `tools/small_sub` console(), lever(), push(), dial(); `arm_hold.gd` takes `quick` in a grip record. Prior work: Thalassa core/ik-rig.js (her hand reached for the light switch) and its switch strip.
+- Check: `tests/test_sub_play.gd` case hands (reach, touch, delay under 0.9 s, hands back on the sticks), run with AO_GIRL_BODY=girl.
+
+## The small sub's cabin front, built as one piece (26 Dec, ships thread; Gary: "Make it 10/10. Perhaps you want to do more research")
+- What you will see: from her eyes one dark dashboard runs along the glass and carries both screens, a quarter larger, under hoods. Between them a white compass ball floats level and keeps to the north; a scallop on a thread swings when the sub starts, stops or turns; a thin line of light runs under the edge. The white arms outside have dark matt paint where they faced her, so the reef is the brightest thing in view. A knock shakes the cabin and her hands, not her eyes. Her new hands close round the sticks.
+- `tools/small_sub/cabin.py` dash(), `sub_b.py` compass(), charm(); `vessel_rig.gd` _loose(), _jolt; `look/sub_glass_within.gdshader`, `collar` and `dry_r` in `look/painted_shell.gdshader`. Research with sources: project files plans/ships/COCKPIT_RESEARCH.md.
+- Checks: `tests/test_sub_play.gd` also measures the swing, the compass and the knock (planted fault stiff); near model 49,723 triangles.
+
+## The driver's view of the small sub, and a sub that waits in the calm garden (26 Dec, ships thread; Gary: "Check thalassa and improve upon that")
+- What you will see: from her own eyes in the sub both screens stand whole in the picture, with her arms at the sticks. Left, the sea floor from above, the way she came, the way she is turning, the door to the next place with its distance, and what the sonar (R1, R) finds. Right, how deep, how much water below, how fast, and the free water all round. A fine ring on the glass shows where the nose points and lights up toward what is close. In the calm garden the sub waits by the way out; it stops 10 m before the Canyons door and she swims through.
+- `adapters/godot/cockpit.gd` 0.2.0, `look/sub_sea_map.gdshader`, `look/sub_sight.gdshader`; places name their subs in profile.json `vessels`; `place_door.gd` stays shut for a vessel; the lamps have a switch (D-pad up, L). Seen from her own eyes in a vessel the girl is drawn without her head (`girl_model.gd` headless). Once her new hands are in main (PR 755) they close round the sticks by themselves (`grips` in small_sub.json).
+- Checks: `tests/test_sub_play.gd` 23 cases, `tests/test_sub_garden.gd` S1 to S6, each with planted faults. The waiting sub costs nothing while she is more than 20 m away.
+
+## Ripples of light like a film's (26 Dec, water and light thread; Gary: "Caustics. Can we make it Perrier? Like in subnautica 2", "Prettier", "Tastefully"); his yes to the clip 26 Dec, 6:25 PM Bangkok
+- What you will see: on the garden's sand a connected, slowly drifting web of soft, warm light: faint lines, bright knots where they meet, a thin rainbow at their edges, calm ground between. Before, all lines were thin, white and equally strong, and nearly turned off ("net" -.7).
+- Five new numbers of a level's water, each off by default, so no other place changes (test T17): "net_long" only waves longer than this draw the net (the garden .95 m: whole lines round calm cells that the eye can follow; with every wave a line lived a tenth of a second), "net_soft" x the width of a line's soft edge, "net_knots" weak lines step back and knots roll off softly instead of burning out, "net_dark" x how dark the ground between goes, "net_hue" how far red and blue part at an edge (1 = as water bends them under this sun).
+- `look/sun_screen.glsl` 0.5.0: the hue shares the b channel with the movers' shade (the digits hold the shade, the power of two and the sign the hue), so the picture is no wider and nothing is read twice (`look/sun_screen.gdshaderinc` sun_seen_shade, sun_seen_hue; test N8). Two more reads of the net's map a pixel, only where a level asks.
+- LEARNT, from the game's own trailer: its lines are not sharp and not many. Beauty came from the difference between faint lines and bright knots, and from colour at the edge, not from strength. On sand near white a line has nowhere to go: the ground between must give up what the line gains.
+
+## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.
+- Seen in the garden at its own seat from about 4 m. Placed in no scene by this entry.
+
+## Sea whips on a stone of their own (26 Dec, hero corals thread; asked by the garden's lead)
+- What you will see: the two taller bunches grow out of a low crusted stone, about 45 cm wide, with a salmon cushion and a tuft of mint fingers on it. Alone on bare sand they looked planted (both blind judges).
+- `kf_whip_<a|b>_<lavender|cream>_v255` (pack `kf_whip_v255`) for v253; the smallest bunch keeps v253. The seat is the sand's height: the stone reaches 15 cm up and 10 cm down. `hero_species.py` 0.3.0: `stone`.
+
 ## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
 - What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
@@ -26,10 +60,11 @@ day the milestone was reached.
 
 ## Three new small species for the calm garden: feather stars, giant clams, mushroom corals (26 Dec, reef thread; Gary: "Feel free to create more species")
 - Not placed yet: nothing in the game changes until the garden's lead sets them in a reef and Gary has seen it.
-- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
-- Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
-- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
-- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, 40 to 52 cm across, three builds of 13 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
+- Giant clam (`tools/reef/kit/giant_clam.py`, three old ones of about 60 cm, brown violet and teal, bright only along the lip, moss on the shell) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, ridged discs of 14 to 34 cm, a brown body with jade or plum ridges): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
+- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to eight discs round one large old one.
+- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v254`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
@@ -54,6 +89,24 @@ day the milestone was reached.
 - `record.style.clouds` (1 when unsaid): how far a coat's broad patches stray from its own hue. A silver fish's skin strays most, and on a trevally's bare brow that was muddy green and lilac clouds (blind judge 15); at 0.35 it wears one smooth head from olive to silver.
 - `record.paint.ground.regions`: a head's colour can reach over the brow (`above`) and end in a silver throat (`silver_below`), as a jack's brassy face does. The bluefin trevally's measured face colour was so faint that the style took it for grey and dropped it whole (chroma 8 under a limit of 10): a chalky cheek, named by a blind judge. Test `test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat`.
 - `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64).
+
+## Sunny cream sand on her way into the calm garden (26 Dec, garden picture thread, with the water and light thread's sand)
+- What you will see: from behind her the lane into the garden is bright cream sand in the sun, where it was brown grey with large dark patches.
+- Taken from the entry below: the two wide sunny places along the lane, the paint of its own for deep sand ("sand_deep"), and the pools of sun that fall where they are aimed. The rest of that entry is in the code but NOT switched on in the garden: the darker sand (.56) stood brown half way in, less sunny than the garden Gary chose; the garden keeps "sand" .98, "net" -.7 and its open surface.
+
+## The calm garden's light, next step (26 Dec, water and light thread): switches; the garden uses only the sand's part, see above
+- What you will see: each view has one coral in the sun and the rest a step back: the violet tower at her start, the large lilac brain coral half way in and at the domes, the teal shelf at the pink ledge. Above the star the water has a few sharp glints, everywhere else it stays one moving skin; wide patches overhead are pale turquoise with small ripples inside, never a white sheet. The open sand is a fifth darker with a quieter net of light, still cream, so the corals are the brightest thing in the picture.
+- FIXED at the root: a level's pools of sun ("places") were worked out 2.4 m too deep, because the level's light was given without the sea's own height, and fell 1.6 m from what they were aimed at, in the game (`blockout/blockout_level.gd`) and in its key frames (`tools/blockout/place_keyframe.gd`). Now `BlockoutLevel.light_frame`, test T15. The Coral Trees' five pools and the garden's older ones are moved by just as much, so they fall where they fell before.
+- New level water numbers "under_patch" (0 = not; the garden .85: pale patches get a firm, uneven edge) and "under_inside" (0; the garden .6: ripples inside wide patches), `look/sea_under.gdshader`: one more texture read a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
+- New level water number "under_top" (0 = as it falls; the garden 3.5): how bright such a patch may get, x over the level water. The hue goes by the light that is left: turquoise first, pale only in the brightest; the pale tone at half its light is beige.
+- Sand (round 65, both critics: "no star can lead"): "sand" .98 to .56, "sand_pale" .42 to .4, "net" -.7 to -.89. Half way in the near sand goes from 223 to 185 of 255 and keeps its yellow (Lab b 20). Tried: "sand_pale" .52 goes grey where the shade drifts over, .3 caramel; "sand" .43 brown.
+- Her way in, seen from behind her: the sand is sunny cream, where it was brown grey with large dark patches. Two wide places along the lane keep the drifting shade off (none falls under her as she comes past the first hill); the pink table coral at its end stays the brightest thing there.
+- New level water numbers for the floor: "sand_deep" (0 = "sand" everywhere; the garden 1.05), "sand_deep_pale", "sand_deep_red", "sand_deep_m": a paint of its own for sand that lies deep. The lane is 12 m down, the middle 9 to 10, and the paint darkened for the bright middle read as mud there. More sun alone washed out hill and water. "sand_deep_shade" (1 = true; the garden 1.4): x the soft light there, so shade on the lane is no dark hole (a cooler "sand_cool" 1.2 turned the ledge grey green). `look/ground_surface.gdshader`.
+- `tools/blockout/level_stills.gd`: a look may change the level's light, "light": {"sun": {...}, "water": {...}}.
+- New "glints" of a level's sun ([[x, y, r]], at most two, `adapters/godot/sun_map.gd`): where on the surface "under_patch" acts. None named = everywhere, which two blind critics read as torn paper (round 61).
+- "sunny" of a place may go below 0: it then holds the drifting shade on itself, so a neighbour of the star steps back.
+- Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of sun on the whole violet mound (burns its column and the sand beside it at the domes); a least light for the darkest hollows (5 of 255 at most).
+- Two spots half way in are no longer named in the profile's "sun_on": they lie in shade on purpose.
 
 ## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
 
@@ -271,7 +324,6 @@ day the milestone was reached.
 ## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
-
 
 ## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
 - Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
