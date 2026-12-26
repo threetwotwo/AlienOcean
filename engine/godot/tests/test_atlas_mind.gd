@@ -1,5 +1,5 @@
 ## Atlas's mind with his flight, on a made-up visit: she swims by a coral, stops at it, waits, swims on. No engine world.
-## Run: godot --headless --path . --script res://tests/test_atlas_mind.gd [-- --fault stays|greedy|deaf]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_atlas_mind.gd [-- --fault stays|greedy|deaf|mute]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
@@ -44,6 +44,19 @@ func puffs(hz: int, calls: float) -> Dictionary:
 		was = now; g = m.gaze
 	return o
 
+## She stands (or swims at 1.1 m/s) and calls the ship at 5 s; it waits 20 m away, behind her to her right or left. Where he looks when it should wake, how often his lids shut, how high his wings come, and that he goes back to his own life.
+func call_on(hz: int, v: float, side: float, fault: String) -> Dictionary:
+	var f = Flight.new(); var m = Mind.new(); var dt := 1.0 / hz; var o := {"aim": 0.0, "winks": 0, "wing": 0.0, "after": 0.0}; f.place(f.seat({"pos": Vector3(0, -4, 0), "yaw": 0.0}, 1.0)); var shut := false
+	for i in 9 * hz:
+		var t := i * dt; var p := Vector3(0, -4, -v * t); var her := {"pos": p, "vel": Vector3(0, 0, -v), "yaw": 0.0, "look": Vector3(0, 0, -1), "cam": p + Vector3(0, 0.7, 2.6)}; var ship := p + Vector3(14.0 * side, 1.0, 14.0)
+		if i == 5 * hz and fault != "mute": m.pass_on(ship)
+		m.step(dt, f, her); f.step(dt, her)
+		if t < 5.0: continue
+		if i == int(6.4 * hz): var l: Vector3 = f.basis() * (Basis(Vector3.UP, m.eye.x) * Basis(Vector3.RIGHT, m.eye.y)) * Vector3.FORWARD; o.aim = rad_to_deg(l.angle_to(ship - f.pos))
+		var now: bool = m.lids.x > 60.0; o.winks += int(now and not shut and t < 7.2); shut = now; o.wing = maxf(o.wing, m.blade[0].x)
+		if t > 7.2 and m.sees != null: o.after = maxf(o.after, (m.sees as Vector3).distance_to(p))
+	return o
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	var o := run(60, 16.0, fault)
@@ -62,4 +75,7 @@ func _initialize() -> void:
 	for hz in [30, 60, 120]:
 		var c := puffs(hz, 12.0 if fault != "deaf" else 0.0); ok("M8 what calls from 9 m he turns to at once, one time each, %d a second" % hz, c.at.size() == 2 and absf(c.at[0] - 5.0) < 0.1 and absf(c.at[1] - 20.0) < 0.1 and c.aim < 5.0 and c.her > 0, "at %s s, his eye within %.1f degrees, still %d looks at her" % [c.at, c.aim, c.her])
 	var far := puffs(60, 6.0); ok("M8 beyond its distance he does not notice", far.at.is_empty(), str(far.at))
+	for hz in [30, 60, 120]:
+		for q2 in [[0.0, 1.0], [0.0, -1.0], [1.1, 1.0], [1.1, -1.0]]:
+			var c := call_on(hz, q2[0], q2[1], fault); ok("M9 he passes her call on: looks at the ship when it should wake, winks twice, then goes on, %d a second, she at %.1f m/s" % [hz, q2[0]], c.aim < 20.0 and c.winks == 2 and c.wing > 45.0 and c.after < 5.0, "%.0f degrees off, %d winks, wings %.0f" % [c.aim, c.winks, c.wing])
 	print("ATLAS MIND ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))

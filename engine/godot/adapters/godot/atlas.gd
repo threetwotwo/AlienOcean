@@ -51,6 +51,9 @@ static func paint(p: String) -> ShaderMaterial:
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
 	m.set_shader_parameter("baked", 1.0); return m
 
+## She calls the ship, he passes it on: turns to it and winks twice. For the ship's side of the call (core/m09_vessel): wake it about 1.4 s later.
+func pass_on(p: Vector3) -> void: mind.pass_on(p)
+
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
 func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:

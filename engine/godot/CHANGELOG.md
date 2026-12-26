@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas can pass her call on to the ship
+- Nothing to see yet: when the ships thread's call of the ship is in, he turns to where the ship is, wings up, and winks twice at it, slowly; the ship wakes at the second wink (atlas.pass_on(point), 1.4 s).
+- A ship that comes to her by itself at 4 m/s: he makes room for it and stays with her (P5 in test_companion_flight). Test M9 in test_atlas_mind (fault mute).
+
 ## 0.6.0-dev (27 Dec 2026, companions thread): Atlas thinks three times faster close to thick coral
 - Nothing to see: he keeps the same distances. Where she rests deep among the corals by the grazers' stone his thinking cost up to .65 ms a tick in the cloud, seven times as much as in open water.
 - Cause: pinned between corals he can't reach his place beside her, so he asked for rock 1.3 m round himself in every tick, and up to six more times for a way out. Such a question costs by the coral its ball touches.

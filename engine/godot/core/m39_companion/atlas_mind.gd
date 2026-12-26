@@ -108,17 +108,24 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 			at = find.pos
 			if not _over_edge(at, f): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
+	if pass_t < PASS_S:      # he passes a call on: nothing else matters for that moment
+		pass_t += dt; at = pass_at
 	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
 	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
-		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
+		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" and pass_t >= PASS_S else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
 		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -0.7 * flat, 0.7 * flat), -cos(c) * flat)
 	else: f.look_at = at
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
 	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
+
+## She calls the ship through him: he turns to where it is, wings up, and winks twice at it, slowly. The ship wakes at the second one (PASS_S in all).
+const PASS_S := 2.0; const WINKS := [0.95, 1.40]; const WINK_S := 0.30
+var pass_t := PASS_S; var pass_at := Vector3.ZERO
+func pass_on(p: Vector3) -> void: pass_at = p; pass_t = 0.0
 
 ## A thing that calls comes before the others and does not wait for his next look round.
 var heard := {}                 # find id -> true, from when he turned to it until it is over
@@ -134,16 +141,18 @@ func _called(f, her: Dictionary, finds: Array) -> void:
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
 var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
 func _face(dt: float) -> void:
-	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" else "ease")
+	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" or pass_t < PASS_S else "ease")
 	var g: Vector2 = LIDS[feels]; lid = Vector2(_soft(lid.x, g.x, 0.12, dt), _soft(lid.y, g.y, 0.12, dt))
 	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
 	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
+	if pass_t < PASS_S: blink = maxf(blink, 0.5)      # no blink of his own among the winks
 	lids = lid.lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
+	for w: float in WINKS: lids = lids.lerp(SHUT, sin(PI * clampf((pass_t - w) / WINK_S, 0.0, 1.0)))
 	for i in 2: bend[i] = _soft(bend[i], (-30.0 if feels == "happy" else 6.0) * smoothstep(14.0, 44.0, blade[i].x), 0.10, dt) if blade[i].x > 14.0 else _soft(bend[i], 0.0, 0.05, dt)      # tips only turn in once the wing is up, clear of his cheeks
 
 func _blades(dt: float, f, v: float) -> void:
 	var goal := HANG.lerp(BACK, smoothstep(0.9, 2.6, maxf(v, f.vel.length())))
-	if state in [GO, OPEN, WORK] or perch != "away": goal = LISTEN
+	if state in [GO, OPEN, WORK] or perch != "away" or pass_t < PASS_S: goal = LISTEN
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
 	tuck = clampf(tuck + (dt if perch == "sits" else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
