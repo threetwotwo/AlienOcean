@@ -9,7 +9,7 @@ var stays := 0.5                # s it runs on, once there, before it sticks aga
 var play := 0.0                 # free way between the teeth, whole
 var give := 14.0; var damp := 0.35      # the shaft: rad/s of its own swing, and how fast that dies (1 = no swing)
 var lo := -INF; var hi := INF; var bounce := 0.25      # hard stops of the load, and what is left of its speed after them
-var x := 0.0; var v := 0.0; var m := 0.0; var mv := 0.0; var awake := 0.0; var asked := 0.0; var goal := NAN; var goal_v := 0.0; var knock := 0.0      # knock: speed of the last blow on a stop in this step, 0 = none
+var x := 0.0; var v := 0.0; var m := 0.0; var mv := 0.0; var awake := 0.0; var asked := 0.0; var zeal := 1.0; var goal := NAN; var goal_v := 0.0; var knock := 0.0      # knock: speed of the last blow on a stop in this step, 0 = none
 
 func _init(with := {}, at := 0.0) -> void:
 	for k: String in with: set(k, with[k])
@@ -22,10 +22,12 @@ func step(dt: float, to: float) -> float:
 		var err := to - m
 		if absf(err) > stick or absf(mv) > 0.0:
 			asked += h
+			if awake <= 0.0: zeal = 0.0      # a small correction is made gently, a long way with all it has
+			zeal = maxf(zeal, clampf(absf(err) / (12.0 * stick), 0.15, 1.0)) if stick > 0.0 else 1.0
 			if asked >= late: awake = stays
 		else: asked = 0.0; awake -= h
-		var want := 0.0 if awake <= 0.0 else clampf(goal_v + signf(err) * sqrt(2.0 * accel * 0.8 * absf(err)), -speed, speed)
-		mv = move_toward(mv, want, accel * h)
+		var a := accel * zeal; var want := 0.0 if awake <= 0.0 else clampf(goal_v + signf(err) * sqrt(2.0 * a * 0.8 * absf(err)), -speed, speed)
+		mv = move_toward(mv, want, a * h)
 		if absf(err) <= absf(mv) * h + accel * h * h and absf(mv - goal_v) <= accel * h * 6.0: m = to; mv = goal_v if absf(goal_v) > 0.02 * speed else 0.0
 		else: m += mv * h
 		var d := m - x; var pull := signf(d) * maxf(absf(d) - play * 0.5, 0.0)
