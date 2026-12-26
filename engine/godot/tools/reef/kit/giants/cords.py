@@ -102,7 +102,9 @@ def skin(cords, h=.05, holes=(), floor=None, n=48, box=None):
     for q in range(0, len(keys), 64):
         K_ = keys[q:q + 64]; L = np.array(K_, float) * w + g0 - h; seg = [np.array(lists[k]) for k in K_]; start = np.r_[0, np.cumsum([len(s) for s in seg])]; D, W, S = _fields(L, h, m, start, np.concatenate(seg), A, B, RA, RB, EA, EB, S0, S1, I, Q, C)
         for b in range(len(K_)):
-            d = D[b]; c = d[1:-1, 1:-1, 1:-1]
+            d = D[b]; c = d[1:-1, 1:-1, 1:-1]; e = d
+            for a in range(3): e = .5 * e.take(np.arange(1, e.shape[a] - 1), a) + .25 * (e.take(np.arange(0, e.shape[a] - 2), a) + e.take(np.arange(2, e.shape[a]), a))
+            c = np.minimum(c, e)      # a crack narrower than the grid is closed all along (half caught by it, it was a row of stitches); nothing gets thinner
             if not (c.min() < 0 < c.max()): continue
             v, f, _, _ = measure.marching_cubes(c, 0.0); u = v + 1; j = np.clip(np.floor(u).astype(int), 0, m - 2); t = u - j; gr = np.gradient(d); nn = np.zeros((len(v), 3))
             for a in range(3):

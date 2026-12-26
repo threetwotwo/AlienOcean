@@ -2,7 +2,7 @@
 """Puts one regrown giant into the forest in place of the one that stood there (27 Dec 2026): its shape, and the small corals that live on it.
 usage: giant_in_place.py <in profile.json> <out profile.json> <name> <tree.npz (V, F)> <homes.json> [shape = the name its baked files have, may hold ../folder/]
 The corals are seated by hand-made rules, not strewn: a few families at the places a swimmer looks at (both sides of each door, the elbow, the shoulders of the limb that lay down, the feet that run furthest),
-each one large leader, its own kind round it, and one companion kind. Between them the wood and the sand stay bare. Nothing in a door, in the room's middle or on her way."""
+each one large leader, its own kind round it, and one companion kind. Between them the wood and the sand stay bare. Nothing in a door or on her way, and nothing in the hollow: in its shade fans and tubes on the dark wall read as loose red strips; the open polyps are its life."""
 import sys, json, math, base64, os
 import numpy as np
 from scipy.spatial import cKDTree
@@ -18,11 +18,12 @@ T = V[F]; C = T.mean(1); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar 
 rng = np.random.default_rng(8)      # every coral sits on her wood, none on the sand (Gary, 27 Dec: "Corals are growing on the sand bed again n they aren't supposed to")
 tree = cKDTree(C); free = np.min([np.linalg.norm(C - np.array(H[k]), axis=1) for k in ("heart", "door_a", "door_b", "chimney")], axis=0); life = []; put = []
 def one(i, kind, size, tone=0, light=1.):
-    ball = "moon" in kind or "brain" in kind      # a dome: low on a broad root and sunk into it; on a strand it hung like a ball stuck to the tree
+    ball = "moon" in kind or "brain" in kind; flat = "table" in kind or "tiers" in kind      # a dome: low on a broad root and sunk into it; on a strand it hung like a ball stuck to the tree
     if ball and (n[i, 1] < .72 or C[i, 1] > 1.5 or size < .3): return False
+    if flat and n[i, 1] < .2: return False      # (a table grows level, out of the wood like a shelf; square to a steep root it was a plate stuck on)
     if free[i] < 1.35 + .35 * size or trail.query(W[i][:2])[0] < 1.1 + .5 * size: return False
     if any(np.linalg.norm(C[i] - r) < .40 * (size + b) for r, b in put): return False
-    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .07) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * [1, 1, .6] + [0, 0, 1.3 if "fan" in kind else .45])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
+    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
 unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 def family(at, lead, mates, other, big, wide=1.6, many=9, wall=False):
     j = np.array(tree.query_ball_point(at, wide + .8)); 
@@ -45,8 +46,4 @@ family(beside("door_b", 1, 1.4, .6), GOLD[0], GOLD, SAGE, 1.3, 1.7, 10); family(
 e = np.array(H["elbow"]); family(e + [-.6, -.3, 0], "pic_htable_lilac_0", LILAC, OCHRE, 1.5, 1.8, 10); family(e + [1.6, .2, -1.2], GOLD[1], GOLD, TEAL, 1.0, 1.4, 7); family(e + [-3.2, 2.2, 0], "pic_bush_teal_1", TEAL, LILAC, .9, 1.5, 7)
 for a_, r, lead, m, o, b in ((.35, 5.4, OCHRE[0], OCHRE, LILAC, 1.1), (1.35, 5.2, "pic_htable_lilac_0", LILAC, SAGE, 1.4), (3.65, 5.6, "pic_tiers_ochre_0", SAGE, ORANGEF, 1.1), (4.15, 7.2, "pic_htable_teal_0", TEAL, GOLD, 1.0), (5.75, 6.4, "pic_staghorn_violet_0", ["pic_staghorn_violet_0"], OCHRE, 1.2), (2.05, 7.4, OCHRE[1], OCHRE, GOLD, .9)): family(np.array([math.cos(a_) * r, .35, math.sin(a_) * r]), lead, m, o, b, 1.7, 9)
 for at in ((-3.4, 6.6, 2.2), (2.7, 7.0, 3.0), (3.4, 6.6, -1.6), (-2.6, 7.2, -3.0)): family(np.array(at), ROSEF[0], ROSEF, SAGE, .95, 1.3, 4, True)      # fans on the shoulders, in the current
-inside = np.linalg.norm(C[:, [0, 2]], axis=1) < 2.7
-def room(a_, y_, lead, m, o, b, many=7): v = np.array([math.cos(a_), 0, math.sin(a_)]); j = np.flatnonzero(inside & (np.abs(C[:, 1] - y_) < .8) & ((C * v).sum(1) > 0) & ((n * v).sum(1) < .1)); d = np.linalg.norm(C[j] - (v * 2.1 + [0, y_, 0]), axis=1); family(C[j[np.argmin(d)]] if len(j) else v * 2.1 + [0, y_, 0], lead, m, o, b, 1.2, many, True)
-room(.35, .9, "pic_softo_1", ["pic_softo_1", "pic_softo_2"], ["pic_tubesy_1", "pic_hfan_orange_0"], .75, 9); room(3.75, 1.1, "pic_hfan_rose_0", ["pic_hfan_rose_0", "pic_hfan_orange_0"], ["pic_softo_2"], .95, 7); room(1.55, 1.0, "pic_tubesy_2", ["pic_tubesy_1", "pic_tubesy_2"], ["pic_softo_1"], .6, 8); room(5.9, 1.6, "pic_hfan_orange_0", ["pic_hfan_orange_0"], ["pic_softo_1", "pic_softo_2"], .9, 6)      # her room: what likes the shade, in warm colours against the dark
-bed = np.array(H["bed"]); family(bed + [.9, .3, .9], "pic_softo_1", ["pic_softo_1", "pic_softo_2"], ["pic_soft_1"], .5, 1.1, 5)      # inside, in the shade: a few soft corals by the wall
 f["life"] += life; t[0] = rest[0] if rest else name; json.dump(p, open(dst, "w"), separators=(",", ":")); print("life", before, "- her old", int(mine.sum()), "+ new", len(life), "=", len(f["life"]))

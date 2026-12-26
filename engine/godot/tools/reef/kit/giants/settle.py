@@ -43,24 +43,29 @@ def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
 def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thick=(.095, .20)):
     """young strands that climb the old wood out of the sand, wind round it, part, and end in a small head or sink back in. Without them old wood is one large smooth form, and that close up reads as a thigh.
     way(p, n, turn) -> where they strive, at a point of the skin; most turn the same way round her, some against it and cross the others. shun: places (point, metres) that stay free: her doors"""
-    st = .16
+    st = .16; laid = np.zeros((0, 3))
     for i in S.pick(w, rng, apart, many):
         since = len(T.C); turn = 1. if rng.random() < .75 else -1.; todo = [(S.P[i], None, rng.uniform(*thick), rng.uniform(*long), 0)]
         while todo:
-            p, t, r, L, depth = todo.pop(); n = max(int(L / st), 6); bend = .20 * wander(n, rng, 1.3, st); X = []; forks = [] if depth > 1 or L < 1.6 else [int(n * f) for f in rng.uniform(.22, .72, 1 + (L > 3.5) + (L > 7))]
+            p, t, r, L, depth = todo.pop(); others = cKDTree(laid) if len(laid) else None; n = max(int(L / st), 6); bend = .20 * wander(n, rng, 1.3, st); X = []; forks = [] if depth > 1 or L < 1.6 else [int(n * f) for f in rng.uniform(.22, .72, 1 + (L > 3.5) + (L > 7))]
             for m in range(n):
                 near = S.t.query_ball_point(p, .24); k = S.t.query(p)[1]; q, v = S.P[k], unit(S.N[near].mean(0)) if near else S.N[k]; lift = max(((S.P[near] - q) @ v).max(), 0) if near else 0
                 if len(X) > 4 and any(np.linalg.norm(q - c) < d for c, d in shun): break
-                X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); t = g if t is None else unit(.74 * t + .26 * g)
+                X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); c = others.query_ball_point(q, .55) if others and m > 5 else ()
+                if len(c): c = laid[c]; e = q - c[np.argmin(np.linalg.norm(c - q, axis=1))]; e = e - v * (e @ v); g = unit(g + 1.6 * unit(e) * max(1 - np.linalg.norm(e) / .55, 0))      # it keeps off the strands before it (left to themselves they all ran together into one orange lump)
+                t = g if t is None else unit(.74 * t + .26 * g)
                 t = unit(t - v * (t @ v) + np.cross(v, t) * bend[m]); p = q + t * st
                 if m in forks and (L - m * st) > 2.2: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.65, 1.), depth + 1))
             if len(X) < 8: continue      # (stopped at a door at once)
-            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = depth > 0 and rng.random() < .5; k = np.maximum(r * (1.12 - .42 * u ** 1.2) * (1. if tips else np.interp(u, [.5, 1], [1, .4])), .06) * (1 + .12 * wander(len(X), rng, .8, st))
+            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = rng.random() < (.65 if depth else .35); k = np.maximum(r * (1.12 - .42 * u ** 1.2) * (1. if tips else np.interp(u, [.5, 1], [1, .4])), .06) * (1 + .12 * wander(len(X), rng, .8, st))
             for _ in range(3): X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
             if not depth: X[0] -= [0, .25, 0]
             if tips: X = np.vstack([X, X[-1] + (v * .7 + V(0, .5, 0) + t * .4) * rng.uniform(.10, .26)]); k = np.r_[k, k[-1]]
-            else: j = max(len(X) // 3, 3); X[-j:] -= v * np.maximum(k[-j:, None], .09) * np.linspace(0, 1.35, j)[:, None] ** 1.6      # it thins out and sinks in (cut off full and round it looked like a tongue)
-            T.cord(X, k, k=.6, tag=4)
+            else: j = min(max(len(X) // 3, 3), 6); X[-j:] -= v * np.maximum(k[-j:, None], .09) * np.linspace(0, 2.4, j)[:, None] ** 1.3      # it thins out and sinks in (cut off full and round it looked like a tongue), and within a metre: where it lay level with the wood for longer its colour was a red stain
+            T.cord(X, k, k=.42, tag=4); laid = np.vstack([laid, X])
+            for m in np.flatnonzero(rng.random(len(X)) < .03):      # and buds along it, more where it is old: a strand without them looked poured
+                if not 3 < m < len(X) - 5: continue
+                h = S.t.query(X[m])[1]; v_ = S.N[h]; d = unit(v_ + .8 * rng.choice([-1, 1]) * np.cross(v_, unit(X[m + 1] - X[m - 1])) + V(0, .5, 0)); b = rng.uniform(.10, .34); Y = np.array([X[m], X[m] + d * (k[m] + b * .5), X[m] + d * (k[m] + b * .6) + V(0, b * .4, 0)]); T.cord(Y, np.array([k[m] * .8, .062, .058]), k=.4, tag=4); T.head(Y, unit(Y[-1] - Y[-2]), X[m] - v_, rng.uniform(.30, .52))
             if tips: T.head(X, unit(X[-1] - X[-2]), S.P[k_ := S.t.query(X[-1])[1]] - S.N[k_], rng.uniform(.6, .95))
         T.kin(since)
 

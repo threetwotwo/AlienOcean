@@ -45,7 +45,7 @@ def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
     return np.c_[c[0] + Q[:, 0], c[1] + y, c[2] + Q[:, 1]], q
 
 class Tree:
-    def __init__(s, seed): s.rng = np.random.default_rng(seed); s.C = []; s.ends = []; s.heads = []; s.ground = lambda x, z: 0 * np.asarray(x, float)      # ground: how high the sand lies there (m, the tree's foot = 0)
+    def __init__(s, seed): s.rng = np.random.default_rng(seed); s.kind = np.random.default_rng(seed + 100); s.C = []; s.ends = []; s.heads = []; s.ground = lambda x, z: 0 * np.asarray(x, float)      # ground: how high the sand lies there (m, the tree's foot = 0)
     def cord(s, *a, **k): k.setdefault("seed", len(s.C)); s.C.append(Cord(*a, **k)); return s.C[-1]
     def kin(s, since, name=None):      # all cords grown since then are of one kind of flesh: they share a tone
         s.n_kin = getattr(s, "n_kin", -1) + 1; [setattr(c, "kin", s.n_kin) for c in s.C[since:] if c.kin < 0]
@@ -63,8 +63,17 @@ class Tree:
         else: ax = np.linalg.svd(P2, full_matrices=False)[2][0]; k = P2 @ ax; cut = np.quantile(k, rng.uniform(.36, .64)); parts = [np.flatnonzero(k <= cut), np.flatnonzero(k > cut)]
         for g in parts:
             if len(g): s.branch(q, unit(t1 + .8 * unit(Q[g].mean(0) - q)), E, idx[g], depth + 1)
-    def head(s, q, t, mid, big=1.):      # the living end: a cluster of round knobs, largest at its crown, a few loose ones down its stem
-        rng = s.rng; X = q; q = X[-1]; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = max(big * HEAD * .74 * 3.2 ** rng.power(.8), .125); c = q + up * R * .55; s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); n = int(rng.integers(7, 12)) if R > .17 else 6; e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
+    def head(s, q, t, mid, big=1.):      # the living end: a cluster of round knobs, largest at its crown, a few loose ones down its stem; or, a patch of the crown at a time, short fingers or a low notched palm (all of them knobs looked like popcorn)
+        X = q; q = X[-1]; kind = .5 + .30 * math.sin(1.7 * q[0] + .9 * q[1]) * math.cos(1.5 * q[2] - .6 * q[1]) + s.kind.uniform(-.34, .34); rng = s.rng if .30 < kind < .66 else s.kind; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = max(big * HEAD * .74 * 3.2 ** rng.power(.8), .125); c = q + up * R * .55; n = int(rng.integers(7, 12)) if R > .17 else 6; e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1)
+        if kind <= .30:      # a small bush: stems all round it, each with a bead at its end, none as long as the next (five long ones side by side were a hand)
+            m = 6 + int(R > .17) + int(R > .25) + int(rng.integers(0, 3)); a0 = rng.uniform(0, 6.28)
+            for i in range(m): z = 1 - (i + .4) / m * .95; a = 2.39996 * i + a0 + rng.uniform(-.25, .25); o = math.sqrt(1 - z * z); d = unit(up * (z + .25) + (e1 * math.cos(a) + e2 * math.sin(a)) * o); L = R * rng.uniform(1.0, 1.75); r = max(R * rng.uniform(.20, .27), .045); e = q + up * R * .25 + d * L; s.cord(np.array([q - t * .12, q + up * R * .22 + d * L * .45, e]), np.array([R_END * .85, r, r * .95]), k=.45, tag=2); s.C.append(ball(e, r * rng.uniform(1.25, 1.55), .25, 2)); s.ends.append((e + d * r, r * 1.7))
+            return
+        if kind >= .66:      # a palm: broad across the water, thin along it, its rim in many small lobes
+            a = rng.uniform(-.5, .5); w = unit(e1 * math.cos(a) + e2 * math.sin(a)); m = 6 + int(R > .18) + 2 * int(R > .26); r = max(R * .30, .05); s.cord(np.array([q - t * .1, q + up * R * .45, q + up * R * .95]), np.array([R_END, R * .42, R * .36]), k=.6, tag=2)
+            for f in np.linspace(-1, 1, m) + rng.uniform(-.07, .07, m): b = f * 1.15; e = q + up * R * (.30 + 1.25 * math.cos(b)) * rng.uniform(.9, 1.1) + w * R * 1.35 * math.sin(b); s.cord(np.array([q + up * R * .35, q + up * R * .6 + w * R * .6 * math.sin(b), e]), np.array([r * 1.2, r * 1.3, r]), k=.8, tag=2); s.C.append(ball(e, r * rng.uniform(1.0, 1.35), .3, 2)); s.ends.append((e + unit(e - q) * r * .7, r * 1.6))
+            return
+        s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
         for i in range(n):
             z = 1 - (i + .5) / n * 1.35; a = 2.39996 * i + rng.uniform(-.25, .25); w = math.sqrt(max(1 - z * z, 0)); d = up * z + (e1 * math.cos(a) + e2 * math.sin(a)) * w; r = R * rng.uniform(.36, .50) * (1.05 - .25 * (i / n)); s.C.append(ball(c + d * R * .92, r, .28, 2)); s.ends.append((c + d * (R * .92 + r * .8), r))
         for _ in range(rng.integers(1, 4)): i = int(rng.uniform(.25, .9) * (len(X) - 1)); a = rng.uniform(0, 6.28); d = unit(e1 * math.cos(a) + e2 * math.sin(a) + .3 * up); s.C.append(ball(X[i] + d * R_END * .95, rng.uniform(.06, .10), .35, 2)); s.ends.append((X[i] + d * R_END * 1.6, .1))
@@ -89,7 +98,7 @@ class Tree:
         rng = s.rng; since = len(s.C); X, w = even(X, .2, np.broadcast_to(np.asarray(w, float), (len(X),))); X = soften(X, w * 1.15); T, E, F = across(X); n = len(X); u = np.linspace(0, 1, n); out = []; a0 = np.arange(m) * 6.283 / m + rng.uniform(0, 6.28) if start is None else np.asarray(start); f = np.clip(rng.dirichlet(np.full(m, 5.)) * m, .35, 1.9); g = np.minimum(np.clip(u / close[0], 0, 1) if close[0] else 1, np.clip((1 - u) / close[1], 0, 1) if close[1] else 1) * np.ones(n); g = .35 + .65 * np.sin(g * math.pi / 2)
         for j in range(m): a = a0[j] + twist * u * n * .2 / 3 + .55 * wander(n, rng, 2.5, .2); rs = w * thin * f[j] ** .5 * (1 + .16 * wander(n, rng, 1.3, .2)); o = w * spread * g * (1 + .20 * wander(n, rng, 1.8, .2)); Y = X + (E * np.cos(a)[:, None] + F * np.sin(a)[:, None]) * o[:, None]; rs = rs * np.clip(1.6 * g - .6, .25, 1); Y, rs = foot(Y, rs, X[-1], w[-1]) if foot else (Y, rs); e_ = max(6, int(len(Y) * (1 - part * rng.random() ** 1.5))); Y, rs = Y[:e_], rs[:e_]; s.cord(Y, rs, k=k, fold=fold, tag=tag); out.append((Y, rs))
         q = w * (core + (.92 - core) * np.clip((1 - g) / .65, 0, 1)); e = n if close[1] else max(4, int(n * .95)); Y, rs = X[:e], (q * np.interp(u, [0, .75, 1], [1, 1, .62 if e < n else 1]))[:e]
-        if foot: t = Y[-1] - Y[-2]; d = np.linspace(0, 1, 9)[1:, None]; Y = np.vstack([Y, Y[-1] + d * [t[0] * 2, -Y[-1][1] - .5, t[2] * 2]]); rs = np.r_[rs, rs[-1] * (1 - .20 * d[:, 0])]      # and it too goes down into the sand (it hung there as a blunt stub)
+        if foot: t = Y[-1] - Y[-2]; d = np.linspace(0, 1, 9)[1:, None]; Y = np.vstack([Y, Y[-1] + d * [t[0] * 2, -Y[-1][1] - .5, t[2] * 2]]); rs = np.r_[rs, rs[-1] * (1 + 1.6 * d[:, 0] ** 3)]      # and it too goes down into the sand (it hung there as a blunt stub), wider where it enters it (else it stood on it like a sawn-off pipe)
         s.cord(Y, rs, k=k, tag=tag); s.kin(since); return out      # (where they draw together they become one body; where they part, its middle thins out between them)
     def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0.):
         """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it"""
@@ -99,7 +108,7 @@ class Tree:
         if split and reach > 2.2:
             for f in ([.30, .58] if reach > 4.5 else [.42]):
                 i = int(f * n)
-                if i < len(X) - 3 and rng.random() < .85: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.9, 1.2), w[i] * .66, reach > 4 and f < .5, tag=tag)
+                if i < len(X) - 3 and rng.random() < .65: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.9, 1.2), w[i] * .78, reach > 4 and f < .5, tag=tag)
         return X, w
     def tie(s, X, w, lines, k=.5, fold=(3, .18), tag=0):
         """a late strand along X that comes out of one of `lines` and goes into another: its two ends lie in the middle of what stands nearest"""
