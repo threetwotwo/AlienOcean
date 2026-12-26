@@ -5,6 +5,12 @@
 - `core/m31_school/school_species.json`: `squirrelfish` (small group near shade and overhangs), `hawkfish` (alone, hovers low among corals; it cannot sit on them yet), `triggerfish` (alone, wider home). No place casts them yet.
 - `tests/test_school.gd` measures all three with the others.
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): half way in and the lilac hill on her way out without copies
+- What you will see: on her way out a hill with a peak off its middle, two lower steps beside it and dark rock between its groups, where one lilac bush stood more than a hundred times; half way in an open teal antler against the water; at the ledge the elkhorn coral with rough, uneven palms and low neighbours at its foot.
+- Two blind judges, order swapped, took the new in both places (lilac hill 13 v 8.5 of 20, half way in 14 v 12.5); the peak off the middle, no loose pieces at the foot and a deeper teal are their wishes, done after it. Corals with their double within a metre in the whole garden: 34 % this morning, 18.7 before this step, 16.9 now. 2,228 corals (2,260 before).
+- Plans, run in this order after start_apart.json: tools/blockout/garden_steps/mid_apart.json, elkhorn_neighbours.json, lilac_hill_apart.json, teal_high_point.json, lilac_hill_mend.json.
+- In the repo, in no scene yet: giant clams, feather stars, mushroom corals, sea whips, the broad teal bush. LEARNT: small bright animals lying on top read as ornaments, a single ball or disc on the sand as placed; a new coral's coarse levels must be looked at from 5 and 10 m before many are set.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
 - What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
 - Corals with their double within a metre: about half before, 3 % at the ledge, 1 % in her first view. 2,260 corals in the garden (2,307 before this step).
