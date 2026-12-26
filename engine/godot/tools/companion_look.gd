@@ -5,6 +5,7 @@
 ##   HOLD=9.5 LIVE=/tmp/shots.txt   the game stands still from second 9.5 and every line added to the file is drawn (the garden loads for minutes, a picture takes seconds):
 ##       name body camera_degrees/height/metres/lens right/up/behind turn pitch [frames]     body -1 = none; camera degrees round her as in SIDE; "reload" reads the bodies again; "quit" ends it
 extends "res://tools/girl_garden_film.gd"
+const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const LIN := {"cream": [.86, .80, .68], "yellow": [.95, .52, .03], "teal": [.02, .13, .17], "red": [.70, .03, .05], "orange": [.90, .25, .03], "fin": [1.0, .42, .10], "lens": [.006, .010, .016], "petal": [1.0, .50, .08], "shine": [1.0, 1.0, 1.0]}
 var kin: Array = []
 var turn_ := 0
@@ -16,12 +17,15 @@ static func surface(n: String, own := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	for q in [c, Color(0.5, 0.5, 1.0)]: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(q); t.append(ImageTexture.create_from_image(im))
 	m.set_shader_parameter("tex_color", t[0]); m.set_shader_parameter("tex_relief", t[1]); return m
 
+## a finished game body carries its paint in its points: the ships' and robots' one painted shell
+static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); return m
+
 static func body(path: String) -> Node3D:
 	var d := GLTFDocument.new(); var s := GLTFState.new()
 	if d.append_from_file(path, s) != OK: push_error("no body at " + path); return null
 	var n: Node3D = d.generate_scene(s)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
+		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, painted() if mi.mesh.surface_get_format(k) & Mesh.ARRAY_FORMAT_COLOR and String(mi.mesh.surface_get_material(k).resource_name) == "shell" else surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
 	return n
 
 func _nums(k: String, i_: int, d: String) -> PackedFloat64Array:
@@ -57,6 +61,14 @@ func _live_shots() -> bool:
 		kin.clear(); shot = []
 		for p in OS.get_environment("BODIES").split(",", false): var b := body(p); g.add_child(b); kin.append(b)
 		return false
+	# words at the end: "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
+	for w in shot:
+		for b in kin:
+			if b.find_child("cradle", true, false) == null: continue
+			var rig: Rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
+			if w.begins_with("blades="): var q := w.trim_prefix("blades=").split_floats("/"); rig.blades(q[0], q[1])
+			if w == "arms=work": rig.arms(1.0, Rig.REACH_OUT, Rig.HOLD_UP)
+			elif w.begins_with("arms="): rig.arms(float(w.trim_prefix("arms=")))
 	var c := shot[2].split_floats("/"); var a := shot[3].split_floats("/"); var f := Basis(Vector3.UP, head_); var at: Vector3 = g.girl.centre()
 	for k in kin.size(): kin[k].visible = k == int(shot[1]); kin[k].global_position = at + f * Vector3(a[0], a[1], a[2]); kin[k].global_basis = f * Basis(Vector3.UP, deg_to_rad(float(shot[4]))) * Basis(Vector3.RIGHT, deg_to_rad(float(shot[5])))
 	var q := head_ + deg_to_rad(c[0]); var o := at + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2]); var aim := at + f * Vector3(a[0], a[1], a[2]) * 0.4

@@ -411,6 +411,11 @@ day the milestone was reached.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
 
+## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
+- Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
+- The arms lie inside the belly; a plate sinks, the elbows open, the hands slide out. No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
+- LEARNT: an arm that folds away must be checked at every step of its way, not only at both ends.
+
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
 - SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
   20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
