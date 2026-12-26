@@ -15,6 +15,11 @@ day the milestone was reached.
 - Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of sun on the whole violet mound (burns its column and the sand beside it at the domes); a least light for the darkest hollows (5 of 255 at most).
 - Two spots half way in are no longer named in the profile's "sun_on": they lie in shade on purpose.
 
+## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
+
+- On one side of every close fish the gill cover's lower edge was tucked IN under the flank: a hard black dash along the throat (named by judges on the moon wrasse and the trevally). The near level told the cover from the body by which edge lies further forward on the whole, a coin toss along the throat. It now goes by where each edge's own skin leads (`cage/near.py` `_is_cover`). Right on both sides of all 57 builds at hand; test in `test_maker.py`, the two edges swapped as planted fault. Fish show it once built again.
+- With the cover on the right side a second fault showed on the moon wrasse: a small open slot with straight corners. Each point of the body's lip asked only the skin beside it which way "under the cover" is, and three points went out instead of in. The whole edge now gives one answer (`_gill_shut`). Seen on the wrasse shut, on two breaths and wide open.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
