@@ -91,12 +91,13 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
     if todo:
         jf = os.path.join(td, 'job.json')
         with open(jf, 'w') as f: json.dump(job, f)
-        def one(i): return subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, fresh(i), str(i)], capture_output=True, text=True)
+        def one(i):      # (kept as soon as it is done, so a build that is stopped half way loses only what was growing; the words last: a file with its .json is whole)
+            r = subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, fresh(i), str(i)], capture_output=True, text=True)
+            if r.returncode == 0 and kept[i] != fresh(i): shutil.move(fresh(i), kept[i]); shutil.move(fresh(i) + '.json', kept[i] + '.json')
+            return r
         with ThreadPoolExecutor(min(LAYERS_AT_ONCE, len(todo))) as ex: R = list(ex.map(one, todo))
         for r in R:
             if r.returncode != 0: raise RuntimeError('grown coat solver failed: ' + r.stderr[-2000:])
-        for i in todo:
-            if kept[i] != fresh(i): shutil.move(fresh(i), kept[i]); shutil.move(fresh(i) + '.json', kept[i] + '.json')      # (the words last: a file with its .json is whole)
     out = []; ns = len(P); notes = []
     for f in kept:
         q = json.load(open(f + '.json')); m = q['layers'][0]; raw = np.fromfile(f, np.float32); notes += q['notes']
