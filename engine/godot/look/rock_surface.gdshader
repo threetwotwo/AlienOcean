@@ -35,7 +35,7 @@ uniform float use_bake_bc = 0.0;
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
 instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, as a plane: height = x * foot.x + z * foot.y + foot.z; w = 1 where it is known (scene_place.gd)
-uniform vec3 dust_c : source_color = vec3(0.88, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
+uniform vec3 dust_c : source_color = vec3(0.855, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
 uniform float dust_h = 0.05;      // m over the sand that wear its dust, more on what faces up and in its hollows
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
@@ -116,9 +116,9 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
 	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
 }
-vec3 dusted(vec3 c, vec3 p, float up, float high) {      // sand lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
+float dust(vec3 p, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
 	float h = p.y - (p.x * foot.x + p.z * foot.y + foot.z), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return mix(c, dust_c, foot.w * 0.85 * (1.0 - smoothstep(0.15 * t, t, h)));
+	return foot.w * 0.92 * (1.0 - smoothstep(0.15 * t, t, h));
 }
 
 void fragment() {
@@ -162,14 +162,14 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
-	if (use_rc > 0.5 && foot.w > 0.0) alb = dusted(alb, wpos, wnorm.y, texture(bake_rc, UV).r);
+	float df = use_rc > 0.5 && foot.w > 0.0 ? dust(wpos, wnorm.y, texture(bake_rc, UV).r) : 0.0; alb = mix(alb, dust_c, df);
 	float jf = join_f(wpos);
-	alb = mix(alb, skirt_c, jf);
+	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));
 	ALBEDO = sediment_skirt(alb, wpos, wnorm);
 	NORMAL_MAP = mix(texture(bake_n, UV).rgb, vec3(0.5, 0.5, 1.0), jf);
 	NORMAL_MAP_DEPTH = normal_k;
-	vec2 orm = texture(bake_orm, UV).rg;
+	vec2 orm = texture(bake_orm, UV).rg; orm.r = mix(orm.r, 1.0, 0.8 * df);
 	ROUGHNESS = roughness_base * orm.g / 0.85;
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
