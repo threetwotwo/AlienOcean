@@ -10,6 +10,7 @@ import os
 import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
+from .uv import slits_shut
 from .coat import grown as grown_coat, skin
 from .form import TAIL_TIP
 from .fins import ATLAS
@@ -679,7 +680,11 @@ def bake_body(B, uvr, res, out, fins=None):
             f = mesh.faces[k]; T3 += [[f[0], f[i], f[i + 1]] for i in range(1, len(f) - 1)]
         # fin membranes (ported 4 Dec): when a layer's record says fins true, the fin cards join the solve and their atlas texels are painted
         FP = fin_points(fins, out) if fins and any(L.get('fins') for L in PA['grown']) else None
-        G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'),
+        # the reaction runs on over the gill slits, as the flattening does (uv.slits_shut): a pattern lines its marks up along an edge, and an open slit is one. A trevally wore
+        # a row of long black specks along its gill cover, like the teeth of a comb (26 Dec)
+        weld, shut = slits_shut(V, getattr(B.gill, 'slits', [])); T3 = [[weld.get(int(v), int(v)) for v in t] for t in T3]
+        Pg = raster([mesh.faces[k] for k in sk], [uvr['face_uv'][k] for k in sk], shut, VN, res)[0][M].astype(P.dtype) if weld else P
+        G = grown_coat.grow(PA['grown'], shut, np.array(T3), Pg, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'),
                             fin=FP[:3] if FP else None)
         nb = len(P)
         # seat "scale" (Paint r8, advisor HP-PAINT-1 A, ported round 6): a reflector mark (iridophores in the scale pockets) is a property of whole
