@@ -43,10 +43,14 @@ def letter(t,o,d,size,m):
     me=bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); V=[]
     for v in me.vertices: V.append(o+(Z*CR+X*v.co.x+Y*v.co.y).normalized()*(CR+.0012))
     mesh('cl',V,[tuple(q.vertices) for q in me.polygons],m)
-LEVER=(.640,.072,-.158); PUSH=(.640,-.072,-.158); DIAL=(.652,0.,-.142); STICK=[cb.DRIVER[i]+cb.GRIP[i] for i in range(3)]; STICK[2]-=.080      # what moves on the console and turns about these points
+LEVER=(.640,.072,-.158); PUSH=(.640,-.072,-.158); DIAL=(.652,0.,-.142); CALL=(.586,0.,-.1625); STICK=[cb.DRIVER[i]+cb.GRIP[i] for i in range(3)]; STICK[2]-=.080      # what moves on the console and turns about these points
 def lever(p):      # the lamps: a thumb-thick lever that is thrown from one side to the other; the ball at its end is what she touches
     M=T(*LEVER); bar([(LEVER[0],LEVER[1],LEVER[2]-.006),(LEVER[0],LEVER[1],LEVER[2]+.050)],[.0075,.0060],p['ti'],n=12,k=4); ball('knob',(.0165,.0165,.0150),p['ochre'],M@T(0,0,.060),n=26)
 def push(p): lathe('push',[(-.020,.017),(.012,.017),(.014,.0285),(.022,.0290),(.0275,.025),(.0295,.013),(.0290,.001)],p['ochre'],T(*PUSH)@Rt('Y',-90),n=36,k=26)      # the sonar: a mushroom as wide as two of her fingers
+def call(p):      # Atlas: a flat pale key a finger wide with him on it, round, his two wings hanging; pressed, it calls him to the lid (Gary 26 Dec 2026: he is the ship's eyes)
+    x,y,z=CALL; M=T(x,y,z)@Rt('Y',-19); lathe('key',[(-.012,.0165),(.0045,.0165),(.0068,.0145),(.0072,.0125),(.0066,.0110),(.0066,.0005)],p['shell'],M@Rt('Y',-90),n=32,k=14); u=.0072
+    ball('key_sign',(.0060,.0056,.0014),p['graph'],M@T(.0008,0,u),n=16)
+    for s in (-1,1): bar([M@Vector((.0058,.0030*s,u)),M@Vector((.0046,.0082*s,u)),M@Vector((-.0002,.0098*s,u)),M@Vector((-.0066,.0092*s,u))],.0015,p['graph'],n=6,k=7)
 FACE=Rt('Y',-24)      # the dial leans toward her eye
 def dial(p):
     import kit; e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_; M=T(*DIAL)@FACE; lathe('dial',[(-.030,.036),(.004,.036),(.0065,.033),(.0065,.0315),(.002,.031),(.002,.001)],p['ti'],M@Rt('Y',-90),n=40,smooth=False); lathe('dial_face',[(.0024,.0305),(.0025,.001)],p['graph'],M@Rt('Y',-90),n=36,smooth=False)
@@ -109,7 +113,7 @@ def build():
     fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     # the cabin: sizes and reasons in cabin.py
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
-    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); e_=kit.ERR; kit.ERR=.0010 if e_<.005 else e_; node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('needle',lambda: needle(p)); dial(p); signs(p); lathe('lever_seat',[(-.02,.030),(.002,.030),(.006,.026),(.004,.012)],p['slate'],T(*LEVER)@Rt('Y',-90),n=32,k=12); lathe('push_seat',[(-.02,.040),(.004,.040),(.008,.036),(.004,.034)],p['slate'],T(*PUSH)@Rt('Y',-90),n=36,k=12); node('ready',lambda: torus('ready',.0375,.0026,p['stat'],T(PUSH[0],PUSH[1],PUSH[2]+.0085)@Rt('Y',90),k=6,n=36)); kit.ERR=e_; torus('compass_cup',.063,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
+    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); e_=kit.ERR; kit.ERR=.0010 if e_<.005 else e_; node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('call',lambda: call(p)); node('called',lambda: torus('called',.0200,.0020,p['stat'],T(CALL[0],CALL[1],CALL[2]+.0045)@Rt('Y',90-19),k=6,n=32)); lathe('key_seat',[(-.02,.0225),(.0030,.0225),(.0050,.0205),(.0030,.0172)],p['slate'],T(*CALL)@Rt('Y',-90-19),n=32,k=10); node('needle',lambda: needle(p)); dial(p); signs(p); lathe('lever_seat',[(-.02,.030),(.002,.030),(.006,.026),(.004,.012)],p['slate'],T(*LEVER)@Rt('Y',-90),n=32,k=12); lathe('push_seat',[(-.02,.040),(.004,.040),(.008,.036),(.004,.034)],p['slate'],T(*PUSH)@Rt('Y',-90),n=36,k=12); node('ready',lambda: torus('ready',.0375,.0026,p['stat'],T(PUSH[0],PUSH[1],PUSH[2]+.0085)@Rt('Y',90),k=6,n=36)); kit.ERR=e_; torus('compass_cup',.063,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
     q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):

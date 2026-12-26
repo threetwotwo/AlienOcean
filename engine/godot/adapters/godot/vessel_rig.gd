@@ -131,7 +131,7 @@ func plug_tick(dt: float, _services) -> void:
 
 ## Her hands work the sub (Gary, 26 Dec 2026: "diegetic design ... Tactile"): they lie on the sticks, which move as she steers; for the sonar and the lamps a hand leaves its stick, presses the plunger or throws the lever,
 ## and what it does happens at the touch, not at the key. Prior work: Thalassa v20.19 core/ik-rig.js lightButtonTimer (her hand reached for the switch). felt: what the pad should let her fingers feel, taken by field_kit.gd.
-var _held := false; var _on := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var felt := []
+var _held := false; var _on := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var _call := 0.0; var felt := []
 const LATE := 1.4; const TIP := 0.17; const PRESS := 0.16      # s: then it happens even if her hand is still on its way; rad a stick leans; s the hand stays on what it pressed
 func _her(): var b = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null; return b if b != null and b.has_method("hold") and b.hands != null and b.hands.ready() else null
 func _stick_grip(k: String) -> Array:      # the record in the stick's own frame, so the hand goes along as it leans
@@ -163,18 +163,21 @@ func _grip(want: bool, dt: float) -> void:
 	_tip += (to.limit_length(1.0) * TIP - _tip) * (1.0 - exp(-11.0 * dt))
 	for s in _stick: s.basis = Basis.from_euler(Vector3(-_tip.x, 0, -_tip.y))
 	if _part.has("push"): (_part.push as Node3D).position = _part.push_at + Vector3.DOWN * float(rec.controls.sonar.travel) * _push
+	_call = move_toward(_call, float(_busy.has(rec.controls.call.hand) and _busy[rec.controls.call.hand].what == "call" and float(_busy[rec.controls.call.hand].done) >= 0.0), dt / 0.06)
+	if _part.has("call"): (_part.call as Node3D).position = _part.call_at + Vector3.DOWN * float(rec.controls.call.travel) * _call
 	if _part.has("lever"): (_part.lever as Node3D).basis = Basis(Vector3.RIGHT, -float(rec.controls.lamps.throw) * smoothstep(-1.0, 1.0, _throw) * 2.0 + float(rec.controls.lamps.throw))
 	if _part.has("needle"): (_part.needle as Node3D).basis = Basis(NEEDLE, lerpf(2.094, -2.094, clampf(sub.boost / 100.0, 0.0, 1.0)) + _jolt.x * 9.0)
 	_deep += (Vector2(cockpit.depth, cockpit.depth + cockpit.under) - _deep) * (1.0 - exp(-6.0 * dt))      # needles have weight
 	if _part.has("deep"): (_part.deep as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.x) + _jolt.x * 4.0); (_part.ground as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.y))
 	if mats.has("ready"): (mats.ready as ShaderMaterial).set_shader_parameter("glow", cockpit.glow * (0.9 if ready_ >= 1.0 else 0.0))
+	if mats.has("called"): var sat := _perch() == "sits"; (mats.called as ShaderMaterial).set_shader_parameter("glow", cockpit.glow * (0.0 if not calls else 0.9 if sat else 0.9 * mind.ask))      # blinks while he is on his way, stays on while he sits
 	if mats.has("line"): (mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(0.55, 1.0, cockpit.lit), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring())
 const NEEDLE := Vector3(0, 0.9135, 0.4067)      # the dial's own axis: it leans 24 degrees toward her
 
 ## she wants something done: "sonar" or "lamps". False = that hand is busy, or the thing is not ready
 func reach(what: String) -> bool:
 	var c: Dictionary = rec.controls[what]; var k: String = c.hand
-	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0): return false
+	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0) or (what == "call" and not is_instance_valid(atlas)): return false
 	_busy[k] = {"what": what, "t": 0.0, "done": -1.0}; var her = _her()
 	if her != null and _part.has(c.node): her.hold(k, c.grip, _part[c.node])
 	return true
@@ -182,6 +185,15 @@ func _do(what: String) -> void:
 	match what:
 		"sonar": cockpit.ping(); felt.append(["breach", 1.0])
 		"lamps": lights(); felt.append(["interact", 1.0])
+		"call": calls = not calls; felt.append(["interact", 1.0])
+
+## The dish on the crown is Atlas's place (Gary, 26 Dec 2026: "Atlas is its eyes if you read thalassa"). As in Thalassa he never comes by himself: she calls him with his key on the console, and sends him up again.
+## He flies himself (core/m39_companion, its landing state) and asks for: pad() = where the dish is in this tick and how it moves, wants = he is called; pad_drawn() = the same as it is drawn in this frame.
+var calls := false
+func _dish() -> Vector3: return Vector3(rec.dish[0], rec.dish[1], rec.dish[2])
+func pad() -> Dictionary: return {"at": frame().translated_local(_dish()), "vel": velocity, "turn": sub.yaw_rate, "wants": calls and girl_aboard()}
+func pad_drawn() -> Transform3D: return body.global_transform.translated_local(_dish())
+func _perch() -> String: return String(atlas.get("perch")) if is_instance_valid(atlas) and atlas.get("perch") != null else "away"
 
 ## her head is held by a neck: it stays behind as the sub starts and nods forward as it stops
 func _sway(dt: float) -> void:
@@ -250,7 +262,8 @@ func _feel(dt: float) -> void:
 	var near := Vector2.ZERO; var ring_: PackedFloat32Array = cockpit.near_ring() if in_it else PackedFloat32Array()
 	for i in ring_.size(): if ring_[i] > near.x: near = Vector2(ring_[i], -TAU * i / ring_.size())
 	mind.step(dt, {"frame": frame(), "her": sw.pos, "her_vel": sw.vel, "aboard": in_it, "boarding": a.kind == "aboard" and a.aboard.vessel == self and a.phase != "seated", "aim": Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch),
-		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if atlas != null else null})
+		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if is_instance_valid(atlas) else null, "guest": 0 if not calls or not in_it else 2 if _perch() == "sits" else 1})
+	if not in_it and a.kind != "aboard": calls = false      # she has left: nobody calls any more
 	_switch = move_toward(_switch, 1.0 if lamps_on else 0.0, dt / 0.4); _lit = mind.lamps * _switch; _shine()
 	if not mats.has("pulse"): return
 	(mats.pulse as ShaderMaterial).set_shader_parameter("glow", 2.6 * mind.beat); (mats.way as ShaderMaterial).set_shader_parameter("lamp_k", 0.8 * mind.door); (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
@@ -332,7 +345,7 @@ func _draw_model() -> bool:
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
-	for k in ["line", "ready", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
+	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within
 	(mats.hull as ShaderMaterial).set_shader_parameter("collar", Color(Color("26313a"), GLARE / 4.0)); (mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
@@ -359,7 +372,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("compass"): _ball.append(mi)
 			if String(mi.name).begins_with("charm"): _charm.append(mi)
 			if String(mi.name).begins_with("stick"): _stick.append(mi)
-			if lod == 0 and String(mi.name) in ["push", "lever", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
+			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

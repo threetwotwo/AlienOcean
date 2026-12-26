@@ -135,10 +135,11 @@ func _judge() -> void:
 				for q in log2: if q[0] > from and q[1][i] == to: return q[0] - from
 				return 9.0
 			ok(said.size() == 4 and said[0][2] and not said[1][2] and said[2][2] and said[3][2], n + ": she reaches when asked, not while the plunger is still coming up")
-			ok(when.call(0, true, 1.5) > 0.15 and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
+			var own: bool = v._her() != null; if not own: print("SKIP her drawn body is not here: nobody's hand has a way to go, so it happens at the key")      # (the plain stand-in has no hands)
+			if OS.get_environment("AO_GIRL_BODY") == "girl": ok(own, n + ": her own body came when it was asked for (else: python3 tools/fetch_assets.py, then godot --import)")
+			ok((when.call(0, true, 1.5) > 0.15 or not own) and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
 			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
 			if st.has("miss"): ok(st.miss < 0.012, n + ": her hand is really on it (%.0f mm short)" % (st.miss * 1000.0))
-			else: print("SKIP her drawn body is not here")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
 			var turn := func(q: String) -> float: var b2: Basis = v._part[q].basis; var r2: Quaternion = b2.get_rotation_quaternion(); return wrapf(-r2.get_angle() * signf(r2.get_axis().dot(k.axis)), 0.0, TAU) if r2.get_angle() > 1e-4 else 0.0

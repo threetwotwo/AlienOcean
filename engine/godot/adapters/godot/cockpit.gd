@@ -26,6 +26,7 @@ var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, 
 const CARD := 9.0
 var _near := PackedFloat32Array(); var _calm := 0.0; var _wait := 0.0; var _met := {}; var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
 var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i := 0; var _n := 0; var _down := PhysicsRayQueryParameters3D.new()
+var lens: AtlasLens = null      # Atlas is the ship's eyes: what he looks at comes up on the left screen for a while (atlas_lens.gd)
 var _page: SubViewport; var _map: ColorRect; var _dial: Control; var _mats: Array[ShaderMaterial] = []; var _font: Font
 
 func setup(rig) -> void:
@@ -57,12 +58,12 @@ func step(dt: float, on: bool) -> void:
 	glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = move_toward(open, 1.0 if on else 0.0, dt / 1.5)      # lit at once, then the picture opens from the sub outward
 	var cam := get_viewport().get_camera_3d()
 	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
+	_see(dt, on)
 	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; _card = 0.0; return
 	_feel_floor(f.origin); _feel_ring(f); _listen(dt, f.origin)
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0)); var here := Vector2(f.origin.x, f.origin.z)
 	if trail.is_empty() or trail[-1].distance_to(here) > 1.6: trail.append(here); if trail.size() > 40: trail.remove_at(0)
-	var least := ROOM
-	for m in ring: least = minf(least, m)
+	var least := _least()
 	if under < LOW: least = under
 	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
@@ -73,6 +74,24 @@ func step(dt: float, on: bool) -> void:
 	_img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
 	var m: ShaderMaterial = _map.material; m.set_shader_parameter("at", here); m.set_shader_parameter("yaw", v.sub.yaw); m.set_shader_parameter("keel", f.origin.y - 1.55); m.set_shader_parameter("open", open)
 	_dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+## his lens on the left screen, while he looks at something worth it (not at her) and the map is not needed
+func _see(dt: float, on: bool) -> void:
+	var a = v.atlas if on and is_instance_valid(v.atlas) else null
+	if lens == null:
+		if a == null: return
+		lens = AtlasLens.new(); add_child(lens); lens.setup(v.game.world_root); _mats[0].set_shader_parameter("seen", lens.picture())
+	lens.step(dt, eye_of(a), a.mind.get("sees") if a != null and a.mind.gaze != "her" else null, knock > 0.05 or sonar >= 0.0 or _least() < CLOSE * 0.5 or _card < CARD and not card.is_empty())
+	_mats[0].set_shader_parameter("iris", smoothstep(0.0, 1.0, lens.k)); if lens.k > 0.0: _calm = 0.0
+func _least() -> float:
+	var m := ROOM
+	for q in ring: m = minf(m, q)
+	return m
+## where his lens is and looks, as he is drawn
+static func eye_of(a) -> Variant:
+	if a == null: return null
+	if a.has_method("eye_drawn"): return a.eye_drawn()
+	var e = a.lods[a.on][1].node.get("eye") if "lods" in a and not a.lods.is_empty() else null; return (e as Node3D).global_transform if e != null else null
 
 func _warn(m: float) -> float: return 1.0 - smoothstep(CLOSE * 0.35, CLOSE, m)
 
@@ -120,8 +139,9 @@ func _draw_page() -> void:
 
 func _draw_card() -> void:
 	var x := 236.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card)); _dial.draw_rect(Rect2(0, 0, PAGE.x * 0.5, PAGE.y), BACK)
+	var row := minf(74.0, 300.0 / card.size())
 	for i in card.size():
-		var y := 26.0 + 74.0 * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 30.0, 60.0)
+		var y := 19.0 + (row - 60.0) * 0.5 + row * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 30.0, 60.0)
 		_dial.draw_style_box(_box(Color(LINE, k), 14), Rect2(x - w - 14, y, w, 60)); _say(card[i][0], Vector2(x - 14 - w * 0.5, y + 44), 38, Color(INK, k), 0.5); _say(card[i][1], Vector2(x + 14, y + 44), 42, Color(INK, k))
 
 func _draw_map() -> void:

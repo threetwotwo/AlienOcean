@@ -8,7 +8,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),line=(0,0,0),deep=g3(sub.GAUGE),ground=g3(sub.GAUGE),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**PIVOT); PARTS={}
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),call=g3(sub.CALL),called=g3(sub.CALL),line=(0,0,0),deep=g3(sub.GAUGE),ground=g3(sub.GAUGE),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**PIVOT); PARTS={}
 HULL=('cover_top','cover_low')      # the big outer forms: the solid balls of the record are measured against them
 def collect(ratio):
     P={}; PARTS.clear(); g=bpy.context.evaluated_depsgraph_get()
@@ -27,7 +27,7 @@ def collect(ratio):
         m=o.data.materials[0]; b=m.node_tree.nodes.get('Principled BSDF')
         if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 1.2 if n=='door' else 0
         else: col,r,e=np.ones(3),.03,0
-        s='lamp' if n=='nose_lamp' else 'pulse' if n in ('beacon','charge_bar') else 'way' if n=='door' else 'line' if n=='lightline' else 'ready' if n=='ready' else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
+        s='lamp' if n=='nose_lamp' else 'pulse' if n in ('beacon','charge_bar') else 'way' if n=='door' else 'line' if n=='lightline' else 'ready' if n=='ready' else 'called' if n=='called' else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
         if n in ('blade','hub'): c=V.mean(0); node=min(('prop_l','prop_r','fan_l','fan_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
     return P
@@ -61,7 +61,7 @@ def glb(path,J):
     j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('lamp','blade','hub','vane','duct','handle','foot','nr')
-FAR=('bolt','air','handle','screen','lamp_house','foot','nr','compass','cl','sign','dial','dial_face','pin','rim','push_seat','lever_seat','ready','boot','push','knob','bead','scallop','hook','vane')      # too small to be seen from the far model's distance
+FAR=('bolt','air','handle','screen','lamp_house','foot','nr','compass','cl','sign','dial','dial_face','pin','rim','push_seat','lever_seat','ready','key','key_sign','key_seat','called','boot','push','knob','bead','scallop','hook','vane')      # too small to be seen from the far model's distance
 for lod,(err,small,cast) in enumerate(((.0036,.45,21300),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)

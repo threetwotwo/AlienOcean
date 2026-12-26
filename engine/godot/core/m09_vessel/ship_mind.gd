@@ -3,7 +3,7 @@
 ## what Atlas looks at. Prior work: Thalassa v20.19, vessel-descriptors.js companionSockets (his places on the sub), kora-feed.js. Who it is and why: project files plans/ships/SHIP_CHARACTER.md.
 ## Engine-free; adapters/godot/vessel_rig.gd gives it what it can know and draws what it wants. Order of every move: the rings first, then the lamps, then the heavy body.
 ## step(dt, w): w = {frame: Transform3D of the hull, her: Vector3 (her head), her_vel, aboard, boarding: bool, aim: Vector2 (yaw, pitch the driver aims, from the nose), run: 0..1 (how much of its strength is spent),
-##   close: Vector2 (how near rock is 0..1, its direction from the nose), hurt: m/s of a knock in this tick, balk: bool (it will not go on), atlas: Vector3 or null (the thing Atlas looks at now)}
+##   close: Vector2 (how near rock is 0..1, its direction from the nose), hurt: m/s of a knock in this tick, balk: bool (it will not go on), atlas: Vector3 or null (the thing Atlas looks at now), guest: 0, 1 = Atlas is called to the lid and on his way, 2 = he sits there}
 extends RefCounted
 
 enum {ASLEEP, WAKING, MEETS, WAITS, CARRIES}
@@ -35,6 +35,7 @@ var met := false; var nods := 0; var byes := 0; var _gone := 0.0; var _away := 9
 var _nod := 9.0; var _bye := 9.0; var _hurt := 9.0; var _hit := 0.0; var _balk := 9.0; var _tilt := 0.0; var _lean := 0.0; var _still := 0.0; var _share := 0.0; var _shown := Vector3.INF
 
 static func _k(rate: float, dt: float) -> float: return 1.0 - exp(-rate * dt)
+const ASK_S := 1.5; var ask := 0.0; var _ask := 0.0; var _guest := 0.0      # s from one call to the next: the landing light for Atlas, 0..1
 static func _bump(x: float) -> float: return sin(PI * clampf(x, 0.0, 1.0))      # 0 .. 1 .. 0
 func _to(s: int) -> void: state = s; t = 0.0
 ## the way to a point, from the nose: yaw, pitch
@@ -81,6 +82,9 @@ func step(dt: float, w: Dictionary) -> void:
 	var run := maxf(w.run if inside else 0.0, 0.8 * (1.0 - smoothstep(0.0, 5.0, _hurt))); var every := lerpf(REST_BEAT if state == ASLEEP else CALM_BEAT, RUN_BEAT, clampf(run * 1.3, 0.0, 1.0))
 	_beat_a = wrapf(_beat_a + TAU * dt / every, 0.0, TAU); sway = fmod(sway + TAU * dt / every, TAU * 100.0); breath = sin(_beat_a)
 	_strong += ((0.34 if state == ASLEEP else 0.25 if _hurt < 0.5 else 1.0) - _strong) * _k(1.2 if state == ASLEEP else 6.0 if _hurt < 0.5 else 3.5, dt); beat = _strong * (0.30 + 0.70 * pow(0.5 + 0.5 * breath, 1.6))
+	# --- a landing light: while Atlas is called and on his way the light on the lid beats twice and waits, brighter than its heart; when he sits it stays on, low
+	_ask = fmod(_ask + dt, ASK_S) if int(w.get("guest", 0)) == 1 else 0.0; ask = maxf(_bump(_ask / 0.22), _bump((_ask - 0.30) / 0.22)) if int(w.get("guest", 0)) == 1 else 0.0
+	_guest += (float(int(w.get("guest", 0)) > 0) - _guest) * _k(6.0, dt); beat = lerpf(beat, 0.12 + 1.25 * ask if int(w.get("guest", 0)) == 1 else 0.55, _guest)
 	# --- the rings of the rotors, first of all: the one on her side goes up as it hears her, then the other; they listen with her side, sink once as she leaves, and lie back from rock and blows
 	var ear := DROOP if state == ASLEEP else 0.06; var l := ear; var r := ear
 	if state in [WAKING, MEETS]: l = PERK; r = PERK
