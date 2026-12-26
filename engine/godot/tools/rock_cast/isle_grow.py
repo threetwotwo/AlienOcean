@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""isle_grow.py 0.1.0 (rock cast, 27 Dec 2026): one rock as big as an island, with relief on every side, made to stand mostly buried.
+
+Gary, 27 Dec: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried."
+A boulder shows itself whole, so its copies are found. An island never does: the sand covers most of it, and every depth, turn and tilt uncovers another part. So what counts is relief, everywhere and of every size.
+It is made as such rock is made:
+  1. BEDS    layers of uneven thickness, hard and soft ones in turn; two sets of joints cut them into blocks, and the joints jump a little from bed to bed. Every few blocks a master joint runs through all beds.
+  2. WASTE   the sea takes blocks, one after the other: soft ones, those with many open faces, those on the weather side, those with nothing under them. What is left are cliffs, ledges, overhangs and terraces nobody drew.
+  3. CLEFTS  the master joints open, wide enough to swim through; some end blind.
+  4. BEND    the whole mass has been bent and sheared a little: no line in it is ruled.
+  5. WEAR    corners round, old faces more than fresh ones; shells of all sizes come off; pans and pits are eaten where it lay bare; soft beds stand back.
+Same record + seed = same bytes. Metres, Z = across the beds, middle = origin.
+
+usage: isle_grow.py <record.json> <out.npz> [--cell 0.12]
+"""
+import argparse, json, math, os, sys, time
+import numpy as np
+from numba import njit, prange
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'reef_rock')]
+import grid as G
+from grid import vnoise, smin, _h
+from cast_grow import chip, late, unit
+
+
+def lines(rng, half, a, b):      # uneven distances from edge to edge
+    x = [-half]
+    while x[-1] < half: x.append(x[-1] + rng.uniform(a, b) * (1.7 if rng.random() < 0.18 else 1))
+    x = np.array(x); return x - (x[0] + x[-1]) / 2
+
+
+def beds(rng, half, thick, thin):      # a massive bed, then a packet of thin ones, and so on: cliffs and stairs in turn
+    x = [-half]
+    while x[-1] < half: x.append(x[-1] + rng.uniform(*thick)); [x.append(x[-1] + rng.uniform(*thin)) for _ in range(rng.integers(2, 5))]
+    x = np.array(x); return x - (x[0] + x[-1]) / 2
+
+
+def waste(r, rng):
+    """-> the lines of both joint sets and of the beds, which blocks are left, how far each stands back."""
+    S = np.array(r['size'], float) / 2; U, V, W = lines(rng, S[0], *r.get('joint', [1.3, 3.4])), lines(rng, S[1], *r.get('joint', [1.3, 3.4])), beds(rng, S[2], r.get('thick', [1.8, 3.6]), r.get('thin', [0.3, 0.9])); n = len(U) - 1, len(V) - 1, len(W) - 1
+    c = lambda q: (q[1:] + q[:-1]) / 2; x, y, z = np.meshgrid(c(U), c(V), c(W), indexing='ij'); s = r['seed']; nz = lambda k, f, *p: np.array([vnoise(a * f + 7.7 * k, b * f, e * f, s + k) for a, b, e in zip(*(np.ravel(q) for q in p))]).reshape(np.shape(p[0]))
+    a = np.arctan2(y / S[1], x / S[0]); R = np.hypot(x / S[0], y / S[1]) * (1 + 0.30 * nz(1, 1.0, 1.6 * np.cos(a), 1.6 * np.sin(a), 0 * a) + 0.12 * nz(2, 1.0, 4 * np.cos(a), 4 * np.sin(a), 0 * a))      # capes and bays
+    crown = np.clip(1 - R ** 2.4, 0, 1) ** 0.42; hi = S[2] * crown * (0.72 + 0.62 * nz(3, 0.13, x, y, 0 * x)); lo = -S[2] * crown * (0.78 + 0.62 * nz(4, 0.11, x, y, 0 * x)); left = (z < hi) & (z > lo) & (R < 0.97); T = np.diff(W); big = T > 1.4; soft = np.where(big, rng.uniform(0, 0.25, n[2]), rng.uniform(0.25, 1.0, n[2])); lead = np.ix_((np.arange(n[0]) // 2) * 2, (np.arange(n[1]) // 2) * 2, np.arange(n[2])); share = lambda q: np.where(big[None, None, :], q[lead], q)      # a massive bed breaks in larger blocks
+    hold = nz(5, 0.17, x, y, z); lee = unit(r.get('lee', [1, 0.6, 0.2]))
+    P = lambda q: np.pad(q, 1)
+    for t in range(r.get('years', 9)):
+        q = P(left).astype(int); side = 4 - (q[2:, 1:-1, 1:-1] + q[:-2, 1:-1, 1:-1] + q[1:-1, 2:, 1:-1] + q[1:-1, :-2, 1:-1]); under = q[1:-1, 1:-1, :-2]; over = 1 - q[1:-1, 1:-1, 2:]
+        front = np.clip((q[:-2, 1:-1, 1:-1] - q[2:, 1:-1, 1:-1]) * lee[0] + (q[1:-1, :-2, 1:-1] - q[1:-1, 2:, 1:-1]) * lee[1] + 0.3, 0, 1)
+        p = r.get('rate', 0.16) * (side / 3.0) ** 1.6 * (0.35 + 1.1 * soft) * np.clip(1.0 - 1.5 * hold, 0.1, 2.2) * (0.6 + 0.9 * front) + 0.05 * over * (side > 1) + 0.5 * (under == 0) * (side > 2)
+        left &= share(rng.random(n)) > np.where(big[None, None, :], share(p), p)
+    back = share(0.95 * soft[None, None, :] * rng.uniform(0.3, 1.2, n) + (rng.random(n) < 0.3) * rng.uniform(0.1, 0.8, n))      # a soft bed stands back, a broken block more
+    gap = lambda q, w: np.where(rng.random(len(q)) < r.get('master', 0.24), rng.uniform(*w, len(q)), 0)      # master joints: how wide each opens
+    return U, V, W, left, back.astype(np.float32), gap(U, r.get('cleft', [0.35, 1.3])), gap(V, r.get('cleft', [0.35, 1.3])), rng.uniform(-0.45, 0.45, (n[2], 2))
+
+
+@njit(cache=True, fastmath=True)
+def slip(m, c, a, t, rough, s):
+    e = rough * _h(m, c, a, s) ** 2; g = _h(m, c, a, s + 1) + 0.12; up = _h(m, c, a, s + 2)
+    if g < 0.45 and (t > 0.35 + 0.5 * up) == (up < 0.65): e += 1.3 * rough * (0.4 + _h(m, c, a, s + 3))
+    return e
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def field(lo, h, n, A, B, C, U, V, W, left, back, gu, gv, jump, bend, seed, half, rough, fault):
+    """inside > 0: the union of the blocks that are left. Every block reaches 4 cm into its neighbour, so nothing is cut where nothing is open."""
+    F = np.empty((n[0], n[1], n[2]), np.float32); nu, nv, nw = left.shape
+    for i in prange(n[0]):
+        for j in range(n[1]):
+            for k in range(n[2]):
+                x0, y0, z0 = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h
+                x = x0 + bend * vnoise(x0 * 0.13, y0 * 0.13, z0 * 0.13, seed) + 0.34 * vnoise(x0 * 0.38, y0 * 0.38, z0 * 0.38, seed + 3); y = y0 + bend * vnoise(x0 * 0.13 + 9, y0 * 0.13, z0 * 0.13, seed + 1) + 0.34 * vnoise(x0 * 0.38 + 4, y0 * 0.38, z0 * 0.38, seed + 4)
+                z = z0 + 0.8 * bend * vnoise(x0 * 0.10, y0 * 0.10 + 9, z0 * 0.10, seed + 2) + 0.12 * vnoise(x0 * 0.6, y0 * 0.6 + 4, z0 * 0.6, seed + 5)
+                for q in range(len(fault)):      # what lies past a fault has slipped along it: beds and joints break off there and go on higher or lower
+                    if fault[q, 0] * x + fault[q, 1] * y + fault[q, 2] * z > fault[q, 3]: x += fault[q, 4]; y += fault[q, 5]; z += fault[q, 6]
+                u, v, w = A[0] * x + A[1] * y + A[2] * z, B[0] * x + B[1] * y + B[2] * z, C[0] * x + C[1] * y + C[2] * z; kk = min(max(np.searchsorted(W, w) - 1, 0), nw - 1); best = -3.0
+                for c in range(max(kk - 1, 0), min(kk + 2, nw)):
+                    uu, vv = u - jump[c, 0], v - jump[c, 1]; ii = min(max(np.searchsorted(U, uu) - 1, 0), nu - 1); jj = min(max(np.searchsorted(V, vv) - 1, 0), nv - 1); dz = min(w - W[c], W[c + 1] - w) + 0.04
+                    if dz < best: continue
+                    for a in range(max(ii - 1, 0), min(ii + 2, nu)):
+                        for b in range(max(jj - 1, 0), min(jj + 2, nv)):
+                            if not left[a, b, c]: continue
+                            q = back[a, b, c]; deep = min(max(2.2 * abs(w) / half - 0.55 + 0.9 * vnoise(uu * 0.16, vv * 0.16, w * 0.12, seed + 9), -0.2), 1.0)
+                            tall = W[c + 1] - W[c]; e0 = e1 = e2 = e3 = 0.0      # the face itself is broken along small joints: a slip stands back over its whole height, and more above or below one break. (Pockets in a wall read as windows)
+                            f0 = uu / 1.7 + 1.1 * vnoise(uu * 0.3, w * 0.10, 3.1 * c, seed + 12); f1 = vv / 1.7 + 1.1 * vnoise(vv * 0.3, w * 0.10, 3.1 * c, seed + 13); m0, m1 = int(math.floor(f0)), int(math.floor(f1)); t = (w - W[c]) / tall; ro = rough * min(max(0.75 + 1.5 * vnoise(uu * 0.17, vv * 0.17, w * 0.2, seed + 40), 0.12), 1.25)      # (and long stretches of it are plain)
+                            e0, e1 = slip(m1, c, a, t, ro, seed + 14), slip(m1, c, a, t, ro, seed + 20); e2, e3 = slip(m0, c, b, t, ro, seed + 26), slip(m0, c, b, t, ro, seed + 32)
+                            r0 = -0.04 if a > 0 and left[a - 1, b, c] else q + e0; r1 = -0.04 if a < nu - 1 and left[a + 1, b, c] else q + e1; s0 = -0.04 if b > 0 and left[a, b - 1, c] else q + e2; s1 = -0.04 if b < nv - 1 and left[a, b + 1, c] else q + e3
+                            r0 = max(r0, 0.5 * gu[a] * deep if gu[a] > 0 else -1.0); r1 = max(r1, 0.5 * gu[a + 1] * deep if gu[a + 1] > 0 else -1.0); s0 = max(s0, 0.5 * gv[b] * deep if gv[b] > 0 else -1.0); s1 = max(s1, 0.5 * gv[b + 1] * deep if gv[b + 1] > 0 else -1.0)
+                            f = min(uu - U[a] - r0, U[a + 1] - uu - r1); g = min(vv - V[b] - s0, V[b + 1] - vv - s1); best = max(best, min(min(f, g), dz))
+                F[i, j, k] = best
+    return F
+
+
+def grow(r, h=0.12, log=print):
+    t0 = time.time(); rng = np.random.default_rng(r['seed']); S = np.array(r['size'], float) / 2; U, V, W, left, back, gu, gv, jump = waste(r, rng); t = math.radians(r.get('turn', 12)); q = t + math.radians(r.get('between', 76)); ln = r.get('lean', 0.22); bend = r.get('bend', 1.1)
+    A, B, C = unit([math.cos(t), math.sin(t), ln]), unit([math.cos(q), math.sin(q), -0.7 * ln]), unit([0.05, -0.04, 1]); ext = S * [1.12, 1.18, 1.0] + 1.2; n = np.ceil(2 * ext / h).astype(np.int64) + 1; lo = -ext; band = 1.2
+    fl = []
+    for k in range(r.get('faults', 3)): a = rng.uniform(0, 2 * math.pi); f = unit([math.cos(a), math.sin(a), rng.uniform(-0.9, 0.9)]); m = unit(np.cross(f, rng.normal(size=3))) * rng.uniform(0.6, 1.0) * r.get('throw', 1.3); fl.append([*f, rng.uniform(-0.45, 0.45) * S[1], *m])
+    d = G.redistance(field(lo, h, n, A, B, C, U, V, W, left, back, gu, gv, jump, bend, r['seed'] + 100, S[2], r.get('rough', 0.55), np.array(fl or np.zeros((0, 7)))), h, band)
+    b1, b2 = G.blur(d, max(1, round(0.14 / h))), G.blur(d, max(2, round(0.45 / h)))
+    # shells off what sticks out: few as large as a car, many as a hand cart
+    e = d - b2; s = np.argwhere(np.abs(d) < 0.6 * h); w = np.clip(e[s[:, 0], s[:, 1], s[:, 2]] - 0.06, 0, None) ** 1.4 + 1e-12; Q = []
+    for k in range(r.get('chips', 160)):
+        p = s[rng.choice(len(s), p=w / w.sum())]; g = unit(unit(np.array(G.grad(d, *map(float, p), 4.0))) + rng.normal(0, 0.35, 3)); big = r.get('chip', 1.5) * (k + 1) ** -0.35; Q.append([*(lo + p * h), *g, 0.30 * big, 2.0 * big]); w = w * (1 - np.exp(-(((s - p) * h) ** 2).sum(1) / (2.0 * big) ** 2))
+    d = G.redistance(chip(d, lo, h, np.array(Q)), h, band); b1, b2 = G.blur(d, max(1, round(0.08 / h))), G.blur(d, max(2, round(0.26 / h))); k = r.get('coarse', 4.0)
+    d = k * late(d / k, b1 / k, b2 / k, lo / k, h / k, r['seed'] + 200, r.get('bed', 0.42), C, r.get('open', 0.03), r.get('pit', 0.5), r.get('swell', 0.022)); d = G.redistance(d, h, 0.6)
+    if h < 0.105: k = r.get('fine', 1.7); b1, b2 = G.blur(d, 1), G.blur(d, max(2, round(0.12 / h))); d = G.redistance(k * late(d / k, b1 / k, b2 / k, lo / k, h / k, r['seed'] + 300, 0.36, C, 0.03, 0.45, 0.016), h, 0.6)      # and the same once more, a hand wide
+    d = 0.7 * d + 0.3 * G.blur(d, 1)
+    from scipy import ndimage
+    lab, m = ndimage.label(d > 0)
+    if m > 1: c = np.bincount(lab.ravel()); c[0] = 0; d = np.where((lab > 0) & (lab != c.argmax()), -h, d)
+    i = np.argwhere(d > 0); size = (i.max(0) - i.min(0)) * h; log('%s: %d of %d blocks left, %.1f x %.1f x %.1f m, %.0f m3, %.0f s' % (r.get('name', 'isle'), left.sum(), left.size, *size, len(i) * h ** 3, time.time() - t0)); return dict(d=d.astype(np.float32), lo=lo, h=h)
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--cell', type=float, default=0.12); a = ap.parse_args(); np.savez_compressed(a.out, **grow(json.load(open(a.record)), a.cell))
+
+
+if __name__ == '__main__': main()

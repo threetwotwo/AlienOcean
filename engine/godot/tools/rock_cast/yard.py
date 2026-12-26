@@ -39,10 +39,10 @@ def _shade(Z, I, B, VV, NN, AA, TT, TI, eye, R, f, W, H, sun, SM, so, sr, su, ss
                 l = math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9; nx /= l; ny /= l; nz /= l; ao = u * AA[a] + v * AA[b] + w * AA[c_]; s = Z[y, x]; px, py, pz = eye[0] + dx * s, eye[1] + dy * s, eye[2] + dz * s; q = TI[i]; k0, k1, k2 = col[q, 0], col[q, 1], col[q, 2]
             nl = max(nx * sun[0] + ny * sun[1] + nz * sun[2], 0.0); lit = 1.0
             if nl > 0:
-                ox, oy, oz = px + nx * 0.02 - so[0], py + ny * 0.02 - so[1], pz + nz * 0.02 - so[2]; q0 = (ox * sr[0] + oy * sr[1] + oz * sr[2]) * ss + n / 2; q1 = (ox * su[0] + oy * su[1] + oz * su[2]) * ss + n / 2; dep = -(ox * sun[0] + oy * sun[1] + oz * sun[2]) + 60; m = 0.0
+                off = max(0.02, 2.0 / ss); ox, oy, oz = px + nx * off - so[0], py + ny * off - so[1], pz + nz * off - so[2]; q0 = (ox * sr[0] + oy * sr[1] + oz * sr[2]) * ss + n / 2; q1 = (ox * su[0] + oy * su[1] + oz * su[2]) * ss + n / 2; dep = -(ox * sun[0] + oy * sun[1] + oz * sun[2]) + 60; m = 0.0
                 for e in range(-1, 2):
                     for h in range(-1, 2):
-                        a0, a1 = int(q0 + e * 1.3 + 0.5), int(q1 + h * 1.3 + 0.5); m += 1.0 if not (0 <= a0 < n and 0 <= a1 < n) or SM[a1, a0] > dep - 0.05 else 0.0
+                        a0, a1 = int(q0 + e * 1.3 + 0.5), int(q1 + h * 1.3 + 0.5); m += 1.0 if not (0 <= a0 < n and 0 <= a1 < n) or SM[a1, a0] > dep - max(0.05, 1.5 / ss) else 0.0
                 lit = m / 9
             up = 0.5 + 0.5 * nz; hz = 1 - math.exp(-s * alb)
             for c in range(3):
