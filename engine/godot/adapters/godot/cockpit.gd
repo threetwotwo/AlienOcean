@@ -120,15 +120,15 @@ func _on_map(p: Vector2) -> Vector2:      # world x, z -> page
 	var d := (p - Vector2(v.sub.pos.x, v.sub.pos.z)).rotated(v.sub.yaw) * (PAGE.y * 0.5 / REACH); return Vector2(PAGE.x * 0.25, PAGE.y * 0.5) + d
 
 func _draw_page() -> void:
-	_draw_map(); _draw_side()
-	if card.is_empty() or _card > CARD: _draw_ring()
+	_draw_map()
+	if card.is_empty() or _card > CARD: _draw_side(); _draw_ring()
 	else: _draw_card()
 
 func _draw_card() -> void:
-	var x := PAGE.x - 286.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card))
+	var x0 := PAGE.x * 0.5; var x := x0 + 236.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card)); _dial.draw_rect(Rect2(x0, 0, x0, PAGE.y), BACK)
 	for i in card.size():
-		var y := 34.0 + 72.0 * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 24.0, 52.0)
-		var b := _box(Color(LINE, k), 12); _dial.draw_style_box(b, Rect2(x, y, w, 52)); _say(card[i][0], Vector2(x + w * 0.5, y + 38), 32, Color(INK, k), 0.5); _say(card[i][1], Vector2(x + w + 14, y + 38), 34, Color(INK, k))
+		var y := 26.0 + 74.0 * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 30.0, 60.0)
+		_dial.draw_style_box(_box(Color(LINE, k), 14), Rect2(x - w - 14, y, w, 60)); _say(card[i][0], Vector2(x - 14 - w * 0.5, y + 44), 38, Color(INK, k), 0.5); _say(card[i][1], Vector2(x + 14, y + 44), 42, Color(INK, k))
 
 func _draw_map() -> void:
 	var d := _dial; var c := Vector2(PAGE.x * 0.25, PAGE.y * 0.5); var box := Rect2(8, 8, PAGE.x * 0.5 - 16, PAGE.y - 16); var k := PAGE.y * 0.5 / REACH

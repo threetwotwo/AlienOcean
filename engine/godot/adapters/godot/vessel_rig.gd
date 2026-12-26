@@ -121,21 +121,21 @@ func plug_tick(dt: float, _services) -> void:
 
 ## Her hands work the sub (Gary, 26 Dec 2026: "diegetic design ... Tactile"): they lie on the sticks, which move as she steers; for the sonar and the lamps a hand leaves its stick, presses the plunger or throws the lever,
 ## and what it does happens at the touch, not at the key. Prior work: Thalassa v20.19 core/ik-rig.js lightButtonTimer (her hand reached for the switch). felt: what the pad should let her fingers feel, taken by field_kit.gd.
-var _held := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var felt := []
+var _held := false; var _on := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var felt := []
 const LATE := 1.4; const TIP := 0.17; const PRESS := 0.16      # s: then it happens even if her hand is still on its way; rad a stick leans; s the hand stays on what it pressed
 func _her(): var b = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null; return b if b != null and b.has_method("hold") and b.hands != null and b.hands.ready() else null
 func _stick_grip(k: String) -> Array:      # the record in the stick's own frame, so the hand goes along as it leans
 	var g: Dictionary = rec.grips[k]
-	for s in _stick: if (s.position.x < 0.0) == (k == "L"): var h := g.duplicate(); h.at = [g.at[0] - s.position.x, g.at[1] - s.position.y, g.at[2] - s.position.z]; return [h, s]
+	for s in _stick: if (s.position.x < 0.0) == (k == "L"): var h := g.duplicate(); h.quick = 1.35; h.at = [g.at[0] - s.position.x, g.at[1] - s.position.y, g.at[2] - s.position.z]; return [h, s]
 	return [g, body]
 var _grips := {}
 func _grip(want: bool, dt: float) -> void:
 	var her = _her()
-	if want != _held:
-		_held = want; _busy.clear()
+	if want != _held: _held = want; _busy.clear()
+	if her != null and want != _on:      # her body may come later than her place in the seat
+		_on = want
 		for k in ["L", "R"]:
 			if not _grips.has(k): _grips[k] = _stick_grip(k)
-			if her == null: continue
 			if want: her.hold(k, _grips[k][0], _grips[k][1])
 			else: her.let_go(k)
 	for k in _busy.keys():

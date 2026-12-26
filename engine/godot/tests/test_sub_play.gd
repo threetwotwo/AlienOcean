@@ -99,6 +99,7 @@ func _after(_n: int) -> void:
 		if log_.is_empty() or log_[-1][1] != now_: log_.append([t, now_])
 		var her = v._her()
 		if her != null:
+			if t < 1.45: st.closed = her.hands.holds("L") and her.hands.holds("R")
 			for k in v._busy: if v._busy[k].done >= 0.0: st.miss = maxf(st.get("miss", 0.0), her.hands.miss[k]); st.touch = maxf(st.get("touch", 0.0), v._busy[k].done)
 		st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), v._tip.length())
 	if v.cockpit._near.size() > 0: st.line = maxf(st.get("line", 0.0), v.cockpit._near[0])
@@ -134,7 +135,7 @@ func _judge() -> void:
 				return 9.0
 			ok(said.size() == 4 and said[0][2] and not said[1][2] and said[2][2] and said[3][2], n + ": she reaches when asked, not while the plunger is still coming up")
 			ok(when.call(0, true, 1.5) > 0.15 and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
-			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty(), n + ": both hands are back on the sticks")
+			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
 			if st.has("miss"): ok(st.miss < 0.012, n + ": her hand is really on it (%.0f mm short)" % (st.miss * 1000.0))
 			else: print("SKIP her drawn body is not here")
 		"dials":
