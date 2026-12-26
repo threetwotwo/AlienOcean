@@ -37,15 +37,13 @@ def atlas():
     BODY = lambda p: cut(.0025, skin(p), gills(p))      # open to the dark duct behind
     G = .0022; belt = ring(-.052, w=.0032)      # half a gap between plates
     def upper_(p):
-        h = skin(p); h = cut(.0040, h, pan(p)-G); h = cut(.0040, h, spine(p)-G); h = cut(.0035, h, np.maximum(belt(p), -spine(p)-.02)); return cut(.0022, h, np.maximum(gills(p), hull(p)+0-.02))
-    field("shell", upper_, "shell", r)
+        h = skin(p); h = cut(.0060, h, pan(p)-G); h = cut(.0060, h, spine(p)-G); h = cut(.0050, h, np.maximum(belt(p), -spine(p)-.02)); return cut(.0022, h, np.maximum(gills(p), hull(p)+0-.02))
+    field("shell", upper_, "shell", r, vox=0 if os.environ.get("QUICK") else .0017, exact=4)      # finer: her camera comes within half a metre
     field("belly", lambda p: cut(.0025, np.maximum(-U(.004, -skin(p), -(pan(p)+G)), -.05*0-9.), hatch(p, .0011)), "shell_low", r, (-.13,-.19,-.19), (.13,.11,-.04))
     field("frame", lambda p: cut(.002, skin(p)+.0052, gills(p)+.0010), "slate", r)
     # the spine: its floor is the frame; a raised rib carries the unit's number and ends in the tail light
     field("lining", lambda p: np.maximum(np.maximum(slot(p, .0045), -slot(p)), hull(p)+.0065), "graphite", r); mesh("pull", tube([(-.0125,-.088,-.1612),(.0125,-.088,-.1612)], .0042, 14), "ochre", r)
     face(r, .110, .074, lx=.088, lz=-.076); jets(r, jy); tail(r, -.222, .012); eyelid(r, .110)
-    for s in (-1, 1):      # a proud lip where the water leaves, and the bolts round it
-        at = Vector((s*.140, jy, -.062)); mesh("lip", turned([(.0500,.010),(.0503,-.0030),(.0525,-.0058),(.0570,-.0052),(.0592,-.0015),(.0592,.0100)], at, (0,1,0), 56), "titanium", r, 50)
     for s, n in ((-1,"l"),(1,"r")): arm(r, s, n, hull)
     for s, n in ((-1,"blade_l"),(1,"blade_r")):
         P = A(s,1,1)*PIV; e = empty(n, r, P); k0 = set(bpy.data.objects); m = lambda p: p*A(s,1,1); d = DS*A(s,1,1)
@@ -63,7 +61,7 @@ def atlas():
             for lo, hi in ((.100,.128),): d = cut(.0025, d, np.maximum(lo-t, t-hi)*.62)                                  # the cuff at his shoulder
             d = cut(.0025, d, np.abs(t-.40)*.62-.0016); d = cut(.0030, d, (.940-t)*.62)                                 # the fold, and the soft tip
             d = cut(.0035, d, inlay(a, t, W, w))
-            return np.maximum(d, .0396-np.linalg.norm(q-PIV, axis=1))      # nothing of the blade inside the ball: it would come out below when he lifts it
+            return cut(.0030, d, np.linalg.norm(q-PIV, axis=1)-.0412)      # nothing of the blade inside the ball: it would come out below when he lifts it
         LO, HI = ((-.40,-.29,-.25),(-.07,.03,.23)) if s < 0 else ((.07,-.29,-.25),(.40,.03,.23)); vb = 0 if os.environ.get("QUICK") else .0018
         field("blade_shell", plates, "shell", e, LO, HI, vb, 5)
         field("blade_frame", lambda p: cut(.003, np.maximum(np.maximum(L(m(p), -.0030), .10-L.own(m(p))[3]), .0396-np.linalg.norm(m(p)-PIV, axis=1)), window(m(p))), "slate", e, LO, HI, vb)

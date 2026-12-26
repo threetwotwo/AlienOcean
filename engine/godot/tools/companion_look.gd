@@ -61,7 +61,7 @@ func _live_shots() -> bool:
 		kin.clear(); shot = []
 		for p in OS.get_environment("BODIES").split(",", false): var b := body(p); g.add_child(b); kin.append(b)
 		return false
-	# words at the end: "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
+	# words at the end: "solo" (the camera goes round the body itself), "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
 	for w in shot:
 		for b in kin:
 			if b.find_child("blade_l", true, false) == null: continue
@@ -72,6 +72,7 @@ func _live_shots() -> bool:
 	var c := shot[2].split_floats("/"); var a := shot[3].split_floats("/"); var f := Basis(Vector3.UP, head_); var at: Vector3 = g.girl.centre()
 	for k in kin.size(): kin[k].visible = k == int(shot[1]); kin[k].global_position = at + f * Vector3(a[0], a[1], a[2]); kin[k].global_basis = f * Basis(Vector3.UP, deg_to_rad(float(shot[4]))) * Basis(Vector3.RIGHT, deg_to_rad(float(shot[5])))
 	var q := head_ + deg_to_rad(c[0]); var o := at + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2]); var aim := at + f * Vector3(a[0], a[1], a[2]) * 0.4
+	if "solo" in shot: aim = at + f * Vector3(a[0], a[1], a[2]); o = aim + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2])      # the camera goes round him, not round her
 	g.cam.global_position = o; g.cam.look_at(aim + Vector3(0, 0.04, 0), Vector3.UP); g.cam.fov = c[3]; g.world_root.set_fov(c[3])
 	left = int(shot[6]) if shot.size() > 6 else 4
 	return false

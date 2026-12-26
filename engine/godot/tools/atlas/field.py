@@ -66,8 +66,12 @@ def field(name, f, m, r, lo=(-.42,-.66,-.36), hi=(.42,.36,.60), vox=0, exact=2):
     for k in range(0, len(near), 1500):
         c = np.stack(np.unravel_index(near[k:k+1500], n), 1)*B; I = (c[:,None]+o[None]).reshape(-1, 3); G[I[:,0], I[:,1], I[:,2]] = np.clip(f(lo+VOX*(I+.5)), -.01, .01)
     g = openvdb.FloatGrid(.01); g.copyFromArray(G); V, F = g.convertToQuads(0.); V = lo+VOX*(V+.5)
-    for _ in range(exact):      # every point exactly onto the skin, so edges run clean
-        d = f(V); g_ = np.stack([f(V+e)-f(V-e) for e in np.eye(3)*.0008], 1)/.0016; st = (d/np.maximum((g_**2).sum(1), .2))[:,None]*g_; V = V-st*np.minimum(1, VOX*.6/np.maximum(np.linalg.norm(st, axis=1), 1e-9))[:,None]
+    E = np.vstack([F[:, [0,1]], F[:, [1,2]], F[:, [2,3]], F[:, [3,0]]]); E = np.unique(np.sort(E, 1), axis=0); deg = np.zeros(len(V)); np.add.at(deg, E[:,0], 1); np.add.at(deg, E[:,1], 1)
+    def slope(V, d=None): return np.stack([f(V+e)-f(V-e) for e in np.eye(3)*.0008], 1)/.0016
+    for k in range(exact+3):      # every point exactly onto the skin; between, the points spread evenly along it, so an edge runs as a line and not as a saw
+        d = f(V); g_ = slope(V); st = (d/np.maximum((g_**2).sum(1), .2))[:,None]*g_; V = V-st*np.minimum(1, VOX*.6/np.maximum(np.linalg.norm(st, axis=1), 1e-9))[:,None]
+        if k < exact+1:
+            c = np.zeros_like(V); np.add.at(c, E[:,0], V[E[:,1]]); np.add.at(c, E[:,1], V[E[:,0]]); V = V+.6*(c/np.maximum(deg, 1)[:,None]-V)
     return mesh(name, (V, F[:, ::-1].tolist()), m, r, 50)
 def cast(r, body, seams, inset=.006):
     """one heavy casting: pale plates over a slate body that shows only in the seams"""
