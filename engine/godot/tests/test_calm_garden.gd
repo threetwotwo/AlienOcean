@@ -79,4 +79,6 @@ func _cam_bad(c: Vector3) -> String:
 func _finish() -> void:
 	if _over: return
 	var ms := tick_ms / maxf(tick_n, 1); super._finish()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.place_ms = ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.plugs_ms = ms; d.atlas_ms = 0.0
+	for q in g.level.plugs: if q.get("used_us") != null: d.atlas_ms = q.used_us / 1000.0 / maxf(q.ticks, 1)
+	d.place_ms = ms - d.atlas_ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
