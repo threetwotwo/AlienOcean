@@ -9,6 +9,10 @@ day the milestone was reached.
 - Cause of the saw teeth: a point's share in each bone of the head is stored as a byte, and rounded bytes can add up to 256 of 255. `creature_school.gdshader` `head_pose` and `fan_pose` held what is left of the skin at 0 there, so such a point was drawn 1/255 too far from the fish's middle, 0.002 of its length beside its neighbours. What is left may now be less than nothing, and the sum comes out right.
 - Cause of the white patch: the sun's own spot and its broad shine on bare skin. A clownfish's brow painted black still stood at 0.15 of white. `HEAD_ROUGH` 0.65 (was 0.45), `HEAD_DULL` 0.93 (was 0.8).
 
+## Three more faces, measured again (26 Dec, close fish thread; maker and living data, no pack uses it yet)
+- The four other close fish laid over living ones from the side, outline, eye and mouth. The sergeant major fits. The moon wrasse's eye stood at 0.46 of its head's height (living 0.58 to 0.65); the snapper's eye 0.011 of the length too low; the mouth's line of snapper and trevally began at the snout's very tip, a duck's bill; the trevally's had never been read.
+- Living files may say where the mouth's line starts (`mouth.front`), how tall the lower lip is (`mouth.lip_low`) and where the gill openings end under the throat (`cover.apex`; the wrasse's ran on under its cheek as a black slit). `living.marks_with_eye`: a face's painted marks go with its eye.
+
 ## The clownfish's head, measured again (26 Dec, close fish thread; maker and living data, no pack uses it yet)
 - Gary, on the newest clownfish: "the face could use reworking before merging", "The overall shape". Beside ten living ones its forehead stood 0.016 to 0.02 of the length too high, its chin too weak, and its upper lip spanned 0.65 of the pupils' spacing (living 0.8 to 1.15).
 - `creatures/tracer/living/clownfish.json`: the head's outline from four living fish on one grid; a broad muzzle; a snout that is narrower above than at the mouth, so both eyes look past it.
