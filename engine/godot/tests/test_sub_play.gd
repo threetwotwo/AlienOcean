@@ -83,6 +83,10 @@ func _after(_n: int) -> void:
 		if t > 0.4: st.cam = maxf(st.cam, g.cam.global_position.distance_to(st.prev_cam) - own)
 		if a.kind == "aboard" and a.phase == "seated": st.off = maxf(st.get("off", 0.0), eye.distance_to(frame * a.aboard.eye_local())); st.hand = maxf(st.get("hand", 0.0), _hands_off(a.aboard))
 	if fault == "blind": v.cockpit.glow = -1.0
+	if c.kind == "dials" and absf(t - 0.4) < 0.5 * dt:
+		g.cam.shot = "first_person"
+		for q in [["near one", Vector3(10, -10, -5)], ["far one", Vector3(150, -10, 0)]]: g.actors.add(q[0], "creature", 0.4, {}).moving = false; g.actors.open = true; g.actors.move(q[0], q[1], Vector3.ZERO)
+	if c.kind == "dials" and absf(t - 1.0) < 0.5 * dt: v.cockpit.ping()
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
 		var h: Dictionary = v._wq.nearest_surface(frame * Vector3(q[0], q[1], q[2]), q[3]); if not h.is_empty(): st.deep = maxf(st.deep, float(q[3]) - (frame * Vector3(q[0], q[1], q[2]) - h.point).dot(h.normal))
@@ -114,7 +118,18 @@ func _judge() -> void:
 			ok(absf(at.call(-15.0, -10.0) + 10.0) < 0.05 and absf(at.call(15.0, -10.0) + 20.0) < 0.05, n + ": the block is on the map at her left, not at her right (%.1f, %.1f)" % [at.call(-15.0, -10.0), at.call(15.0, -10.0)])
 			ok(absf(at.call(0.0, 15.0)) < 0.05, n + ": a pillar higher than the hull is no hole in the map (%.1f)" % at.call(0.0, 15.0))
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)
-			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_room(v.frame())
+			ok(absf(k.ring[0] - 5.0 - v.sub.pos.z) < 0.4 and k.ring[6] > 7.9 and k.ring[18] > 7.9, n + ": the ring closes in ahead (%.2f m) and is wide at both sides (%.1f, %.1f)" % [k.ring[0], k.ring[6], k.ring[18]])
+			var ids: Array = k.found.map(func(q): return q.id); ok("near one" in ids and not "far one" in ids, n + ": the sonar finds what lives near, not what is out of its reach")
+			ok(k.trail.size() > 0 and k.sight.visible, n + ": the way behind her is kept, and from her eyes the sight is on the glass")
+			var x: Transform3D = g.cam.global_transform.affine_inverse() * v.frame(); var tan_ := tan(deg_to_rad(g.cam.fov) * 0.5); var out_ := 0.0      # from her eyes, on a 16:9 picture: every corner of both screens, and both hands
+			for q in k.get_children():
+				if q is MeshInstance3D and q != k.sight:
+					for c4 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+						var p4: Vector3 = x * (q.transform * Vector3(c4.x * v.rec.screens.size[0] * 0.5, c4.y * v.rec.screens.size[1] * 0.5, 0)); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
+			ok(out_ < 0.95, n + ": both screens are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
+			for h in v.rec.seats[0].hands: var p4: Vector3 = x * Vector3(h[0], h[1], h[2]); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
+			ok(out_ < 0.98, n + ": both hands are in the picture (%.0f %%)" % (out_ * 100.0))
+			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_room(v.frame()); k._feel_ring(v.frame())
 			print("   the screens feel the sea in %.3f ms a tick" % ((Time.get_ticks_usec() - t0) / 200.0 / 1000.0))
 		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through")
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")

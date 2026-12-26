@@ -1,6 +1,6 @@
 ## Sub film 0.1.0 (thread "Design and build the ships", 25 Dec 2026): the girl boards the small sub from below, drives a round and climbs out, through the game's own
 ## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=first from her eyes, CAM=side|under|cabin|seats a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
-## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames) ROCKS=1 stones to steer by, SEAT=0|1|2 she sits there from the start. Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
+## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames) ROCKS=1 stones to steer by, PING=s the sonar goes out then, SEAT=0|1|2 she sits there from the start. Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var frame := 0; var n := 0; var t := 0.0; var cam: Camera3D = null; var sat := -1.0; var placed := false
@@ -35,6 +35,9 @@ func _physics_process(dt: float) -> bool:
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
 		if view == "first": g.cam.request("first_person"); view = "game"
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
+	if v != null and _env("PING", "") != "" and absf(t - float(_env("PING", "")) + 0.5 * dt) < 0.5 * dt:      # the sonar goes out over a few swimming things
+		for q in 7: g.actors.add("dot%d" % q, "creature", 0.2 + 0.25 * (q % 3)); g.actors.open = true; g.actors.move("dot%d" % q, AT + Vector3(-14 + 5.0 * q, -2, -8 - 4.0 * (q % 4)), Vector3.ZERO)
+		v.doors = [{"at": AT + Vector3(60, 0, -70), "r": 5.0}]; v.cockpit.ping()
 	t += dt
 	return false
 

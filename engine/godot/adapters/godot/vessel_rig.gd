@@ -15,6 +15,9 @@ const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad an
 const LAMP_SEEN := 60.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
 const TILT := 0.42           # rad: how far the rotors' rings turn to lift the stern or push it down
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
+const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
+const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
+const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -34,7 +37,10 @@ var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
 var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _eyes: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _tilt := 0.0; var _side := 0.0; var _gaze := Vector2.ZERO; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
-var cockpit: SubCockpit = null      # the driver's two screens
+var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
+var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
+var lamps_on := true
+var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
 
@@ -45,7 +51,10 @@ func _init() -> void:
 
 func plug_ready(services) -> void:
 	SeaFloorMap.mark_mover(self)
-	if game == null: game = get_parent()
+	if game == null:
+		game = get_parent()
+		while not game is GameRoot: game = game.get_parent()
+	add_to_group("vessels")
 	_girl = game.girl; top_level = true
 	if not is_inside_tree(): game.add_child(self)
 	hull.sync_to_physics = false; hull.collision_layer = 1; hull.collision_mask = 0; hull.top_level = true
@@ -75,7 +84,16 @@ func drive(dt: float, input: Dictionary) -> void:
 		var need: float = float(rec.door_room) + 0.1 - room_below()
 		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt)}
 	sub.pos += drift * dt
-	sub.update(dt, input, _env); velocity = sub.vel + drift
+	sub.update(dt, input, _env); _hold_back(); velocity = sub.vel + drift
+
+## a soft stop before a door: the nearer it comes, the slower it may go on toward it; along it and away it stays free
+func _hold_back() -> void:
+	for d in doors:
+		var to: Vector3 = d.at - sub.pos; var far := to.length(); var most := maxf(far - float(d.r) - DOOR_ROOM, 0.0) * 0.7; var toward: float = sub.vel.dot(to / maxf(far, 0.01))
+		if toward > most: sub.vel -= to / maxf(far, 0.01) * (toward - most)
+
+## what the prompt offers (field_kit.gd)
+func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": 4.5, "hold": 0.0}
 
 func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
@@ -84,12 +102,32 @@ func plug_tick(dt: float, _services) -> void:
 		else: _girl.body.motor.request_board(self)
 	if not _driven: drive(dt, {})
 	_life(dt); _driven = false; _x0 = _x1; _x1 = frame(); _place()
+	for d in doors: d.shut = girl_aboard()
 	var on := girl_aboard(); var coming: bool = a.kind == "aboard" and a.aboard.vessel == self and a.phase != "leave"      # the view goes to the sub as she sets out for the door, so it never gets caught between her and the hull
 	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0)
 	if a.kind == "aboard" and a.aboard.vessel == self and game.cam != null:      # the view belongs to the aim she really has
 		game.cam.yaw = _girl.body.motor.swimmer.target_yaw; game.cam.pitch = _girl.body.motor.swimmer.target_pitch
 	_turn_view(dt, coming and a.phase != "seated")
+	var own: bool = on and a.phase == "seated" and game.cam != null and game.cam.shot == "first_person"; _eyes_w = move_toward(_eyes_w, 1.0 if own else 0.0, dt / 0.35); _sway(dt)
+	_grip(on and a.phase == "seated" and int(a.aboard.seat) == 0)
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
+
+## her hands close round the sticks (adapters/godot/girl_model.gd hold, once it is there; until then body_act lays her open hands on them)
+var _held := false
+func _grip(want: bool) -> void:
+	var her = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null
+	if want == _held or her == null or not her.has_method("hold"): return
+	_held = want
+	for k in ["L", "R"]:
+		if want: her.hold(k, rec.grips[k], body)
+		else: her.let_go(k)
+
+## her head is held by a neck: it stays behind as the sub starts and nods forward as it stops
+func _sway(dt: float) -> void:
+	var acc := frame().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
+	_lean_v += ((to - _lean) * 90.0 - _lean_v * 19.0) * dt; _lean += _lean_v * dt
+
+func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
 ## What moves on the hull shows what the sub is doing: the rotors follow the throttle, the outer one faster in a turn, and their rings tilt to climb, to dive and to raise the nose;
 ## the lift fans and the sideways fan run when they push; the eye on the crown looks where she aims; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard; the middle of the sofa folds up over the way in.
@@ -112,7 +150,7 @@ func _life(dt: float) -> void:
 	for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	for b in _bars: b.scale.x = maxf(sub.boost / 100.0, 0.02)
 	cockpit.step(dt, girl_aboard())
-	_lit = move_toward(_lit, 1.0 if girl_aboard() else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
+	_lit = move_toward(_lit, 1.0 if girl_aboard() and lamps_on else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
 	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
 	if mats.has("shell"): (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
@@ -143,7 +181,9 @@ func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
 	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
-	if girl_aboard() and act().phase == "seated": var eye: Vector3 = frame() * (act().aboard.eye_local() as Vector3); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes, the cabin turns with the sub
+	if girl_aboard() and act().phase == "seated": 
+		var eye: Vector3 = frame() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes, the cabin turns with the sub
+		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e)
 	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
 	for k in c: p[k] = lerpf(float(p.get(k, c[k])), float(c[k]), w)
