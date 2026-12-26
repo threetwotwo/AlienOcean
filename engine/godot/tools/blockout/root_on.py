@@ -90,7 +90,7 @@ def clear(s, sand, reach=.9, most=.3):
                 for lean, sink in ((.6, .05), (.6, .13), (.15, .1)):
                     u = g.norm(lean * N[j[q]] + .5 * np.array([0, 0, 1.])); y = g.norm(M[:, 1] - u * (M[:, 1] @ u)); A = np.c_[np.cross(y, u) * k, y * k, u * k, P[j[q]] - u * (sink * min(w, 2.0))]
                     if R.held(rock, B @ A[:, :3].T + A[:, 3])[0].mean() < .6: continue
-                    a, b = R.bare(V @ A[:, :3].T + A[:, 3], sand, top); best = A if a < .012 or b < most else None; break
+                    a, b = R.bare(V @ A[:, :3].T + A[:, 3], sand, top); fa, fb = R.bare(B @ A[:, :3].T + A[:, 3], sand, top); best = A if (a < .012 or b < most) and (fa == 0 or fb < .5) else None; break
                 if best is not None: break
         if best is None: left.append(r); continue
         e["at"][r["i"]] = np.round(best.ravel(), 4).tolist(); C.append(best[:, 3]); W.append(w); far.append(np.linalg.norm(best[:, 3] - M[:, 3]))

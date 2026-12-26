@@ -45,13 +45,13 @@ def bare(V, sand, top):      # -> m2 of bare sand a body V touches, and its shar
     b = top.query(np.unique((V[k, :2] / .04).round().astype(int), axis=0) * .04)[0] > .06; return float(b.sum() * .0016), float(b.mean())
 
 def touches(s, sand, most=.4, least=.012):
-    """-> one row a coral that looks as if it stood on sand: file, number in its list, place, width, m2 of bare sand it touches, share; the worst first"""
+    """-> one row a coral that looks as if it stood on sand: file, number in its list, place, width, m2 of bare sand it touches, share; the worst first. A thin stem (a fan's) covers next to nothing: a foot counts when three quarters of its own line are bare"""
     top = tops(s, sand); rows = []
     for e in corals(s):
         f = os.path.join(GODOT, e["file"]); l = f.replace(".glb", "_l1.glb"); P = points(l if os.path.exists(l) else f)
         for i, m in enumerate(e["at"]):
-            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]; a, b = bare(V, sand, top)
-            if a > least and b > most: rows.append(dict(file=os.path.basename(e["file"])[:-4], i=i, at=M[:, 3].round(2).tolist(), wide=round(float(np.ptp(V[:, :2], axis=0).max()), 2), bare=round(a, 3), share=round(b, 2)))
+            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]; a, b = bare(V, sand, top); fa, fb = bare(foot(P) @ M[:, :3].T + M[:, 3], sand, top)
+            if (a > least and b > most) or (fa > 0 and fb > .75): rows.append(dict(file=os.path.basename(e["file"])[:-4], i=i, at=M[:, 3].round(2).tolist(), wide=round(float(np.ptp(V[:, :2], axis=0).max()), 2), bare=round(a, 3), share=round(b, 2)))
     return sorted(rows, key=lambda r: -r["bare"])
 
 def check(s, sand):
