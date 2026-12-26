@@ -11,6 +11,10 @@ day the milestone was reached.
 - `record.style.clouds` (1 when unsaid): how far a coat's broad patches stray from its own hue. A silver fish's skin strays most, and on a trevally's bare brow that was muddy green and lilac clouds (blind judge 15); at 0.35 it wears one smooth head from olive to silver.
 - `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64).
 
+## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
+
+- On one side of every close fish the gill cover's lower edge was tucked IN under the flank: a hard black dash along the throat (named by judges on the moon wrasse and the trevally). The near level told the cover from the body by which edge lies further forward on the whole, a coin toss along the throat. It now goes by where each edge's own skin leads (`cage/near.py` `_is_cover`). Right on both sides of all 57 builds at hand; test in `test_maker.py`, the old rule planted. Fish show it once built again.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
@@ -417,6 +421,11 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+
+## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
+- Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
+- The arms lie inside the belly; a plate sinks, the elbows open, the hands slide out. No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
+- LEARNT: an arm that folds away must be checked at every step of its way, not only at both ends.
 
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
 - SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
