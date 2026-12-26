@@ -48,7 +48,7 @@ func door() -> Vector3: return _v(vessel.rec.door)
 func seat_local() -> Transform3D: return Transform3D(Basis(), _v(vessel.rec.seats[seat].at))
 func seat_xf() -> Transform3D: return cabin() * seat_local()
 func cabin() -> Transform3D: return vessel.cabin() if vessel.has_method("cabin") else vessel.frame()      # the ball she sits in: it stays level while the hull dives and leans round it
-func _tip() -> float: return 0.0 if vessel.has_method("cabin") else vessel.sub.pitch
+func _tip() -> float: return cabin().basis.get_euler().x      # she leans with the ball she sits in
 func eye_local() -> Vector3: return seat_local() * Vector3(0, EYE_UP, -EYE_FWD)
 func under_door() -> Vector3: return door() + Vector3(0, -UNDER, 0)
 func hands() -> Array:

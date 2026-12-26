@@ -22,6 +22,7 @@ const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from he
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
 const QUIET := 35.0            # m: further than this it sleeps and only its light is worked out
+const WINDOW := 1.15         # m: radius of the clear ball
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -79,14 +80,28 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
-## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, stays level. Same middle and heading as the hull.
-func cabin() -> Transform3D: return Transform3D(Basis(Vector3.UP, sub.yaw), sub.pos)
+## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, is kept level by the gyroscope and the two wheels behind the sofa
+## (core/m09_vessel/cradle.gd): a little late, a little too far, seldom quite. Same middle and heading as the hull.
+const Cradle = preload("res://core/m09_vessel/cradle.gd")
+var cradle = Cradle.new(); var _gained := Vector3.ZERO      # her cabin's velocity in the last tick
+func cabin() -> Transform3D: return Transform3D(cradle.ball(sub.yaw), sub.pos)
+func _hull_tip() -> Vector2: var e := frame().basis.get_euler(); return Vector2(e.x, e.z)
+func _hold_level(dt: float) -> void:
+	if sub.pos.distance_to(_held_at) > 2.0: cradle.settle(_hull_tip()); _gained = velocity
+	_held_at = sub.pos; cradle.step(dt, _hull_tip(), Basis(Vector3.UP, -sub.yaw) * (velocity - _gained), 0.0 if mind.state == Mind.ASLEEP else 1.0); _gained = velocity
+var _held_at := Vector3.INF; var _turns := {}      # what turns by the gyroscope: name of the part -> its three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
 const ROOM := ["room", "flap", "compass", "charm", "lever", "push", "ready", "call", "called", "line", "needle", "deep", "ground", "stick_l", "stick_r"]
-func _level() -> void:
-	var b := body.global_transform.basis.orthonormalized(); var f := -b.z; var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z))
+func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
+	var b := body.global_transform.basis.orthonormalized(); var f := -b.z
+	var to := b.inverse() * cradle.ball(atan2(-f.x, -f.z), part)
 	for r in _rooms: r.basis = to
 	if cockpit != null and not fault_dial: cockpit.basis = to      # what is lit on her dials rides in the ball too
+	if _turns.is_empty(): return
+	var g: Array = cradle.gyro(b); var way := {"gyro_o": g[0], "gyro_i": g[1], "gyro_w": g[2]}
+	for w in ["wheel_l", "wheel_r"]:
+		if _turns.has(w): var at: Vector3 = _turns[w][0].position; way[w] = Cradle.wheel(Vector3.UP.cross(at).normalized(), WINDOW / (at.length() - WINDOW), to)
+	for k in _turns: for n in _turns[k]: n.basis = way[k]
 var fault_dial := false
 ## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
 func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
@@ -106,7 +121,7 @@ func drive(dt: float, input: Dictionary) -> void:
 		var need: float = float(rec.door_room) + 0.1 - room_below()
 		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
-	sub.update(dt, input, _env); _balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift
+	sub.update(dt, input, _env); _balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift; _hold_level(dt)
 
 ## She calls it from outside (hold the companion button) and it comes by itself (core/m09_vessel/ship_comes.gd). Atlas, its eyes, passes her call on; without him it hears her itself. Again while it comes: it listens anew.
 var comes = Comes.new(); var _wakes := 0.0; const PASSED_ON := 1.4      # s until Atlas has winked at it
@@ -321,7 +336,8 @@ func _rocking(x: Transform3D) -> Transform3D:
 	return x * Transform3D(Basis.from_euler(p + Vector3(0.010 * sin(mind.sway * 0.71 + 1.0), 0, 0.014 * sin(mind.sway * 0.53)) * k), Vector3(0, (mind.heave + ROCK * mind.breath) * k, 0))
 func _process(_d: float) -> void:
 	if not (ViewSmoother.on or _waits > 0.0): return
-	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1); _level()
+	var part := Engine.get_physics_interpolation_fraction() if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else 1.0
+	body.global_transform = _rocking(_x0.interpolate_with(_x1, part)); _level(part)
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
 func _exclude(q, on: bool) -> void:
@@ -399,7 +415,7 @@ func _draw_model() -> bool:
 	if first == null: return false
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
-	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
+	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within
@@ -429,6 +445,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("compass"): _ball.append(mi)
 			if String(mi.name).begins_with("charm"): _charm.append(mi)
 			if String(mi.name).begins_with("stick"): _stick.append(mi)
+			if String(mi.name) in ["gyro_o", "gyro_i", "gyro_w", "wheel_l", "wheel_r"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 	return true
 

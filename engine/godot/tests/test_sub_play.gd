@@ -6,6 +6,12 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
 
+func _parts(st: Dictionary) -> void:      # what holds the ball level, as it is drawn
+	if not v._turns.has("gyro_w") or v.cradle.spin < 12.0: return
+	if fault == "loose": v._turns.gyro_w[0].basis = Basis()
+	st.upright = maxf(st.get("upright", 0.0), v._turns.gyro_w[0].global_basis.y.angle_to(Vector3.UP)); st.rolled = maxf(st.get("rolled", 0.0), minf(_turn(v._turns.wheel_l[0].basis), _turn(v._turns.wheel_r[0].basis)))
+func _turn(b: Basis) -> float: return b.get_rotation_quaternion().get_angle()
+
 func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); if not b: fails += 1
 func sw(): return g.girl.body.motor.swimmer
 func act(): return g.girl.body.motor.act
@@ -121,7 +127,8 @@ func _after(_n: int) -> void:
 	var eye: Vector3 = s.pos; var frame: Transform3D = v.cabin()      # (the ball she sits in: it stays level while the hull dives and leans round it)
 	v.fault_dial = fault == "dials"
 	if fault == "stuck": for r in v._rooms: r.basis = Basis()
-	if a.kind == "aboard" and a.phase == "seated" and not v._rooms.is_empty(): st.tip = maxf(st.get("tip", 0.0), v.body.global_basis.y.angle_to(Vector3.UP)); st.room = maxf(st.get("room", 0.0), v._rooms[0].global_basis.y.angle_to(Vector3.UP)); st.dial = maxf(st.get("dial", 0.0), v.cockpit.global_basis.y.angle_to(v._rooms[0].global_basis.y)); st.dry = minf(st.get("dry", 1.0), v.air_at(sw().pos))
+	if fault == "rigid": v.cradle.fault = "stiff"
+	if a.kind == "aboard" and a.phase == "seated" and not v._rooms.is_empty(): st.tip = maxf(st.get("tip", 0.0), v.body.global_basis.y.angle_to(Vector3.UP)); st.room = maxf(st.get("room", 0.0), v._rooms[0].global_basis.y.angle_to(Vector3.UP)); st.dial = maxf(st.get("dial", 0.0), v.cockpit.global_basis.y.angle_to(v._rooms[0].global_basis.y)); st.dry = minf(st.get("dry", 1.0), v.air_at(sw().pos)); _parts(st)
 	if st.prev_eye != null:
 		var own: float = maxf(v.velocity.length(), st.get("prev_v", 0.0)) * dt if a.kind == "aboard" else 0.0      # the step in which it hits a wall is still made at the old speed
 		st.eye = maxf(st.eye, eye.distance_to(st.prev_eye) - own); 
@@ -164,7 +171,8 @@ func _judge() -> void:
 	g.ticked.disconnect(_after); var n: String = c.name
 	print("-- %s: eye step %.0f mm, camera step %.0f mm, in rock %.0f mm, top %.1f m/s, seated at %.1f s, out at %.1f s, hands off %.0f mm%s" % [n, st.eye * 1e3, st.cam * 1e3, st.deep * 1e3, st.top, st.sat, st.out, st.get("hand", 0.0) * 1e3, " (" + act().refused + ")" if act().refused != "" else ""])
 	ok(st.eye < 0.12, n + ": her eye never jumps (under 120 mm a step more than the sub)"); ok(st.cam < 0.25, n + ": the camera never cuts (under 250 mm a step more than the sub)"); ok(st.deep < 0.10, n + ": the hull stays out of rock (under 100 mm)")
-	if c.kind == "drive" and st.has("tip"): ok(st.tip > 0.2 and st.room < 0.01, n + ": the hull tips %.0f degrees, the ball in its collar %.1f" % [rad_to_deg(st.tip), rad_to_deg(st.room)]); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
+	if c.kind == "drive" and st.has("tip"): ok(st.tip > 0.2 and st.room < 0.115 and st.room > 0.02, n + ": the hull tips %.0f degrees; the ball in its collar comes after it, at most %.1f off level (1.1 to 6.6)" % [rad_to_deg(st.tip), rad_to_deg(st.room)])
+	if c.kind == "drive" and st.has("upright"): ok(st.upright < 0.01 and st.rolled > 1.0, n + ": the gyroscope behind the sofa stands upright (%.2f degrees off), the two wheels turn the ball (%.0f degrees of their own)" % [rad_to_deg(st.upright), rad_to_deg(st.rolled)]); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
 	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
 	match c.kind:
 		"board": ok(st.sat > 0.0 and st.sat < 12.0, n + ": seated within 12 s"); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
