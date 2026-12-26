@@ -37,6 +37,15 @@ func _wait(s: float, frames := 10) -> void:
 	if count: t = 0; frames = mini(frames, 16 if frames >= 20 else 2)
 	while Time.get_ticks_usec() < t or n < frames: _aim(); await process_frame; n += 1
 
+## Through the glass the lens itself is set, after the camera's own step: moved by moving her, it swung 1.6 to 9 m off its place (27 Dec)
+var pinned := false
+func _pin(_tick = 0) -> void:
+	if pinned: g.cam.look_at_from_position(at_, to_)
+
+func _glass_down() -> void:
+	hold = false; pinned = false
+	if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)
+
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
 func _clock(secs: float) -> Dictionary:
 	if count: _aim(); await process_frame; return {"mean_ms": 0.0, "ab": [0.0, 0.0], "p95_ms": 0.0, "frames": 1}
@@ -88,16 +97,14 @@ func _run() -> void:
 		if view[0] == "life_school": _to_school()
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
-		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; hold = false; if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
+		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; await _glass_down()      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
 		g.cam.shot = "first_person" if eyes else "explore"
 		if eyes: for i in 3: await _wait(1.0, 12); b.global_position += at_ - g.cam.global_position      # her head stands before her middle
 		if how == "glass":
 			glass = true; stand_ = at_; hold = true; var tries := 0
 			while (m.kit.cam_core.zoom < O.ZOOM_MAX - 0.05 or m.kit.cam_core.blend < 0.99) and tries < 300: tries += 1; m.kit.cam_core._zoom_spr.reset(O.ZOOM_MAX); await _wait(0.02, 1)      # (turned up at once: on a slow machine the way there took minutes)
-			for i in 5:      # first the lens has to arrive with her, then her place is set right until it stands where it should
-				await _wait(0.6, 20); var off := at_ - g.cam.global_position
-				if off.length() < 0.03: break
-				stand_ += off
+			if not g.ticked.is_connected(_pin): g.ticked.connect(_pin)
+			pinned = true; await _wait(1.0, 10)
 			print("PLACE %-8s the lens stands %.2f m from its place" % [view[0], g.cam.global_position.distance_to(at_)])
 			if tries >= 300: print("PLACE %-8s the glass did not zoom in: %.2f" % [view[0], m.kit.cam_core.zoom])
 		stand_ = b.global_position if eyes else stand_ if glass else at_; hold = true
@@ -129,7 +136,7 @@ func _run() -> void:
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left, the eye's %s)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000, row.parts[-1].eye_left]); base = again
 			_save()
 		_save()
-	if float(a["--ride"]) > 0.0: await _ride(float(a["--ride"]))
+	if float(a["--ride"]) > 0.0: await _glass_down(); await _ride(float(a["--ride"]))
 	print("PLACE done"); quit()
 
 ## To where the grazing school is now, 3 m from its middle on a side with open water between

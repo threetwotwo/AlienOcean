@@ -139,9 +139,9 @@ void fragment() {
 		glow *= here;
 		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
 		if (water_red_to > 0.0) crossed.r *= exp(-0.5 * water_view_red * max(water_a.r - water_a.g, 0.0) * max(L - water_red_to, 0.0));   // the red given back to things (w_c_eye) only so far: past it half of it goes again, a step of blue haze behind the near reef
-		vec3 god = god_k > 0.5 ? god_light_from(v_god, ph, z0, d, L, god_sum_auto(cam, d, L, FRAGCOORD.xy), here) : vec3(0.0);   // half size when GodRaysEffect runs
+		vec3 god = god_k > 0.5 ? god_light_from(v_god, ph, z0, d, L, god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y), here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
-		if (god_k > 1.5) { vec3 gs = god_sum_auto(cam, d, L, FRAGCOORD.xy); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
+		if (god_k > 1.5) { vec3 gs = god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
 		else ALBEDO = max(crossed * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = v_eye.w;
 		if (uw > 0.0 && god_k < 1.5) {
