@@ -8,10 +8,10 @@ func go() -> void:
 	var a := OS.get_cmdline_user_args(); var fps := int(a[1]) if a.size() > 1 else 15; var lod := int(a[2]) if a.size() > 2 else 1
 	var body: Node3D = (load(Atlas.FILES % lod) as PackedScene).instantiate(); root.add_child(body); var r := Rig.new(body); var dock := DockRig.new(); root.add_child(dock)
 	var f = Flight.new(); var m = Mind.new(); var p = Perch.new(); var c := Vector3(0, -8, 0); var lid := Vector3(0, 1.303, 0); f.place(f.seat({"pos": c, "yaw": 0.0, "hull": 2.45}, 1.0)); var out := []; var said := "" ; var dish := Transform3D(Basis(), c + lid)
-	for i in 60 * 34:
+	for i in 60 * 20:
 		var t := i / 60.0; var at := Transform3D(Basis(), c + lid); var her := {"pos": c, "vel": Vector3.ZERO, "yaw": 0.0, "look": Vector3.FORWARD, "busy": true, "hull": 2.45}
 		var finds := [{"id": "fish", "pos": c + Vector3(sin(t * 0.5) * 5.0, 0.2, -2.0 + cos(t * 0.5) * 5.0), "study": false}, {"id": "low", "pos": c + Vector3(-3.0, -3.0, -4.5), "study": false}, {"id": "high", "pos": c + Vector3(4.0, 3.0, 4.0), "study": false}]
-		m.step(1.0 / 60, f, her, finds, null); var pad := {"at": at, "vel": Vector3.ZERO, "turn": 0.0, "wants": t > 1.0 and t < 25.0, "lean": dish.basis}
+		m.step(1.0 / 60, f, her, finds, null); var pad := {"at": at, "vel": Vector3.ZERO, "turn": 0.0, "wants": t > 1.0 and t < 15.0, "lean": dish.basis}
 		if p.step(1.0 / 60, f, m, pad, null):
 			if not p.own: f.face(1.0 / 60, her, Vector3.ZERO, p.share())
 		else: f.step(1.0 / 60, her, null)
