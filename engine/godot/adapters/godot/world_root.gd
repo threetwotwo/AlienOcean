@@ -259,6 +259,7 @@ func _set_motes() -> void:   # the level's own motes: the near ones' light, and 
 	(near.material_override as ShaderMaterial).set_shader_parameter("density", of_level("motes_n", near.density)); (near.material_override as ShaderMaterial).set_shader_parameter("size_mm", of_level("motes_mm", 6.0))
 	if k > 0.0 and far == null: far = SnowFar.new(); far.name = "SnowFar"; far.motes = near; add_child(far)
 	if far: far.visible = k > 0.0; far.shine(k)
+var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
 	if _lw == 0: _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
@@ -278,7 +279,7 @@ func _take_level_water() -> void:
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
-	ShaderNumbers.put("water_sand_pale", of_level("sand_pale", _envf("AO_SAND_PALE", 0.0))); ShaderNumbers.put("water_net_knots", of_level("net_knots", 0.0)); ShaderNumbers.put("water_net_dark", of_level("net_dark", 1.0)); ShaderNumbers.put("water_net_hue", of_level("net_hue", 0.0)); ShaderNumbers.put("water_sand_cool", of_level("sand_cool", 0.0)); ShaderNumbers.put("water_sand_deep_shade", of_level("sand_deep_shade", 1.0)); ShaderNumbers.put("water_sand_deep", of_level("sand_deep", 0.0)); ShaderNumbers.put("water_sand_deep_pale", of_level("sand_deep_pale", 0.0)); ShaderNumbers.put("water_sand_deep_red", of_level("sand_deep_red", 1.0)); ShaderNumbers.put("water_sand_deep_m", of_level("sand_deep_m", 10.0)); ShaderNumbers.put("water_sand_red", of_level("sand_red", 1.0)); ShaderNumbers.put("water_sand_far", of_level("sand_far", 0.0)); ShaderNumbers.put("water_red_to", of_level("red_to", 0.0))
+	ShaderNumbers.put("water_sand_pale", of_level("sand_pale", _envf("AO_SAND_PALE", 0.0))); ShaderNumbers.put("water_net_knots", of_level("net_knots", 0.0)); ShaderNumbers.put("water_net_dark", of_level("net_dark", 1.0)); _net_hue = of_level("net_hue", 0.0); ShaderNumbers.put("water_net_hue", _net_hue); ShaderNumbers.put("water_sand_cool", of_level("sand_cool", 0.0)); ShaderNumbers.put("water_sand_deep_shade", of_level("sand_deep_shade", 1.0)); ShaderNumbers.put("water_sand_deep", of_level("sand_deep", 0.0)); ShaderNumbers.put("water_sand_deep_pale", of_level("sand_deep_pale", 0.0)); ShaderNumbers.put("water_sand_deep_red", of_level("sand_deep_red", 1.0)); ShaderNumbers.put("water_sand_deep_m", of_level("sand_deep_m", 10.0)); ShaderNumbers.put("water_sand_red", of_level("sand_red", 1.0)); ShaderNumbers.put("water_sand_far", of_level("sand_far", 0.0)); ShaderNumbers.put("water_red_to", of_level("red_to", 0.0))
 	ShaderNumbers.put("reef_ao_own", of_level("own", _envf("AO_REEF_AO_OWN", 0.0)))
 	ShaderNumbers.put("reef_shade_white", of_level("shade_white", _envf("AO_SHADE_WHITE", 0.0)))
 	ShaderNumbers.put("reef_shade_lift", of_level("shade_lift", _envf("AO_SHADE_LIFT", 0.0)))
@@ -779,7 +780,7 @@ func _sun_screen_step() -> void:
 	if on and c.compositor != null and not sun_fx in c.compositor.compositor_effects: c.compositor.compositor_effects = [sun_fx] + c.compositor.compositor_effects      # (a tool's camera with passes of its own)
 	if on:
 		var rs := RenderingServer
-		sun_fx.water_y = water.level; sun_fx.bent = _sea_bent; sun_fx.sun_w = _sun_w; sun_fx.net_hue = of_level("net_hue", 0.0); sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
+		sun_fx.water_y = water.level; sun_fx.bent = _sea_bent; sun_fx.sun_w = _sun_w; sun_fx.net_hue = _net_hue; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
 		sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
 		caustics.deep_step(maxf(maxf(LagoonWaterField.SURFACE_Y - floor_y, _eye_floor_d), water.level - c.global_position.y), _surface.fft if is_instance_valid(_surface) else null); sun_fx.caus_k = caustics.k_now; sun_fx.deep_tex = rs.texture_get_rd_texture(caustics.deep_vp.get_texture().get_rid()) if caustics.deep_vp else RID()
 		sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)

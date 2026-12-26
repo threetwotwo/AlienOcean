@@ -108,7 +108,7 @@ func _process(_d: float) -> bool:
 					worst = maxf(worst, absf(r.seen - r["self"])); dark = minf(dark, r["self"])
 				_ok("N8" if parted else "N3", "the movers' shade is the same shade" + (", the lines' colours beside it" if parted else ""), worst < 0.03 and dark < 0.9 and (not parted or wr.sun_fx.net_hue > 1.0), {"worst_region": worst, "darkest_region": dark})
 				if not parted:
-					parted = true; n = 47; WorldRoot.set_light({"water": {"net_hue": 1.3}}, Transform3D.IDENTITY, self); return false
+					parted = true; n = 47; WorldRoot.set_light({"water": {"net_hue": 1.3}}, Transform3D.IDENTITY, self); wr.apply(1.0); _plain(); return false
 				WorldRoot.drop_level_water(self)
 				SunScreenEffect.ON = false; step = 3; n = 55
 				for m in get_nodes_in_group("probe"): m.material_override = mats[0]
