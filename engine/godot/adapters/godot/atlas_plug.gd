@@ -11,6 +11,11 @@ static func wanted(rec: Dictionary) -> bool: return String(rec.get("companion", 
 
 func _init() -> void: name = "AtlasPlug"
 
+## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
+var begun := false
+func plug_ready(_services) -> void:
+	if atlas == null: atlas = Atlas.new(); atlas.visible = false; add_child(atlas)
+
 func _her(dt: float) -> Dictionary:
 	var v: Vector3 = _game.girl.velocity(); var c = _game.cam; var l: Vector3 = -c.global_basis.z if c != null else v.normalized()
 	if Vector2(v.x, v.z).length() > 0.3: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 0.05)
@@ -23,24 +28,32 @@ func _her(dt: float) -> Dictionary:
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
 	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": kit != null and (kit.want_up or kit.holding != null)}
 
-var used_us := 0                  # what he has cost so far, for the garden's test (G11)
+var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); _tick(dt, services); used_us += Time.get_ticks_usec() - u
+	var u := Time.get_ticks_usec(); _tick(dt, services); u = Time.get_ticks_usec() - u; used_us += u; slowest_us = maxi(slowest_us, u)
 
 func _tick(dt: float, services) -> void:
 	if _game == null:
 		_game = get_parent()
 		while _game != null and _game.get("girl") == null: _game = _game.get_parent()
 		if _game == null: return
-	if atlas == null: yaw = _game.girl.body.motor.swimmer.yaw; atlas = Atlas.new(); add_child(atlas); atlas.start(_her(dt))
-	var her := _her(dt); ticks += 1
+	if not begun: begun = true; plug_ready(services); yaw = _game.girl.body.motor.swimmer.yaw; atlas.start(_her(dt)); atlas.visible = true
+	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad)
+
+## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
+func _pad() -> Dictionary:
+	var a = _game.girl.body.motor.act; var s = a.aboard.vessel if a.kind == "aboard" else null
+	if s != null and s.has_method("pad") and (atlas.perch == "away" or not is_instance_valid(atlas.ship)): atlas.ship = s
+	if not is_instance_valid(atlas.ship): atlas.ship = null; return {}
+	if s != atlas.ship and atlas.perch == "away": return {}
+	var p: Dictionary = atlas.ship.pad().duplicate(); p.wants = p.get("wants", false) and s == atlas.ship and a.phase != "leave"; return p
 
 func _look_round(her: Dictionary) -> void:
 	finds = []; var eye: Vector3 = atlas.flight.pos; var f: Vector3 = her.vel.normalized() if her.vel.length() > 0.3 else her.look
 	for n in get_tree().get_nodes_in_group("observe_subjects"):
 		var s: Dictionary = n.observe_subject(eye, f)
-		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false})
+		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false, "calls": s.get("calls", 0.0)})      # calls = m: it happens now, noticed from so far
 		if n.has_method("study_spot"): var q: Dictionary = n.study_spot(); finds.append({"id": "%s, close" % n.name, "pos": q.pos, "r": q.r, "study": true})

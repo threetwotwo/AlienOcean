@@ -9,12 +9,13 @@ func ok(what: String, good: bool, val) -> void:
 func make() -> Node3D:
 	var h: Node3D = Hair.new(); root.add_child(h); h.setup(Transform3D(Basis(), Vector3(0, 1.31, 0)), JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))); return h
 ## her head on its way: at(t) -> Transform3D. Returns, for every picture, the mean way of the long locks' ends from their place at rest, in her head's frame (cm), and how deep any joint went into a solid (mm)
-func run(at: Callable, secs: float, fps: float) -> Dictionary:
+func run(at: Callable, secs: float, fps: float, ride := false) -> Dictionary:
 	var h := make(); var t := 0.0; var out := []; var dn := 0.0; var dh := 0.0; var ends := []; var kinds := []
 	for l in JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json")).locks: kinds.append(int(l.kind))
 	while t < secs:
 		var x: Transform3D = at.call(t); var b := x.basis; var o := x.origin; var r := Transform3D(b, o) * Transform3D(Basis(), Vector3(0, -1.31, 0))      # rest space -> world
 		var neck := [r * Vector3(0, 1.225, -0.004), r * Vector3(0, 1.330, 0.0), 0.060]
+		if ride: h.ride(x)
 		h.step(x, [neck], 1.0 / fps); t += 1.0 / fps
 		var m := Vector3.ZERO; var n := 0; var inv := r.affine_inverse(); var e := []
 		for i in h.n:
@@ -50,4 +51,8 @@ func _initialize() -> void:
 	ok("H5 no joint goes into her head or neck, under 4 mm", maxf(maxf(a.deep, b.deep), c.deep) < 3.0, "%.1f mm, neck and head: still %s turn %s swim %s" % [maxf(maxf(a.deep, b.deep), c.deep), a.why, b.why, c.why])
 	var c20 := run(swim, 4.0, 20); var c120 := run(swim, 4.0, 120); var d1: float = ((c20.way[78] as Vector3) - c120.way[78 * 6 + 5]).length()
 	ok("H6 the same at 20 and at 120 pictures a second, under 1.5 cm", d1 < 1.5, "%.2f cm" % d1)
+	var ship := func(t: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, clampf(t - 3.0, 0.0, 2.0) * 0.6), Vector3(0, -6, -clampf(t - 1.0, 0.0, 5.0) * 5.0))
+	var e := run(ship, 6.0, 60, not fault); var off := 0.0
+	for i in range(60, 350): off = maxf(off, (e.way[i] - a.way[i]).length())
+	ok("H7 in a cabin that drives at 5 m/s and turns, her hair hangs as at rest, under 1.5 cm off", off < 1.5, "%.2f cm" % off)
 	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)

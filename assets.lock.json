@@ -34527,23 +34527,51 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "42ce84be15c78d0f9aad2a345afed7cb",
-   "bytes": 1564628,
-   "store": "project files assets/vessel/r6/",
+   "md5": "1ac8681fe354c81e3d523374282a7697",
+   "bytes": 2611160,
+   "store": "project files assets/vessel/r8/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "e91f8fef31e3672e431cf80364ae34d5",
-   "bytes": 665088,
-   "store": "project files assets/vessel/r6/",
+   "md5": "5217b09b3c5aa0adaae4605aa7028412",
+   "bytes": 1122408,
+   "store": "project files assets/vessel/r8/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "2c3628e906979d7da355d9491f21cdf6",
-   "bytes": 230488,
-   "store": "project files assets/vessel/r6/",
+   "md5": "aae854b5a7762946e5a719a0025205d9",
+   "bytes": 373156,
+   "store": "project files assets/vessel/r8/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_0_m.png",
+   "md5": "41a3972cbfe8ece2ac947bb5b6a2b065",
+   "bytes": 1534355,
+   "store": "project files assets/vessel/r8/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_0_n.png",
+   "md5": "70406272de91db19c232ab591cd0d9fb",
+   "bytes": 4576954,
+   "store": "project files assets/vessel/r8/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_1_m.png",
+   "md5": "4e6092ae682d7fb4796942ccfa35857d",
+   "bytes": 513665,
+   "store": "project files assets/vessel/r8/",
+   "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/vessel/small_sub_1_n.png",
+   "md5": "d07ebad0bda4d08be8712ad418a6ec7c",
+   "bytes": 1301759,
+   "store": "project files assets/vessel/r8/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {

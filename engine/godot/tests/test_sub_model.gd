@@ -1,8 +1,9 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
-## SM1 weight: near model under 50,000 triangles, each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
+## SM1 weight: near model under 65,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them.
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (his lens 167 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
 var fails := 0
@@ -29,8 +30,8 @@ func _initialize() -> void:
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
-	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
-	var shell: PackedVector3Array = pts["body/shell"]; var hull: PackedVector3Array = pts["body/hull"]
+	ok(tris[0] < 65000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
 	var worst := 0.0
@@ -40,18 +41,28 @@ func _initialize() -> void:
 			for v in shell: near = minf(near, v.distance_to(p))
 			worst = maxf(worst, near)
 	ok(worst < 0.045, "SM2 a grip at every hand place: furthest %.0f mm" % (worst * 1000.0))
+	var free: Array = rec.dish_free; var over := -90.0; var timid := -90.0
+	for b in 24:
+		var way := Vector3(-sin(TAU * b / 24.0), 0, -cos(TAU * b / 24.0)); var lens := Vector3(rec.dish[0], rec.dish[1] + 0.167, rec.dish[2]) + way * 0.11; var rim := 90.0
+		for k in pts.keys():
+			for q in pts[k]:
+				var l: Vector3 = q + (at[k] as Vector3) - lens; var h := Vector2(l.x, l.z).length()
+				if h > 0.30 and way.dot(Vector3(l.x, 0, l.z)) > h * 0.990: rim = minf(rim, rad_to_deg(atan2(-l.y, h)))      # (a slice 16 degrees wide)
+		var f := b / 3.0; var i := int(f); var says := lerpf(free[i % 8], free[(i + 1) % 8], f - i) + (12.0 if fault == "roof" else 0.0)
+		over = maxf(over, says - rim); if b % 3 == 0: timid = maxf(timid, rim - says)
+	ok(free.size() == 8 and over <= 0.5 and timid < 6.0, "SM8 what the roof hides from Atlas: the record says at most %.1f degrees too much, at its own bearings %.1f too little" % [over, timid])
 	var door := Vector3(rec.door[0], rec.door[1], rec.door[2]) + (Vector3(0, 0, -0.2) if fault == "door" else Vector3.ZERO); var inside := 0
 	for v in shell + hull:
 		if v.y > door.y - 0.3 and v.y < door.y + 0.5 and Vector2(v.x - door.x, v.z - door.z).length() < float(rec.door_radius) - 0.02: inside += 1
 	ok(inside == 0, "SM3 the way in is free (%d points stand in it)" % inside)
 	for s in rec.seats:
-		var top := cushion_top(shell, tri["body/shell"], s)
+		var top := cushion_top(pts["room/shell"], tri["room/shell"], s)
 		ok(float(s.at[1]) - top > 0.05 and float(s.at[1]) - top < 0.13, "SM4 cushion %.0f mm under her hips" % ((float(s.at[1]) - top) * 1000.0))
 	var glass := 9.0
-	for v: Vector3 in pts["body/glass"]:
+	for v: Vector3 in pts["room/glass"]:
 		if v.y > 0.0: glass = minf(glass, v.length())
 	for s in rec.seats:
-		var cushion := cushion_top(shell, tri["body/shell"], s)
+		var cushion := cushion_top(pts["room/shell"], tri["room/shell"], s)
 		var high := cushion - float(s.feet_y) + (0.10 if fault == "low" else 0.0); var head := Vector3(s.at[0], cushion + 0.525 * 1.87 - 0.10, s.at[2] + 0.04).length() + 0.10      # sitting height = 0.525 of the body, a ball of 100 mm for the head
 		ok(high > 0.34 and high < 0.42 and head < glass - 0.04, "SM6 seat %.0f mm over the floor, a tall man's head %.0f mm from the glass" % [high * 1000.0, (glass - head) * 1000.0])
 	for h in rec.seats[0].hands:

@@ -37,6 +37,8 @@ func setup(g, player_ui = null) -> void:
 		ui.targets_fn = targets
 		ui.interacted.connect(act)
 
+const Actions := preload("res://core/m01_input/action_table.gd")
+var _asked := -9.0
 ## Before anyone reads the packet: with the camera up the stick aims slowly, R2 zooms instead of sprinting, and she only drifts.
 func filter(_dt: float, inp) -> void:
 	if Input.is_action_just_pressed("observe"): want_up = not want_up; events.append([game.clock.t, "camera", want_up])
@@ -45,6 +47,8 @@ func filter(_dt: float, inp) -> void:
 		if not n.girl_aboard(): continue
 		if Input.is_action_just_pressed("sonar") and n.reach("sonar"): events.append([game.clock.t, "sonar", String(n.name)])
 		if Input.is_action_just_pressed("lights") and n.reach("lamps"): events.append([game.clock.t, "lamps", not n.lamps_on])
+		if Input.is_action_just_pressed("companion"): _asked = game.clock.t
+		if Input.is_action_just_released("companion") and game.clock.t - _asked < Actions.HOLD_SEC and n.reach("call"): events.append([game.clock.t, "call", not n.calls])      # a tap; holding it is kept for his orders
 		for q in n.felt: if ui != null and ui.reader != null: ui.reader.rumble(q[0], q[1])
 		n.felt.clear()
 	var b: float = cam_core.blend
@@ -110,7 +114,7 @@ func act(id: String) -> void:
 		game.girl.body.motor.act.release()
 	elif id.begins_with("board:"):
 		for n in get_tree().get_nodes_in_group("vessels"):
-			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"], [ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
+			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"]] + ([[ui.key_of("companion"), "Atlas"]] if is_instance_valid(n.atlas) else []) + [[ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
 	elif id.begins_with("hold:"):
 		for n in get_tree().get_nodes_in_group("holdable"):
 			if "hold:" + String(n.name) == id and game.girl.body.motor.request_ride(n):
