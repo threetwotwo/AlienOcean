@@ -8,7 +8,8 @@ from scipy.spatial import cKDTree
 from scipy.interpolate import PchipInterpolator
 from cords import Cord, ball
 V = lambda *a: np.array(a, float); unit = lambda v: v / (np.linalg.norm(v) + 1e-12)
-R_END, PIPE = .125, 2.45
+R_END, PIPE = .105, 2.45
+GAP, HEAD = .74, .165      # m from one living end to the next in a crown, and the size of the smallest head: many small ones make her look big, few large ones made a bonsai of her
 size = lambda n: R_END * max(n, 1e-6) ** (1 / PIPE)
 
 def curve(P, step=.22):      # a smooth line through the points P, evenly stepped
@@ -63,16 +64,16 @@ class Tree:
         for g in parts:
             if len(g): s.branch(q, unit(t1 + .8 * unit(Q[g].mean(0) - q)), E, idx[g], depth + 1)
     def head(s, q, t, mid, big=1.):      # the living end: a cluster of round knobs, largest at its crown, a few loose ones down its stem
-        rng = s.rng; X = q; q = X[-1]; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = big * .23 * 2.2 ** rng.power(.75); c = q + up * R * .55; s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); n = int(rng.integers(7, 12)); e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
+        rng = s.rng; X = q; q = X[-1]; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = big * HEAD * 2.2 ** rng.power(.75); c = q + up * R * .55; s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); n = int(rng.integers(7, 12)); e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
         for i in range(n):
             z = 1 - (i + .5) / n * 1.35; a = 2.39996 * i + rng.uniform(-.25, .25); w = math.sqrt(max(1 - z * z, 0)); d = up * z + (e1 * math.cos(a) + e2 * math.sin(a)) * w; r = R * rng.uniform(.36, .50) * (1.05 - .25 * (i / n)); s.C.append(ball(c + d * R * .92, r, .28, 2)); s.ends.append((c + d * (R * .92 + r * .8), r))
-        for _ in range(rng.integers(1, 4)): i = int(rng.uniform(.25, .9) * (len(X) - 1)); a = rng.uniform(0, 6.28); d = unit(e1 * math.cos(a) + e2 * math.sin(a) + .3 * up); s.C.append(ball(X[i] + d * R_END * .95, rng.uniform(.08, .13), .35, 2)); s.ends.append((X[i] + d * R_END * 1.6, .1))
+        for _ in range(rng.integers(1, 4)): i = int(rng.uniform(.25, .9) * (len(X) - 1)); a = rng.uniform(0, 6.28); d = unit(e1 * math.cos(a) + e2 * math.sin(a) + .3 * up); s.C.append(ball(X[i] + d * R_END * .95, rng.uniform(.06, .10), .35, 2)); s.ends.append((X[i] + d * R_END * 1.6, .1))
     def crown(s, p, t, c, R, thick, gap=1.05, r0=None, big=1., **k):
         E, q = cloud(c, R, thick, s.rng, gap, **k); s.branch(np.array(p, float), unit(np.array(t, float)), E, np.arange(len(E)), 0, r0); mid = V(c[0], c[1] - 2.5, c[2])
         for (h, t1) in s.heads: s.head(h, t1, mid, big)
         s.heads = []; return len(E)
 
-    def crown_on(s, lines, c, R, thick, gap=.92, big=1., **k):
+    def crown_on(s, lines, c, R, thick, gap=GAP, big=1., **k):
         """the cloud a limb carries, each strand of the limb running on into its own share of it: nothing ends, nothing is set on"""
         since = len(s.C); E, q = cloud(c, R, thick, s.rng, gap, **k); P = np.array([Y[-1] for Y, _ in lines]); t = [unit(Y[-1] - Y[-4]) for Y, _ in lines]; r = np.array([k_[-1] for _, k_ in lines]); D = P - P.mean(0) + .5 * (np.array(t) - np.mean(t, 0)); a = np.arctan2(D[:, 2], D[:, 0]); o = np.argsort(a); b = np.arctan2(E[:, 2] - c[2], E[:, 0] - c[0]); eo = np.argsort(b); n = len(E)
         share = r[o] ** PIPE; cut = np.r_[0, np.round(np.cumsum(share / share.sum()) * n)].astype(int); mid = (cut[1:] + cut[:-1]) // 2; best = min(range(0, n, 2), key=lambda z: (1 - np.cos(b[eo[(mid + z) % n]] - a[o])).sum()); m = V(c[0], c[1] - 2.5, c[2])

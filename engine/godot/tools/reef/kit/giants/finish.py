@@ -11,13 +11,24 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 srgb = lambda s: ((np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)]) / 255 + .055) / 1.055) ** 2.4
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-PAINT = dict(deep="#431540", live="#bd4f70", tip="#ee8878", lean=["#b04a72", "#cc5f58", "#d8885a", "#8a3566", "#79497f", "#c07288"])      # rose, coral, apricot, raspberry, mauve, pale rose: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
+PAINT = dict(deep="#431540", live="#ba5264", tip="#ee8878", lean=["#9c3f6c", "#cc5f58", "#d8885a", "#8a3566", "#79497f", "#c98350"])      # wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
 
 def links(F, n):
     e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); A = coo_matrix((np.ones(2 * len(e), "f4"), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return A
 def normals(V, F): n = np.zeros((len(V), 3)); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); [np.add.at(n, F[:, k], q) for k in range(3)]; return (n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)).astype("f4")
 def whole(V, F, keep=.002):      # only what hangs together: crumbs go
     c = connected_components(links(F, len(V)), directed=False)[1]; n = np.bincount(c[F[:, 0]]); big = n > keep * len(F); print("pieces", (n > 0).sum(), "kept", big.sum(), "largest", n.max(), "crumbs", n[~big].sum()); return F[big[c[F[:, 0]]]]
+def closed(F):      # a triangle that hangs on the skin by one edge (thinning leaves one now and then where three strands meet) goes
+    for _ in range(3):
+        e = np.sort(np.stack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1), 2) @ [1 << 32, 1]; u, i, c = np.unique(e, return_inverse=True, return_counts=True); loose = (c[i.reshape(e.shape)] == 1).sum(1) >= 2
+        if not loose.any(): break
+        F = F[~loose]
+    E = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _, i, c = np.unique(np.sort(E, 1) @ [1 << 32, 1], return_inverse=True, return_counts=True); to = {int(b): int(a) for a, b in E[c[i.ravel()] == 1]}; new = []
+    while to:      # and the pinholes of a few edges: each closed by a fan
+        a, b = to.popitem(); loop = [a, b]
+        while loop[-1] in to: loop.append(to.pop(loop[-1]))
+        if loop[0] == loop[-1] and len(loop) < 12: new += [[loop[0], loop[j], loop[j + 1]] for j in range(1, len(loop) - 2)]
+    print("pinholes closed with", len(new), "triangles"); return np.vstack([F, np.array(new, F.dtype)]) if new else F
 def tight(V, F, *more): u, f = np.unique(F, return_inverse=True); return (V[u], f.reshape(-1, 3), *[m[u] for m in more])
 def thin(V, F, N, n, normal=.35, extra=None, extra_w=.25, lock=None, err=1.):      # meshoptimizer's own library, called with its types spelled out (its Python wrapper hands the error over as an int); lock: 1 = this point stays where it is. -> triangles, how far off (m)
     import ctypes as ct; from meshoptimizer._loader import lib; f = lib.meshopt_simplifyWithAttributes; f.restype = ct.c_size_t; z, p = ct.c_size_t, ct.c_void_p; f.argtypes = [p, p, z, p, z, z, p, z, p, z, p, z, ct.c_float, ct.c_uint, p]
@@ -76,7 +87,7 @@ def raw(f, V, N, C, a, F, uv=None, own=None): open(f, "wb").write(struct.pack("<
 
 if __name__ == "__main__":
     f, out = sys.argv[1:3]; near = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 900000; os.makedirs(out, exist_ok=True); name = os.path.basename(f)[:-4]; t0 = time.time(); z = dict(np.load(f)); say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
-    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; parts = [thin(V, F[m], N, near * k, lock=edge) for m, k in ((near_, .44), (~near_, .56))]; f1 = np.vstack([p[0] for p in parts]); V1, F1, N1, W1 = tight(V, f1, N, W); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high")      # nearly half of the triangles where she swims, below 4.6 m
+    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; parts = [thin(V, F[m], N, near * k, lock=edge) for m, k in ((near_, .44), (~near_, .56))]; f1 = closed(np.vstack([p[0] for p in parts])); V1, F1, N1, W1 = tight(V, f1, N, W); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high")      # nearly half of the triangles where she swims, below 4.6 m
     C, new, ao, cover = paint(z, V1, N1, F1, W1, None); say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))
     knob = z["tag_of"] == 2; F9, was, W9 = one_strand(F1, np.where(knob[W1], int(np.argmax(knob)), W1), len(V1)); own = np.c_[cords.in_strand(z, V1[was], W9), np.random.default_rng(9).integers(0, 60, len(z["tag_of"]))[W9] + .98 * from_border(F9, was, V1)]; say("strands", len(V1), "->", len(was), "points")      # each strand's own lines start elsewhere
     for old in os.listdir(out): os.remove(os.path.join(out, old)) if old.startswith(name + ".part") else None
