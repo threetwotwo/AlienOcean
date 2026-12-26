@@ -15,6 +15,7 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
+##   T20 soft distance ("far_soft") stays in the level that asks
 ##   T19 how much of the sun a closed-in spot loses ("gap_dark", "sand_seam") stays in that level
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
@@ -74,6 +75,9 @@ func _bounce(level: Node) -> void:
 	var dark: Array = []
 	for w: Dictionary in [{"gap_dark": 0.9, "sand_seam": 0.7}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); dark.append([wr.of_level("gap_dark", 0.0), wr.of_level("sand_seam", 0.0)]); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T19 dark gaps and feet of the place that asks: %s, in another's none: %s" % dark, dark == [[0.9, 0.7], [0.0, 0.0]])
+	var soft: Array = []
+	for w: Dictionary in [{"far_soft": 0.5}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); soft.append(snappedf(rad_to_deg(wr.agx_fx.far_soft.x), 0.001) if wr.agx_fx else -1.0); WorldRoot.drop_level_water(level); wr.apply(-1.0)
+	_say("T20 soft distance of the place that asks: %s, in another's none: %s" % soft, soft == [0.5, 0.0])
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
