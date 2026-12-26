@@ -12,7 +12,7 @@ const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
 enum State {ROAM, BLOW, PEER, PICK, WATCH, FLEE, HOLE, PEEP}
 const DOING := ["looking over its ground", "blowing the sand away", "looking at what lies there", "picking something out of the sand", "keeping an eye on you", "off to its hole", "in its hole", "looking out of its hole"]
-const DEF := {"fid_m": 1.9, "calm_v": 1.5, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 9.0, "len": 0.20, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
+const DEF := {"fid_m": 1.9, "calm_v": 1.5, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 9.0, "len": 0.22, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
 const MOUTH := 0.46
 
 class One:

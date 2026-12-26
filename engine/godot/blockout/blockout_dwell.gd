@@ -9,7 +9,7 @@ const Sim := preload("res://blockout/family_sim.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
-const FAR_M := 40.0                     # farther off nobody sees them: they are not drawn, and wait
+const FAR_LEN := 100.0                  # farther off than so many of its lengths it is seven pixels of a screen 1920 wide: not drawn, and it waits
 const JET_S := 0.25                     # s: how long a jet of water takes
 var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
@@ -17,7 +17,7 @@ var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye :
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
 
 func _ready() -> void:
-	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).begins_with("res://") else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
+	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).is_absolute_path() else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
 	mind.clear = func(a: Vector3, b: Vector3) -> bool: _ray.from = a; _ray.to = b; return get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
 	var ball := SphereShape3D.new(); ball.radius = 0.09 if rec.mind == "shade" else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
 	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0
@@ -38,7 +38,7 @@ func _make_silt() -> void:                    # a jet of water lifts a handful o
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
-func far() -> bool: return _eye.distance_to(_mid) > FAR_M
+func far() -> bool: return _eye.distance_to(_mid) > FAR_LEN * float(mind.p.len)
 
 func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); var a = services.actors.player()
