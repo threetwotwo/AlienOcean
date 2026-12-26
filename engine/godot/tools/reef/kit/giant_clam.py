@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""giant_clam.py 0.2.1 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
+"""giant_clam.py 0.3.0 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
 Built as the animal is: two thick shells that share one wave along their edge, so they would close tooth in gap; every fold of the shell runs from the hinge to the lip and carries the scales of the
 years it grew. The mantle is one soft sheet from lip to lip: it hangs over both edges in ruffles, swells over them, and sinks to a dark slit in the middle with its breathing hole.
-usage: giant_clam.py <out dir> <version> [a_cobalt ...]    (shapes a b c = three old ones of about 60 cm; paints violet, teal: a dark mantle, bright only along the lip. Bright blue all over read as an ornament) -> kf_kit_clam_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
+usage: giant_clam.py <out dir> <version> [a_cobalt ...]    (shapes a b c = three old ones of about 60 cm; paints violet, turquoise: pale fluted shells first, they carry the outline from 4 m on; between them a narrow mantle, bright only along its lip) -> kf_kit_clam_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
 """
 import os, sys
 import numpy as np
@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coral_kit as K, kit_export as X, solid as SO
 
 SHAPES = {"a": dict(L=.60, H=.300, folds=5, gape=.086, seed=4), "b": dict(L=.55, H=.290, folds=4, gape=.082, seed=9), "c": dict(L=.63, H=.290, folds=6, gape=.106, seed=22)}      # length, height of the lips over the foot, folds of a shell, half the opening in the middle (m)
-PAINT = {"violet": dict(rim="#58b2ee", edge="#5a3a58", body="#38223c", deep="#150b18", spot="#4a9ce0"), "teal": dict(rim="#86e0e0", edge="#1f5a5a", body="#103a3e", deep="#06171a", spot="#62c8d8")}
-SHELL = ("#3c3038", "#7a626c", "#a08a90"); GROWN = ("#545a54", "#8c5a6a")      # in the gaps, on the folds, the new edge; what has grown over it: moss and pink crust, as on the rock
+PAINT = {"violet": dict(rim="#b8dcf4", edge="#6468b4", body="#3c3a7c", deep="#141232", spot="#8cc4ee"), "turquoise": dict(rim="#d4f4e0", edge="#2f9ca4", body="#136070", deep="#06222a", spot="#a0e8dc")}
+SHELL = ("#6e5660", "#ccb2b8", "#ecdadc"); GROWN = ("#8a8a78", "#b88490")      # in the gaps, on the folds, the new edge; what has grown over it: moss and pink crust, as on the rock
 GRID = ((110, 48, 230, 62), (56, 22, 110, 28), (24, 8, 46, 13), (14, 5, 24, 8), (8, 4, 13, 6))      # per level: along and up a shell, along and across the mantle. Laid anew each time, so no fold is lost to a simplifier
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
@@ -20,7 +20,7 @@ ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 def grow(name, way, lv=0):
     o = SHAPES[name]; g = np.random.default_rng(o["seed"]); L, H, n, G = o["L"], o["H"], o["folds"], o["gape"]; ph = g.uniform(-.5, .5); lean = g.uniform(-.06, .06); k_ = L / .46; nq, nv_, mq, mt = GRID[lv]
     # along the lip: q = -1 at one end .. 1 at the other; both shells share the wave, so one's tooth stands before the other's gap
-    amp = lambda q: .085 * L * np.sqrt(np.clip(1 - np.abs(q) ** 2.6, 0, 1)); wave = lambda q: np.sin(np.pi * n * .5 * q * (1 + .10 * q) + np.pi / 2 + ph); lipz = lambda q: amp(q) * wave(q); lipx = lambda q: .5 * L * q; lipy = lambda q: H * (1 - .42 * np.abs(q) ** 2.4 + lean * q) + .028 * L * np.cos(np.pi * n * q + ph)
+    bend = g.uniform(.16, .30) * g.choice([-1, 1]); w2, w3 = g.uniform(0, 6.28, 2); amp = lambda q: .056 * L * np.sqrt(np.clip(1 - np.abs(q) ** 2.6, 0, 1)) * (1 + .38 * np.sin(2.3 * q + w2)); wave = lambda q: np.sin(np.pi * n * .5 * (q + bend * (1 - q * q) * .5 + .05 * np.sin(4.1 * q + w3)) + np.pi / 2 + ph); lipz = lambda q: amp(q) * wave(q); lipx = lambda q: .5 * L * q; lipy = lambda q: H * (1 - .42 * np.abs(q) ** 2.4 + lean * q) + .028 * L * np.cos(np.pi * n * q + ph)
     gape = lambda q: G * np.clip(1 - np.abs(q) ** 3., 0, 1) ** .8 + .004
     P, F, C = [], [], []; nv = 0
     def grid(p, col, flip):
@@ -28,14 +28,14 @@ def grow(name, way, lv=0):
     m = lambda A_, B_, w: A_ + (B_ - A_) * np.clip(w, 0, 1)[..., None]
     q = np.sin(np.linspace(-1, 1, nq) * np.pi / 2) * .985; Q, V = np.meshgrid(q, np.linspace(0, 1, nv_), indexing="ij"); s0, s1, s2 = map(K.srgb, SHELL)
     for s in (1, -1):      # a shell: from under the hinge out over its round back up to the lip
-        fold = .5 + .5 * s * wave(Q); years = V ** 1.2 * (7 + s); year = years % 1; scale = ss(year, .50, .95) * (1 - ss(year, .95, 1.)) * ss(V, .25, .6) * fold * (lv < 2)      # every year's edge stands out on the folds, thin scales
-        back = (np.sin(np.pi * V ** .80 * .80) - .588 * V ** 5) * (1 - np.abs(Q) ** 2.2) ** .5; x = lipx(Q) * (.30 + .70 * V ** .62); y = -.05 + (lipy(Q) + .05) * V ** 1.15; z = s * (gape(Q) * V ** 2 + .17 * L * back) + lipz(Q) * V ** 1.3 + s * (.048 * L * (fold - .62) * ss(V, .05, .4) + .034 * L * scale) * (1 - V ** 8)
-        c = m(np.broadcast_to(s0, Q.shape + (3,)), s1, ss(fold, .05, .7) * (.55 + .45 * V)); c = m(c, s2, ss(V, .90, 1.) * .8 + .55 * scale); c = c * (1 - .35 * (lv < 2) * ss(year, .0, .12) * (1 - ss(year, .12, .4)))[..., None] * (.40 + .60 * ss(y, .30 * H, .85 * H))[..., None]; q_ = np.stack([x, y, z], -1); old = K.mottle(q_.reshape(-1, 3) * 1.6).reshape(x.shape); old = old / (np.abs(old).max() + 1e-9); c = m(c, K.srgb(GROWN[0]), ss(old, -.15, .35) * (1 - ss(V, .80, .97)) * .50); c = m(c, K.srgb(GROWN[1]), ss(-old, .10, .50) * (1 - ss(V, .72, .92)) * .45); grid(q_, c, s < 0)
+        fold = (.5 + .5 * s * wave(Q)) ** .8; years = V ** 1.2 * (7 + s); year = years % 1; scale = ss(year, .50, .95) * (1 - ss(year, .95, 1.)) * ss(V, .25, .6) * fold * (lv < 2)      # every year's edge stands out on the folds, thin scales
+        back = (np.sin(np.pi * V ** .80 * .80) - .588 * V ** 5) * (1 - np.abs(Q) ** 2.2) ** .5; x = lipx(Q) * (.30 + .70 * V ** .62); y = -.05 + (lipy(Q) + .05) * V ** 1.15 + (.075 * L * fold ** 1.5 - .012 * L) * V ** 5 * (1 - np.abs(Q) ** 4); z = s * (gape(Q) * V ** 2 + .17 * L * back) + lipz(Q) * V ** 1.3 + s * (.105 * L * (fold - .30) * ss(V, .05, .45) * (.35 + .65 * V) + .024 * L * scale * (1 - V ** 8)) * (1 - np.abs(Q) ** 6)
+        c = m(np.broadcast_to(s0, Q.shape + (3,)), s1, ss(fold, .05, .7) * (.55 + .45 * V)); c = m(c, s2, ss(V, .90, 1.) * .8 + .55 * scale); c = c * (1 - .35 * (lv < 2) * ss(year, .0, .12) * (1 - ss(year, .12, .4)))[..., None] * (.40 + .60 * ss(y, .30 * H, .85 * H))[..., None]; q_ = np.stack([x, y, z], -1); old = K.mottle(q_.reshape(-1, 3) * 1.6).reshape(x.shape); old = old / (np.abs(old).max() + 1e-9); c = m(c, K.srgb(GROWN[0]), ss(old, -.15, .35) * (1 - ss(V, .65, .90)) * .34); c = m(c, K.srgb(GROWN[1]), ss(-old, .10, .50) * (1 - ss(V, .60, .88)) * .34); grid(q_, c, s < 0)
     # the mantle, across: t = -1 (hem outside one shell) .. 0 (the slit) .. 1. To .62 it is the sheet between the lips; then it rolls over the lip, thick and round, and hangs down outside in soft ruffles
     q = np.sin(np.linspace(-1, 1, mq) * np.pi / 2) * .99; Q, T = np.meshgrid(q, np.linspace(-1, 1, mt), indexing="ij"); a = np.abs(T); sg = np.sign(T) + (T == 0); end = np.clip(1 - np.abs(Q) ** 4, 0, 1) ** .5; e = 1e-3
     lz = lambda q_: sg * gape(q_) + lipz(q_); tx, tz = lipx(Q + e) - lipx(Q - e), lz(np.clip(Q + e, -1, 1)) - lz(np.clip(Q - e, -1, 1)); l_ = np.hypot(tx, tz); ox, oz = -tz / l_ * sg, tx / l_ * sg      # outward, square to the lip as it winds
-    arc = np.r_[0, np.cumsum(np.hypot(np.diff(lipx(q)), np.diff(lipz(q))))][:, None] * np.ones_like(T); u = arc / k_; ruf = np.sin(u * 2 * np.pi / .066 + sg * .8 + 1.3 * np.sin(u * 17)); R = .0235 * k_ * (.45 + .55 * end) * (.60 + .40 * ss(sg * wave(Q), -1., .1))
-    i_ = np.clip(a / .62, 0, 1); th = np.pi * np.clip((a - .62) / .24, 0, 1); d = np.clip((a - .86) / .14, 0, 1); hang = (.030 + .009 * ruf) * k_ * end * d; off = np.where(a > .62, R * (.75 - 1.05 * np.cos(th)) + (.013 + .009 * ruf) * k_ * end * np.sin(np.pi * d ** .8) - 1.25 * R * d ** 2.5, R * -.30 * ss(i_, .5, 1.))
+    arc = np.r_[0, np.cumsum(np.hypot(np.diff(lipx(q)), np.diff(lipz(q))))][:, None] * np.ones_like(T); u = arc / k_; ruf = np.sin(u * 2 * np.pi / .066 + sg * .8 + 1.3 * np.sin(u * 17)); R = .0150 * k_ * (.45 + .55 * end) * (.60 + .40 * ss(sg * wave(Q), -1., .1))
+    i_ = np.clip(a / .62, 0, 1); th = np.pi * np.clip((a - .62) / .24, 0, 1); d = np.clip((a - .86) / .14, 0, 1); hang = (.006 + .003 * ruf) * k_ * end * d; off = np.where(a > .62, R * (.75 - 1.05 * np.cos(th)) + (.004 + .005 * ruf) * k_ * end * np.sin(np.pi * d ** .8), R * -.30 * ss(i_, .5, 1.))
     x = lipx(Q) * 1.01 + ox * off; z = np.where(a > .62, lz(Q) + oz * off, lipz(Q) + sg * i_ * (gape(Q) - 0 * R) + oz * off); y = lipy(Q) + R * 1.15 * np.sin(th) - hang - .080 * k_ * (1 - ss(i_, .0, .72)) * end + .012 * k_ * np.sin(np.pi * ss(i_, .35, 1.)) * end - .004
     h0 = .30 if L > .4 else -.28; dx, dz = (Q - h0) * L * .5, T / .62 * G; ring = np.exp(-((np.hypot(dx, dz) - .021 * k_) / (.008 * k_)) ** 2); hole = np.exp(-(dx ** 2 + dz ** 2) / (.013 * k_) ** 2); y = y + .040 * k_ * ring - .010 * hole      # the breathing hole on its low chimney
     p = np.stack([x, y, z], -1); W = p.reshape(-1, 3); k = {n_: K.srgb(h) for n_, h in PAINT[way].items()}; c = m(np.broadcast_to(k["deep"], p.shape), k["body"], ss(a, .04, .36)); c = m(c, k["edge"], ss(a, .34, .74) * (.80 + .20 * np.sin(u * 2 * np.pi / .023 + a * 5)))
@@ -58,7 +58,7 @@ def grow(name, way, lv=0):
     [own.__setitem__((a_, b_), 1) for f in F for t in f for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]
     for n_, f in enumerate(close): same = sum(((t[a_], t[b_]) in own) - ((t[b_], t[a_]) in own) for t in f for a_, b_ in ((0, 1), (1, 2), (2, 0))); close[n_] = f[:, ::-1] if same > 0 else f
     F += close
-    V = np.concatenate(P); F = np.concatenate(F); N = K.normals(V, F); V[:, 1] -= .45 * H; return V, F, N, np.clip(np.concatenate(C), 0, 1)      # sits nearly half its height in the rock
+    V = np.concatenate(P); F = np.concatenate(F); N = K.normals(V, F); V[:, 1] -= .30 * H; return V, F, N, np.clip(np.concatenate(C), 0, 1)      # sits a third of its height in the rock
 
 
 if __name__ == "__main__":
