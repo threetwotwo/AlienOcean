@@ -291,8 +291,8 @@ def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
 
 
 OWN_REACH = 1.1, 1.7  # DEFAULT, set beside photos of living trevallies (26 Dec): how far off its own place (in scales) a scale's paint is read, each by itself and with its neighbours (a colour's border wanders)
-OWN_TONE = 0.08       # ... how far a silver scale's own lightness strays (share, one spread)
-GLINT = (0.10, 0.50)  # ... every how manieth silver scale happens to face the light, and how much brighter it stands (share)
+OWN_TONE = 0.06       # ... how far a silver scale's own lightness strays (share, one spread)
+GLINT = (0.10, 0.38)  # ... every how manieth silver scale happens to face the light, and how much brighter it stands (share)
 OWN_PLAIN = 0.35, 0.7  # ... how much of tone and glint a spot without silver keeps, on a plain fish and on a silver one (its back is pigment over the same plates)
 
 
