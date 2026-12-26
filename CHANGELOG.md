@@ -57,6 +57,13 @@ day the milestone was reached.
 - Balanced on two fish: at one strength all round the all white sergeant major lost its roundness, and the bluish edges of its scales stood out as cyan specks.
 - Only paint that is light as well as colourless counts as white (`PALE_WHITE`): at first grey counted too, and a snapper's grey mauve snout stood pink as a person's skin (blind judge).
 - Shader weight on the M1: body 10,332 and fins 11,961 of 12,000 instructions a pixel.
+## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
+
+- Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
+
+## The plain figures breathe as before; two planted faults are caught again (26 Dec, girl in the game thread)
+- Nothing to see in play. The breath rule made for the girl's recorded walk (#728, `character_brain.gd` `_cadence_lock` ahead) also ran on the grey and measured figures, moved their steps, and the moments the planted faults liftfar (B18, 120 Hz) and carrykick (B40, odd body) were caught at were gone. It is on now only where recorded people walk (`cadenceAhead`).
+- Grey and measured figures 121 of 121 at 60; the odd body's open list as before.
 
 ## Mouths that rest a crack open, quieter gill lines (26 Dec, fish faces thread)
 
