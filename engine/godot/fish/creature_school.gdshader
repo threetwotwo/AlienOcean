@@ -581,6 +581,13 @@ void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_
 // away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
 const float SHADE_IN = 0.02;
 const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far down the light, about the length of a belly fin)
+// The mouth's roof faces down into the mouth, so drawn in along its normal it rose instead, 2 % of the length, up through the snout: its light copy laid a lattice of dots over a trevally's nose, and
+// everything in front of that stood in the shade of the fish's own palate (26 Dec, the grey brown snouts of all the close fish). It stays where it is.
+float mouth_roof(vec3 v, vec3 n) {
+	if (lip_line.z == 0.0 || v.x < lip_line.x - 0.02) return 0.0;
+	float seam = mix(lip_line.y, lip_line.w, clamp((v.x - lip_line.x) / (lip_line.z - lip_line.x), 0.0, 1.0));
+	return smoothstep(0.1, -0.2, n.y) * smoothstep(-0.006, 0.0, v.y - seam);
+}
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -671,7 +678,7 @@ void vertex() {
 	// leaves its shadow on everything beyond where it was)
 	if (IN_SHADOW_PASS) {
 		vec3 in_n = normalize(NORMAL), to_sun = normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)); float face_on = dot(in_n, to_sun);
-		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;
+		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN * (1.0 - mouth_roof(rest, in_n));
 	}
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
@@ -680,7 +687,7 @@ void vertex() {
 // (it comes from all round, so with the relief left to NORMAL_MAP the scales lay flat in the game), and over them lies the slime, a clear wet film
 // that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
 uniform float relief_fill = 0.0;
-const float FILM_TURN = 80.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a forehead 15 to 40 (ESTIMATE), a lip or a gill cover's edge 50 and more (20 until 26 Dec: every rounded forehead was drawn with a lip's bright line)
+const float FILM_TURN = 80.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a forehead 15 to 40 (ESTIMATE), a lip or a gill cover's edge 50 and more (20 until 26 Dec: every rounded forehead was drawn with a lip's bright line; and by its 4th power, not its square: a tenth of a lip's line was left on a forehead, one hard bright line down the middle of every fish that swam straight at you, 26 Dec evening)
 const float FILM_LEAN = 0.22;      // how far the scales lean apart, radians
 uniform float mucus = 0.0;
 // (24 Dec) what a wet skin mirrors edge on takes the skin's own hue, by this share: a tenth of the pale sand's light laid over a clownfish's orange turned its cheeks and lips grey seen from the front,
@@ -1073,7 +1080,7 @@ void fragment() {
 		// (the film lies over scales that each lean a little their own way: where the form itself hardly turns, on the flank and the nape, that spreads the lamp's picture wide and faint, through the coat;
 		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank;
 		// bare: the head's skin has few scales or none and lies smooth, so it keeps a soft wet gleam)
-		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 2.0)), bare = level * bare_head, cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare)), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
+		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 4.0)), bare = level * bare_head, cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare)), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
 		vec3 own_hue_ = cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), edge_ = mix(vec3(1.0), own_hue_, EDGE_OWN); vec3 through = (1.0 - level + HEAD_GLEAM * bare) * mix(vec3(1.0), own_hue_, GLEAM_OWN * bare) * (1.0 - 0.3 * (level - bare));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
 		EMISSION += mu * AO * lit * (FILM_WIDE * wide * tint + 1.1 * core * through);

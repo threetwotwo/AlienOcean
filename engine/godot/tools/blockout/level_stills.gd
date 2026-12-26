@@ -38,6 +38,9 @@ func _process(_d: float) -> bool:
 		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
+	if n == 0 and S.looks[j][1].has("light"):              # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}
+		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); for k: String in S.looks[j][1].light: rec[k] = (rec.get(k, {}) as Dictionary).merged(S.looks[j][1].light[k], true)
+		WorldRoot.set_light(rec, BlockoutLevel.light_frame(Y0), self); g._applied_hours = -99.0
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): var t: ShaderMaterial = g.level.forest.mat; _was.append(t.set_shader_parameter.bind(k, t.get_shader_parameter(k))); t.set_shader_parameter(k, S.looks[j][1].tree[k])

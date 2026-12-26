@@ -50,7 +50,7 @@ def test_bands_are_traced_on_the_living_too():
 
 def test_the_head_is_as_wide_as_from_above_and_its_brow_as_flat():
     # (24 Dec, Gary: "Make sure fish also look good from front view": the clownfish's narrow dead snout and roofed brow made a ridge down the middle of its face, a living one's is broad and flat)
-    AB = [[0, 0], [.02, .035], [.06, .06], [.14, .08], [.3, .09], [.6, .06], [1, .02]]; R0 = D['record']; J0 = json.loads(json.dumps(R0.get('jaw', {}))); R = living.apply(D, dict(LV, above=AB, round=[[0, 2.2], [.2, 2.6]], width=None))['record']; O = R['outline']; SL = O['end']; h = np.array([p[:2] for p in O['hw']], float)
+    AB = [[0, 0], [.02, .035], [.06, .06], [.14, .08], [.3, .09], [.6, .06], [1, .02]]; R0 = D['record']; J0 = json.loads(json.dumps(R0.get('jaw', {}))); R = living.apply(D, dict(LV, above=AB, round=[[0, 2.2], [.2, 2.6]], width=None, hand=None))['record']; O = R['outline']; SL = O['end']; h = np.array([p[:2] for p in O['hw']], float)
     for x, w in AB: assert abs(np.interp(x * SL, h[:, 0], h[:, 1]) / SL - w) < .0015, x
     assert O['nUp'][1] == [living.r2(.2 * SL), 2.6] and O['nUp'][-1] == R0['outline']['nUp'][-1]      # behind the head the record's own sections
     z = lambda J: np.array([p for k in ('maxilla', 'dentary') for p in (J.get(k) or []) if len(p) == 3], float).reshape(-1, 3)
@@ -106,7 +106,7 @@ def test_the_lower_half_of_the_section_may_be_measured_too():
 
 def test_a_finishers_hand_is_laid_over_every_rebuild():
     n = len(D['record']['outline']['hw']) - 1; H = {'style.shape.cheek': 0.2, f'outline.hw.{n}.1': 1.25}; LH = dict(LV, hand=H, cover=dict(rear=[[0.4, 0.07], [0.36, -0.06], [0.3, -0.2]], step=0.001))
-    a, b = (living.apply(D, q)['record'] for q in (LH, LV)); SL = a['outline']['end']; assert a['style']['shape']['cheek'] == 0.2 and a['outline']['hw'][n][1] == 1.25 and a['_hand']['laid'] == H
+    a, b = (living.apply(D, q)['record'] for q in (LH, {k: v for k, v in LV.items() if k != 'hand'})); SL = a['outline']['end']; assert a['style']['shape']['cheek'] == 0.2 and a['outline']['hw'][n][1] == 1.25 and a['_hand']['laid'] == H
     assert abs(a['gill']['u'] - 0.4 * SL) < 0.02 and abs(a['skeleton']['gills']['step'] - 0.001 * SL) < 1e-3 and '_hand' not in b and len(b['skeleton']['gills']['opercle']['margin']) == len(D['record']['skeleton']['gills']['opercle']['margin'])
 
 

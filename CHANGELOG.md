@@ -4,6 +4,38 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Close fish: causes behind four faults of the coat (26 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: a snapper's blue stripes with one thin dark line instead of a row of bristles; a trevally's blue specks in ragged groups instead of confetti; no zigzag of muscle on the backs that do not show it; and in the game at once, no grid of dots on a trevally's nose.
+- Bristles (`coat/skin.py` own_paint, lace): the shade round a mark was counted twice where every scale takes its own paint, 60 % of ink came out at 36; and the line stopped short of the mark's soft edge, so the coat shone through between the two.
+- Specks: record layer `clump: [size, share]` gathers a grown pattern in ragged groups (`skin.clumps`). Muscle: record style `flesh`, how much of the muscle sheets shows through.
+- Dots (`creature_school.gdshader` mouth_roof): the shadow copy draws every point in along its normal, and the roof of the mouth, whose normals look down, was drawn OUT through the snout. It stays now.
+- Trevally's side fin read again off a close photo (`tracer/living/trevally.json`).
+- Checks: `tests/test_living_skin.py` (clumps, flesh, shade), `tests/test_school.gd` S52 roof points.
+
+## Fish faces, second round on three mouths (26 Dec, faces thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: no dark speck under a snapper's gill cover as it breathes, no white sliver behind its jaw, a silver-rose iris in a dark ring instead of a brown goggle; a bluefin trevally whose snout is a rounded wedge from the front, not a box.
+- Speck (`cage/near.py`): a gill cover's lining is laid as deep as it is far from an OPEN edge. The body's lip, tucked in under the cover since the same day, was counted as one, so the lining lay a hair under the cover and came through as the throat dropped.
+- Sliver (`face.py` BLADE_UNDER): the jaw plate's upper hind corner slides under the cheek; its step faced up into the light.
+- Eye (`export_glb.py`): record paint.eye.look.socket names the ring an iris sits in; unsaid it is the coat's own colour, as before.
+- Snapper: a more level mouth line, fuller lips; sergeant major: lips fuller and further forward, corners nearer the middle. Values in `creatures/tracer/living/` (`hand`, `mouth.corner`), so every rebuild keeps them.
+- Trevally's half width (record): measured on a living one from straight above; the first photo was 15 degrees off.
+- Check: `tests/test_head_form.py` jaw plate (planted fault: the corner left in the open).
+
+## A cabin she works with her hands (26 Dec, ships thread; Gary: "One of the core design principles that dictated thalassa design is a diegetic design. Like in firewatch or other games. Tactile.")
+- What you will see: a small console between the sticks with a lamp lever, an orange plunger for the sonar and a charge dial with a needle. Press the key and her hand leaves the stick, presses the plunger or throws the lever, and it happens at her touch; the plunger comes up again as the sonar gathers itself. The sticks lean as she steers. The aiming ring on the glass, the charge bar and the line of key names are gone: the line of light along the dashboard glows orange on the side where rock is close, and the sub shows its controls on its own screen as she sits down. The pad lets her fingers feel the plunger, the lever and a knock.
+- `vessel_rig.gd` reach(), `core/m09_vessel/small_sub.json` controls, `look/sub_line.gdshader`, `tools/small_sub` console(), lever(), push(), dial(); `arm_hold.gd` takes `quick` in a grip record. Prior work: Thalassa core/ik-rig.js (her hand reached for the light switch) and its switch strip.
+- Check: `tests/test_sub_play.gd` case hands (reach, touch, delay under 0.9 s, hands back on the sticks), run with AO_GIRL_BODY=girl.
+
+## The small sub's cabin front, built as one piece (26 Dec, ships thread; Gary: "Make it 10/10. Perhaps you want to do more research")
+- What you will see: from her eyes one dark dashboard runs along the glass and carries both screens, a quarter larger, under hoods. Between them a white compass ball floats level and keeps to the north; a scallop on a thread swings when the sub starts, stops or turns; a thin line of light runs under the edge. The white arms outside have dark matt paint where they faced her, so the reef is the brightest thing in view. A knock shakes the cabin and her hands, not her eyes. Her new hands close round the sticks.
+- `tools/small_sub/cabin.py` dash(), `sub_b.py` compass(), charm(); `vessel_rig.gd` _loose(), _jolt; `look/sub_glass_within.gdshader`, `collar` and `dry_r` in `look/painted_shell.gdshader`. Research with sources: project files plans/ships/COCKPIT_RESEARCH.md.
+- Checks: `tests/test_sub_play.gd` also measures the swing, the compass and the knock (planted fault stiff); near model 49,723 triangles.
+
+## The driver's view of the small sub, and a sub that waits in the calm garden (26 Dec, ships thread; Gary: "Check thalassa and improve upon that")
+- What you will see: from her own eyes in the sub both screens stand whole in the picture, with her arms at the sticks. Left, the sea floor from above, the way she came, the way she is turning, the door to the next place with its distance, and what the sonar (R1, R) finds. Right, how deep, how much water below, how fast, and the free water all round. A fine ring on the glass shows where the nose points and lights up toward what is close. In the calm garden the sub waits by the way out; it stops 10 m before the Canyons door and she swims through.
+- `adapters/godot/cockpit.gd` 0.2.0, `look/sub_sea_map.gdshader`, `look/sub_sight.gdshader`; places name their subs in profile.json `vessels`; `place_door.gd` stays shut for a vessel; the lamps have a switch (D-pad up, L). Seen from her own eyes in a vessel the girl is drawn without her head (`girl_model.gd` headless). Once her new hands are in main (PR 755) they close round the sticks by themselves (`grips` in small_sub.json).
+- Checks: `tests/test_sub_play.gd` 23 cases, `tests/test_sub_garden.gd` S1 to S6, each with planted faults. The waiting sub costs nothing while she is more than 20 m away.
+
 ## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
 - What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
@@ -32,6 +64,14 @@ day the milestone was reached.
 - Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
+## The trevally's mouth, and gills that stay shut on a breath (26 Dec, fish faces thread)
+
+- Read off seven living bluefin trevallies: the throat under the eye a quarter deeper, the upper lip fuller, its hind end lower, so the mouth falls to its corner (`tracer/living/trevally.json`). Shows once the fish is built again.
+- All fish: the body's skin runs on twice as far in under the gill cover, drawn from a strip behind the slit, not from the first row alone, and wears less of the fold's shade there (`cage/near.py` `UNDER_COVER`, `_drawn`, `UNDER_SHADE`). Before, every breath opened a thin black line along the cover's rear edge.
+- New: record.mouth.dark (0 .. 1) = a dark line where the shut lips touch. The line drawn so far lies along the seam, deep between them, out of sight from the front. Unsaid: as before.
+- New: record.mouth.pout (x the lips' radius) = lips that stand off the snout in the middle, a sergeant major's little beak. And no fish wears scales on its lips any more (`face.py` `bare_lips`, `maps.py`).
+- A jack's upper jaw ends without a shiny knob at its upper hind corner (`face.py`).
+
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
 - What you will see: plump soft fingers of a child, no tendons or wrinkles, small rosy nails, in place of thin pointed ones and a crumpled thumb. She reaches for a rail, a control stick, a small handle or a button, opens her hand on the way, closes finger by finger until each one touches, stays on it while it moves, and lets go.
 - `tools/girl_light/hands.py`: a real child's hand (MakeHuman's child with 42 % of its baby, CC0; `hand_child.py`) on her own finger joints, which are MakeHuman's joints already, parts of their own with a sheet of 1024. As many triangles as the old hands. Second round after Gary's "Her hands look too old": a smoothed grown-up's hand still looked grown up. Third round ("Any open source hand models? Also shading seems to hard"): the child's hand, and `skin_soft` in look/girl_light.gdshader (face and hands alike: light creeps round the form, the shade stays warm). Pack assets/girl/light_r6c.tar (girl.glb and the two sheets; the rest stays in light_r5).
@@ -40,6 +80,27 @@ day the milestone was reached.
 - Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
 - A record may say `through` (metres): a grip in a window, the open hand goes straight in before it closes (Atlas thread). She may change her mind on the way without a jump.
 - Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
+
+## Fins keep a colour of their own (26 Dec, close fish thread; maker only, seen once a species is packed again)
+- `record.paint.fins.<fin>.own_hue`: a fin that is a pigment of its own is painted as measured. Two rules of the style ate that colour: every fin within 25 degrees of the back's hue was drawn to it, so a bluestripe snapper's lemon fins came out in the mustard gold of its flank (on three photos of living ones they stand 4 to 40 a* greener and up to twice as strong); and a silver fish's fins were held to a chroma of 54, so a bluefin trevally's cobalt tail, 75 to 90 on living ones, came out a pale sky blue.
+- `record.paint.marks[].own_hue`: the same for a bright mark on a silver fish (a bluefin trevally's electric blue specks and hem).
+- `record.paint.ground.scales.share` may be [back, belly]: how plainly each scale's free edge wears its own colour. A living bluestripe snapper's flank is a net of thin olive rims round pale yellow middles, its white belly hardly (iNaturalist, one sharp close-up, measured only); ours were pale discs without a rim.
+- Fins under the body hold their own pigment whole (`own_hue` fins only): the maker thinned a belly fin's colour as it thins the belly's, and the snapper's lemon belly fins came out cream.
+- Where a scale's free edge is the dark part (`paint.ground.scales` darker than the ground), the shade of its pocket steps back (`maps.RIM_OVER_POCKET`): dark in front and light behind, it cancelled the dark rim.
+- `tracer/living/trevally.json`: side fin and belly fins read again off a grown one. Their roots had stayed where the deeper young body carried them (the belly fins 0.045 of the length under the belly), and the side fin was as wide as a leaf; it is a long slender sickle.
+- Inside a mark the pale part is the scale's whole plate up to its free edge (`coat/skin.plate`), not a spot in its middle: a sergeant major's bars were polka dots.
+- A mark that fades out with `step` ends in whole scales; the ground's back and belly meet in whole scales too where the record draws the scales' rims, and the back's depth of tone follows the body, not each scale (dark eyes in a yellow back).
+- A tinted grey turns into a pigment by degrees (`ao_style.GREY_TO`): at chroma 12 its strength jumped from 0.4 to 1.6 times, so a silver blue face came out teal and a pearl belly yellow.
+- A soft ring (`ring_soft`) is read off the mark's own blur; off the nearest texel it came out dashed.
+- The skin runs out on to a paired fin no further than 0.45 of its root's width (`maps.SKIN_OUT_LOBE`).
+- `tracer/living/snapper.json`: side fin half closed and pointed, as three swimming ones hold it.
+- No hard line down the middle of a forehead any more, on every close fish: the slopes of the skin's relief ran to 0 at the edge of its map, and both flanks meet at that edge, so the last texel leaned 10 degrees each way where the skin turns under 2 (`maps.slopes`, blind judge, 26 Dec).
+- The same line had a second cause, in the light: the wet skin's shine took a gently rounded forehead for a lip by a tenth of its strength (`fish/creature_school.gdshader` `FILM_TURN`, now by the 4th power). In the game with the next pull request; every close fish.
+- The dark line round a stripe is one line at two texels wide: its distance is read off the mark's own blur (`coat/skin.lace`), and it thins by at most two fifths along its way (`waver`). It came out as dashes of ink.
+- A bare silver head shimmers scale by scale (`coat/skin.face_plates`); it had been a few waves crossing, a woven cloth over cheek and brow.
+- Scales on the midline lie across it: their two halves no longer lean outward like a roof (`maps.py`).
+- A side fin's pad turns into the colour of its fin sooner (`cage/near_fins.py` `LOBE_OWN`): a clear fin ended in a grey stub.
+- `tracer/living/damsel.json`: soft back fin and anal fin pointed, as grown sergeant majors wear them; `snapper.json`: anal fin small and angular; `trevally.json`: side fin rooted right behind the gill cover (it stood 0.02 of the length too far back).
 
 ## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a moon wrasse whose green bands run into its eye, with a clean cheek and scales that begin sharply behind the head; a bluestripe snapper with a slate brow that turns blue green, then yellow; and faces whose scales are felt more than seen. On both sides of each the gill cover lies closed: no black dash along the throat.
@@ -54,6 +115,24 @@ day the milestone was reached.
 - `record.style.clouds` (1 when unsaid): how far a coat's broad patches stray from its own hue. A silver fish's skin strays most, and on a trevally's bare brow that was muddy green and lilac clouds (blind judge 15); at 0.35 it wears one smooth head from olive to silver.
 - `record.paint.ground.regions`: a head's colour can reach over the brow (`above`) and end in a silver throat (`silver_below`), as a jack's brassy face does. The bluefin trevally's measured face colour was so faint that the style took it for grey and dropped it whole (chroma 8 under a limit of 10): a chalky cheek, named by a blind judge. Test `test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat`.
 - `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64).
+
+## Sunny cream sand on her way into the calm garden (26 Dec, garden picture thread, with the water and light thread's sand)
+- What you will see: from behind her the lane into the garden is bright cream sand in the sun, where it was brown grey with large dark patches.
+- Taken from the entry below: the two wide sunny places along the lane, the paint of its own for deep sand ("sand_deep"), and the pools of sun that fall where they are aimed. The rest of that entry is in the code but NOT switched on in the garden: the darker sand (.56) stood brown half way in, less sunny than the garden Gary chose; the garden keeps "sand" .98, "net" -.7 and its open surface.
+
+## The calm garden's light, next step (26 Dec, water and light thread): switches; the garden uses only the sand's part, see above
+- What you will see: each view has one coral in the sun and the rest a step back: the violet tower at her start, the large lilac brain coral half way in and at the domes, the teal shelf at the pink ledge. Above the star the water has a few sharp glints, everywhere else it stays one moving skin; wide patches overhead are pale turquoise with small ripples inside, never a white sheet. The open sand is a fifth darker with a quieter net of light, still cream, so the corals are the brightest thing in the picture.
+- FIXED at the root: a level's pools of sun ("places") were worked out 2.4 m too deep, because the level's light was given without the sea's own height, and fell 1.6 m from what they were aimed at, in the game (`blockout/blockout_level.gd`) and in its key frames (`tools/blockout/place_keyframe.gd`). Now `BlockoutLevel.light_frame`, test T15. The Coral Trees' five pools and the garden's older ones are moved by just as much, so they fall where they fell before.
+- New level water numbers "under_patch" (0 = not; the garden .85: pale patches get a firm, uneven edge) and "under_inside" (0; the garden .6: ripples inside wide patches), `look/sea_under.gdshader`: one more texture read a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
+- New level water number "under_top" (0 = as it falls; the garden 3.5): how bright such a patch may get, x over the level water. The hue goes by the light that is left: turquoise first, pale only in the brightest; the pale tone at half its light is beige.
+- Sand (round 65, both critics: "no star can lead"): "sand" .98 to .56, "sand_pale" .42 to .4, "net" -.7 to -.89. Half way in the near sand goes from 223 to 185 of 255 and keeps its yellow (Lab b 20). Tried: "sand_pale" .52 goes grey where the shade drifts over, .3 caramel; "sand" .43 brown.
+- Her way in, seen from behind her: the sand is sunny cream, where it was brown grey with large dark patches. Two wide places along the lane keep the drifting shade off (none falls under her as she comes past the first hill); the pink table coral at its end stays the brightest thing there.
+- New level water numbers for the floor: "sand_deep" (0 = "sand" everywhere; the garden 1.05), "sand_deep_pale", "sand_deep_red", "sand_deep_m": a paint of its own for sand that lies deep. The lane is 12 m down, the middle 9 to 10, and the paint darkened for the bright middle read as mud there. More sun alone washed out hill and water. "sand_deep_shade" (1 = true; the garden 1.4): x the soft light there, so shade on the lane is no dark hole (a cooler "sand_cool" 1.2 turned the ledge grey green). `look/ground_surface.gdshader`.
+- `tools/blockout/level_stills.gd`: a look may change the level's light, "light": {"sun": {...}, "water": {...}}.
+- New "glints" of a level's sun ([[x, y, r]], at most two, `adapters/godot/sun_map.gd`): where on the surface "under_patch" acts. None named = everywhere, which two blind critics read as torn paper (round 61).
+- "sunny" of a place may go below 0: it then holds the drifting shade on itself, so a neighbour of the star steps back.
+- Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of sun on the whole violet mound (burns its column and the sand beside it at the domes); a least light for the darkest hollows (5 of 255 at most).
+- Two spots half way in are no longer named in the profile's "sun_on": they lie in shade on purpose.
 
 ## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
 

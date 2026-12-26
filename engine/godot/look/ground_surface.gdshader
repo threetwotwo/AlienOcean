@@ -192,16 +192,19 @@ void fragment() {
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * nf.y;
 	v_up = up;
-	if (water_sand_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
-		ALBEDO *= mix(water_sand_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
-	if (water_sand_pale > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), water_sand_pale);
-	ALBEDO.r *= water_sand_red * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
+	// "sand_deep": a paint darkened for bright shallow sand goes brown where the sun is a third weaker, so a place may give its deep floor a paint of its own
+	float deep = water_sand_deep > 0.0 ? smoothstep(water_sand_deep_m, water_sand_deep_m + 2.0, z) : 0.0;
+	float paint_k = mix(water_sand_k, water_sand_deep, deep), pale_k = mix(water_sand_pale, water_sand_deep_pale, deep);
+	if (paint_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
+		ALBEDO *= mix(paint_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
+	if (pale_k > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), pale_k);
+	ALBEDO.r *= water_sand_red * mix(1.0, water_sand_deep_red, deep) * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, nf, z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		v_fr *= ao_own(AO, ALBEDO, 0.0);
-		v_fr *= mix(vec3(1.0), vec3(0.64, 1.02, 1.22), water_sand_cool);   // ART: warmth belongs to sand in the sun; in shade cream without it read as mud (critics, 25 Dec), film stills have it blue-grey
+		v_fr *= mix(vec3(1.0), vec3(0.64, 1.02, 1.22), water_sand_cool) * mix(1.0, water_sand_deep_shade, deep);   // ART: warmth belongs to sand in the sun; in shade cream without it read as mud (critics, 25 Dec), film stills have it blue-grey
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * ao_f * w_fill_at(z, up);   // nits; Godot applies the exposure

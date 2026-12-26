@@ -41,6 +41,12 @@ func setup(g, player_ui = null) -> void:
 func filter(_dt: float, inp) -> void:
 	if Input.is_action_just_pressed("observe"): want_up = not want_up; events.append([game.clock.t, "camera", want_up])
 	if holding != null: want_up = false
+	for n in get_tree().get_nodes_in_group("vessels"):
+		if not n.girl_aboard(): continue
+		if Input.is_action_just_pressed("sonar") and n.reach("sonar"): events.append([game.clock.t, "sonar", String(n.name)])
+		if Input.is_action_just_pressed("lights") and n.reach("lamps"): events.append([game.clock.t, "lamps", not n.lamps_on])
+		for q in n.felt: if ui != null and ui.reader != null: ui.reader.rumble(q[0], q[1])
+		n.felt.clear()
 	var b: float = cam_core.blend
 	zoom_in = inp.thrust if want_up else 0.0
 	if b > 0.001:
@@ -92,6 +98,8 @@ func targets() -> Array:
 	for n in get_tree().get_nodes_in_group("sample_items"): out.append(n.sample_target())
 	for n in get_tree().get_nodes_in_group("holdable"):
 		if n.holdable(): out.append({"id": "hold:" + String(n.name), "pos": n.global_position, "verb": "Hold on", "range": 2.6, "hold": 0.0})
+	if game.girl.body.motor.act.kind == "":
+		for n in get_tree().get_nodes_in_group("vessels"): out.append(n.board_target())
 	return out
 
 func _ride_t() -> float: return game.clock.t - _held_at
@@ -100,6 +108,9 @@ var _held_at := 0.0
 func act(id: String) -> void:
 	if id == "let_go":
 		game.girl.body.motor.act.release()
+	elif id.begins_with("board:"):
+		for n in get_tree().get_nodes_in_group("vessels"):
+			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"], [ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
 	elif id.begins_with("hold:"):
 		for n in get_tree().get_nodes_in_group("holdable"):
 			if "hold:" + String(n.name) == id and game.girl.body.motor.request_ride(n):

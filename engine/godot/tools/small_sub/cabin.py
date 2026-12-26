@@ -38,6 +38,22 @@ def sofa_flap(X,Y,Z):
 def sofa_base(X,Y,Z):      # the plinth, set back so that heels find room; it leaves the way in free
     y=np.abs(Y); z=Z-Z0; q=_q(X,Y); s=smax(rbox([q-.86,np.abs(z+.115)-.030],.02),X+.25,.03); f=smax(rbox([q-.80,np.abs(z+.24)-.15],.03),X+.36,.04); s=smin(s,f,.05)
     s=smax(s,.320-y,.015); s=smax(s,.555-np.hypot(X-DOOR,Y),.02); return smax(s,_wall(X,Y,Z),.02)
-FORMS=dict(sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
+def smooth(a,b,v): t=np.clip((v-a)/(b-a),0,1); return t*t*(3-2*t)
+SCREEN=(.800,.335,.0); EYE=(DRIVER[0]+.06,0.,DRIVER[2]+.62)      # middle of the left screen, further off and larger than an arm's length away: the eye goes from reef to screen and back with little to refocus; the driver's eyes
+def facing(at,to):      # axes of a plate that looks from at to the eye: away from it, sideways, up
+    x=np.array(at,float)-np.array(to,float); x/=np.linalg.norm(x); y=np.cross([0,0,1.],x); y/=np.linalg.norm(y); return x,y,np.cross(x,y)
+def dash(X,Y,Z):      # one dark sill along the glass from armrest to armrest: it closes the gap at the ball's seat, hides the bright arms outside from the driver's eyes and rises twice, for the screens; low in the middle, where the way ahead is
+    y=np.abs(Y); q=np.hypot(X,Y); th=np.degrees(np.arctan2(y,X)); side=smooth(28,62,th); g=np.sqrt(np.maximum((R-.030)**2-Z*Z,.01))
+    top=-.285+.075*side; inn=.845+.055*side; low=-.475+.02*side; s=smax(smax(inn-q,q-g,.02),np.maximum(Z-top-.10*(q-.95)*(1-side),low-Z+.55*np.maximum(.93-q,0)),.035); s=smax(s,.035-X,.04)
+    x_,y_,z_=facing(SCREEN,EYE); D=[X-SCREEN[0],y-SCREEN[1],Z-SCREEN[2]]; a,b,c=[sum(v*k for v,k in zip(D,e)) for e in (x_,y_,z_)]      # in the screen's own axes
+    e=np.maximum(-c-.105,0); rr=lambda u,v,r: np.sqrt(np.maximum(u+r,0)**2+np.maximum(v+r,0)**2)+np.minimum(np.maximum(u,v)+r,0)-r      # under the screen it draws back and in, clear of the knees
+    pod=smax(rr(np.abs(b)-.200+.55*e,np.abs(c+.045)-.170,.050),np.abs(a-.050-.9*e)-.048-.10*np.maximum(.04-np.abs(c),0),.028); o=rr(np.abs(b)-.206,np.abs(c)-.133,.052); hood=smax(np.abs(o)-.009,np.maximum(a-.03,-a-.072*smooth(-.115,.03,c)+.012),.014)      # the hood goes round the screen's upper half and keeps the surface's light off it
+    pod=smin(pod,hood,.022); pod=smax(pod,np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02); return smin(s,pod,.10)
+TOP=[(.555,-.176),(.60,-.166),(.70,-.146),(.80,-.138),(.86,-.170),(.93,-.285)]      # the console's top along its middle: a hand's breadth over the knees, rising away from her so that every control faces her
+def console(X,Y,Z):      # a tongue that grows out of the sill between the screens to where a child's hand reaches from the sticks: compass, lamp lever, sonar plunger, charge dial
+    y=np.abs(Y); t=np.interp(X,[q[0] for q in TOP],[q[1] for q in TOP]); w=np.interp(X,[.55,.70,.86,.95],[.112,.122,.105,.135]); d=np.interp(X,[.55,.62,.80,.90],[.034,.044,.075,.150])
+    u=np.maximum(np.abs(X-.745)-.190+.05,0); v=np.maximum(y-w+.05,0); return smax(np.sqrt(u*u+v*v)-.05,np.maximum(Z-t,t-d-Z),.022)
+def dash_all(X,Y,Z): return smin(dash(X,Y,Z),console(X,Y,Z),.05)
+FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
 HINGE=(-.80,0.,Z0-.03)
-def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[.72,1.2,.35],step)
+def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step)

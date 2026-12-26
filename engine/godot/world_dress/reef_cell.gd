@@ -220,7 +220,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -236,6 +236,7 @@ func _ready() -> void:
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
 		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
+		if far_side: for m in _mats.duplicate(): _cast_mat(m)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -466,6 +467,22 @@ static func _bending(tau: float) -> Material:
 	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)
 	return _bend[tau]
 
+## What a light copy throws its shadow with (look/reef_cast.gdshader): its far side alone, a little drawn in. Until 26 Dec 2026 the copy wore the coral's own material and threw from the side the sun
+## sees; it is coarser than the coral drawn, so its facets stood up to 1 cm out of the arms and shaded them in slits. AO_REEF_FAR_SIDE=0 = as then.
+static var far_side := OS.get_environment("AO_REEF_FAR_SIDE") != "0"
+static var _cast := {}      # a coral's material -> its shadow's
+static func _cast_mat(of: ShaderMaterial) -> ShaderMaterial:
+	if not _cast.has(of):
+		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast.gdshader")
+		for k in ["reef_tier", "reef_end_m", "morph_eye", "morph_band", "own_k"]: var v = of.get_shader_parameter(k); if v != null: m.set_shader_parameter(k, v)
+		_cast[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
+		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
+	return _cast[of]
+
+## what an entry's light copies are drawn with
+func sh_mat(i: int) -> ShaderMaterial:
+	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m) if far_side else m
+
 func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
 	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
 	var s := 0.0
@@ -495,7 +512,7 @@ func make_draws(budget_ms: float) -> bool:
 			if b > 0: light = _as(mm, light.mesh)
 			light.instance_count = mm.instance_count; light.visible_instance_count = 0
 			var q := rs.instance_create2(light.get_rid(), scen)
-			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, sh_mat(_made).get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			if bends: _rise(q, _made)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
 			_sh_rids[_made * BANDS + b] = q; _sh_mm[_made * BANDS + b] = light

@@ -19,6 +19,7 @@ var parts := {}
 var joints: Array[MeshInstance3D] = []
 var joint_mesh: ArrayMesh
 var alpha := 1.0
+var own_eyes := false      # seen from her own eyes and yet there, without her head (seated in a vessel)
 ## one skinned body on the rig's full skeleton (adapters/godot/body_skin.gd) when the pose carries it; the rigid
 ## pieces stay for poses without a skeleton (thalassa_exact) and for the first-person view (show_head false)
 var use_skin := true
@@ -227,13 +228,14 @@ func _water_material() -> void:
 
 func apply(pose: Dictionary, show_head := true) -> void:
 	if not water_mat_done and (skin_body == null or skin_body.bound): _water_material()     # (the skin mesh takes it too, once built)
-	var skinned: bool = use_skin and show_head and pose.has("skel")
+	var skinned: bool = use_skin and (show_head or own_eyes) and pose.has("skel")
 	if skinned:
 		if skin_body == null:
 			skin_body = GirlModel.new() if BodyChoice.body_name() == "girl" and GirlModel.girl_available() else BodyModel.new() if BodyChoice.body_name() == "mpfb" and BodyModel.available() else BodySkin.new()
 			add_child(skin_body)
 			water_mat_done = false     # (the skin's mesh takes the water material too)
 		skin_body.visible = true
+		if "headless" in skin_body: skin_body.headless = not show_head
 		skin_body.apply(pose.skel)
 	elif skin_body != null:
 		skin_body.visible = false
@@ -267,6 +269,7 @@ func apply(pose: Dictionary, show_head := true) -> void:
 		_joint(ji, ik.eff, 0.024); ji += 1
 		parts["foot_" + side].global_transform = lg.finMat
 
+func can_hide_head() -> bool: return use_skin and BodyChoice.body_name() == "girl" and GirlModel.girl_available()
 func set_alpha(a: float) -> void:
 	if a == alpha: return
 	alpha = a

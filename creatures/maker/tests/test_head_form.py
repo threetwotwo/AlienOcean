@@ -243,6 +243,31 @@ def test_soft_lips_are_full_in_the_middle_and_grow_into_the_cheek(tmp_path):
     q = b.quiet(b.M); assert q[1] > 0.99 and q[20] < 0.45 and b.quiet(b.M + [0.2, 0, 0]).min() > 0.99 and (a.quiet(a.M) == 1).all()
 
 
+def test_pouting_lips_stand_off_in_the_middle_only_and_no_lip_wears_scales(tmp_path):
+    """record mouth.pout (living sergeant majors, 26 Dec): both lips stand out over the slit and are where they were at the corner; planted: along the whole line (one heavy frown head-on). And scales stop short of every fish's lips."""
+    import json
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); E = copy.deepcopy(D); E['record']['mouth']['pout'] = 0.5
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); a, b = (Face(Form(adapt(put(n, R)))) for n, R in (('a.json', D), ('b.json', E)))
+    for A, B, r in ((a.Cu, b.Cu, a.ru), (a.Cl, b.Cl, a.rl)):
+        out = np.linalg.norm(B - A, axis=1) / r; assert out[1] > 0.4 and out[-1] < 0.02
+    k = a.bare_lips(np.r_[a.M, a.Cu, a.Cl]); far = a.bare_lips(a.M + [0, 5 * a.rm, 0]); assert k.max() < 0.05 and far[-1] > 0.95 and a.bare_lips([[0.5, 0, 0.1]])[0] == 1
+
+
+def test_a_lips_own_colour_ends_where_the_lip_ends(tmp_path):
+    """record mark `on`: "lips" (26 Dec: a sergeant major's blue ran off its small mouth onto the chin, and grey lay over half a snapper's lips): whole on both rolls, gone two radii off them, none on the flank; planted: the mouth's line
+    alone, whose reach at the corner, where a roll is thin, was wider than the lip."""
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    from creature_maker.record import adapt
+    F = Face(Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))))
+    up = F.Cu + [0, 1, 0] * F.ru[:, None]; lo = F.Cl - [0, 1, 0] * F.rl[:, None]; n = int(0.6 * len(up))
+    assert F.on_lips(up).min() > 0.9 and F.on_lips(lo).min() > 0.9 and F.on_lips([[0.5, 0, 0.1]])[0] == 0
+    far = np.r_[(up + [0, 2 * F.rm, 0])[:n], (lo - [0, 2 * F.rm, 0])[:n]]; assert F.on_lips(far).max() < 0.05
+
+
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
     """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
     corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""
@@ -336,3 +361,18 @@ def test_a_record_says_how_high_the_ring_of_skin_round_its_eye_stands(tmp_path):
         return [float(f.z_on(np.array([f.ex]), np.array([f.eyy + s * m]))[0]) for s in (1, -1)] + [f.er]
     a, b, c = ring(), ring(rim=F.ORBIT_TISSUE, rim_low=F.UNDER_EYE[1]), ring(rim=0.12, rim_low=0.8); assert np.allclose(a, b)
     over, under = (c[0] - a[0]) / a[2], (c[1] - a[1]) / a[2]; assert over > 0.03 and under > 0.03, (over, under)      # planted: the constants alone, 0.05 over the eye and a quarter of it under
+
+
+def test_a_jaw_plates_hind_corner_lies_under_the_cheek(tmp_path):
+    """26 Dec: the upper hind corner of a snapper's jaw plate stood out of the cheek, and its step, turned up to the light, was a white sliver behind the mouth (on a jack, a shiny knob). How far the plate stands
+    out higher up its blunt end than past it, body lengths (planted: its upper edge left in the open there, BLADE_UNDER 1.02)."""
+    import json
+    from creature_maker import face
+    raw = json.load(open(TREV)); R = raw.get('record', raw); R['mouth']['plate'] = 1.0; R['mouth'].pop('plate_end', None); (tmp_path / 'r.json').write_text(json.dumps(raw)); body = F.Form(record.adapt(str(tmp_path / 'r.json')))
+    def step():
+        f = face.Face(body); b, r = f.blade[-1], float(f.bladeR[-1]) * np.linspace(0.7, 1.3, 25); a = np.radians(np.linspace(20, 70, 11))[:, None]; x, y = b[0] + np.cos(a) * r, b[1] + np.sin(a) * r
+        Q = np.c_[x.ravel(), y.ravel(), 0.8 * body.HW(x.ravel())]; d = (body.sd_body(Q) - f.sd(Q)).reshape(x.shape); return float((d[:, :5].mean(1) - d[:, -5:].mean(1)).max())
+    now, was = step(), face.BLADE_UNDER; face.BLADE_UNDER = 1.02
+    try: old = step()
+    finally: face.BLADE_UNDER = was
+    assert now < 0.0015 and old > 0.0025, (now, old)

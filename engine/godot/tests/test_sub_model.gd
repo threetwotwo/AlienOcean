@@ -19,17 +19,20 @@ func cushion_top(v: PackedVector3Array, t: PackedInt32Array, s: Dictionary) -> f
 func _initialize() -> void:
 	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VesselRig_.RECORD)); var a := OS.get_cmdline_user_args(); var fault := a[a.find("--fault") + 1] if a.has("--fault") else ""
 	if not FileAccess.file_exists(VesselRig_.DIR % 0): print("SKIP the sub's model is not here (assets.lock.json, assets/vessel)"); quit(0); return
-	var tris := []; var pts := {}; var tri := {}
+	var tris := []; var pts := {}; var at := {}; var tri := {}
 	for lod in 3:
 		var d := GLTFDocument.new(); var st := GLTFState.new(); ok(d.append_from_file(VesselRig_.DIR % lod, st) == OK, "model %d opens" % lod); var n: Node = d.generate_scene(st); var k := 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
 				var arr: Array = mi.mesh.surface_get_arrays(i); k += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 				if lod == 0: tri[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_INDEX]
+				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
 	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
 	var shell: PackedVector3Array = pts["body/shell"]; var hull: PackedVector3Array = pts["body/hull"]
+	for k in pts.keys():
+		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
 	var worst := 0.0
 	for s in rec.seats:
 		for h in s.hands:

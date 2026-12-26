@@ -119,6 +119,7 @@ func _focus_girl(girl, cur: Dictionary) -> void:
 	if cur.is_empty(): return
 	if girl.has_method("engage_objective_focus"): girl.engage_objective_focus("interact", cur.pos)
 
+func key_of(action: String) -> String: return Table.glyph(action, reader.family if reader != null else "keyboard", reader.bindings if reader != null else Table.ACTIONS)
 func toast(text: String, _sec := 2.6) -> void:
 	toast_text = text; toast_t = 0.0
 

@@ -1368,9 +1368,10 @@ def build_fins(form, rec, out, tris_left=None):
         flat = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); hair_l = hairlines(ph, tv, (u1 - u0) * FR / (nr - 1)) if BAND else np.zeros_like(tv); flat = flat * bool(BAND) * np.clip((tv - 0.1) / 0.2, 0, 1); wire = ray; hgt = hgt * (1 - flat) + 0.35 * (1 - hair_l) * flat
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         solid_ = ((rec['paint'].get('fins_film') or {}).get(key) or 0) >= ao_style.SOLID
-        if LF: fin_c = ao_style.fin_colour(fin_c, LK, solid_); body_c = fin_c if not LF['sheath'] else body_c
+        own_h = key in (rec['paint'].get('fins_own_hue') or ())
+        if LF: fin_c = ao_style.fin_colour(fin_c, LK, solid_, own_h); body_c = fin_c if not LF['sheath'] else body_c
         tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
-        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK, solid_) if LF else np.array(tip_c)) * e_
+        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK, solid_, own_h) if LF else np.array(tip_c)) * e_
         rd_, gd_ = (LF['ray_dark'], LF['grad']) if LF else (RAY_DARK, 0.2); show_ = fins[fname].get('rays_show', 1.0); rd_ = rd_ * show_      # (record skeleton.median.<fin>.rays_show: how much of its rays a fin with a thick plain skin shows, 1 all .. 0 none; a moorish idol's sail reads as one sheet)
         # a fin that is pigment through and through (its measured colour is the colour seen, record.py fins_see) is still a thin skin between rays: the web holds less of the
         # pigment (record paint.fins.<fin>.web), so it is paler, and it lets light through (see_dense), both more toward the free edge. Painted as deep as its rays and 91 % solid,
