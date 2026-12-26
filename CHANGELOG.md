@@ -9,9 +9,9 @@ day the milestone was reached.
 - `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.
 - LEARNT: stumps on the trunk came out as bulbs; the unevenness belongs at the growing edge.
 
-## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
-- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
-- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
+## The sea fans can move (off, AO_REEF_SWAY=1), and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
+- Off in the game until a swinging fan stays sharp (it turned soft while it moved). Once on: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
+- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=1` = they move. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
 - Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
 - LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
 
