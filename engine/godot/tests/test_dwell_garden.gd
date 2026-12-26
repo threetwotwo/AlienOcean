@@ -1,9 +1,10 @@
 ## Those that keep to one place, in the calm garden, as she swims by (sandboxes/grey_dwell/PASS.md D9, D10): from her own camera, by the game's own input. godot --headless --fixed-fps 10 --path . --script res://tests/test_dwell_garden.gd -- --who slow|calm|rushed
+## In the garden with the digger as well, which the garden itself has not got yet (sandboxes/grey_dwell/garden_digger.json); --record res://sandboxes/calm_garden/profile.json = as the game is.
 ## A film: --who slow --film DIR --cut 60 70 --size 1280 720 with --fixed-fps 30 and a renderer. --stop shade|digger: she stops where she sees them best and looks.
 extends "res://tests/test_calm_garden.gd"
 const FISH := [16.0, 3.0]      # the digger: so long plainly a fish (tests/test_graze_cross.gd)
 const NEED := {"shade": [60.0, 1.5], "digger": [60.0, 1.5]}      # px on a screen 1920 wide, s
-func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/profile.json")
+func _record() -> String: return _arg("--record", "res://sandboxes/grey_dwell/garden_digger.json")
 const Dwell := preload("res://blockout/blockout_dwell.gd")
 static func _dwells(n) -> bool: return is_instance_valid(n) and n is Dwell and n.mind != null      # (a ship has a mind too)
 var got := {}; var last := -1.0; var log_ := []
