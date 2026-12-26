@@ -1210,6 +1210,19 @@ def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
     assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
 
 
+def test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat(tmp_path):
+    """record paint.ground.regions.head.above / silver_below. Planted: until 26 Dec a head's colour stopped at the countershade line and ran on under the chin, and a jack's
+    living face (brassy to the snout, silver at the throat) could not be written down: its cheek stood chalky grey. Tried with a blue green no coat here wears: `above` brings it over the brow, silver_below takes it off the throat."""
+    from PIL import Image
+    shots = {}
+    for nm, R_ in dict(old=dict(lab=[60.0, -35.0, -20.0]), new=dict(lab=[60.0, -35.0, -20.0], above=0.5, silver_below=[-0.55, 0.4])).items():
+        D = json.load(open(REC)); D['record']['paint']['ground']['regions'] = dict(head=R_); rp = str(tmp_path / f'{nm}.json'); json.dump(D, open(rp, 'w')); o = str(tmp_path / nm)
+        build(rp, o, res=64, dense_form=False, log=lambda *a: None); im = np.asarray(Image.open(os.path.join(o, 'body_base.png'))).astype(float)[..., :3]; shots[nm] = im[..., 1:].mean(-1) - im[..., 0]
+        M = np.load(os.path.join(o, 'body_mask.npy'))[::-1] > 0
+    d = (shots['new'] - shots['old'])[M]
+    assert (d > 6).mean() > 0.1 and (d < -6).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.3, ((d > 6).mean(), (d < -6).mean(), (np.abs(d) < 2).mean())
+
+
 def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
     """record paint.ground.shade.mirror_L: a silvery belly's mirror takes the flash-lit belly lightness (its reflectance), not belly_L, the
     median over photos in any light (a mirror shows what it faces): the belly brightens, the back is unchanged."""
@@ -2419,6 +2432,20 @@ def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
     form = Form(adapt(REC)); face = Face(form); p = next(q for q in form.PLATES if q.get('flesh')); c = p['poly'].mean(0)
     x = np.linspace(p['poly'][:, 0].min(), p['poly'][:, 0].max(), 25); P = form.loft_point(x, np.full(25, c[1])); a, b = face.sd(P), form.sd_full(P, cleft=False)
     assert b.min() < -0.002 and (a - b).max() < 0.0005, (a - b)      # (higher is deeper: the cover's own step may lie over it)
+
+
+def test_a_shut_slit_leaves_the_covers_edge_where_it_is():
+    """uv.slits_shut: for the flattening and the grown marks the body's lip comes to the cover's margin. The strip of cover along the margin keeps its width (drawn back to the
+    lip it got a third of the texels, and a trevally's specks stood on it as a comb); a slit left open is two edges, and a pattern lines its marks up along an edge."""
+    from creature_maker.uv import slits_shut
+    x = [0.24, 0.26, 0.278, 0.266, 0.29]      # along the fish: cover, cover, its margin (a) | the body's lip under it (b), flank
+    V = np.array([[x_, y, 0.06 - 0.003 * (k == 3)] for y in (0.0, 0.01, 0.02) for k, x_ in enumerate(x)]); A = [2, 7, 12]; B = [3, 8, 13]
+    weld, W = slits_shut(V, [dict(A=A, B=B)])
+    assert weld == {2: 3, 7: 8, 12: 13} and np.allclose(W[B], V[A]) and np.allclose(np.delete(W, B, 0), np.delete(V, B, 0)) and (V[B, 0] == 0.266).all()
+    rows = [[0, 1, 2], [3, 4]]; quads = [[5 * j + a, 5 * j + b, 5 * j + 5 + b, 5 * j + 5 + a] for j in range(2) for r in rows for a, b in zip(r, r[1:])]
+    seen = {tuple(sorted(weld.get(v, v) for v in (f[i], f[(i + 1) % 4]))) for f in quads for i in range(4)}
+    assert sum(len(set(e) & set(B)) == 2 for e in seen) == 2      # one line of edges where cover and flank meet, not two
+    assert slits_shut(V, [])[0] == {} and np.allclose(slits_shut(V, [])[1], V)
 
 
 def test_a_gill_slit_lies_shut_under_its_cover():
