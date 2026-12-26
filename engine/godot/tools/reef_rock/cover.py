@@ -43,6 +43,12 @@ def near(scene, root, piece, was='', scene_=None):
     return np.array(out)
 
 
+def one(C, fam):
+    """The whole stone in the colour of one family (record key `one`), whatever stands on it."""
+    if fam: C = C.copy(); C[:, 4] = NAMES.index(fam)
+    return C
+
+
 @njit(parallel=True, cache=True, fastmath=True)
 def _hold(C, lo, h, n, nf, seed, broad, reach):
     """How strongly each family holds each block of space."""

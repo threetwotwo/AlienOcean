@@ -11,7 +11,10 @@ uniform vec2 sway_mean = vec2(0.0);// the mean flow there (m/s)
 // 22 % less edge shimmer inside a moving meadow). Without WaterSway both are 0 and nothing changes.
 uniform float sway_clock = 0.0;    // the shader's TIME in the drawn frame (WaterSway)
 uniform float sway_rate = 0.0;     // game seconds that pass in a second of TIME (0 = paused)
-float sway_ago(float time) { float d = time - sway_clock; return abs(d) < 0.25 ? d * sway_rate : 0.0; }
+// sway_clock may stand up to 0.12 ms off for a whole session (WaterSway reads TIME once, in steps of 1/4096 s). When it stood ahead, the drawn frame itself counted as the look back and
+// got last frame's place out of the table: nothing had moved, and about every second start of the game drew its fans and grass soft (26 Dec 2026, tests/test_sway_clock.gd). So the
+// look back begins a millisecond ago; no frame is that short.
+float sway_ago(float time) { float d = time - sway_clock; return d < -0.001 && d > -0.25 ? d * sway_rate : 0.0; }
 
 #ifdef SWAY_SUM
 #define SWAY_WAVES 28

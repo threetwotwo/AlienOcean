@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.5.1 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.5.2 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
@@ -11,7 +11,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   cover     bare rock that an eye sees gets small corals of the field beside it, only as many as it takes (see cover)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
-  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them; a third word ("soft") = she swims through it (sea whips)
+  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them; then, if wanted, "soft" = she swims through it (sea whips), and a number = "fine" in the scene: it keeps its near shapes so many times as far (a clam's painted ribs)
   newer     [[piece, piece], ...] the same coral in a newer make, in the same seats: nothing else moves
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
@@ -379,11 +379,12 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
-    for f, start, *soft in plan.get('new', []):
+    for f, start, *more in plan.get('new', []):
         path = 'assets/world/lagoon_keyframe/style_nemo/%s.glb' % f
-        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': not soft, 'to': 0, 'at': [], 'light': []})
+        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': 'soft' not in more, 'to': 0, 'at': [], 'light': [], **{'fine': x for x in more if x != 'soft'}})
     drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
+    lives = [json.load(open(os.path.join(GODOT, q['file'].replace('res://', '')))) for q in rec.get('dwell', []) if 'file' in q]; taken = home + [[*q['at'][:2], q['r'] + .6] for q in lives]      # where an animal of this place lives
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('apart', []): apart(s, d)
     for d in plan.get('soft', []):
@@ -391,7 +392,9 @@ def main():
         q['at'][i] = np.round(np.c_[m[:, :3] * d['k'] / k0, np.r_[at, sand(np.array(at, float))[0] - d['sink']]].reshape(-1), 5).tolist(); print('soft: %s, %.2f x its size (%.2f before)' % (d['name'], d['k'], k0))
     for d in plan.get('put', []): put(s, sand, d)
     for d in plan.get('drift', []): drift(s, sand, d)
-    for d in plan.get('group', []): group(s, sand, d)
+    for d in plan.get('group', []):
+        for x, y, r in taken: assert np.hypot(d['at'][0] - x, d['at'][1] - y) > r, '%s: an animal lives at %.1f, %.1f, within %.2f m (profile.json, family and dwell)' % (d['name'], x, y, r)
+        group(s, sand, d)
     for d in plan.get('put', []): rounds(s, d)
     for d in plan.get('cover', []): cover(s, sand, d)
     for d in plan.get('put', []): rounds(s, d)
