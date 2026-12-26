@@ -79,7 +79,7 @@ def clear(s, sand, reach=.9, most=.3):
         for i, m in enumerate(e["at"]):
             if (n, i) not in bad: m = np.array(m, float).reshape(3, 4); C.append(m[:, 3]); W.append(w * np.linalg.norm(m[:, 0]))
     for r in sorted(rows, key=lambda r: -r["wide"]):
-        e = by[r["file"]]; M = np.array(e["at"][r["i"]], float).reshape(3, 4); k = np.linalg.norm(M[:, 0]); w = r["wide"]; f = os.path.join(R.GODOT, e["file"]); l = f.replace(".glb", "_l1.glb"); V = R.points(l if os.path.exists(l) else f); B = R.foot(V); V = V[::max(1, len(V) // 4000)]; best = None
+        e = by[r["file"]]; M = np.array(e["at"][r["i"]], float).reshape(3, 4); k = np.linalg.norm(M[:, 0]); w = r["wide"]; f = os.path.join(R.GODOT, e["file"]); l = f.replace(".glb", "_l1.glb"); V = R.points(l if os.path.exists(l) else f); B = R.foot(V); V = V[::max(1, len(V) // 4000)]; best = None; high = np.ptp(V[:, 2]) * k; stiff = high > 1.1 * w or w > 1.3 and high < .6 * w      # a pillar stands up and a broad plate lies as it lay: tilted by the slope they look fallen
         j = np.array(T.query_ball_point(M[:, 3], max(reach, .5 * w)))
         if len(j):
             Q, q_ = np.array(C), P[j] - M[:, 3]; den = .33 * (w + np.array(W)); room = np.array([(np.linalg.norm(Q - p, axis=1) / den).min() for p in P[j]]); own = min(.62, (np.linalg.norm(Q - M[:, 3], axis=1) / den).min()); cost = np.hypot(q_[:, 0], q_[:, 1]) + .4 * np.abs(q_[:, 2]) + np.clip(1 - room, 0, 1) + .4 * np.clip((.45 if w > 1 else .2) - N[j][:, 2], 0, 1); tried = np.zeros((0, 3))
@@ -88,7 +88,7 @@ def clear(s, sand, reach=.9, most=.3):
                 if len(tried) > 70: break
                 tried = np.r_[tried, P[j[q]][None]]
                 for lean, sink in ((.6, .05), (.6, .13), (.15, .1)):
-                    u = g.norm(lean * N[j[q]] + .5 * np.array([0, 0, 1.])); y = g.norm(M[:, 1] - u * (M[:, 1] @ u)); A = np.c_[np.cross(y, u) * k, y * k, u * k, P[j[q]] - u * (sink * min(w, 2.0))]
+                    u = M[:, 2] / k if stiff else g.norm(lean * N[j[q]] + .5 * np.array([0, 0, 1.])); y = g.norm(M[:, 1] - u * (M[:, 1] @ u)); A = np.c_[np.cross(y, u) * k, y * k, u * k, P[j[q]] - u * (sink * min(w, 2.0))]
                     if R.held(rock, B @ A[:, :3].T + A[:, 3])[0].mean() < .6: continue
                     a, b = R.bare(V @ A[:, :3].T + A[:, 3], sand, top); fa, fb = R.bare(B @ A[:, :3].T + A[:, 3], sand, top); best = A if (a < .012 or b < most) and (fa == 0 or fb < .5) else None; break
                 if best is not None: break

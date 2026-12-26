@@ -50,7 +50,9 @@ def touches(s, sand, most=.4, least=.012):
     for e in corals(s):
         f = os.path.join(GODOT, e["file"]); l = f.replace(".glb", "_l1.glb"); P = points(l if os.path.exists(l) else f)
         for i, m in enumerate(e["at"]):
-            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]; a, b = bare(V, sand, top); fa, fb = bare(foot(P) @ M[:, :3].T + M[:, 3], sand, top)
+            M = np.array(m, float).reshape(3, 4); V = P @ M[:, :3].T + M[:, 3]
+            if M[2, 2] < 0: continue      # hangs from a roof: its tips may brush the sand
+            a, b = bare(V, sand, top); fa, fb = bare(foot(P) @ M[:, :3].T + M[:, 3], sand, top)
             if (a > least and b > most) or (fa > 0 and fb > .75): rows.append(dict(file=os.path.basename(e["file"])[:-4], i=i, at=M[:, 3].round(2).tolist(), wide=round(float(np.ptp(V[:, :2], axis=0).max()), 2), bare=round(a, 3), share=round(b, 2)))
     return sorted(rows, key=lambda r: -r["bare"])
 
