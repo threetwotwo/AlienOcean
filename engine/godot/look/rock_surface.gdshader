@@ -36,7 +36,7 @@ uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic
 uniform float use_rc = 0.0;
 instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, x and z from its own middle: height = x * foot.x + z * foot.y + foot.z, and how it curves; w = 1 where it is known (scene_place.gd)
 instance uniform vec3 foot_c = vec3(0.0, 0.0, 0.0);      // x * x, x * z, z * z: on a slope or in a trough a flat plane left a white rim in mid air
-uniform vec3 dust_c : source_color = vec3(0.83, 0.89, 0.745);      // measured: with this it comes out as the sand beside it does, between sun and shade
+uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
