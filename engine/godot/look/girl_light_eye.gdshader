@@ -10,7 +10,7 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
-uniform vec3 eye_o; uniform mat3 eye_b; uniform float iris_r = 0.5617; uniform float pupil_r = 0.5; uniform float lid_up = 0.0;      // the upper lid follows her eyes upwards
+uniform vec3 eye_o; uniform mat3 eye_b; uniform float iris_r = 0.5617; uniform float pupil_r = 0.5; uniform float glint_up = 0.115; uniform float glint_side = 0.12; uniform float lid_up = 0.0;      // the upper lid follows her eyes upwards
 
 uniform vec3 iris_deep = vec3(0.018, 0.007, 0.004); uniform vec3 iris_mid = vec3(0.074, 0.028, 0.011); uniform vec3 iris_gold = vec3(0.165, 0.068, 0.022);
 varying vec3 v_fr; varying vec3 wpos; varying vec3 v_lid; varying vec3 v_e; varying vec3 v_ce; varying vec3 v_up; varying vec3 v_gl;
@@ -19,7 +19,7 @@ void vertex() {
 	mat3 bi = inverse(eye_b); mat3 rt = transpose(mat3(MODEL_MATRIX)); vec3 cm = rt * (INV_VIEW_MATRIX[3].xyz - MODEL_MATRIX[3].xyz);
 	v_e = bi * (VERTEX - eye_o); v_ce = bi * (cm - eye_o); v_up = bi * (rt * vec3(0.0, 1.0, 0.0));
 	// the bright window of sky in her eye: up and a little to one side, between her gaze and us
-	vec3 g_ = normalize(eye_b * vec3(0.0, -1.0, 0.0)); vec3 vw = normalize(cm - eye_o); vec3 b_ = normalize(g_ * 0.72 + vw * 0.28); vec3 u_ = normalize(vec3(-0.35, 0.95, -0.1)); v_gl = normalize(bi * normalize(b_ + u_ * 0.24 - cross(u_, vw) * 0.15));
+	vec3 g_ = normalize(eye_b * vec3(0.0, -1.0, 0.0)); vec3 vw = normalize(cm - eye_o); vec3 b_ = normalize(g_ * 0.72 + vw * 0.28); vec3 u_ = normalize(vec3(-0.35, 0.95, -0.1)); v_gl = normalize(bi * normalize(b_ + u_ * glint_up - cross(u_, vw) * glint_side));
 	PORT_VIEW(wpos);
 }
 void fragment() {

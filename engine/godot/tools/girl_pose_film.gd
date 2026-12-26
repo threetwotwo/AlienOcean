@@ -38,7 +38,7 @@ func _shoot(s: String) -> void:
 	for j in her.hair.n:
 		for k in J: hs.set_bone_global_pose(1 + j * J + k, back * _m(r, at + 12 * (1 + j * J + k)) * Transform3D(Basis(), her.hair.rest[j * (J + 1) + k]))
 	if her.cloth != null and n_cloth == 0: her._cloth(0.0)      # poses without a past: the cloth at rest, but folds and legs press flat
-	for f in [["smile", her.smile_rest], ["brow_raise", her.brow_rest]]:      # her face at rest, as in the game
+	for f in [["smile", her.smile_rest], ["brow_knit", her.brow_rest]]:      # her face at rest, as in the game
 		if her.shape.has(f[0]): (her.lods[0] as MeshInstance3D).set_blend_shape_value(her.shape[f[0]], f[1])
 	if n_cloth > 0 and her.cloth != null and _env("STIFF", "") == "":      # her cloth as it lay in that moment
 		her.cloth.set_all([r, each_ - n_cloth]); her.show_cloth()

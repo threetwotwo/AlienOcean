@@ -15,8 +15,8 @@ def field(names,lo,hi):
             d[i]=min(d[i],-r if s<-.45 else r)
     D=d.reshape(n); far=D>=1; D=np.minimum(D,REACH); D=gaussian_filter(D,.8); G=np.stack(np.gradient(D,H),-1); l=np.linalg.norm(G,axis=-1); G/=np.maximum(l,1e-6)[...,None]; b=np.zeros(tuple(n),[('d','<i2'),('g','i1',4)]); b['d']=np.round(np.clip(D,-REACH,REACH)*10000); b['g'][...,:3]=np.round(G*127); return b,n
 TR=['suit torso','jacket','belt','strap','collar','pack']; HD=['head','phones']
-m=np.isin(L,TR); P=V[T[m]].reshape(-1,3); tb,tn=field(TR,(lo:=P.min(0)-.07),P.max(0)+.07)
-m=np.isin(L,HD); P=V[T[m]].reshape(-1,3); hb,hn=field(HD,(lh:=P.min(0)-.07),P.max(0)+.07)
+m=np.isin(L,TR); P=V[T[m]].reshape(-1,3); tb,tn=field(TR,(lo:=P.min(0)-.13),P.max(0)+.13)
+m=np.isin(L,HD); P=V[T[m]].reshape(-1,3); hb,hn=field(HD,(lh:=P.min(0)-.13),P.max(0)+.13)
 # which spine joint a height follows
 SP=['pelvis','spine_01','spine_02','spine_03']; v=np.unique(T[np.isin(L,TR[:4])]); full=np.zeros((len(v),4))
 for k in range(4):
