@@ -151,5 +151,7 @@ static func apply(rig, thalassa: bool) -> void:
 	if not thalassa and not girl_bind().is_empty() and "people_walk" in rig:     # (girl's walk) body_rig _people_walk; AO_GIRL_WALK=own: her own, made of rules
 		var w := OS.get_environment("AO_GIRL_WALK") if OS.has_environment("AO_GIRL_WALK") else str(girl_bind().get("people_walk", "both"))      # both: calm, and springy now and then; calm, springy: that one only
 		rig.people_walk = "people" if w in ["both", "calm", "springy"] and PeopleWalk.available("people") else ""; rig.pw_mood = w
+		rig.people_sprint = OS.get_environment("AO_GIRL_SPRINT") != "0"
+		rig.people_jump = OS.get_environment("AO_GIRL_JUMP") != "own" and PeopleWalk.available("jumps")
 	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)
