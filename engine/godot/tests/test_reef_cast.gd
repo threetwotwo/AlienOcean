@@ -12,6 +12,7 @@ extends SceneTree
 const DARK_ONE := [0.4, 2.5]      # near (the full shape, shaded by its second level), middle distance (second level, third)
 const DARK_ALL := [0.05, 0.2]
 const LIGHT_ALL := 5.0
+const WIDE_LIGHT := 6.5      # (level 2: 11.7; the tiers are the hardest, a plate reads .5)
 const DIR := "res://assets/world/lagoon_keyframe/style_nemo/"
 var fails := 0
 var vp := SubViewport.new(); var cam := Camera3D.new(); var sun := DirectionalLight3D.new()
@@ -44,7 +45,7 @@ func _run() -> void:
 		if q.begins_with("--levels="): levels = [Array(q.trim_prefix("--levels=").split(",")).map(func(x): return int(x))]
 	var files := {}
 	for r in JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/scene.json")).reef:
-		var f := String(r.file).get_file(); var kind := RegEx.create_from_string("^kf_(thicket|staghorn|kit_fingers|plate|elkhorn|pillar)[_a-z]*?\\d*_").search(f)
+		var f := String(r.file).get_file(); var kind := RegEx.create_from_string("^kf_(thicket|staghorn|kit_fingers|plate|elkhorn|pillar|table|shelf|tiers|kit_tiers)[_a-z0-9]*?_").search(f)
 		if kind and (r.at as Array).size() > 0 and FileAccess.file_exists(DIR + f):
 			var big := 0.0; var where := Transform3D()      # the largest one that stands there, in its own place: the copy's faces stand out by a share of its size
 			for m in r.at: var t := ScenePlace._xf(m, 0.0); if t.basis.x.length() > big: big = t.basis.x.length(); where = t
@@ -65,14 +66,15 @@ func _run() -> void:
 	var at_all := files.keys()
 	for q in OS.get_cmdline_user_args(): if q.begins_with("--only="): at_all = at_all.filter(func(f): return f.begins_with(q.trim_prefix("--only=")))
 	for lv in levels:
-		var near := 0 if lv[0] == 0 else 1; var dark := 0.0; var light := 0.0; var n := 0; var worst := 0.0; var who := ""
+		var near := 0 if lv[0] == 0 else 1; var dark := 0.0; var light := 0.0; var n := 0; var worst := 0.0; var who := ""; var torn := 0.0; var torn_who := "none"
 		for f: String in at_all:
 			var at: Transform3D = files[f]; var big := at.basis.x.length()
-			var l0: String = DIR + f + ("" if lv[0] == 0 else "_l%d" % lv[0]) + ".glb"; var l1 := DIR + f + "_l%d.glb" % lv[1]; if not FileAccess.file_exists(l1): continue
+			var l0: String = DIR + f + ("" if lv[0] == 0 else "_l%d" % lv[0]) + ".glb"; var l1 := DIR + f + "_l%d.glb" % (1 if lv == [0, 2] and ReefCell.wide(f) else lv[1]); if not FileAccess.file_exists(l1): continue
 			var full := _mesh(l0); var box := full.get_aabb(); var r := 0.0
 			for k in 8: r = maxf(r, box.get_endpoint(k).length() * big)
 			for q in [[own, full], [copy, _mesh(l1)]]:
 				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q[1]; mm.instance_count = 1; mm.set_instance_transform(0, at); mm.set_instance_custom_data(0, Color(r, 0, 0, 0)); q[0].multimesh = mm
+			cast.set_shader_parameter("cast_in", 0.0 if fault else pull if pull >= 0.0 else ReefCell.WIDE_IN if lv[0] == 0 and ReefCell.wide(f) else 0.005)
 			for look in [[50.0, 0.0], [35.0, 75.0]]:
 				sun.rotation_degrees = Vector3(-look[0], look[1], 0); var m := at * box.get_center(); cam.look_at_from_position(m + Vector3(0.1, 0.45, 1.0).normalized() * box.size.length() * big * 0.9, m); var im := []
 				for by_copy in [false, true]:
@@ -88,8 +90,10 @@ func _run() -> void:
 					if y[q] > x[q] + 30: l += 1
 					elif y[q] < x[q] - 30 and x[q] > 60 and _amid(x, q): d += 1
 				var ds := 100.0 * d / maxi(all, 1); dark += ds; light += 100.0 * l / maxi(all, 1); n += 1
+				if ReefCell.wide_kind(f + ".glb") and 100.0 * l / maxi(all, 1) > torn: torn = 100.0 * l / maxi(all, 1); torn_who = f
 				if ds > worst: worst = ds; who = "%s, sun %d degrees aside" % [f, look[1]]
 		check("RC1 no coral is shaded by its own light copy, %s" % ["close by", "at middle distance"][near], worst <= DARK_ONE[near] and dark / n <= DARK_ALL[near], "%.2f %% of the pixels over %d corals, the worst %.2f %%: %s" % [dark / n, at_all.size(), worst, who])
+		if near == 0: check("RC4 a wide thin coral close by keeps its outline and its gaps", torn <= WIDE_LIGHT, "at most %.2f %% lighter: %s" % [torn, torn_who])
 		check("RC2 the shadow is still there, %s" % ["close by", "at middle distance"][near], light / n <= LIGHT_ALL, "%.2f %% lighter" % (light / n))
 	if levels.size() > 1:
 		vp.remove_child(own); vp.remove_child(copy); var place := ScenePlace.new(); vp.add_child(place); place.setup("res://sandboxes/calm_garden/scene.json", [], 0.0); var c := place.cell; c.set_process(false); var with := 0; var wrong := 0
