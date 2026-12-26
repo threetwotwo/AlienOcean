@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.5.2 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.6.0 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
@@ -21,6 +21,8 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   free      places animals need stay bare: {"name", "at": [[x, y, z, r], ...]}, no coral's body within r of them; "cover" takes the same list as "leave", "gather" as [x, y, r]
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have, "least" = none under x of their own paint
+  ledge     half-buried ledges (the rock kit's: high broken side, low side under the sand): {"name", "piece", "at": [x, y], "turn": degrees, "scale", "sink": m, "gather": m from how far round it corals may come onto it, "reach": how far each may move}
+  root      the last step of every plan since 27 Dec 2026 (Gary: corals don't grow on the sand bed): what stands on sand slides onto rock at most "reach" m (.6) away; "drop": true = what finds none leaves. Without it a plan that puts a new coral on sand is refused (rooted.py)
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
 seats, "bare_to": [x, y] the side left bare, "pack": how close they stand, share of their two widths, "steep": how far a seat may lean outwards, z of the way out of the stone (-.05; -.4 = under an overhang too), "light": x of the corals' paint, "seed"}]}
@@ -374,7 +376,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('place'); ap.add_argument('plan'); ap.add_argument('--out'); a = ap.parse_args(); s = json.load(open(os.path.join(a.place, 'scene.json'))); rec = json.load(open(os.path.join(a.place, 'profile.json'))); plan = json.load(open(a.plan))
     sand = Sand(a.place, rec['ground']); ways = [np.array(w)[:, :2] for w in rec['ways'].values()]; count = lambda: sum(len(e['at']) for e in s['reef'] if 'light' in e); n0 = count(); all_ = sum(len(e['at']) for e in s['reef']); by = {}
     for k in {f[0] for d in plan['reefs'] for f in d['fields']}: by[k] = [{'e': e, 'size': size(e['file'])} for e in s['reef'] if 'light' in e and any(w in e['file'] for w in FIELD[k])]; assert by[k], 'no such field in the place: ' + k
-    had = {id(e): len(e['at']) for e in s['reef']}
+    had = {id(e): len(e['at']) for e in s['reef']}; import rooted; had_sand = len(rooted.check(s, sand)[0])
     dense = [np.concatenate([p + (q - p) * np.linspace(0, 1, 40)[:, None] for p, q in zip(w, w[1:])]) for w in ways]
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
@@ -387,6 +389,8 @@ def main():
     lives = [json.load(open(os.path.join(GODOT, q['file'].replace('res://', '')))) for q in rec.get('dwell', []) if 'file' in q]; taken = home + [[*q['at'][:2], q['r'] + .6] for q in lives]      # where an animal of this place lives
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('apart', []): apart(s, d)
+    for d in plan.get('ledge', []):      # rock first, then what grows on it
+        a_ = np.radians(d['turn']); k = d.get('scale', 1.0); R = np.array([[np.cos(a_), -np.sin(a_), 0], [np.sin(a_), np.cos(a_), 0], [0, 0, 1.]]) * k; at = np.array(d['at'], float); s['stones'].append({'piece': d['piece'], 'at': np.round(np.c_[R, np.r_[at, sand(at)[0] - d.get('sink', 0)]].reshape(-1), 4).tolist()}); print('ledge: %s, %s x %.2f' % (d['name'], d['piece'], k))
     for d in plan.get('soft', []):
         q, i = min(((q, i) for q in s['soft'] for i in range(len(q['at']))), key=lambda v: np.linalg.norm(np.array(v[0]['at'][v[1]])[[3, 7, 11]] - d['near'])); m = np.array(q['at'][i]).reshape(3, 4); k0 = np.linalg.norm(m[:, 0]); at = d.get('at', m[:2, 3].tolist())
         q['at'][i] = np.round(np.c_[m[:, :3] * d['k'] / k0, np.r_[at, sand(np.array(at, float))[0] - d['sink']]].reshape(-1), 5).tolist(); print('soft: %s, %.2f x its size (%.2f before)' % (d['name'], d['k'], k0))
@@ -417,6 +421,9 @@ def main():
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
     drop(s, plan.get('hidden', []))
+    import root_on
+    if 'root' in plan: root_on.root(s, sand, plan['root'].get('reach', .6), [[*d['at'], d['gather'], d['reach']] for d in plan.get('ledge', []) if 'gather' in d], plan['root'].get('drop', False))
+    bad = rooted.check(s, sand)[0]; assert len(bad) <= had_sand, '%d corals would stand on sand, %d before: seat them on rock, or add "root" (rooted.py --list names them)' % (len(bad), had_sand)
     if plan.get('tidy'): s['reef'] = [e for e in s['reef'] if e['at']]
     if 'chips_to' in plan: [e.__setitem__('to', min(e['to'] or 1e4, plan['chips_to'])) for e in s['reef'] if 'light' not in e]
     for a_, b_ in plan.get('newer', []): size('assets/world/lagoon_keyframe/style_nemo/%s.glb' % b_); [e.__setitem__('file', e['file'].replace(a_, b_)) for e in s['reef']]
