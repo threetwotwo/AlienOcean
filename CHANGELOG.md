@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden: one star at the domes (26 Dec, garden picture thread), waiting for Gary's yes
+- What you will see: at the domes one large lilac brain coral stands alone in a wreath of rose coral before one closed violet hill, where an orange ball, a second brain coral, gold tubes and violet plates stood beside it, all equally loud. The right bank of the pink ledge is one rose field up to its edge. Half way in, the bare red slab on the right wears lilac coral.
+- `tools/blockout/garden_step.py` 0.4.0: "cover" (bare rock that an eye sees from a named view gets small corals of the field beside it, only as many as it takes), "reach" and "near" for cushions; a round coral that is put in place no longer keeps small ones in its heart, their tips stuck out of its face. Plan: `garden_steps/spur.json`, on top of `fingers.json`.
+- 2,327 living corals (2,330 before); no stone moved. Not timed on the Mac.
+
 ## Lighter shelf and cushion corals (25 Dec evening, hero corals thread)
 - `kf_shelf_a_<teal|rose>_v248` and `kf_cushion_<a_rose|b_salmon>_v248`: the finest level has 24,000 triangles instead of 46,000 (the pink ledge stands at its drawing limit), all other levels as in v247. They replace those four of v247; shelf b stays v247. `hero_shelf.py` and `hero_cushion.py` 0.2.1.
 
