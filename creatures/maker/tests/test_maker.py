@@ -2167,6 +2167,17 @@ def test_the_style_fin_atlas_holds_every_ray():
     flat = dict(P, fin=dict(P['fin'], rays=False)); assert A.fin_size(C, 1024, flat) < s     # a style with no rays asks for none
 
 
+
+def test_the_plain_copy_holds_a_texel_for_every_pixel_it_is_drawn_with():
+    """a school draws a fish's plain copy until it is near_px pixels long (engine school_node.gd), whatever its size: at the style's 512 texels a metre a 17 cm surgeonfish had 87 of them from snout to
+    tail for those 450 pixels, and looked cut from paper beside a grazing girl (26 Dec)."""
+    import re
+    from creature_maker import ao_style as A
+    node = os.path.join(os.path.dirname(__file__), '../../../engine/godot/adapters/godot/school_node.gd'); assert float(re.search(r'var near_px := ([\d.]+)', open(node).read())[1]) == A.DRAWN_PX
+    t = A.profile('nemo')['px_per_m']; assert t * 0.17 < 0.2 * A.DRAWN_PX                    # planted: the style's number alone
+    for sl in (0.09, 0.17, 0.55): assert A.drawn_px_per_m(t, sl) * sl >= A.DRAWN_PX
+    assert A.drawn_px_per_m(t, 12.0) == t                                          # a whale keeps the style's
+
 def test_ct5_measures_each_mark_by_its_own_skin_area():
     """CT5's built spot diameter takes each mark's area from its own texels' skin areas (maps.mark_diameter), so the same mark reads the
     same size on the flank and on the face, which has twice the flank's texels per SL^2 (TX1). Planted: the old measure (texel count over

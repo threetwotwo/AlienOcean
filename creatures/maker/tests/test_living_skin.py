@@ -390,6 +390,12 @@ def test_a_scale_is_a_scale_wherever_it_lies():
     assert np.allclose(np.gradient(la[n // 2])[:600] / dx, 1, atol=.02) and np.gradient(lb[:, 100])[int(.9 * n)] > 1.15 * np.gradient(lb[:, 100])[n // 2] and np.gradient(la[n // 2])[-9] > 1.15 * dx          # a flank's own size, smaller on the belly and the tail's root
 
 
+def test_a_species_may_say_how_much_its_scales_lean():
+    """record.style.lean, a share: minute scales on a white belly leaning as far as a snapper's broke the edge of the light into crumbs (convict surgeonfish, 26 Dec)"""
+    from creature_maker.record import STYLE_KNOBS
+    m = np.array([0.0, 0.3, 1.0]); assert 'lean' in STYLE_KNOBS and np.allclose(skin.lean_share(m, 0.25), 0.25 * skin.lean_share(m)) and np.allclose(skin.lean_share(m, 1.0), skin.lean_share(m))
+
+
 def test_every_scale_of_a_silver_side_leans_its_own_way():
     """a silver side that mirrors the water as one smooth sheet is grey plaster: each scale is a small mirror with a lean of its own (26 Dec)"""
     from creature_maker.maps import scale_lattice

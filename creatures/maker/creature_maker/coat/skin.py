@@ -214,10 +214,11 @@ LEAN_SKIN = 0.25      # ESTIMATE from photos: how much of a scale's lean shows o
 LEAN_SILVER = 0.2     # ESTIMATE: from this much mirror on, all of it
 
 
-def lean_share(mirror):
+def lean_share(mirror, own=1.0):
     """how much of its scales' lean a skin shows, by how much mirror it holds (0 .. 1, the coat's own). What leans is the silver in a scale; pigment lies in soft skin over it and takes the light evenly. Leaning just as
-    far, a clownfish glittered like a dress of sequins and a snapper's yellow went brown scale by scale (26 Dec)."""
-    return LEAN_SKIN + (1 - LEAN_SKIN) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1)
+    far, a clownfish glittered like a dress of sequins and a snapper's yellow went brown scale by scale (26 Dec). own: the species' own share of it (record.style lean): where the light leaves a
+    surgeonfish's flank its minute scales, leaning each its own way, took it one by one, white crumbs along the belly."""
+    return own * (LEAN_SKIN + (1 - LEAN_SKIN) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1))
 
 
 def lean_together(P, size, deg):
