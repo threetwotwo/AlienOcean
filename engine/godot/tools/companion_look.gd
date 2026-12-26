@@ -30,6 +30,10 @@ static func skinned(path: String) -> ShaderMaterial:
 	return m
 
 static func body(path: String) -> Node3D:
+	if path.begins_with("game:"):      # one of the game's own three Atlas bodies, loaded and painted as the game does it
+		var A := load("res://adapters/godot/atlas.gd"); var f: String = A.FILES % int(path.trim_prefix("game:")); var a: Node3D = (load(f) as PackedScene).instantiate(); var m: ShaderMaterial = A.paint(f.get_basename())
+		for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
+		return a
 	var d := GLTFDocument.new(); var s := GLTFState.new()
 	if d.append_from_file(path, s) != OK: push_error("no body at " + path); return null
 	var n: Node3D = d.generate_scene(s); var sk := skinned(path)
