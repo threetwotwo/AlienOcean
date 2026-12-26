@@ -149,6 +149,14 @@ def test_a_species_says_how_far_blood_reddens_its_bare_skin():
     assert less['vein'] == K['vein'] and skin.of_species(K, dict(vessels=0.2))['blood'] == K['blood']
 
 
+def test_a_species_says_how_far_its_broad_patches_stray():
+    """one clean head on a silver fish where the record says so (style.clouds): the clouds of green and lilac shrink with the share, the coat's own mean stays."""
+    P, hs, col, _ = flank((0.30, 0.42, 0.40)); n = len(P); T, blood = np.full(n, 0.8), np.zeros(n); lab = lambda k: skin.to_lab(skin.layers(col, P, hs, k, T, blood))[:, 1:]
+    full, less = lab(skin.of_species(K, None, True)), lab(skin.of_species(K, dict(clouds=0.3), True)); spread = lambda q: float(np.sqrt(q.var(0).sum()))
+    assert spread(less) < 0.6 * spread(full), (spread(full), spread(less))
+    assert np.hypot(*(less.mean(0) - full.mean(0))) < 2.0, (less.mean(0), full.mean(0))
+
+
 def test_a_dense_pigment_keeps_its_hue_over_blood():
     def turn(c):      # the most its hue is turned by what lies under it (deg)
         P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))

@@ -472,8 +472,9 @@ def margins(col, P, plates, eye, K):
 
 def of_species(K, style=None, silvery=False):
     """what lies under a species' skin, as its record says (record.style, shares, default 1). vessels: a species whose pigment lies dense over them shows few. flush: how far blood reddens thin bare skin
-    (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec)."""
-    s = style or {}; return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0), vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
+    (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec). clouds: how far a broad patch strays from the coat's own hue; a silver fish's skin strays most, and on a
+    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15)."""
+    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
 
 
 def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):
