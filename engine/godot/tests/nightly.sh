@@ -78,6 +78,9 @@ suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_g
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd
 suite reef_behind_0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_behind.gd -- --part=0/2
 suite reef_behind_1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_behind.gd -- --part=1/2
+# corals are not shaded by their own light copies (Gary 26 Dec: dark slits on a pink thicket), and the check catches the way it was
+suite reef_cast $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd
+suite reef_cast_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd -- --fault --levels=0,2 --only=kf_thicket_f3"
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
 suite thin_far env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_thin_far.gd      # 25 Dec: a fin's two faces far from the origin
 suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_shafts.gd
