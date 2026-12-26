@@ -151,7 +151,7 @@ def waver(P, core, ring, amount, step, seed=11):
     for f in (core, ring):
         if f is None: out.append(None); continue
         g = np.array(f, float, copy=True); g[near] = (np.asarray(f, float)[k] * w).sum(1); out.append(g)
-    if out[1] is not None: out[1][near] *= np.clip(0.88 + 0.26 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.6, 1)      # (the line's dark cells stand in the same streaks, here dense, there thin; down to a third it read as dashes of ink, blind judges 20 and 22, 26 Dec)
+    if out[1] is not None: out[1][near] *= np.clip(0.93 + 0.14 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.8, 1)      # (the line's dark cells stand in the same streaks, a little denser here than there: on living ones it is one line. Down to a third, and still at 60 %, it read as dashes of ink, bristles: blind judges 20, 22 and 25, 26 Dec)
     return tuple(out)
 
 

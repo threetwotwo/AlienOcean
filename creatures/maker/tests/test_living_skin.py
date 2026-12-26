@@ -345,7 +345,7 @@ def test_a_stripes_edges_fray_scale_by_scale_and_its_line_goes_with_them():
     assert 0.0004 < up.std() < 0.0020 and abs(np.corrcoef(up, dn)[0, 1]) < 0.9, (up.std(), dn.std())      # both edges move, not as one
     assert abs((up + dn).mean() / (2 * edge(core)[0].mean()) - 1) < 0.08, (up + dn).mean()      # as wide as it was
     line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.08, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
-    assert (line > 0.6 * line.mean()).mean() > 0.97      # ... and never broken into dashes (0.3 let them through: blind judges, 26 Dec)
+    assert (line > 0.7 * line.mean()).mean() > 0.97      # ... and never broken into dashes (0.3 and then 0.6 let them through: blind judges, 26 Dec)
     assert edge(core)[0].std() < 1e-6      # (planted: without it the edge is ruled)
 
 
