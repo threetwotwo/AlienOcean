@@ -14,8 +14,13 @@ func _initialize() -> void:
 		for v in _env("SIDES", "front,ql,qr,left,right,above,below,back").split(","): todo.append([s, v])
 func _physics_process(_dt: float) -> bool:
 	model.apply(_rest_pose())
-	for n in model.shape: (model.lods[0] as MeshInstance3D).set_blend_shape_value(model.shape[n], 1.0 if not now.is_empty() and n in String(now.s).split("+") else 0.0)
+	for n in model.shape: (model.lods[0] as MeshInstance3D).set_blend_shape_value(model.shape[n], _share(n))
 	return false
+func _share(n: String) -> float:      # smile = the whole smile, eye_close_l=0.5 = half of it
+	if now.is_empty(): return 0.0
+	for p in String(now.s).split("+"):
+		if p.get_slice("=", 0) == n: return float(p.get_slice("=", 1)) if p.contains("=") else 1.0
+	return 0.0
 func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; root.size = Vector2i(int(_env("W", "720")), int(_env("HH", "720")))      # the project's own window size comes back in the first frames

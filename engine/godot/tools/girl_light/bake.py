@@ -42,9 +42,12 @@ for g in ('suit','skin'):
         if q['full']: continue
         m=np.flatnonzero(pt==i); hv,hn,hc=q['hi']
         if not len(m): continue
+        if 'grid' in q:      # her head: every texel knows its place in the child's own quad, so upper and lower lip or lid never take each other's paint
+            gr=q['grid']; o=sum(len(r['T']) for r in ps[:i]); r=t[m]-o; k=gr['grid'].shape[1]-1; u=np.clip((gr['uv'][r]*w[m][:,:,None]).sum(1),0,1)*k; a=np.minimum(u.astype(int),k-1); f=u-a; Gq=gr['quad'][r]; W4=[(1-f[:,0])*(1-f[:,1]),f[:,0]*(1-f[:,1]),(1-f[:,0])*f[:,1],f[:,0]*f[:,1]]; J4=[gr['grid'][Gq,a[:,1]+y,a[:,0]+x_] for y,x_ in ((0,0),(0,1),(1,0),(1,1))]
+            col[m]=sum(hc[j]*v[:,None] for j,v in zip(J4,W4)); x=sum(hn[j]*v[:,None] for j,v in zip(J4,W4)); nh[m]=x/np.maximum(np.linalg.norm(x,axis=1),1e-6)[:,None]; continue
         d,j=cKDTree(hv).query(p_[m],k=4,workers=-1); face=(hn[j]*n_[m][:,None]).sum(2)>-0.2; ww=np.where(face,1,1e-3)/(d+5e-5)**2; ww/=ww.sum(1)[:,None]; col[m]=(hc[j]*ww[...,None]).sum(1); x=(hn[j]*ww[...,None]).sum(1); nh[m]=x/np.maximum(np.linalg.norm(x,axis=1),1e-6)[:,None]
     tn=np.stack([(nh*tg).sum(1),(nh*b_).sum(1),np.maximum((nh*n_).sum(1),0.12)],1); tn/=np.linalg.norm(tn,axis=1)[:,None]
     A=np.zeros((R,R,3),np.float32); M=np.zeros((R,R,3),np.float32); A[ys,xs]=col; M[ys,xs]=tn; ix=edt(ti<0,return_distances=False,return_indices=True); A=A[tuple(ix)]; M=M[tuple(ix)]
     Image.fromarray(srgb8(A)).save('/tmp/girl_%s_color.png'%g); Image.fromarray(((M*.5+.5)*255+.5).clip(0,255).astype(np.uint8)).save('/tmp/girl_%s_relief.png'%g)
-    G[g]=dict(V=V2,N=N2,TU=TU,W=W,UV=UV,T=T2,src=src,pid=pid,own=np.concatenate([np.full(len(p['V']),i) for i,p in enumerate(ps)])[src],C=C[src],names=[p['name'] for p in ps],kind=[p['kind'] for p in ps],shape={s:np.vstack([p.get('shape',{}).get(s,np.zeros_like(p['V'])) for p in ps])[src] for s in ('eye_close_l','eye_close_r','mouth_open','brow_raise','brow_knit','smile','squint')} if g=='skin' else {}); print(g,'points',len(V2),round(time.time()-T0))
+    G[g]=dict(V=V2,N=N2,TU=TU,W=W,UV=UV,T=T2,src=src,pid=pid,own=np.concatenate([np.full(len(p['V']),i) for i,p in enumerate(ps)])[src],C=C[src],names=[p['name'] for p in ps],kind=[p['kind'] for p in ps],shape={s:np.vstack([p.get('shape',{}).get(s,np.zeros_like(p['V'])) for p in ps])[src] for s in ('eye_close_l','eye_close_r','eye_half_l','eye_half_r','mouth_open','brow_raise','brow_knit','smile','squint') if any(s in p.get('shape',{}) for p in ps)} if g=='skin' else {}); print(g,'points',len(V2),round(time.time()-T0))
 pickle.dump(G,open('/tmp/baked.pkl','wb'))

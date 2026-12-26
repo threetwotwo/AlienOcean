@@ -8,17 +8,17 @@ from lib import ss
 from place import tri,outward
 import body as B
 spec=importlib.util.spec_from_file_location('lods','/home/user/alienocean/creatures/maker/creature_maker/blender/lods.py'); LODS=importlib.util.module_from_spec(spec); spec.loader.exec_module(LODS)
-T0=time.time(); K=float(os.environ.get('TRI','1')); ps=pickle.load(open('/tmp/worn_REST.pkl','rb'))
+T0=time.time(); K=float(os.environ.get('TRI','1')); worn=pickle.load(open('/tmp/worn_REST.pkl','rb'))
 SUIT={'suit':15000,'jacket':3200,'hem':900,'cord':800,'belt':900,'strap':700,'petal':160,'pack':1500,'packrim':700,'packwall':1100,'light':80,'lightrim':200,'cuff':700,'collar':1500,'thr':200,'thrband':240,'thrlip':260,'thrin':60,'thrglow':60,'wristring':640,'wristline':400,'patch':120,'pocket':160,'pocketbtn':40,'sole':1000,
  'band':900,'chinband':700,'pad':700,'cushion':400,'hinge':160,'cap':220,'capslot':70,'caplight':50,'gasket':700}
-SKIN={'skin_head':14500,'skin_hands':8000,'lipin':1700,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
+SKIN={'skin_head':17500,'skin_hands':8000,'lipin':1700,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
 SKIP=('eye','filmcornea','eyeframe','eyeball','film_b','lamp','lampspot','strands','hair','film_rim')
 def key(n):
     for t in (SUIT,SKIN):
         for k in sorted(t,key=len,reverse=True):
             if n==k or n.startswith(k+'_') or (k=='petal' and n.startswith(k)): return k,t[k],t is SKIN
     return None
-def near(V,c=(0,-.200,1.350),a=1.6,r=.055):      # nose and lips swollen for the simplifier, so that it counts a millimetre there as 2.6: the bridge of her nose came out 2 mm off, a lump in profile
+def near(V,c=(0,-.200,1.350 if os.environ.get('FACE','child')=='film' else 1.358),a=1.6,r=.055):      # nose and lips swollen for the simplifier, so that it counts a millimetre there as 2.6: the bridge of her nose came out 2 mm off, a lump in profile
     d=V-np.array(c); return np.array(c)+d*(1+a*np.exp(-(d**2).sum(1)/r**2))[:,None]
 def light(V,T,N,C,n,wC=0.35,err=0.05,tight=False,face=False):
     if len(T)<=n: return T
@@ -43,12 +43,17 @@ def sewn(ps):
     return out
 KNIT={}
 def main():
+    ps=worn
     lay0=MF.lay; MF.lay=lambda s,V2,c:(lay0(s,V2,c)[0],None)      # the game's mouth keeps the points of the closed one: no walls are cut
-    fr=facerig.load(); warm=dict(facerig.EXPR['warm']); mk=lambda **k: fr.make(dict(warm,**k)); base=mk()
+    old=os.environ.get('FACE','child')=='film'      # film = the head of headsdf.py and facerig.py, before 26 Dec 2026
+    if old: fr=facerig.load(); warm=dict(facerig.EXPR['warm']); mk=lambda **k: fr.make(dict(warm,**k)); base=mk()
+    else: import childface; fr=childface.load(); mk=lambda **k: fr.make(k); base=mk()
     SH=dict(eye_close_l=dict(lidup_l=1.0,lidlo_l=0.55),eye_close_r=dict(lidup_r=1.0,lidlo_r=0.55),mouth_open=dict(jaw=.45,upper=.45,lower=.25,tongue=-1.0),brow_raise=dict(browin=1.2,browout=1.2,browout_l=1.2,browout_r=1.2,lidup=-0.75),brow_knit=dict(browdn=1.0,browin=1.0,browout_l=-.4,browout_r=-.4),smile=dict(smile_l=1.0,smile_r=1.0,cheek=1.7,lidlo=.9),squint=dict(lidup=.35,lidlo=1.0))
-    sh={n:mk(**k) for n,k in SH.items()}; print('faces',round(time.time()-T0))
-    hk=PP.get('head_k',1.07); out=[]; bi={}
-    for p in sewn(ps):
+    SH=SH if old else fr.SHAPES; sh={n:mk(**k) for n,k in SH.items()}; print('faces',round(time.time()-T0))
+    hk=PP.get('head_k',1.07) if old else 1.; out=[]; bi={}
+    only=os.environ.get('ONLY')=='head'      # the suit of the run before stays
+    if only: import newface; out=[q for q in pickle.load(open('/tmp/low.pkl','rb')) if not newface.is_head(q['name'])]; use=[p for p in ps if newface.is_head(p[0])]
+    for p in (use if only else sewn(ps)):
         n=p[0]
         if n in SKIP or n.startswith(('film','eyeframe','eyeball','strands')): continue
         k=key(n)
@@ -56,12 +61,18 @@ def main():
         if k is None: print('left out',n); continue
         V=np.asarray(p[1],float); T=tri(p[2]).astype(np.int64); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; T=outward(V,T.astype(np.int32)).astype(np.int64); N=B.normals(V,T); C=np.asarray(p[3],float); C=np.tile(C,(len(V),1)) if C.ndim==1 else C[:,:3]
         if n=='cord': T=T[(V[T][:,:,2]>.7285).all(1)]      # their lowest cm folds over itself under the band's edge
-        if n=='tongue': C=C*np.array([.62,.48,.48])      # it lies in the dark of the mouth
+        if n=='tongue': C=C*np.array([.62,.48,.48] if old else [.27,.20,.22])      # it lies in the dark of the mouth
         stroke=n in ('brow','lash') and len(V) in (9100,3780)
         if n=='lipin': C=C*np.array([.42,.30,.30])      # the lips' inner walls: lit orange, they drew a dotted line along the mouth from 3 m
         if stroke: V,T=bold(V,T,every=13 if n=='brow' else 5,fat=5. if n=='brow' else 3.2); N=B.normals(V,T)
-        elif n in ('brow','lash'): V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
-        L=T if stroke else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head'); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
+        elif n in ('brow','lash') and old: V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
+        grid=None
+        if n=='skin_head' and not old: L,grid=fr.light(int(k[1]*K),('eye_close_l','eye_close_r','mouth_open','smile'))
+        else: L=T if stroke or (not old and n in ('teeth','tongue')) else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head')
+        u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
+        if grid is not None:
+            if (np.cross(V[L[:,1]]-V[L[:,0]],V[L[:,2]]-V[L[:,0]])*N[L[:,0]]).sum()<0: q['T']=q['T'][:,::-1].copy(); grid['uv']=grid['uv'][:,::-1].copy()
+            q['grid']=grid
         if n=='cord': import sew; q['V'],q['N'],q['C'],q['T']=sew.shut(q['V'],q['N'],q['C'],q['T'])
         if not q['full']: q['hi']=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32))
         if k[2] and n!='skin_hands':
@@ -72,6 +83,8 @@ def main():
                     e=[x for x in sh[s] if x[0]==n][i]; D=(np.asarray(e[1])-np.asarray(b[1]))*hk*w; q['shape'][s]=D[u]
                     if n=='skin_head': print(s,'moves up to %.1f mm'%(1e3*np.linalg.norm(D,axis=1).max()))
             else: print('no shapes for',n,len(b[1]),len(V))
+        for sd in 'lr':      # half way down the straight line of a face shape runs through the eyeball: this one keeps the lid on it (girl: weight 4 w (1 - w))
+            if 'eye_half_'+sd in q.get('shape',{}): q['shape']['eye_half_'+sd]=q['shape']['eye_half_'+sd]-.5*q['shape']['eye_close_'+sd]
         out.append(q); print('%-12s %8d -> %6d'%(n,len(T),len(L)))
     pickle.dump(out,open('/tmp/low.pkl','wb')); print('suit',sum(len(q['T']) for q in out if not q['skin']),'skin',sum(len(q['T']) for q in out if q['skin']),round(time.time()-T0),'s')
     ey={p[0]:p for p in ps if p[0].startswith(('eyeball','eyeframe'))}; pickle.dump(ey,open('/tmp/eyes.pkl','wb')); pickle.dump([p for p in ps if p[0]=='film'],open('/tmp/film.pkl','wb')); pickle.dump([p for p in ps if p[0].startswith(('hair','strands'))],open('/tmp/hairp.pkl','wb'))

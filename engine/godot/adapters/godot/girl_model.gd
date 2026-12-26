@@ -6,6 +6,7 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
+const SMILE_REST := 0.45      # the sculpted face is still; friendly and calm is about half of her smile
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
 const FAR := {"LOD0": 0.0, "LOD1": 4.5, "LOD2": 13.0}
@@ -44,6 +45,7 @@ func _load() -> bool:
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
+	smile_rest = SMILE_REST
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
