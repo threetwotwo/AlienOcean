@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Atlas lands on the ship and shows her what he sees (26 Dec, ships and companions threads; Gary: "Atlas is its eyes if you read thalassa")
+- What you will see: in the small sub's seat, a short press of D-pad left (Q on a keyboard) and her left hand presses a pale key with Atlas on it. The light on the ship's roof beats twice and twice again, he comes, raises his wings and sinks into the ring on the roof. There he turns like a lookout, rides along in every bend, and when he looks at something, the map on her left screen opens like an iris and shows it through his lens for a few seconds. Press again, or climb out, and he goes up and swims.
+- `core/m39_companion/atlas_perch.gd` (the landing in the ship's own frame), `atlas_mind.gd` (from a ship he sees 14 m far; from the roof he looks only at what the roof does not hide: `dish_free` in `core/m09_vessel/small_sub.json`), `adapters/godot/atlas_lens.gd` (his picture, 352 x 204, ten a second, only while it is shown, 6 s at most), `cockpit.gd` and `look/sub_screen.gdshader` (the iris), `vessel_rig.gd` (key "call", pad(), pad_drawn()), `ship_mind.gd` (the roof light calls), `field_kit.gd` (the short press; holding the button stays free).
+- Model of the sub: his key and its ring of light on the console, 48,674 triangles near (`assets/vessel/r7`).
+- Checks: `tests/test_atlas_perch.gd` L1 to L11; `tests/test_sub_play.gd` "Atlas on the lid" (planted faults deaf, astray, roof); `tests/test_sub_model.gd` SM8 (what the roof hides, fault roof).
+
 ## Atlas swims beside her in the calm garden (26 Dec, companions thread; Gary's yes)
 - What you will see: Atlas, in his newest body, keeps the girl company in the calm garden. When she climbs into the small sub he swims round its hull and flies ahead of it, where she sees him through the dome; when she climbs out he comes back to her side.
 - `sandboxes/calm_garden/profile.json` `"companion": "atlas"`; `companion_flight.gd` 0.3.0: `her.hull` (she sits in a ship), `her.others` (ships that wait), his seat turns with the ship's nose; `atlas_plug.gd` gives every node of group "vessels" its `atlas`.

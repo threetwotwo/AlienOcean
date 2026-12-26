@@ -10,3 +10,5 @@ Unit 03, "Crown": two arms of one heavy body hold the clear ball, two ribs rise 
 - Look at it: `tools/sub_film.gd` with `CAM=turn` (eight views), `side`, `under`, `cabin`, `game`. It needs a real Vulkan driver (cloud: `apt-get install mesa-vulkan-drivers`); line 2 of the log must say Vulkan. With "OpenGL" in the log everything is far too bright.
 
 `cabin.py` = everything a person touches (driver's seat, the curved sofa for two, its middle that folds up over the way in), each size written beside the body it comes from. Hand places: project files plans/companions/GRIPS.md.
+
+Atlas on the roof: the shallow dish is `dish` in `core/m09_vessel/small_sub.json`, and `dish_free` says how many degrees below level he sees over the hull, in eight equal steps from the nose to the left. Change the crown, ribs or arms and `tests/test_sub_model.gd` SM8 tells whether the eight numbers still hold.
