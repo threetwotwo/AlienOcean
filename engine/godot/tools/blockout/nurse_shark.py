@@ -15,9 +15,15 @@ def value_noise(P, seed):      # smooth noise, four sizes, as the picture's scen
         return o
     return np.stack([sum(.6 * .5**k * one(P * f * 2.1**k + [j * 7, 0, 0], seed + j * 31 + k) for k in range(4)) for j, f in enumerate((.35, .55, .8, 3.5))], 1)
 
+# The picture's sleeper, grown for a closer look (25 Dec, two blind judges: "ragged tail"): its fins ran out thinner than the grid they were grown on and came out as crumbs, and its body's core
+# ran on under the tail fin to a prong of its own. A finer grid, fins that end at a centimetre on a three metre shark, a core that ends inside the tail, and the long low tail with its one notch
+GROWN = [("H=.0030", "H=.0020"), ("return np.where(v<=0,", "return np.minimum(np.sqrt(np.minimum(v-.0018,0)**2+n*n)-.0018, np.where(v<=0,"), ("+.0004,np.abs(n)-th)", "+.0004,np.abs(n)-th))"), ("np.maximum(-X-.0,X-1.0)", "np.maximum(-X-.0,X-.90)"),
+    ("(.93,.056),(.965,.055),(.985,.046),(.999,.030),(1.000,.020),(.985,.012),(.968,.010),(.955,-.006),(.93,-.012),(.90,-.018)", "(.93,.058),(.962,.058),(.984,.050),(.997,.036),(.996,.024),(.984,.017),(.970,.018),(.960,.022),(.950,.012),(.928,-.003),(.90,-.015)")]
 def grown(src):
     kit = types.ModuleType("uw"); kit.lin = lambda h: (lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055)**2.4))(np.array([int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)])); kit._noise = value_noise; kit.mesh_data = kit.principled = None
-    sys.modules["uw"] = kit; sys.path.insert(0, src); import nurse; return nurse, nurse.build()
+    sys.modules["uw"] = kit; sys.path.insert(0, src); text = open(os.path.join(src, "nurse.py")).read()
+    for a, b in GROWN: assert text.count(a) == 1, a; text = text.replace(a, b)
+    nurse = types.ModuleType("nurse"); exec(compile(text, "nurse.py", "exec"), nurse.__dict__); return nurse, nurse.build()
 
 def thinner(v, t, w, keep):      # fewer triangles, most of them left where w is high (the head)
     import bpy
@@ -42,7 +48,7 @@ ss = lambda x, a, b: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 
 def main(src, out):
     N_, parts = grown(src); V, T, C, _ = parts[0]; T = np.asarray(T)
     x = V[:, 0]; w = np.where(x < .24, .62 - .30 * ss(x, .10, .24), .32 + .40 * ss(np.abs(V[:, 1]), .075, .12) + .40 * ss(V[:, 2] - N_._z(np.clip(x, 0, 1)) - N_._u(np.clip(x, 0, 1)), .004, .02)); w[(x < .06) & (V[:, 2] < N_._z(np.clip(x, 0, 1)) + .008)] = 1
-    v, t = thinner(V, T, w, float(os.environ.get("KEEP", .15))); near = cKDTree(V).query(v, k=4)[1]; hi = normals(V, T)[near].mean(1); c = C[near].mean(1); n = normals(v, t)
+    v, t = thinner(V, T, w, float(os.environ.get("KEEP", .13))); near = cKDTree(V).query(v, k=4)[1]; hi = normals(V, T)[near].mean(1); c = C[near].mean(1); n = normals(v, t)
     if (n * hi).sum() < 0: t = t[:, ::-1]; n = -n
     n = n * .4 + hi * .6; n /= np.linalg.norm(n, axis=1, keepdims=True)
     # ---- the mouth line: dark inside, so that a yawn shows a mouth and not stretched skin
@@ -79,7 +85,7 @@ def main(src, out):
     own = cat([np.full(len(q[0]), n in ("eye",)) for q, n in zip(P, names)]); K[own] = cat([q[2] for q in P])[own]; K[:len(inside)] += (np.array([.030, .008, .008]) - K[:len(inside)]) * .94 * np.clip(inside * 1.3, 0, 1)[:, None]      # eyes keep their own colour; the mouth is dark inside
     g = lambda q: np.c_[q[:, 1], q[:, 2], q[:, 0]].astype("<f4"); u = lambda q: q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9)      # (a turn, not a mirror: the faces keep their side; Godot's front is clockwise)
     with open(out, "wb") as h:
-        h.write(struct.pack("<ii", len(V), T.size) + g(V).tobytes() + g(N).tobytes() + np.c_[K, np.full(len(K), .6)].astype("<f4").tobytes() + T[:, ::-1].astype("<i4").tobytes() + struct.pack("<i", 3))
+        h.write(struct.pack("<ii", len(V), T.size) + g(V).tobytes() + g(N).tobytes() + np.c_[K, high].astype("<f4").tobytes() + T[:, ::-1].astype("<i4").tobytes() + struct.pack("<i", 3))
         for key in ("lid", "breath", "yawn"): a = cat([q[0] for q in S_[key]]); b = u(cat([q[1] for q in S_[key]])); h.write(g(a).tobytes() + g(b).tobytes()); print(key, "moves at most %.4f" % np.linalg.norm(a - V, axis=1).max())
     print(len(T), "triangles, head", int((V[T][:, :, 0].mean(1) < .24).sum()), "paint", K.mean(0).round(3)); u_ = np.linspace(0, 1, 27); print("middle line", [round(float(q), 4) for q in N_._z(u_)])
 

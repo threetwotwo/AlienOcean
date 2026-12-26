@@ -5,7 +5,7 @@
 "note": "The calm garden (Gary's Yes, 23 Dec 2026: garden_big_shapes.jpg) as a place to play: swim in, meet the snapper and the clownfish family, leave for the Canyons. Frame: the key picture's, x right, y away, z over the sea. ground and ways are filled in by tools/blockout/calm_garden_level.py; the arrangement is scene.json, written by it too.",
 "hour": 15.1,
 "light": "calm_garden",
-"sun": {"turn": 244, "cloud_at": [31.07, 52.54, -8.4], "cloud_t": 157.13, "places": [{"what": "her first goal: the pink fan between the two reefs at her start", "at": [-27.7, -39.9, -9], "r": 3.0, "k": 1.7}, {"what": "half way in: the great anemone", "at": [1.7, -5.2, -9], "r": 1.8, "k": 1.5}], "sun_on": [[-0.3, -0.3, -8.4, 35.5, 35.5], [-0.9, 0.2, -8.6, 35.5, 35.5], [-1.5, 0.1, -8.5, 35.5, 35.5], [2.3, 0.9, -8, 35.5, 35.5], [1.7, -5.2, -9, 21, 21], [-3.6, -7, -8.5, 21, 21], [-1.5, -7.5, -9.2, 21, 21], [-27.7, -39.9, -9, 2, 10], [-29, -44.5, -11.5, 6, 6], [-33.5, -46.3, -10.5, 6, 6], [-33.8, -42.2, -9, 6, 6], [-31.4, -38.5, -7.5, 6, 6]], "sun_off": [[-1.8, 3.4, -8.3, 35.5, 35.5], [-2.3, 3.9, -7.8, 35.5, 35.5], [-3.5, 6.2, -7.3, 35.5, 35.5], [-1, 4, -9.1, 35.5, 35.5], [4, 6, -4.8, 35.5, 35.5], [-26.7, -47.4, -10.1, 2, 10], [-26.1, -47.6, -9.2, 2, 10], [-2.4, 3, -7.5, 35.5, 35.5], [-2.4, 5.8, -7.6, 35.5, 35.5], [-24, -46, -8, 6, 6]]},
+"sun": {"turn": 244, "cloud_at": [36.89, 43.33, -8.4], "cloud_t": 629.84, "places": [{"what": "the star of her start: the violet tower's front and the cream sand before it, always in the sun", "at": [-27.4, -46.4, -10.5], "r": 5.5, "k": 2.7, "sunny": 1.0}], "sun_on": [[-0.3, -0.3, -8.4, 35.5, 35.5], [-0.9, 0.2, -8.6, 35.5, 35.5], [-1.5, 0.1, -8.5, 35.5, 35.5], [2.3, 0.9, -8, 35.5, 35.5], [1.7, -5.2, -9, 21, 21], [-3.6, -7, -8.5, 21, 21], [-1.5, -7.5, -9.2, 21, 21], [-27.7, -39.9, -9, 2, 10], [-29, -44.5, -11.5, 6, 6], [-33.8, -42.2, -9, 6, 6], [-31.4, -38.5, -7.5, 6, 6], [-34.4, -41.0, -8.2, 6, 6], [-33.5, -37.2, -6.7, 6, 6]], "sun_off": [[-1.8, 3.4, -8.3, 35.5, 35.5], [-2.3, 3.9, -7.8, 35.5, 35.5], [4, 6, -4.8, 35.5, 35.5], [-2.4, 5.8, -7.6, 35.5, 35.5]]},
 "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.12},
 "water": {"depth": 9.0, "lee": 0.35},
 "ground": {"file": "ground.b64", "nx": 249, "ny": 214, "x0": -94, "y0": -99, "cell": 1.0, "even": true, "drawn": ["res://assets/world/calm_garden/ground_near.glb", "res://assets/world/calm_garden/ground_far.glb"]},
@@ -16,5 +16,6 @@
 "doors": [{"at": [112.1, 66.0, -14.4], "r": 6.0, "to": "res://sandboxes/canyons/canyons.tscn"}],
 "far_life": "res://world_dress/calm_garden_far_life.json",
 "meeting": {"at": [-0.9, 2.8, -6.5], "count": 7, "heading_deg": 120, "seed": 3, "species": "snapper", "label": "Bluestripe snapper", "keep_off": [[-0.76, -0.1, -8.3, 1.2]], "params": {"sees_m": 8.5, "leash_m": 10.0, "notice_m": 8.5}},
-"family": {"at": [-0.76, -0.1], "z": -8.61, "stone": 0.39, "eggs_deg": 100, "eggs_out": 0.36, "eggs_down": 0.085, "eggs_up": 1.5, "flow_deg": 120, "seed": 3, "size": 1.0}
+"family": {"at": [-0.76, -0.1], "z": -8.61, "stone": 0.39, "eggs_deg": 100, "eggs_out": 0.36, "eggs_down": 0.085, "eggs_up": 1.5, "flow_deg": 120, "seed": 3, "size": 1.0},
+"graze": {"species": "surgeonfish", "label": "Convict surgeonfish", "count": 14, "seed": 4, "file": "res://world_dress/calm_garden_graze.json", "params": {"first": 0}}
 }

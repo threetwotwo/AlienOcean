@@ -16,7 +16,10 @@ static func load_profile(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	return JSON.parse_string(f.get_as_text()) if f else {}
 
+const BodyLen := preload("res://core/m04_body/body_lengths.gd")
+
 func _ready() -> void:
+	BodyLen.choose("girl")      # the finished girl (AO_GIRL_BODY=standin: the grey one)
 	var path := OS.get_environment("AO_AQ_PROFILE")
 	var prof := load_profile(path if path != "" else "res://sandboxes/aquarium/profile.json")
 	prof = apply_style(prof, AoStyle.current())

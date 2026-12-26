@@ -13,7 +13,7 @@ The older route (form.sd_full: bone plates and lips as 0.3 % SL steps over the l
 metre away both draw the same outline, and the bake carries the difference.
 """
 import numpy as np
-from .form import smin, sstep
+from .form import smax, smin, sstep
 
 LIP_R = 0.38       # DEFAULT: a lip roll's radius / the record's lip height
 LIP_TOP = 0.42     # DEFAULT: ... never over this share of the snout's height above the mouth (a low snout)
@@ -21,19 +21,24 @@ LIP_LEN = (0.16, 0.18)     # DEFAULT: ... nor over these shares of the jaw's len
 LIP_PROUD = 0.08   # DEFAULT: how far a roll stands out of the skin, x its radius (0.3 with a fold of 0.45 was a shelf round the snout, a flat beak from the front, 22 Dec)
 FOLD = 0.2         # DEFAULT: depth of the gum fold behind the rolls, x the larger roll's radius
 CHEEK = 0.004      # DEFAULT: height of the cheek's mound (CC0 scans of giant and bigeye trevally and a snapper, 22 Dec: the whole cheek has 0.15-0.23 % SL of relief at 2 % SL; 0.012 drew 0.53)
-COVER, PREOP = 0.0042, 0.0022      # DEFAULT: step at the gill cover's and the preopercle's free edge (the same scans: 0.23 and under 0.15 % SL; skin runs over both bones)
-EDGE = 0.0055      # DEFAULT: width of those steps (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height
+COVER, PREOP = 0.0036, 0.0013      # DEFAULT: step at the gill cover's and the preopercle's free edge (the same scans: 0.23 and under 0.15 % SL; skin runs over both bones)
+EDGE = (0.0075, 0.0065)      # DEFAULT: width of those steps, the cover's and the preopercle's (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height
 MAXI_W = 0.005     # DEFAULT: ... and how wide its edge's slope is: a sheer step cannot be carried by the near level's quads and came out in teeth
 MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
 PLATE_R = (0.7, 0.36)      # DEFAULT: with a plate (record mouth.plate) the maxilla is a blade, half as tall as this: x the upper roll's radius where it begins, x the eye's radius at its blunt end (living bluestripe
                    # snappers, iNaturalist 25906811 and 14126203: 0.31 to 0.39 of the eye's width from edge to edge there)
+RIM = (0.0005, 0.0065, 0.0045)      # DEFAULT: the cover's soft rear rim is a small roll: its height, how far before the edge its crest lies, its half width. On living snappers, trevallies and wrasses it catches a pale line, with a wide soft shade
+                   # behind it, and the preopercle hardly shows; two equal sharp lines read as engraved (two blind judges, 25 Dec); twice as high and bright, as a pasted disc (26 Dec)
 PLATE_OUT, PLATE_W = 0.0044, 0.0042      # DEFAULT: how far it stands out over the lower lip and the cheek, and how wide its edge's slope is
 PLATE_FROM, PLATE_PAST, PLATE_DIP = 0.22, 0.10, 0.25     # DEFAULT: it leaves the lip at this share of the jaw, runs past the corner by this share of the jaw's length, and hangs under the mouth's line by this share of its half height there
+SPATULA = (0.55, 0.1, 0.6)      # DEFAULT: ... a blade that ends cut straight (record mouth.plate_end) hangs this much instead, is cut this far past its last point and rounded by this, x its half height there
 LOWER_FULL = (1.15, 0.6)   # DEFAULT: ... and the lower lip is a cushion, this x its own height at the middle and at the corner, that sinks under the blade: not a roll that thins to a spike
 UNDER_EYE = (0.0004, 0.0009, 0.0030, 0.014)      # DEFAULT: the blade's upper edge slides under the bone before the eye: the groove's depth there, how far the skin over it stands proud, the groove's half width, how far up
                    # the skin takes to come back. (Raised all round, 25 Dec, the blade was a chip laid on the cheek: blind judge)
 CHIN_GROOVE = (0.0014, 0.0038)    # DEFAULT: under the lower lip the skin turns in before the chin: depth, half width
 SINK = 0.3         # DEFAULT: how deep the lips' rolls sink toward the corner where the skin is thick, x their radius
+SOFT = (0.16, 0.9, 0.8, 0.45)      # DEFAULT: ... soft lips: how much further they stand out in the middle, how deep they sink toward the corner (x their radius), how much of the line's and the folds' shade goes there,
+                   # how much thinner they get
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
 NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
@@ -102,12 +107,18 @@ class Face:
         out = LIP_PROUD * sstep(0.25 + s / 0.25); self.plate = pl = float(r['mouth'].get('plate') or 0.0); low = out
         if pl:      # the jaws of a perch-like fish: one blunt blade over the corner, one thick lip under it
             full = lips['lo'][0] * LIP_R * np.interp(s, [0, 0.45, 1], [1.0, LOWER_FULL[0], LOWER_FULL[1]]); self.rl = lo = lo + pl * (np.minimum(full, LIP_LEN[1] * length) - lo)
-            R = np.interp(s, [PLATE_FROM, 1], [PLATE_R[0], 0]) * up + PLATE_R[1] * F.er * sstep((s - PLATE_FROM) / (1.0 - PLATE_FROM)) ** 0.8; k = s >= PLATE_FROM; C = (M + U * (R * (1 - PLATE_DIP * sstep((s - 0.55) / 0.45)))[:, None])[k]; e = C[-1] - C[-4]
-            C = np.vstack([C, C[-1] + e / np.linalg.norm(e) * PLATE_PAST * length]); self.blade = _faired(C * [1, 1, 0], 61, 40); self.bladeR = np.interp(np.linspace(0, 1, 61), np.linspace(0, 1, k.sum() + 1), np.r_[R[k], 0.96 * R[-1]])
+            # record mouth.plate_end: half the blade's height at its rear end, x the eye's radius. A jack's widens to the back and ends cut straight, a spatula (iNaturalist, three living bluefin trevallies); unsaid: blunt and round, a snapper's
+            end = r['mouth'].get('plate_end'); h, grow, dip = (PLATE_R[1], 0.8, PLATE_DIP) if end is None else (float(end), 1.3, SPATULA[0])
+            R = np.interp(s, [PLATE_FROM, 1], [PLATE_R[0], 0]) * up + h * F.er * sstep((s - PLATE_FROM) / (1.0 - PLATE_FROM)) ** grow; k = s >= PLATE_FROM; C = (M + U * (R * (1 - dip * sstep((s - 0.55) / 0.45)))[:, None])[k]; e = C[-1] - C[-4]
+            C = np.vstack([C, C[-1] + e / np.linalg.norm(e) * PLATE_PAST * length]); self.blade = _faired(C * [1, 1, 0], 61, 40); self.bladeR = np.interp(np.linspace(0, 1, 61), np.linspace(0, 1, k.sum() + 1), np.r_[R[k], 0.96 * R[-1]]); a = self.blade[-1] - self.blade[-8]; self.cut = None if end is None else (self.blade[-1], a / np.linalg.norm(a), float(self.bladeR[-1]))
             self.groove = M - U * (2.0 * lo)[:, None]; self.groove = self.groove - F.sd_body(self.groove)[:, None] * N; self.groove[0, 2] = 0
             out = out - 1.1 * pl * sstep((s - 0.3) / 0.45); low = low - 1.2 * pl * sstep((s - 0.5) / 0.35)
         # under thick skin (record mouth.maxilla_show under 1: a clownfish) neither the bone nor the lips' rear ends show: the rolls sink into the cheek toward the corner and the gum fold runs out before it
         self.show = float(r['mouth'].get('maxilla_show', 1.0)); sink = SINK * (1 - self.show) * sstep((s - 0.35) / 0.65); out = out - sink; low = low - sink
+        # soft lips (record mouth.soft, 0 .. 1; living clownfish head-on, iNaturalist, 26 Dec): full and rolled in the middle third, where the slit is, and grown into the cheek past it. Unsaid: one line as deep all the way round,
+        # which on a broad face is a flat slit with a heavy crease down both sides (blind judge)
+        self.soft = float(r['mouth'].get('soft') or 0.0); full = self.soft * (SOFT[0] * (1 - sstep((s - 0.25) / 0.35)) - SOFT[1] * sstep((s - 0.3) / 0.5)); out = out + full; low = low + full
+        thin = 1 - SOFT[3] * self.soft * sstep((s - 0.35) / 0.55); self.ru = up = up * thin; self.rl = lo = lo * thin
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
         self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
@@ -132,6 +143,12 @@ class Face:
         T[:, 1] += SEAM * np.asarray(up); T[:, 2] *= np.where(P[:, 2] < 0, -1, 1)
         return T, best, 1 - sstep((u - CORNER) / (0.97 - CORNER))
 
+    def quiet(self, P):
+        """how much of the mouth's lines and folds shows at each point: all of it, but under soft lips less and less past the middle third."""
+        if not self.soft: return np.ones(len(P))
+        q = np.asarray(P, float) * [1, 1, 0] + np.abs(np.asarray(P, float)[:, 2:]) * [0, 0, 1]; d = np.linalg.norm(q[:, None] - self.M[None], axis=2); i = d.argmin(1); s = i / (len(self.M) - 1)
+        return 1 - SOFT[2] * self.soft * sstep((s - 0.25) / 0.4) * (1 - sstep((d[np.arange(len(q)), i] / self.rm - 2.5) / 2.0))
+
     def edge(self, Q, C):
         """signed distance to a plate's free edge C (pre, rear), seen from the side (+ in front of it); nan past its ends, where its step has no height."""
         a, _, u = edge_side(np.asarray(Q, float)[:, :2], C); return np.where((u > 0.03) & (u < 0.97), a, np.nan)
@@ -139,10 +156,16 @@ class Face:
     def relief(self, Q):
         """height over the loft of what lies under the skin of the head's side: the cheek's muscle, the two covers' edges."""
         p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
-        for C, h, k, w1 in ((self.pre, PREOP * self.shows[1], 0.02, 0.3), (self.rear, COVER * self.shows[0], 0.045, 0.35)):
-            a, far, u = edge_side(p, C); R += h * sstep((a + EDGE) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
+        for C, h, k, w1, wide, rim in ((self.pre, PREOP * self.shows[1], 0.02, 0.3, EDGE[1], 0.0), (self.rear, COVER * self.shows[0], 0.045, 0.35, EDGE[0], RIM[0] * self.shows[0])):
+            a, far, u = edge_side(p, C); R += (h * sstep((a + wide) / wide) * np.exp(-np.maximum(far - 0.03, 0) / k) + rim * np.exp(-((a - RIM[1]) / RIM[2]) ** 2)) * sstep(u / 0.35) * sstep((1 - u) / w1)
         if self.base: R = np.maximum(R, self.form.flesh_rise(Q))
         return R
+
+    def bar(self, q):
+        """signed distance to the blade, seen from the side (record mouth.plate; its end cut straight where the record says plate_end)"""
+        d, _ = tube(q * [1, 1, 0], self.blade, self.bladeR)
+        if self.cut: c, a, h = self.cut; d = smax(d, (q * [1, 1, 0] - c) @ a - SPATULA[1] * h, SPATULA[2] * h)
+        return d
 
     def sd(self, P, jaw=None):
         """jaw: +1 / -1 a point = of the upper / lower jaw alone (its own roll, not the one it meets), 0 = both."""
@@ -156,7 +179,7 @@ class Face:
             bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * (1 - self.plate) * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
             f = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
             if self.plate:
-                bar, _ = tube(q * [1, 1, 0], self.blade, self.bladeR); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
+                bar = self.bar(q); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
                 if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)
                 R = np.interp(q[:, 0], self.blade[:, 0], self.bladeR); over = sstep(0.5 + (q[:, 1] - np.interp(q[:, 0], self.blade[:, 0], self.blade[:, 1])) / (1.5 * R)) * sstep((1.02 - ub) / 0.2)      # 1 on its upper edge, 0 on the lower one and round the end
                 inside = on * sstep((0.5 * PLATE_W - bar) / PLATE_W); g, proud, w, back = UNDER_EYE

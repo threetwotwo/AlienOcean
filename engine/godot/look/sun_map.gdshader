@@ -10,6 +10,7 @@ shader_type canvas_item;
 render_mode blend_disabled, unshaded;
 uniform vec4 org;                 // centre x, z (Godot, at the still surface), size m, base
 uniform vec4 at[16];              // a place: x, z where its sunlight comes through the surface, radius m, gain x plain sun
+uniform float sunny[16];         // how far a place keeps the shade between the gaps off itself (0 = not at all)
 uniform int n = 0;
 uniform float waves = 0.0;        // the long waves' share
 uniform float wave_m = 1.5;       // m, the middle one of the six (0.6 to 1.7 x this)
@@ -41,14 +42,15 @@ float gap(vec2 e) {
 
 void fragment() {
 	vec2 e = org.xy + (UV - 0.5) * org.z;
-	float g = org.w;
+	float g = org.w, open = 0.0;
 	for (int i = 0; i < n; i++) {
 		vec2 d = e - at[i].xy; float a = atan(d.y, d.x);
 		// a lobed soft rim, never a drawn circle; the lobes turn slowly (one turn in 1000 s and two)
 		float r = at[i].z * (1.0 + 0.14 * sin(3.0 * a + at[i].x + t * 0.0188495559) + 0.09 * sin(5.0 * a + 1.7 * at[i].y - t * 0.0125663706));
-		g = max(g, mix(org.w, at[i].w, 1.0 - smoothstep(0.35, 1.0, length(d) / r)));
+		float in_it = 1.0 - smoothstep(0.35, 1.0, length(d) / r);
+		g = max(g, mix(org.w, at[i].w, in_it)); open = max(open, sunny[i] * in_it);
 	}
 	vec4 b = beams(vec2(e.x, -e.y));
-	if (clouds > 0.0) g *= 1.0 - clouds * (1.0 - gap(e));
+	if (clouds > 0.0) g *= 1.0 - clouds * (1.0 - max(gap(e), open));
 	COLOR = vec4(g * (1.0 + waves * b.x), b.yz, b.w);
 }
