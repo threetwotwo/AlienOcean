@@ -35,3 +35,5 @@ engine/godot/assets/atlas/*.png
 engine/godot/assets/girl/light/*.png
 engine/godot/assets/girl/light/*.bin
 engine/godot/assets/girl/hair/*.res
+# the small sub's painted skin (assets.lock.json)
+engine/godot/assets/vessel/*.png
