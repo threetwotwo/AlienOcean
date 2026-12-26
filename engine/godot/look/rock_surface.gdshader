@@ -120,7 +120,7 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 }
 float dust(vec3 p, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
 	vec2 q = p.xz - foot.xy; float h = p.y - (foot.z + foot.w * q.x + foot2.x * q.y + foot2.y * q.x * q.x + foot2.z * q.x * q.y + foot2.w * q.y * q.y), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return 0.92 * (1.0 - smoothstep(0.15 * t, t, h));
+	return (0.40 + 0.40 * smoothstep(0.25, 0.75, skirt_field(p.xz * 6.0))) * (1.0 - smoothstep(0.15 * t, t, h));      // never a closed coat: the drawn sand runs up to a hand off the map's height here and there, and a closed coat stood out as plaster
 }
 
 void fragment() {
