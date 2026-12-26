@@ -41,6 +41,7 @@ def placed(L, form):
     """the words of a layer, the places where it runs thin as x, y on this body (the record says them as its outlines: s, and h in half depths)"""
     w = _words(L)
     if w.get('thin'): q = np.asarray(w['thin'], float); c, a = form.sec(np.clip(q[:, 0], 0.002, form.XEND))[:2]; w['thin'] = np.c_[q[:, 0], c + a * q[:, 1], q[:, 2:]].tolist()
+    if float((L.get('prepattern') or {}).get('lines_edge') or 0): w['lined'] = True
     return w
 
 
@@ -57,7 +58,7 @@ def lay(core, lab, H, fade=0.0, words=None):
     w = words or {}; P = H.P; c = np.clip(np.asarray(core, float), 0, 1); near = np.nonzero(lowpass(P, c, 2 * H.cell) > 1e-3)[0]; lab = np.asarray(lab, float); dark = lab[0] < DARK; calm = 1 - float(w.get('calm', 0.0))
     if not len(near): return c, np.repeat(to_rgb(lab[None]), len(P), 0)
     soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.07 * soft * H.streak)
-    k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); m_ = 0.8 - 0.4 * soft; a = np.clip(m_ * on + (1 - m_) * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
+    k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (LINED if w.get('lined') else 1) * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); m_ = 0.8 - 0.4 * soft; a = np.clip(m_ * on + (1 - m_) * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
     thin = np.zeros(len(P))
     for x, y, reach, much in w.get('thin') or []: thin = np.maximum(thin, much * np.exp(-2 * ((P[:, 0] - x) ** 2 + (P[:, 1] - y) ** 2) / reach ** 2))
     own = np.repeat(lab[None], len(P), 0)
@@ -70,8 +71,9 @@ def lay(core, lab, H, fade=0.0, words=None):
     own[:, 0] = np.clip(own[:, 0], 2, 100); return a, to_rgb(own)
 
 
+LINED = 1 / 3        # ESTIMATE from the same three photos: against such a line the band's own edge is this much as toothed as one that stands alone
 LINE = 0.25, 1.9     # ESTIMATE from three close photos of living clownfish (the close fish thread, 26 Dec): the dark line round a band is no even stroke: a hair here and near twice its breadth there
-FRAY = 0.55          # ESTIMATE from the same: ... and its outer side runs out into the coat in streaks a cell or two long, while the side against the band is crisp, one small scallop a cell
+FRAY = 0.55          # ESTIMATE from the same: ... and its outer side runs out into the coat in streaks a cell or two long, while the side against the band is crisp, one small scallop a cell. It frays here and there, most of its run is smooth (`torn`)
 
 
 def rim(core, line, H, words=None):
@@ -79,5 +81,5 @@ def rim(core, line, H, words=None):
     from scipy.special import ndtri
     from .grown import lowpass
     calm = 1 - float((words or {}).get('calm', 0.0)); a = np.clip(core, 0, 1); s = max(1.2 * line, H.cell); v = lowpass(H.P, a, s); off = -s * ndtri(np.clip(v, 1e-4, 1 - 1e-4))      # (how far outside the mark, off its own blur)
-    wide = line * np.clip(1 + calm * (0.45 * H.slow + 0.35 * H.hue), LINE[0] if calm else 1, LINE[1]); wide = wide + calm * FRAY * H.cell * (H.streak + 1.2 * (H.toss(19) - 0.5)); e = 0.35 * H.cell
+    wide = line * np.clip(1 + calm * (0.45 * H.slow + 0.35 * H.hue), LINE[0] if calm else 1, LINE[1]); torn = 0.15 + 0.85 * smooth(0.5, 1.4, H.some - 0.4 * H.slow); wide = wide + calm * torn * FRAY * H.cell * (H.streak + 1.2 * (H.toss(19) - 0.5)); e = 0.35 * H.cell
     return (1 - smooth(-e, e, off - wide)) * (1 - smooth(0.4, 0.9, a)) * (v > 2e-4)
