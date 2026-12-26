@@ -34163,58 +34163,58 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "cf58618fbcbf998cc9f4f9585620a970",
-   "bytes": 8910052,
-   "store": "project files assets/girl/light_r6c.tar",
+   "md5": "c281e77189413efced5f09f29d2efe81",
+   "bytes": 8796124,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "1df15d62f66225f769f34c50bfd1cd53",
    "bytes": 91550,
-   "store": "project files assets/girl/light_r6c.tar",
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "d305b5ae446ba38690bc3d4e376e2f68",
    "bytes": 408119,
-   "store": "project files assets/girl/light_r6c.tar",
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "1731f77ff4b568d1218ba2a4e5f717b8",
-   "bytes": 1192362,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "2b3eba7c0c56481550cfcb8cd517838d",
+   "bytes": 1191534,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
-   "md5": "9b821ce67f7d63f43b23c504a92d64bf",
-   "bytes": 1577553,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "9a3fd4c63fae5d971dfee8098e9d415a",
+   "bytes": 1436333,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "06dedd1d9885efa80abef788f98c21f0",
-   "bytes": 1882984,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "f73bbd6be29a35f358a9192002e1c044",
+   "bytes": 1601084,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "940e8781fc86416ae1bafccaa6cd9790",
-   "bytes": 2136187,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "33424d957b741234bbab7a65f0d211d6",
+   "bytes": 2145723,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "a2849165e300d95d8d9fd4f17dd3226d",
-   "bytes": 3054104,
-   "store": "project files assets/girl/light_r5.tar",
+   "md5": "eebff8b696f0411e3eb8ceb35c3f5afb",
+   "bytes": 3072512,
+   "store": "project files assets/girl/light_r9.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
@@ -34302,6 +34302,202 @@
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
+   "md5": "2469872946a19ab779a7fe16d13cce02",
+   "bytes": 12279844,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish.glb",
+   "md5": "92f71f3f2c8c3fd71d40853760409362",
+   "bytes": 2696688,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD1.glb",
+   "md5": "5bc1681e3929f0735d1836181a67e3a2",
+   "bytes": 468004,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD2.glb",
+   "md5": "74df6dc01e5ddc325048dd2699879b63",
+   "bytes": 369856,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_base.png",
+   "md5": "f9b3319b742c87460e78948fba38eba5",
+   "bytes": 30541,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_normal.png",
+   "md5": "a6124e3defa9ac6b7e0ad513ca8ead53",
+   "bytes": 11481,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_orm.png",
+   "md5": "bafb66a9a766dccd6c6c179b4f943737",
+   "bytes": 6222,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
+   "md5": "1c3be26dc6f55a83674f23874ee42b01",
+   "bytes": 11606028,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish.glb",
+   "md5": "1a1509ba2fbfa5af1cc780b4522d7590",
+   "bytes": 2597716,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD1.glb",
+   "md5": "a6755cbb72c9b4a241a0384f74a7729d",
+   "bytes": 478312,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD2.glb",
+   "md5": "5871c5c7901cfdad7d3075976908ca76",
+   "bytes": 372200,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_base.png",
+   "md5": "49b62c3cebae9c197e51f6e8cdc45fcb",
+   "bytes": 30903,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_normal.png",
+   "md5": "ddfd10c4f81ee100c736e21e4bedc0b3",
+   "bytes": 14186,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_orm.png",
+   "md5": "cf0bee5a1f032318911aa154bf210590",
+   "bytes": 6081,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
+   "md5": "78f8a0a1f06c835d9d887ba99a7ec12b",
+   "bytes": 16440232,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish.glb",
+   "md5": "6b62a8d82c7858433ed90b7ca4e3f998",
+   "bytes": 2920096,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD1.glb",
+   "md5": "f0b0ae7129a0de6e1386fabbb0d58b73",
+   "bytes": 500684,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD2.glb",
+   "md5": "abb95035209a5ade254256c92c4f0811",
+   "bytes": 384840,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_base.png",
+   "md5": "16271b6859149c2fa78a797fd9790310",
+   "bytes": 146396,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_normal.png",
+   "md5": "c044c4dc26007899d8934d8b73b6d998",
+   "bytes": 51994,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_orm.png",
+   "md5": "290590ff5aa3291350f2b2afef521f61",
+   "bytes": 19128,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
+   "md5": "f16da4193f13041ce1af9e4efd0625db",
+   "bytes": 10579584,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
+   "md5": "cdbd50424fd697897597a265c818a58b",
+   "bytes": 2378388,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
+   "md5": "51b4b7a98f19e95303306e36ebbd59d1",
+   "bytes": 378000,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
+   "md5": "1096fecfe82d7be2060db95fdd392b8e",
+   "bytes": 299584,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
+   "md5": "a17bbe4debb3952c25390424a66901ca",
+   "bytes": 41200,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
+   "md5": "536e73dec3e0397281f876d20fca510d",
+   "bytes": 15376,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
+   "md5": "5946332cd91dc53bcf76ba346d6ce0ac",
+   "bytes": 7475,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
    "md5": "68722a03f840e7206df1284676e1e813",
    "bytes": 1614380,
@@ -34324,23 +34520,23 @@
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "43c19929facb6ec48a2c54e1cd1de535",
-   "bytes": 898608,
-   "store": "project files assets/girl/hair_r3.tar",
+   "md5": "82fdfd0db7c3af82a74d0d69adad0354",
+   "bytes": 898603,
+   "store": "project files assets/girl/hair_r4.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "56e8c58a41ed27d43af26af489d3c205",
-   "bytes": 266011,
-   "store": "project files assets/girl/hair_r3.tar",
+   "md5": "1e71882b6c6d860ddb37c6257ed88a14",
+   "bytes": 265999,
+   "store": "project files assets/girl/hair_r4.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "9a67d9322194ba727ed0b12479fc55ee",
-   "bytes": 136397,
-   "store": "project files assets/girl/hair_r3.tar",
+   "md5": "f2a7abe7a2ae907bb2a10a326197e9ab",
+   "bytes": 136393,
+   "store": "project files assets/girl/hair_r4.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
@@ -36906,6 +37102,216 @@
    "built_by": "tools/reef/kit/hero_species.py 0.2.0"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v255.glb",
+   "md5": "48d9feab4cea475720c13e14b0735761",
+   "bytes": 433596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v255_l1.glb",
+   "md5": "c3293096e5084f551ec684abdb8e1931",
+   "bytes": 217596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v255_l2.glb",
+   "md5": "2ee560365aba0f4800b7542abac23ffc",
+   "bytes": 73592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v255_l3.glb",
+   "md5": "81133db4fe7f855738a18f782ddbe899",
+   "bytes": 17612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v255_l4.glb",
+   "md5": "bc1d99e5ba8eb98634691a8d7ec5909e",
+   "bytes": 12640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v255.glb",
+   "md5": "af4358b191a7fdf1559fe1115a07e6e0",
+   "bytes": 433600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v255_l1.glb",
+   "md5": "3e1771e39ad3b5eb6b9538045fd78a06",
+   "bytes": 217604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v255_l2.glb",
+   "md5": "55f5109b1f536eb8628cd8b94e280eb6",
+   "bytes": 73596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v255_l3.glb",
+   "md5": "a6b66edda13855c33a4d2491b2f8b4b1",
+   "bytes": 17616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v255_l4.glb",
+   "md5": "ec064b7e1e01a466af5f4c791285918f",
+   "bytes": 12648,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v255.glb",
+   "md5": "749f399b762ba5ee1c2a233ad99ad866",
+   "bytes": 361548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v255_l1.glb",
+   "md5": "a5fa6a4bc0bff8964f55859dad3794bf",
+   "bytes": 181548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v255_l2.glb",
+   "md5": "59162e870eaabfd68d4f48ccf6af3cfd",
+   "bytes": 62784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v255_l3.glb",
+   "md5": "57f4052a8d9f2ff8960085d854160e6d",
+   "bytes": 15884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v255_l4.glb",
+   "md5": "26b67ef30ae02156a2507d4e32b2a6d9",
+   "bytes": 11332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v255.glb",
+   "md5": "7823a1836d5c23f779a123a86c3d80da",
+   "bytes": 361552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v255_l1.glb",
+   "md5": "8004b445b8a56c5637383458f262ceb1",
+   "bytes": 181556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v255_l2.glb",
+   "md5": "287b2199c0f1ed5f4b02084565110822",
+   "bytes": 62792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v255_l3.glb",
+   "md5": "85b6c50cc77bb14636b7bb2c28948cbe",
+   "bytes": 15892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v255_l4.glb",
+   "md5": "c7a504b5ef82836805ae33325b5103b5",
+   "bytes": 11340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v255.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256.glb",
+   "md5": "e9886d639f5bf178c854aca005c40e6e",
+   "bytes": 994936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l1.glb",
+   "md5": "b5a7ed3b5625ab01f0764428484eda3d",
+   "bytes": 325560,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l2.glb",
+   "md5": "85f2460958d858f072f852ab305488f5",
+   "bytes": 87996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l3.glb",
+   "md5": "f7ed9c69eb67eca8000c6e50a3913c24",
+   "bytes": 24240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l4.glb",
+   "md5": "4d608817607afb2230d65c191cbb00a8",
+   "bytes": 13688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256.glb",
+   "md5": "90ae9923b04ba6675e65e365a5bf63f1",
+   "bytes": 994908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l1.glb",
+   "md5": "063ffdbbe19586e69e94522a29a631ed",
+   "bytes": 325556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l2.glb",
+   "md5": "1be8318c59c27627984bee7d4c92febf",
+   "bytes": 87996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l3.glb",
+   "md5": "8045df9a54cde0f705c45e1341b07ea1",
+   "bytes": 24240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l4.glb",
+   "md5": "1edec505c307af12bc6bf5f6daf976e4",
+   "bytes": 13688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v249.glb",
    "md5": "aa68e858579542d6da7d420b10f0b8cd",
    "bytes": 672204,
@@ -38062,997 +38468,801 @@
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft.glb",
-   "md5": "c0cd3c5938150b0dc00adeaf130f1220",
-   "bytes": 1462288,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "0ad0179aa361bf8f64d99d065cdc9b26",
+   "bytes": 1642600,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_LOD1.glb",
-   "md5": "b2f88f7272aa1fdea07f0708313ef351",
-   "bytes": 655192,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "93047ec8dd1c541f172bbb1bda49e4d4",
+   "bytes": 657832,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_LOD2.glb",
-   "md5": "b64a52d3280b44d5d657566d60435878",
-   "bytes": 145972,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "3637d2574473ea47cf8e81f14b30825f",
+   "bytes": 150832,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft_close.glb",
-   "md5": "758ca2d0d704b9520c68b116dd19e926",
-   "bytes": 2766792,
-   "store": "project files assets/life/soft/feather_star_gold_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "d5b565fdf201b928743f12c1fda43b71",
+   "bytes": 2777088,
+   "store": "project files assets/life/soft/feather_star_gold_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft.glb",
-   "md5": "cfb83ce2e7fe251c41064f6037572531",
-   "bytes": 1781732,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "b2eecbe9d84511595ab3213dbb444b84",
+   "bytes": 2000444,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_LOD1.glb",
-   "md5": "5cd42ea00e5040713e0063104d80d68b",
-   "bytes": 797652,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "6e5b1925a7c7e857ec3393e2fae07368",
+   "bytes": 800292,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_LOD2.glb",
-   "md5": "35197ab4ee5b4468565a8a1ea7881f15",
-   "bytes": 177336,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "1d76de5392182b5a77b31c9ac420a267",
+   "bytes": 182192,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_b/soft_close.glb",
-   "md5": "99725fe3410b96f9f2bef9e658802c6d",
-   "bytes": 3372472,
-   "store": "project files assets/life/soft/feather_star_gold_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "a98384555ab7eb27b211b74cccc91899",
+   "bytes": 3382768,
+   "store": "project files assets/life/soft/feather_star_gold_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft.glb",
-   "md5": "7a4de16f8447031db1c4d6a57ceba70e",
-   "bytes": 983104,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "f90b6eb9ca502e4faf9b4abbcc631058",
+   "bytes": 1195292,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_LOD1.glb",
-   "md5": "ad04349e14138752e0ec71a2dd072515",
-   "bytes": 441492,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "0d40faa6db5f2ee0d91920ef763cadf0",
+   "bytes": 479752,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_LOD2.glb",
-   "md5": "eadeb522e1f3b87f8481346a6c33b8ea",
-   "bytes": 98908,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "689b3da338f52e230167dd7ec8f0f90c",
+   "bytes": 111624,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_gold_c/soft_close.glb",
-   "md5": "dcbd02c7ce36aa83e4c00451614d1cd9",
-   "bytes": 1858264,
-   "store": "project files assets/life/soft/feather_star_gold_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "2a4770597231a677130f96b38e0b53a4",
+   "bytes": 2019984,
+   "store": "project files assets/life/soft/feather_star_gold_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft.glb",
-   "md5": "659772e410ccd7b65ae0ff5726439c69",
-   "bytes": 1462288,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "705068ddcf4f711d09df694694a4bcae",
+   "bytes": 1642600,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_LOD1.glb",
-   "md5": "29a8ce2b1d31985b19d0727e79017ef5",
-   "bytes": 655192,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "a45c6af6edacf83026c8cb9b9bbca148",
+   "bytes": 657832,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_LOD2.glb",
-   "md5": "fd02a0d06d547154c04b53f4c28ad043",
-   "bytes": 145972,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "50b0901669dacdf0e848d489db9a6b87",
+   "bytes": 150832,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_a/soft_close.glb",
-   "md5": "03fc1486e901b8e0616627a2caa94b14",
-   "bytes": 2766792,
-   "store": "project files assets/life/soft/feather_star_wine_a/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "30d52182563cba6483bfdb27c57120c3",
+   "bytes": 2777088,
+   "store": "project files assets/life/soft/feather_star_wine_a/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft.glb",
-   "md5": "943df5d2c8f0283828507c8038372b92",
-   "bytes": 1781732,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "591d0dfc819364a83f168b9795f05ccd",
+   "bytes": 2000444,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_LOD1.glb",
-   "md5": "5d2fb82ad476dc8e7b4f71723d927923",
-   "bytes": 797652,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "442bc22d8e6e995aa3dfe4daeeabcddf",
+   "bytes": 800292,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_LOD2.glb",
-   "md5": "65136e9f9c56bf221c0ff3f896edc5fd",
-   "bytes": 177336,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "adeb541fe584c5c52dc20ce7631eb738",
+   "bytes": 182192,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_b/soft_close.glb",
-   "md5": "e97ab410e5dfaab4504f3ff3e3e3e193",
-   "bytes": 3372472,
-   "store": "project files assets/life/soft/feather_star_wine_b/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "cc2f08873d89bc0ac9beb6342c925177",
+   "bytes": 3382768,
+   "store": "project files assets/life/soft/feather_star_wine_b/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft.glb",
-   "md5": "8a260c47e658ea8d344d0aa270d32f67",
-   "bytes": 983104,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "430078fbe5d20561bef9876a778efe50",
+   "bytes": 1195292,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_LOD1.glb",
-   "md5": "b3f56c79fffe133bd9b47e3dafacffc1",
-   "bytes": 441492,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "fce69f535f98dacd76b29d33183e587f",
+   "bytes": 479752,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_LOD2.glb",
-   "md5": "88e5e0e306bb1bdd1dddc736c32affde",
-   "bytes": 98908,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "8dbae74d55e9829e7400e6a3f0b8591d",
+   "bytes": 111624,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/life/soft/feather_star_wine_c/soft_close.glb",
-   "md5": "55ff84df28279b7e43a00e0cbfd359b7",
-   "bytes": 1858264,
-   "store": "project files assets/life/soft/feather_star_wine_c/soft_v1_dec26/",
-   "built_by": "creatures/soft/feather_star.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "md5": "fd57fca016201bf382a43134440dceec",
+   "bytes": 2019984,
+   "store": "project files assets/life/soft/feather_star_wine_c/soft_v2_dec26/",
+   "built_by": "creatures/soft/feather_star.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_a_v251.glb",
-   "md5": "ef56f8784aee68382655044a3ff7947b",
-   "bytes": 1378552,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_a_v251_l1.glb",
-   "md5": "1fe068d4c3a3ef43471b89b001f3299f",
-   "bytes": 304668,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_a_v251_l2.glb",
-   "md5": "23d98b2f9d5316a0f8d3d848a772ad4c",
-   "bytes": 53292,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_a_v251_l3.glb",
-   "md5": "d0540f60b04875c3ed362f121b5b1f4e",
-   "bytes": 18160,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_a_v251_l4.glb",
-   "md5": "f04edf230d1f0faf965613813026e49a",
-   "bytes": 8164,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_b_v251.glb",
-   "md5": "db3a40346ffc0f22972b2ecb7bce5faa",
-   "bytes": 1378556,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_b_v251_l1.glb",
-   "md5": "23782181999e14aeff709733def7b182",
-   "bytes": 304668,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_b_v251_l2.glb",
-   "md5": "811e1f020e2b3b6bb1a07646bbea255e",
-   "bytes": 53292,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_b_v251_l3.glb",
-   "md5": "530744954c8779905ac98ddc621b490f",
-   "bytes": 18156,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_b_v251_l4.glb",
-   "md5": "a2e8114e0c49c78b9bfef1e56182a705",
-   "bytes": 8160,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_c_v251.glb",
-   "md5": "b2461c2b3ab657080648387d7f75d012",
-   "bytes": 1380428,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_c_v251_l1.glb",
-   "md5": "79c03ae6c12bdb25dca67c0a3ae9bd54",
-   "bytes": 304668,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_c_v251_l2.glb",
-   "md5": "e906de94aa76a6dd641b737159f42501",
-   "bytes": 53288,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_c_v251_l3.glb",
-   "md5": "8b8ef9128a508fb39657914ce5c97560",
-   "bytes": 18160,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_cobalt_c_v251_l4.glb",
-   "md5": "b6b06a28e4fbdc1f3e9db89ec7279124",
-   "bytes": 8164,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v251.glb",
-   "md5": "b43513eec4978697e4264859e8bb83c0",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v254.glb",
+   "md5": "112bae8408dab1f1dadf689e6fbdb50e",
    "bytes": 1378544,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v251_l1.glb",
-   "md5": "8468e5c871feb25427923d2c1a320b7e",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v254_l1.glb",
+   "md5": "ecb350a691ff07d81d3ac01f4e41dcae",
    "bytes": 304664,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v251_l2.glb",
-   "md5": "83732852b96641d9253a6a84109f3e2e",
-   "bytes": 53288,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v251_l3.glb",
-   "md5": "65d7136e25618e103941f58c4bd95f3e",
-   "bytes": 18156,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v251_l4.glb",
-   "md5": "932bc4cd49ffd9e9a23abf776f137430",
-   "bytes": 8160,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v251.glb",
-   "md5": "1606229fd4002949bf7b7e13976fef3d",
-   "bytes": 1378548,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v251_l1.glb",
-   "md5": "fad9bc185adfa5180d7fb6edddaf2ef4",
-   "bytes": 304664,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v251_l2.glb",
-   "md5": "314303d584e1e9d4f52d9c2f732746bb",
-   "bytes": 53288,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v251_l3.glb",
-   "md5": "6bab64c7490fea61ccec72ca8654dd1e",
-   "bytes": 18152,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v251_l4.glb",
-   "md5": "8d5166542858110133f580ade8cd4eb4",
-   "bytes": 8156,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v251.glb",
-   "md5": "1fcf3560effc6a84847c1be55204ac32",
-   "bytes": 1380416,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v251_l1.glb",
-   "md5": "63565c90eac67d274c422b51753d1eb4",
-   "bytes": 304664,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v251_l2.glb",
-   "md5": "727c8c4767a64f932634d4199b1d8c38",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v254_l2.glb",
+   "md5": "2fb8663e0fc5e6b09949029189d71ad8",
    "bytes": 53284,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v251_l3.glb",
-   "md5": "df317a01e20a2a1dbbf6312528a96ec7",
-   "bytes": 18156,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v254_l3.glb",
+   "md5": "f2dbbe01a5d274e44edcde0dec571ebb",
+   "bytes": 18152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v251_l4.glb",
-   "md5": "1f763663a9c6176dff8d06e8c91ea6e5",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_a_v254_l4.glb",
+   "md5": "01825a7ef8023a11a7e8b3c248b29794",
    "bytes": 8160,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v251.glb",
-   "md5": "72c1399b07fc09fd4ceb4b227c2b3502",
-   "bytes": 411508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v254.glb",
+   "md5": "db5c298c23f81eb0b3ec774a924e8d33",
+   "bytes": 1378544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v251_l1.glb",
-   "md5": "c9fcffba61fb9ba692e112ed39f58e4c",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v254_l1.glb",
+   "md5": "c3122df7c4e62363b9008326d2fc06ee",
+   "bytes": 304664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v251_l2.glb",
-   "md5": "7e3d3268a2d69d9bfede563bc8b39232",
-   "bytes": 30204,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v254_l2.glb",
+   "md5": "425d9e52c699bda69d0778b11740791b",
+   "bytes": 53284,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v251_l3.glb",
-   "md5": "778cbe43a88c37f13f098856eaa837dc",
-   "bytes": 9928,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v254_l3.glb",
+   "md5": "caf8164cdfbd4a33c42cd0b5816dcb2e",
+   "bytes": 18152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v251_l4.glb",
-   "md5": "a48364ccf67b360e33cc30626db2eaef",
-   "bytes": 5000,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_b_v254_l4.glb",
+   "md5": "6d40e707ad286a86541880686aed44c9",
+   "bytes": 8156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v251.glb",
-   "md5": "9704d401b59c599870d51ddab253054e",
-   "bytes": 411508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v254.glb",
+   "md5": "c1471ff1e13e5984fcf92aabaf0f485f",
+   "bytes": 1380172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v251_l1.glb",
-   "md5": "74cf72732591d1f78796cf184b845617",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v254_l1.glb",
+   "md5": "f2c8a1194aeb360fb9f8288e075685c6",
+   "bytes": 304664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v251_l2.glb",
-   "md5": "3eb123abd3f0882347399c685b1c1d44",
-   "bytes": 30208,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v254_l2.glb",
+   "md5": "a59e06acba739b3331672376e238f2ae",
+   "bytes": 53288,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v251_l3.glb",
-   "md5": "7709026722ecd5a43662c788a378fd80",
-   "bytes": 9932,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v254_l3.glb",
+   "md5": "fab8602304caa24ec00cc0d75e57c8ef",
+   "bytes": 18152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v251_l4.glb",
-   "md5": "7fcc549c4f7003c688c42d99b85ad859",
-   "bytes": 5004,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_teal_c_v254_l4.glb",
+   "md5": "302d79bf71e9304f1a6b627a2d936ad0",
+   "bytes": 8160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v251.glb",
-   "md5": "19250aa8d54cddfaf69306f67239918f",
-   "bytes": 413088,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v254.glb",
+   "md5": "d8cb2a8516f1e581cc5d6e05f2117712",
+   "bytes": 1378552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v251_l1.glb",
-   "md5": "82fc21aea8bf5e942f13d1f04607b4b5",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v254_l1.glb",
+   "md5": "26d3993382b2dacc8fd7f9f135a02f53",
+   "bytes": 304668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v251_l2.glb",
-   "md5": "82c614939ecc82a7ac69106ef5360edb",
-   "bytes": 30204,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v254_l2.glb",
+   "md5": "3f1933d196f1ef709873fab97bb3aac2",
+   "bytes": 53288,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v251_l3.glb",
-   "md5": "81e4c0e52ae14f4faef135948d6bc4b7",
-   "bytes": 9928,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v254_l3.glb",
+   "md5": "8fe856be023bffa844fe6fb639837410",
+   "bytes": 18156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v251_l4.glb",
-   "md5": "c61576cd5d9dd65d79efd26cf6cf4401",
-   "bytes": 5000,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v254_l4.glb",
+   "md5": "33a86c3b5eae9648b776705875561de5",
+   "bytes": 8164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v251.glb",
-   "md5": "fda8a9b6b80b52acfbf7290b5a588e8f",
-   "bytes": 411508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v254.glb",
+   "md5": "b1e0b829b754843e0f0a9326ac34319e",
+   "bytes": 1378552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v251_l1.glb",
-   "md5": "7ed9ac5409a464db09d0e553d3ca8718",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v254_l1.glb",
+   "md5": "42ac289867a5c865c614b7afc523ff6a",
+   "bytes": 304668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v251_l2.glb",
-   "md5": "73e1f2dda7ee3870b0a82c0c271ca58b",
-   "bytes": 30204,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v254_l2.glb",
+   "md5": "2a7784b81f12e296aedd9ba382434327",
+   "bytes": 53288,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v251_l3.glb",
-   "md5": "67dcc44f1a6aa864fef62f67a56d6d57",
-   "bytes": 9928,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v254_l3.glb",
+   "md5": "0052f5b2e0ce5b265aa0a7b9fcd82e33",
+   "bytes": 18156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v251_l4.glb",
-   "md5": "6247f893edefe5c10a1a114778e499c9",
-   "bytes": 5000,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v254_l4.glb",
+   "md5": "a92bad5fd5a3d159313a0d7b30744802",
+   "bytes": 8160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v251.glb",
-   "md5": "6e784cc0509b1ac50a3e9ed61bbd3a71",
-   "bytes": 411508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v254.glb",
+   "md5": "72c0aee27a148e25ba566425a9f6acce",
+   "bytes": 1380184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v251_l1.glb",
-   "md5": "981bc230718b9f0fd80c49114251942f",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v254_l1.glb",
+   "md5": "f885266fbd2e4481a1c02bb56cb2e110",
+   "bytes": 304668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v251_l2.glb",
-   "md5": "5b12c81e887711ace0767b44634b1b2f",
-   "bytes": 30208,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v254_l2.glb",
+   "md5": "55277262f4862182717510645d3b0b25",
+   "bytes": 53292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v251_l3.glb",
-   "md5": "f9761bf1dd8f3c4a01302ecbf9c43817",
-   "bytes": 9932,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v254_l3.glb",
+   "md5": "95886cc874e02de4844ab1530ee33b27",
+   "bytes": 18156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v251_l4.glb",
-   "md5": "f802eaccd621c4c86294db20b1af722d",
-   "bytes": 5004,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v254_l4.glb",
+   "md5": "8db9c8dbcad9f2e1c22a73b13a69c60f",
+   "bytes": 8164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v251.glb",
-   "md5": "9109c2adc56362df6c8e02cc6c2e90bb",
-   "bytes": 413088,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253.glb",
+   "md5": "a0d24664cae12b37da6feb98f7ecb8e6",
+   "bytes": 254080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v251_l1.glb",
-   "md5": "17be322edaac31bedc6981e8ec34ca86",
-   "bytes": 133704,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253_l1.glb",
+   "md5": "f9eee94070172e546515a2de747e64b5",
+   "bytes": 96260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v251_l2.glb",
-   "md5": "ba1fa8b335881d6434c4b09f796878f1",
-   "bytes": 30204,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253_l2.glb",
+   "md5": "a08a4a1a6e80a78068875b500cab969b",
+   "bytes": 36640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v251_l3.glb",
-   "md5": "c6dbcc1bc7a0e4d566f8f09ae81fe055",
-   "bytes": 9928,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253_l3.glb",
+   "md5": "3656a661aeba7ff1cb8ef935d2ba3c33",
+   "bytes": 14892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v251_l4.glb",
-   "md5": "7c8cbd31bc93daed5556ae616295a1e8",
-   "bytes": 5000,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
-   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253_l4.glb",
+   "md5": "3a90cfda48b5df3cb63466565d187f3b",
+   "bytes": 7040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252.glb",
-   "md5": "9aad54dc66da74a93772eef99942e4fb",
-   "bytes": 580220,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v253.glb",
+   "md5": "b1132247130d23cf4121552bf865d674",
+   "bytes": 198404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l1.glb",
-   "md5": "8a8579401a047d1b44a6961e0289a185",
-   "bytes": 217888,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v253_l1.glb",
+   "md5": "d263ff05c0004335769c2578cd2aa019",
+   "bytes": 75140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l2.glb",
-   "md5": "73f807b532185d71d1d9498d19e7acc2",
-   "bytes": 88192,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v253_l2.glb",
+   "md5": "de125c3269ed7417ccb485f1bc43cc48",
+   "bytes": 28768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l3.glb",
-   "md5": "c4edb99a039b3cbdecf82766b77c81e5",
-   "bytes": 25304,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v253_l3.glb",
+   "md5": "9613753811e1cd731210d01c8f620bd5",
+   "bytes": 11852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l4.glb",
-   "md5": "b7d9463874325e0c2786d0624a4a7b14",
-   "bytes": 9632,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_b_v253_l4.glb",
+   "md5": "c5dbf42030f281d10c25aff169beb7f8",
+   "bytes": 5740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252.glb",
-   "md5": "80d2da6e6ca7c5c14eeb5c029d137662",
-   "bytes": 582192,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v253.glb",
+   "md5": "8f054bd99a0a51dfbfe5467c4b0219d8",
+   "bytes": 339420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l1.glb",
-   "md5": "4f5dcf988de7d92487c6a88cc31edc76",
-   "bytes": 217884,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v253_l1.glb",
+   "md5": "52934653ab920ba51cef8c588a5c9676",
+   "bytes": 127940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l2.glb",
-   "md5": "9a1aa0b691a06d263a857ffe294d81a4",
-   "bytes": 88132,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v253_l2.glb",
+   "md5": "f2dc54d5de72535f88c096d3ef4a22ef",
+   "bytes": 48448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l3.glb",
-   "md5": "a69b99904415844cdf8749dab8c25a68",
-   "bytes": 25336,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v253_l3.glb",
+   "md5": "f111641e3dcf142a672d3baa6cd4e037",
+   "bytes": 19452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l4.glb",
-   "md5": "88aa681175250e70a395b10d84261c06",
-   "bytes": 9632,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_c_v253_l4.glb",
+   "md5": "9eb726f926724a8e78ca179c6f88ce9a",
+   "bytes": 8984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252.glb",
-   "md5": "96663a26b551b67a8b59d5d4b48f5935",
-   "bytes": 582040,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v253.glb",
+   "md5": "20e71de5490e5e92f5f78ab8ad542dd8",
+   "bytes": 254080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l1.glb",
-   "md5": "aa368cebdea8a59c935b5962fd4fd1e0",
-   "bytes": 218076,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v253_l1.glb",
+   "md5": "1dd7e4e232efddf43cbe8cdf25af6112",
+   "bytes": 96260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l2.glb",
-   "md5": "78e122410c4d36c2c913876e0208e68b",
-   "bytes": 88180,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v253_l2.glb",
+   "md5": "ca6612d3e39af000a1205bb851e29486",
+   "bytes": 36640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l3.glb",
-   "md5": "1f522996f36b309cd9a82a43887cc7d0",
-   "bytes": 25336,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v253_l3.glb",
+   "md5": "548f1c29c718fa49bd7876864e2aec02",
+   "bytes": 14892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l4.glb",
-   "md5": "7353179437d49604e9323d90bd204682",
-   "bytes": 9604,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_a_v253_l4.glb",
+   "md5": "b41d5f7bfb3dfa9627df7de9a2263dde",
+   "bytes": 7040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252.glb",
-   "md5": "2a31ed6c1c34a7a374acd249b14f024c",
-   "bytes": 580220,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v253.glb",
+   "md5": "7b73f97ec7681bfc651f6de7b383dfec",
+   "bytes": 198404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l1.glb",
-   "md5": "3672f5f0a90fddd4a2c62d45f6098950",
-   "bytes": 217888,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v253_l1.glb",
+   "md5": "49b23c91512bb5a343fbb5edfbad785e",
+   "bytes": 75140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l2.glb",
-   "md5": "bfc8cf38993c64287b29a76e04296d74",
-   "bytes": 88192,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v253_l2.glb",
+   "md5": "82eaebeb946cb7f7cf2f471cfd5473e4",
+   "bytes": 28768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l3.glb",
-   "md5": "d5c724052f7ebd2b92235f966a42a57a",
-   "bytes": 25304,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v253_l3.glb",
+   "md5": "a4b91024a5281058f9ba64e3e679d3f3",
+   "bytes": 11852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l4.glb",
-   "md5": "7cd02b3730aa388736d09afb4c3b6ff8",
-   "bytes": 9632,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_b_v253_l4.glb",
+   "md5": "23052512afb6a0fd7cc952a6f379d3f6",
+   "bytes": 5740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252.glb",
-   "md5": "701e46c4e94ef61066209d29ae7b34b1",
-   "bytes": 582192,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v253.glb",
+   "md5": "1a55dd4e40d4c474df66f05ab93f2d20",
+   "bytes": 339420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l1.glb",
-   "md5": "d426f59c83b9333e385488ca516e049e",
-   "bytes": 217884,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v253_l1.glb",
+   "md5": "692ff54fbdc326c1b94b38fde8444d62",
+   "bytes": 127940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l2.glb",
-   "md5": "2d6a0128002f6a4091b28b8166d0cf96",
-   "bytes": 88132,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v253_l2.glb",
+   "md5": "53117a95c939ae6166aef0512d30a233",
+   "bytes": 48448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l3.glb",
-   "md5": "e092dba90d50236ed4c22a956181953c",
-   "bytes": 25336,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v253_l3.glb",
+   "md5": "762e39dac38e1b3d71b394a2338e9f09",
+   "bytes": 19452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l4.glb",
-   "md5": "eb51bbd7bef9f38bbe6292bab0789532",
-   "bytes": 9632,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_plum_c_v253_l4.glb",
+   "md5": "cb3fb72fe58d6c4848e1def04047b9c5",
+   "bytes": 8984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.2.0 (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252.glb",
-   "md5": "116737485b48f95846076cde0d3032d9",
-   "bytes": 582040,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v254.glb",
+   "md5": "c712f1c2e3646e1685a7f268876bf292",
+   "bytes": 580508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l1.glb",
-   "md5": "da70735ff99aa215cddd1667652442ef",
-   "bytes": 218076,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v254_l1.glb",
+   "md5": "628cc0d454755a9159a04c8aca79fa54",
+   "bytes": 218088,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l2.glb",
-   "md5": "dff3e863d135db0629b0e04fbf5ebd0b",
-   "bytes": 88180,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v254_l2.glb",
+   "md5": "9fc10931df48a4f3177c68e9978511a8",
+   "bytes": 109876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l3.glb",
-   "md5": "47f67d17c0914fd66845d15d40faac9e",
-   "bytes": 25336,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v254_l3.glb",
+   "md5": "1aa33abfb79f79ce92d48240a00e293e",
+   "bytes": 34932,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l4.glb",
-   "md5": "98eed5026443cf10bf602a1c085f302b",
-   "bytes": 9604,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
-   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v254_l4.glb",
+   "md5": "b63b87a20ff5e325b12d005386791d78",
+   "bytes": 13012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
-   "md5": "2469872946a19ab779a7fe16d13cce02",
-   "bytes": 12279844,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v254.glb",
+   "md5": "5607a03fe251c107003634bd7758f02d",
+   "bytes": 582136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish.glb",
-   "md5": "92f71f3f2c8c3fd71d40853760409362",
-   "bytes": 2696688,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v254_l1.glb",
+   "md5": "fd3368591be8f6838512ea313860db4c",
+   "bytes": 218028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD1.glb",
-   "md5": "5bc1681e3929f0735d1836181a67e3a2",
-   "bytes": 468004,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v254_l2.glb",
+   "md5": "bff30e085edd5a33af725c59b288bc3e",
+   "bytes": 109892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD2.glb",
-   "md5": "74df6dc01e5ddc325048dd2699879b63",
-   "bytes": 369856,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v254_l3.glb",
+   "md5": "546981b779820e6b3e487eb39836258c",
+   "bytes": 34936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_base.png",
-   "md5": "f9b3319b742c87460e78948fba38eba5",
-   "bytes": 30541,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v254_l4.glb",
+   "md5": "1743ed6be39541a9bfd5848f46e03b4e",
+   "bytes": 13016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_normal.png",
-   "md5": "a6124e3defa9ac6b7e0ad513ca8ead53",
-   "bytes": 11481,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v254.glb",
+   "md5": "935c90585e52542be24d61add8d35b8b",
+   "bytes": 582588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_orm.png",
-   "md5": "bafb66a9a766dccd6c6c179b4f943737",
-   "bytes": 6222,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v254_l1.glb",
+   "md5": "942d9f92d116121bf0e6f11c2aeb9df0",
+   "bytes": 218284,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
-   "md5": "1c3be26dc6f55a83674f23874ee42b01",
-   "bytes": 11606028,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v254_l2.glb",
+   "md5": "3a883918408727173540e2c2f1961e9a",
+   "bytes": 109980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish.glb",
-   "md5": "1a1509ba2fbfa5af1cc780b4522d7590",
-   "bytes": 2597716,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v254_l3.glb",
+   "md5": "309bf0b08dff72fc5859ad1d28c79f9a",
+   "bytes": 34984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD1.glb",
-   "md5": "a6755cbb72c9b4a241a0384f74a7729d",
-   "bytes": 478312,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v254_l4.glb",
+   "md5": "500d897085a1a6e1743a8963f292297c",
+   "bytes": 13060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD2.glb",
-   "md5": "5871c5c7901cfdad7d3075976908ca76",
-   "bytes": 372200,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v254.glb",
+   "md5": "cde92e6ba591dd645da2848d6a1bb4cd",
+   "bytes": 580508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_base.png",
-   "md5": "49b62c3cebae9c197e51f6e8cdc45fcb",
-   "bytes": 30903,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v254_l1.glb",
+   "md5": "8c5ead29418993f2d286f44b83b99d60",
+   "bytes": 218088,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_normal.png",
-   "md5": "ddfd10c4f81ee100c736e21e4bedc0b3",
-   "bytes": 14186,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v254_l2.glb",
+   "md5": "3006e675f20059ad067a42da86ed9d69",
+   "bytes": 109876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_orm.png",
-   "md5": "cf0bee5a1f032318911aa154bf210590",
-   "bytes": 6081,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v254_l3.glb",
+   "md5": "3714a567f790b6afe6010403c7192779",
+   "bytes": 34932,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
-   "md5": "78f8a0a1f06c835d9d887ba99a7ec12b",
-   "bytes": 16440232,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v254_l4.glb",
+   "md5": "03b2b17fa4b71ccd7c969fcc879ed14b",
+   "bytes": 13012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish.glb",
-   "md5": "6b62a8d82c7858433ed90b7ca4e3f998",
-   "bytes": 2920096,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v254.glb",
+   "md5": "bc20fc4952a3485255d2226b183e6d8e",
+   "bytes": 582136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD1.glb",
-   "md5": "f0b0ae7129a0de6e1386fabbb0d58b73",
-   "bytes": 500684,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v254_l1.glb",
+   "md5": "8eb1ad21874d6e077420461717ac2743",
+   "bytes": 218028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD2.glb",
-   "md5": "abb95035209a5ade254256c92c4f0811",
-   "bytes": 384840,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v254_l2.glb",
+   "md5": "a968c44754551fc2b3cdae607f76b5be",
+   "bytes": 109892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_base.png",
-   "md5": "16271b6859149c2fa78a797fd9790310",
-   "bytes": 146396,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v254_l3.glb",
+   "md5": "ed6a328750e1a5b83ce32c676641e11a",
+   "bytes": 34936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_normal.png",
-   "md5": "c044c4dc26007899d8934d8b73b6d998",
-   "bytes": 51994,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v254_l4.glb",
+   "md5": "7bbf9b9d4fe92052739214f3f70f5afe",
+   "bytes": 13016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_orm.png",
-   "md5": "290590ff5aa3291350f2b2afef521f61",
-   "bytes": 19128,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v254.glb",
+   "md5": "df8a75d443fa9cf133f2fbc22a4d0ebc",
+   "bytes": 582588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
-   "md5": "f16da4193f13041ce1af9e4efd0625db",
-   "bytes": 10579584,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v254_l1.glb",
+   "md5": "ff70242c2160117677b39eb820a9c975",
+   "bytes": 218284,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
-   "md5": "cdbd50424fd697897597a265c818a58b",
-   "bytes": 2378388,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v254_l2.glb",
+   "md5": "a5503f43e746dd52d971264bfcc4459a",
+   "bytes": 109980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
-   "md5": "51b4b7a98f19e95303306e36ebbd59d1",
-   "bytes": 378000,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v254_l3.glb",
+   "md5": "7eaad66e0044f5cd015bedaaebbef5d4",
+   "bytes": 34984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
-   "md5": "1096fecfe82d7be2060db95fdd392b8e",
-   "bytes": 299584,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
-   "md5": "a17bbe4debb3952c25390424a66901ca",
-   "bytes": 41200,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
-   "md5": "536e73dec3e0397281f876d20fca510d",
-   "bytes": 15376,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
-   "md5": "5946332cd91dc53bcf76ba346d6ce0ac",
-   "bytes": 7475,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v254_l4.glb",
+   "md5": "4cf0d9d0d9bddbc93f9f37f9909f7ea2",
+   "bytes": 13060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v254.tar",
+   "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   }
  ]
 }

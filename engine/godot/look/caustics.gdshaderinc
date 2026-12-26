@@ -20,6 +20,7 @@
 #endif
 #endif
 #include "res://look/caustic_waves.gdshaderinc"
+#include "res://look/shader_numbers.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
 global uniform vec4 water_caus_k;      // x: 1 = read the map (over 1.5: and the deep net, whose tile is x m), 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
                                        // w: the net's strength change (style A nemo +0.3; 0 = today)
@@ -206,7 +207,14 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 float caustic_share(float depth, float net_k) { return CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0); }
 // The net c (x plain sun, mean 1) at the strength s. Up to s = 1 it is the waves' own, light and dark alike. Over 1 (a level's "net") only the bright lines grow, for the map's
 // texels flatten just their peaks: the cells between them are wide and hold what the waves leave there. Stretched too, they went to a tenth of the sun: round blue holes on open sand (24 Dec)
-float caustic_at(float c, float s, float top) { return clamp(1.0 + (c < 1.0 ? min(s, 1.0) : s) * (c - 1.0), 0.0, top); }
+// A level's "net_knots" (26 Dec 2026, the films' nets): weak lines step back, lines keep a body and the knots roll off softly (at NET_ROLL over plain sun) and don't burn out; "net_dark": the calm ground between stays light
+const float NET_ROLL = 2.0;
+float caustic_at(float c, float s, float top) {
+	if (water_net_knots <= 0.0) return clamp(1.0 + (c < 1.0 ? min(s, 1.0) * water_net_dark : s) * (c - 1.0), 0.0, top);
+	if (c < 1.0) return max(1.0 + min(s, 1.0) * water_net_dark * (c - 1.0), 0.0);
+	float u = c - 1.0; u *= u / (u + water_net_knots);
+	return min(1.0 + s * NET_ROLL * (1.0 - exp(-u / NET_ROLL)), top);
+}
 // ... and its ceiling: the shallow map's own, and in deep water the light a real line there reaches (traced at 8 m: one place in a hundred over 6 times plain sun)
 float caustic_top(float depth) { return water_caus_k.x < 1.5 ? CAUS_HEADROOM : mix(CAUS_HEADROOM, 6.0, smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth)); }
 float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
