@@ -53,7 +53,7 @@ def marks(P, N, name):
         s = np.sign(x); side = (np.abs(N[:,0]) > .35)
         k = side & (np.abs(y) < .09) & (np.abs(z) < .09)
         u, v = y[k]*s[k], z[k]
-        dark[k] = stencil("ATLAS", .0125)(u-.016*s[k], v-.0235)
+        dark[k] = stencil("ATLAS", .0125)(u-.018*s[k], v-.0300)
     if name == "belly": k = z < -.10; dark[k] = stencil("PULL", .0066)(-x[k], y[k]+.1035)
     return och, dark
 def bake(J, objs, G, FRAME, path, size=2048):
@@ -65,8 +65,9 @@ def bake(J, objs, G, FRAME, path, size=2048):
         s = np.nonzero(pid == i)[0]; o, big = objs[i]; p = P[s]
         if big:
             X, Nn, kk = K[i]; d, j = tree[i].query(p, k=8, workers=-1); a = np.exp(-(d/.0016)**2)*np.maximum((Nn[j]*Nl[s][:,None]).sum(2)-.15, 0)+1e-12; q = (Nn[j]*a[...,None]).sum(1); good = a.sum(1) > 1e-6; L = np.linalg.norm(q, axis=1)[:,None]; Nf[s] = np.where(good[:,None], q/np.maximum(L, 1e-12), Nl[s]); bend[s] = (kk[j]*a).sum(1)/a.sum(1)*good
-        for j, (lo, hi) in box.items():      # how near the next part is
-            if j == i or (lo > p.max(0)+.006).any() or (hi < p.min(0)-.006).any(): continue
+        for j, (lo, hi) in box.items():      # how near the next part is (an eyelid slides past the shell: neither gathers silt from the other)
+            lids = [objs[q][0].name.startswith("lid") for q in (i, j)]
+            if j == i or lids[0] != lids[1] or (lo > p.max(0)+.006).any() or (hi < p.min(0)-.006).any(): continue
             dd, jj = tree[j].query(p, distance_upper_bound=.012 if objs[j][1] else .030, workers=-1); c = np.nonzero(np.isfinite(dd))[0]
             if not len(c): continue
             if objs[j][1]: to = K[j][0][jj[c]]

@@ -54,9 +54,10 @@ def part(o, tris):
     gl = np.full(len(V), g)
     if base(o).startswith("iris"): c_ = np.array(bpy.data.objects["eye"].matrix_world.translation); h = np.clip(.45-(V[:,2]-c_[2])/.125, 0, 1); gl = .25+2.6*h*h      # light pools in the lower half of an eye
     return [V, N, F, np.tile(np.append(np.sqrt(b.inputs["Base Color"].default_value[:3]), 1.), (len(V), 1)), np.c_[np.full(len(V), b.inputs["Roughness"].default_value), gl], np.full(len(V), OBJ.index(o))]
-def openness(J, rays):      # the arms work outside, so they are measured without the body round them
+def openness(J, rays):      # the arms work outside and the eyelids come out of their pocket, so they are measured without the body round them
     A_ = {k: q for k, q in J.items() if k.split("_")[0] in ("arm","ram","rod","fore","tele","wrist","finger","tip")}
-    for part_ in ({k: q for k, q in J.items() if k not in A_}, A_): _open(part_, rays)
+    L_ = [{k: q} for k, q in J.items() if k.startswith("lid_")]
+    for part_ in ({k: q for k, q in J.items() if k not in A_ and not k.startswith("lid_")}, A_, *L_): _open(part_, rays)
 def _open(J, rays, reach=.5):
     k = np.cumsum([0]+[len(q[0]) for q in J.values()]); T = BVHTree.FromPolygons(np.vstack([q[0] for q in J.values()]).tolist(), np.vstack([q[2]+a for q, a in zip(J.values(), k)]).tolist()); i = np.arange(rays)+.5; z = np.sqrt(1-i/rays); f = i*2.39996; H = np.c_[np.cos(f)*np.sqrt(1-z*z), np.sin(f)*np.sqrt(1-z*z), z]
     for q in J.values():
@@ -104,7 +105,8 @@ for lod, (a, b, c, d, e, f, rays) in enumerate(((9500,1300,3600,900,360,80,36),(
     openness(J, rays); FR = [i for i, o in enumerate(OBJ) if base(o) in ("shell","belly","chin","blade_shell","neck_shell")]; UNDER = [i for i, o in enumerate(OBJ) if base(o) in ("frame","blade_frame","neck_frame")]; gone = 0
     for k, q in J.items():      # the frame under his plates is never seen
         h = (q[3][q[2],3].max(1) < .03) & np.isin(q[5][q[2][:,0]], FR); T_ = BVHTree.FromPolygons(q[0].tolist(), q[2][np.isin(q[5][q[2][:,0]], FR)].tolist() or [(0,0,0)])
-        for t in np.nonzero(h)[0]: v_ = q[0][q[2][t]].mean(0); n_ = q[1][q[2][t]].mean(0); h[t] = T_.ray_cast(Vector(v_+n_*.0004), Vector(n_), .03)[0] is not None      # only what another plate really covers, not the thin faces in a corner
+        of_ = q[5][q[2][np.isin(q[5][q[2][:,0]], FR)][:,0]]
+        for t in np.nonzero(h)[0]: v_ = q[0][q[2][t]].mean(0); n_ = q[1][q[2][t]].mean(0); r_ = T_.ray_cast(Vector(v_+n_*.0004), Vector(n_), .03)[2]; h[t] = r_ is not None and of_[r_] != q[5][q[2][t,0]]      # only what ANOTHER plate covers: the walls of a slot face each other and are seen
         for t in np.nonzero(np.isin(q[5][q[2][:,0]], UNDER))[0]:      # a plate lies over the whole triangle: asked at points 3 mm apart, for a seam is only 6 mm wide
             a_, b_, c_ = q[0][q[2][t]]; n_ = Vector(q[1][q[2][t]].mean(0)); m_ = int(np.ceil(max(np.linalg.norm(b_-a_), np.linalg.norm(c_-a_), np.linalg.norm(c_-b_))/.003))
             h[t] = all(T_.ray_cast(Vector(a_+(b_-a_)*i/m_+(c_-a_)*j/m_), n_, .012)[0] is not None for i in range(m_+1) for j in range(m_+1-i))

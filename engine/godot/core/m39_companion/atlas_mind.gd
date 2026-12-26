@@ -24,6 +24,7 @@ var work := 0.0; var show_ := 0.0      # share of the reaching pose, of the pose
 var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2.ZERO]      # left, right: up, back in degrees, and their speed
 var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
 var spin := 0.0                 # rad/s of his props
+var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
 static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
 
@@ -85,6 +86,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
+	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
