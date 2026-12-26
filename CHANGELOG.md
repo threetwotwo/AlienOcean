@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; waits for Gary's look)
+- What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.
+- FIXED at the root: a still thing's cast shadow took the whole sun away and left only dim blue light. Water throws part of the sun's beam a few degrees aside on its way down, and that part comes round a branch or a stone; animals' shadows have had it since 14 Dec, corals' and stones' had not. New level number "shade_open" (garden .2, everywhere else 0 = as before) on the sun itself (`WorldRoot.light.shadow_opacity`), so every material takes it. Costs nothing: no new reads. Test T18.
+- The ripples' thin rainbow stays on the sand; over a coral's bumps it read as an orange stain (`look/sun_under.gdshaderinc`).
+
 ## Ripples of light like a film's (26 Dec, water and light thread; Gary: "Caustics. Can we make it Perrier? Like in subnautica 2", "Prettier", "Tastefully"), waiting for Gary's yes to the clip
 - What you will see: on the garden's sand a connected, slowly drifting web of soft, warm light: faint lines, bright knots where they meet, a thin rainbow at their edges, calm ground between. Before, all lines were thin, white and equally strong, and nearly turned off ("net" -.7).
 - Five new numbers of a level's water, each off by default, so no other place changes (test T17): "net_long" only waves longer than this draw the net (the garden .95 m: whole lines round calm cells that the eye can follow; with every wave a line lived a tenth of a second), "net_soft" x the width of a line's soft edge, "net_knots" weak lines step back and knots roll off softly instead of burning out, "net_dark" x how dark the ground between goes, "net_hue" how far red and blue part at an edge (1 = as water bends them under this sun).
