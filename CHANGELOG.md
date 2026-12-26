@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
+- What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.
+- Packs: `caranx_melampygus_nemo` r17_dec26 (replaces r16), `abudefduf_vaigiensis_nemo` r5_dec26 (r4), `thalassoma_lunare_nemo` r5_dec26 (r4), `lutjanus_kasmira_nemo` r17_dec26 (r16); their records beside them in the store. The older packs stay in the store.
+- They use the rules of the entries below down to "White skin reads as white in the shade", but not yet the newest ("Every scale wears one colour").
+- Judged blind beside today's (garden light, side and front, 26 Dec 07:12 Bangkok): the new one picked in 8 of these 8 pairs.
+
 ## Every scale wears one colour (26 Dec, close fish thread; maker code, no pack uses it yet)
 - What you will see once a species is packed again: heads that are living skin instead of a smooth, airbrushed ball. Silver faces glint scale by scale, and where two colours meet they meet scale by scale in a ragged line (a sergeant major's yellow runs out over single scales, as on living ones).
 - Cause of "clay", "plastic", "heads smoother than bodies" (nine blind judges, 23 to 26 Dec): a coat's colours ran into one another texel by texel, and nothing on a head was as small as the scales it is made of. Now each scale takes its paint from a point a step off its own place (`coat/skin.own_paint`), strays a little in lightness, and one in ten faces the light (`own_tone`, by how much silver the coat holds and how much room there is above it; long scales stray less). Bare skin is a mosaic too, of small fields between its pores (`bare_cells`). Marks with an edge of their own (specks, bands) stay as they were drawn.
