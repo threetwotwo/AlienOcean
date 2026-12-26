@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -8,8 +8,9 @@ func ok(what: String, yes: bool, more := "") -> void: print(("PASS " if yes else
 ## boxes and a floor: signed distance, as the WorldQuery contract gives it
 class Rock:
 	extends RefCounted
-	var boxes: Array = []; var floor_y := -INF
+	var boxes: Array = []; var floor_y := -INF; var asked := 0; var wide := 0
 	func nearest_surface(p: Vector3, r: float, _f = null) -> Dictionary:
+		asked += 1; wide += int(r > 0.7)
 		var best := {"dist": p.y - floor_y, "normal": Vector3.UP}
 		for b: AABB in boxes:
 			var c := b.get_center(); var h := b.size * 0.5; var q := (p - c).abs() - h; var o := q.max(Vector3.ZERO); var d := o.length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
@@ -17,7 +18,7 @@ class Rock:
 				var s := (p - c).sign(); var n := o * s
 				if o.length() < 1e-9: n = Vector3(s.x, 0, 0) if q.x >= q.y and q.x >= q.z else (Vector3(0, s.y, 0) if q.y >= q.z else Vector3(0, 0, s.z))
 				best = {"dist": d, "normal": n.normalized()}
-		return best if best.dist <= r else {}
+		best.point = p - best.normal * best.dist; return best if best.dist <= r else {}
 
 ## her swims: name -> [seconds, func(t) -> [pos, busy]]
 func swims() -> Dictionary:
@@ -91,6 +92,17 @@ func turns(hz: int, fault: String, at_work := false) -> Array:
 			f.step(dt, her); least = minf(least, f.pos.distance_to(p)); acc = maxf(acc, (f.vel - v0).length() / dt); v0 = f.vel
 	return [least, acc]
 
+## She rests in a gap where he finds no place of his own and stands close to rock: how often he asks the world, and how wide, in the last 6 s of 10. -> [questions a tick, wide ones a tick, nearest rock]
+func gap(fault: String) -> Array:
+	var rock := Rock.new(); rock.floor_y = -4.5; rock.boxes = [AABB(Vector3(0.75, -5, -3), Vector3(3, 3, 6)), AABB(Vector3(-3.75, -5, -3), Vector3(3, 3, 6)), AABB(Vector3(-1, -5, -3.6), Vector3(2, 3, 2.6))]
+	var her := {"pos": Vector3(0, -4, 0), "vel": Vector3.ZERO, "yaw": 0.0, "look": Vector3.FORWARD, "cam": Vector3(0, -3.5, 2.6), "busy": false}; var f = Flight.new(); f.place(Vector3(0, -3.6, 1.2)); var least := INF
+	for i in 600:
+		if i == 240: rock.asked = 0; rock.wide = 0
+		if fault == "forgets": f.wall_at = null; f.free_of = Vector3.INF
+		f.step(1.0 / 60.0, her, rock)
+		if i >= 240: var a := rock.asked; var w := rock.wide; least = minf(least, rock.nearest_surface(f.pos, 9.0).dist); rock.asked = a; rock.wide = w
+	return [rock.asked / 360.0, rock.wide / 360.0, least]
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	for hz in [30, 60, 120]:
@@ -108,4 +120,5 @@ func _initialize() -> void:
 			var q := run(k, hz, fault)
 			for i in mini(q.path.size(), o.path.size()): worst = maxf(worst, _off(q.path[i][0], o.path[i]))
 		ok("P4 the same path at every rate: " + k, worst < 0.05, "%.3f m" % worst)
+	var c := gap(fault); ok("P7 close to rock he asks little, and only as wide as the nearest stone", c[0] < 4.0 and c[1] < 0.05 and c[2] > Flight.RADIUS - 0.01, "%.1f questions a tick, %.2f of them wide, rock %.2f m" % c)
 	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))

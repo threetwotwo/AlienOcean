@@ -71,6 +71,10 @@ def loft(name,S,m,n=96,k=140,M=None,cap=True):
 def lathe(name,prof,m,M=None,n=96,k=80,smooth=True):
     """prof: (along x, radius)"""
     p=cr(prof,k) if smooth else A(prof,float); a=np.linspace(0,2*np.pi,n,endpoint=False); R=np.stack([np.repeat(p[:,:1],n,1),np.maximum(p[:,1:],1e-5)*np.cos(a),np.maximum(p[:,1:],1e-5)*np.sin(a)],-1); V,F=grid(R); return mesh(name,V,F,m,M)
+def spun(name,prof,m,M=None,n=40,err=.0014,smooth=True):
+    """a turned part with exactly n sides, for what must read as a true circle; the profile keeps the points it needs. Farther models: fewer sides"""
+    global ERR
+    p=cr(prof,60) if smooth else A(prof,float); o=ERR; e=max(err,o*.6); p=p[keep(p[:,None,:],e,9.)]; n=n if o<=.005 else max(10,int(n*.6)) if o<.03 else max(8,int(n*.35)); a=np.linspace(0,2*np.pi,n,endpoint=False); R=np.stack([np.repeat(p[:,:1],n,1),np.maximum(p[:,1:],1e-5)*np.cos(a),np.maximum(p[:,1:],1e-5)*np.sin(a)],-1); V,F=grid(R); return mesh(name,V,F,m,M)
 def tube(name,P,r,m,M=None,n=20,k=80,closed=False,flat=1.):
     p=cr(list(P)+([P[0]] if closed else []),k); T=np.gradient(p,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); u=A([0,0,1.]) if abs(T[0,2])<.9 else A([0,1.,0]); a=np.linspace(0,2*np.pi,n,endpoint=False); R=[]
     rr=np.interp(np.linspace(0,1,k),np.linspace(0,1,len(r)),r) if hasattr(r,'__len__') else np.full(k,r)
