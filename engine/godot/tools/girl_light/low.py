@@ -11,15 +11,18 @@ spec=importlib.util.spec_from_file_location('lods','/home/user/alienocean/creatu
 T0=time.time(); K=float(os.environ.get('TRI','1')); ps=pickle.load(open('/tmp/worn_REST.pkl','rb'))
 SUIT={'suit':15000,'jacket':3200,'hem':900,'cord':800,'belt':900,'strap':700,'petal':160,'pack':1500,'packrim':700,'packwall':1100,'light':80,'lightrim':200,'cuff':700,'collar':1500,'thr':200,'thrband':240,'thrlip':260,'thrin':60,'thrglow':60,'wristring':640,'wristline':400,'patch':120,'pocket':160,'pocketbtn':40,'sole':1000,
  'band':900,'chinband':700,'pad':700,'cushion':400,'hinge':160,'cap':220,'capslot':70,'caplight':50,'gasket':700}
-SKIN={'skin_head':13000,'skin_hands':8000,'lipin':1700,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
+SKIN={'skin_head':14500,'skin_hands':8000,'lipin':1700,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
 SKIP=('eye','filmcornea','eyeframe','eyeball','film_b','lamp','lampspot','strands','hair','film_rim')
 def key(n):
     for t in (SUIT,SKIN):
         for k in sorted(t,key=len,reverse=True):
             if n==k or n.startswith(k+'_') or (k=='petal' and n.startswith(k)): return k,t[k],t is SKIN
     return None
-def light(V,T,N,C,n,wC=0.35,err=0.05,tight=False):
+def near(V,c=(0,-.200,1.350),a=1.6,r=.055):      # nose and lips swollen for the simplifier, so that it counts a millimetre there as 2.6: the bridge of her nose came out 2 mm off, a lump in profile
+    d=V-np.array(c); return np.array(c)+d*(1+a*np.exp(-(d**2).sum(1)/r**2))[:,None]
+def light(V,T,N,C,n,wC=0.35,err=0.05,tight=False,face=False):
     if len(T)<=n: return T
+    if face: V=near(V)
     if tight: V=V+N*3e-5; wC=0      # the cuff's knit is folded flat on itself: two sheets in one place, which the simplifier will not touch
     _,fi,iv=np.unique(np.round(V*1e6).astype(np.int64),axis=0,return_index=True,return_inverse=True); T=fi[iv.ravel()][T]; T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]      # points with one place are one point for the simplifier
     o=LODS.simplify_attr(T.reshape(-1).astype(np.uint32),V.astype(np.float32),np.hstack([N,C]).astype(np.float32),([0.02]*3+[0.1]*3 if tight else [0.4]*3+[wC]*3),np.zeros(len(V),np.uint8),int(n)*3,err); return o.reshape(-1,3).astype(np.int64)
@@ -42,7 +45,7 @@ KNIT={}
 def main():
     lay0=MF.lay; MF.lay=lambda s,V2,c:(lay0(s,V2,c)[0],None)      # the game's mouth keeps the points of the closed one: no walls are cut
     fr=facerig.load(); warm=dict(facerig.EXPR['warm']); mk=lambda **k: fr.make(dict(warm,**k)); base=mk()
-    SH=dict(eye_close_l=dict(lidup_l=1.0,lidlo_l=0.55),eye_close_r=dict(lidup_r=1.0,lidlo_r=0.55),mouth_open=dict(jaw=.60,upper=.25,lower=.15),brow_raise=dict(browin=1.2,browout=1.2,browout_l=1.2,browout_r=1.2,lidup=-0.75),brow_knit=dict(browdn=1.0,browin=1.0,browout_l=-.4,browout_r=-.4),smile=dict(smile_l=1.0,smile_r=1.0,cheek=1.7,lidlo=.9),squint=dict(lidup=.35,lidlo=1.0))
+    SH=dict(eye_close_l=dict(lidup_l=1.0,lidlo_l=0.55),eye_close_r=dict(lidup_r=1.0,lidlo_r=0.55),mouth_open=dict(jaw=.45,upper=.45,lower=.25,tongue=-1.0),brow_raise=dict(browin=1.2,browout=1.2,browout_l=1.2,browout_r=1.2,lidup=-0.75),brow_knit=dict(browdn=1.0,browin=1.0,browout_l=-.4,browout_r=-.4),smile=dict(smile_l=1.0,smile_r=1.0,cheek=1.7,lidlo=.9),squint=dict(lidup=.35,lidlo=1.0))
     sh={n:mk(**k) for n,k in SH.items()}; print('faces',round(time.time()-T0))
     hk=PP.get('head_k',1.07); out=[]; bi={}
     for p in sewn(ps):
@@ -53,11 +56,12 @@ def main():
         if k is None: print('left out',n); continue
         V=np.asarray(p[1],float); T=tri(p[2]).astype(np.int64); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; T=outward(V,T.astype(np.int32)).astype(np.int64); N=B.normals(V,T); C=np.asarray(p[3],float); C=np.tile(C,(len(V),1)) if C.ndim==1 else C[:,:3]
         if n=='cord': T=T[(V[T][:,:,2]>.7285).all(1)]      # their lowest cm folds over itself under the band's edge
+        if n=='tongue': C=C*np.array([.62,.48,.48])      # it lies in the dark of the mouth
         stroke=n in ('brow','lash') and len(V) in (9100,3780)
         if n=='lipin': C=C*np.array([.42,.30,.30])      # the lips' inner walls: lit orange, they drew a dotted line along the mouth from 3 m
         if stroke: V,T=bold(V,T,every=13 if n=='brow' else 5,fat=5. if n=='brow' else 3.2); N=B.normals(V,T)
         elif n in ('brow','lash'): V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
-        L=T if stroke else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar')); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
+        L=T if stroke else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head'); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
         if n=='cord': import sew; q['V'],q['N'],q['C'],q['T']=sew.shut(q['V'],q['N'],q['C'],q['T'])
         if not q['full']: q['hi']=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32))
         if k[2] and n!='skin_hands':

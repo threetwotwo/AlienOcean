@@ -11,6 +11,9 @@ Order, inside a copy of the film model's `src` as /home/user/gd with these files
 
 A new face or suit from the film model needs steps 1 to 4 again and nothing in the game.
 
+A new head only: `newface.py WORN.pkl OUT.pkl OLD_EXPR NEW_EXPR [OLD_RIG.pkl]` takes the head pieces out of a finished girl and puts the new ones in, at rest and in a key picture's pose alike; the chin band's soft rim follows the new cheek. Then steps 2 to 5.
+See her face from every side: `tools/girl_face_film.gd` (SIDES, SHAPES), in the game's own water, about 8 s a picture. Look from all sides and close up before anyone else does: 26 Dec her eyes stood too far apart with the outer corners up, the bridge of her nose was flat and her tongue stood high, and front pictures alone had not shown it.
+
 5. `clip.py parts /tmp/rigged.pkl /tmp/girl_hair.raw PARTS.npz`, then `room.py PARTS.npz girl_bind.json OUT_DIR`: how thick she is, for `core/m04_body/suit_room.gd` (girl_room.bin, "room" in girl_bind.json). Without it her arms go through the jacket.
 
 ## Does anything go through anything? (Gary, 25 Dec: "Lots of clipping happening")
