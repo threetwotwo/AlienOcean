@@ -1,15 +1,19 @@
 ## Atlas in the game 0.2.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
-## Not placed by any place yet: Gary sees him first. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
+## Placed by adapters/godot/atlas_plug.gd. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
 extends Node3D
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
+const Perch := preload("res://core/m39_companion/atlas_perch.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
 const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
 
-var flight := Flight.new(); var mind := Mind.new()
+var flight := Flight.new(); var mind := Mind.new(); var seat_ := Perch.new()
+var ship: Node = null              # whose lid he uses: it answers pad_drawn()
+var perch: String:                 # away, down, sits, up
+	get: return seat_.state
 var lods: Array = []               # [root, rig]
 var on := 0; var props := 0.0; var t := 0.0
 var was := Transform3D.IDENTITY; var now_ := Transform3D.IDENTITY
@@ -33,19 +37,25 @@ static func paint(p: String) -> ShaderMaterial:
 
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
-func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = []) -> void:
-	mind.step(dt, flight, her, finds, world); flight.step(dt, her, world, water_top, now)
+func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
+	mind.step(dt, flight, her, finds, world)
+	if seat_.step(dt, flight, mind, pad, world, water_top): flight.lost = false; flight.face(dt, her, pad.vel, seat_.share())
+	else: flight.step(dt, her, world, water_top, now)
 	if flight.lost: start(her)
 	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
 
 func _process(dt: float) -> void:
-	t += dt; props = fposmod(props + mind.spin * dt, TAU); global_transform = was.interpolate_with(now_, Engine.get_physics_interpolation_fraction())
+	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var at := was.interpolate_with(now_, part)
+	global_transform = seat_.drawn(at, ship.pad_drawn(), part, at.basis.get_euler().y) if seat_.held and is_instance_valid(ship) else at
 	var c := get_viewport().get_camera_3d()
 	if c != null:
 		var d := c.global_position.distance_to(global_position) * tan(deg_to_rad(c.fov * 0.5)) / 0.466; var to := 0
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 	pose(lods[on][1])
+
+## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
+func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:

@@ -48,6 +48,8 @@ for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechani
 echo "== M39 companion flight (Atlas beside her; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_companion_flight.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_companion_flight.gd >/dev/null 2>&1 || rc=1
 for f in through jump asleep ship; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
+"$G" --headless --path . --script res://tests/test_atlas_perch.gd > "$OUT/atlas_perch.txt" 2>&1 || rc=1; grep -E "FAIL|ATLAS PERCH|SCRIPT ERROR" "$OUT/atlas_perch.txt"
+for f in drops hangs blind stiff; do "$G" --headless --path . --script res://tests/test_atlas_perch.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS PERCH PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas perch planted fault $f caught"; done
 echo "== Atlas's moving parts (blades and folding arms, against the poses he was designed in)"
 "$G" --headless --path . --script res://tests/test_atlas_rig.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_rig.gd >/dev/null 2>&1 || rc=1
 for f in swing order mood; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done

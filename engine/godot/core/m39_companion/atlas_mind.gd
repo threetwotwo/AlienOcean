@@ -26,6 +26,7 @@ var work := 0.0; var show_ := 0.0      # share of the reaching pose, of the pose
 var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2.ZERO]      # left, right: up, back in degrees, and their speed
 var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
 var feels := "ease"; var lids := Vector2(8, 4); var bend := [0.0, 0.0]; var blink := 3.0      # what he shows; eyelids; the wings' second joints, + = tip outward; s to the next blink
+var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_perch.gd sets it): no studies, wings up, and once he sits he turns all the way round
 var spin := 0.0                 # rad/s of his props
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
@@ -36,10 +37,10 @@ func _to(s: int) -> void: state = s; t = 0.0
 func step(dt: float, f, her: Dictionary, finds: Array = [], world = null) -> void:
 	t += dt; rest = maxf(0.0, rest - dt); var v: float = her.vel.length(); slow = slow + dt if v < SLOW else 0.0
 	for k in seen.keys(): seen[k] += dt
-	var leaves: bool = v > LEAVES or f.pos.distance_to(her.pos) > 4.5
+	var leaves: bool = v > LEAVES or f.pos.distance_to(her.pos) > 4.5 or perch != "away"
 	match state:
 		WITH:
-			if slow > LINGER and rest <= 0.0 and not her.get("busy", false):
+			if slow > LINGER and rest <= 0.0 and not her.get("busy", false) and perch == "away":
 				var best := REACH_FIND
 				for q in finds:
 					if q.get("study", false) and f.pos.distance_to(q.pos) < best: best = f.pos.distance_to(q.pos); find = q
@@ -51,12 +52,12 @@ func step(dt: float, f, her: Dictionary, finds: Array = [], world = null) -> voi
 		SHOW: if t > SHOW_S: _to(CLOSE)
 		CLOSE: if arms <= 0.0: _to(WITH)
 	if state in [GO, OPEN, WORK, SHOW] and leaves: _to(CLOSE)
-	if state in [WITH, CLOSE]: f.errand = null
+	if state in [WITH, CLOSE] and perch == "away": f.errand = null
 	if state == CLOSE and t <= dt * 1.5: rest = REST; seen[find.id] = 0.0
 	arms = clampf(arms + dt / ARMS_OUT, 0.0, 1.0) if state in [OPEN, WORK, SHOW] else maxf(0.0, arms - dt / ARMS_IN)
 	work = _soft(work, 1.0 if state == WORK else 0.0, 0.22, dt); show_ = _soft(show_, 1.0 if state == SHOW else 0.0, 0.22, dt)
 	_look(dt, f, her, finds, v); _blades(dt, f, v); _face(dt)
-	spin = _soft(spin, 5.0 + 5.5 * f.push.length(), 0.12, dt)
+	spin = _soft(spin, 5.0 + 5.5 * f.push.length() if perch != "sits" else 0.0, 0.12 if perch != "sits" else 0.5, dt)
 
 ## The place to look at a thing from: a little above it, round it where the water is open, the nearest such place to him that is not in front of her eyes. None: he leaves it be.
 func _place(f, her: Dictionary, world) -> void:
@@ -83,7 +84,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
 				if turns % 4 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < SEES and (q.pos - her.pos).normalized().dot(her.look) > -0.2 and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = 2.4
+						if q.pos.distance_to(f.pos) < SEES and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = 2.4 if perch != "sits" else 4.0
 				if gaze == "find": seen[find.id] = 0.0
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
@@ -94,7 +95,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	var way: Vector3 = her.vel if v > 0.3 else her.look
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
 	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
-		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)); var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
+		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
 		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -0.7 * flat, 0.7 * flat), -cos(c) * flat)
 	else: f.look_at = at
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
@@ -113,7 +114,7 @@ func _face(dt: float) -> void:
 
 func _blades(dt: float, f, v: float) -> void:
 	var goal := HANG.lerp(BACK, smoothstep(0.9, 2.6, maxf(v, f.vel.length())))
-	if state in [GO, OPEN, WORK]: goal = LISTEN
+	if state in [GO, OPEN, WORK] or perch != "away": goal = LISTEN
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
 	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
