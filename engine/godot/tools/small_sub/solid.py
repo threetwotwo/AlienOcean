@@ -35,7 +35,7 @@ P=[(1.27,-.52,.27,.35),(1.05,-.52,.29,.82),(.60,-.48,.36,1.28),(-.30,-.50,.45,1.
 rec=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../core/m09_vessel/small_sub.json'))); f=[]
 rim=[]
 for w in range(24):
-    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array(rec['dish'])+[0,.167,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
+    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array(rec['dish'])+[0,.318,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
 rim=np.array(rim); f=rim[::3].copy()
 for _ in range(400):      # as high as the straight lines between the eight numbers stay under what the hull lets him see
     x=np.arange(24)/3; i=x.astype(int); t=x-i; says=f[i%8]*(1-t)+f[(i+1)%8]*t; e=np.maximum(says-rim-.2,0); np.subtract.at(f,i%8,e*(1-t)*.5); np.subtract.at(f,(i+1)%8,e*t*.5)

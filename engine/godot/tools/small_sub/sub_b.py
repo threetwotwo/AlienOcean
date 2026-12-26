@@ -1,10 +1,10 @@
 """sub_b.py: "Crown", the clear-ball sub of the corporation's mission, unit 03 (look: MISSION_LOOK.md; shared parts: mission_kit.py). x forward, y left, z up, metres; made for adults of 1.55 to 1.90 m. Silhouette picked by Gary 25 Dec 2026: plans/ships/small_sub_silhouettes_2.jpg."""
 from kit import *
-import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear
+import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear, gyro as gy
 _c=dict(mk.SRGB),dict(mk.KIND),dict(mk.ROUGH)
-import sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','atlas')); import parts as ap      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
+import atlas_parts as ap      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
-P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db',coat=os.environ.get('COAT','#fbd020'),head=os.environ.get('HEADC',os.environ.get('COAT','#fbd020')),rib=os.environ.get('RIBC',os.environ.get('COAT','#fbd020')),under=os.environ.get('LOWC','#e9e6de'))
+P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db',coat=os.environ.get('COAT','#f2bd1a'),head=os.environ.get('HEADC',os.environ.get('COAT','#f2bd1a')),rib=os.environ.get('RIBC',os.environ.get('COAT','#f2bd1a')),under=os.environ.get('LOWC','#e9e6de'))
 def pal():
     q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.5,.2),shellpink=mat('m_pink',q['pink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
 def V3(M,v): return M@Vector(v)
@@ -115,8 +115,8 @@ def build():
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     cut(w,way(.47,z1=-.44)); room(k_); form('chassis',p['slate']); gear.details(p); tops(p); form('cover_low',p['under']); form('cover_rib',p['rib'])
     torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); k_=len(OUT); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48); room(k_)
-    # the crown: a flat lid where Atlas can land (the ship has no eye of its own, Gary 26 Dec 2026), its ochre rim, a beacon ring that tells where the sub is
-    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.219,.19),(1.213,.152),(1.193,.122),(1.181,.065),(1.179,.001)],p['shell'],U,n=64); torus('hatch',.312,.016,p['ti'],U@T(1.192,0,0),k=10,n=72); torus('beacon',.170,.017,p['stat'],U@T(1.222,0,0),k=12,n=64)      # the dish holds his round belly, the ring of light round it is what he sits on
+    # the crown's lid with the bore for Atlas's dock (Gary 27 Dec 2026: "surface should not be just flat"); how the ball is held level: gyro.py
+    gy.lid(p); gy.hull(p); gy.glass_ball(); gy.moving(p,node)
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=6,k=2)      # guard over the lift fan

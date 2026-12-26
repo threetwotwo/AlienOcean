@@ -11,7 +11,7 @@ def bearing(p,mats):
     """what the ball turns on: a hard ball in a cup, free to roll every way, pressed against the glass"""
     p=Vector(p); d=p.normalized(); M=at(d*ch.R,d); lathe('cup',[(.016,.026),(.013,.036),(.018,.050),(.034,.054),(.085,.054),(.100,.046)],mats['graph'],M,n=20,k=12); lathe('cup_ring',[(.0145,.037),(.0125,.043),(.017,.0505)],mats['ti'],M,n=20,k=5); ball('roller',(.026,.026,.026),mats['ti'],M@T(.026,0,0),n=16)
 def bearings(mats):      # in the collar all round and in the crown: from every side something holds it
-    f=[12,62,101,137,168]; e=math.radians(-11)
+    f=[12,62,101,127,162]; e=math.radians(-11)
     for a in f:
         a_=math.radians(a); el=math.radians(-24.5) if a<30 else e
         for s in (-1,1): bearing((math.cos(a_)*math.cos(el),math.sin(a_)*math.cos(el)*s,math.sin(el)),mats)

@@ -3,7 +3,7 @@
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the gyroscope and the wheels behind the sofa included.
 ## SM9 the two wheels touch the clear ball, not more than 4 mm in or off, and nothing of what turns with the hull stands in it
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
-## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (his lens 167 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
+## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
 ## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
@@ -44,7 +44,7 @@ func _initialize() -> void:
 	ok(worst < 0.045, "SM2 a grip at every hand place: furthest %.0f mm" % (worst * 1000.0))
 	var free: Array = rec.dish_free; var over := -90.0; var timid := -90.0
 	for b in 24:
-		var way := Vector3(-sin(TAU * b / 24.0), 0, -cos(TAU * b / 24.0)); var lens := Vector3(rec.dish[0], rec.dish[1] + 0.167, rec.dish[2]) + way * 0.11; var rim := 90.0
+		var way := Vector3(-sin(TAU * b / 24.0), 0, -cos(TAU * b / 24.0)); var lens := Vector3(rec.dish[0], rec.dish[1] + 0.318, rec.dish[2]) + way * 0.11; var rim := 90.0
 		for k in pts.keys():
 			for q in pts[k]:
 				var l: Vector3 = q + (at[k] as Vector3) - lens; var h := Vector2(l.x, l.z).length()
