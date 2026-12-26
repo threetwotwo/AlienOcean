@@ -71,11 +71,12 @@ def glb(path,J):
     j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('lamp','blade','hub','vane','duct','handle','foot','nr','guard','spiral')
+MID=('bolt','gw_key','gw_cap','gy_root','gy_spot')      # not seen from 11 m
 FAR=('bolt','cup','cup_ring','roller','hold','grip_out','eye_foot','eye_ring','louvre','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','compass','cl','sign','dial','dial_face','pin','rim','push_seat','lever_seat','ready','key','key_sign','key_eye','key_seat','called','boot','push','knob','bead','scallop','hook','vane','gw_key','gw_mark','gw_coil','gw_cup','gw_cap','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
-for lod,(err,small,cast) in enumerate(((.0036,.45,21300),(.012,.18,9300),(.05,.06,3200))):
+for lod,(err,small,cast) in enumerate(((.0036,.45,20300),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
-    if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}
+    if lod: P={k:[q for q in L if q[5] not in (FAR if lod==2 else MID)] for k,L in P.items()}
     J={k:join(L) for k,L in P.items() if L}; openness(J,40 if lod<2 else 24)
     if lod<2:      # the painted skin of the five big forms (paint.py)
         L=P[('body','hull')]; at=np.cumsum([0]+[len(a[0]) for a in L]); q=J[('body','hull')]; big=[(a,k) for a,k in zip(L,at) if a[5] in paint.FORMS]; half=[a[2][:len(a[2])//2]+k for a,k in big]; rest=[a[2]+k for a,k in zip(L,at) if a[5] not in paint.FORMS]

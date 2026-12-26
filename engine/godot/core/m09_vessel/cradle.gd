@@ -5,7 +5,7 @@
 ## Use: step() once a tick, then tip = how far the ball is off level (x nose up, y left side down: turns about the ship's own x and z axis), in(hull) = its turn in the hull, wheel() and gyro() = how the parts stand.
 extends RefCounted
 const Drive = preload("res://core/m38_mechanism/drive.gd")
-const HOLDS := {"speed": 2.4, "accel": 13.0, "stick": 0.012, "late": 0.055, "play": 0.012, "give": 10.0, "damp": 0.27}      # radians
+const HOLDS := {"speed": 2.4, "accel": 13.0, "stick": 0.012, "full": 2.0, "late": 0.055, "play": 0.012, "give": 10.0, "damp": 0.27}      # radians
 const HANGS := 0.30      # rad/s of swing for each m/s the sub gains or loses: the weight under the floor
 const KNOCK := 1.6; const MOST := 0.13      # m/s: more of a blow doesn't reach it; rad: the rubber stops in the collar
 const SPINS := 15.0; const DROWSY := 2.2; const SAGS := 0.19      # rad/s awake and asleep; asleep the wheel is too slow to stand and leans, going slowly round

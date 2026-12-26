@@ -4,6 +4,7 @@
 extends RefCounted
 var speed := 1.0; var accel := 2.0      # the motor's most
 var stick := 0.0                # so far off it must be before the motor stirs
+var full := 12.0                # so many times 'stick' off, and the motor gives all it has; nearer it is gentle
 var late := 0.0                 # s from being asked to its first move
 var stays := 0.5                # s it runs on, once there, before it sticks again: what swims slowly past is followed without a stutter
 var play := 0.0                 # free way between the teeth, whole
@@ -23,7 +24,7 @@ func step(dt: float, to: float) -> float:
 		if absf(err) > stick or absf(mv) > 0.0:
 			asked += h
 			if awake <= 0.0: zeal = 0.0      # a small correction is made gently, a long way with all it has
-			zeal = maxf(zeal, clampf(absf(err) / (12.0 * stick), 0.15, 1.0)) if stick > 0.0 else 1.0
+			zeal = maxf(zeal, clampf(absf(err) / (full * stick), 0.15, 1.0)) if stick > 0.0 else 1.0
 			if asked >= late: awake = stays
 		else: asked = 0.0; awake -= h
 		var a := accel * zeal; var want := 0.0 if awake <= 0.0 else clampf(goal_v + signf(err) * sqrt(2.0 * a * 0.8 * absf(err)), -speed, speed)
