@@ -38,7 +38,7 @@ uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
 uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
 uniform vec4 bank_at = vec4(0.0);
-uniform float blend_h = 0.0;        // m: the band in which rock runs into sand (our own mesh blend; Gary 27 Dec "can we use mesh blend"): full sand at the line, then in patches, in hollows first. 0 = only the thin dust. Needs bank_map: a band laid from the grid alone lies beside the line
+uniform float blend_h = 0.0;        // m: the band in which rock runs into sand (our own mesh blend; Gary 27 Dec "can we use mesh blend"): full sand at the line, a thinning veil above it, in hollows longest. 0 = only the thin dust. Needs bank_map: a band laid from the grid alone lies beside the line
 uniform float blend_own = 1000.0;    // m: how wide a loose stone is at scale 1 (rubble): sand never climbs more than a tenth of it, or crumbs drown in it
 uniform float dust_dark = 1.0;       // how light the drawn sand is right at this rock's foot: 1 beside a loose stone, .58 where a bank lies against it and is painted in its shade (sand_bank.py `dark`)
 uniform float fresh_k = 0.0;         // 1 = the whole stone broke off lately: pale, bare (rock_fall.py: a young fall)
@@ -159,8 +159,8 @@ float dust(vec3 p, float sand, float up, float high) {      // how much of the s
 	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
 	float d = dust_k * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
 	if (v_blend <= 0.0 || p.y - sand > 2.5 * v_blend) return d;
-	float w = v_blend * mix(0.0, 1.5, smoothstep(-0.30, 0.80, up)) * mix(1.5, 0.6, high) + 0.001, n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall, none on what hangs over; its edge wanders by two sizes of patch
-	return smoothstep(0.30, 0.70, 1.0 - (p.y - sand) / w + 1.4 * (n - 0.5)) * smoothstep(-0.35, 0.0, up);      // (nothing at all lies on an underside: the thin dust above drew a pale thread along every overhang)
+	float w = 1.6 * v_blend * smoothstep(0.15, 0.85, up) + 0.001;      // as high as sand can lie: a veil on what slopes, nothing on a wall, where a clean line is right (the edge once wandered by patches of 30 cm on walls too, and every line of sand looked torn)
+	return 1.0 - smoothstep(0.0, 1.0, (p.y - sand) / w + 0.45 * (high - 0.5) + 0.35 * (skirt_field(p.xz * 0.9) - 0.5));      // thinner uphill, in hollows longest; its height changes slowly along the stone
 }
 
 vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the sun sees it
@@ -172,8 +172,8 @@ void fragment() {
 	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
 		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
 	}
-	float raw = max(scar_n > 0 ? fresh(wpos) : 0.0, fresh_k); if (raw > 0.0) rc0 = mix(rc0, vec3(0.80 + 0.20 * rc0.r, rc0.g, 1.0), raw);      // bare and pale, in the place's own rock colour
-	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) * (1.0 + 0.35 * raw) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
+	float raw = max(scar_n > 0 ? fresh(wpos) : 0.0, fresh_k); vec3 made = texture(bake_rc, UV).rgb;
+	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips
@@ -214,6 +214,7 @@ void fragment() {
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
+	if (raw > 0.0) alb = mix(alb, mix(dust_c, vec3(dot(dust_c, vec3(0.3, 0.55, 0.15))), 0.25) * 0.72 * (0.70 + 0.60 * made.g) * (0.55 + 0.45 * smoothstep(0.1, 0.6, open0)), raw);      // reef sand is this rock ground down, so a fresh break has the sand's colour, a little darker and greyer, bare of all that settles on old rock
 	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (v_blend > 0.0 ? mix(dust_dark, 1.0, smoothstep(0.0, 2.5 * v_blend, wpos.y - g.x)) : 1.0), df); }      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade

@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 from rock_way import Rx, Rz, Way, Sand, any_side
 REACH = 4.0      # m round a rock in which its distance is known: more than any CLEAR
 HIGH = 6.0
+FAR = 42.0      # m: how far a rock still stands out from the water behind it (measured in the calm garden, 27 Dec: .28 darker at 20 m, .11 at 40 m, so .10 at 42). The clay had shown the arch from 65 m; in the game nobody sees it from there
 CLEAR = dict(veil=1.7, fork=1.5, gate=1.25, wall=1.9, peak=3.0, roof=2.0, bay=2.5)      # m from the middle of the way to rock, every way
 UNDER, SHOWN, ENOUGH = 1.3, (0.10, 0.62), dict(veil=0.55, fork=0.85, gate=2.8, wall=0.75, peak=0.90, roof=0.60, bay=0.58)      # m under the surface; share of the rock over the sand; from this score on a word is said
 
@@ -54,7 +55,7 @@ class Sight:
     """What she sees of a goal on her way from the stop before it: rays from her eye, every 1.5 m, to points all over what stands of it out of the sand."""
     def __init__(s, way, sand, W, m0, m1, rng):
         T = W[W[:, 2] > sand(W[:, 0], W[:, 1]) + 0.3]; s.to = T[rng.choice(len(T), min(160, len(T)), replace=False)]; s.m = np.arange(m0, m1 - 5, 1.5); s.eye = np.array([way.at(k)[:3] + [0, 0, 0.6] for k in s.m]); u = np.array([way.dir(k) for k in s.m]); r = s.to[None] - s.eye[:, None]; l = np.linalg.norm(r[..., :2], axis=2); s.see = (r[..., 0] * u[:, None, 0] + r[..., 1] * u[:, None, 1]) / l > 0.64      # (ahead of her: 50 degrees to each side)
-        t = np.linspace(0.03, 1, 44)[None, None, :, None]; L = np.linalg.norm(r, axis=2)[..., None]; s.ray = s.eye[:, None, None] + r[:, :, None] * t; s.on = (1 - t[..., 0]) * L > 1.6; s.goal = (s.m0, s.m1) = (m0, m1); s.see &= ~((s.ray[..., 2] < sand(s.ray[..., 0].ravel(), s.ray[..., 1].ravel()).reshape(s.ray.shape[:3])) & s.on).any(2)
+        t = np.linspace(0.03, 1, 44)[None, None, :, None]; L = np.linalg.norm(r, axis=2)[..., None]; s.ray = s.eye[:, None, None] + r[:, :, None] * t; s.on = (1 - t[..., 0]) * L > 1.6; s.goal = (s.m0, s.m1) = (m0, m1); s.see &= L[..., 0] < FAR; s.see &= ~((s.ray[..., 2] < sand(s.ray[..., 0].ravel(), s.ray[..., 1].ravel()).reshape(s.ray.shape[:3])) & s.on).any(2)
     def cut(s, k, M, at): i = np.flatnonzero(s.see); R = s.ray.reshape(-1, *s.ray.shape[2:])[i]; c = np.zeros(s.see.size, bool); c[i] = ((k.far(R, M, at) < 0) & s.on.reshape(-1, s.on.shape[2])[i]).any(1); return s.see & ~c.reshape(s.see.shape)
     def least(s, see): v = see.mean(1); k = int(GONE / 1.5); return float(np.convolve(v[2:], np.ones(k) / k, 'valid').min()) if len(v) > k + 2 else 1.0      # how much of it shows on the darkest stretch
     def read(s, see):      # -> seen at the stop, metres out of sight, seen 11 m before

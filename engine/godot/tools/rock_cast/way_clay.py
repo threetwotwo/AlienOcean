@@ -12,6 +12,7 @@ sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 import yard
 from rock_way import Way, read_glb, Sand
 ROCK, SAND = [0.62, 0.52, 0.42], [0.80, 0.78, 0.71]
+WATER = 0.045      # how fast things fade with distance, as measured in the game's own pictures (isle_build.py FAR): clay in clear air promises views nobody gets
 
 
 def normals(P, F): n = np.zeros_like(P); [np.add.at(n, F[:, k], np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])) for k in range(3)]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
@@ -37,7 +38,7 @@ def walk(shots, way, two, sand, M, N, S, falls, out, W=960, H=540):
         y = two if c == 'high' else way; e = y.at(m)[:3] if c != 'fall' else None
         if c == 'fall': f = falls[int(m)]; e = np.array(f['eye']); f = 0.86 * np.array(f['middle']) + 0.14 * np.array(f['from'])
         a = at(e); dr.ellipse([a[0] - 21, a[1] - 21, a[0] + 21, a[1] + 21], fill=(255, 255, 255), outline=col[c], width=5); dr.text(a, str(n), fill=(20, 20, 20), font=font(26), anchor='mm'); d = y.at(min(m + 14, y.len))[:3] - e if c != 'fall' else 1.3 * (f - e); gr = ground(sand, e + 0.8 * d, 48, 0.4); up = np.array([*(e + 0.8 * d)[:2], gr[0][:, 2].min() - 0.5]); gr[0][:, 2] -= up[2]
-        f = Image.fromarray(yard.draw(M + [gr], [(N.index(q['piece']), b[:, :3], b[:, 3] - up) for q, b in zip(S, A)] + [(len(N), np.eye(3), np.zeros(3))], tuple(e + [0, 0, 0.6] - up), tuple(e + d + [0, 0, 0.9] - up), 70, W, H, cols=[ROCK] * len(S) + [SAND], haze=0.012)); q = ImageDraw.Draw(f); q.ellipse([18, 18, 66, 66], fill=(255, 255, 255), outline=col[c], width=6); q.text((42, 42), str(n), fill=(20, 20, 20), font=font(28), anchor='mm'); P.append(np.asarray(f))
+        f = Image.fromarray(yard.draw(M + [gr], [(N.index(q['piece']), b[:, :3], b[:, 3] - up) for q, b in zip(S, A)] + [(len(N), np.eye(3), np.zeros(3))], tuple(e + [0, 0, 0.6] - up), tuple(e + d + [0, 0, 0.9] - up), 70, W, H, cols=[ROCK] * len(S) + [SAND], haze=WATER)); q = ImageDraw.Draw(f); q.ellipse([18, 18, 66, 66], fill=(255, 255, 255), outline=col[c], width=6); q.text((42, 42), str(n), fill=(20, 20, 20), font=font(28), anchor='mm'); P.append(np.asarray(f))
     P[0] = np.asarray(im); Image.fromarray(np.vstack([np.pad(q, ((0, 8), (0, 0), (0, 0)), constant_values=255) for q in P])).save(out, quality=88)
 
 

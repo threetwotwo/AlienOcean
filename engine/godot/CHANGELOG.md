@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): Rocks that lead her count with the real water; sand thins out over their feet
+- Nothing in the game yet: tools and one shader, used in a test copy of the calm garden's way out.
+- `isle_build.py` counts no goal farther off than 42 m: beyond that the game's water hides a rock. The plan drawn with it: first rock, fork of two rocks, arch half seen past the fork, lost for 6 m, then open in front of her; the high way looks down on it.
+- Mesh blend: sand on rock is a thinning veil on slopes and stops in a clean line at walls (look/rock_surface.gdshader `dust`); the old broken band looked torn.
+- Fresh breaks have the sand's own colour, a little darker, instead of the overgrown rock's palest one (which came out dark in shade); old rubble is a third as bare.
+- New `crest_grow.py`: one buried rock grown for the feet of corals that already stand on bare sand. `level_stills.gd`: a look can name the places it is for.
+
 ## 0.6.0-dev (27 Dec 2026, companions thread): Atlas thinks three times faster close to thick coral
 - Nothing to see: he keeps the same distances. Where she rests deep among the corals by the grazers' stone his thinking cost up to .65 ms a tick in the cloud, seven times as much as in open water.
 - Cause: pinned between corals he can't reach his place beside her, so he asked for rock 1.3 m round himself in every tick, and up to six more times for a way out. Such a question costs by the coral its ball touches.
