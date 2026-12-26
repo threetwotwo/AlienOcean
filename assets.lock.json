@@ -34281,6 +34281,27 @@
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
   },
   {
+   "path": "engine/godot/assets/atlas/atlas_0.glb",
+   "md5": "628e6c6e4225f1bdd913d57229f480a2",
+   "bytes": 1216536,
+   "store": "project files assets/atlas/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_1.glb",
+   "md5": "c39d7407ad5ff975aa3d7e386252ea7a",
+   "bytes": 410868,
+   "store": "project files assets/atlas/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_2.glb",
+   "md5": "041b838733b2ecfb3f5954d1f137f9b8",
+   "bytes": 241144,
+   "store": "project files assets/atlas/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
    "md5": "cb451fefbacb700f7c8c8a71cfe8325a",
    "bytes": 1593384,
