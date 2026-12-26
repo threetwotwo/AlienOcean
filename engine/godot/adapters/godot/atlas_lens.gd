@@ -6,7 +6,7 @@
 class_name AtlasLens
 extends Node
 
-const SIZE := Vector2i(352, 204); const EVERY := 6      # pixels: the screen's own shape; ticks between two pictures: ten a second
+const SIZE := Vector2i(352, 204); const EVERY := 6      # pixels: the screen's own shape; ticks between two pictures: ten a second. The picture begins 0.3 m before the middle of his eye: nearer there are only his own eyelids
 const FAR := 45.0; const WIDE := 56.0; const LONG := 30.0      # m; degrees across, and when he looks closer
 const STAYS := 1.2; const COMES := 0.45; const SHOWS := 6.0; const RESTS := 7.0      # s it stays when he has turned away, s it takes to open; s at most, and s the map has the screen then
 const SUN_LAYER := 12      # only this camera sees its sun
@@ -16,7 +16,7 @@ var _vp: SubViewport; var _cam: Camera3D; var _sun: DirectionalLight3D; var _wor
 
 func setup(world_root) -> void:
 	name = "AtlasLens"; _world = world_root; _vp = SubViewport.new(); _vp.size = SIZE; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _vp.positional_shadow_atlas_size = 0
-	_vp.msaa_3d = Viewport.MSAA_2X; _vp.mesh_lod_threshold = 3.0; _cam = Camera3D.new(); _cam.near = 0.12; _cam.far = FAR; _cam.keep_aspect = Camera3D.KEEP_WIDTH; _vp.add_child(_cam); add_child(_vp)
+	_vp.msaa_3d = Viewport.MSAA_2X; _vp.mesh_lod_threshold = 3.0; _cam = Camera3D.new(); _cam.near = 0.30; _cam.far = FAR; _cam.keep_aspect = Camera3D.KEEP_WIDTH; _vp.add_child(_cam); add_child(_vp)
 	_sun = DirectionalLight3D.new(); _sun.name = "LensSun"; _sun.shadow_enabled = false; _sun.light_bake_mode = Light3D.BAKE_DISABLED; _sun.layers = 1 << (SUN_LAYER - 1); _sun.visible = false; add_child(_sun)
 
 func picture() -> Texture2D: return _vp.get_texture()

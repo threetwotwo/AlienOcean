@@ -49,8 +49,8 @@ def lever(p):      # the lamps: a thumb-thick lever that is thrown from one side
 def push(p): lathe('push',[(-.020,.017),(.012,.017),(.014,.0285),(.022,.0290),(.0275,.025),(.0295,.013),(.0290,.001)],p['ochre'],T(*PUSH)@Rt('Y',-90),n=36,k=26)      # the sonar: a mushroom as wide as two of her fingers
 def call(p):      # Atlas: a flat pale key a finger wide with him on it, round, his two wings hanging; pressed, it calls him to the lid (Gary 26 Dec 2026: he is the ship's eyes)
     x,y,z=CALL; M=T(x,y,z)@Rt('Y',-19); lathe('key',[(-.012,.0165),(.0045,.0165),(.0068,.0145),(.0072,.0125),(.0066,.0110),(.0066,.0005)],p['shell'],M@Rt('Y',-90),n=32,k=14); u=.0072
-    ball('key_sign',(.0060,.0056,.0014),p['graph'],M@T(.0008,0,u),n=16)
-    for s in (-1,1): bar([M@Vector((.0058,.0030*s,u)),M@Vector((.0046,.0082*s,u)),M@Vector((-.0002,.0098*s,u)),M@Vector((-.0066,.0092*s,u))],.0015,p['graph'],n=6,k=7)
+    ball('key_sign',(.0062,.0058,.0014),p['graph'],M@T(-.0010,0,u),n=18); ball('key_eye',(.0025,.0025,.0012),p['ochre'],M@T(-.0008,0,u+.0007),n=12)      # his head with the one eye
+    for s in (-1,1): bar([M@Vector((.0044,.0026*s,u)),M@Vector((.0078,.0062*s,u)),M@Vector((.0052,.0102*s,u)),M@Vector((-.0040,.0112*s,u))],[.0011,.0014,.0018,.0010],p['graph'],n=6,k=9)      # and the wings that hang from it, clear of the head
 FACE=Rt('Y',-24)      # the dial leans toward her eye
 def dial(p):
     import kit; e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_; M=T(*DIAL)@FACE; lathe('dial',[(-.030,.036),(.004,.036),(.0065,.033),(.0065,.0315),(.002,.031),(.002,.001)],p['ti'],M@Rt('Y',-90),n=40,smooth=False); lathe('dial_face',[(.0024,.0305),(.0025,.001)],p['graph'],M@Rt('Y',-90),n=36,smooth=False)

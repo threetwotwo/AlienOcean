@@ -30,6 +30,7 @@ var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2
 var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
 var feels := "ease"; var lids := Vector2(8, 4); var bend := [0.0, 0.0]; var blink := 3.0      # what he shows; eyelids; the wings' second joints, + = tip outward; s to the next blink
 var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_perch.gd sets it): no studies, wings up, and once he sits he turns all the way round
+var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var spin := 0.0                 # rad/s of his props
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
@@ -74,6 +75,13 @@ func _place(f, her: Dictionary, world) -> void:
 	if at == null: rest = 8.0; _to(WITH)
 	f.errand = at
 
+## From a ship's lid the ship's own body hides what is close below it. Seen = the whole height of his long lens is clear over the edge there (`more`: degrees to spare).
+const LENS_HALF := 9.0
+func _over_edge(p: Vector3, f, more := 0.0) -> bool:
+	var free: Array = dish.get("free", []); if free.is_empty(): return true
+	var l: Vector3 = (dish.at as Transform3D).basis.inverse() * (p - f.pos); var k := fposmod(atan2(-l.x, -l.z), TAU) / TAU * free.size(); var i := int(k)
+	return rad_to_deg(atan2(-l.y, Vector2(l.x, l.z).length())) + LENS_HALF + more < lerpf(free[i % free.size()], free[(i + 1) % free.size()], k - i)
+
 func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	var at = null
 	if state in [GO, OPEN, WORK]: at = find.pos
@@ -87,11 +95,12 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
 				if turns % 8 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
+						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
+			if not _over_edge(at, f): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
 	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight

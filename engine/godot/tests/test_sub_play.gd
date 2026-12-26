@@ -1,7 +1,7 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -50,11 +50,18 @@ func _next() -> void:
 	if c.kind == "low": at = v.frame() * Vector3(0.36, 0.3, 0)
 	b.set_pose(at, 0.0, 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0); g.girl.body.started = true; g.girl.body.swimming_shape = true; g.girl.body.col.shape = g.girl.body.swim_shape; g.girl.body.col.position = Vector3(0, 0.42, 0)
 	if c.kind not in ["board"]: _seat_now()
+	if c.kind == "lid":
+		for q in [Vector3(-6, -9, -5), Vector3(0.6, -10.4, -2.6)]: var fish := Sight.new(); fish.at = q; g.add_child(fish)
+		if fault == "roof": v.rec.erase("dish_free")
 	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug)
 	g.ticked.connect(_after); st.prev_eye = null
 
 ## he, on the lid: called at 1 s (his key; fault "deaf": nobody hears it), she drives a bend from 9 s, with the boost from 11 to 13 s, and sends him up at 15 s, or climbs out then
 var plug = null
+class Sight extends Node:      # something worth looking at: one 8 m off to her left, one close below the nose, which the ship's own roof hides from him (fault "roof": he does not know that)
+	var at := Vector3.ZERO
+	func _init() -> void: add_to_group("observe_subjects")
+	func observe_subject(_eye: Vector3, _f: Vector3) -> Dictionary: return {"pos": at, "label": "a fish"}
 func _lid(dt: float) -> void:
 	var a = plug.atlas if is_instance_valid(plug) else null
 	if a == null: return
@@ -65,6 +72,15 @@ func _lid(dt: float) -> void:
 	if a.perch != "away" and st.has("rel") and st.rel_p != "away": st.hop = maxf(st.get("hop", 0.0), rel.distance_to(st.rel))
 	st.rel = rel; st.rel_p = a.perch; st.near = minf(st.get("near", INF), rel.length())
 	if a.perch == "sits": st.off = maxf(st.get("off", 0.0), rel.distance_to(Vector3(0, a.seat_.FOOT, 0))); st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
+	var l = v.cockpit.lens
+	if l != null:      # what comes up on her left screen while he sits (fault "astray": the picture is taken from the ship's nose)
+		if fault == "astray": l._cam.global_transform = v.frame()
+		st.same = st.get("same", 0.0) + dt if a.mind.gaze == "find" and st.get("id") == a.mind.find.id else 0.0; st.id = a.mind.find.get("id")      # s he has looked at this one: turning to it takes him a second
+		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
+			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())))
+		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.astray = maxf(st.get("astray", 0.0), rad_to_deg((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position)) if st.get("same", 0.0) > 1.2 else 0.0)
+		if l.k > 0.0: st.on = st.get("on", 0.0) + dt; st.longest = maxf(st.get("longest", 0.0), l._open)
+		elif l._sun.visible or l._vp.render_target_update_mode != SubViewport.UPDATE_DISABLED: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
 func _seat_now() -> void:
@@ -168,6 +184,9 @@ func _judge() -> void:
 			ok(at.call("sits", 1.0) < 9.0, n + ": he sits %.1f s after the call" % at.call("sits", 1.0)); ok(st.get("off", 9.0) < 0.003, n + ": he stays in the dish, off by %.1f mm at most (she drove %.1f m/s, turned %.1f rad/s)" % [st.get("off", 9.0) * 1e3, st.get("fast", 0.0), st.get("bent", 0.0)])
 			ok(st.get("hop", 9.0) < 0.12, n + ": no leap on the way, %.0f mm in one step at most" % (st.get("hop", 9.0) * 1e3)); ok(st.get("blink", 0.0) > 0.9 and st.get("dark", 1.0) < 0.05, n + ": the light on the lid beats while he is on his way")
 			ok(at.call("up", 15.0) < 2.5 and at.call("away", 15.0) < 5.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 15.0), at.call("away", 15.0)])
+			ok(st.get("seen", 0.0) > 1.0 and st.get("astray", 99.0) < 12.0, n + ": what he looks at is on her left screen for %.1f s, at most %.0f degrees off its middle" % [st.get("seen", 0.0), st.get("astray", 99.0)])
+			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
+			ok(st.get("steep", 99.0) < 22.0, n + ": he looks only at what the roof does not hide, %.0f degrees below level at the steepest" % st.get("steep", 99.0))
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]

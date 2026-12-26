@@ -191,7 +191,7 @@ func _do(what: String) -> void:
 ## He flies himself (core/m39_companion, its landing state) and asks for: pad() = where the dish is in this tick and how it moves, wants = he is called; pad_drawn() = the same as it is drawn in this frame.
 var calls := false
 func _dish() -> Vector3: return Vector3(rec.dish[0], rec.dish[1], rec.dish[2])
-func pad() -> Dictionary: return {"at": frame().translated_local(_dish()), "vel": velocity, "turn": sub.yaw_rate, "wants": calls and girl_aboard()}
+func pad() -> Dictionary: return {"at": frame().translated_local(_dish()), "vel": velocity, "turn": sub.yaw_rate, "wants": calls and girl_aboard(), "free": rec.get("dish_free", [])}
 func pad_drawn() -> Transform3D: return body.global_transform.translated_local(_dish())
 func _perch() -> String: return String(atlas.get("perch")) if is_instance_valid(atlas) and atlas.get("perch") != null else "away"
 

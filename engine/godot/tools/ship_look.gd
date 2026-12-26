@@ -1,7 +1,7 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
-## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1). Views then also: eyes (hers), screen (the left one, close), ride (behind and above it, going along), lid (his place, close)
+## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -25,7 +25,7 @@ func _inp(_t: float):
 	for w in way: if t < w[0]: q = w; break
 	if not ready_: return k
 	if _env("SEAT", "") != "":
-		for q in _env("DRIVE", "").split(";", false): var e := q.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], 0)
+		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], 0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
 	var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5) - s.target_pitch
@@ -44,7 +44,7 @@ func _physics_process(dt: float) -> bool:
 		if _env("ATLAS", "") != "": _seat_atlas()
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
-	for q in _env("CALL", "").split_floats(",", false): if absf(t - q) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
+	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
 	t += dt; return false
 
 ## ATLAS=degrees his wings are raised by: his body stands on the lid from ATLAS_FROM s on (a still figure, to see how the two look together)
@@ -63,6 +63,7 @@ func _aim(now: String) -> void:
 		"game": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"eyes": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"screen": var s: Vector3 = Vector3(v.rec.screens.at[0][0], v.rec.screens.at[0][1], v.rec.screens.at[0][2]); cam.look_at_from_position(f * (s + Vector3(0.10, 0.16, 0.42)), f * s); fov = 46.0
+		"console": cam.look_at_from_position(f * Vector3(0.05, 0.24, -0.24), f * Vector3(0, -0.15, -0.62)); fov = 40.0
 		"ride": cam.look_at_from_position(f * Vector3(2.6, 2.6, 5.2), f * Vector3(0, 0.9, -0.6)); fov = 52.0
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
@@ -80,7 +81,7 @@ func _see() -> void:
 	if v == null: return
 	var shot := ""
 	for q in cuts: if t >= q[1] - 0.6 and t < q[2]: shot = q[0]
-	for i in at_.size(): if t < at_[i] + 0.099: shot = views[i]; break
+	for i in at_.size(): if t < at_[i] + 0.099: shot = views[i] if t > at_[i] - 1.0 else ""; break
 	if _env("SEAT", "") != "" and (shot == "eyes") != (own == "eyes"): own = shot; g.cam.request("first_person" if shot == "eyes" else "swim")
 	for q in cuts: if t >= q[1] and t < q[2]: _aim(q[0])
 	for i in at_.size(): if t < at_[i] + 0.099: _aim(views[i]); break
@@ -97,6 +98,10 @@ func _process(_d: float) -> bool:
 	if not at_.is_empty():
 		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, attends %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.heed])
 	elif now != "" and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
+	var l = v.cockpit.lens
+	if l != null and l.k > 0.0 and frame % 6 == 0 and _env("TRACE", "") != "":      # what his picture costs beside the eye's own: triangles, calls, and the same for shadows
+		var c := []; for q in [l._vp.get_viewport_rid(), root.get_viewport_rid()]: for ty in [0, 1]: for i in [1, 2]: c.append(RenderingServer.viewport_get_render_info(q, ty, i))
+		print("LENS t %.2f k %.2f, his %s hers %s" % [t, l.k, c.slice(0, 4), c.slice(4)])
 	if frame % 30 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d: state %d looks at %s, she is %.1f m away, bows %d, goodbyes %d, turn %.2f" % [t, Time.get_ticks_msec(), v.mind.state, v.mind.what, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.nods, v.mind.byes, v.mind.turn])
 	if t > last + 0.05: print("SHIP LOOK done, %d pictures, %d s" % [n, Time.get_ticks_msec() / 1000]); quit(); return true
 	return false

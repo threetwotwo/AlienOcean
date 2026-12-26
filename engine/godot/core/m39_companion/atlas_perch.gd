@@ -1,6 +1,6 @@
 ## M39 Atlas on a ship's lid 0.1.0 (companions thread, 26 Dec 2026): called, he comes down into the dish, sits there turning like a turret, and goes up again. Engine-free.
 ## Only when called (Thalassa companion-ai.js: he never docks by himself). From OVER metres above the dish he moves in the ship's own frame, so a landing is the same whether it drives or stands.
-##   pad = what the ship gives each tick: {at: Transform3D (middle of the dish, y out of the hull, -z the nose), vel, turn (rad/s round up), wants}; {} = no ship
+##   pad = what the ship gives each tick: {at: Transform3D (middle of the dish, y out of the hull, -z the nose), vel, turn (rad/s round up), wants, free: how many degrees below level he sees over the ship's own body, all round in equal steps from the nose to the left}; {} = no ship
 ##   step(dt, flight, mind, pad, world, water_top) -> true when it has placed him itself: then the flight must not
 extends RefCounted
 const OVER := 0.70              # m over the dish: here he takes over the ship's motion
@@ -42,13 +42,13 @@ func step(dt: float, f, m, pad: Dictionary, world = null, water_top := INF) -> b
 		for k in [0, 2]: rel_v[k] += (-rel[k] * 9.0 - rel_v[k] * 6.0) * h      # settles over the middle without a swing
 		rel += rel_v * h
 		if state == "sits" or (state == "down" and rel.y - FOOT < TOUCH): state = "sits"; rel = Vector3(0, FOOT, 0); rel_v = Vector3.ZERO; break
-	m.perch = state; f.pos = at * rel; f.vel = ship + spin.cross(f.pos - at.origin) + at.basis * rel_v; f.push = Vector3.ZERO
+	m.perch = state; m.dish = pad if state != "up" else {}; f.pos = at * rel; f.vel = ship + spin.cross(f.pos - at.origin) + at.basis * rel_v; f.push = Vector3.ZERO
 	if state == "up" and height >= OVER: _off(f, m); return true
 	return true
 
 func _off(f, m) -> void:
 	if state != "away" or held or f.lands: f.errand = null
-	state = "away"; held = false; m.perch = "away"; f.lands = false; f.errand_vel = Vector3.ZERO
+	state = "away"; held = false; m.perch = "away"; m.dish = {}; f.lands = false; f.errand_vel = Vector3.ZERO
 
 ## open water over the dish: a ball that stands free of the hull itself, up to `high` over it
 func _room(at: Transform3D, world, water_top: float, high: float) -> bool:
