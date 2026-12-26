@@ -25,6 +25,10 @@ day the milestone was reached.
 - kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
 - The foot is flatter and wider, so a seat of v257 has to be set anew. Tried upright at scale 1: a at (-27.5, -40.5, -11.74), b at (-26.6, -40.5, -11.74) show the rubble with its rim in the sand; at -11.95 the sand hid it. Placed in no scene.
 
+## A foot for the bare boulder on her way in (26 Dec, garden picture thread; not in the game yet)
+- What you will see: the boulder with the sea whips no longer stands on the sand like an egg. Low corals of three sizes lie at its foot, a rose cushion with a pink leaf over it, orchid and gold beside it, a violet round coral at the end, and an orange round coral at the shaded end; behind the whips the rock stays dark and bare. Two violet leaf corals at the domes that stood on their edges stand on their stems now.
+- Why: two judges looked at the whole garden in eight views (round 79) and both called this view the weakest. Plan `garden_steps/boulder_foot.json`; 9 corals more, 2,219 in all.
+
 ## A gold feather star at the domes and a giant clam half way in (26 Dec, garden picture thread; not in the game yet)
 - What you will see: one gold feather star holds on to the big violet round coral at the domes, right beside her way, and leans in the current; half way in one old giant clam with a violet lip lies at a stone's foot beside the violet round corals. At the domes the coral before the violet round one is pink, and a tube sponge no longer lies on the rock like a broken cup. The ragged gold patch on the sand at the quiet stretch is gone, the leaf corals that burnt out to lime are deep sea green, and the red table coral at the domes stands 40 cm further back without its glowing rim.
 - `tools/blockout/feet_check.py` 0.1.0: which corals stand neither in the sand nor on a rock, and seats them (6 of 566, all far from her way).
