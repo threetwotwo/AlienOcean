@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two corals that shone too much (26 Dec, hero corals thread; asked by the garden's lead)
+
+- Mint plates kf_plate_b1, b2, b3_mint _v260 (`kit/deep_plates.py`, repaints finished plates): deep sea green, dark in the grooves and toward the stem, a narrow pale rim. v225 burnt out to a flat lime sheet in the sun. Same shapes and seats, only the names change.
+- Red tiered table kf_tiers_a_rose_v259 (`kit/hero_tiers.py` 0.2.0, "calmrose"): its rim behind the girl looked like a string of lamps. Turning the skin's edge off, its fuzz down and the paint darker hardly changed it: the sun reaches only the front row of fingers there. The calmer paint AND a seat 40 cm further back, (4.55, 6.47, -7.22) for (4.35, 6.12, -7.22), cure it together.
+- Placed in no scene.
+
 ## Sea whips on flat rubble, bent by one current (26 Dec, hero corals thread; the wishes of the judges of rounds 73 and 74)
 
 - kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
