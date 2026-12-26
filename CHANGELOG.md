@@ -13,6 +13,14 @@ day the milestone was reached.
 ## Elkhorn coral, a new large kind for the garden (26 Dec, hero corals thread; placed in no scene yet)
 - Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics". Few arms that leave a short trunk and widen to broad palms with a notched edge, honey yellow. Nothing else in the garden has that outline.
 - `tools/reef/kit/hero_species.py` 0.1.0; pack `kf_elkhorn_v251` (`kf_elkhorn_a_honey_v251` 1.5 m wide, 12,000 triangles near; `kf_elkhorn_c_honey_v251` 0.8 m, 6,000), five levels each.
+
+## Three new small species for the calm garden: feather stars, giant clams, mushroom corals (26 Dec, reef thread; Gary: "Feel free to create more species")
+- Not placed yet: nothing in the game changes until the garden's lead sets them in a reef and Gary has seen it.
+- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
+- Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
+- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
+- Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
