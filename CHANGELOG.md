@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sea whips on flat rubble, bent by one current (26 Dec, hero corals thread; the wishes of the judges of rounds 73 and 74)
+
+- kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
+- The foot is flatter and wider, so a seat of v257 is about 10 cm too deep: set the origin 2 to 5 cm above the sand. Placed in no scene.
+
 ## Sea whips with a deep foot and pale ends (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_whip_a and b _v257, lavender and cream (`kit/hero_species.py`): each rod starts deep in its own colour and its last tenth is pale. Shapes, stone and seats are those of v255, so only the name changes. Seen in the garden from 3 m, placed in no scene.
