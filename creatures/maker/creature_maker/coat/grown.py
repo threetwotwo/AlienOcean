@@ -41,6 +41,10 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
     layers whose record says fins true; their results follow the body's in core/ring (ns + len(Pf)).
     Returns a list per layer of dict(core, ring, cells, ringCells) with core/ring (ns,) in 0..1."""
     if not layers: return []
+    laid = [bool(L.get('flecks')) for L in layers]      # (single scales, laid by skin.flecks once the rest has grown: no reaction)
+    if any(laid):
+        rest = iter(grow([L for L, q in zip(layers, laid) if not q], V, F, P, form, chart, rec, cache, log, fin)); n = len(P) + (len(fin[2]) if fin is not None else 0)
+        return [dict(core=np.zeros(n), ring=None, cells=L.get('cells') or {}, ringCells=None, cls=L.get('class', 'spots'), ms=None) if q else next(rest) for L, q in zip(layers, laid)]
     node = shutil.which('node')
     if node is None:
         if log is not None: log.append(dict(input='paint.marks (grown)', source='SKIPPED', value='node not found: grown coat needs node'))

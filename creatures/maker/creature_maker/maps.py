@@ -732,6 +732,12 @@ def bake_body(B, uvr, res, out, fins=None):
         for L, g in zip(PA['grown'], G):
             if g['cls'] in ('spots',) and rim_.any(): g['core'] = np.r_[whole_off(g['core'][:nb], M, rim_), g['core'][nb:]]
         for L, g in zip(PA['grown'], G):
+            if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
+        for L, g in zip(PA['grown'], G):
+            if L.get('on') == 'lips':
+                on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
+                if g['ring'] is not None: g['ring'] = np.r_[g['ring'][:nb] * on, g['ring'][nb:]]
+        for L, g in zip(PA['grown'], G):
             if L.get('clump'): g['core'] = np.r_[g['core'][:nb] * skin.clumps(P, float(L['clump'][0]), float(L['clump'][1]), int(L.get('seed', 0))), g['core'][nb:]]
         for li, (L, g) in enumerate(zip(PA['grown'], G)):
             if L.get('seat') == 'scale':
@@ -742,7 +748,7 @@ def bake_body(B, uvr, res, out, fins=None):
         SK = LK and LK.get('skin')
         if SK:      # the pigment sits in the scales: densest along their edges, thinnest in the middle of each (coat/skin.py lace)
             for L, g in zip(PA['grown'], G):
-                if L.get('airbrush') and L.get('fade_SL'): continue          # (record airbrush: one tone runs into the next over many scales with no net between them, a triggerfish's black into its cream; laced, it ended scale by scale like a torn edge)
+                if L.get('flecks') or (L.get('airbrush') and L.get('fade_SL')): continue          # (record airbrush: one tone runs into the next over many scales with no net between them, a triggerfish's black into its cream; laced, it ended scale by scale like a torn edge)
                 a_, b_ = skin.lace(P, g['core'][:nb], None if g['ring'] is None else g['ring'][:nb], mid_u, inked, sp0, SK, L.get('fade_SL'), float((L.get('prepattern') or {}).get('lines_edge') or 0), float(L.get('ring_soft') or 0), float(L.get('step') or 0), SIDS); g['core'] = np.r_[a_, g['core'][nb:]]
                 if b_ is not None: g['ring'] = np.r_[b_, g['ring'][nb:]]
                 if L.get('waver'):

@@ -324,7 +324,7 @@ def apply_record(rec, P):
         if not M.get('seat', True): L.pop('seat', None)
         if M.get('budget') is False: L['budget'] = False
         if K.get('pigment'): L['_pigment'] = dict(K['pigment'], **({'T': 1 - float(L['dense'])} if L.get('dense') is not None else {}))         # '_' keys stay out of the solver's job and cache key (record marks[].dense: how much of the light its pigment takes, where it is not the black of a speck: a jack's olive scutes)
-        if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
+        if K.get('soften_SL') and not L.get('flecks'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
         if c and (P.get('palette') or {}).get(c) and not (P.get('silver') and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
         if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1

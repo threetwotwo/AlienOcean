@@ -42,6 +42,7 @@ SOFT = (0.16, 0.9, 0.8, 0.45)      # DEFAULT: ... soft lips: how much further th
                    # how much thinner they get
 LINE = 0.65        # DEFAULT: ... the half width of the dark line between them (record mouth.dark), x their radius
 BARE = (2.0, 3.2)  # DEFAULT: no scales nearer to the lips' line than the first, all of them from the second on, x the lips' radius
+LIPS = (0.25, 0.7) # DEFAULT: the lips' own colour is whole on their rolls and out this far off them, x their radius
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
 NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
@@ -164,6 +165,16 @@ class Face:
         """how much of the head's scales stands at each point round the mouth: none on the lips' rolls and in the fold behind them."""
         P = np.asarray(P, float); k = np.ones(len(P)); m = np.where(P[:, 0] < self.M[:, 0].max() + BARE[1] * self.rm)[0]
         if len(m): d, _ = tube(P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1], self.M, np.zeros(len(self.M))); k[m] = sstep((d / self.rm - BARE[0]) / (BARE[1] - BARE[0]))
+        return k
+
+    def on_lips(self, P):
+        """the skin of the lips themselves, 1 on both rolls and out in the fold behind them (record: a mark's `on`: "lips"). A lip has a colour of its own that ends where the lip ends; laid on by its
+        place along and down the body it ran off a small mouth onto the chin, like a bruise, and left half of a big one grey (26 Dec)."""
+        P = np.asarray(P, float); k = np.zeros(len(P)); m = np.where(P[:, 0] < max(self.M[:, 0].max(), self.blade[:, 0].max() if self.plate else 0) + 4 * self.rm)[0]
+        if not len(m): return k
+        q = P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1]; d = np.minimum(tube(q, self.Cu, self.ru)[0], tube(q, self.Cl, self.rl)[0]) / self.rm; k[m] = 1 - sstep((d - LIPS[0]) / (LIPS[1] - LIPS[0]))
+        if self.plate:      # (the upper lip of a perch-like fish is the front of its jaw plate: one colour to the plate's rear end)
+            ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W))
         return k
 
     def edge(self, Q, C):

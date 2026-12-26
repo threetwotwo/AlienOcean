@@ -135,6 +135,38 @@ def clumps(P, size, share, seed=0):
     q = np.quantile(v, 1 - float(np.clip(share, 0, 1))); return smooth(q - 0.05, q + 0.05, v)
 
 
+def in_zones(zones, x, hs):
+    """0..1 at each point: how much of a layer's zones (record zone: one or a list of {s, h_bottom, h_top, soft_h}) lies there."""
+    w = np.zeros(len(x))
+    for z in (zones if isinstance(zones, list) else [zones or {}]):
+        a, b = z.get('s', (-1.0, 2.0)); k = max(float(z.get('soft_h', 0.05)), 1e-6) / 2; lo, hi = z.get('h_bottom', -9.0), z.get('h_top', 9.0)
+        w = np.maximum(w, smooth(a - 0.01, a + 0.01, x) * (1 - smooth(b - 0.01, b + 0.01, x)) * smooth(lo - k, lo + k, hs) * (1 - smooth(hi - k, hi + k, hs)))
+    return w
+
+
+def flecks(P, along, round_, zone, rec, texel, seed=0):
+    """single scales that wear a colour of their own, in ragged groups with bare skin between (record layer `flecks`: {size: a scale, SL; group: [how wide a group is, SL, the share of the skin under
+    groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
+    reaction it took forty minutes and ran together to flat splashes (26 Dec). along, round_: each point's place along the body and round it (SL); zone: 0..1, how likely a scale is there to wear it at all; texel: SL.
+    -> 0..1 at each point"""
+    c = float(rec.get('size', 0.0055)); wide, share = rec.get('group', (0.026, 0.3)); side = np.where(P[:, 2] >= 0, 0, 1)
+    n1, n2 = (grid_noise(k + seed) for k in (31, 47)); group = lambda x, y, s: n1(x / wide + 37.0 * s, y / wide) + 0.5 * n2(2.1 * x / wide + 37.0 * s + 0.3, 2.1 * y / wide + 0.7)
+    some = np.random.default_rng(seed).choice(len(P), min(len(P), 200000), replace=False); q = np.quantile(group(along[some], round_[some], side[some]), 1 - float(share)); hash_ = np.random.default_rng(seed + 5).random(1 << 16)
+    out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
+    for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
+        x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
+        for b in (-1, 0, 1):
+            j = np.floor(v).astype(int) + b; i0 = np.floor(x / c - 0.5 * (j % 2)).astype(int)
+            for a in (-1, 0, 1):
+                i = i0 + a; h = (i * 7919 + j * 104729 + s0 * 31337) % (1 << 16); d = (x / c - i - 0.5 - 0.5 * (j % 2) - 0.5 * (hash_[h] - 0.5)) ** 2 + (0.86 * (v - j - 0.5) - 0.4 * (hash_[(h * 3 + 1) % (1 << 16)] - 0.5)) ** 2
+                m = d < best; best[m] = d[m]; ci[m] = i[m]; cj[m] = j[m]
+        _, k = np.unique(((s0 * 2 + 1) * 1000003 + ci) * 4001 + cj, return_inverse=True); n = np.bincount(k)
+        cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x, y, z0, s0)); ci, cj = (np.round(np.bincount(k, w_) / n).astype(int) for w_ in (ci, cj)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, cs))
+        p = cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0)
+        out[near] += 0.25 * (hash_[(ci * 15485863 + cj * 32452843 + np.round(cs).astype(int) * 49979687 + 17) % (1 << 16)] < p)[k]
+    return out
+
+
 def waver(P, core, ring, amount, step, seed=11):
     """a stripe's edges as they stand on a living fish: iridophores lie in the scales, so the stripe swings a little from scale to scale and its two edges are frayed across its run, three or
     four streaks to a scale, each edge on its own (bluestripe snapper close up, iNaturalist 25906811 and 14126203: the ruler-straight ribbon with its even line read as a sticker to two

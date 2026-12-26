@@ -84,7 +84,14 @@ func _level_light(name: String) -> void:
 	away = Vector3(600, 0, 0)      # (clear of the pools: their floors would stand over it)
 	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
 	sand.mesh = pl; sand.material_override = m; sand.position = Vector3(g.girl.body.global_position.x, LagoonWaterField.SURFACE_Y - deep, g.girl.body.global_position.z) + away; g.add_child(sand)
+	g.world_root.use_world_height(Floor.new(deep))      # (the world asks how deep the sea is under the eye, and 600 m out it was the open ocean's: its water, and Godot's film in place of the level's own, which greys every bright yellow: 26 Dec)
 	if OS.get_environment("AO_CLOSE_DEPTH") == "": OS.set_environment("AO_CLOSE_DEPTH", str(deep - 2.0))
+
+## AO_CLOSE_LIGHT: the bare floor under the fish, as the world's height record gives it.
+class Floor:
+	var surface_y := LagoonWaterField.SURFACE_Y; var deep: float
+	func _init(d: float) -> void: deep = d
+	func y_at(_x: float, _z: float, _r: float) -> float: return surface_y - deep
 
 func _order() -> void:
 	jobs = []; ji = -1
@@ -175,6 +182,7 @@ func _next() -> bool:
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)
+	if ji == 0: print("film %.2f, floor %.1f m under the eye's surface" % [g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
 	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true

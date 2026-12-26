@@ -256,6 +256,18 @@ def test_pouting_lips_stand_off_in_the_middle_only_and_no_lip_wears_scales(tmp_p
     k = a.bare_lips(np.r_[a.M, a.Cu, a.Cl]); far = a.bare_lips(a.M + [0, 5 * a.rm, 0]); assert k.max() < 0.05 and far[-1] > 0.95 and a.bare_lips([[0.5, 0, 0.1]])[0] == 1
 
 
+def test_a_lips_own_colour_ends_where_the_lip_ends(tmp_path):
+    """record mark `on`: "lips" (26 Dec: a sergeant major's blue ran off its small mouth onto the chin, and grey lay over half a snapper's lips): whole on both rolls, gone two radii off them, none on the flank; planted: the mouth's line
+    alone, whose reach at the corner, where a roll is thin, was wider than the lip."""
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    from creature_maker.record import adapt
+    F = Face(Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))))
+    up = F.Cu + [0, 1, 0] * F.ru[:, None]; lo = F.Cl - [0, 1, 0] * F.rl[:, None]; n = int(0.6 * len(up))
+    assert F.on_lips(up).min() > 0.9 and F.on_lips(lo).min() > 0.9 and F.on_lips([[0.5, 0, 0.1]])[0] == 0
+    far = np.r_[(up + [0, 2 * F.rm, 0])[:n], (lo - [0, 2 * F.rm, 0])[:n]]; assert F.on_lips(far).max() < 0.05
+
+
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
     """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
     corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""

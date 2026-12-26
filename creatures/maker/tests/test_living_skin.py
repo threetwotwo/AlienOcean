@@ -582,3 +582,16 @@ def test_a_shade_round_a_mark_keeps_its_strength_where_every_scale_wears_its_own
     t = 0.0006; y, x = np.mgrid[:80, :200]; P = np.stack([x.ravel() * t, y.ravel() * t, np.full(x.size, 0.05)], -1); ink = np.where(np.abs(P[:, 1] - 0.024) < 0.002, 0.6, 0.0); gold, dark = np.array([0.6, 0.45, 0.05]), np.array([0.02, 0.01, 0.03])
     col = gold * (1 - ink)[:, None] + dark * ink[:, None]; ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; q = skin.own_paint(col, P, ids, 0.01, hard=ink)
     assert np.abs(q[ink > 0] - col[ink > 0]).max() < 0.02 and np.abs(q[ink == 0] - gold).max() < 0.02      # (planted: 0.36 of ink would be 0.14 off)
+
+
+def test_flecks_are_whole_scales_in_ragged_groups():
+    """record layer `flecks` (26 Dec, the bluefin trevally's blue: grown as spots of a scale's size it ran together to flat splashes): every scale wears it whole or not at all, they stand in groups with bare skin between,
+    none where the zone is nought, and the two sides of the fish differ. Planted: the same number of scales strewn evenly has far less in groups."""
+    from creature_maker.coat import skin
+    n = 700; X, Y = np.meshgrid(np.linspace(0, 0.6, n), np.linspace(0, 0.2, n // 3)); z = np.where(X.ravel() < 0.5, 1.0, 0.0); rec = dict(size=0.006, group=[0.02, 0.3], fill=0.65, stray=0.02)
+    P = np.c_[X.ravel(), Y.ravel(), np.full(X.size, 0.1)]; look = lambda P_, r, s=3: skin.flecks(P_, P_[:, 0], P_[:, 1], z, r, 0.6 / n, s).reshape(X.shape)
+    k = look(P, rec); share = k.mean() / (z.mean()); assert 0.1 < share < 0.35 and k.reshape(-1)[z == 0].max() < 0.3
+    assert np.mean((k > 0.05) & (k < 0.95)) < 0.35 * share, 'scales half worn'
+    from scipy.ndimage import uniform_filter
+    lumpy = lambda a: float(np.std(uniform_filter(a[:, :int(0.48 / 0.6 * n)], 25))); even = look(P, dict(rec, fill=share, stray=share)); assert lumpy(k) > 1.5 * lumpy(even)
+    assert np.abs(look(P * [1, 1, -1], rec) - k).mean() > 0.5 * share
