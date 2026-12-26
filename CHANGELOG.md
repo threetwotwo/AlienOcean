@@ -5,8 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## The surgeonfish cross her way into the garden (26 Dec, ecosystem thread; asked for by the garden's thread)
-- What you will see: as she swims into the calm garden for the first time, fourteen striped fish stream over the open sand in front of her, from the stones on her right to the foot of the hill on her left, and come down there to graze. Rush in, and they stay where they are.
-- `core/m35_lives/graze.gd` 0.4.0, record key "graze" `cross`: a level names one place on her way; her first calm coming sets the moment and their pace. Numbers and why 2 m/s sees less than 1 m/s: `sandboxes/grey_graze/PASS.md` G11, `tests/test_graze_cross.gd`.
+- What you will see: as she swims into the calm garden for the first time, fourteen striped fish stream over the open sand in front of her, from the stones on her right to the foot of the hill on her left, and come down there to graze. Rush in, and they turn back.
+- `core/m35_lives/graze.gd` 0.4.0, record key "graze" `cross`: a level names one place on her way; her first calm coming sets the moment, her pace theirs. Numbers and why 2 m/s sees less than 1 m/s: `sandboxes/grey_graze/PASS.md` G11, `tests/test_graze_cross.gd`.
+- Fish with a pigment coat keep their stripes and spots at a distance (`_PIGMENT` `mark_bias` 0, was 1): the softer drawing was made against glittering specks on silver fish and wiped out a surgeonfish's thin bars.
 - `tests/test_lagoon_graze.gd --from` looked from 2.4 m too low (levels count from the water's surface).
 
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
