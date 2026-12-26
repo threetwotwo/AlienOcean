@@ -45,11 +45,12 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 const float PART = 0.5 * 0.010 / 1.336;      // x tan (1 + tan^2) of the sun's slant under water x depth
 float net_hue(vec3 wpos, float depth, float pixel_m) {
 	float tile = water_caus_k.x;
-	if (tile <= 1.5 || depth < CAUS_DEEP_FROM.x) return 0.0;
+	float tx = tile / float(textureSize(water_caus_deep, 0).x), near = 1.0 - smoothstep(2.0 * tx, 6.0 * tx, pixel_m);      // (far off an edge is finer than a pixel)
+	if (tile <= 1.5 || depth < CAUS_DEEP_FROM.x || near <= 0.0) return 0.0;
 	vec2 t = water_sun_w.xz / max(water_sun_w.y, 0.2), d = t * (1.0 + dot(t, t)) * PART * P.net.x * depth;
 	vec2 e = wpos.xz + t * depth, X = vec2(e.x, -e.y); d.y = -d.y;
-	float r = caus_deep_net(X + d, depth, pixel_m), b = caus_deep_net(X - d, depth, pixel_m);
-	return smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth) * (r - b) / max(r + b, 0.05);
+	float r = caus_deep_net(X + d, depth, 0.0), b = caus_deep_net(X - d, depth, 0.0);
+	return near * smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth) * (r - b) / max(r + b, 0.05);
 }
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = textureSize(depth_tex, 0);      // (the mirror's picture fills only a corner of dst)

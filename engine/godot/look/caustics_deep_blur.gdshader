@@ -15,7 +15,7 @@ void fragment() {
 	float px = float(textureSize(src, 0).x);
 	vec3 s = sqrt(0.25 * SUN_RAD * SUN_RAD * rad_k * rad_k + RIPPLE * RIPPLE) * soft * CAUS_DEEP_M / tile * px;      // texels along one axis; a disc's is half its radius
 	vec3 h = 0.5 / max(s * s, vec3(0.05)), sum = vec3(1.0), acc = textureLod(src, UV, 0.0).rgb;
-	for (int k = 0; k < (soft > 1.0 ? 5 : 3); k++) {             // two texels in one look, between them by their weights
+	for (int k = 0; k < (soft > 1.2 ? 5 : 3); k++) {             // two texels in one look, between them by their weights
 		float a = float(2 * k + 1); vec3 wa = exp(-h * a * a), wb = exp(-h * (a + 1.0) * (a + 1.0)), w = wa + wb, at = (a + wb / max(w, vec3(1e-9))) / px;
 		sum += 2.0 * w;
 		acc.r += w.r * (textureLod(src, UV + axis * at.r, 0.0).r + textureLod(src, UV - axis * at.r, 0.0).r);
