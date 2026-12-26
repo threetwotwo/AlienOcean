@@ -771,7 +771,7 @@ def bake_body(B, uvr, res, out, fins=None):
         if LK.get('near_skin') and OWN:      # up close every scale wears one colour (coat/skin.own_paint); the school's copy stays smooth, its scales are under a pixel
             hard = np.max([np.zeros(len(P))] + [np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for L, g in zip(PA['grown'], G) if not (L.get('airbrush') or L.get('fade_SL'))], axis=0) if PA.get('grown') else None
             own_c = col.copy()
-            for i_, (w_, on_, ids_, size_) in enumerate(OWN): own_c[on_] += w_[:, None] * (skin.own_paint(col[on_], P[on_], skin.cell_ids(ids_, P[on_]), size_, seed=i_, hard=None if hard is None else hard[on_]) - col[on_])
+            for i_, (w_, on_, ids_, size_) in enumerate(OWN): own_c[on_] += skin.own_share(w_, sw[on_] if PALE else None)[:, None] * (skin.own_paint(col[on_], P[on_], skin.cell_ids(ids_, P[on_]), size_, seed=i_, hard=None if hard is None else hard[on_]) - col[on_])
         own_c, col = [skin.margins(c_, P, EDGES, eye_, SK) for c_ in (own_c, col)]; np.save(os.path.join(out, 'skin_vein.npy'), VE.astype(np.float32))
         if fins:      # the fins are the same skin: the back fin takes the back's deep end of the pigment, the anal fin the belly's
             Q_, (r_, c_i) = fin_points(fins, out)[2:]; at_ = os.path.join(out, 'fin_base.png'); fb = np.asarray(Image.open(at_).convert('RGBA'), float)[::-1] / 255.0
