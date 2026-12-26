@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """giant_clam.py 0.3.0 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
 Built as the animal is: two thick shells that share one wave along their edge, so they would close tooth in gap; every fold of the shell runs from the hinge to the lip and carries the scales of the
-years it grew. The mantle is one soft sheet from lip to lip: it hangs over both edges in ruffles, swells over them, and sinks to a dark slit in the middle with its breathing hole.
+years it grew. The pale shells stand half out of the rock and carry the outline; between them the mantle is one narrow soft sheet from lip to lip, in uneven waves, that sinks to a dark slit in the middle with its breathing hole.
 usage: giant_clam.py <out dir> <version> [a_cobalt ...]    (shapes a b c = three old ones of about 60 cm; paints violet, turquoise: pale fluted shells first, they carry the outline from 4 m on; between them a narrow mantle, bright only along its lip) -> kf_kit_clam_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
 """
 import os, sys
