@@ -25,6 +25,8 @@ var room: RefCounted = null
 ## her hands on things: hold("L", record, part), let_go("L") (core/m04_body/arm_hold.gd, 26 Dec 2026)
 const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 var hands: RefCounted = null
+## how softly light goes round her skin, face and hands alike (0 = the film model's law; Gary, 26 Dec 2026: "shading seems to hard")
+const SKIN_SOFT := 0.6
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
@@ -45,10 +47,10 @@ func _load() -> bool:
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
-		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0})
-		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0})
+		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
+		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
-		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": 0.6}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": 0.6})
+		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
 		hands = ArmHold.new(bind)
 	mats["film"] = _mat("girl_light_glass", {"only_under": 1.0}); mats["film"].render_priority = 2      # after the underwater view (0) and the marine snow (1)
 	var inst: Node = (load(DIR + "girl.glb") as PackedScene).instantiate()

@@ -19,7 +19,7 @@ uniform float relief_k = 1.0;
 uniform float cloth_sun = 0.52;                        // so much of the sun a thick bright cloth throws back at once
 uniform float cloth_glow = 0.45;                       // and so much of the rest comes out coloured where it turns away
 uniform vec3 skin_shade = vec3(0.42, 0.325, 0.28);     // skin in shadow: light that came through it, reddish
-uniform float skin_soft = 0.0;                         // 1 = a child's soft skin: light creeps round the form, no hard edge to the shade, and the shade stays warm and light (her hands, 26 Dec 2026)
+uniform float skin_soft = 0.0;                         // 1 = a child's soft skin: light creeps round the form, no hard edge to the shade, and the shade stays warm and light (26 Dec 2026)
 uniform float sheen_k = 0.18;
 uniform float water_rim_k = 0.20;
 uniform float rim_k = 0.35;
