@@ -126,6 +126,14 @@ def _ride(V, faces, uv, tags, held, lines):
     return csr_matrix((np.r_[val, [go[v][2] for v in go]], (row, col)), shape=(len(V),) * 2), uv
 
 
+def _is_cover(within, arc, ends):
+    """whether the marked arc of a slit's rim is the gill cover's edge. A cover's own skin leads forward and up from its edge, the body's behind it back and down. (Told by which arc
+    lies further forward on the whole it was a coin toss: along the throat the two run side by side, and the arc that counts both ends won. On the trevally's right side the cover was taken for
+    the body and laid IN under the flank: a hard black dash along the throat on that side alone, three blind judges, 26 Dec.)"""
+    k = np.ones(len(arc), bool); k[list(ends)] = False; q = within / (np.linalg.norm(within, axis=1, keepdims=True) + 1e-12) @ np.array([-1.0, 1.0, 0.0])
+    return q[arc & k].mean() > q[~arc & k].mean()
+
+
 def _gill_shut(V, VN, faces, tags):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
@@ -138,8 +146,8 @@ def _gill_shut(V, VN, faces, tags):
         Q = Q[((q > lo) & (q < hi)).all(1)]; q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]]); tree = cKDTree(q)
     for loop in _rims(faces, tags, 'gill'):
         P = V[loop]; i = int(np.argmax(P[:, 1])); j = int(np.argmax(np.linalg.norm(P - P[i], axis=1))); i, j = sorted((i, j)); arc = np.zeros(len(loop), bool); arc[i:j + 1] = True
-        if P[arc, 0].mean() > P[~arc, 0].mean(): arc = ~arc          # the cover's edge is the forward one
-        L = np.array(loop); A, B = L[arc], [v for v, a in zip(loop, arc) if not a]; end = {loop[i], loop[j]}; order = [k for k in range(len(loop)) if arc[k]]
+        if not _is_cover(within[loop], arc, (i, j)): arc = ~arc
+        L = np.array(loop); A, B = L[arc], [v for v, a in zip(loop, arc) if not a]; end = {loop[i], loop[j]}; order = [k for k in range(len(loop)) if arc[k]]; go = []
         for v in B:
             if v in end: continue
             best = None
@@ -150,8 +158,11 @@ def _gill_shut(V, VN, faces, tags):
                 if best is None or d < best[0]: best = (d, X, e, loop[a], min(np.linalg.norm(X - P[i]), np.linalg.norm(X - P[j])))
             if best is None or best[0] >= SHUT_MAX: continue
             _, X, e, at, far = best; n = m[tree.query_ball_point(X, ROUND)].sum(0) if len(q) else VN[at]; n = VN[at] if not n.any() else n; n = n / (np.linalg.norm(n) + 1e-12)
-            g = np.cross(e, n); g *= np.sign(g @ within[at]) / (np.linalg.norm(g) + 1e-12)
-            D[v] = X - TUCK * n + min(UNDER_COVER, 0.3 * far) * (g - 0.25 * n) - V[v]
+            g = np.cross(e, n); go.append((v, X, n, g / (np.linalg.norm(g) + 1e-12), at, far))
+        # which way is in under the cover: the rim is walked one way all along, so one answer holds for all of it, and the whole edge gives it. (Asked vertex by vertex, three of the moon wrasse's went
+        # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
+        way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
+        for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, 0.3 * far) * (way * g - 0.25 * n) - V[v]
     return D
 
 

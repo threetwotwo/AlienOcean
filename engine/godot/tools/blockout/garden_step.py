@@ -15,6 +15,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   newer     [[piece, piece], ...] the same coral in a newer make, in the same seats: nothing else moves
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
+  tidy      true in a place's last plan: files no coral uses any more leave the scene, so the game does not load them
   chips_to  m from the eye at which the broken bits and shells round the reefs' feet end (a bit of 5 cm is 3 points of 1280 wide at 8 m)
   soft      one swaying coral or anemone that stands already gets another size and seat: "near" its place [x, y, z], "k" x its model's size, "at" [x, y], "sink" m into the sand there
   free      places animals need stay bare: {"name", "at": [[x, y, z, r], ...]}, no coral's body within r of them; "cover" takes the same list as "leave", "gather" as [x, y, r]
@@ -413,6 +414,7 @@ def main():
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
     drop(s, plan.get('hidden', []))
+    if plan.get('tidy'): s['reef'] = [e for e in s['reef'] if e['at']]
     if 'chips_to' in plan: [e.__setitem__('to', min(e['to'] or 1e4, plan['chips_to'])) for e in s['reef'] if 'light' not in e]
     for a_, b_ in plan.get('newer', []): size('assets/world/lagoon_keyframe/style_nemo/%s.glb' % b_); [e.__setitem__('file', e['file'].replace(a_, b_)) for e in s['reef']]
     print('coats: ' + '; '.join(garden_coats.lay(s['stones'], s['reef']))); print('%d stones, %d corals (%d before), %d with shells (%d before)' % (len(s['stones']), count(), n0, sum(len(e['at']) for e in s['reef']), all_))
