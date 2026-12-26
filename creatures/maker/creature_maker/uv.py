@@ -54,12 +54,12 @@ def unwrap(B):
     side_ = np.array([(1 if V[f, 2].mean() >= 0 else -1) if t in SKIN_TAGS else 0 for f, t in zip(faces, ftag)])
     # the flattening sees each gill slit welded shut, flap edge on lip edge: the cover flap lies 0.25 % SL over the body
     # lip by design (gill.py), and flattened as built it would lie over the lip's own texels
-    weld = {a: b for sl_ in SLITS for a, b in zip(sl_['A'], sl_['B'])}
+    weld, shut = slits_shut(V, SLITS)
     halves = {}
     for sg in (1, -1):
         fi = np.where(side_ == sg)[0]; ids = sorted(set(weld.get(v, v) for k in fi for v in faces[k]))
         loc = {v: i for i, v in enumerate(ids)}; loc.update({a: loc[b] for a, b in weld.items() if b in loc})
-        halves[sg] = (fi, loc, V[ids], [[loc[v] for v in faces[k]] for k in fi])
+        halves[sg] = (fi, loc, shut[ids], [[loc[v] for v in faces[k]] for k in fi])
     US, relax = flatten({sg: (h[2], h[3]) for sg, h in halves.items()}, rest=lambda P: density_rest(P, B))
     flat = {sg: (h[0], h[1], US[sg]) for sg, h in halves.items()}
     # one scale for both islands (one texel density over the whole skin), as large as fits the box
@@ -68,6 +68,15 @@ def unwrap(B):
         Up = np.stack([U_LEFT + (U[:, 0] - U[:, 0].min()) * S_UV, V_TOP[sg] - (U[:, 1].max() - U[:, 1]) * S_UV], -1)
         for k in fi: face_uv[k] = Up[[loc[v] for v in faces[k]]]
     return dict(face_uv=face_uv, s_uv=float(S_UV), uv_relax=relax, XT=np.array(mesh.vuv))
+
+
+def slits_shut(V, slits):
+    """the skin with each gill slit welded shut: ({vertex of the cover's margin: the body's lip vertex it meets}, the vertices with every lip laid on the margin).
+    The lip comes to the margin, not the margin to the lip: the flap reaches past the lip, and drawn back to it the strip of cover along its edge, which shows, got a
+    third of the texels round it, while the skin that gives way this way lies hidden under the cover."""
+    weld = {int(a): int(b) for s in slits for a, b in zip(s['A'], s['B'])}; V = np.array(V, float)
+    if weld: V[list(weld.values())] = V[list(weld)]
+    return weld, V
 
 
 def signed_areas(U, T):

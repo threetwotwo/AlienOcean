@@ -4,6 +4,34 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
+- What you will see: plump soft fingers of a child, no tendons or wrinkles, small rosy nails, in place of thin pointed ones and a crumpled thumb. She reaches for a rail, a control stick, a small handle or a button, opens her hand on the way, closes finger by finger until each one touches, stays on it while it moves, and lets go.
+- `tools/girl_light/hands.py`: a real child's hand (MakeHuman's child with 42 % of its baby, CC0; `hand_child.py`) on her own finger joints, which are MakeHuman's joints already, parts of their own with a sheet of 1024. As many triangles as the old hands. Second round after Gary's "Her hands look too old": a smoothed grown-up's hand still looked grown up. Third round ("Any open source hand models? Also shading seems to hard"): the child's hand, and `skin_soft` in look/girl_light.gdshader (face and hands alike: light creeps round the form, the shade stays warm). Pack assets/girl/light_r6c.tar (girl.glb and the two sheets; the rest stays in light_r5).
+- `core/m04_body/hand_grip.gd`: where a thing lies in her palm and how far each joint bends until the skin meets it; worked out once for each thing (about 20 ms), then kept. `core/m04_body/arm_hold.gd`: her arm's way there and back, last pass on the drawn pose. `girl_model.gd`: `hold(side, record, part)`, `let_go(side)`. Records: project files plans/companions/GRIPS.md.
+- Ready-made motion: recorded hands of 22 people (KIN-MUS UJI, CC BY 4.0), `tools/mocap/people_hands.py`, assets/girl/walk/hands.json.
+- Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
+- A record may say `through` (metres): a grip in a window, the open hand goes straight in before it closes (Atlas thread). She may change her mind on the way without a jump.
+- Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
+
+## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")
+- What you will see: a moon wrasse whose green bands run into its eye, with a clean cheek and scales that begin sharply behind the head; a bluestripe snapper with a slate brow that turns blue green, then yellow; and faces whose scales are felt more than seen. On both sides of each the gill cover lies closed: no black dash along the throat.
+- Gary, 26 Dec, on the snapper's face: "Not entirely sure if the scaly face is better. Maybe need to tone the scales a little bit. More tasteful." Each small scale of a head wore its own paint and lean as strongly as a scale of the flank, and small things of one contrast read louder. Style `near_skin.face` 0.45 (`coat/skin.face_scales`): under half of the flank's paint and lean, two thirds of its relief, on every species once it is built again; `record.style.face` sets it for one, 1 = as on the flank.
+- `engine/godot/tools/keyframe_fish.py`: each fish of a posed group also has its own turn, left or right (`TURN`), and a tail fin goes along with its root instead of hooking at its tips. Seven posed snappers and the small school for the garden's key picture: `snapper_posed_3.tar`.
+- Packs: `thalassoma_lunare_nemo` r6_dec26 (replaces r5_dec26), `lutjanus_kasmira_nemo` r18_dec26 (r17_dec26), `abudefduf_vaigiensis_nemo` r7_dec26 (r6_dec26: the same fish with a quieter face).
+
+## Specks no longer stand along a gill cover, and scales begin one by one (26 Dec, close fish thread; maker and living data, first used by the two fish above)
+- What you will see once a species is packed again: no row of long black dashes along a bluefin trevally's gill cover, like the teeth of a comb; behind a bare head the scales begin sharply, each one there or not, where they faded in like airbrush over four rows.
+- Two causes of the comb. A gill slit is open in the mesh, and a grown pattern lines its marks up along an open edge; the strip of cover along it had also been drawn back to the body's lip for the flattening and got about a third of the texels. `uv.slits_shut`: the body's lip, hidden under the cover, comes to the cover's edge instead. And the cover's fold turns into view as it lifts, wearing the edge's own colour drawn out: a speck that reaches the free edge (`coat/skin.free_rim`) is now left out whole (`maps.whole_off`).
+- `coat/skin.whole_scales`: up close (near skin only) the soft share of scaled skin is decided scale by scale. Named by a blind judge on the moon wrasse: "the nape dissolves in an airbrushed blur between the smooth head and the scales".
+- `record.style.clouds` (1 when unsaid): how far a coat's broad patches stray from its own hue. A silver fish's skin strays most, and on a trevally's bare brow that was muddy green and lilac clouds (blind judge 15); at 0.35 it wears one smooth head from olive to silver.
+- `record.paint.ground.regions`: a head's colour can reach over the brow (`above`) and end in a silver throat (`silver_below`), as a jack's brassy face does. The bluefin trevally's measured face colour was so faint that the style took it for grey and dropped it whole (chroma 8 under a limit of 10): a chalky cheek, named by a blind judge. Test `test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat`.
+- `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64).
+
+## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
+
+- On one side of every close fish the gill cover's lower edge was tucked IN under the flank: a hard black dash along the throat (named by judges on the moon wrasse and the trevally). The near level told the cover from the body by which edge lies further forward on the whole, a coin toss along the throat. It now goes by where each edge's own skin leads (`cage/near.py` `_is_cover`). Right on both sides of all 57 builds at hand; test in `test_maker.py`, the two edges swapped as planted fault. Fish show it once built again.
+- With the cover on the right side a second fault showed on the moon wrasse: a small open slot with straight corners. Each point of the body's lip asked only the skin beside it which way "under the cover" is, and three points went out instead of in. The whole edge now gives one answer (`_gill_shut`). Seen on the wrasse shut, on two breaths and wide open.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
@@ -413,7 +441,7 @@ day the milestone was reached.
 
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
 - Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
-- The arms lie inside the belly; a plate sinks, the elbows open, the hands slide out. No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
+- The arms lie in two slots in his belly, their outside is his skin (as an aircraft's wheel leg carries its door): they swing down, the forearms unfold, the hands open. The first way, a sinking plate, was dropped (Gary: it looked like a lift). No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
 - LEARNT: an arm that folds away must be checked at every step of its way, not only at both ends.
 
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half

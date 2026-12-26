@@ -15,6 +15,12 @@ A new head only: `newface.py WORN.pkl OUT.pkl OLD_EXPR NEW_EXPR [OLD_RIG.pkl]` t
 See her face from every side: `tools/girl_face_film.gd` (SIDES, SHAPES), in the game's own water, about 8 s a picture. Look from all sides and close up before anyone else does: 26 Dec her eyes stood too far apart with the outer corners up, the bridge of her nose was flat and her tongue stood high, and front pictures alone had not shown it.
 
 5. `clip.py parts /tmp/rigged.pkl /tmp/girl_hair.raw PARTS.npz`, then `room.py PARTS.npz girl_bind.json OUT_DIR`: how thick she is, for `core/m04_body/suit_room.gd` (girl_room.bin, "room" in girl_bind.json). Without it her arms go through the jacket.
+6. `hands.py LIGHT_DIR` (6 s), always last and again after every new girl.glb: takes the hands out of her skin and puts good ones in, as parts of their own (`girl_hands_LOD0..2`, one sheet of colour and one of relief). It writes her finger joints and how thick the skin is at each of them into girl_bind.json (`hand`), which `core/m04_body/hand_grip.gd` closes on things.
+
+## Her hands (26 Dec, Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips")
+- Shape: MakeHuman's child hand (`hand_child.py` makes `hand_source.npz`; AGE = share of the baby) laid over her own joints; tables at the top of hands.py (RAD = how thick, FAT, NAIL). Palm lines, folds and nails are painted by hands.py. The bones, their lengths and the cuffs did not change.
+- Holding: anything is one record, `girl_model.hold("L", record, part)` and `let_go("L")`. Record: at, axis (little finger to index), palm, r, length, kind bar, stick, pull or button; see the project files, plans/companions/GRIPS.md. The fingers close until their own skin touches, how the hand opens on the way is recorded from 22 people (tools/mocap/people_hands.py).
+- Look: `tools/girl_hold_film.gd` (THING=bar, stick, pull, button or a .glb with its GRIPS file). Quick, without the game: `tools/grip_lab.gd` and `grip_view.py`. Guarded by `tests/test_girl_hands.gd`.
 
 ## Does anything go through anything? (Gary, 25 Dec: "Lots of clipping happening")
 `tools/girl_clip_dump.gd` records her on a scripted course without drawing (COURSE=swim, turns or land; 10 s), `clip.py DUMP.bin PARTS.npz` bends the near mesh the same way and lists every pair of parts that cut each other where one can see it: in how many poses, how deep, how long. 20 s for 60 poses. `tests/test_suit_room.gd` guards the pose.

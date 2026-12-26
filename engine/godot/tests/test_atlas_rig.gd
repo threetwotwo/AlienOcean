@@ -29,5 +29,5 @@ func _initialize() -> void:
 			for k in 3: turn = maxf(turn, a.basis[k].distance_to(b.basis[k]))
 	ok("A1 every joint stands where it was designed", worst < 0.0005, "worst %.2f mm %s" % [worst * 1000.0, who])
 	ok("A2 and is turned the same way", turn < 0.002, "worst %.4f" % turn)
-	rig.arms(0.0); var hid: bool = rig.folded and not part["arm_l"].visible and not part["arm_r"].visible; rig.arms(0.01); ok("A3 folded arms are not drawn, and come back with the first movement", hid and part["arm_l"].visible and part["arm_r"].visible)
+	rig.arms(0.0); var hid: bool = rig.folded and part["arm_l"].visible and not part["fore_l"].visible and not part["fore_r"].visible; rig.arms(0.01); ok("A3 tucked in, the forearms are not drawn but his skin is closed; they come back with the first movement", hid and part["fore_l"].visible and part["fore_r"].visible)
 	root.free(); print("ATLAS RIG ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))
