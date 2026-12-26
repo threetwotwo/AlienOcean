@@ -1,0 +1,4 @@
+[
+ {"item": 0, "piece": "v8_head_garden9_own_gate", "from": "v8_head_garden7_te", "at": [-28.936, -38.13], "field": "WORK/v8_head_garden7_te_79.npz", "seed": 84, "cell": 0.024, "tris": 24000, "res": 2048, "grow": ["stone_own.py", "own_gate"], "rec_keys": {"solid_tris": 8000, "old": {"deep": 0.24, "steps": 1.6}, "felt": 0.6, "shades": {"violet": [[171, 150, 170], [129, 106, 128], [71, 52, 70]]}}},
+ {"item": 1, "piece": "v8_head_garden9_tb", "from": "v8_head_garden7_tb", "at": [0, 0], "field": "WORK/v8_head_garden7_tb_75.npz", "seed": 75, "cell": 0.024, "tris": 50000, "res": 4096, "grow": ["stone_own.py", "tb"], "rec_keys": {"solid_tris": 16666, "old": {"deep": 0.26}, "felt": 0.65, "shades": {"violet": [[171, 150, 170], [129, 106, 128], [71, 52, 70]]}}}
+]

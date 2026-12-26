@@ -70,3 +70,18 @@ def test_a_lips_rows_stand_evenly_round_the_corner():
     stack = lambda: [(1 - k / 5) * inner + k / 5 * outer for k in range(6)]; assert mouth.turned_over(stack()) == 0
     out, bad = mouth.ease(stack()); assert bad == 0 and mouth.turned_over(out) == 0
     assert mouth.turned_over(mouth.harmonic_patch(stack(), list(range(N)))) > 0
+
+
+def test_the_covers_own_edge_wears_no_shade_and_the_flanks_scales_run_up_to_it():
+    """the mesh carries the cover's skin past the bone's end: that lip is the cover's, pale, and the shade and the scales begin behind it. Below, the body's lip lies up inside the
+    cover's outline and is the body's all the same. Planted: the edge where the form's bone ends (a flat grey ribbon on the trevally's opening cover, 26 Dec)."""
+    y = np.linspace(0.08, -0.08, 17); col = lambda x: np.c_[x + 0 * y, y, 0.05 + 0 * y]; xs = [0.44, 0.47, 0.49, 0.5, 0.506, 0.504, 0.52, 0.55, 0.6]; V = np.concatenate([col(x) for x in xs]); n = len(y)      # (the lip, column 5, tucked in under the edge, column 4)
+    F = [[c * n + i, c * n + i + 1, (c + 1) * n + i + 1, (c + 1) * n + i] for c in range(len(xs) - 1) if c != 4 for i in range(n - 1)]; cuts = [(list(range(4 * n, 5 * n)), list(range(5 * n, 6 * n)))]
+    t = np.linspace(0.02, 0.98, 12); a, b = [q.ravel() for q in np.meshgrid(t, t)]; P = np.concatenate([V[f[0]] * ((1 - a) * (1 - b))[:, None] + V[f[1]] * (a * (1 - b))[:, None] + V[f[2]] * (a * b)[:, None] + V[f[3]] * ((1 - a) * b)[:, None] for f in F]); at = np.repeat(np.arange(len(F)), len(a))
+    bone = [dict(name='gill cover', free=[col(0.5)])]; eye = (0.3, 0.03); real = skin.real_edges(bone, V, F, cuts, at); grey = np.full((len(P), 3), 0.5); mid = np.abs(P[:, 1]) < 0.03; cover = np.array([f[0] < 4 * n for f in F])[at]
+    def seen(plates): return (skin.to_lab(skin.margins(grey, P, plates, eye, {})) - skin.to_lab(grey))[:, 0], skin.bare_rim(P, plates, eye)
+    d, k = seen(real); lip = mid & cover & (P[:, 0] > 0.5005) & (P[:, 0] < 0.5045); behind = mid & ~cover & (P[:, 0] > 0.509) & (P[:, 0] < 0.511); meet = mid & ~cover & (np.abs(P[:, 0] - 0.506) < 0.0008)
+    assert d[lip].min() > -2 and d[behind].max() < -8 and k[behind].min() > 0.95 and k[lip].max() < 0.05, (d[lip].min(), d[behind].max(), k[behind].min())
+    assert meet.sum() > 20 and d[meet].min() > -1      # (where the two sides touch on the map there is no jump)
+    d, k = seen(bone); assert d[lip].max() < -8 and d[meet].max() < -8      # planted
+    assert skin.real_edges(bone, V, F, [], at) is bone      # a fish without a slit keeps its bone's edge

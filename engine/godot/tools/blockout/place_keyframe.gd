@@ -9,6 +9,7 @@
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
 ##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
+##                "her", "lamp", "fish": the light on the --cast's girl and fish, see _cast_light
 ## --cast PACK: the picture's own girl and posed fish from a key frame pack (PACK/scene.json), stood as tools/keyframe_stage.gd stands them; needs GIRL=PACK/girl/girl.bin and LEVELS=0
 ##   guests    ["girl", "hero", "snaps", ...]: which of them (groups of the pack's scene); who lives in the level itself stays out
 ## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}, "camera": {what differs from the picture's own}, "coral": {number of the corals' skin: value}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
@@ -72,7 +73,7 @@ func _process(_d: float) -> bool:
 	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
 	if S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
-	if n == 1: _light(tries[0]); _coral(tries[0])
+	if n == 1: _light(tries[0]); _coral(tries[0]); _cast_light.call_deferred(tries[0])      # (her maker's own numbers are laid at the end of this frame)
 	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
 	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
 	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(_eye_y())      # as in play, where the clock runs on: what stands over her has its say in the water
@@ -81,7 +82,7 @@ func _process(_d: float) -> bool:
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
 		shot += 1
 		if shot >= tries.size(): return true
-		_light(tries[shot]); _coral(tries[shot]); n = 1
+		_light(tries[shot]); _coral(tries[shot]); _cast_light(tries[shot]); n = 1
 	return false
 
 ## the eye's own height, as in play (game_root.gd _world_phase). Until 25 Dec a fixed -1 m: every picture had the light, haze and grade of an eye 3.4 m down
@@ -106,6 +107,19 @@ func _light(t: Dictionary) -> void:
 	for r in rays:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, Vector3(t.ray[k][0], t.ray[k][1], t.ray[k][2]) if t.ray[k] is Array else t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
+
+## a try's own light on the --cast's girl and fish: {"her": ["suit,jacket:own_fill 0.6", ...], "lamp": [energy of each lamp in her visor], "fish": ["hero all caustic_strength 2", ...]}: a line of hers as in her
+## knobs.txt (pieces whose name begins so : value of their shader), a line of theirs as in FISH_LOOK (tools/keyframe_stage.gd). Every try names each number it means to change: what the last one set stays
+func _cast_light(t: Dictionary) -> void:
+	if guests == null: return
+	for l: String in t.get("her", []):
+		var w := l.split(" ", false); var who := w[0].get_slice(":", 0).split(","); var v: Variant = float(w[1]) if w.size() < 4 else Vector3(float(w[1]), float(w[2]), float(w[3])); var hit := 0
+		for c in guests.her.get_children(): if c is MeshInstance3D and c.material_override is ShaderMaterial and Array(who).any(func(k: String) -> bool: return str(c.name).begins_with(k)): c.material_override.set_shader_parameter(w[0].get_slice(":", 1), v); hit += 1
+		if hit == 0: push_error("no piece of hers for: " + l)
+	for i in t.get("lamp", []).size(): var c = guests.her.find_children("*", "OmniLight3D", false, false)[i] as OmniLight3D; c.light_energy = float(t.lamp[i])
+	for l: String in t.get("fish", []):
+		var w := l.split(" ", false); var skins: Dictionary = guests.coats.get(guests.COATS.get(w[0], ""), {})
+		for k: String in skins: if k == w[1] or w[1] == "all": ProgramFit.set_value(skins[k], w[2], float(w[3]) if w.size() < 6 else Vector3(float(w[3]), float(w[4]), float(w[5])))
 
 func _stand_girl(q: Dictionary) -> void: she.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))
 
