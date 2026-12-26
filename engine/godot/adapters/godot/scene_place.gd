@@ -56,7 +56,9 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 		var own := stamp.duplicate(); if i > 0: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
+			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
+			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
 		i += 1
 
 static func _skin(mesh: Mesh) -> float:
