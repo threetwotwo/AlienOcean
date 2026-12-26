@@ -575,3 +575,10 @@ def test_the_muscle_under_the_skin_shows_by_the_species_share():
     """26 Dec: pale zigzags ran up a trevally's dark back and a snapper's yellow flank, the sheets between blocks of muscle; living ones' pigment hides them (record.style.flesh)."""
     K = AO.profile('nemo')['skin'] if 'AO' in globals() else __import__('creature_maker.ao_style', fromlist=['x']).profile('nemo')['skin']
     assert skin.of_species(K, {})['flesh'] == K['flesh'] and skin.of_species(K, {'flesh': 0.2})['flesh'] == 0.2 * K['flesh'] and skin.of_species(K, {'flesh': 0.2})['vein'] == K['vein']
+
+
+def test_a_shade_round_a_mark_keeps_its_strength_where_every_scale_wears_its_own_paint():
+    """a line of 60 % ink came out at 36 % once each scale took one colour, and the line along a snapper's blue was a row of bristles (blind judge 25, 26 Dec)"""
+    t = 0.0006; y, x = np.mgrid[:80, :200]; P = np.stack([x.ravel() * t, y.ravel() * t, np.full(x.size, 0.05)], -1); ink = np.where(np.abs(P[:, 1] - 0.024) < 0.002, 0.6, 0.0); gold, dark = np.array([0.6, 0.45, 0.05]), np.array([0.02, 0.01, 0.03])
+    col = gold * (1 - ink)[:, None] + dark * ink[:, None]; ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; q = skin.own_paint(col, P, ids, 0.01, hard=ink)
+    assert np.abs(q[ink > 0] - col[ink > 0]).max() < 0.02 and np.abs(q[ink == 0] - gold).max() < 0.02      # (planted: 0.36 of ink would be 0.14 off)

@@ -82,8 +82,8 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)
     # how far a point lies from the mark is read off the mark's own blur, not off which texel of it lies nearest: at two texels wide a snapper's line came out as dashes of ink (blind judges 20 and 22, 26 Dec)
     from scipy.special import ndtri
-    e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); blur = RING_REACH * line; v = lowpass(P, a, blur); r = (1 - smooth(line - e / 2, line + e / 2, -blur * ndtri(np.clip(v, 1e-4, 1 - 1e-4)))) * (1 - a)
-    if soft: r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - a)      # (a shade that thins out)
+    e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); blur = RING_REACH * line; v = lowpass(P, a, blur); r = (1 - smooth(line - e / 2, line + e / 2, -blur * ndtri(np.clip(v, 1e-4, 1 - 1e-4)))) * (1 - smooth(0.5, 1, a))      # (it runs on under the mark's own soft edge: with a gap there the yellow shone through between a snapper's blue and its dark line as a pale thread, 26 Dec)
+    if soft: r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - smooth(0.5, 1, a))      # (a shade that thins out)
     return a, np.clip(r, 0, 1)
 
 
@@ -423,7 +423,12 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     off = np.stack([ndtri(np.clip(_toss(u, 3 * seed + c + 1), 0.03, 0.97)) for c in range(3)], 1); drift = np.stack([field(at, 241 + c, 6 * float(np.median(s_))) for c in range(3)], 1); off = reach[0] * off + reach[1] * drift / max(float(drift.std()), 1e-9); C = np.asarray(col)[free[cKDTree(P[free]).query(at + s_[:, None] * off, workers=-1)[1]]]
     alone = np.bincount(k[0], minlength=len(u)) == 0; out = np.zeros(np.shape(col)); w = np.zeros(len(P))
     for q in k: ok = ~alone[q]; out[ok] += C[q[ok]]; w += ok
-    out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
+    out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col)
+    # a mark's thin edge and the shade round it hold only part of a texel, and the coat below shows through the rest: there the scale's paint takes the place of the coat below, and the mark keeps all it had. Mixed by
+    # `hard` alone it counted twice, a shade of 60 % came out at 36, and the dark line along a snapper's blue broke up into a row of bristles (blind judge 25, 26 Dec)
+    below = np.asarray(col, float).copy(); part = np.nonzero((hard >= 0.05) & (hard < 1))[0]
+    if len(part): dd, j = cKDTree(P[free]).query(P[part], k=min(6, len(free)), workers=-1); below[part] = np.asarray(col)[free[j.reshape(len(part), -1)]].mean(1)
+    return np.clip(np.asarray(col) + (out - below) * (1 - hard)[:, None], 0, None)
 
 
 def own_share(w, two_toned=None):
