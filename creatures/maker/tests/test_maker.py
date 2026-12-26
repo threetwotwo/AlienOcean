@@ -2463,22 +2463,22 @@ def test_a_gill_slit_lies_shut_under_its_cover():
 
 
 def test_the_gill_cover_lies_over_the_body_on_both_sides_of_the_fish(monkeypatch):
-    """a slit that runs down the flank and forward along the throat: whichever way its rim is counted, the body's lip moves under the cover and the cover's edge stays. Planted: the rule up
-    to 26 Dec (the arc that lies further forward on the whole), which took one side of every fish for the other: the cover lay in under the flank, a black dash along the throat."""
+    """a slit that runs down the flank and forward along the throat: whichever way its rim is counted, the body's lip moves under the cover and the cover's edge stays. Planted: the two taken
+    for each other, as on one side of every fish up to 26 Dec: the cover lay in under the flank, a black dash along the throat."""
     from creature_maker.cage import near; from creature_maker.mesh import SKIN_TAGS
-    way = np.array([[0.28, 0.10], [0.285, 0.05], [0.28, 0.0], [0.26, -0.05], [0.235, -0.07], [0.21, -0.075], [0.185, -0.079], [0.16, -0.082]]); g = np.gradient(way, axis=0); out = np.c_[-g[:, 1], g[:, 0]] / np.linalg.norm(g, axis=1)[:, None]      # (out of the cover: back, and down under the throat)
+    way = np.array([[0.28, 0.10], [0.285, 0.05], [0.28, 0.0], [0.26, -0.05], [0.235, -0.07], [0.21, -0.075], [0.185, -0.079], [0.16, -0.082]]); t = np.linspace(0, 7, 43); way = np.stack([np.interp(t, np.arange(8), way[:, k]) for k in (0, 1)], -1); g = np.gradient(way, axis=0); out = np.c_[-g[:, 1], g[:, 0]] / np.linalg.norm(g, axis=1)[:, None]      # (out of the cover: back, and down under the throat)
     out *= np.where((out @ [1.0, -1.0]) < 0, -1.0, 1.0)[:, None]; body = way[1:-1] + 0.003 * out[1:-1]; m = len(way)
-    def moved(flip):
+    def moved(flip, hollow=False):
         rim = np.r_[way, body[::-1]]; off = np.r_[-0.012 * out, 0.012 * out[1:-1][::-1]]; off[[0, m - 1]] = [[0, 0.012], [-0.012, 0]]; cover = np.arange(len(rim)) < m
+        if hollow: off[16:22] = 0.004 * out[16:22] + 0.012 * g[16:22] / np.linalg.norm(g[16:22], axis=1)[:, None]      # (where the edge is hollow the skin beside it leans across it)
         if flip: o = np.r_[0, np.arange(len(rim) - 1, 0, -1)]; rim, off, cover = rim[o], off[o], cover[o]
         n = len(rim); z = np.full(n, 0.05); V = np.r_[np.c_[rim, z], np.c_[rim + off, z], np.c_[rim, z - 0.02]]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
-        D = np.linalg.norm(near._gill_shut(V, np.tile([0.0, 0.0, 1.0], (len(V), 1)), q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)[:n], axis=1); return D[cover].max(), np.median(D[~cover])
+        X = near._gill_shut(V, np.tile([0.0, 0.0, 1.0 if flip else -1.0], (len(V), 1)), q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)[:n]; D = np.linalg.norm(X, axis=1)
+        return D[cover].max(), np.median(D[~cover]) if not hollow else -((X[~cover][:, :2]) * (out[1:-1] if flip else out[1:-1][::-1])).sum(1).max()      # (hollow: how far the point that goes in least goes in)
     for flip in (False, True): c, b = moved(flip); assert c < 1e-9 and b > 0.002, (flip, c, b)
-    P = lambda flip: np.r_[way[:, 0], body[::-1, 0]] if not flip else np.r_[way[:, 0], body[::-1, 0]][np.r_[0, np.arange(len(way) + len(body) - 1, 0, -1)]]
-    wrong = 0
-    for flip in (False, True):
-        x = P(flip); monkeypatch.setattr(near, '_is_cover', lambda within, arc, ends: x[arc].mean() <= x[~arc].mean()); c, b = moved(flip); wrong += c > 0.002 and b < 1e-9
-    assert wrong >= 1      # planted
+    # ... all of it: where the cover's edge is hollow too (up to 26 Dec each point asked the skin beside it alone, and three of the moon wrasse's went out from under the cover: a slot, open at rest)
+    for flip in (False, True): c, b = moved(flip, True); assert c < 1e-9 and b > 0.003, (flip, c, b)      # (the slit is 0.003 wide)
+    rule = near._is_cover; monkeypatch.setattr(near, '_is_cover', lambda *a: not rule(*a)); c, b = moved(False); assert c > 0.002 and b < 1e-9      # planted: the two edges taken for each other
 
 
 def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
