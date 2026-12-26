@@ -35,7 +35,7 @@ uniform float use_bake_bc = 0.0;
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
 instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, as a plane: height = x * foot.x + z * foot.y + foot.z; w = 1 where it is known (scene_place.gd)
-uniform vec3 dust_c : source_color = vec3(0.855, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
+uniform vec3 dust_c : source_color = vec3(0.83, 0.89, 0.745);      // measured: with this it comes out as the sand beside it does, between sun and shade
 uniform float dust_h = 0.05;      // m over the sand that wear its dust, more on what faces up and in its hollows
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
@@ -118,7 +118,7 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 }
 float dust(vec3 p, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
 	float h = p.y - (p.x * foot.x + p.z * foot.y + foot.z), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return foot.w * 0.92 * (1.0 - smoothstep(0.15 * t, t, h));
+	return foot.w * 0.92 * (1.0 - smoothstep(0.15 * t, t, h)) * smoothstep(-0.30, -0.12, h);      // (what shows far under the plane stands in a dip the plane doesn't know: left bare)
 }
 
 void fragment() {

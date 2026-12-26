@@ -54,8 +54,14 @@ def lay(way, sand, cast, q, seed):
     def stand(m, sd, tall):
         """How far out a tall rock stands: the first place from the way's edge where it rises over her own height, so that she sees it against the water. That is the shoulder of a valley, where rock crops out of the sand in the sea too; the floor stays bare."""
         p = way.at(m); O = np.arange(max(3.6, 0.72 * p[3]) + 0.9, 14.6, 0.5); T = np.array([h(*off(m, sd, o)) + tall - p[2] for o in O]); k = np.argmax(T > 1.3) if (T > 1.3).any() else int(T.argmax()); return O[k], T[k]
-    def in_place(piece, m, sd, out, role, scale, sink):      # rock that still lies where it grew: along the way within a hand, its beds rising as all beds of the place do
-        d = way.dir(m); y = math.atan2(d[1], d[0]) + sd * math.pi / 2 + rng.uniform(-0.2, 0.2); return put(piece, off(m, sd, out), Rz(y + (math.pi if math.cos(y - dip) < 0 else 0)), scale, sink, role, False)
+    def in_place(piece, m, sd, out, role, scale, sink):      # rock that still lies where it grew: along the way within a hand, its beds rising as all beds of the place do, on the evenest ground near by, and tilted with it (12 degrees at most): on a slope or in a trough one edge hangs free and the other drowns
+        r = 0.42 * cast.V(piece)[:, :2].max() * 2 * scale; g = np.array([(x * r, y * r) for x in (-1, -.5, 0, .5, 1) for y in (-1, -.5, 0, .5, 1) if x * x + y * y < 1.3]); best = None
+        for dm in np.arange(-5, 5.1, 1.0):
+            for do in np.arange(-1.5, 4.1, 0.5):
+                c = off(min(max(m + dm, 1), way.len - 1), sd, out + do); z = sand(*(c + g).T); k, res, *_ = np.linalg.lstsq(np.c_[g, np.ones(len(g))], z, rcond=None); cost = np.abs(z - np.c_[g, np.ones(len(g))] @ k).max() + 0.6 * max(math.hypot(k[0], k[1]) - 0.12, 0) + 0.008 * (abs(dm) + 2 * abs(do))
+                if best is None or cost < best[0]: best = (cost, m + dm, c, k)
+        _, m, c, k = best; d = way.dir(m); y = math.atan2(d[1], d[0]) + sd * math.pi / 2 + rng.uniform(-0.2, 0.2); t = min(math.hypot(k[0], k[1]), 0.21); u = np.array([-k[0], -k[1], 0]) * (t / max(math.hypot(k[0], k[1]), 1e-6)) + [0, 0, 1]; u /= np.linalg.norm(u); v = np.array([0, 0, 1.0]); w = np.cross(v, u); K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); T = np.eye(3) + K + K @ K / (1 + v @ u)
+        return put(piece, c, T @ Rz(y + (math.pi if math.cos(y - dip) < 0 else 0)), scale, sink, role, False)
     def tall(m, sd, scale, turn, role):
         go = way.dir(min(m + 6, way.len)); yaw = math.atan2(go[1], go[0]); out, up = stand(m, sd, 0.8 * 3.85 * scale); c, k = math.cos(.16), math.sin(.16)
         return put(FIN, off(m, sd, out), Rz(yaw) @ np.array([[c, 0, k], [0, 1, 0], [-k, 0, c]]) @ Rz(turn), scale, 0.20, role, True), out, yaw
