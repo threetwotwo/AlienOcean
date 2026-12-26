@@ -9,6 +9,9 @@ day the milestone was reached.
 - Drawn frames clean on the measured (B15) and odd body (B37, B39), red every night since 22 Dec. Grey figure 121 of 121 at 20, 30, 60 and 120, measured figure 121 of 121 at 60; the odd body's and the girl's open lists as before.
 - Tests: 13 planted faults no longer met a case that shows them; they are planted beside `lvlglobal` now (`--fault x+lvlglobal`), which alone passes there. New faults lvlglobal, airpivot, airfold, landflat.
 - Still open: the girl at 30 pictures a second on the stairs and ramps (B37 68 mm for two ticks, B14); random walk seed 2002, legs 24 mm into each other for a tick, limit 20 (on main before this too).
+## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
+
+- Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
 
 ## The plain figures breathe as before; two planted faults are caught again (26 Dec, girl in the game thread)
 - Nothing to see in play. The breath rule made for the girl's recorded walk (#728, `character_brain.gd` `_cadence_lock` ahead) also ran on the grey and measured figures, moved their steps, and the moments the planted faults liftfar (B18, 120 Hz) and carrykick (B40, odd body) were caught at were gone. It is on now only where recorded people walk (`cadenceAhead`).
