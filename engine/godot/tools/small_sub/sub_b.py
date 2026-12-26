@@ -79,6 +79,8 @@ def node(name,f):      # a part that moves on its own in the game: everything f 
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
 FIELDS={**ch.FORMS,**cb.FORMS}
 EYE=(0.,1.380+ch.UP,-.580); EYE_R=.138      # the eye's middle in the game's axes, for build.py; it stands free on a turntable over the crown's front, so it can look all round, back over the hatch too
+def neck(p):      # the turntable under the eye
+    e=kit.ERR; kit.ERR=.0016 if e<.005 else e; lathe('neck',[(1.126,.072),(1.136,.090),(1.160,.090),(1.170,.078),(1.208,.052)],p['ti'],T(-EYE[2],0,ch.UP)@Rt('Y',-90),n=36,k=9,smooth=False); kit.ERR=e
 def watcher():
     """the eye: housing and rim of the mission's shared eye, over them one hollow plate on which look/ship_eye.gdshader draws iris, pupil and the ring of light, so that they can move"""
     k=len(OUT); eye((-EYE[2],0,EYE[1]),EYE_R,(0,0,-90)); gone=[o for o in OUT[k:] if o.name.split('.')[0].rsplit('_',1)[0] in('iris','eye') and 'bed' in o.name or o.name.startswith(('iris','pupil','status'))]
@@ -106,7 +108,7 @@ def build():
     torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
     # the crown: lid, its ochre rim, a beacon ring that tells where the sub is
     U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
-    bar([(.36,0,1.095+ch.UP),(.47,0,1.10+ch.UP),(.555,0,1.125+ch.UP),(-EYE[2],0,1.150+ch.UP)],[.072,.070,.070],p['slate'],k=14); lathe('neck',[(1.130,.074),(1.146,.092),(1.164,.092),(1.171,.082),(1.180,.066),(1.207,.050)],p['ti'],T(-EYE[2],0,ch.UP)@Rt('Y',-90),n=40,k=16); node('eye',watcher)
+    bar([(.36,0,1.095+ch.UP),(.47,0,1.10+ch.UP),(.555,0,1.125+ch.UP),(-EYE[2],0,1.150+ch.UP)],[.072,.070,.070],p['slate'],k=14); neck(p); node('eye',watcher)
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=10,k=4)      # guard over the lift fan

@@ -19,7 +19,7 @@ void fragment() {
 	float leaf = 0.55 + 0.45 * (s / seg + 0.5); float slit = past(abs(s) * r - 0.006) * 0.6 + 0.4;
 	vec3 blade = vec3(0.12, 0.15, 0.18) * leaf * slit * day + light_ * ring * 0.16 * leaf * smoothstep(0.35, 0.86, r); blade *= 0.55 + 0.45 * smoothstep(0.0, 0.10, edge - hole);
 	vec3 c = mix(glass, blade, past(edge - hole));
-	float band = past(0.092 - abs(r - 0.885)); float on = smoothstep(-0.10, 0.10, full * 2.3 - 1.15 - p.y / max(r, 1e-3)); c = mix(c, vec3(0.02, 0.05, 0.05) * day + light_ * light_ * ring * 2.1 * on, band);
+	float band = past(0.092 - abs(r - 0.885)); float on = smoothstep(-0.10, 0.10, full * 2.3 - 1.15 - p.y / max(r, 1e-3)); c = mix(c, vec3(0.02, 0.05, 0.05) * day + light_ * light_ * ring * on * mix(1.35, 2.5, smoothstep(0.09, 0.0, abs(r - 0.885))), band);
 	c += light_ * ring * 0.30 * exp(-pow((r - 0.895) / 0.10, 2.0)) * (1.0 - band) * on;
 	ALBEDO = c;
 }

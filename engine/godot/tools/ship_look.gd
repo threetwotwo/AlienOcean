@@ -1,6 +1,6 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720   AT="1.5:game,3:eye,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
-## views: game (the player's own), eye (close on the crown), her (over her shoulder, on the sub), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
+## views: game (the player's own), eye (close on the crown), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film needs --fixed-fps 24.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -9,8 +9,8 @@ var g: GameRoot; var v: VesselRig; var t := 0.0; var n := 0; var frame := 0; var
 const SAND := Vector3(110, 0, 110)
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 var out := _env("OUT", "/tmp/ship"); var place := _env("PLACE", ""); var at_ := []; var views := []; var cuts := []; var every := int(_env("EVERY", "2")); 
-## where she swims to, from the hull's first frame: [until s, right, up, back] ; no goal = she rests
-var way := [[12.0, -1.0, -0.2, 5.6], [19.0], [25.0, 5.5, -0.4, 0.0], [28.0], [60.0, 6.0, -0.2, -45.0]]
+## where she swims to, from the hull's first frame: until s, right, up, back; an entry without a place = she rests and looks at it. WAY=... changes it
+var way := Array(_env("WAY", "12,-1,-0.2,6.8;14.5;60,4.5,0.3,-45").split(";")).map(func(q) -> Array: return Array(q.split_floats(",")))
 
 func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; DirAccess.make_dir_recursive_absolute(out)
@@ -46,6 +46,7 @@ func _aim(now: String) -> void:
 		"game": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"eye": var e := f * Vector3(0, 1.45, -0.565); var d := her - e; d.y = clampf(d.y, -0.6, 0.6); cam.look_at_from_position(e + d.normalized() * 1.25 + Vector3(0, 0.10, 0), e); fov = 38.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
+		"after": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(f.origin - d * 5.2 + Vector3(0, 1.9, 0) + d.cross(Vector3.UP) * 1.6, f.origin + Vector3(0, 0.7, 0) + d * 2.0); fov = 55.0      # from behind it, as it looks after her
 		"front": cam.look_at_from_position(here + b * Vector3(-3.6, 1.0, -6.4), here + Vector3(0, 0.1, 0))
 		"back": cam.look_at_from_position(here + b * Vector3(-1.5, 0.9, 7.5), here + Vector3(0, 0.1, 0))
 		"side": cam.look_at_from_position(here + b * Vector3(8.5, 0.6, 3.0), here + b * Vector3(-0.5, 0.0, 2.0)); fov = 58.0
@@ -65,6 +66,6 @@ func _process(_d: float) -> bool:
 		for i in at_.size(): if t < at_[i] + 0.099: _aim(views[i]); break
 		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, look %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.look])
 	elif now != "" and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
-	if frame % 60 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d near %s" % [t, Time.get_ticks_msec(), near])
+	if frame % 30 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d: state %d looks at %s, she is %.1f m away, bows %d, goodbyes %d, turn %.2f" % [t, Time.get_ticks_msec(), v.mind.state, v.mind.what, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.nods, v.mind.byes, v.mind.turn])
 	if t > last + 0.05: print("SHIP LOOK done, %d pictures, %d s" % [n, Time.get_ticks_msec() / 1000]); quit(); return true
 	return false
