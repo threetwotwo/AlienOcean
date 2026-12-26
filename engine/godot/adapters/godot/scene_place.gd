@@ -80,17 +80,22 @@ func _stones(list: Array) -> void:
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 			mi.name = String(s.piece); add_child(mi)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
+			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
 
-## The stones as one light shape that looks are taken against (ReefCell.screen): each at the coarsest level that is SCREEN_ERR off at most, drawn in by all of that, so it never hides what the drawn stone shows
+## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
+func _map_copy(mi: MeshInstance3D) -> void:
+	var m := ShadowCopy.for_maps(mi.mesh, mi.transform.basis.x.length()) if MAP_COPIES else null; if m == null: return
+	var q := MeshInstance3D.new(); q.name = "Copy_map"; q.mesh = m; q.material_override = mi.material_override; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	q.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1); mi.add_child(q)
+
+## The stones as one light shape that looks are taken against (ReefCell.screen): each true to half of SCREEN_ERR and drawn in by all of it, so it never hides what the drawn stone shows
+static var MAP_COPIES := OS.get_environment("AO_MAP_COPIES") != "0"
 const SCREEN_ERR := 0.18
 const BENDS := 0.15            # each colony is bent on its own, no point by more than this share of its size (look/coral_own.gdshaderinc)
 var _screen := PackedVector3Array()
 func _to_screen(mi: MeshInstance3D) -> void:
-	var c := ShadowCopy.make(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR, 1.0)
-	var m: Mesh = c.mesh if not c.is_empty() and c.err * mi.transform.basis.x.length() <= SCREEN_ERR else mi.mesh
-	_screen.append_array(mi.transform * m.get_faces())
+	_screen.append_array(mi.transform * ShadowCopy.inner(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR))
 
 func _reef(list: Array) -> void:
 	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
