@@ -168,12 +168,15 @@ void main() {
 		       + P.p7.w * texture(glare3, uv).rgb + P.p8.x * texture(glare4, uv).rgb;
 		c = max(c + P.p6.x * (g - P.p8.y * ex), vec3(0.0));
 	}
-	// natural vignette: corners keep (1 - Vignette) of their light (art bible round 6 post.py)
+	// natural vignette: corners keep (1 - Vignette) of their light (art bible round 6 post.py). In mode 3 it goes on last:
+	// there near things take the ungraded light back, and lost it with the grade (25 Dec)
+	float vig = 1.0;
 	if (P.p6.z > 0.0) {
 		vec2 q = uv * 2.0 - 1.0; float r2 = dot(q, q) * 0.5;
 		float k = inversesqrt(max(1.0 - P.p6.z, 1e-3)) - 1.0;
-		c /= (1.0 + k * r2) * (1.0 + k * r2);
+		vig = 1.0 / ((1.0 + k * r2) * (1.0 + k * r2));
 	}
+	if (mode < 2.5) c *= vig;
 
 	// v69 NightDeep
 	float wn = sat((1.477 - log(max(0.18 / max(Exposure, 1e-12), 1e-9)) / log(10.0)) / 3.0);   // 0 by day, 1 at night
@@ -276,6 +279,7 @@ void main() {
 			vec3 v = P.h0.y * texture(glare0, uv).rgb + P.h0.z * texture(glare1, uv).rgb + P.h0.w * texture(glare2, uv).rgb + P.h1.x * texture(glare3, uv).rgb + P.h1.y * texture(glare4, uv).rgb;
 			g = max(g + P.h0.x * (v - clamp(buf, vec3(0.0), vec3(P.h1.w))), vec3(0.0));
 		}
+		g *= vig;
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, P.h1.z)); return;
 	}

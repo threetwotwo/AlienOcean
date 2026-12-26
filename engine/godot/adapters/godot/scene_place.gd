@@ -22,6 +22,7 @@ const SMALL := 0.12         # m: what stands lower than this is no obstacle
 var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
+var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
 	var b := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10]))
@@ -50,7 +51,7 @@ static func _read(file: String, tangents := false) -> Dictionary:
 func _ground(files: Array, stamp: Dictionary) -> void:
 	var plain := WorldTextures.make_material("res://assets/world/worldtex"); var i := 0
 	for f in files:      # the first is the picture's own sand, with its ripples built in; the others wear the drawn ones
-		var own := stamp.duplicate(); if i > 0: own["own_ripples"] = 0.0
+		var own := stamp.duplicate(); if i > 0: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape())
@@ -77,7 +78,8 @@ func _stones(list: Array) -> void:
 	for s in list:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
-			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = rocks._baked_material(s.piece, s.get("coat", "")); mi.name = String(s.piece); add_child(mi)
+			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
+			mi.name = String(s.piece); add_child(mi)
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1
 	rocks.free()
 
@@ -121,9 +123,11 @@ func _reef(list: Array) -> void:
 			for s: int in at: var b := t.basis; hard[key].append_array([b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, t.origin.x, t.origin.y, t.origin.z, s]); stats.solids += 1
 	cell.shapes = shapes
 	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
-	add_child(cell); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+	add_child(cell)
+	for m in ReefCell._mats: ProgramFit.set_value(m, "foot_paint", Vector2(stone_paint.x, stone_paint.y))      # the corals' stony feet are stone too
+	cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
 	if polyps.is_empty() or ReefCell.life == "": return
-	bodies = PolypField.new(cell._mats[0]); add_child(bodies)
+	bodies = PolypField.new(cell._mats[-1]); add_child(bodies)
 	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
 
 ## The corners of a block's hull, each once.

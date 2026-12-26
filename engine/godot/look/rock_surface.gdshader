@@ -26,6 +26,9 @@ uniform sampler2D bake_n : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D bake_orm : hint_default_white, filter_linear_mipmap, repeat_disable;   // R = AO (0.5 m), G = roughness
 uniform float ao_albedo_k = 0.0;    // 0 = AO only in the fill (today); style nemo 0.85
 uniform float ao_albedo_pow = 1.6;
+uniform float paint_k = 1.0;        // the stone's own paint, 1 = as painted. Less = the bare stone steps back and what grows on it shines (in the film stills bare rock has a sixteenth of the light of the corals on it)
+uniform float paint_deep = 1.0;     // more than 1 = the darker, the fuller its colour: a pink stone goes to wine, a green one to moss, never to brown
+uniform float paint_floor = 0.0;    // no part of the stone is painted darker than this (its strongest channel, linear): a hollow in the shade keeps its colour and never goes black
 uniform float use_bake_bc = 0.0;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -137,6 +140,8 @@ void fragment() {
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
+	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
+	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf);
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));

@@ -326,3 +326,7 @@ the side the swell comes from, a seam of broken coral and shell within half a me
 - What stands on open sand rises and sinks with it. The meeting place (2 m round the middle) keeps its height within 1.5 cm.
 - Shell grain on open sand reads as noise (two critics, 25 Dec): it lies only in the seams, and sun-bleached (GRIT).
 - A stone's nearly level toe goes under the sand (TOE); left out it looks like a cut-out sheet.
+
+**Ripples must stand across the sun and her view.** Half way in, round (0, -8), the ground had ripples 8 cm high and looked smooth and grey: they ran along her view and along the sun. `HALF` lays its own there, 40 cm apart with fine ones of 19 cm between them, out to 4.6 m. Fine ones 34 mm high threw ragged shadows, 17 mm do not.
+
+**Past 32 m from the reef, at her start too, the ripples are drawn, not built** (`ground_far.glb`, look/ground_surface.gdshader). One even field of them read as stripes, so there `ripple_rest` 1 lets them stand in patches of 2 to 3 m that turn, fork where they meet and fade into calm sand. scene_place.gd sets it for every ground but the first; 0, the default, is the lagoon's sand as before.

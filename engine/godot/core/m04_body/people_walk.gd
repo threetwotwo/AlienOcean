@@ -381,6 +381,18 @@ func _go(b: int) -> void:
 	for s in 2: oa[s] += A.ank[s] - N.ank[s]; oav[s] += ((A.ank[s] - A2.ank[s]) - (N.ank[s] - N2.ank[s])) * k
 	frame = b; changes += 1
 
+## The same where her body turns after her way (swimmer_locomotion.gd _land_face): it comes round to where the stick points.
+static func way_turning(at: Vector3, yaw: float, rate: float, vel: Vector3, want: Vector3, yaw_rate: float, hl: float, acc: float, turn_hl: float, turn_max: float) -> Array:
+	var out := []; var p := at; var v := vel; var h := 1.0 / 30.0; var k := 1.0 - exp(-0.69314718 * h / maxf(hl, 1e-3)); var y := 4.0 * 0.69314718 / turn_hl; var e := exp(-y * h)
+	var x := wrapf(yaw - atan2(-want.x, -want.z), -PI, PI) if want.length() > 0.05 else 0.0; var x0 := x; var w := rate
+	if absf(x) > 2.4 and x * w > 0.4: x -= signf(x) * TAU; x0 = x
+	for i in 18:
+		var by := yaw_rate * h * (i + 1)      # (the view's own turn takes her and her way along)
+		v += ((want.rotated(Vector3.UP, by) - v) * k).limit_length(acc * h); p += v * h
+		var j := w + x * y; var x1 := x + clampf((x + j * h) * e - x, -turn_max * h, turn_max * h); w = clampf((w - j * y * h) * e, -turn_max, turn_max); x = x1
+		if i % 6 == 5: out.append([p, yaw + by + x - x0])
+	return out
+
 ## Where she will be in 0.2, 0.4 and 0.6 s: the motor's own rule for her speed on land (half-life hl, at most acc m/s2), her turn going on
 static func way_ahead(at: Vector3, yaw: float, vel: Vector3, want: Vector3, yaw_rate: float, hl: float, acc: float) -> Array:
 	var out := []; var p := at; var v := vel; var h := 1.0 / 30.0; var k := 1.0 - exp(-0.69314718 * h / maxf(hl, 1e-3))
