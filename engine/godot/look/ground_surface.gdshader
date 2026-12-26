@@ -57,7 +57,7 @@ uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCr
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
 uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
-uniform sampler2D lag_grain : repeat_enable, filter_linear_mipmap_anisotropic;   // the lag's single pieces (tools/floor/lag_grain.py): R rank, G tone
+uniform sampler2D lag_grain : repeat_enable, filter_linear_mipmap_anisotropic;   // the lag's single pieces (tools/floor/lag_grain.py): R rank, G tone, B how far inside its piece
 uniform float lag_grain_m = 0.0;     // the tile's width in metres; 0 = the lag is an even wash
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
@@ -144,9 +144,10 @@ void fragment() {
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
 	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a;
 	if (lag_vertex > 0.5 && lag_grain_m > 0.0) {   // near: whole pieces, as many as the share says; once a pixel is wider than a piece: the same share as a wash
-		vec2 lg = textureGrad(lag_grain, P.xy / lag_grain_m, dFdx(P.xy) / lag_grain_m, dFdy(P.xy) / lag_grain_m).rg; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
-		lag_a = mix(lag_a, smoothstep(-0.07, 0.07, lg.x - (1.0 - lag_a) * 1.14 + 0.07), near_k);
-		lag_c *= mix(1.0, 0.45 + 1.1 * lg.y, near_k);
+		vec2 lp = P.xy / lag_grain_m, lx = dFdx(lp), ly = dFdy(lp); vec3 lg = textureGrad(lag_grain, lp, lx, ly).rgb; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
+		float lit = lg.z - textureGrad(lag_grain, lp + G.sun.xy * 0.003 / lag_grain_m, lx, ly).z;   // the side of a piece that faces the sun
+		lag_a = mix(lag_a, 1.0 - (1.0 - smoothstep(-0.07, 0.07, lg.x - (1.0 - lag_a) * 1.14 + 0.07)) * smoothstep(0.1, 0.5, lg.z), near_k);   // round pieces with sand between them
+		lag_c *= mix(1.0, (0.74 + 0.56 * lg.y) * (0.80 + 0.26 * lg.z) * (1.0 + 0.6 * lit), near_k);
 	}
 	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);   // before the wet law: the lag is wet, too
 	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);

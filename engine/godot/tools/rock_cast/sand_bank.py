@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.2.1 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.2.2 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -63,7 +63,8 @@ def bank(shells, ground, tree, rng, reef=()):
     dark = 1 - 0.42 * np.exp(-d / (0.10 + 0.25 * np.clip(high, 0, 1))) * np.clip(high / 0.4, 0, 1) * np.clip((0.8 * W - d) / (0.4 * W), 0, 1); over = ND.gaussian_filter(((lo > ROOF) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[foot] = np.minimum(dark[foot], 0.62)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
     j, i = np.nonzero(live); ids = np.full(shape, -1); ids[j, i] = np.arange(len(j)); q = np.stack([ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]], -1).reshape(-1, 4); q = q[(q >= 0).all(1)]; V = np.stack([a[0] + i * C, a[1] + j * C, (G + h - down)[j, i]], 1)      # its edge dives under the drawn sand, but is lit as if it lay on it: lit as it dives, it drew a ring round every rock
-    K = np.unique(F[k]); own = LinearNDInterpolator(P[K, :2], np.c_[N, col][K]); like = own(V[:, :2]); m = tree.query(V[:, :2])[1]; like = np.where(np.isfinite(like), like, np.c_[N, col][m]); base = like[:, :3]; base /= np.maximum(base[:, 2:], 0.2); hy, hx = np.gradient(h, C); nn = base - np.stack([hx[j, i], hy[j, i], 0 * V[:, 2]], 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    K = np.unique(F[k]); own = LinearNDInterpolator(P[K, :2], np.c_[N, col][K]); like = own(V[:, :2]); m = tree.query(V[:, :2])[1]; like = np.where(np.isfinite(like), like, np.c_[N, col][m]); base = like[:, :3]; base /= np.maximum(base[:, 2:], 0.2); hy, hx = np.gradient(h, C); flat = np.clip((0.8 * W - d) / (0.45 * W), 0, 1); flat = (flat * flat * (3 - 2 * flat))[j, i]; nn = base - np.stack([hx[j, i] * flat, hy[j, i] * flat, 0 * V[:, 2]], 1);      # where it ends it is lit exactly as the ground: a tilt of three degrees there drew its outline, seen when zoomed in
+    nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     return V, nn, like[:, 3:], dark[j, i], np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 
 
