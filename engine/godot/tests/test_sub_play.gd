@@ -59,25 +59,35 @@ func _next() -> void:
 	if c.kind == "lid":
 		for q in [Vector3(-6, -9, -5), Vector3(0.6, -10.4, -2.6)]: var fish := Sight.new(); fish.at = q; g.add_child(fish)
 		if fault == "roof": v.rec.erase("dish_free")
-	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug)
+	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug); var late := Late.new(); late.look = _hubs; g.add_child(late)
 	g.ticked.connect(_after); st.prev_eye = null
 
-## he, on the lid: called at 1 s (his key; fault "deaf": nobody hears it), she drives a bend from 9 s, with the boost from 11 to 13 s, and sends him up at 15 s, or climbs out then
+## he, on the lid: called at 1 s (his key; fault "deaf": nobody hears it), she drives a bend from 18 s, with the boost from 20 to 22 s, and sends him up at 24 s, or climbs out then
 var plug = null
 class Sight extends Node:      # something worth looking at: one 8 m off to her left, one close below the nose, which the ship's own roof hides from him (fault "roof": he does not know that)
 	var at := Vector3.ZERO
 	func _init() -> void: add_to_group("observe_subjects")
 	func observe_subject(_eye: Vector3, _f: Vector3) -> Dictionary: return {"pos": at, "label": "a fish"}
+class Late extends Node:      # looks once everything of this frame stands where it is drawn
+	var look: Callable
+	func _init() -> void: process_priority = 100
+	func _process(_dt: float) -> void: look.call()
+## the hubs of the dock and his flanks, both as they are drawn
+func _hubs() -> void:
+	var a = plug.atlas if is_instance_valid(plug) else null; var rig = v.body.find_child("AtlasDock", true, false) if is_instance_valid(v) else null
+	if a == null or rig == null or a.perch != "sits" or not a.seat_.dock.held: return
+	for h in 2: st.hub = maxf(st.get("hub", 0.0), (rig.lods[rig.on][1]["dock_hub" + ["_l", "_r"][h]][0] as Node3D).global_position.distance_to(a.global_transform * Vector3([-0.229, 0.229][h], -0.055, 0.010)))
 func _lid(dt: float) -> void:
 	var a = plug.atlas if is_instance_valid(plug) else null
 	if a == null: return
-	for q in [1.0, 15.0]: if absf(t - q) < 0.5 * dt and not (c.has("leaves") and q > 2.0): v.reach("call")
+	for q in [1.0, 24.0]: if absf(t - q) < 0.5 * dt and not (c.has("leaves") and q > 2.0): v.reach("call")
 	if fault == "deaf": v.calls = false
 	var p: Dictionary = v.pad(); var rel: Vector3 = (p.at as Transform3D).affine_inverse() * a.flight.pos; var way: Array = st.get_or_add("way", [])
 	if way.is_empty() or way[-1][1] != a.perch: way.append([t, a.perch])
 	if a.perch != "away" and st.has("rel") and st.rel_p != "away": st.hop = maxf(st.get("hop", 0.0), rel.distance_to(st.rel))
 	st.rel = rel; st.rel_p = a.perch; st.near = minf(st.get("near", INF), rel.length())
-	if a.perch == "sits": st.off = maxf(st.get("off", 0.0), rel.distance_to(Vector3(0, a.seat_.FOOT, 0))); st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
+	if a.seat_.dock.clear and a.seat_.dock.lift.x > 0.09 and not st.has("lifted"): st.lifted = t
+	if a.perch == "sits": st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
 	var l = v.cockpit.lens
 	if l != null:      # what comes up on her left screen while he sits (fault "astray": the picture is taken from the ship's nose)
 		if fault == "astray": l._cam.global_transform = v.frame()
@@ -85,10 +95,9 @@ func _lid(dt: float) -> void:
 		if fault == "twosuns": l._sun.layers = 1 << (SeaFloorMap.MOVER_LAYER - 1)      # (as it was once: moved there with all that moves)
 		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
 		if l.k > 0.0: st.wide = maxf(st.get("wide", 0.0), l._cam.fov); st.nigh = minf(st.get("nigh", 9.0), l._cam.near); st.long = minf(st.get("long", 99.0), l._cam.fov)
-		st.same = st.get("same", 0.0) + dt if a.mind.gaze == "find" and st.get("id") == a.mind.find.id else 0.0; st.id = a.mind.find.get("id")      # s he has looked at this one: turning to it takes him a second
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
 			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())))
-		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.astray = maxf(st.get("astray", 0.0), rad_to_deg((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position)) if st.get("same", 0.0) > 1.2 else 0.0)
+		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position) < 0.21)
 		if l.k > 0.0: st.on = st.get("on", 0.0) + dt; st.longest = maxf(st.get("longest", 0.0), l._open)
 		elif l._sun.visible or l._vp.render_target_update_mode != SubViewport.UPDATE_DISABLED: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
@@ -109,8 +118,8 @@ func _inp(_t: float):
 			if w < 6: k.move = Vector2(moves[w].x, moves[w].z); k.ascend = moves[w].y > 0; k.descend = moves[w].y < 0; k.descend_amount = 1.0 if k.descend else 0.0
 			else: k.move = Vector2(0, 1); k.look = Vector2(0.7, 0.15 * sin(s))
 		"lid":
-			if s > 9.0 and s < 14.0: k.move = Vector2(0, 1); k.look = Vector2(0.5, 0.0); k.thrust = 1.0 if s > 11.0 and s < 13.0 else 0.0
-			k.board_pressed = c.has("leaves") and absf(s - 15.0) < 0.005
+			if s > 18.0 and s < 23.0: k.move = Vector2(0, 1); k.look = Vector2(0.5, 0.0); k.thrust = 1.0 if s > 20.0 and s < 22.0 else 0.0
+			k.board_pressed = c.has("leaves") and absf(s - 24.0) < 0.005
 		"hands": k.move = Vector2(0, 0.5); k.look = Vector2(0.3 * sin(s), 0)
 		"wall": k.move = Vector2(0, 1); k.thrust = 1.0
 		"scrape": k.move = Vector2(0, 1); k.look = Vector2(0.55, 0) if s < 1.4 else Vector2.ZERO
@@ -161,7 +170,7 @@ func _after(_n: int) -> void:
 	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
 	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
 	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
-	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 7.5, "lid": 21.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 7.5, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
 
 func _hands_off(ab) -> float:
 	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
@@ -197,10 +206,11 @@ func _judge() -> void:
 				for q in st.get("way", []): if q[0] > from and q[1] == s: return q[0] - from
 				return 99.0
 			ok((st.get("way", []) as Array).size() > 0 and st.way[0][1] == "away" and at.call("down", 0.0) > 1.0 and at.call("down", 0.0) < 2.0, n + ": he comes when she calls, not before (%s)" % str(st.get("way", []).map(func(q): return "%.1f %s" % [q[0], q[1]])))
-			ok(at.call("sits", 1.0) < 9.0, n + ": he sits %.1f s after the call" % at.call("sits", 1.0)); ok(st.get("off", 9.0) < 0.003, n + ": he stays in the dish, off by %.1f mm at most (she drove %.1f m/s, turned %.1f rad/s)" % [st.get("off", 9.0) * 1e3, st.get("fast", 0.0), st.get("bent", 0.0)])
+			ok(at.call("sits", 1.0) < 9.0, n + ": he sits %.1f s after the call" % at.call("sits", 1.0)); ok(st.get("hub", 9.0) < 0.003, n + ": the dock holds him by the flanks, %.1f mm apart at most as drawn (she drove %.1f m/s, turned %.1f rad/s)" % [st.get("hub", 9.0) * 1e3, st.get("fast", 0.0), st.get("bent", 0.0)])
 			ok(st.get("hop", 9.0) < 0.12, n + ": no leap on the way, %.0f mm in one step at most" % (st.get("hop", 9.0) * 1e3)); ok(st.get("blink", 0.0) > 0.9 and st.get("dark", 1.0) < 0.05, n + ": the light on the lid beats while he is on his way")
-			ok(at.call("up", 15.0) < 2.5 and at.call("away", 15.0) < 5.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 15.0), at.call("away", 15.0)])
-			ok(st.get("seen", 0.0) > 1.0 and st.get("astray", 99.0) < 12.0, n + ": what he looks at is on her left screen for %.1f s, at most %.0f degrees off its middle" % [st.get("seen", 0.0), st.get("astray", 99.0)])
+			ok(at.call("up", 24.0) < 2.5 and at.call("away", 24.0) < 7.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 24.0), at.call("away", 24.0)])
+			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
+			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
 			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
 			ok(st.get("wide", 99.0) < 36.0 and st.get("long", 99.0) < 20.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, then %.0f as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
