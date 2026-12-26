@@ -76,6 +76,8 @@ uniform sampler3D mate_map : filter_linear, repeat_disable;
 uniform mat4 mate_xf;              // from the world into its block, 0 .. 1
 uniform float mate_reach = 0.0;    // m at the block's 0 and 1 (0 = no such rock)
 uniform float mate_h = 0.55;       // m
+uniform vec4 scar[6];               // where a block broke off this rock (world, its size in w): tools/rock_cast/rock_fall.py "scars"
+uniform int scar_n = 0;
 uniform float wide_top_soft = 1.0;   // how many times wider the tops read their tile: at 1 as sharp as the sides; more = calmer tops ("ledges": "other": "top_soft")
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
@@ -129,6 +131,12 @@ vec4 mate(vec3 p) {      // xyz: the way out of the other rock here; w: how much
 	return vec4(normalize(transpose(mat3(mate_xf)) * g + vec3(0.0, 1e-5, 0.0)), 0.5 * (1.0 - smoothstep(0.0, h, max(d, 0.0))));
 }
 
+float fresh(vec3 p) {      // 1 = rock that saw the water only lately: nothing has settled on it yet. Its edge is broken, not round
+	float f = 0.0;
+	for (int i = 0; i < scar_n; i++) { vec3 q = p - scar[i].xyz; float l = length(q) / scar[i].w; if (l < 1.5) f = max(f, 1.0 - smoothstep(0.86, 1.0, l * (0.72 + 0.35 * skirt_field(q.xz / scar[i].w * 1.7 + q.yy * 1.3 + float(i)) + 0.30 * skirt_field(p.zx * 5.3 + p.yy * 4.1)))); }
+	return f;
+}
+
 vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
 	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
 	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
@@ -160,7 +168,8 @@ void fragment() {
 	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
 		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
 	}
-	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
+	float raw = scar_n > 0 ? fresh(wpos) : 0.0; if (raw > 0.0) rc0 = mix(rc0, vec3(0.80 + 0.20 * rc0.r, rc0.g, 1.0), raw);      // bare and pale, in the place's own rock colour
+	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) * (1.0 + 0.35 * raw) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips

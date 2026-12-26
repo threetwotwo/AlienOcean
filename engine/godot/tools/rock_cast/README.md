@@ -26,7 +26,12 @@ A boulder shows itself whole, so its copies are found. A rock 30 to 45 m long wi
 - `isle_grow.py <record> <out.npz>`: grows one (beds, joints, what the sea takes, clefts, faults, wear). Other records grow other kinds of rock: plates, passages, a bowl, towers, a spur, old coral heads.
 - `isle_jobs.py <field.npz> ...`: what a world can be built from it. Buries it many ways and counts seven jobs (wall, gate, peak, shelf, roof, lane, bay), and how soon its outlines are known again.
 - `rock_field.py <piece.glb>`: the piece as a small block of distances (`<piece>.sdf`, about 2 MB), read by the builder, by the mesh blend and by the search.
-- `isle_build.py <level> <pieces> <out.json> --pieces a,b --words "peak:24:right gate:50 wall:84:left"`: say what should stand where along a way; it finds which rock, which side up and how deep does it. Refuses heads on necks, stones on their belly and rock that closes the way. Then `way_clay.py` to look (works before a piece is finished), then `sand_bank.py --only <piece>`.
+- `isle_build.py <level> <pieces> <out.json> --pieces a,b --words "peak:24:right fork:45:left+ gate:69 wall:91:left"`: say what should stand where along a way; it finds which rock, which side up and how deep does it. Refuses heads on necks, stones on their belly, balls and loaves (`outline()`), and rock that closes the way or a place that must stay open (`--free`). `--start earlier.json --keep "gate:69"` keeps what is good and tries the rest again.
+  - WHAT LEADS HER: she sees a part of the next goal, loses it, finds it again closer. A `veil` or a `fork` hides it, and the program counts from her eye along the way how much shows where. The first limit for "she sees it" was 15 % of its points; at 10 % the arch is still plain to see in the picture from that stop, so 10 it is; "gone" went from 10 to 8 %.
+  - A `+` pushes a rock of another kind into the first. One rock alone never did all that a fork must (hide the arch, leave both ways open, be no ball); two joined did it in every search.
+  - Once the rocks stand, the low way is laid anew: by the low ground, close round the foot (`settle`). Swung out by a fixed distance it had climbed a sand bank.
+- `rock_fall.py <place.json> <level> <big rocks> <pieces> <out.json>`: the rubble. Every heap has the face it broke off, straight above it; one block, some halves, many crumbs; each stone comes down on what lies there already and leans on it; most of the ground stays clean. Its rules and pass numbers stand at its top.
+- Then `way_clay.py --walk low:4,high:44,fall:2` (a map and what she sees; works before a piece is finished), then `sand_bank.py --only <piece>`.
 
 ## Mesh blend (27 Dec)
 Our own, without a pass over the whole picture: a rock knows how high the drawn sand lies (`bank.sand` from sand_bank.py) and how far the rock it touches is (`.sdf`). `scene_place.gd` hands both to `look/rock_surface.gdshader`, which carries sand up the foot in a broken band (`blend_h`) and brings the two rocks' light and colour together where they meet (`mate_h`).
@@ -36,6 +41,7 @@ Our own, without a pass over the whole picture: a rock knows how high the drawn 
 |---|---|
 | `v8_head_cast_one` | the loose rock, 3.2 x 2.5 x 2.0 m, any side up, .3 to 1.3 of its size, up to 12 in one view |
 | `v8_head_cast_two` | the second loose rock, blockier and stepped: together they hold about 24 in one view (reckoned from the first one's limit, not judged) |
+| `v8_head_cast_slab` | rubble: a thin bed that broke off, 1.8 x 1.6 x .4 m, any side up, .1 to 1 of its size |
 | `v8_head_cast_fin2` | the mark: a tall leaning blade with one low shoulder, 4.0 m, 1.3 to 1.9 of its size. It leans to its own -y: turn it so that it leans the way she should go, and mirror every other one (the first growth, `cast_fin`, had a round knob on top: beside the girl it read as a head on shoulders) |
 | `v8_head_ledge_a2`, `_b2` | rock in place: broken beds that crop out of the sand (.4 m out). They carry a group of corals, so that none has to grow on bare sand |
 | `v8_head_ridge_a2` | a long low back for afar |
