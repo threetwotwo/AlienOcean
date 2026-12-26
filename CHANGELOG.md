@@ -90,6 +90,12 @@ day the milestone was reached.
 - Tests: new case B5s, new check J162, planted fault `sideways`. The girl at 60: 119 of 122 (B91b, c, d as before). B5s with her body at 20, 30 and 120 pictures a second has one short miss each (a boot turning on its ball slides 49 mm and 31 mm, limit 30; a sole 20 mm under the floor for two ticks).
 - Tools: `girl_walk_film.gd` `GO="0.5:-90,2:90,4:-"`, `girl_clip_dump.gd` `COURSE=ways`.
 - Supersedes: her sideways and backwards steps by the old rules.
+
+## The calm garden: one star at the domes (26 Dec, garden picture thread), waiting for Gary's yes
+- What you will see: at the domes one large lilac brain coral stands alone in a wreath of rose coral before one closed violet hill, where an orange ball, a second brain coral, gold tubes and violet plates stood beside it, all equally loud. The right bank of the pink ledge is one rose field up to its edge, of fewer and thicker branches, and the teal shelf there is a fifth larger and lighter than the golden mound behind it. Half way in, the bare red slab on the right wears lilac coral.
+- `tools/blockout/garden_step.py` 0.4.0: "cover" (bare rock that an eye sees from a named view gets small corals of the field beside it, only as many as it takes), "reach" and "near" for cushions; a round coral that is put in place no longer keeps small ones in its heart, their tips stuck out of its face; "chips_to": the broken bits and shells round the reefs' feet end 8 m from the eye (14 before), where one is 3 points wide. Plan: `garden_steps/spur.json`, on top of `fingers.json`.
+- 2,280 living corals (2,330 before), 31 of the 50 gone stood where no view sees them; no stone moved. The ledge draws as many triangles as before by our own count, half way in 6 % fewer, the domes 2 % more. Not timed on the Mac.
+
 ## Lighter shelf and cushion corals (25 Dec evening, hero corals thread)
 - `kf_shelf_a_<teal|rose>_v248` and `kf_cushion_<a_rose|b_salmon>_v248`: the finest level has 24,000 triangles instead of 46,000 (the pink ledge stands at its drawing limit), all other levels as in v247. They replace those four of v247; shelf b stays v247. `hero_shelf.py` and `hero_cushion.py` 0.2.1.
 

@@ -2170,6 +2170,7 @@
  },
  "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
  "hand": {
+  "style.own": 0.15,
   "style.cream": 0.0,
   "scales.show": 0.35,
   "skeleton.median.d2.fold": 0.1,
