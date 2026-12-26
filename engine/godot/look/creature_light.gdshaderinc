@@ -82,7 +82,7 @@ varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a 
 // the light on this creature from all sides, +x +y -y (rgb each), -x, +z, and -z in three of their fourth numbers: in a place with its own grid the light itself (look/reef_light place_sides), by the
 // live grid what share of the open water's is left (live_sides). cl_pl4.w: how much of the sun comes past what stands still (creature_rock); cl_pl3.w is the includer's. CREATURE_PLACE in vertex(), after cl_wpos
 varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
-#define CREATURE_PLACE { cl_pl4.w = creature_rock(cl_wpos); if (reef_light_k.w >= 0.0 || reef_light_org.w > 0.5) { vec3 pl[6]; if (reef_light_k.w >= 0.0) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } }
+#define CREATURE_PLACE { cl_pl4.w = creature_rock(cl_wpos, distance(cl_wpos, INV_VIEW_MATRIX[3].xyz) < CL_ROCK_NEAR); if (reef_light_k.w >= 0.0 || reef_light_org.w > 0.5) { vec3 pl[6]; if (reef_light_k.w >= 0.0) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } }
 // The sun past rock and coral, 1 = all of it: read from the picture of what stands still as the sun sees it (adapters/godot/rock_shade.gd; the shafts use it too). Fish take only cl_shadow of the
 // received shadow (0.25 since 13 Dec: the soft filter's grain where fish shade fish), and with it three quarters of the sun came through any rock. This picture holds no fish and has no grain, so
 // the rock's shade counts whole. Five looks a corner of the body, 9 cm apart, as soft as a rock's edge is some metres down
@@ -91,13 +91,15 @@ global uniform mat4 god_rock_vp;
 global uniform vec4 god_rock_o;
 global uniform vec4 god_rock_t;
 const float CL_ROCK_SLACK = 0.12;      // m: what stands nearer to it than this along the beam is the ground it lies on
-float creature_rock(vec3 p) {
+const float CL_ROCK_NEAR = 10.0;      // m from the eye: farther off the soft edge is less than a pixel or two wide, and one look does
+float creature_rock(vec3 p, bool near) {
 	if (god_rock_o.w < 0.5 || p.y >= water_y) return 1.0;
 	vec4 c = god_rock_vp * vec4(p, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv); float k = smoothstep(0.0, 0.04, min(r.x, r.y)), n = 0.0;
 	if (k <= 0.0) return 1.0;
 	vec2 px = 1.0 / vec2(textureSize(god_rock_tex, 0)); float way = dot(p - god_rock_o.xyz, god_rock_t.xyz) - god_rock_t.w - CL_ROCK_SLACK;
-	for (int i = 0; i < 5; i++) { vec2 s = textureLod(god_rock_tex, uv + (i == 4 ? vec2(0.0) : vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 0.6 : -0.6)) * px, 0.0).rg; n += s.g > 0.5 ? smoothstep(0.0, 0.2, way - s.r) : 0.0; }
-	return 1.0 - k * n / 5.0;
+	int all = near ? 5 : 1;
+	for (int i = 0; i < all; i++) { vec2 s = textureLod(god_rock_tex, uv + (i == 0 ? vec2(0.0) : vec2(i < 3 ? 1.0 : -1.0, (i & 1) == 0 ? 0.6 : -0.6)) * px, 0.0).rg; n += s.g > 0.5 ? smoothstep(0.0, 0.2, way - s.r) : 0.0; }
+	return 1.0 - (1.0 - reef_shade_open) * k * n / float(all);      // (what the water scatters into every shadow reaches a fish too)
 }
 varying vec4 cl_mir;
 #ifdef CL_FLESH      // a surface of two kinds (a fin: web, and skin on its foot): its share of the sun's highlight pixel by pixel, written by the includer in fragment(), in the normal's slot

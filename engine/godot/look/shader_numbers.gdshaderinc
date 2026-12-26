@@ -64,6 +64,7 @@ global uniform float water_zref;
 global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
+global uniform float reef_shade_open;   // the share of the sun left in a cast shadow (a level's "shade_open", as the sun lamp's shadow_opacity), for what reads the rock's shade itself (look/creature_light creature_rock)
 global uniform float reef_shade_deep;   // how much faster than its openness the water's light falls off in a closed-in spot (look/reef_light ao_own); 0 = true
 global uniform vec4 water_bathy;
 global uniform vec4 water_depth_rect;

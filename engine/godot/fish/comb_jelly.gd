@@ -41,6 +41,7 @@ static func _load() -> void:
 		scene.free()
 
 func _ready() -> void:
+	SeaFloorMap.mark_mover(self)
 	_load(); var m := ShaderMaterial.new(); m.shader = preload("res://fish/comb_jelly.gdshader"); m.render_priority = 2      # after the water's own pass
 	for i in 3:
 		var mi := MeshInstance3D.new(); mi.mesh = _meshes[i]; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.scale = Vector3.ONE * size
