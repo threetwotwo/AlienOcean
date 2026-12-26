@@ -13,7 +13,14 @@ const INSET := 0.2          # of the LOD's error (rays over 5 rocks, sun 75 and 
 const FAR_BIAS := 0.3      # a far copy may be this much coarser than the picture's own rule: off by 3 pixels at a 1440 wide screen, in a shadow with soft edges (23 Dec 2026)
 const FAR_ERR := 0.25      # m, in the world: no copy is further off than this, however far away (used from about 30 m on)
 const FAR_MIN := 60        # triangles: no copy gets coarser than this
+const SHAPE_ERR := 0.014    # m: a stone near by, simplified by its shape alone (shape_only)
+const SHAPE_INSET := 0.35   # of SHAPE_ERR: at .2 with .018 m one facet stood proud of a hollow in a near stone and drew a dark triangle on it
+const FAR_SHAPE := 0.5      # of the error the engine gives a far level
 const MIN_TRIS := 1200      # smaller meshes keep casting themselves
+## The engine's own levels also keep the normals right (they are for looking at), which a shadow does not need: the calm garden's stones, 4 to 27 m long, kept 18,000 to 60,000 triangles within
+## MAX_ERR. By the shape alone it is about two thirds of that at the same true error: SHAPE_ERR near, FAR_SHAPE of the engine's word far off (the engine's levels are truer than their word).
+## Sun on white stones at four views of the garden, against the drawn stones casting themselves: 1.6 % of the pixels a fifth lighter or darker before and now (26 Dec 2026). AO_ROCK_SHADOW_SHAPE=0 = the engine's levels, as before.
+static var shape_only := OS.get_environment("AO_ROCK_SHADOW_SHAPE") != "0"
 static var on := OS.get_environment("AO_ROCK_SHADOW_COPY") != "0"
 
 ## The copy of mesh for an item drawn at world scale s, or {} when no LOD helps (a small mesh, or none within the error, near or far). Until 25 Dec a big stone whose first
@@ -28,15 +35,24 @@ static func make(mesh: Mesh, s := 1.0, max_err := MAX_ERR, inset := INSET) -> Di
 		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		src += ix.size() / 3
 		var e := 0.0; var rest := []      # the still coarser levels, for the engine to draw far off
+		var tool: SurfaceTool = null; var size := mesh.get_aabb().get_longest_axis_size()
+		if shape_only and max_err > CORAL_ERR and ix.size() / 3 >= MIN_TRIS: tool = SurfaceTool.new(); tool.create_from(mesh, si)
 		for l in RenderingServer.mesh_get_surface(mesh.get_rid(), si).get("lods", []):
 			if float(l.edge_length) * s > max_err: rest.append(l); continue   # finest first
 			e = float(l.edge_length); ix = _indices(l.index_data, v.size())
+		if tool:      # within the same error, but by the shape alone: a third to a sixth of the triangles
+			var li := tool.generate_lod(minf(max_err, SHAPE_ERR) / s / size, 0)
+			if li.size() > 0 and li.size() < ix.size():
+				ix = li; e = minf(max_err, SHAPE_ERR) / s
+				if not rest.is_empty(): var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_VERTEX] = v; b[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(b)      # the far ones from this one: quicker
+			else: tool = null      # (the engine's level is the lighter one)
 		err = maxf(err, e)
-		idx.append_array(_pulled_in(v, nr, ix, e * inset, pos))
+		idx.append_array(_pulled_in(v, nr, ix, e * (SHAPE_INSET if tool else inset), pos))
 		if mesh.get_surface_count() == 1:
+			var last := ix.size()
 			for l in rest:      # each with corners of its own, pulled in by its own error
-				var li := _indices(l.index_data, v.size())
-				if li.size() >= 3 * FAR_MIN and float(l.edge_length) * s <= FAR_ERR: far[float(l.edge_length)] = _pulled_in(v, nr, li, float(l.edge_length) * inset, pos)
+				var li := tool.generate_lod(maxf(float(l.edge_length) * FAR_SHAPE, e) / size, 0) if tool else _indices(l.index_data, v.size())
+				if li.size() < last and li.size() >= 3 * FAR_MIN and float(l.edge_length) * s <= FAR_ERR: far[float(l.edge_length)] = _pulled_in(v, nr, li, float(l.edge_length) * inset, pos); last = li.size()
 	if src < MIN_TRIS or idx.size() / 3 > src * 0.6 and far.is_empty(): return {}      # (no level good enough for near by: the drawn shape there, the coarser ones from where the picture's rule allows them)
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = pos; arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], far)
@@ -53,6 +69,28 @@ static func _pulled_in(v: PackedVector3Array, nr: PackedVector3Array, ix: Packed
 			j = sum.size(); at[key] = j; sum.append(Vector3.ZERO); pos.append(v[i])
 		sum[j] += nr[i]; out[k] = base + j
 	for j in sum.size(): pos[base + j] -= sum[j].normalized() * by
+	return out
+
+const MAP_ERR := 0.047      # m, in the world: the maps' own rule, a quarter of a texel of the sea floor's (SeaFloorMap mesh_lod_threshold; half a texel of RockShade's)
+## The drawn mesh with its coat, for the maps from above (SeaFloorMap.MAP_LAYER), or null when there is nothing to win. The engine chose the full mesh of nearly every garden stone there: its first coarser level
+## misses the maps' rule by a few mm, as it did for the shadows
+static func for_maps(mesh: Mesh, s: float) -> ArrayMesh:
+	var out := ArrayMesh.new(); var size := mesh.get_aabb().get_longest_axis_size(); var n := 0; var full := 0
+	for si in mesh.get_surface_count():
+		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(MAP_ERR / s / size, 0); var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
+		full += a[Mesh.ARRAY_INDEX].size(); n += ix.size(); if ix.is_empty(): return null
+		a[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(a); tool.deindex(); tool.index(); tool.commit(out)      # (only the corners it uses)
+	return out if n < full * 0.8 else null
+
+## A light solid that lies inside a drawn stone, for looks from the eye (ReefCell.screen): its triangles, corner after corner, true to half of err (m, in the world) and pulled in by all of it
+static func inner(mesh: Mesh, s: float, err: float) -> PackedVector3Array:
+	var pos := PackedVector3Array(); var idx := PackedInt32Array(); var size := mesh.get_aabb().get_longest_axis_size()
+	for si in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null or a[Mesh.ARRAY_NORMAL] == null: continue
+		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(err * 0.5 / s / size, 0)
+		idx.append_array(_pulled_in(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], ix if ix.size() > 0 else a[Mesh.ARRAY_INDEX], err / s, pos))
+	var out := PackedVector3Array(); out.resize(idx.size())
+	for k in idx.size(): out[k] = pos[idx[k]]
 	return out
 
 ## Gives a drawn rock its copy (a child, so it follows whatever moves the rock). c: make()'s answer. false = nothing done.
