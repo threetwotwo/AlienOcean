@@ -80,8 +80,17 @@ func _stones(list: Array) -> void:
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 			mi.name = String(s.piece); add_child(mi)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1
+			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
+
+## The stones as one light shape that looks are taken against (ReefCell.screen): each at the coarsest level that is SCREEN_ERR off at most, drawn in by all of that, so it never hides what the drawn stone shows
+const SCREEN_ERR := 0.18
+const BENDS := 0.15            # each colony is bent on its own, no point by more than this share of its size (look/coral_own.gdshaderinc)
+var _screen := PackedVector3Array()
+func _to_screen(mi: MeshInstance3D) -> void:
+	var c := ShadowCopy.make(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR, 1.0)
+	var m: Mesh = c.mesh if not c.is_empty() and c.err * mi.transform.basis.x.length() <= SCREEN_ERR else mi.mesh
+	_screen.append_array(mi.transform * m.get_faces())
 
 func _reef(list: Array) -> void:
 	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
@@ -94,8 +103,9 @@ func _reef(list: Array) -> void:
 		if levels.is_empty(): continue
 		var box: AABB = levels[0][1] * levels[0][0].get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
+		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
-		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1
+		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
 		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
@@ -123,6 +133,7 @@ func _reef(list: Array) -> void:
 			for s: int in at: var b := t.basis; hard[key].append_array([b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, t.origin.x, t.origin.y, t.origin.z, s]); stats.solids += 1
 	cell.shapes = shapes
 	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
+	if not _screen.is_empty(): cell.screen = TriangleMesh.new(); cell.screen.create_from_faces(_screen); _screen = PackedVector3Array()
 	add_child(cell)
 	for m in ReefCell._mats: ProgramFit.set_value(m, "foot_paint", Vector2(stone_paint.x, stone_paint.y))      # the corals' stony feet are stone too
 	cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
