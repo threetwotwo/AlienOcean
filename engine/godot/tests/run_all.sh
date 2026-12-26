@@ -48,6 +48,9 @@ for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechani
 echo "== M39 companion flight (Atlas beside her; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_companion_flight.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_companion_flight.gd >/dev/null 2>&1 || rc=1
 for f in through jump; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
+echo "== Atlas's moving parts (blades and folding arms, against the poses he was designed in)"
+"$G" --headless --path . --script res://tests/test_atlas_rig.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_rig.gd >/dev/null 2>&1 || rc=1
+for f in swing order; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
