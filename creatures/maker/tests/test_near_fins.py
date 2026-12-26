@@ -51,6 +51,7 @@ def test_a_round_lobe_keeps_what_leans_over_its_last_ray():
 def test_only_a_spiny_fin_has_the_saws_edge():
     # (24 Dec: a web a fifth of the ray deep was cut out beside the two bound spines of a clownfish's anal fin: a slit at the lobe's tip)
     assert fins.spiny(10, 10) and fins.spiny(11, 13) and not fins.spiny(2, 14) and not fins.spiny(3, 11) and not fins.spiny(2, 2)
+    assert not fins.spiny(13, 37) and fins.spiny(13, 37, True) and not fins.spiny(2, 14, True)      # one fin, its spines free in front of a longer soft part (threadfin butterflyfish, 26 Dec): only where the record says so
 
 
 
