@@ -277,6 +277,16 @@ def foot_ends(col, on):
     return out
 
 
+def painted_where_it_stands(sheet, P, ink, base):
+    """a back or belly fin's foot shares its place on the map with the root of the fin's sheet, which runs on inside the body, further ahead than the foot over it: under a slanting stripe the foot
+    showed what is painted in there, and every stripe made a zigzag at the fin's root (a threadfin butterflyfish's five, 26 Dec). So each point of the foot takes the sheet's paint from the place
+    beside it, seen from the side. sheet: near_fins' own (V, F, UV, cols, rows); P: the foot's points; ink: the sheet's colours, rows up; base: what a point keeps that no part of the sheet stands beside."""
+    n = sheet['cols'] * sheet['rows']; F = [q for q in sheet['F'] if max(q) < n]; uv = np.asarray(sheet['UV'], float); V = np.asarray(sheet['V'], float)[:n]
+    Q, _ = _on_map(F, [uv[q] for q in F], V, np.zeros(n), len(ink)); at = np.argwhere(np.isfinite(Q[..., 0])); q = Q[tuple(at.T)][:, :2]; near = cKDTree(q).query(P[:, :2], k=4); w = 1 / (near[0] + 1e-9); w /= w.sum(1, keepdims=True)
+    step = float(np.median(np.linalg.norm(np.diff(V.reshape(sheet['rows'], sheet['cols'], 3), axis=0), axis=-1))); out = (ink[at[near[1]][..., 0], at[near[1]][..., 1], :3] * w[..., None]).sum(1)
+    return np.where(near[0][:, :1] < step, out, base)
+
+
 def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
@@ -328,6 +338,7 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     base = out[0][want][:, :3]
+    if fin.get('sheet') is not None: base = painted_where_it_stands(fin['sheet'], place[want], ink, base)
     if fin.get('flesh'): base = base * (1 - pale) + own * pale      # (under a foot's upper edge lies the root of its fin's own map, still pale from the join it was painted for: a silver band stood between a trevally's yellow foot and its yellow fin, 25 Dec)
     out[0][want, :3] = pigments(base, tint, w); solid = W
     if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec)

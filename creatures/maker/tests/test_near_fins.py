@@ -303,3 +303,11 @@ def test_a_fins_foot_of_flesh_is_lit_as_the_skin_it_comes_out_of():
     z = np.where(x < .3, .12, np.clip(.12 - .3 * (x - .3), .001, 1)); foot = dict(V=np.stack([.5 * x, y, z], -1).reshape(-1, 3), N=np.tile([0, 0, 1.], (45, 1)), F1=F, UV=uv * [1, .5], one=45, rise=x.ravel()); orm = np.full((64, 64, 3), 255.0)
     red = lambda feet: shade_map(dict(caudal=fin), orm, half, feet=feet)[::-1, 32, 0]; was, now = red(None), red(dict(caudal=foot)); assert was[2:16].max() < 225 and now[2:16].min() > 240, (was, now)      # planted: without its foot the root is dark
     assert np.abs(now[34:] - was[34:]).max() < 1 and np.abs(np.diff(now)).max() < 40, np.diff(now)      # past the foot the sheet's own light, and no edge between the two
+
+
+def test_a_foot_wears_the_paint_of_the_place_it_stands_at():
+    # (26 Dec, a threadfin butterflyfish: its back fin's foot showed what is painted on the sheet inside the body, at the same place of the map, and every slanting stripe made a zigzag there)
+    nc, rows, n = 41, 21, 256; x, y = np.meshgrid(np.linspace(0, 0.4, nc), np.linspace(0, 0.2, rows)); V = np.stack([x, y, 0 * x], -1).reshape(-1, 3); UV = np.stack([x / 0.4, y / 0.2], -1).reshape(-1, 2) * 0.9 + 0.05
+    F = [[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(rows - 1) for i in range(nc - 1)]; ink = np.zeros((n, n, 3)); ink[..., 0] = np.linspace(0, 200, n)[None]      # (its red says how far along the fin)
+    P = np.array([[0.1, 0.05, 0.02], [0.3, 0.1, 0.02], [0.2, 0.5, 0.0]]); base = np.full((3, 3), 7.0); c = N.painted_where_it_stands(dict(V=V, F=F, UV=UV, cols=nc, rows=rows), P, ink, base)
+    assert np.allclose(c[:2, 0], (P[:2, 0] / 0.4 * 0.9 + 0.05) * 200, atol=2) and (c[2] == 7).all()          # its own place's, whatever height it has off the sheet; far from it a point keeps what it had
