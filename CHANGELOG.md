@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every coral of the calm garden grows on rock again (27 Dec, garden picture thread with the big corals and rock threads; Gary: "Corals are growing on the sand bed again n they aren't supposed to do? Early work had slabs to fix this. Work with new rock thread to figure out a truly elegant solution")
+- What you will see: low, half-buried brown ledges run out of the big stones' feet; the red fans, the rose and orange corals, the sea whips, the pink tiered coral and the large sea anemones stand on them. Corals beside a stone have moved up onto it.
+- WHY it came back: a layout step could seat a coral on sand (`garden_step.py` put, drift, group) and no garden test asked. About 390 of 2,220 stood on sand, 190 more lay on sand beside their stone.
+- `tools/blockout/rooted.py`: what stands on sand (`--list`), what only looks so (`--seen`: rock must stand 5 cm over the sand within a hand's width of where a body meets it), large anemones too. `root_on.py`: lays a ledge under corals where they stand (fit), slides the rest onto rock (root), clears what still lies on sand beside its stone (clear), anemones too (animals). Pillars stay upright, broad plates lie as they lay. Garden test G12 refuses a layout with corals on sand.
+- Rock: `v8_head_ledge_a2`, `_b2`, `v8_head_ridge_a2` in the coat "earth" (the boulder's brown). Their dusty foot follows the dune as a bowl (`scene_place.gd` _foot, `rock_surface.gdshader` foot, foot2) and never closes: with a flat plane whole slabs went pale as plaster.
+
 ## A small cast of rocks that may lie on any side, and ledges for the corals to stand on (27 Dec, rock system thread; Gary: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point", "Elden ring and maybe Skyrim uses the same rock over and over again")
 - What you will see: nothing yet; the pieces are in the store and wait for the garden's scene. Five rocks: `v8_head_cast_one` (loose, any side up), `v8_head_cast_fin` (a tall leaning mark), `v8_head_ledge_a2`, `_b2` (broken beds that crop out of the sand, for coral groups) and `v8_head_ridge_a2` (a long low back for afar).
 - EXPERIMENT: one rock goes unseen about 12 times in one view when it lies on any side; turned only on the spot, as the garden did, it is found at once. Numbers and method: `engine/godot/tools/rock_cast/README.md`.
