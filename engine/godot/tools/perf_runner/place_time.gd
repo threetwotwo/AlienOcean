@@ -56,6 +56,7 @@ func _run() -> void:
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
 		"deep_net": [func(): CausticsMap.DEEP = false, func(): CausticsMap.DEEP = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
 	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
+	if place and place.cell.screen: ask["behind_stones"] = [func(): ReefCell.behind = false, func(): ReefCell.behind = true; place.cell._look_eye = Vector3(1e9, 1e9, 1e9)]      # "without" = the corals behind the stones given too: it saves less than nothing
 	if place:
 		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
 		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
