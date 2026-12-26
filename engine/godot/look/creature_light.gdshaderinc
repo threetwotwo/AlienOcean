@@ -79,10 +79,26 @@ varying vec3 cl_wpos;
 varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a school fish fills them
 #define cl_fill cl_fill_bl.xyz
 #define cl_bl cl_fill_bl.w
-// a place's own light on this creature from all sides (look/reef_light place_sides): +x +y -y (rgb each), -x, +z, and -z in three of their fourth numbers (cl_pl3.w and cl_pl4.w are free).
-// CREATURE_PLACE in vertex(), after cl_wpos
+// the light on this creature from all sides, +x +y -y (rgb each), -x, +z, and -z in three of their fourth numbers: in a place with its own grid the light itself (look/reef_light place_sides), by the
+// live grid what share of the open water's is left (live_sides). cl_pl4.w: how much of the sun comes past what stands still (creature_rock); cl_pl3.w is the includer's. CREATURE_PLACE in vertex(), after cl_wpos
 varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
-#define CREATURE_PLACE if (reef_light_k.w >= 0.0) { vec3 pl[6]; place_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; }
+#define CREATURE_PLACE { cl_pl4.w = creature_rock(cl_wpos); if (reef_light_k.w >= 0.0 || reef_light_org.w > 0.5) { vec3 pl[6]; if (reef_light_k.w >= 0.0) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } }
+// The sun past rock and coral, 1 = all of it: read from the picture of what stands still as the sun sees it (adapters/godot/rock_shade.gd; the shafts use it too). Fish take only cl_shadow of the
+// received shadow (0.25 since 13 Dec: the soft filter's grain where fish shade fish), and with it three quarters of the sun came through any rock. This picture holds no fish and has no grain, so
+// the rock's shade counts whole. Five looks a corner of the body, 9 cm apart, as soft as a rock's edge is some metres down
+global uniform sampler2D god_rock_tex : filter_nearest, repeat_disable;
+global uniform mat4 god_rock_vp;
+global uniform vec4 god_rock_o;
+global uniform vec4 god_rock_t;
+const float CL_ROCK_SLACK = 0.12;      // m: what stands nearer to it than this along the beam is the ground it lies on
+float creature_rock(vec3 p) {
+	if (god_rock_o.w < 0.5 || p.y >= water_y) return 1.0;
+	vec4 c = god_rock_vp * vec4(p, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv); float k = smoothstep(0.0, 0.04, min(r.x, r.y)), n = 0.0;
+	if (k <= 0.0) return 1.0;
+	vec2 px = 1.0 / vec2(textureSize(god_rock_tex, 0)); float way = dot(p - god_rock_o.xyz, god_rock_t.xyz) - god_rock_t.w - CL_ROCK_SLACK;
+	for (int i = 0; i < 5; i++) { vec2 s = textureLod(god_rock_tex, uv + (i == 4 ? vec2(0.0) : vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 0.6 : -0.6)) * px, 0.0).rg; n += s.g > 0.5 ? smoothstep(0.0, 0.2, way - s.r) : 0.0; }
+	return 1.0 - k * n / 5.0;
+}
 varying vec4 cl_mir;
 #ifdef CL_FLESH      // a surface of two kinds (a fin: web, and skin on its foot): its share of the sun's highlight pixel by pixel, written by the includer in fragment(), in the normal's slot
 varying vec4 cl_nk;
@@ -95,11 +111,11 @@ varying vec3 cl_n;
 #include "res://look/water_light_read.gdshaderinc"
 // In a place with its own light grid: the light from side n where this creature swims (the sand's from below is in it), and that over open water's at this depth, sand and all; 1 anywhere else
 vec3 creature_place(vec3 n) { return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)); }
-vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? vec3(1.0) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
+vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? (reef_light_org.w > 0.5 ? creature_place(n) : vec3(1.0)) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
 // the water's light on a creature from the side up = 0.5 + 0.5 n.y; veil: how much of the open sand's light from below comes with it (never on top of a place's own grid: counted twice, a pale
 // belly over sunny sand burnt white, 24 Dec)
 vec3 creature_fill_veiled_by(float z, float up, float veil) {
-	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return reef_light_k.w < 0.0 ? creature_fill_open(z, up, veil) : max(creature_place(vec3(h, y, h)), vec3(1e-9));
+	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return reef_light_k.w < 0.0 ? creature_fill_open(z, up, veil) * (reef_light_org.w < 0.5 ? vec3(1.0) : mix(0.25 * (cl_pl0.xyz + cl_pl3.xyz + cl_pl4.xyz + vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)), y > 0.0 ? cl_pl1.xyz : cl_pl2.xyz, y * y)) : max(creature_place(vec3(h, y, h)), vec3(1e-9));
 }
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
@@ -113,7 +129,7 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 // what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
 // table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)
 vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
-	if (reef_light_k.w < 0.0) return creature_water_env_open(wpos, r, env_tir);
+	if (reef_light_k.w < 0.0) return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), 0.0);
 	r = normalize(r); return mix(creature_place(r), creature_water_env_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
 }
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
@@ -145,6 +161,7 @@ void light() {
 	// aimed away from the tank turned the trevally blue; at night the dive light would reach fish outside its beam). Local lights
 	// take ATTENUATION whole; the sun is unchanged.
 	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, ATTENUATION, cl_shadow) : ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) k *= cl_pl4.w;
 	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {

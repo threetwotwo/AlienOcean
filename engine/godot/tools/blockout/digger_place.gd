@@ -5,7 +5,7 @@
 extends "res://tools/blockout/shade_place.gd"
 const BARE := 0.32        # m from a digging place to the next thing that stands there
 const APART := 0.4
-const HOLE := 1.8        # m: so far outside its ground its hole may lie
+const HOLE := 3.2        # m: so far outside its ground its hole may lie
 const WALL := 0.30        # m: in a hole there is stone within this on most sides
 func _run() -> void:
 	var a := OS.get_cmdline_user_args(); var path: String = a[0]; var level: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)); var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1]))
@@ -30,7 +30,7 @@ func _run() -> void:
 		print("map        x from ", rec.at[0] - r, " by 0.5"); quit(); return
 	var rng := RandomNumberGenerator.new(); rng.seed = 7; var spots := []; var holes := []
 	var ball := SphereShape3D.new(); ball.radius = 0.07; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1      # its body, a hand high
-	for k in 12000:
+	for k in 26000:
 		var w := rng.randf() * TAU; var d := sqrt(rng.randf()) * (r + HOLE); var p: Vector3 = ground.call(c.x + cos(w) * d, c.z + sin(w) * d); var e := 0.15
 		if absf(ground.call(p.x + e, p.z).y - ground.call(p.x - e, p.z).y) + absf(ground.call(p.x, p.z + e).y - ground.call(p.x, p.z - e).y) > 0.16: continue
 		var b: float = bare.call(p)
@@ -50,6 +50,7 @@ func _run() -> void:
 	holes.sort_custom(func(u, v): return u[0] > v[0]); var v3 := func(q: Vector3) -> Array: return [snappedf(q.x, .001), snappedf(q.y, .001), snappedf(q.z, .001)]
 	rec.spots = spots.map(func(q): return v3.call(q)); print("digger ", rec.at, " r ", r, ": ", spots.size(), " places, ", holes.size(), " nooks")
 	for h in holes.slice(0, 3): print("digger nook %.1f at level (%.2f, %.2f, %.2f), looks out %s" % [h[0], h[1].x, -h[1].z, h[1].y - y0, h[2]])
-	if not holes.is_empty(): var h: Array = holes[0]; rec.hole = {"p": v3.call(h[1] + Vector3.UP * 0.09), "out": v3.call(h[2]), "door": v3.call(h[3] + Vector3.UP * 0.16)}
+	if holes.is_empty(): push_error("digger: no nook within reach, nothing written: take another ground"); quit(1); return
+	var h: Array = holes[0]; rec.hole = {"p": v3.call(h[1] + Vector3.UP * 0.09), "out": v3.call(h[2]), "door": v3.call(h[3] + Vector3.UP * 0.16)}
 	rec.solids = small.map(func(q): var g: Vector3 = ground.call(q[0].x, q[0].z); return v3.call(g) + [snappedf(q[1], .01), snappedf(2.0 * (q[0].y - g.y), .01)]).filter(func(q): return q[4] > 0.12)
 	FileAccess.open(a[1], FileAccess.WRITE).store_string(JSON.stringify(rec) + "\n"); quit()

@@ -1,6 +1,7 @@
-## M35 Lives, the digger 0.1.0 (ecosystem thread, 26 Dec 2026): one fish that lives off a patch of sand and rubble which it holds alone (Picasso triggerfish). It wants to eat, and it wants its hole near. It knows:
+## M35 Lives, the digger 0.2.0 (ecosystem thread, 26 Dec 2026): one fish that lives off a patch of sand and rubble which it holds alone (Picasso triggerfish). It wants to eat, and it wants its hole near. It knows:
 ##   its ground    a round of places it looks over; where it has dug it finds nothing for a while, so it goes on to the next
 ##   the sand      it stands on its head over a place, blows it bare with a few jets of water, looks with one eye and then the other, and picks up what lies there
+##   its round     between two diggings it goes a round of its ground, a hand's breadth higher than it feeds; when she comes, that round lies across her way: side on, there and back, one eye on her (0.2.0: on its head on the sand it was a speck to her)
 ##   its hole      the one crack it fits into; the nearer it is, the bolder the fish
 ##   her           it works with its side to her, one eye on her; near, it stops and looks; calm, it works on and keeps its distance; hangs she still a while it comes back to where it was; a rush sends it into its hole, and after a while its face shows
 ## Real and ours: sandboxes/grey_dwell/PASS.md. `feels`: [i, "bite" | "blow" | "her" | "fright", strength, where]. Metres, engine-free, seeded, fixed step.
@@ -10,9 +11,9 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
-enum State {ROAM, BLOW, PEER, PICK, WATCH, FLEE, HOLE, PEEP}
-const DOING := ["looking over its ground", "blowing the sand away", "looking at what lies there", "picking something out of the sand", "keeping an eye on you", "off to its hole", "in its hole", "looking out of its hole"]
-const DEF := {"fid_m": 1.9, "calm_v": 1.5, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 11.0, "len": 0.25, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
+enum State {ROAM, BLOW, PEER, PICK, WATCH, FLEE, HOLE, PEEP, ROUND}
+const DOING := ["looking over its ground", "blowing the sand away", "looking at what lies there", "picking something out of the sand", "keeping an eye on you", "off to its hole", "in its hole", "looking out of its hole", "going round its ground"]
+const DEF := {"fid_m": 1.9, "calm_v": 2.3, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 11.0, "len": 0.30, "round_m": 8.5, "keep_m": 2.7, "give_m": 3.0, "round_v": 0.46, "round_a": 1.15, "round_b": 0.32, "round_y": 1.15, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
 const MOUTH := 0.46
 
 class One:
@@ -27,11 +28,12 @@ var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
 var way := func(_a: Vector3, _b: Vector3) -> bool: return true        # does its body fit through from here to there
 var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var solids: Array = []
-var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _shy := 0.0; var _ease := 0.0
+var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _shy := 0.0; var _ease := 0.0; var _round_c := Vector3.ZERO; var _round_x := Vector3.RIGHT; var _round_u := 0.0; var _round_ease := 0.0; var _mid := Vector3.ZERO
 
 func setup(places: Array, hole_: Dictionary, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; hole = hole_; var g := Nature.group(seed_, 1, p.get("named", {}))
 	for q in places: spots.append({"p": q, "at": -float(p.again_s) * _rng.randf_range(0.6, 2.0)})
+	for q in places: _mid += q / places.size()
 	var f := One.new(); f.bold = g.bold[0]; f.lively = g.lively[0]; f.curious = g.curious[0]; f.len = float(p.len); f.ph = _rng.randf() * TAU; f.spot = _rng.randi() % spots.size(); fish = [f]
 	f.body.half = 0.07; f.body.gap = 0.16; f.body.turn = 2.6; f.body.arrive = 3.0; f.body.trail_len = 0.1; f.body.place(spots[f.spot].p + Vector3.UP * 0.45, Vector3.RIGHT); f.pos = f.body.pos; f.face = f.body.fwd(); f.glide.place(f.pos, f.face); _next(f)
 
@@ -70,7 +72,8 @@ func _mind(f: One, dt: float) -> void:
 	var knows := f.sees or f.far < 0.8; var r := reach() if knows else 0.0; var hid := f.state in [State.FLEE, State.HOLE, State.PEEP]
 	if knows and f.far < r and _her_v > float(p.calm_v) and not hid: f.quiet = 0.0; trust = maxf(trust - float(p.trust_loss), 0.0); _feel("fright", 1.0, _her); _to(f, State.FLEE); return
 	if f.state in [State.ROAM, State.BLOW, State.PEER, State.PICK] and knows and _shy <= 0.0 and (f.far < r or f.far < float(p.notice_m) and _ease <= 0.0): _ease = 25.0 + 30.0 * trust; _feel("her", 0.7, _her); _to(f, State.WATCH); return
-	_ease = maxf(_ease - dt, 0.0)
+	_ease = maxf(_ease - dt, 0.0); _round_ease = maxf(_round_ease - dt, 0.0)
+	if f.sees and f.far < float(p.round_m) and _round_ease <= 0.0 and f.state in [State.ROAM, State.BLOW, State.PEER, State.PICK]: _round(f); return
 	match f.state:
 		State.ROAM:
 			var q: Vector3 = spots[f.spot].p; var o := f.pos - q; o.y = 0.0
@@ -84,11 +87,17 @@ func _mind(f: One, dt: float) -> void:
 		State.PEER:                                # one eye, then the other
 			if f.t > 1.7: f.left = _rng.randi_range(p.picks[0], p.picks[1]) if _rng.randf() < 0.75 else 0; f.beat = 0.0; f.bit = false; _to(f, State.PICK)
 		State.PICK:
-			if f.left <= 0: _next(f); return
+			if f.left <= 0:
+				if _round_ease <= 0.0 and _rng.randf() < 0.12: _round(f)
+				else: _next(f)
+				return
 			if _mouth(f).distance_to(spots[f.spot].p) > 0.07 and f.t < 4.0: return
 			f.beat += dt / 0.9
 			if f.beat > 0.4 and not f.bit: f.bit = true; eaten += 1; _feel("bite", 0.8, spots[f.spot].p)
 			if f.beat >= 1.0: f.beat -= 1.0; f.bit = false; f.left -= 1
+		State.ROUND:
+			if _round_u >= TAU: _next(f)
+			elif knows and f.far < r * 0.8 and _shy <= 0.0: _feel("her", 0.7, _her); _to(f, State.WATCH)
 		State.WATCH:
 			if not knows and f.t > 2.0 or f.far > float(p.notice_m) * 1.3: _next(f)
 			elif f.t > 3.0 + 3.0 * (1.0 - f.bold) and f.far > r * 1.05: _shy = 6.0 + 14.0 * trust; _next(f)      # she does nothing: back to work
@@ -101,6 +110,14 @@ func _mind(f: One, dt: float) -> void:
 			if knows and _her_v > float(p.calm_v) and f.far < r * 1.3: _to(f, State.HOLE)
 			elif f.t > 5.0 and (not knows or f.far > r * 1.1): _shy = 0.0; _next(f)
 
+## A long loop over its ground, across the way she comes; without her, across the way it looks. It starts at the end that lies nearer.
+func _round(f: One) -> void:
+	var o := _flat(_her - _mid) if f.sees else Vector3(-f.dir.z, 0, f.dir.x); var near := maxf(_flat_d(_her, _mid) - reach() * 1.5, -0.6) if f.sees else 0.0
+	_round_c = _mid + o * minf(near, 0.2); _round_x = Vector3(-o.z, 0, o.x); if (f.pos - _round_c).dot(_round_x) < 0.0: _round_x = -_round_x
+	_round_u = 0.0; _round_ease = 55.0; _to(f, State.ROUND)
+static func _flat_d(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+func _round_at(u: float) -> Vector3: var q := _round_c + _round_x * cos(u) * float(p.round_a) + _round_x.cross(Vector3.UP) * sin(u) * float(p.round_b); q.y = float(floor_y.call(q.x, q.z)) + float(p.round_y) * smoothstep(0.0, 0.9, u) * smoothstep(TAU + 0.3, TAU - 0.8, u) + float(p.over) * 0.5; return q
+
 func _mouth(f: One) -> Vector3: return f.body.pos + f.body.fwd() * f.len * MOUTH
 
 func _swim(f: One, dt: float, until: float) -> void:
@@ -110,6 +127,15 @@ func _swim(f: One, dt: float, until: float) -> void:
 		State.ROAM:
 			var o := q - f.pos; o.y = 0.0; goal = f.pos + o.limit_length(1.2); goal.y = lerpf(float(floor_y.call(goal.x, goal.z)) + float(p.over), f.pos.y, 0.5) + 0.05 * sin(0.9 * t + f.ph); v *= 1.0 + 0.25 * sin(0.6 * t + f.ph)
 			if o.length() < 0.6: v = float(p.work_v) * 1.4
+		State.ROUND:                               # on along the loop as it swims: what it aims at stays half a metre ahead of it
+			for k in 6:
+				goal = _round_at(_round_u + 0.12)
+				if _flat_d(goal, f.pos) > 0.45: break
+				_round_u += 0.06
+			v = float(p.round_v)
+			if f.sees:                             # she comes on: the whole round gives way before her, as far as its ground goes, and then lets her by
+				var need := float(p.keep_m) - _flat_d(_round_c, _her); var off := _round_c - _her; off.y = 0.0
+				if need > 0.0 and _flat_d(_round_c, _mid) < float(p.give_m): var m := minf(need, minf(_her_v, 1.0) * dt * 1.1); _round_c += _flat(off) * m; v += 0.8 * m / dt
 		State.BLOW, State.PICK:                    # on its head, the snout over the place
 			var up := (0.10 if f.state == State.BLOW else 0.015) + 0.02 * sin(TAU * f.beat) * float(f.state == State.BLOW)
 			nose = tip; goal = q + Vector3.UP * up - (h * cos(tip) + Vector3.UP * sin(tip)) * MOUTH * f.len; face = f.dir; v = float(p.work_v); fl = _none; f.body.gap = 0.0
