@@ -376,3 +376,14 @@ def test_a_jaw_plates_hind_corner_lies_under_the_cheek(tmp_path):
     try: old = step()
     finally: face.BLADE_UNDER = was
     assert now < 0.0015 and old > 0.0025, (now, old)
+
+
+def test_a_jaw_plate_under_thick_skin_runs_out_into_the_cheek(tmp_path):
+    """26 Dec: a snapper's jaw plate hung under the corner of its mouth as a round pale lobe. With record mouth.maxilla_show low its rear end neither stands out nor wears the lips' colour, and its front is as it was
+    (planted: shown whole)."""
+    import json
+    from creature_maker import face
+    def end(show):
+        raw = json.load(open(TREV)); M = raw.get('record', raw)['mouth']; M['plate'] = 1.0; M.pop('plate_end', None); M['maxilla_show'] = show; (tmp_path / 'r.json').write_text(json.dumps(raw)); body = F.Form(record.adapt(str(tmp_path / 'r.json')))
+        f = face.Face(body); b, r = f.blade[-1], float(f.bladeR[-1]); Q = np.array([[b[0], b[1] - 0.6 * r, 0.8 * body.HW(np.array([b[0]]))[0]], [b[0], b[1] - 1.6 * r, 0.8 * body.HW(np.array([b[0]]))[0]]]); d = body.sd_body(Q) - f.sd(Q); return float(d[0] - d[1]), float(f.on_lips(Q[:1])[0])
+    low, whole = end(0.2), end(1.0); assert low[0] < 0.4 * whole[0] and whole[0] > 0.002 and low[1] < 0.3 and whole[1] > 0.6, (low, whole)

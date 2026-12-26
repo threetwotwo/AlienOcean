@@ -1,6 +1,6 @@
 {
  "species": "damsel",
- "hand": {"mouth.pout": 0.95, "mouth.soft": 1.0, "mouth.dark": 0.5, "mouth.maxilla_show": 0.25, "lips.thick.up": [2.95, 1.8], "lips.thick.lo": [3.0, 1.7], "mouth.corner.2": 4.0},
+ "hand": {"mouth.pout": 0.95, "paint.eye.iris": "#4d5358", "mouth.soft": 1.0, "mouth.dark": 0.5, "mouth.maxilla_show": 0.25, "lips.thick.up": [2.95, 1.8], "lips.thick.lo": [3.0, 1.7], "mouth.corner.2": 4.0},
  "hand_from": "26 Dec, eight living ones from the side: small thick lips that stand off the snout as a little beak. Third round: fuller, further forward, corners nearer the middle and higher (blind judge)",
  "latin": "Abudefduf vaigiensis",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
