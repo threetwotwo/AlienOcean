@@ -10,7 +10,7 @@ def top(o):
     return "body"
 for o in bpy.data.objects:
     if o.type=="MESH": G.setdefault(top(o),[]).append(o)
-KIN={("arm","fore"),("fore","tele"),("tele","wrist"),("wrist","finger"),("finger","tip"),("arm","cradle"),("body","cradle"),("fore","wrist"),("body","blade")}
+KIN={("arm","fore"),("fore","tele"),("tele","wrist"),("wrist","finger"),("finger","tip"),("body","arm"),("fore","wrist"),("body","blade")}
 def ok(a,b): x,y=a.split("_")[0],b.split("_")[0]; return ((x,y) in KIN or (y,x) in KIN) and (a[-1]==b[-1] or "_" not in a or "_" not in b or a.split("_")[1]==b.split("_")[1])
 def tree(n):
     V=[];F=[]
