@@ -5,7 +5,7 @@ usage: mix_in.py scene.json out.json VERSION --dye teal [--near x,y,radius] [--s
 """
 import argparse, json, re
 import numpy as np
-WIDE = {"o": .91, "w": .62, "y": .33}; BROAD = {"b1": .66, "b2": .76, "b3": .50}; START = [0, 2.2, 5.4, 13.5, 19.0]
+WIDE = {"o": .91, "w": .62, "y": .33}; BROAD = {"b1": .60, "b2": .68, "b3": .47}; START = [0, 2.2, 5.4, 13.5, 19.0]
 q = argparse.ArgumentParser(); q.add_argument("scene"); q.add_argument("out"); q.add_argument("version"); q.add_argument("--dye", default="teal"); q.add_argument("--near"); q.add_argument("--share", type=float, default=.35); q.add_argument("--narrow", type=float, default=.45); q.add_argument("--widest", type=float, default=.95); q.add_argument("--seed", type=int, default=1); o = q.parse_args()
 s = json.load(open(o.scene)); g = np.random.default_rng(o.seed); near = [float(x) for x in o.near.split(",")] if o.near else (0, 0, 1e9); seats = []
 for r in s["reef"]:
