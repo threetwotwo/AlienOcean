@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Close fish: causes behind four faults of the coat (26 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: a snapper's blue stripes with one thin dark line instead of a row of bristles; a trevally's blue specks in ragged groups instead of confetti; no zigzag of muscle on the backs that do not show it; and in the game at once, no grid of dots on a trevally's nose.
+- Bristles (`coat/skin.py` own_paint, lace): the shade round a mark was counted twice where every scale takes its own paint, 60 % of ink came out at 36; and the line stopped short of the mark's soft edge, so the coat shone through between the two.
+- Specks: record layer `clump: [size, share]` gathers a grown pattern in ragged groups (`skin.clumps`). Muscle: record style `flesh`, how much of the muscle sheets shows through.
+- Dots (`creature_school.gdshader` mouth_roof): the shadow copy draws every point in along its normal, and the roof of the mouth, whose normals look down, was drawn OUT through the snout. It stays now.
+- Trevally's side fin read again off a close photo (`tracer/living/trevally.json`).
+- Checks: `tests/test_living_skin.py` (clumps, flesh, shade), `tests/test_school.gd` S52 roof points.
+
 ## Fish faces, second round on three mouths (26 Dec, faces thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
 - What you will see once the close fish are packed again: no dark speck under a snapper's gill cover as it breathes, no white sliver behind its jaw, a silver-rose iris in a dark ring instead of a brown goggle; a bluefin trevally whose snout is a rounded wedge from the front, not a box.
 - Speck (`cage/near.py`): a gill cover's lining is laid as deep as it is far from an OPEN edge. The body's lip, tucked in under the cover since the same day, was counted as one, so the lining lay a hair under the cover and came through as the throat dropped.
