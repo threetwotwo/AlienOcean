@@ -60,7 +60,7 @@ garden_level() {      # card: on Vulkan, what each drawing pass takes on the car
       net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);;
       old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
     mkdir -p "$D/$p"; AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
-      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) ${q[@]+"${q[@]}"} $([ "$W" = 1 ] && echo --windowed)
+      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) ${q[@]+"${q[@]}"} $([ "$W" = 1 ] && echo --windowed ${REHEARSE:---count --only arrival})
     grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
 }
 garden_now() { GARDEN_RUNS=now garden_level; }

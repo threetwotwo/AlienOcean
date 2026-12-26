@@ -87,7 +87,7 @@ func _run() -> void:
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
-		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; hold = false; if glass: glass = false; Input.action_release("thrust"); await _wait(1.5, 20)      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
+		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; hold = false; if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
 		g.cam.shot = "first_person" if eyes else "explore"
 		if eyes: for i in 3: await _wait(1.0, 12); b.global_position += at_ - g.cam.global_position      # her head stands before her middle
 		if how == "glass":
