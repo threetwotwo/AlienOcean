@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The gill cover lies over the body on both sides (26 Dec, fish faces thread)
+
+- On one side of every close fish the gill cover's lower edge was tucked IN under the flank: a hard black dash along the throat (named by judges on the moon wrasse and the trevally). The near level told the cover from the body by which edge lies further forward on the whole, a coin toss along the throat. It now goes by where each edge's own skin leads (`cage/near.py` `_is_cover`). Right on both sides of all 57 builds at hand; test in `test_maker.py`, the old rule planted. Fish show it once built again.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
