@@ -1,14 +1,14 @@
 """build.py: the small sub as game models (thread "Design and build the ships", 25 Dec 2026). Blender 5.1 python:
   python build.py OUT_DIR [0|1|2]    -> small_sub_0.glb (near), _1, _2 (far), and one line of numbers each. About a minute.
 Game axes: x right, y up, -z ahead; origin = middle of the round window, the frame of core/m09_vessel/small_sub.json.
-Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool; nodes: body, pod_l, pod_r (the rotors' rings, tilt round x), prop_l, prop_r (ride on them, turn round z), fan_l, fan_r (lift, turn round y), fan_x (sideways, turns round x), eye (looks round), charge (scaled along x).
+Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool; nodes: body, pod_l, pod_r (the rotors' rings, tilt round x), prop_l, prop_r (ride on them, turn round z), fan_l, fan_r (lift, turn round y), fan_x (sideways, turns round x), eye (looks round), flap (the middle of the sofa, folds up round x), charge (scaled along x).
 COLOR = square root of the linear colour, a = how open the place is to light; UV = roughness, own glow."""
 import sys,os,json,struct,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),eye=sub.EYE,charge=(0,-.50,1.842),**PIVOT); PARTS={}
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),eye=sub.EYE,flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),**PIVOT); PARTS={}
 HULL=('cover_top','cover_low')      # the big outer forms: the solid balls of the record are measured against them
 def collect(ratio):
     P={}; PARTS.clear(); g=bpy.context.evaluated_depsgraph_get()
@@ -16,8 +16,9 @@ def collect(ratio):
         n=o.name.split('.')[0].rsplit('_',1)[0] if o.name.split('.')[0][-1].isdigit() else o.name.split('.')[0]; me=bpy.data.meshes.new_from_object(o.evaluated_get(g),depsgraph=g); M=np.array(o.matrix_world); q=ratio(n); q=q/(2*len(me.polygons)) if q>1 else q
         if q<1:      # the shared parts come finer than the game needs
             t=bpy.data.objects.new('thin',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=q; bpy.context.view_layer.update(); g=bpy.context.evaluated_depsgraph_get(); me2=bpy.data.meshes.new_from_object(t.evaluated_get(g)); bpy.data.objects.remove(t); g=bpy.context.evaluated_depsgraph_get(); me=me2
+        if not me.polygons: continue
         me.calc_loop_triangles(); L=np.array([t.loops for t in me.loop_triangles]); lv=np.array([l.vertex_index for l in me.loops]); X=np.array([v.co for v in me.vertices]); cn=np.array([c.vector for c in me.corner_normals])
-        if n in sub.ch.FORMS: fine=sub.ch.normals(n,X); cn=fine[lv]      # the thinned form keeps the light of the fine one
+        if n in sub.FIELDS: fine=sub.ch.normals(sub.FIELDS[n],X); cn=fine[lv]      # the thinned form keeps the light of the fine one
         if n=='chassis': L=L[~sub.ch.hidden(X[lv[L]].reshape(-1,3)).reshape(-1,3).all(1)]; use,L=np.unique(L,return_inverse=True); L=L.reshape(-1,3); lv=lv[use]; cn=cn[use]      # what the covers hide is not drawn
         key=np.round(np.c_[lv,cn*(1 if n!='nr' else 50)],1); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); V=X[lv[first]]; N=cn[first]; F=inv.reshape(-1)[L]      # one point for each side of a hard edge
         V=V@M[:3,:3].T+M[:3,3]; N=N@np.linalg.inv(M[:3,:3]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9); V,N=V@G.T,N@G.T
@@ -30,7 +31,7 @@ def collect(ratio):
         if n in ('blade','hub'): c=V.mean(0); node=min(('prop_l','prop_r','fan_l','fan_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
     return P
-CAST=dict(chassis=.54,cover_top=.29,cover_low=.17)      # the big forms' shares of the triangles set for them
+CAST=dict(chassis=.48,cover_top=.26,cover_low=.15,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
@@ -60,7 +61,7 @@ def glb(path,J):
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('eye','iris','pupil','status','glint','lamp','blade','hub','vane','duct','handle','foot','nr','iris')
 FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','screen_back','vane')      # too small to be seen from the far model's distance
-for lod,(err,small,cast) in enumerate(((.0036,.45,28500),(.012,.18,10500),(.05,.06,3400))):
+for lod,(err,small,cast) in enumerate(((.0036,.45,26400),(.012,.18,10500),(.05,.06,3400))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
     if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}

@@ -1,6 +1,6 @@
 """blend.py: one casting from many simple forms. Every form is a distance field; they are joined with a soft minimum, so where two meet there is a real fillet and no seam, then the surface is drawn as quads (surface nets).
 x forward, y left, z up, metres. Mirror forms with abs(y)."""
-import numpy as np
+import os,hashlib,tempfile,numpy as np
 def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b+(a-b)*h-k*h*(1-h)
 def smax(a,b,k): return -smin(-a,-b,k)
 def rbox(q,r): q=[v+r for v in q]; return np.sqrt(sum(np.maximum(v,0)**2 for v in q))+np.minimum(np.maximum.reduce(q),0)-r      # q = |distance| - half size, along each axis
@@ -37,3 +37,10 @@ def near_surface(f,lo,hi,h,m=5):
     for part in np.array_split(I,max(1,len(I)//4000)):
         P=(part[:,None]*m+o[None]).reshape(-1,3); D[tuple(P.T)]=f(*(lo-H*.4+0*lo+P*h).T)
     return surface(D,lo-H*.4,h)
+def made(forms,name,files,lo,hi,step):
+    """the surface of forms[name], worked out once for each state of the files it is written in"""
+    here=os.path.dirname(os.path.abspath(__file__)); k=hashlib.md5(b''.join(open(os.path.join(here,f),'rb').read() for f in files)).hexdigest()[:12]; f=os.path.join(tempfile.gettempdir(),f'sub03_{name}_{step}_{k}.npz')
+    if os.path.exists(f): q=np.load(f); return q['V'],q['F']
+    V,F=near_surface(forms[name],np.array(lo,float),np.array(hi,float),step,m=6); np.savez(f+f'.{os.getpid()}.npz',V=V,F=F); os.replace(f+f'.{os.getpid()}.npz',f); return V,F
+def normals(f,V,e=.004):
+    N=np.stack([f(*(V+e*a).T)-f(*(V-e*a).T) for a in np.eye(3)],1); return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)

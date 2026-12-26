@@ -33,7 +33,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _eyes: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _tilt := 0.0; var _side := 0.0; var _gaze := Vector2.ZERO; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
+var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _eyes: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _tilt := 0.0; var _side := 0.0; var _gaze := Vector2.ZERO; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
 
@@ -90,7 +90,7 @@ func plug_tick(dt: float, _services) -> void:
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
 
 ## What moves on the hull shows what the sub is doing: the rotors follow the throttle, the outer one faster in a turn, and their rings tilt to climb, to dive and to raise the nose;
-## the lift fans and the sideways fan run when they push; the eye on the crown looks where she aims; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard.
+## the lift fans and the sideways fan run when they push; the eye on the crown looks where she aims; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard; the middle of the sofa folds up over the way in.
 func _life(dt: float) -> void:
 	for k in _props.size():
 		var left := _props[k].position.x < 0.0; var want: float = clampf(sub.throttle.z + (0.4 if left else -0.4) * -sub.yaw_rate, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0)
@@ -106,6 +106,8 @@ func _life(dt: float) -> void:
 		else: f.rotation.y = wrapf(f.rotation.y + _lift * dt, -PI, PI)
 	var look := Vector2(clampf(wrapf(sub.aim_yaw - sub.yaw, -PI, PI) * 1.2, -1.0, 1.0), clampf((sub.aim_pitch - sub.pitch) * 1.2, -0.5, 0.35)); _gaze += (look - _gaze) * (1.0 - exp(-6.0 * dt))
 	for e in _eyes: e.basis = Basis(Vector3.UP, _gaze.x) * Basis(Vector3.RIGHT, _gaze.y)
+	var way: bool = act().kind == "aboard" and act().aboard.vessel == self and act().phase != "seated"; _flap = move_toward(_flap, 1.0 if way else 0.0, dt / 1.1)      # the middle of the sofa stands up while someone comes in or goes out
+	for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	for b in _bars: b.scale.x = maxf(sub.boost / 100.0, 0.02)
 	_lit = move_toward(_lit, 1.0 if girl_aboard() else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
 	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
@@ -197,6 +199,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("pod"): _pods.append(mi)
 			if String(mi.name).begins_with("eye"): _eyes.append(mi)
 			if String(mi.name).begins_with("charge"): _bars.append(mi)
+			if String(mi.name).begins_with("flap"): _flaps.append(mi)
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

@@ -13,13 +13,16 @@ def person(M,h,m):
         tube('p',[(0,.09*s,0),(.22,.10*s,.03),(.44,.11*s,.0)],[.085*k,.075*k,.055*k],m,M,n=20); tube('p',[(.44*k,.11*s,.0),(.47*k,.11*s,-.2),(.45*k,.11*s,-.40*k)],[.055*k,.055*k,.04*k],m,M,n=20); ball('p',(.13,.045,.035),m,M@T(.50*k,.11*s,-.43*k),e=2.4)
         tube('p',[(-.05,.19*k*s,.50*k),(.02,.25*k*s,.30*k),(.10,.24*k*s,.22*k)],[.055*k,.05*k,.042*k],m,M,n=20); tube('p',[(.10,.24*k*s,.22*k),(.24,.20*s,.18),(.36,.16*s,.10)],[.042*k,.036*k,.03*k],m,M,n=20); ball('p',(.055,.04,.035),m,M@T(.38,.16*s,.10))
     loft('p',[(-.02,0,0,.17*k,.12*k,.12*k,2.4),(.12*k,0,0,.155*k,.11*k,.11*k,2.4),(.30*k,0,0,.17*k,.12*k,.12*k,2.3),(.46*k,0,0,.19*k,.11*k,.11*k,2.3),(.54*k,0,0,.12*k,.08*k,.08*k,2),(.58*k,0,0,.06*k,.06*k,.06*k,2),(.66*k,0,0,.055*k,.055*k,.055*k,2)],m,M=M@Rt('Y',-90)@Rt('Y',4),n=40,k=60); ball('p',(.105*k,.082*k,.125*k),m,M@T(.0,0,.77*k),e=2.1)
-def seat(M,p):
-    ball('seat',(.27,.24,.065),p['linen'],M@T(.12,0,-.155),e=3.4); ball('seat_pan',(.29,.26,.05),p['slate'],M@T(.11,0,-.215),e=4); ball('seat_back',(.065,.21,.20),p['linen'],M@T(-.20,0,.03)@Rt('Y',-9),e=3.4); ball('seat_shell',(.055,.235,.225),p['slate'],M@T(-.25,0,.03)@Rt('Y',-9),e=3.6); bar([(.08,0,-.22),(.08,0,-.50)],.055,p['ti'],M=M,k=8)
-def post(M,p):      # the controls: a side stick beside each thigh, clear of the knees, with an ochre grip
-    for s in (-1,1): bar([(.10,.27*s,-.21),(.26,.265*s,-.19),(.36,.25*s,-.12),(.375,.245*s,.02)],.018,p['ti'],M=M,k=24); bar([(.372,.245*s,.02),(.355,.24*s,.15)],[.024,.027],p['ochre'],M=M,n=16,k=12)
-def panel(M,w,p):      # a low console with two quiet screens
-    tube('desk',[(-.10,-w,-.02),(.10,-w*.6,0),(.16,0,.0),(.10,w*.6,0),(-.10,w,-.02)],.07,p['slate'],M,flat=.8)
-    for y in (-.38,.38): o=ball('screen',(.012,.135,.075),p['stat'],M@T(.045,y,.085)@Rt('Z',-y*30)@Rt('Y',-28),e=6); ball('screen_back',(.02,.155,.095),p['graph'],M@T(.062,y,.085)@Rt('Z',-y*30)@Rt('Y',-28),e=6)
+def grip(at,s,p):
+    """a side stick for one hand: 33 mm thick (a child's hand and a grown-up's both close round it) with a hollow for each finger, a flare that carries the heel of the hand, 10 degrees forward and 8 inward as a resting hand lies; a light under the thumb"""
+    import kit; e=kit.ERR; kit.ERR=e*.1      # the finger hollows are under 2 mm deep and she sees them from half a metre
+    M=T(at[0],at[1]*s,at[2])@Rt('Y',10)@Rt('X',8*s); lathe('grip',[(-.074,.001),(-.074,.0238),(-.064,.0254),(-.054,.0189),(-.043,.0152),(-.031,.0168),(-.020,.0152),(-.008,.0168),(.004,.0152),(.016,.0172),(.028,.0160),(.042,.0193),(.054,.0184),(.062,.0115),(.063,.001)],p['ochre'],M@Rt('Y',-90),n=40,k=14); kit.ERR=e
+    ball('thumb',(.010,.010,.006),p['stat'],M@T(-.006,0,.063),e=2.2); bar([(at[0]-.045,at[1]*s,at[2]-.075),(at[0]-.012,at[1]*s,at[2]-.072)],[.026,.020],p['ti'],n=8,k=12)
+def screen(at,s,p,to,w=.150,h=.092):
+    """a screen square to the driver's eye, on an arm from the floor that passes outside the knees; its lower edge is a rounded ledge where the hand rests"""
+    at=Vector((at[0],at[1]*s,at[2])); X=(at-Vector(to)).normalized(); Y=Vector((0,0,1)).cross(X).normalized(); M=Matrix((X,Y,X.cross(Y))).transposed().to_4x4(); M.translation=at
+    ball('screen',(.008,w-.012,h-.012),p['stat'],M@T(-.012,0,0),e=7); ball('screen_back',(.020,w,h),p['slate'],M@T(.006,0,0),e=7); b=[M@Vector((-.012,q*w,-h-.004)) for q in (-.8,0,.8)]; bar(b,.013,p['linen'],n=10,k=10)
+    f=M@Vector((.03,0,-.02)); bar([(f.x,f.y,f.z),(f.x+.02,f.y+.05*s,f.z-.14),(f.x-.08,f.y+.075*s,-.62),(f.x-.12,f.y+.06*s,-.78)],[.020,.022,.028,.036],p['ti'],n=24,k=12)
 def parts(f):      # shared parts of the mission kit; they arrive in their own colours
     k=set(bpy.data.objects); f(); 
     for o in bpy.data.objects:
@@ -30,9 +33,10 @@ def eye(at,R,rot): parts(lambda: mk.eye(None,at,R,tuple(math.radians(q) for q in
 def han(a,b,out,r=.018): parts(lambda: mk.handle(None,a,b,out,r))
 def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
-import chassis as ch
-EYE=(0.,1.215,-.50)      # the eye's middle in the game's axes, for build.py
-def form(name,m): V,F=ch.build(name); return mesh(name,V,F,m)
+import chassis as ch,cabin as cb
+FIELDS={**ch.FORMS,**cb.FORMS}
+EYE=(0.,1.215+ch.UP,-.50)      # the eye's middle in the game's axes, for build.py
+def form(name,m): V,F=(ch if name in ch.FORMS else cb).build(name); return mesh(name,V,F,m)
 def number(txt,at,d,size,m,form='cover_top',up=(0,0,1)):
     """raised figures that lie on the form: written on a plane before it, then every point goes along d until it touches"""
     Z=-Vector(d).normalized(); Y=Vector(up); Y=(Y-Z*Y.dot(Z)).normalized(); X=Y.cross(Z); M=Matrix((X,Y,Z)).transposed().to_4x4(); M.translation=Vector(at)
@@ -46,23 +50,29 @@ def rotor(p,s):
     torus('ring_mark',.340,.010,p['ochre'],J@T(-r*.545,0,0),k=8,n=60)
 def build():
     """03 "Crown": two arms grown from one heavy body hold the clear ball, two ribs rise from its shoulders and meet over her; the back stays open"""
-    p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([1.04*np.cos(a),1.04*np.sin(a)],1),glass(),k=120)
-    way=lambda R,z0=-1.6,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
-    cut(w,way(.47,z1=-.38)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
-    torus('door',.468,.036,p['ochre'],T(-.62,0,-1.055)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96,.001),(-.96,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
+    p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),k=120)
+    way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
+    cut(w,way(.47,z1=-.44)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
+    torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
     # the crown: lid, its ochre rim, a beacon ring that tells where the sub is
-    U=Rt('Y',-90); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
-    bar([(.34,0,1.10),(.46,0,1.13),(.47,0,EYE[1]-.05)],[.06,.045],p['ti'],k=12); node('eye',lambda: eye((-EYE[2],0,EYE[1]),.075,(0,0,-90)))
+    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
+    bar([(.34,0,1.10+ch.UP),(.46,0,1.13+ch.UP),(.47,0,EYE[1]-.05)],[.06,.045],p['ti'],k=12); node('eye',lambda: eye((-EYE[2],0,EYE[1]),.075,(0,0,-90)))
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=10,k=4)      # guard over the lift fan
-        for z in (-.52,-.42,-.32): bar([(-1.12,1.30*s,z),(-.92,1.475*s,z),(-.66,1.615*s,z),(-.32,1.68*s,z)],.014,p['ti'],n=10,k=16)      # slats before the water's way in
+        for z in (-.52,-.42,-.32): bar([(-1.12,1.38*s,z),(-.92,1.555*s,z),(-.66,1.695*s,z),(-.32,1.76*s,z)],.014,p['ti'],n=10,k=16)      # slats before the water's way in
         J=T(ch.LAMP[0],ch.LAMP[1]*s,ch.LAMP[2]); lathe('nose_rim',[(-.05,.128),(.0,.132),(.035,.125),(.045,.108),(.03,.098),(-.02,.095)],p['ti'],J,n=44,k=24); lathe('nose_lamp',[(-.01,.097),(.015,.09),(.035,.05),(.04,.001)],p['lamp'],J,n=36,k=14)
-        han((-1.02,1.02*s+.0,.47),(-.70,.83*s,.80),(-.05,.10*s,.05),.019)
-        number('03',(.86,2.4*s,-.10),(0,-s,-.20),.20,p['slate'])
+        A,B=[ch.RIB[k]*(1+.75*ch.RIB_R[k]/np.linalg.norm(ch.RIB[k])) for k in (20,36)]; O=(A+B)/np.linalg.norm(A+B)*.105; han((A[0],A[1]*s,A[2]),(B[0],B[1]*s,B[2]),(O[0],O[1]*s,O[2]),.015)      # to hold on to outside: 30 mm thick, room behind it for a gloved hand
+        number('03',(.88,2.5*s,-.10),(0,-s,-.20),.20,p['slate'])
     # charge: a bar of light between the rotors, in sight of who follows; it shortens as the boost runs dry (node charge, scaled along x)
     ball('charge_bed',(.02,.235,.048),p['graph'],T(-1.825,0,-.50),e=6); node('charge',lambda: ball('charge_bar',(.012,.205,.020),p['stat'],T(-1.842,0,-.50),e=5))
     thr(ch.SIDE,(0,1,0),.135)
-    fl=ball('floor',(.72,.72,.03),p['wood'],T(0,0,-.74),e=2.4); cut(fl,way(.54))
-    for y in (.36,-.36): seat(T(0,y,-.30),p); post(T(0,y,-.30),p)
-    panel(T(.46,0,-.54),.50,p); bar([(.60,0,-.56),(.52,0,-.74)],.07,p['slate'],k=10)
+    fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
+    # the cabin: sizes and reasons in cabin.py
+    form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
+    dx,dy,dz=cb.DRIVER; eye_=(dx+.06,0,dz+.62)
+    for s in (-1,1):
+        grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p); screen((.690,.300,-.055),s,p,eye_)
+        ball('pedal',(.075,.055,.010),p['graph'],T(.70,.115*s,cb.FLOOR+.045)@Rt('Y',-24),e=4)      # a slope for the feet
+        han((dx-.215,.250*s,-.30),(dx-.262,.215*s,-.10),(-.075,.030*s,0),.015)      # on the back of the driver's seat: to pull up on out of the way in, and for who sits behind
+        han((-.30,.62*s,-1.075-ch.UP),(-.62,.70*s,-1.075-ch.UP),(0,.03*s,-.075),.015)      # under the hull beside the ring: to hold while she waits below
