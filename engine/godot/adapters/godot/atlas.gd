@@ -1,0 +1,49 @@
+## Atlas in the game 0.1.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
+## Not placed by any place yet: Gary sees him first. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
+extends Node3D
+const Flight := preload("res://core/m39_companion/companion_flight.gd")
+const Mind := preload("res://core/m39_companion/atlas_mind.gd")
+const Rig := preload("res://adapters/godot/atlas_rig.gd")
+const FILES := "res://assets/atlas/atlas_%d.glb"
+const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
+const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
+
+var flight := Flight.new(); var mind := Mind.new()
+var lods: Array = []               # [root, rig]
+var on := 0; var props := 0.0; var t := 0.0
+var was := Transform3D.IDENTITY; var now_ := Transform3D.IDENTITY
+
+func _init() -> void: name = "Atlas"; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
+
+func _ready() -> void:
+	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0)
+	for i in 3:
+		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
+		lods.append([n, Rig.new(n)])
+
+func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
+
+func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = []) -> void:
+	mind.step(dt, flight, her, finds, world); flight.step(dt, her, world, water_top, now)
+	if flight.lost: start(her)
+	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
+
+func _process(dt: float) -> void:
+	t += dt; props = fposmod(props + mind.spin * dt, TAU); global_transform = was.interpolate_with(now_, Engine.get_physics_interpolation_fraction())
+	var c := get_viewport().get_camera_3d()
+	if c != null:
+		var d := c.global_position.distance_to(global_position) * tan(deg_to_rad(c.fov * 0.5)) / 0.466; var to := 0
+		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
+		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
+	pose(lods[on][1])
+
+## the numbers of the mind on one body
+func pose(r: Rig) -> void:
+	r.blade("l", mind.blade[0].x, mind.blade[0].y); r.blade("r", mind.blade[1].x, mind.blade[1].y)
+	var l := {}; var h := {}
+	for k: String in Rig.READY:
+		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))
+	l.turn += 16.0 * mind.work * sin(t * 1.7); l.nod += 5.0 * mind.work * sin(t * 1.1); l.open += 7.0 * mind.work * sin(t * 2.3); h.turn += 10.0 * mind.show_ * sin(t * 1.9)      # careful hands, never quite still
+	r.arms(mind.arms, l, h)
+	r.turn("eye", Basis(Vector3.UP, mind.eye.x) * Basis(Vector3.RIGHT, mind.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))
