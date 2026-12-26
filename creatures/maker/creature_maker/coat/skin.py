@@ -533,7 +533,7 @@ HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a p
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
-OWN_HALF_MIN = 0.004     # ... seen on the triggerfish's tapering bars at 0.003 (26 Dec)
+OWN_HALF_MIN = 0.007     # ... a triggerfish's bars (0.005) were chewed at their thin ends even when bent by 0.003 (26 Dec)
 
 def half_width(P, on):
     """half the width of a mark (body lengths): how deep its middle lies inside it. The deep tenth of its points stands for the middle; a blotch is held to
