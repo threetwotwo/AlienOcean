@@ -1,9 +1,11 @@
 """Atlas, the Lop (picked by Gary 26 Dec 05:40Z). python3.13 lop.py OUT_DIR
-One cast body; two hanging blades on shoulder joints; each blade has a window with an upright grip in it. Moving parts: blade_l, blade_r (origin = the joint), eye, props; cradle, and on it for each side: arm, fore, tele, wrist, finger_0..2 with tip_0..2.
-v2 (Gary 26 Dec 06:01Z: "Make the arms retractable and more functional/complex"): the arms lie folded inside his belly; the cradle sinks, they open outward and reach."""
+One cast body; two hanging blades on shoulder joints; each blade has a window with an upright grip in it. Moving parts: blade_l, blade_r (origin = the joint), eye, props; for each side: arm, fore, tele, wrist, finger_0..2 with tip_0..2.
+v3 (Gary 26 Dec 07:11Z: "Instead of something that looks like a lift. Something that tucks in neatly and folds out"): each arm lies in its own slot in his belly. The outside of the upper arm IS his skin,
+as an aircraft's wheel leg carries its own door: closed, only a seam shows. It swings down from its rear pin, the forearm unfolds over it and the hand opens."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field import *
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
+if os.environ.get("QUICK"): import field as F_; F_.VOX = .0044      # a rough body in half a minute, to try a mechanism
 PIV = A(.098, -.043, .112)      # the joint sits inside the blade's root, so root and shoulder stay together in every pose
 def atlas():
     r = fresh("atlas_lop"); jy = -.195
@@ -11,22 +13,21 @@ def atlas():
     tz = .070; C = L.C[int(np.abs(L.C[24:,2]-tz).argmin())+24]; BX = C[0]-.066      # the grip stands in a window at the blade's inner edge
     def window(q): return np.maximum(box_(q, (BX+.0225, C[1], tz), (.0425, .06, .064), .022), -1)
     def blade(q): return cut(.006, L(q), window(q))
-    LX, LY, LC, ZA = .098, .138, -.045, -.106      # the opening in his belly: half width, half length, middle; height of the folded arms
-    lid = lambda p, g=0: box_(p, (0, LC, -.30), (LX-g, LY-g, .60), .052)
-    room = lambda p: np.maximum(lid(p), p[:,2]+.084)
     brow = [(.098*math.sin(a), .116+.012*math.cos(a), .098*math.cos(a)) for a in np.linspace(-1.35, 1.35, 15)]
     def hull(p):
         q = sym(p); d = U(.05, blob(p, (0,0,0), (.138,.134,.136)), blob(p, (0,-.095,-.010), (.112,.132,.106))); d = U(.05, d, box_(p, (0,-.045,-.080), (.118,.156,.080), .072))
         d = U(.05, d, seg(q, (.062,-.036,.078), (.086,-.040,.104), .052, .040)); d = haunch(d, q, -.035, jy); d = U(.034, d, pipe(p, brow, [.004]+[.007]+[.011]*11+[.007]+[.004], 28)); return bore(cut(.004, d, eyecut(p, .120, .078)), q, jy)
-    body = lambda p: cut(.004, hull(p), room(p))
-    cast(r, body, [ring(-.052)]); face(r, .110, .074, lx=.088, lz=-.076); jets(r, jy); tail(r, -.222, .012)
-    # ---- the cradle: his belly plate, on two posts ----
-    c = empty("cradle", r, (0, LC, ZA)); k0 = set(bpy.data.objects); PZ = -.1275
-    field("cradle_shell", lambda p: np.maximum(np.maximum(hull(p), lid(p, .003)), p[:,2]-PZ), "shell", c); mesh("cradle_floor", slab([(x*(LX-.014), LC+y*(LY-.014)) for x, y in ((-1,-.7),(-.88,-.9),(-.6,-1),(.6,-1),(.88,-.9),(1,-.7),(1,.7),(.88,.9),(.6,1),(-.6,1),(-.88,.9),(-1,.7))], .003, (0,0,PZ+.0012), "z"), "graphite", c)
-    for y in (LC-.085, LC+.085): mesh("post", tube([(0,y,PZ),(0,y,PZ+.100)], .0085, 24), "titanium", c); mesh("post_foot", turned([(.015,0),(.015,.006),(.011,.010),(0,.010)], (0,y,PZ), (0,0,1), 28), "slate", c)
-    mesh("tray", slab([(x*.021, LC+y*.052) for x, y in ((-1,-.85),(-.7,-1),(.7,-1),(1,-.85),(1,.85),(.7,1),(-.7,1),(-1,.85))], .024, (0,0,PZ+.013), "z"), "shell_low", c, 38, .003); mesh("tray_well", slab([(x*.015, LC+y*.045) for x, y in ((-1,-.85),(-.7,-1),(.7,-1),(1,-.85),(1,.85),(.7,1),(-.7,1),(-1,.85))], .003, (0,0,PZ+.0248), "z"), "graphite", c)
-    under(c, (0, LC, ZA), k0)
-    for s, n in ((-1,"l"),(1,"r")): arm(c, s, n, ZA, (0, LC, ZA))
+    def slot(p, g=0.):
+        """the two slots, in the arms' own frame; g = wider all round"""
+        q = own(p); u, y, w = q[:,0], q[:,1], q[:,2]; top = np.interp(y, [-.155, SY-.004, SY+.030, .040, .070], [.030, .034, TOP, TOP, .044])
+        return np.maximum(box_(np.c_[u, y, w*0], (0, (Y0+Y1)/2, 0), (HW+g, (Y1-Y0)/2+g, .06), HW*.8), w-top-g)
+    lid = lambda p: box_(p, (0,-.050,-.16), (.0225,.050,.05), .014)      # the sample drawer between them
+    hatch = lambda p, w: np.maximum(np.abs(lid(p))-w, p[:,2]+.10)
+    skin = lambda p: cut(.0025, hull(p), np.minimum(slot(p), np.maximum(slot(p, .0035), hull(p)+.006)))      # behind the edge the slot is wider: room for its dark lining
+    cast(r, skin, [ring(-.052, (lambda p: slot(p)+.0055, False), (lambda p: lid(p)+.010, False)), lambda p: hatch(p, .0011)])
+    field("lining", lambda p: np.maximum(np.maximum(slot(p, .0045), -slot(p)), hull(p)+.0065), "graphite", r); mesh("pull", tube([(-.0125,-.088,-.1595),(.0125,-.088,-.1595)], .0042, 14), "ochre", r)
+    face(r, .110, .074, lx=.088, lz=-.076); jets(r, jy); tail(r, -.222, .012)
+    for s, n in ((-1,"l"),(1,"r")): arm(r, s, n, hull)
     for s, n in ((-1,"blade_l"),(1,"blade_r")):
         P = A(s,1,1)*PIV; e = empty(n, r, P); k0 = set(bpy.data.objects); m = lambda p: p*A(s,1,1)
         mesh("shoulder", grid(ell(.043,.043,.043,P), 40, 24), "titanium", e)
@@ -42,25 +43,31 @@ def under(e, P, k0):
     """parts made in the body's place, now hanging on e, whose origin is P"""
     for o in set(bpy.data.objects)-k0:
         if o.parent == e and o.type == "MESH": o.location = Vector(o.location)-Vector(P)
-def arm(c, s, n, z, C0):
-    """One arm, drawn folded. Joints: swing and dip at the shoulder, fold at the elbow, a reach that slides out, nod and turn at the wrist, three fingers of two links."""
-    X = lambda x: s*x; UPX, FX = .043, .078; S = (X(UPX), -.136, z); E = (X((UPX+FX)/2), .058, z); T = (X(FX), -.046, z); W = (X(FX), -.074, z)
+# ---- the arms. Each has its own frame: u outward along the skin, y ahead, w into the body; its origin lies on the skin of his lower edge, leaning out by TILT ----
+O_ = A(.070, 0, -.157); TILT = math.radians(22); HW = .0212; SY, SW = -.138, .0165; EY, EW = .052, .0235; FW = .0372; TOP = .0565; Y0, Y1 = SY-.0165, EY+.0165
+def own(p): q = sym(p)-O_; c, n = math.cos(TILT), math.sin(TILT); return np.stack([q[:,0]*c+q[:,2]*n, q[:,1], -q[:,0]*n+q[:,2]*c], 1)
+def world(q, s): c, n = math.cos(TILT), math.sin(TILT); return np.stack([s*(O_[0]+q[:,0]*c-q[:,2]*n), q[:,1], O_[2]+q[:,0]*n+q[:,2]*c], 1)      # u counted outward on both sides
+def arm(r, s, n, hull):
+    """One arm, drawn folded. Joints: swing (rear pin), fold and yaw at the elbow, a reach that slides out, nod and turn at the wrist, three fingers of two links."""
+    S, E, T, W = (0,SY,SW), (0,EY,EW), (0,EY-.070,FW), (0,EY-.090,FW); m = "shell"
     def at(name, parent, P, P0): return empty(name, parent, Vector(P)-Vector(P0))
-    a = at("arm_"+n, c, S, C0); k0 = set(bpy.data.objects); m = "shell"
-    mesh("sh_base", turned([(.0165,-.0165),(.0165,-.007),(.012,-.006),(0,-.006)], S, (0,0,1), 32), "slate", a); joint(a, S, (0,0,1), .0135, .026)
-    mesh("upper", grid(ell(.0155, .080, .0155, (S[0],-.040,z), e=.72), 28, 36), m, a); P = [(S[0]-s*.0170,-.108,z+.004),(S[0]-s*.0170,-.030,z+.004)]; mesh("ram", tube(P, .0056, 16), "graphite", a); mesh("rod", tube([P[1],(S[0]-s*.0125,.036,z+.003)], .0030, 12), "titanium", a)
-    for zz in (-.0105, .0105): mesh("yoke", tube([(S[0],.034,z+zz),(E[0],E[1],z+zz)], .0042, 12), "titanium", a)
-    under(a, S, k0)
-    f = at("fore_"+n, a, E, S); k0 = set(bpy.data.objects); joint(f, E, (0,0,1), .0115, .027)
-    mesh("elbow", tube([E,(T[0],.044,z)], np.linspace(.0085,.0110,2), 20), "slate", f); mesh("sleeve", turned([(0,0),(.0120,0),(.0156,.005),(.0166,.030),(.0154,.084),(.0136,.090),(.0098,.090),(.0098,.060),(0,.060)], (T[0],.050,z), (0,-1,0), 36), m, f)
-    mesh("cuff_light", turned([(.0154,.074),(.0164,.0755),(.0163,.079),(.0150,.080)], (T[0],.050,z), (0,-1,0), 36), "status", f); under(f, E, k0)
-    t = at("tele_"+n, f, T, E); k0 = set(bpy.data.objects); mesh("tube_in", turned([(0,-.082),(.0088,-.082),(.0088,.018),(.0118,.020),(.0124,.026),(0,.026)], T, (0,-1,0), 32), "titanium", t); under(t, T, k0)
-    w = at("wrist_"+n, t, W, T); k0 = set(bpy.data.objects); mesh("wrist_ball", grid(ell(.0126,.0126,.0126,W), 24, 14), "slate", w); mesh("palm", turned([(0,.004),(.0112,.004),(.0152,.010),(.0160,.018),(.0124,.0225),(.006,.0225),(.0052,.019),(0,.019)], W, (0,-1,0), 32), m, w); mesh("palm_light", grid(ell(.0045,.0022,.0045,(W[0],W[1]-.0195,z)), 16, 8), "lamp", w)
-    under(w, W, k0)
-    for k, ang in enumerate((0, 120, 240)):
-        u = Vector((math.cos(math.radians(ang))*s, 0, math.sin(math.radians(ang)))); K = Vector(W)+Vector((0,-.018,0))+u*.0122; L1, L2 = .029, .025; d = Vector((0,-1,0)); K2 = K+d*L1
-        g = at("finger_%s_%d" % (n, k), w, K, W); g["axis"] = list(d.cross(u)); k0 = set(bpy.data.objects); ax = d.cross(u); joint(g, K, ax, .0052, .013); mesh("link", tube([K, K+d*L1*.5+u*.0012, K2], [.0050,.0056,.0044], 14), "slate", g); under(g, K, k0)
-        h = at("tip_%s_%d" % (n, k), g, K2, K); h["axis"] = list(ax); k0 = set(bpy.data.objects); joint(h, K2, ax, .0046, .011); mesh("link", tube([K2, K2+d*L2*.6, K2+d*L2-u*.0022], [.0044,.0047,.0030], 14), "slate", h); mesh("pad", grid(ell(.0040,.0098,.0026,(0,0,0)), 14, 8), "graphite", h)
+    a = empty("arm_"+n, r, world(A(*S)[None], s)[0], (0, -s*TILT, 0)); k0 = set(bpy.data.objects)
+    def beam(q):      # his own skin outside, a trough for the forearm inside, round ends about both pins
+        u, y, w = q[:,0], q[:,1], q[:,2]; e = .0145
+        d = box_(np.c_[u, y, w*0], (0, (SY+EY)/2, 0), (HW-.0021, (EY-SY)/2+.0140, .06), HW*.8); d = np.maximum(d, w-np.interp(y, [SY-.02, SY+.012, SY+.040, EY-.030, EY-.012, EY+.02], [.029, .029, .0215, .0215, .033, .033]))
+        d = cut(.003, d, np.hypot(u, w-FW-.0005)-.0185-.02*(y < SY-.05)); h = hull(world(np.c_[u, y, w], 1)); d = cut(.002, d, np.maximum(box_(q, (0, EY+.004, .034), (.0082, .026, .0265), .002), h+.0050)); return np.maximum(d, h+.0002)      # the elbow's fork is open inside and closed by his skin outside
+    field("upper", lambda q: beam(q*A(s,1,1)), m, a, (-.03, SY-.03, -.012), (.03, EY+.03, .045))
+    joint(a, S, (1,0,0), .0085, .0375); joint(a, E, (1,0,0), .0080, .0365); mesh("ram", tube([(0,SY+.020,.0175),(0,SY+.075,.0175)], .0052, 16), "graphite", a); mesh("rod", tube([(0,SY+.075,.0175),(0,EY-.026,.0190)], .0028, 12), "titanium", a); under(a, S, k0)
+    f = at("fore_"+n, a, E, S); k0 = set(bpy.data.objects); mesh("knuckle", turned([(0,-.0068),(.0098,-.0068),(.0108,-.0055),(.0108,.0055),(.0098,.0068),(0,.0068)], E, (1,0,0), 32), "slate", f)
+    mesh("elbow", tube([E,(0,EY-.010,EW+.007),(0,EY-.017,FW)], [.0066,.0072,.0085], 18), "slate", f)
+    P = (0, EY-.012, FW); mesh("sleeve", turned([(0,0),(.0105,0),(.0142,.004),(.0162,.020),(.0152,.050),(.0134,.0600),(.0098,.0600),(.0098,.040),(0,.040)], P, (0,-1,0), 36), m, f)
+    mesh("cuff_light", turned([(.0151,.046),(.0161,.0475),(.0159,.0505),(.0146,.0515)], P, (0,-1,0), 36), "status", f); under(f, E, k0)
+    t = at("tele_"+n, f, T, E); k0 = set(bpy.data.objects); mesh("tube_in", turned([(0,-.050),(.0088,-.050),(.0088,.004),(.0112,.006),(.0118,.011),(0,.011)], T, (0,-1,0), 32), "titanium", t); under(t, T, k0)
+    w = at("wrist_"+n, t, W, T); k0 = set(bpy.data.objects); mesh("wrist_ball", grid(ell(.0122,.0122,.0122,W), 24, 14), "slate", w); mesh("palm", turned([(0,.004),(.0112,.004),(.0150,.010),(.0156,.018),(.0124,.0225),(.006,.0225),(.0052,.019),(0,.019)], W, (0,-1,0), 32), m, w); mesh("palm_light", grid(ell(.0045,.0022,.0045,(0,W[1]-.0195,FW)), 16, 8), "lamp", w); under(w, W, k0)
+    for k, ang in enumerate((90, 210, 330)):
+        u = Vector((math.cos(math.radians(ang))*s, 0, math.sin(math.radians(ang)))); K = Vector(W)+Vector((0,-.018,0))+u*.0112; L1, L2 = .029, .025; d = Vector((0,-1,0)); K2 = K+d*L1
+        g = at("finger_%s_%d" % (n, k), w, K, W); g["axis"] = list(d.cross(u)); k0 = set(bpy.data.objects); ax = d.cross(u); joint(g, K, ax, .0050, .0125); mesh("link", tube([K, K+d*L1*.5+u*.0010, K2], [.0048,.0054,.0043], 14), "slate", g); under(g, K, k0)
+        h = at("tip_%s_%d" % (n, k), g, K2, K); h["axis"] = list(ax); k0 = set(bpy.data.objects); joint(h, K2, ax, .0045, .0105); mesh("link", tube([K2, K2+d*L2*.6, K2+d*L2-u*.0022], [.0043,.0046,.0030], 14), "slate", h); mesh("pad", grid(ell(.0040,.0098,.0026,(0,0,0)), 14, 8), "graphite", h)
         o = [o for o in set(bpy.data.objects)-k0 if o.name.startswith("pad")][0]; q = Vector((0,0,1)).rotation_difference(u); o.data.transform(q.to_matrix().to_4x4()); o.location = K2+d*L2*.62-u*.0034; under(h, K2, k0)
 def box_(p, c, h, r): q = np.abs(p-A(*c))-A(*h)+r; return np.linalg.norm(np.maximum(q, 0), axis=1)+np.minimum(q.max(1), 0)-r
 atlas()

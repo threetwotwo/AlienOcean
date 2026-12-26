@@ -431,7 +431,7 @@ day the milestone was reached.
 
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
 - Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
-- The arms lie inside the belly; a plate sinks, the elbows open, the hands slide out. No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
+- The arms lie in two slots in his belly, their outside is his skin (as an aircraft's wheel leg carries its door): they swing down, the forearms unfold, the hands open. The first way, a sinking plate, was dropped (Gary: it looked like a lift). No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
 - LEARNT: an arm that folds away must be checked at every step of its way, not only at both ends.
 
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
