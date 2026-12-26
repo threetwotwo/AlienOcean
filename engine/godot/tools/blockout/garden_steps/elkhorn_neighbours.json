@@ -1,0 +1,56 @@
+{
+ "reefs": [],
+ "keep_n": false,
+ "new": [
+  [
+   "kf_brain_a1_salmon_v222",
+   [
+    0,
+    4,
+    10,
+    17,
+    30
+   ]
+  ]
+ ],
+ "group": [
+  {
+   "name": "the elkhorn's low neighbours: a folded salmon ball and a soft tuft at its foot",
+   "at": [
+    -6.25,
+    1.45,
+    -7.75
+   ],
+   "to": -40,
+   "clear": 0.42,
+   "sink": 0.09,
+   "large": [
+    [
+     "kf_brain_a1_salmon_v222",
+     0.8,
+     0,
+     0,
+     1.0,
+     0.45
+    ]
+   ],
+   "small": [
+    [
+     "kf_thicket_f2_rose_v222",
+     0.55,
+     95,
+     0.62,
+     0.9
+    ],
+    [
+     "kf_thicket_f1_gold_v249",
+     0.5,
+     -100,
+     0.6,
+     0.85
+    ]
+   ]
+  }
+ ],
+ "tidy": true
+}

@@ -51,6 +51,8 @@ for f in through jump; do "$G" --headless --path . --script res://tests/test_com
 echo "== Atlas's moving parts (blades and folding arms, against the poses he was designed in)"
 "$G" --headless --path . --script res://tests/test_atlas_rig.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_rig.gd >/dev/null 2>&1 || rc=1
 for f in swing order; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done
+"$G" --headless --path . --script res://tests/test_atlas_mind.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_mind.gd >/dev/null 2>&1 || rc=1
+for f in stays greedy; do "$G" --headless --path . --script res://tests/test_atlas_mind.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MIND PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas mind planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
@@ -359,6 +361,9 @@ for f in rest inside; do "$G" --headless --path . --script res://tests/test_soft
 echo "== The girl's hair in the water (stays behind on a turn, streams back, never through her)"
 "$G" --headless --path . --script res://tests/test_girl_hair.gd 2>&1 | grep -E "FAIL|girl hair"; "$G" --headless --path . --script res://tests/test_girl_hair.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
+echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
+"$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
+for f in open late; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"

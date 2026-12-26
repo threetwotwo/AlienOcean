@@ -149,6 +149,14 @@ def test_a_species_says_how_far_blood_reddens_its_bare_skin():
     assert less['vein'] == K['vein'] and skin.of_species(K, dict(vessels=0.2))['blood'] == K['blood']
 
 
+def test_a_species_says_how_far_its_broad_patches_stray():
+    """one clean head on a silver fish where the record says so (style.clouds): the clouds of green and lilac shrink with the share, the coat's own mean stays."""
+    P, hs, col, _ = flank((0.30, 0.42, 0.40)); n = len(P); T, blood = np.full(n, 0.8), np.zeros(n); lab = lambda k: skin.to_lab(skin.layers(col, P, hs, k, T, blood))[:, 1:]
+    full, less = lab(skin.of_species(K, None, True)), lab(skin.of_species(K, dict(clouds=0.3), True)); spread = lambda q: float(np.sqrt(q.var(0).sum()))
+    assert spread(less) < 0.6 * spread(full), (spread(full), spread(less))
+    assert np.hypot(*(less.mean(0) - full.mean(0))) < 2.0, (less.mean(0), full.mean(0))
+
+
 def test_a_dense_pigment_keeps_its_hue_over_blood():
     def turn(c):      # the most its hue is turned by what lies under it (deg)
         P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))
@@ -465,3 +473,32 @@ def test_a_heads_scale_lies_over_the_one_behind_it_and_leaves_no_gap():
 
 def test_scales_of_two_tones_are_not_repainted_in_one():
     w = np.array([1., 1., .5]); assert np.allclose(skin.own_share(w), w) and np.allclose(skin.own_share(w, np.array([1., 0., .5])), [0, 1, .25])
+
+
+def test_scaled_skin_begins_scale_by_scale():
+    """coat/skin.whole_scales: where the scaled skin begins a scale is there or it is not, whole, and about as much skin is scaled as the soft share asks for; away from the edge nothing changes."""
+    from creature_maker.coat import skin
+    rng = np.random.default_rng(3); P = np.c_[rng.uniform(0, 0.2, 40000), rng.uniform(-0.05, 0.05, 40000), np.full(40000, 0.03)]; P[::2, 2] *= -1
+    w = np.clip((P[:, 0] - 0.07) / 0.06, 0, 1); w = w * w * (3 - 2 * w); size = 0.01; ids = [np.floor((P[:, 0] + d) / size) * 100 + np.floor((P[:, 1] + 0.05) / size) for d in np.linspace(-0.0004, 0.0004, 16)]
+    o = skin.whole_scales(w, ids, P); edge = (w > 0.01) & (w < 0.99)
+    assert np.array_equal(o[~edge & ((w <= 0.004) | (w >= 0.996))], w[~edge & ((w <= 0.004) | (w >= 0.996))])
+    assert ((o[edge] < 0.01) | (o[edge] > 0.99)).mean() > 0.85 and abs(o[edge].mean() - w[edge].mean()) < 0.06, (o[edge].mean(), w[edge].mean())
+    core = skin.cell_ids(ids, P)[8]; same = [np.ptp(o[(core == c) & edge & (np.abs(np.mod(P[:, 0] / size, 1) - 0.5) < 0.4)]) for c in np.unique(core[edge]) if ((core == c) & edge).sum() > 20 and ((core == c) & ((w <= 0.004) | (w >= 0.996))).sum() == 0]
+    assert len(same) > 40 and np.max(same) < 1e-9 and 0.2 < np.mean([(o[core == c].mean() > 0.5) for c in np.unique(core[edge])]) < 0.8
+    assert np.array_equal(skin.whole_scales(np.ones(5), [np.zeros(5)], P[:5]), np.ones(5))
+
+
+def test_no_speck_stands_on_the_gill_covers_free_edge():
+    """maps.whole_off: a speck that reaches the rim is left out whole, soft edge and all; the others stay as they are."""
+    from creature_maker.maps import whole_off
+    n = 120; y, x = np.mgrid[:n, :n]; M = np.ones((n, n), bool); M[:3] = False; spot = lambda cx, cy, r: np.clip((r + 1.5 - np.hypot(x - cx, y - cy)) / 3, 0, 1)
+    A, B = spot(60, 40, 6), spot(30, 80, 6); core = np.maximum(A, B)[M]; rim = (np.abs(x - 66) < 3)[M]
+    o = np.zeros((n, n)); o[M] = whole_off(core, M, rim)
+    assert (o * (A > 0)).max() == 0 and np.allclose(o * (B > 0), B * (B > 0)) and np.array_equal(whole_off(core, M, np.zeros(M.sum(), bool)), core)
+
+
+def test_a_faces_scales_are_quieter_than_the_flanks_and_a_species_may_say_how_much():
+    """Gary, 26 Dec, on the snapper: "tone the scales a little bit. More tasteful". Planted: up to then each scale of a head wore its own paint and lean at the flank's full strength."""
+    N = ao_style.PROFILES['nemo']['near_skin']; f = skin.face_scales
+    assert f({}, N)[1] < 0.6 and f({}, N)[0] < 0.8 and f({}, N)[0] > f({}, N)[1]
+    assert f(dict(face=1.0), N) == (1.0, 1.0) and f(dict(face=0.0), N) == (0.0, 0.0) and f(None, {}) == (1.0, 1.0)      # (planted: no word on faces, full strength)

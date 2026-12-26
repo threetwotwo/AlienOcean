@@ -1,5 +1,39 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): no more dark slits on the corals (Gary, on a pink thicket: "Seeing a lot of artifacts? Shadow")
+- What you will see: large branching corals in the sun are clean and round; the ragged dark patches and slits along their arms are gone. Their shadows on the rock stay, a few millimetres slimmer.
+- Cause: since 22 Dec a coral's sun shadow is thrown by a coarser level of it. That level's flat faces stand out of the drawn arm, by a share of the coral's size: on corals scaled two to three times more than 1 cm, and the shadow map saw it.
+- Repair: the light copies wear a material of their own (look/reef_cast.gdshader): only their far side throws, which lies behind the lit skin whatever the faces do, drawn in by .5 % of the coral's reach. The same triangles as before, and no pixel program in the shadow maps. AO_REEF_FAR_SIDE=0 = as before.
+- Measured on 94 of the garden's corals at the largest size they stand there, against each coral throwing its own shadow (tests/test_reef_cast.gd): falsely shaded skin 1.19 to .01 % close by, 4.46 to .08 % at middle distance; the worst coral 10.8 to .13 % close by.
+- Stones and the lagoon's big corals (ShadowCopy) measured the same way, 42 pieces: about .1 %, left as they are: their copies have been drawn in from the start.
+- LEARNT: judge a copy at the size it stands in the level. At its own size the worst coral looked nearly clean.
+
+## 0.6.0-dev (26 Dec 2026, fish maker thread): the new convict surgeonfish, and three new fish to cast
+- What you will see: the grazing surgeonfish of the lagoon and the calm garden wear their new, sharper coat, near and far. Pack r2_dec26, replaces r1.
+- `core/m31_school/school_species.json`: `squirrelfish` (small group near shade and overhangs), `hawkfish` (alone, hovers low among corals; it cannot sit on them yet), `triggerfish` (alone, wider home). No place casts them yet.
+- `tests/test_school.gd` measures all three with the others.
+
+## 0.6.0-dev (26 Dec 2026, garden picture thread): half way in and the lilac hill on her way out without copies
+- What you will see: on her way out a hill with a peak off its middle, two lower steps beside it and dark rock between its groups, where one lilac bush stood more than a hundred times; half way in an open teal antler against the water; at the ledge the elkhorn coral with rough, uneven palms and low neighbours at its foot.
+- Two blind judges, order swapped, took the new in both places (lilac hill 13 v 8.5 of 20, half way in 14 v 12.5); the peak off the middle, no loose pieces at the foot and a deeper teal are their wishes, done after it. Corals with their double within a metre in the whole garden: 34 % this morning, 18.7 before this step, 16.9 now. 2,228 corals (2,260 before).
+- Plans, run in this order after start_apart.json: tools/blockout/garden_steps/mid_apart.json, elkhorn_neighbours.json, lilac_hill_apart.json, teal_high_point.json, lilac_hill_mend.json.
+- In the repo, in no scene yet: giant clams, feather stars, mushroom corals, sea whips, the broad teal bush. LEARNT: small bright animals lying on top read as ornaments, a single ball or disc on the sand as placed; a new coral's coarse levels must be looked at from 5 and 10 m before many are set.
+
+## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
+- What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
+- Corals with their double within a metre: about half before, 3 % at the ledge, 1 % in her first view. 2,260 corals in the garden (2,307 before this step).
+- Two blind judges, order swapped, took the new in both views; their shared wishes (elkhorn on the shoulder, a clean outline there) are in.
+- Plans, run in this order after way_groups.json: tools/blockout/garden_steps/ledge_apart.json, start_apart.json. `garden_step.py` 0.5.1: "soft" for a new coral she may swim through; "hidden" takes corals out as the very last step; "tidy" drops files no coral uses any more, so the game does not load them.
+- New in the garden: the elkhorn coral (big corals thread, kf_elkhorn_a_v251), rose thickets dyed gold (v249).
+- LEARNT: young forms scaled up three times become pale stubs, so a pool of small corals must not hold them.
+
+## 0.6.0-dev (26 Dec 2026, garden picture thread): her way into the garden, no longer bare
+- What you will see from behind her: small groups of clearly different corals at the first hill's foot, on its face and at its end, with open sand between them; far ahead on the sand a great pink table coral in its own pool of sun, as a goal to swim to; a teal antler against open water on the hill's shoulder. The teal top of the hill has five kinds of coral, before two.
+- Two blind judges, order swapped, took the new way in on all four questions (less copied, grouping, verticality, white space) in both views; their shared wishes (goal clear of the bush behind it, larger and in the sun; one violet dome instead of two; single pieces off the wall) are in.
+- On that stretch no coral has its double within a metre. 2,307 corals in the garden (2,330 is the limit).
+- Plan: tools/blockout/garden_steps/way_groups.json, run on the scene after domes_apart.json. Dyed for it: a table coral in soft rose, teal staghorns, thickets, fingers and one teal antler (v249, `dye.py` 0.3.1).
+- LEARNT: she swims the garden at her own height, from behind her: a goal must stand clear of what is behind it in that picture, and pale, for red is brown from 12 m on.
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): the calm garden a tenth lighter, its slowest frame a third
 Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning); the slowest frame, when the maps from above are drawn again, 9.4 to 6.5. Same picture. Not timed on the Mac.
 - Stirred light (blockout/blockout_stir.gd): all 2,400 flash slots, 288,000 triangles, went through every picture of a place with it (eye, mirror, maps), at noon too. Now only the slots with a living flash. tests/test_stirred_light.gd, in run_all with a planted fault. Its clock starts again in stillness: the slots keep the moment in half precision, so flashes came half a second off after a quarter of an hour.
@@ -18,6 +52,7 @@ Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning)
 
 ## 0.6.0-dev (26 Dec 2026, hero corals thread): four tall corals of clearly different build, against the copied look
 - `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. First place: the calm garden's hill with the domes (entry above). Three round lilac thickets of one build stood 345 times in the garden.
+- The same four in violet and gold: `_v250` (pack kf_upright_v250.tar).
 - 12,000, 6,000 and 2,000 triangles, then 354 to 848 and 126 to 435 (a thicket: 540 and 243). Pictures: plans/calm_garden_level/corals_dec26/upright_*.
 - Placing: .8 to 1.2 times their size; standing up, at most about 15 degrees off, never square to a slope as a round thicket; the worn one on nearly level rock.
 

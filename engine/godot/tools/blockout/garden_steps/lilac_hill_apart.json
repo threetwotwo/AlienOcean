@@ -1,0 +1,461 @@
+{
+ "reefs": [],
+ "keep_n": false,
+ "new": [
+  [
+   "kf_thicket_h_violet_v250",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ],
+  [
+   "kf_thicket_g_violet_v250",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ],
+  [
+   "kf_thicket_i_violet_v250",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ],
+  [
+   "kf_thicket_g_lilac_v249",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ],
+  [
+   "kf_thicket_j_lilac_v249",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ],
+  [
+   "kf_brain_a1_salmon_v222",
+   [
+    0,
+    4,
+    10,
+    17,
+    30
+   ]
+  ],
+  [
+   "kf_staghorn_a1_orchid_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_staghorn_a3_orchid_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_staghorn_a0_bluebell_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_staghorn_a1_bluebell_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_staghorn_a2_bluebell_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_staghorn_a3_bluebell_v249",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f0_orchid_v241",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f1_orchid_v241",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f2_orchid_v241",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f0_bluebell_v224",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f1_bluebell_v224",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f2_bluebell_v224",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f3_bluebell_v224",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_thicket_f4_bluebell_v224",
+   [
+    0,
+    3.5,
+    9.5,
+    14,
+    26
+   ]
+  ],
+  [
+   "kf_kit_fingers_violet_a_v240",
+   [
+    0,
+    3,
+    6,
+    11,
+    17
+   ]
+  ],
+  [
+   "kf_kit_fingers_violet_b_v240",
+   [
+    0,
+    3,
+    6,
+    11,
+    17
+   ]
+  ],
+  [
+   "kf_kit_fingers_violet_c_v240",
+   [
+    0,
+    3,
+    6,
+    11,
+    17
+   ]
+  ]
+ ],
+ "group": [
+  {
+   "name": "the lilac hill's high point: a tower with two heads, a lower crown beside it",
+   "at": [
+    -9.0,
+    21.4,
+    -2.6
+   ],
+   "to": -60,
+   "clear": 0.8,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_thicket_h_violet_v250",
+     1.7,
+     0,
+     0,
+     1.0,
+     0.1,
+     120
+    ]
+   ],
+   "middle": [
+    [
+     "kf_thicket_i_violet_v250",
+     1.2,
+     70,
+     1.35,
+     0.95,
+     0.2
+    ]
+   ]
+  },
+  {
+   "name": "the lilac hill's right shoulder against open water: an open antler",
+   "at": [
+    -2.7,
+    21.3,
+    -6.9
+   ],
+   "to": -60,
+   "clear": 0.75,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_thicket_g_lilac_v249",
+     1.5,
+     0,
+     0,
+     1.0,
+     0.15,
+     150
+    ]
+   ]
+  },
+  {
+   "name": "the lilac hill's foot: a folded salmon ball half in the sand, two tufts beside it",
+   "at": [
+    -3.75,
+    18.0
+   ],
+   "to": -70,
+   "clear": 0.55,
+   "sink": 0.2,
+   "large": [
+    [
+     "kf_brain_a1_salmon_v222",
+     1.05,
+     0,
+     0,
+     1.05,
+     0.3
+    ]
+   ],
+   "small": [
+    [
+     "kf_kit_fingers_violet_b_v240",
+     0.6,
+     75,
+     0.8,
+     0.95
+    ],
+    [
+     "kf_thicket_f1_orchid_v241",
+     0.55,
+     -85,
+     0.75,
+     0.95
+    ]
+   ]
+  },
+  {
+   "name": "the lilac hill's foot: an old crown, half broken off",
+   "at": [
+    -1.7,
+    22.0,
+    -8.3
+   ],
+   "to": -60,
+   "clear": 0.6,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_thicket_j_lilac_v249",
+     1.2,
+     0,
+     0,
+     0.95,
+     0.15
+    ]
+   ]
+  }
+ ],
+ "apart": [
+  {
+   "name": "the lilac hill on her way out",
+   "at": [
+    -5.8,
+    20.8
+   ],
+   "r": 7,
+   "far": 1.7,
+   "seed": 1,
+   "rest": 0.18,
+   "sizes": [
+    1.35,
+    1.0,
+    0.7
+   ],
+   "lean": 12,
+   "lead": 0.7,
+   "wide": 2.2,
+   "widest": 2.0,
+   "groups": [
+    [
+     [
+      "lilac",
+      "orchid",
+      "violet",
+      "bluebell"
+     ],
+     5,
+     [
+      [
+       "thicket_d0_lilac",
+       "thicket_d1_lilac",
+       "thicket_d2_lilac"
+      ],
+      [
+       "thicket_f0_orchid",
+       "thicket_f1_orchid",
+       "thicket_f2_orchid"
+      ],
+      [
+       "thicket_e0_lilac",
+       "thicket_e1_lilac",
+       "thicket_e2_lilac"
+      ],
+      [
+       "staghorn_a1_orchid",
+       "staghorn_a3_orchid"
+      ],
+      [
+       "fingers_violet_a",
+       "fingers_violet_b",
+       "fingers_violet_c"
+      ],
+      [
+       "staghorn_a0_bluebell",
+       "staghorn_a1_bluebell",
+       "staghorn_a2_bluebell",
+       "staghorn_a3_bluebell"
+      ],
+      [
+       "thicket_f0_bluebell",
+       "thicket_f1_bluebell",
+       "thicket_f2_bluebell",
+       "thicket_f3_bluebell",
+       "thicket_f4_bluebell"
+      ]
+     ]
+    ],
+    [
+     [
+      "teal"
+     ],
+     5,
+     [
+      [
+       "bush_teal_o"
+      ],
+      [
+       "bush_teal_w"
+      ],
+      [
+       "fingers_teal"
+      ]
+     ]
+    ]
+   ],
+   "others": [
+    [
+     "plate_a1_violet",
+     "plate_a2_violet",
+     "plate_a3_violet"
+    ],
+    [
+     "plate_b1_mint",
+     "plate_b2_mint",
+     "plate_b3_mint"
+    ],
+    [
+     "thicket_e_cream",
+     "thicket_e1_cream",
+     "thicket_e2_cream"
+    ],
+    [
+     "dome_a1_violet",
+     "dome_a2_violet",
+     "dome_a3_violet"
+    ]
+   ]
+  }
+ ],
+ "tidy": true
+}
