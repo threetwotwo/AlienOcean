@@ -9,7 +9,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); GODOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../reef_rock'))
 from kin import family
 PIECES = os.path.join(GODOT, 'assets/world/lagoon_keyframe/style_nemo')
-ANY = {'gold', 'green', 'rose', 'violet'}      # (a low ledge never takes its corals' colour: rose under pink corals read as meat, green in the sun as a toy block, 27 Dec: it wears the rock thread's brown, "earth")
+ANY = {'gold', 'green', 'rose', 'violet'}; CALM = {'gold'}      # a low ledge right under pink corals in a rose coat reads as meat (27 Dec): a green one in the sun as a toy block: ledges stay brown
 REACH = 0.35      # m: a coral this near the stone's skin stands on it
 
 
@@ -24,10 +24,9 @@ def lay(stones, reef):
     C = [(q[3], q[7], q[11], family(r['file'])) for r in reef if family(r['file']) for q in r['at']]; X = np.array([c[:3] for c in C]); F = [c[3] for c in C]; said = []
     size = lambda s: np.linalg.norm(np.array(s['at']).reshape(3, 4)[:, 0])
     for piece in sorted({s['piece'] for s in stones}):
-        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % piece))} & ANY; at = [s for s in stones if s['piece'] == piece]; V = points(piece) if have else None
+        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % piece))} & (CALM if '_ledge_' in piece or '_ridge_' in piece else ANY); at = [s for s in stones if s['piece'] == piece]; V = points(piece) if have else None
         for s in at:
             s.pop('coat', None)
-            if '_ledge_' in piece or '_ridge_' in piece: s['coat'] = 'earth'; continue
             if not have or s is max(at, key=size): continue
             A = np.array(s['at']).reshape(3, 4); d, _ = cKDTree(V @ A[:, :3].T + A[:, 3]).query(X); n = collections.Counter(F[i] for i in np.flatnonzero(d < REACH) if F[i] in have)
             if n: s['coat'] = n.most_common(1)[0][0]; said.append('%s at %.0f, %.0f %s' % (piece, *(V @ A[:, :3].T + A[:, 3]).mean(0)[:2], s['coat']))
