@@ -120,6 +120,8 @@ def test_the_mouths_line_starts_where_the_living_file_says():
     at = {}
     for f in (0.0, -0.012): R = living.apply(D, dict(LV, fins={}, mouth=dict(corner=[0.086, -0.025], fall=1.2, front=f, lip_low=[0.02, 0.014])))['record']; at[f] = R['mouth']['seam']
     SL = R['outline']['end']; assert abs((at[-0.012][0][1] - at[0.0][0][1]) / SL + 0.012) < 1e-4 and at[-0.012][-1] == at[0.0][-1] and all(a[1] >= b[1] for a, b in zip(at[-0.012], at[-0.012][1:]))
+    again = living.apply(living.apply(D, dict(LV, fins={})), dict(LV, fins={}))['record']; once = living.apply(D, dict(LV, fins={}))['record']     # laid on twice it stays where it was
+    assert np.allclose(again['mouth']['seam'], once['mouth']['seam'], atol=0.02) and abs(again['skeleton']['eye']['y'] - once['skeleton']['eye']['y']) < 0.02
     assert R['lips']['thick']['lo'] == [round(0.02 * SL, 3), round(0.014 * SL, 3)]
 
 

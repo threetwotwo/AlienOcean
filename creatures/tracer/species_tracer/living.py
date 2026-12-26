@@ -175,7 +175,7 @@ def apply(D, LV):
             if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
-    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL), LV['mouth'].get('front', 0.0)); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL), LV['mouth'].get('front', 0.0)); R['mouth'].update(_origin_living=LV.get('mouth_from', src), _off_axis=round(float(LV['mouth'].get('front', 0.0)) * SL, 3))
     for k in ('maxilla_show', 'plate'):
         if (LV.get('mouth') or {}).get(k) is not None: R['mouth'][k] = float(LV['mouth'][k])
     if (LV.get('mouth') or {}).get('roll'):
