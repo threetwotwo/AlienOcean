@@ -41,7 +41,7 @@ float night_light(vec3 w, float living, float crowd) {
 	float fam = smoothstep(0.50, 0.72, ct_noise(w * 0.55 + 31.0).x), soft = ct_noise(w * 1.3 + 3.0).x, wave = 0.5 + 0.5 * sin(TIME * 0.55 - w.y * 0.75 + 5.0 * ct_noise(w * 0.16 + 9.0).x); wave *= wave * wave;
 	return clamp(living * mix(0.45, 1.0, soft) + 0.75 * fam * crowd, 0.0, 1.2) * mix(0.55, 1.35, wave);
 }
-vec3 night_tone(vec3 w) { return mix(glow_c, vec3(0.0, 0.50, 1.0), 0.75 * smoothstep(0.42, 0.68, ct_noise(w * 0.35 + 77.0).x)); }      // blue-green, here and there a deeper blue
+vec3 night_tone(vec3 w) { return mix(glow_c, vec3(0.0, 0.50, 1.0), 0.70 * smoothstep(0.52, 0.78, ct_noise(w * 0.35 + 77.0).x)); }      // blue-green, here and there a deeper blue
 
 // Open polyps lying on the skin: x = the flower (arms and rim), y = its dark mouth, zw = the way out from its middle in the skin's two directions (A, B). many = the share of the places that hold one.
 vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell, out float round_) {      // round_ = the shade in which each of them stands
@@ -134,7 +134,7 @@ void fragment() {
 		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.30, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen * step(0.02, many)) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
 #endif
 		float own_k = 1.0 - 0.9 * clamp(1.6 * shine, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey
-		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 1.15, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
+		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 0.55, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
 	}
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }

@@ -57,10 +57,11 @@ func _swim_of(t: Dictionary) -> void:
 	_long = _line.get_baked_length(); t.path = {"keys": [[0.0, q[0], q[1], 80.0], [1.0, q[0], q[1], 80.0]], "fps": t.swim.get("fps", 24)}; _her = null
 	var b = g.girl.body; var s = b.motor.swimmer; var f := _line.sample_baked(0.5) - _line.sample_baked(0.0); b.global_position = p(q[0]); b.velocity = Vector3.ZERO; s.vel = Vector3.ZERO; g.cam.yaw = atan2(-f.x, -f.z); g.cam.pitch = 0.0; b.started = false; g.input_source = _steer
 func _steer(_now: float):
-	var k = Packet.new(); var s = g.girl.body.motor.swimmer; var dt := 1.0 / Engine.physics_ticks_per_second; _gone = maxf(_gone, _line.get_closest_offset(s.pos))
+	var k = Packet.new(); var s = g.girl.body.motor.swimmer; var dt := 1.0 / Engine.physics_ticks_per_second; var off := _line.get_closest_offset(s.pos); _gone = clampf(off, _gone, _gone + 0.4)      # (never by a leap: on the first tick she still is where the level put her)
 	var to: Vector3 = _line.sample_baked(minf(_gone + 1.3, _long)) - s.pos; var yaw := atan2(-to.x, -to.z); var up := atan2(to.y, Vector2(to.x, to.z).length())
 	if Vector2(to.x, to.z).length() > 0.35: g.cam.yaw += clampf(wrapf(yaw - g.cam.yaw, -PI, PI) * 3.0, -1.6, 1.6) * dt
-	g.cam.pitch = clampf(g.cam.pitch + clampf((up - g.cam.pitch) * 3.0, -1.4, 1.4) * dt, -1.35, 1.35); k.move = Vector2(0, float(tries[shot].swim.get("push", 1.0)) if _film >= 0 or shot >= tries.size() else 0.0); return k
+	g.cam.pitch = clampf(g.cam.pitch + clampf((up - g.cam.pitch) * 3.0, -1.4, 1.4) * dt, -1.35, 1.35); if OS.has_environment("SAY") and Engine.get_physics_frames() % 15 == 0: print("SWIM film %d gone %.2f of %.1f at %s vel %.2f mode %s grounded %s act %s yaw %.2f" % [_film, _gone, _long, _back(s.pos), s.vel.length(), g.girl.body.motor.mode, s.shore_grounded, g.girl.body.motor.act.kind, g.cam.yaw])
+	k.move = Vector2(0, float(tries[shot].swim.get("push", 1.0)) if _film >= 0 or shot >= tries.size() else 0.0); return k
 func _after_her(q: Dictionary, dt: float) -> Dictionary:
 	var c := 0
 	while c < q.cams.size() - 1 and _gone >= float(q.cams[c + 1].from): c += 1

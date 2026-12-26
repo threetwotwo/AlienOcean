@@ -53,14 +53,15 @@ def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thic
                 if len(X) > 4 and any(np.linalg.norm(q - c) < d for c, d in shun): break
                 X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); t = g if t is None else unit(.74 * t + .26 * g)
                 t = unit(t - v * (t @ v) + np.cross(v, t) * bend[m]); p = q + t * st
-                if m in forks: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.5, .95), depth + 1))
-            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = depth > 0 and rng.random() < .5; k = np.maximum(r * (1.12 - (.42 if tips else .55) * u ** 1.2), .066) * (1 + .12 * wander(len(X), rng, .8, st))
+                if m in forks and (L - m * st) > 2.2: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.65, 1.), depth + 1))
+            if len(X) < 8: continue      # (stopped at a door at once)
+            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = depth > 0 and rng.random() < .5; k = np.maximum(r * (1.12 - .42 * u ** 1.2) * (1. if tips else np.interp(u, [.5, 1], [1, .4])), .06) * (1 + .12 * wander(len(X), rng, .8, st))
             for _ in range(3): X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
             if not depth: X[0] -= [0, .25, 0]
             if tips: X = np.vstack([X, X[-1] + (v * .7 + V(0, .5, 0) + t * .4) * rng.uniform(.10, .26)]); k = np.r_[k, k[-1]]
-            else: X[-1] -= v * r * .9; X[-2] -= v * r * .4
+            else: j = max(len(X) // 3, 3); X[-j:] -= v * k[-j:, None] * np.linspace(0, 1.25, j)[:, None] ** 1.5      # it thins out and sinks in (cut off full and round it looked like a tongue)
             T.cord(X, k, k=.38, tag=4)
-            if tips: T.head(X, unit(X[-1] - X[-2]), S.P[k_ := S.t.query(X[-1])[1]] - S.N[k_], rng.uniform(.38, .62))
+            if tips: T.head(X, unit(X[-1] - X[-2]), S.P[k_ := S.t.query(X[-1])[1]] - S.N[k_], rng.uniform(.6, .95))
         T.kin(since)
 
 def scar(T, p, n, r, rng, deep=.45):

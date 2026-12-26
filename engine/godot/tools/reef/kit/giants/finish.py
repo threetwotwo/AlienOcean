@@ -11,7 +11,7 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 srgb = lambda s: ((np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)]) / 255 + .055) / 1.055) ** 2.4
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-PAINT = dict(deep="#431540", live="#ba5264", tip="#ee8878", lean=["#a83a6c", "#d85a55", "#e08a4e", "#9c3272", "#8450a0", "#e39a50"], old=["#552f6c", "#66305a", "#453c7c", "#74364f", "#4b2c5e"], young=["#ee6048", "#f58a40", "#e0486c", "#f7a24a"])      # the old wood dark (violet, plum, indigo, wine), what climbs it bright (coral, apricot, rose, gold): light on dark tells its age, one tone for both read as veins in flesh. wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
+PAINT = dict(deep="#431540", live="#ba5264", tip="#ee8878", lean=["#a83a6c", "#d85a55", "#e08a4e", "#9c3272", "#8450a0", "#e39a50"], old=["#552f6c", "#66305a", "#453c7c", "#74364f", "#4b2c5e"], young=["#ee6048", "#f58a40", "#e0486c", "#f7a24a"], heart=["#d79cc4", "#f2b690"])      # the old wood dark (violet, plum, indigo, wine), what climbs it bright (coral, apricot, rose, gold): light on dark tells its age, one tone for both read as veins in flesh. wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
 
 def links(F, n):
     e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); A = coo_matrix((np.ones(2 * len(e), "f4"), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return A
@@ -73,11 +73,14 @@ def paint(z, V, N, F, W, S, P=PAINT, seed=3):
     back = np.clip(-bow / (np.std(bow) + 1e-9), -1.5, 1.5) / 1.5      # + on the backs of the folds, - in their valleys
     m = (np.clip(ao * 1.5 - .12, 0, 1) ** .9 * .88)[:, None]; C = C * (1 - m) + srgb(P["deep"]) * (.55 + .45 * C / (C.mean(1)[:, None] + .02) * .7) * m; C *= (1 + .20 * back)[:, None]; t = (step(.15, 1., new) * .85)[:, None]; own = family[kin[W]]; own = own / own.max(1)[:, None]; C = C * (1 - t) + (srgb(P["tip"]) * (.62 + .38 * own)) * t * (1 - .45 * ao)[:, None]      # (each crown pales toward its own tone)
     for _ in range(2): C = .5 * C + .5 * (A @ C)
+    out = V[:, [0, 2]] / (np.hypot(V[:, 0], V[:, 2])[:, None] + 1e-6); room = step(3.1, 2.6, np.hypot(V[:, 0], V[:, 2])) * step(8., 6.5, y) * step(.05, -.4, (N[:, [0, 2]] * out).sum(1)); room = np.where(climb > .5, 0, room)
+    for _ in range(5): room = .4 * room + .6 * (A @ room)
+    q = step(.42, .60, calm(V, 1.4, 9))[:, None]; C = C * (1 - .85 * room[:, None]) + (srgb(P['heart'][0]) * (1 - q) + srgb(P['heart'][1]) * q) * ((1 + .22 * back) * (1 - .30 * ao) * .85 * room)[:, None]      # where her heart rotted out a young pale skin has grown over the wound, lilac and peach: dark outside, light within; and the shade in there is the water's alone, not painted in twice
     for _ in range(4): climb = .4 * climb + .6 * (A @ climb)
     cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.47, .59, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
     cover = np.maximum(cover, .85 * step(.35, .8, new) * np.clip(1.2 - 2 * ao, 0, 1))      # and all over the living heads
     cover = np.maximum(cover, climb * np.clip(.55 + .35 * back, 0, .9) * np.clip(1.3 - 2 * ao, 0, 1) * step(.36, .5, crowd))      # and along the backs of the climbers
-    room = (np.hypot(V[:, 0], V[:, 2]) < 2.9) & (V[:, 1] < 7) & (N[:, 0] * V[:, 0] + N[:, 2] * V[:, 2] < 0); cover = np.where(room, np.maximum(cover, .9 * step(.44, .56, crowd)), cover)      # in her room they open too: there they are the light
+    cover = np.maximum(cover, .9 * step(.5, .9, room) * step(.44, .56, crowd))      # in her room they open too: there they are the light
     for _ in range(2): cover = A @ cover
     return np.clip(C, 0, 1), np.maximum(new, .5 * climb), ao, cover
 def polyps(V, F, N, C, cover, seed=4, each=.0011):

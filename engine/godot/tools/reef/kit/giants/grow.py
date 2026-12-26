@@ -64,7 +64,7 @@ class Tree:
         for g in parts:
             if len(g): s.branch(q, unit(t1 + .8 * unit(Q[g].mean(0) - q)), E, idx[g], depth + 1)
     def head(s, q, t, mid, big=1.):      # the living end: a cluster of round knobs, largest at its crown, a few loose ones down its stem
-        rng = s.rng; X = q; q = X[-1]; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = big * HEAD * .74 * 3.2 ** rng.power(.8); c = q + up * R * .55; s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); n = int(rng.integers(7, 12)); e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
+        rng = s.rng; X = q; q = X[-1]; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = max(big * HEAD * .74 * 3.2 ** rng.power(.8), .125); c = q + up * R * .55; s.cord(np.array([q - t * .1, c]), np.array([R_END, R * .62]), k=.5, tag=2); n = int(rng.integers(7, 12)) if R > .17 else 6; e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1); s.C.append(ball(c + up * R * .28, R * .62, .30, 2))
         for i in range(n):
             z = 1 - (i + .5) / n * 1.35; a = 2.39996 * i + rng.uniform(-.25, .25); w = math.sqrt(max(1 - z * z, 0)); d = up * z + (e1 * math.cos(a) + e2 * math.sin(a)) * w; r = R * rng.uniform(.36, .50) * (1.05 - .25 * (i / n)); s.C.append(ball(c + d * R * .92, r, .28, 2)); s.ends.append((c + d * (R * .92 + r * .8), r))
         for _ in range(rng.integers(1, 4)): i = int(rng.uniform(.25, .9) * (len(X) - 1)); a = rng.uniform(0, 6.28); d = unit(e1 * math.cos(a) + e2 * math.sin(a) + .3 * up); s.C.append(ball(X[i] + d * R_END * .95, rng.uniform(.06, .10), .35, 2)); s.ends.append((X[i] + d * R_END * 1.6, .1))
@@ -94,12 +94,12 @@ class Tree:
     def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0.):
         """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it"""
         rng = s.rng; n = max(8, int(reach / .2)); u = np.linspace(0, 1, n); st = reach / n; a = a + bend * (rng.choice([-1, 1]) * rng.uniform(.10, .45) * u ** 1.4 + .20 * wander(n, rng, 1.7, st)); d = np.c_[np.cos(a), 0 * a, np.sin(a)] * st; X = np.array(p, float) + np.r_[np.zeros((1, 3)), np.cumsum(d[:-1], 0)]; w = r * (1 - .72 * u ** .9) * (1 - .55 * u ** 5)
-        low = -.35 * w - .62 * u ** 2.4 + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]); g = s.ground(X[:, 0], X[:, 2]); g = g + (p[1] * .4 - g[0]) * (1 if g[0] > p[1] * .4 else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
+        low = -.35 * w - min(.62, .15 * reach) * u ** 2.2 + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]); g = s.ground(X[:, 0], X[:, 2]); g = g + (p[1] * .4 - g[0]) * (1 if g[0] > p[1] * .4 else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
         if not give: s.cord(X, w, k=k, fold=(3, .18) if r > .3 else (0, 0.), tag=tag)
         if split and reach > 2.2:
             for f in ([.30, .58] if reach > 4.5 else [.42]):
                 i = int(f * n)
-                if i < len(X) - 3 and rng.random() < .85: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.45, .85), reach * (1 - f) * rng.uniform(.65, 1.), w[i] * .62, reach > 4 and f < .5, tag=tag)
+                if i < len(X) - 3 and rng.random() < .85: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.95, 1.4), w[i] * .66, reach > 4 and f < .5, tag=tag)
         return X, w
     def tie(s, X, w, lines, k=.5, fold=(3, .18), tag=0):
         """a late strand along X that comes out of one of `lines` and goes into another: its two ends lie in the middle of what stands nearest"""
