@@ -243,6 +243,8 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     val = val * (1 + alive * (ST.get('near', 0.0) * np.exp(-k / 0.22) + 0.22 * slow) * (1 - w)) * (1 - alive * ST.get('saddle', 0.0) * _sst(0.1, 0.85, up + 0.12 * slow) * _sst(0.1, 0.55, k))      # it glows out from the ring, and a dark saddle lies over its top
     if look.get('band'):       # [how far from the pupil (0) to the iris's edge (1), its half width there, how dark]: a jack's iris is built in rings, not spokes: gold, a brown band, a duller gold (iNaturalist, six living bluefin trevallies)
         at, wide, deep = look['band']; val = val * (1 - deep * (1 + 0.25 * alive * slow) * np.exp(-((k - at - 0.05 * alive * slow) / wide) ** 2) * (1 - w))
+    if look.get('bar'):        # [degrees over the snout's direction, its half width in eye radii, how dark]: the coat's dark bar runs on over the eye, and only the iris before and behind it shines: a convict surgeonfish, a butterflyfish (iNaturalist 770410950, 691297607)
+        deg, half, deep = look['bar']; off = np.abs(x * np.sin(np.radians(deg)) - y * np.cos(np.radians(deg))); val = val * (1 - deep * (1 - _sst(0.8 * half, 1.2 * half, off)) * (1 - 0.3 * w))
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
