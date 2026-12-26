@@ -223,6 +223,8 @@ def hearted(L, g, m, P):
     on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
     if not on.any() or on.all(): return out
     d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
+    if L['heart'].get('run'):      # it holds along the fish up to here and has given way to the mark's own colour there (SL: a moon wrasse's bands are violet pink round the eye and coral where they end on the gill cover)
+        s0, s1 = L['heart']['run']; q = np.clip((P[on][:, 0] - s0) / (s1 - s0), 0, 1); w = w * (1 - q * q * (3 - 2 * q))
     if L['heart'].get('streak'):      # its cells stand in streaks across the run of a stripe (a bluestripe snapper's close up: pale and deep blue side by side), this wide (SL)
         from .skin import grid_noise
         q = P[on]; k = float(L['heart']['streak']); w = w * np.clip(0.55 + 0.75 * grid_noise(23)(q[:, 0] / k + np.where(q[:, 2] >= 0, 0.0, 53.0), q[:, 1] / (3 * k)), 0, 1)

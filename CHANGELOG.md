@@ -4,6 +4,73 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
+- What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.
+- Packs: `caranx_melampygus_nemo` r17_dec26 (replaces r16), `abudefduf_vaigiensis_nemo` r5_dec26 (r4), `thalassoma_lunare_nemo` r5_dec26 (r4), `lutjanus_kasmira_nemo` r17_dec26 (r16); their records beside them in the store. The older packs stay in the store.
+- They use the rules of the entries below down to "White skin reads as white in the shade", but not yet the newest ("Every scale wears one colour").
+- Judged blind beside today's (garden light, side and front, 26 Dec 07:12 Bangkok): the new one picked in 8 of these 8 pairs.
+
+## Every scale wears one colour (26 Dec, close fish thread; maker code, no pack uses it yet)
+- What you will see once a species is packed again: heads that are living skin instead of a smooth, airbrushed ball. Silver faces glint scale by scale, and where two colours meet they meet scale by scale in a ragged line (a sergeant major's yellow runs out over single scales, as on living ones).
+- Cause of "clay", "plastic", "heads smoother than bodies" (nine blind judges, 23 to 26 Dec): a coat's colours ran into one another texel by texel, and nothing on a head was as small as the scales it is made of. Now each scale takes its paint from a point a step off its own place (`coat/skin.own_paint`), strays a little in lightness, and one in ten faces the light (`own_tone`, by how much silver the coat holds and how much room there is above it; long scales stray less). Bare skin is a mosaic too, of small fields between its pores (`bare_cells`). Marks with an edge of their own (specks, bands) stay as they were drawn.
+- Only the close fish has it (`body_base_own.png`, `near_skin.npy`); on a school's fish a scale is under a pixel.
+- A head's scales sit in their own places (`coat/skin.head_places`, `head_scales`), strewn close over its skin, each over the one behind it. The body's rows were read on over the head, and where a head grows deeper every row ran steeply across it: tall thin shingles.
+- Record: `style.own`, a share (a wrasse's bare head is smooth, a clownfish's slime velvet); `scales.head`, how plainly the head's scales stand (`show`) and how far forward they begin (`front`, in eye diameters: a sergeant major is scaled to between its nostrils), how long they are (`size`, in scales of the flank) and how wide the bare ring round the eye is (`rim`, in eye radii).
+
+## Heads that are skin, fins that glow (26 Dec, close fish thread; maker code and shader)
+- What you will see: no bright white streak down a close fish's forehead any more, an orange or yellow fish that keeps its colour right down to its chin and belly, and (once a species is packed again) fins that are one even glow with hair-fine rays in it.
+- Cause of "glazed plastic heads" (eight blind judges): the wet film draws a clean bright line where a form turns tightly, meant for lips and the gill cover's edge, and every rounded forehead turned tightly enough for it (`creature_school.gdshader` `FILM_TURN` 80, was 20). None of 14 photographed living clownfish and trevallies carries such a line: skin in water is all but index matched. `HEAD_GLEAM` 0.03 (was 0.42), the film's broad veil round that line is a third as strong (`FILM_WIDE`; it washed an orange head out to peach), and the sun's own spot on a bare head is never sharper than `HEAD_ROUGH` 0.45. These show on the fish already in the game.
+- Cause of "muddy brown undersides": what little light a pigment's shade side gave back drowned in the water's blue veil, and dark orange with blue in it is brown. A pigment's shade side takes 0.6 more of the water's light (`PIGMENT_GLOW`; pale skin has its own, `pale_fill`).
+- Cause of "fins like pleated card": the hairlines between the rays were painted as maroon furrows (style `fin.band` line 0.15, was 0.42; deep 0.25, was 0.8), and the sheet itself still hung in folds (`cage/near_fins.py` `SOFT_FLAT` 0.12, was 0.4). Beside two living clownfish both were three times too strong.
+- Cause of "pinkish white skin": the garden's film adds about 6 to the red of every pale skin. White is painted that much greener (`ao_style` own `pale_a` -6) and the light given back to pale skin in the shade is a cooler white (`PALE_HUE`); where a yellow back fades into silver it no longer turns peach (`PALE_FROM`), and two pigments that meet on a belly have no black outline between them (`PALE_GREY`).
+- Cause of "saw edge on a side fin": the notches between the ray tips were straight cuts; the edge is one curve over the tips now (`cage/near_fins.py`). The brown pad at some fins' roots was a median of web and rays; it wears the commonest colour instead.
+- Cause of the thin pale line along the back under low fins: a foot of flesh keeps the skin's own shading until it stands clear of it, and a low foot never did, so all of it was lit as the ridge of the back, flat to the sky. It turns by its share of the way up now (`cage/fin_foot.py` `TUCK_LIT_UP` 0.4).
+- `PIGMENT_GLOW` is given only where the picture is dim (`GLOW_LIT` 1.8): over open white sand the bounce lights the lower half already, and the same extra light took the roundness off an orange head.
+- Bars toothed by the fish's own scales: a mark with `step` takes a scale whole or not at all (`coat/skin.scale_mean`, `lace` step), and the tracer keeps only the bar's course (`coats.trend`, spec `step`). Before, the teeth of the traced fish's scales were painted across our fish's own.
+- `scales.net`: how plainly the pigment draws the scales, apart from how far they stand out (`scales.show`).
+- Living shapes laid over photographs of grown fish: the bluefin trevally's outline had been averaged with young ones, which are a quarter deeper (`tracer/living/trevally.json`, depth 0.33 from four adults, tail and side fin to match); the sergeant major's eye stood too low (`tracer/living/damsel.json`). Snapper, clownfish and moon wrasse fit.
+- Weighed on the M1: the body's program 10,389 of 12,000 instructions a pixel, the fins' 11,981.
+
+## Scales that flash (26 Dec, close fish thread; maker code and shader, no pack uses it yet)
+- What you will see once a species is packed again: a silver side that glitters scale by scale as the fish turns, scales all the way down to the belly, and belly fins that no longer shine like scraps of paper.
+- Cause of "no scales on the belly" (every species): scales shrink toward the belly and the back's ridge, and the count of scales from the snout was the distance divided by the size at the point itself, so a hundred scales back each row slid far past the next. The belly's scales were drawn out into long slanted streaks, too thin for the picture to hold. Both counts are now sums of the sizes on the way there (`maps.scale_rows`).
+- Cause of the "one even grey sheet" (every blind judge on the silver fish): the mirror stood on the body's smooth form. Each scale now leans a little its own way and neighbours a little together (`coat/skin.lean`, style `near_skin.lean` = 4 and 3 degrees), and up close the mirror lies in the scales (`creature_school.gdshader` `scale_mirror`). Weighed: the body's program 10,353 of 12,000 (was 10,332), the fins' unchanged.
+- The muscle under the skin no longer shows through a mirror: faint slanted lines on a silver belly.
+- The fish throws its shade over its own fins (`cage/near_fins.shade_map`): a belly fin hangs under the belly, a side fin before the flank.
+- Only silver flashes: how far a scale's lean shows follows how much mirror the coat holds there (`coat/skin.lean_share`), a quarter on a skin without any. Leaning as far as a trevally's, a clownfish's scales glittered like sequins.
+- The scales run on over the root of the tail (`cage/fin_foot.py` `AGAIN`): that skin was the stalk's own read back the way it came, and as soon as scales showed there two rows stood back to back and closed into dark holes. A fin's foot of flesh is lit as the skin it comes out of (`near_fins.shade_map` feet), no dark corner at a tail's root.
+- A mark's middle colour may give way along the fish (`marks[].heart.run`): a moon wrasse's face bands are violet pink round the eye and coral where they end.
+
+## Fins you can see light through (25 Dec, close fish thread; maker code, no pack uses it yet)
+- What you will see once a species is packed again: soft fins of broad bright rays with hair-thin darker lines between them, in place of thin dark rays on a pale card; belly fins that fan straight from the belly; a sergeant major's back fin in one piece.
+- Cause of "solid cards" (every blind judge): the rays were painted inside out. Past its root a soft ray is a flat band that forks until rays fill the fin, and only hairlines of skin are left between them. `fins.hairlines`, style `fin.band` (lift, line, deep); clear, glassy and spiny fins as before.
+- Second cause: the web between soft rays hung, and the rays stood out, as far as a spiny fin's, so the light drew every gap as a deep fold. `cage/near_fins.py` `SOFT_FLAT` 0.4; spines keep their ridges.
+- Belly fins on a peg: rays drawn onto a short root were back on their traced places a third of the way up, so the last one shot out sideways. Each now leans evenly from root to tip (`fins.insertion`).
+- A step in a long back fin (moon wrasse: twice as high from one ray to the next): as a fish cruises its spines lie down further than its soft rays, and the one went over to the other across a single web. It now takes `SEAM` 0.65 of the spiny base (`cage/fin_fold.py`).
+- The white streak down every bare forehead is softer (`creature_school.gdshader` `HEAD_GLEAM` 0.42, was 0.6): this one shows on the fish already in the game.
+- A small step in front of the soft part of every spiny back fin: the last web was cut like the others, down to the foot of the next spine, but there a soft ray stands. It now hangs only a little and runs on (`fins.spiny_edge` `onto`).
+- A clear rim (`fins.COMB`): the ray tips in it stand at 0.55, not 0.8. From a body length off, tips and film together drew as solid white, and a clownfish in open water had a white ribbon round its tail.
+- A clear rim round a fin is a comb of fine white ray ends (`COMB`), not a pane of blue glass.
+- A hard pale line along the back under a trevally's fins: the back's own paint ran two thirds of the way up the fins' foot, which stands like a small wall in the sun. The fin's colour takes over sooner (`cage/fin_foot.py` `SKIN_UP` 0.6). And the foot takes the light as the wall it is, not as a saddle facing the sky (`WALL` 0.8).
+- A moon wrasse's red lines are strings of beads, one on each scale's free edge: tracer `coats.rows` `bead` [scale row, swell, lean].
+- Slit in a back fin of two parts: a fixed dip was cut in where the traces already met (`TRACED_ON`), and each part was stretched by its own push right up to the seam (`shape.py` `FINS_MEET`).
+
+## A silver fish's specks are black and small (25 Dec, close fish thread; maker code, no pack uses it yet)
+- What you will see on the bluefin trevally once packed again: fine black specks between electric blue flecks, where it wore grey blots.
+- Cause: the style drew every dark mark on a silver fish as a filter that still let 30 % of the light through (chosen on 22 Dec for a fish at three metres). Now 10 %, with a sharper edge; a mark that is not black says so (`paint.marks[].dense`).
+
+## A record says how much grain and how much mirror its fish wears (25 Dec, close fish thread)
+- `style.grain` (default 1): the share of the bare skin's fine grain. On a clownfish's slimy head all of it read as dirt; it wears 0.3.
+- `paint.ground.mirror` (silver fish, default 1): the share of its mirror the flank holds. Found in film, no still showed it: as a trevally swung round, its belly went from sand white to the dark blue of open water while its duller cheek stayed white, with a hard edge at the gill cover. At 0.5 flank and cheek answer the water alike.
+- `tools/fish_close.gd`: the grey whale stand-in stays out of the pictures (it stood behind one of a pair and not the other).
+
+## White skin reads as white in the shade (25 Dec, close fish thread)
+- What you will see: the belly and cheek of a fish seen close stand as warm pearl white. Until now they were blue grey plaster, the first fault every blind judge of 25 Dec named on the snapper. All close fish, without a new pack.
+- Cause: the paint was already as light as paint can be. Under and beside a fish the light is the water's blue and half the sand's. `creature_school.gdshader` `pale_fill` gives pale skin that light in the sand's warm white and about twice as strong (`PALE_HUE`, `PALE_LIFT`), a pigment 0.75 of it and only on the underside (less, and a clownfish's lower half stood muddy brown).
+- Balanced on two fish: at one strength all round the all white sergeant major lost its roundness, and the bluish edges of its scales stood out as cyan specks.
+- Only paint that is light as well as colourless counts as white (`PALE_WHITE`): at first grey counted too, and a snapper's grey mauve snout stood pink as a person's skin (blind judge).
+- Shader weight on the M1: body 10,332 and fins 11,961 of 12,000 instructions a pixel.
+
 ## The waterline check knows the girl (26 Dec, girl in the game thread)
 - Nothing to see in play. Look check LC1: the six approved waterline frames showed the grey swimmer; since PR 733 the finished girl treads water there, so the check stood at 74 to 79 (limit 3). Renewed from main 59a8622b: only the blocks at her changed. Now and before: plans/look_refs/girl_live_740/.
 
