@@ -60,8 +60,8 @@ vec3 sun_under(vec4 seen, vec3 wpos, float pixel_m, float time_s, float net_k) {
 #endif
 #endif
 	// lever AO_MOVER_SHADE: movers' shadows, darkness by caster height (look/mover_shade.gdshaderinc)
-	if (water_net_hue > 0.0 && seen.a > 0.5) {      // the lines' coloured edges: the same light, parted
-		float h = sun_seen_hue(seen.b), s = caustic_share(z, net_k), top = caustic_top(z);
+	if (water_net_hue > 0.0 && seen.a > 0.5) {      // the lines' coloured edges: the same light, parted. On the sand alone, as its warmth is (sun_tint_k): over a coral's bumps they read as an orange stain (26 Dec)
+		float h = sun_seen_hue(seen.b) * sun_tint_k, s = caustic_share(z, net_k), top = caustic_top(z);
 		corr *= vec3(caustic_at(seen.r * (1.0 + h), s, top), caustic_at(seen.r, s, top), caustic_at(seen.r * (1.0 - h), s, top)) / max(caustic_at(seen.r, s, top), 0.05);
 	}
 	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
