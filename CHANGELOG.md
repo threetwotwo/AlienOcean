@@ -4,12 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The calm garden's light, next step: firmer pale patches overhead, a star half way in (25 Dec night, water and light thread), waiting for the garden lead's verdict and Gary's yes
-- What you will see: the water's surface has pale patches with a firmer, uneven edge where it was smeared streaks, and they hold still in motion; half way in the violet mound stands in a warm pool of sun and the bright sand before it in soft shade.
-- New level water number "under_patch" (0 = not; the garden .85), `look/sea_under.gdshader`: one more texture read a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
-- Its first form (90076b5b: a hard, finely laced rim) flickered: filmed at 30 pictures a second with the eye still. Now without the finest lace, half the wider one, a broader edge, broadest on the big patches, which had read as torn paper.
-- Tried and left out: a least light for the darkest hollows. Lifted as far as it goes it gave 5 of 255: they are dark because the soft light is dim beside the sun, not because they are closed in.
-- The violet tower's pool at her start 3.2 x plain sun (was 2.7); a second warm place on the violet mound half way in, 3.6 x plain sun, 4.4 m, behind its orange coral (that burnt out in it); the sand and the teal reef she looks out from lie in soft shade, 9 m round, with a soft band of sun ("sunny" .45) across the lane to the mound, so the near sand stays warm cream. So those two spots are no longer named in the profile's "sun_on". "sunny" below 0 = a place that holds the drifting shade on itself.
+## The calm garden's light, next step: a star half way in, sharp glints over it (26 Dec, water and light thread), waiting for the garden lead's verdict and Gary's yes
+- What you will see: half way in the violet mound stands in the sun and she looks at it out of soft shade, over a warm band of sand; above each view's star the water has a few sharp glints, everywhere else it stays one moving skin; wide white patches overhead have small ripples inside.
+- New level water numbers "under_patch" (0 = not; the garden .85: pale patches get a firm, uneven edge) and "under_inside" (0; the garden 1.2: ripples inside wide patches), `look/sea_under.gdshader`: one more texture read a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
+- New "glints" of a level's sun ([[x, y, r]], at most two, `adapters/godot/sun_map.gd`): where on the surface "under_patch" acts. None named = everywhere, which two blind critics read as torn paper (round 61).
+- "sunny" of a place may go below 0: it then holds the drifting shade on itself. The violet tower's pool at her start 3.2 x plain sun (was 2.7); the violet mound's face 2.4 x.
+- Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of 3 x or wider on the mound (burns its orange coral, its pink column and the sand to its right at the domes); a least light for the darkest hollows (5 of 255 at most).
+- Two spots half way in are no longer named in the profile's "sun_on": they lie in shade on purpose.
 
 ## The girl turns and walks the way you push (26 Dec, girl in the game thread)
 - What you will see: pushed to the side or back, on her feet, she turns there and walks with the recorded person's steps; before, she kept facing the view and shuffled by the old rule-made steps. The camera and the stick keep the view, her head stays partly with it. Standing, she keeps her place while you look round, and comes round once the view has gone half a radian
