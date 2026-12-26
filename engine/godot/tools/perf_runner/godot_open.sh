@@ -27,7 +27,7 @@ ao_godot_open() {
   # the app's output goes to the temporary folder first: LaunchServices may not open a file under ~/Documents for it (23 Dec, macOS
   # 26: every launch failed with error -10810). When it still will not launch, the binary is started directly.
   local tmp; tmp=$(mktemp -d "${TMPDIR:-/tmp}/ao_godot.XXXXXX"); : > "$tmp/out"; : > "$tmp/err"; : > "$log"
-  local op t0=$SECONDS why=""
+  local op t0=$SECONDS why="" over=0
   if [ -z "${AO_NO_OPEN:-}" ]; then
     open -W -n -a "$app" ${oe[@]+"${oe[@]}"} --stdout "$tmp/out" --stderr "$tmp/err" --args "$@" 2> "$tmp/open" &
     op=$!; sleep 4
@@ -45,6 +45,15 @@ ao_godot_open() {
       echo "AO_GODOT_OPEN: timeout after ${AO_TIMEOUT:-900} s, killing the run" >> "$tmp/err"
       ps -axo pid=,args= | awk -v p="$path" 'index($0, ".app/Contents/MacOS/Godot ") && index($0, p) {print $1}' | xargs kill 2>/dev/null
       sleep 3; kill $op 2>/dev/null; rc=124; break
+    fi
+    # once in a while Godot does not end after it has said its last word (cloud, 27 Dec: it hung in closing down with all results written): AO_LAST = that word, half a minute is given, then it is ended
+    if [ -n "${AO_LAST:-}" ] && grep -q "^$AO_LAST" "$tmp/out" 2>/dev/null; then
+      over=$((${over:-0} + 1))
+      if [ $over -ge 15 ]; then
+        echo "AO_GODOT_OPEN: done, but it did not close by itself" >> "$tmp/err"
+        ps -axo pid=,args= | awk -v p="$path" 'index($0, ".app/Contents/MacOS/Godot ") && index($0, p) {print $1}' | xargs kill -9 2>/dev/null
+        sleep 1; kill $op 2>/dev/null; break
+      fi
     fi
     sleep 2
   done
