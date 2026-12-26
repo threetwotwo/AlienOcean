@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two corals that shone too much (26 Dec, hero corals thread; asked by the garden's lead)
+
+- Mint plates kf_plate_b1, b2, b3_mint _v260 (`kit/deep_plates.py`, repaints finished plates): deep sea green, dark in the grooves and toward the stem, a narrow pale rim. v225 burnt out to a flat lime sheet in the sun. Same shapes and seats, only the names change.
+- Red tiered table kf_tiers_a_rose_v259 (`kit/hero_tiers.py` 0.2.0, "calmrose"): its rim behind the girl looked like a string of lamps. Turning the skin's edge off, its fuzz down and the paint darker hardly changed it: the sun reaches only the front row of fingers there. The calmer paint AND a seat 40 cm further back, (4.55, 6.47, -7.22) for (4.35, 6.12, -7.22), cure it together.
+- Placed in no scene.
+
 ## The flat gold stone at the garden's quiet stretch (26 Dec, rock thread; not in the scene yet, the garden lead joins it)
 - What you will see: in front of the pink cushion and the orange brain coral there is clean sand, no longer a ragged gold patch like spilt paint. The stone behind keeps its form and colour.
 - Cause: the far reef's stone stands there at half size, and a low part of it came through the sand as a sheet 5 cm high (14 cm at most, 1.4 m2), which the ripples cut into rags. `stone_own.py` now measures what shows over the sand in the place and puts thin outliers under it (`sink`), and repeats the source's growth at the place's size (`source`). New piece `v8_head_garden12_own_quiet`, list `stones_garden12.json`; replaces garden11_te in that one place only.
@@ -17,10 +23,10 @@ day the milestone was reached.
 ## Sea whips on flat rubble, bent by one current (26 Dec, hero corals thread; the wishes of the judges of rounds 73 and 74)
 
 - kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
-- The foot is flatter and wider, so a seat of v257 is about 10 cm too deep: set the origin 2 to 5 cm above the sand. Placed in no scene.
+- The foot is flatter and wider, so a seat of v257 has to be set anew. Tried upright at scale 1: a at (-27.5, -40.5, -11.74), b at (-26.6, -40.5, -11.74) show the rubble with its rim in the sand; at -11.95 the sand hid it. Placed in no scene.
 
 ## A gold feather star at the domes and a giant clam half way in (26 Dec, garden picture thread; not in the game yet)
-- What you will see: one gold feather star holds on to the big violet round coral at the domes, right beside her way, and leans in the current; half way in one old giant clam with a violet lip lies at a stone's foot beside the violet round corals. At the domes the coral before the violet round one is pink, and a tube sponge no longer lies on the rock like a broken cup.
+- What you will see: one gold feather star holds on to the big violet round coral at the domes, right beside her way, and leans in the current; half way in one old giant clam with a violet lip lies at a stone's foot beside the violet round corals. At the domes the coral before the violet round one is pink, and a tube sponge no longer lies on the rock like a broken cup. The ragged gold patch on the sand at the quiet stretch is gone, the leaf corals that burnt out to lime are deep sea green, and the red table coral at the domes stands 40 cm further back without its glowing rim.
 - `tools/blockout/feet_check.py` 0.1.0: which corals stand neither in the sand nor on a rock, and seats them (6 of 566, all far from her way).
 - Learnt: a small animal belongs where she swims past within 2 m, before a large smooth coral of the opposite colour (on a flat golden stone the same star read as a scribble). A clam sunk too deep: the sand cuts its lip in two. A coral's "light" number does nothing below .6 (`ReefCell.own_light`).
 
