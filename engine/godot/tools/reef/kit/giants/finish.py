@@ -11,7 +11,7 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 srgb = lambda s: ((np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)]) / 255 + .055) / 1.055) ** 2.4
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-PAINT = dict(deep="#431540", live="#ba5264", tip="#ee8878", lean=["#9c3f6c", "#cc5f58", "#d8885a", "#8a3566", "#79497f", "#c98350"])      # wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
+PAINT = dict(deep="#431540", live="#ba5264", tip="#ee8878", lean=["#a83a6c", "#d85a55", "#e08a4e", "#9c3272", "#8450a0", "#e39a50"], old=["#552f6c", "#66305a", "#453c7c", "#74364f", "#4b2c5e"], young=["#ee6048", "#f58a40", "#e0486c", "#f7a24a"])      # the old wood dark (violet, plum, indigo, wine), what climbs it bright (coral, apricot, rose, gold): light on dark tells its age, one tone for both read as veins in flesh. wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
 
 def links(F, n):
     e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); A = coo_matrix((np.ones(2 * len(e), "f4"), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return A
@@ -23,11 +23,14 @@ def closed(F):      # a triangle that hangs on the skin by one edge (thinning le
         e = np.sort(np.stack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1), 2) @ [1 << 32, 1]; u, i, c = np.unique(e, return_inverse=True, return_counts=True); loose = (c[i.reshape(e.shape)] == 1).sum(1) >= 2
         if not loose.any(): break
         F = F[~loose]
-    E = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _, i, c = np.unique(np.sort(E, 1) @ [1 << 32, 1], return_inverse=True, return_counts=True); to = {int(b): int(a) for a, b in E[c[i.ravel()] == 1]}; new = []
-    while to:      # and the pinholes of a few edges: each closed by a fan
-        a, b = to.popitem(); loop = [a, b]
-        while loop[-1] in to: loop.append(to.pop(loop[-1]))
-        if loop[0] == loop[-1] and len(loop) < 12: new += [[loop[0], loop[j], loop[j + 1]] for j in range(1, len(loop) - 2)]
+    E = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _, i, c = np.unique(np.sort(E, 1) @ [1 << 32, 1], return_inverse=True, return_counts=True); to = {}; new = []
+    for a, b in E[c[i.ravel()] == 1]: to.setdefault(int(a), []).append(int(b))
+    for a in list(to):      # and the pinholes of a few edges: each closed by a fan (where two of them share a point, one after the other)
+        walk = [a]
+        while to.get(walk[-1]):
+            b = to[walk[-1]].pop()
+            if b in walk: k = walk.index(b); loop = walk[k:]; walk = walk[:k + 1]; new += [[loop[0], loop[j + 1], loop[j]] for j in range(1, len(loop) - 1)] if len(loop) < 40 else []
+            else: walk.append(b)
     print("pinholes closed with", len(new), "triangles"); return np.vstack([F, np.array(new, F.dtype)]) if new else F
 def tight(V, F, *more): u, f = np.unique(F, return_inverse=True); return (V[u], f.reshape(-1, 3), *[m[u] for m in more])
 def thin(V, F, N, n, normal=.35, extra=None, extra_w=.25, lock=None, err=1.):      # meshoptimizer's own library, called with its types spelled out (its Python wrapper hands the error over as an int); lock: 1 = this point stays where it is. -> triangles, how far off (m)
@@ -59,18 +62,24 @@ def from_border(F, was, V, far=.16):      # 0 where two strands meet, 1 from so 
 def paint(z, V, N, F, W, S, P=PAINT, seed=3):
     """-> colour (linear), how much still grows, how deep it lies, how many polyps stand open"""
     tag, kin = z["tag_of"][W], z["kin_of"]; tips = z["tips"]; d, i = cKDTree(tips[:, :3]).query(V, workers=-1); new = np.where(tag == 2, step(2.0, .7, d / tips[i, 3]), 0) + .30 * step(1.1, .1, d); new = np.clip(new, 0, 1)
-    ao = hollow(V, N, F); g = np.random.default_rng(seed); n = len(kin); lean = np.array([srgb(c) for c in P["lean"]]); tone = lambda m, a: g.dirichlet(np.full(len(lean), a), m) @ lean; family = tone(kin.max() + 2, .18); w = .62 * family[kin] + .26 * tone(n, .25) + .12 * srgb(P["live"]); light = g.uniform(.80, 1.18, n) * g.uniform(.86, 1.12, kin.max() + 2)[kin]
-    A = links(F, len(V)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; C = w[W] * light[W][:, None]
+    ao = hollow(V, N, F); g = np.random.default_rng(seed); n = len(kin); lean = np.array([srgb(c) for c in P["lean"]]); tone = lambda m, a: g.dirichlet(np.full(len(lean), a), m) @ lean; family = tone(kin.max() + 2, .18); w = .70 * family[kin] + .20 * tone(n, .25) + .10 * srgb(P["live"]); y = V[:, 1]; first = np.array([srgb(c) for c in P['old']]); gone = g.dirichlet(np.full(len(first), .25), n) @ first; second = np.array([srgb(c) for c in P['young']])[g.integers(len(P['young']), size=kin.max() + 2)][kin]; light = g.uniform(.80, 1.18, n) * g.uniform(.86, 1.12, kin.max() + 2)[kin]
+    A = links(F, len(V)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; aged = (np.isin(tag, (0, 3)) * (.25 + .75 * step(14., 5.0, y)))[:, None]; climb = (tag == 4).astype('f8'); C = w[W] * (1 - aged) + (.35 * w[W] * .55 + .65 * gone[W]) * aged; C = C * light[W][:, None] * np.where(tag == 1, .84, 1.)[:, None]      # (its branches a little darker than their living ends)
     for _ in range(6): C = .4 * C + .6 * (A @ C)
+    Y = second[W] * light[W][:, None]; on = climb[:, None]      # the climbers' own paint, with an edge as clean as the skin can hold
+    for _ in range(4): Y = np.where(on > 0, Y, A @ Y)
+    on = .5 * on + .5 * (A @ on); C = C * (1 - on) + Y * on
     bow = ((A @ V - V) * N).sum(1)
     for _ in range(3): bow = A @ bow
     back = np.clip(-bow / (np.std(bow) + 1e-9), -1.5, 1.5) / 1.5      # + on the backs of the folds, - in their valleys
     m = (np.clip(ao * 1.5 - .12, 0, 1) ** .9 * .88)[:, None]; C = C * (1 - m) + srgb(P["deep"]) * (.55 + .45 * C / (C.mean(1)[:, None] + .02) * .7) * m; C *= (1 + .20 * back)[:, None]; t = (step(.15, 1., new) * .85)[:, None]; own = family[kin[W]]; own = own / own.max(1)[:, None]; C = C * (1 - t) + (srgb(P["tip"]) * (.62 + .38 * own)) * t * (1 - .45 * ao)[:, None]      # (each crown pales toward its own tone)
     for _ in range(2): C = .5 * C + .5 * (A @ C)
-    cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.42, .62, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
+    for _ in range(4): climb = .4 * climb + .6 * (A @ climb)
+    cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.47, .59, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
     cover = np.maximum(cover, .85 * step(.35, .8, new) * np.clip(1.2 - 2 * ao, 0, 1))      # and all over the living heads
+    cover = np.maximum(cover, climb * np.clip(.55 + .35 * back, 0, .9) * np.clip(1.3 - 2 * ao, 0, 1) * step(.36, .5, crowd))      # and along the backs of the climbers
+    room = (np.hypot(V[:, 0], V[:, 2]) < 2.9) & (V[:, 1] < 7) & (N[:, 0] * V[:, 0] + N[:, 2] * V[:, 2] < 0); cover = np.where(room, np.maximum(cover, .9 * step(.44, .56, crowd)), cover)      # in her room they open too: there they are the light
     for _ in range(2): cover = A @ cover
-    return np.clip(C, 0, 1), new, ao, cover
+    return np.clip(C, 0, 1), np.maximum(new, .5 * climb), ao, cover
 def polyps(V, F, N, C, cover, seed=4, each=.0011):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
     from numba import njit
@@ -82,7 +91,7 @@ def polyps(V, F, N, C, cover, seed=4, each=.0011):
         for i in range(len(E)):
             if not gone[E[i, 0]]: gone[E[i, 1]] = True
         return gone
-    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; return P, n, R, at(C), g.random(len(P))
+    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; inside = (np.hypot(P[:, 0], P[:, 2]) < 2.9) & (P[:, 1] < 7) & ((n * P)[:, [0, 2]].sum(1) < 0); return P, n, R, at(C), g.random(len(P)) * .99 + inside      # (its whole part: 1 in the dark of her room)
 def raw(f, V, N, C, a, F, uv=None, own=None): open(f, "wb").write(struct.pack("<ii", len(V), F.size) + V.astype("<f4").tobytes() + N.astype("<f4").tobytes() + np.c_[np.sqrt(np.clip(C, 0, 1)), a].astype("<f4").tobytes() + F.astype("<i4")[:, ::-1].tobytes() + (b"" if uv is None else uv.astype("<f4").tobytes()) + (b"" if own is None else own.astype("<f4").tobytes()))
 
 if __name__ == "__main__":

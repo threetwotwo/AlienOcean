@@ -40,6 +40,29 @@ def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
                 for _ in range(rng.integers(2, 4)): m = X[int(len(X) * rng.uniform(.4, .75))]; e = m + unit(rng.normal(0, .6, 3) + V(0, .8, 0) + n * .5) * h * .45; Y = curve([m, (m + e) / 2 + n * .05, e], .12); T.cord(Y, a * .75, k=.5, tag=1); T.head(Y, unit(Y[-1] - Y[-2]), p, .36)
         T.kin(since)
 
+def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thick=(.095, .20)):
+    """young strands that climb the old wood out of the sand, wind round it, part, and end in a small head or sink back in. Without them old wood is one large smooth form, and that close up reads as a thigh.
+    way(p, n, turn) -> where they strive, at a point of the skin; most turn the same way round her, some against it and cross the others. shun: places (point, metres) that stay free: her doors"""
+    st = .16
+    for i in S.pick(w, rng, apart, many):
+        since = len(T.C); turn = 1. if rng.random() < .75 else -1.; todo = [(S.P[i], None, rng.uniform(*thick), rng.uniform(*long), 0)]
+        while todo:
+            p, t, r, L, depth = todo.pop(); n = max(int(L / st), 6); bend = .20 * wander(n, rng, 1.3, st); X = []; forks = [] if depth > 1 or L < 1.6 else [int(n * f) for f in rng.uniform(.22, .72, 1 + (L > 3.5) + (L > 7))]
+            for m in range(n):
+                near = S.t.query_ball_point(p, .24); k = S.t.query(p)[1]; q, v = S.P[k], unit(S.N[near].mean(0)) if near else S.N[k]; lift = max(((S.P[near] - q) @ v).max(), 0) if near else 0
+                if len(X) > 4 and any(np.linalg.norm(q - c) < d for c, d in shun): break
+                X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); t = g if t is None else unit(.74 * t + .26 * g)
+                t = unit(t - v * (t @ v) + np.cross(v, t) * bend[m]); p = q + t * st
+                if m in forks: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.5, .95), depth + 1))
+            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = depth > 0 and rng.random() < .5; k = np.maximum(r * (1.12 - (.42 if tips else .55) * u ** 1.2), .066) * (1 + .12 * wander(len(X), rng, .8, st))
+            for _ in range(3): X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
+            if not depth: X[0] -= [0, .25, 0]
+            if tips: X = np.vstack([X, X[-1] + (v * .7 + V(0, .5, 0) + t * .4) * rng.uniform(.10, .26)]); k = np.r_[k, k[-1]]
+            else: X[-1] -= v * r * .9; X[-2] -= v * r * .4
+            T.cord(X, k, k=.38, tag=4)
+            if tips: T.head(X, unit(X[-1] - X[-2]), S.P[k_ := S.t.query(X[-1])[1]] - S.N[k_], rng.uniform(.38, .62))
+        T.kin(since)
+
 def scar(T, p, n, r, rng, deep=.45):
     """where a limb broke off long ago: the wood closed over it from all sides to a low collar round a hollow. (Long stubs were tried first: they read as pipes.) -> the hollow"""
     u = unit(np.cross(n, [.2, .3, .9])); v = np.cross(n, u); a0 = rng.uniform(0, 6.28); w = np.linspace(0, 2 * math.pi, 30); oval = 1 + .34 * np.cos(2 * (w - a0)) + .13 * np.sin(3 * w + a0) + .06 * np.sin(5 * w)
