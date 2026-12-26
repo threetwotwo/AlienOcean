@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, companions thread): Atlas's new body: eyelids, wings that speak, finer joints
+- What you will see where Atlas is turned on (record "companion": "atlas", or AO_ATLAS=1; no place has him by default yet): the body Gary saw on 26 Dec ("Looks great"): eyelids on hinges, wings with a second joint, ball shoulders with angle marks, a painted skin with his name.
+- He shows what he feels by himself: wide awake and wings up at a find, a smile when he shows her what he learnt, a blink now and then. The rig has six moods: at ease, curious, happy, sad, alarmed, sleepy.
+- `atlas.mind.sees`: the point in the world he looks at, or null. He is the ship's eyes (Gary: "Atlas is its eyes if you read thalassa").
+- Three weights: 92,559 / 14,553 / 5,444 triangles (before 26,570 / 8,126 / 3,497). Not timed on the Mac yet.
+- Files: assets/atlas/v6/ (glb and skin pictures); the older body stays in assets/atlas/.
+- LEARNT: a picture whose fourth channel falls below 20 is painted over by Godot's import, so the skin's openness stays at 21 or more.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the quiet stretch before half way in, without copies
 - What you will see: between the pink table coral and the reef half way in, three stones that differ: a red fan over golden shelves, a tall gold tower beside a pink plate with a teal leaf coral at its foot, an open lilac antler on the violet stone. The row of nine equal salmon balls on the sand is gone; the sand between stays open.
 - Copies in what she sees there: up to 49 % before, under 10 now (new tool `tools/blockout/copies_seen.py`: counts them every 3 m along her way, so the next reef is chosen by number). 2,206 corals in the garden (2,228), 14.0 % with their double within a metre (16.9).

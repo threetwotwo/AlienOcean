@@ -1,5 +1,5 @@
-"""python3.13 lop_golden.py atlas.blend OUT.json : where every joint of the Lop stands at rest and in ten poses, in game axes. tests/test_atlas_rig.gd holds adapters/godot/atlas_rig.gd against it."""
-import bpy, sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mathutils import Matrix; import lop_pose as LP
+"""python3.13 lop_golden.py atlas.blend OUT.json : where every joint of the Lop stands at rest, in ten poses and in every mood, in game axes. tests/test_atlas_rig.gd holds adapters/godot/atlas_rig.gd against it."""
+import bpy, sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mathutils import Matrix, Vector; import lop_pose as LP
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]); LP.rest(); G = Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
 flat = lambda M: [round(M[r][c], 6) for c in range(4) for r in range(3)]      # three axes, then the place
 def up(n):
@@ -12,4 +12,6 @@ def pose(t, blades, work=False):
     LP.blades(*blades); LP.arms(t, *([LP.WORK["L"], LP.WORK["R"]] if work else [])); out["poses"].append({"t": t, "blades": blades, "work": work, "at": now()})
 for t in (0, .2, .4, .6, .7, .85, 1): pose(t, (0, 0))
 pose(0, (25, 62)); pose(1, (78, -8), True); pose(.8, (78, -8), True)
+for m in LP.MOODS: LP.arms(0); LP.mood(m); out["poses"].append({"t": 0, "mood": m, "at": now()})
+out["axis"] = {n: [round(x, 6) for x in (G.to_3x3() @ Vector(bpy.data.objects[n]["axis"]))] for n in ("ear_l", "ear_r")}
 json.dump(out, open(sys.argv[2], "w"), separators=(",", ":")); print("GOLDEN", len(LP.REST), "joints", len(out["poses"]), "poses")

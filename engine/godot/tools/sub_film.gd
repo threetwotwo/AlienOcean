@@ -5,7 +5,7 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var frame := 0; var n := 0; var t := 0.0; var cam: Camera3D = null; var sat := -1.0; var placed := false
 const VIEWS := [Vector3(0, 0, -5.2), Vector3(3.6, 1.0, -3.6), Vector3(5.2, 0, 0), Vector3(3.4, 1.9, 3.4), Vector3(0, 0.6, 5.2), Vector3(-3.6, -1.9, -3.2), Vector3(0, 2.45, 0.01), Vector3(0.01, -5.4, 0)]
-var turn_ := 0; var _set := false
+var turn_ := 0; var _set := false; var eye: Node
 const AT := Vector3(110, 0, 110)      # away from the lagoon's own ground
 const DEEP := 4.6      # m the sand lies under the stand-in lagoon's: 7 m of water
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
@@ -43,6 +43,7 @@ func _physics_process(dt: float) -> bool:
 		_set = true
 		if view == "first": g.cam.request("first_person"); view = "game"
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
+		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)      # the camera is placed once she and the sub are drawn between the game's steps
 	if v != null and _env("PING", "") != "" and absf(t - float(_env("PING", "")) + 0.5 * dt) < 0.5 * dt:      # the sonar goes out over a few swimming things
 		if _env("PLACE", "") == "":
 			for q in 7: g.actors.add("dot%d" % q, "creature", 0.2 + 0.25 * (q % 3)); g.actors.open = true; g.actors.move("dot%d" % q, AT + Vector3(-14 + 5.0 * q, -2, -8 - 4.0 * (q % 4)), Vector3.ZERO)
@@ -61,16 +62,18 @@ const EYES := {"front": Vector3(1.7, 0.9, -5.6), "back": Vector3(0.9, 0.7, 6.8),
 func _beside(f: Transform3D, eye: String) -> void:
 	cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * (EYES[eye] as Vector3), f * (Vector3(0, 1.15, -0.1) if eye == "crown" else Vector3(0, -0.5 if eye == "under" else -0.1, 0.2))); g.world_root.set_fov(50.0)
 
-func _process(_d: float) -> bool:
-	frame += 1
-	if v == null: return false
-	RenderingServer.render_loop_enabled = t > from_ - 0.7      # what is not saved is not drawn
+func _see() -> void:
 	if cam != null and view != "turn":
-		var f := v.frame(); var now := view
+		var f: Transform3D = eye.sub(v); var now := view
 		if view == "cut": now = "side" if sat < 0.0 else ("cabin" if t < sat + 3.4 else "game")      # beside her on her way in, before the window as she drives off, then what the player sees
 		if now == "at": var e := _env("EYE", "").split_floats(","); cam.look_at_from_position(Vector3(e[0], e[2] + LagoonWaterField.SURFACE_Y, -e[1]), Vector3(e[3], e[5] + LagoonWaterField.SURFACE_Y, -e[4])); g.world_root.set_fov(60.0)
 		elif now == "game": cam.global_transform = g.cam.global_transform; g.world_root.set_fov(g.cam.fov)
 		else: _beside(f, now)
+
+func _process(_d: float) -> bool:
+	frame += 1
+	if v == null: return false
+	RenderingServer.render_loop_enabled = t > from_ - 0.7      # what is not saved is not drawn
 	if view == "turn" and t >= from_:      # eight views and the way in, the sub standing still; then the end
 		if turn_ > 0 and frame % 6 == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
 		if n >= VIEWS.size(): print("SUB turn ", n, " pictures, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true

@@ -34282,23 +34282,51 @@
   },
   {
    "path": "engine/godot/assets/atlas/atlas_0.glb",
-   "md5": "628e6c6e4225f1bdd913d57229f480a2",
-   "bytes": 1216536,
-   "store": "project files assets/atlas/",
+   "md5": "7b4255f2edb15fc0dd3e542ff2c4daed",
+   "bytes": 4807508,
+   "store": "project files assets/atlas/v6/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_0_m.png",
+   "md5": "29c4bcccbd3f550642595510d23fb36b",
+   "bytes": 1358528,
+   "store": "project files assets/atlas/v6/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_0_n.png",
+   "md5": "0cebed9f270ffe47c7ebb0ac3bd7c28a",
+   "bytes": 2748603,
+   "store": "project files assets/atlas/v6/",
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
    "path": "engine/godot/assets/atlas/atlas_1.glb",
-   "md5": "c39d7407ad5ff975aa3d7e386252ea7a",
-   "bytes": 410868,
-   "store": "project files assets/atlas/",
+   "md5": "3a0c999887c2c4aed2e8ec36f909413c",
+   "bytes": 902424,
+   "store": "project files assets/atlas/v6/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_1_m.png",
+   "md5": "33d82408eed87d0feee160f6a3aa59c2",
+   "bytes": 447324,
+   "store": "project files assets/atlas/v6/",
+   "built_by": "engine/godot/tools/atlas/atlas_game.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/atlas_1_n.png",
+   "md5": "818171e6e5a2b779d3720d41324af3da",
+   "bytes": 890759,
+   "store": "project files assets/atlas/v6/",
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
    "path": "engine/godot/assets/atlas/atlas_2.glb",
-   "md5": "041b838733b2ecfb3f5954d1f137f9b8",
-   "bytes": 241144,
-   "store": "project files assets/atlas/",
+   "md5": "ee8086d04413af8ce8dc87aacc416613",
+   "bytes": 339060,
+   "store": "project files assets/atlas/v6/",
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
