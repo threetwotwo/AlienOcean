@@ -19,6 +19,7 @@ func _initialize() -> void:
 	for sp in [5.0, 9.0, 25.0]: cases.append({"name": "straight at the wall at %d m/s" % sp, "kind": "wall", "speed": sp})
 	cases.append({"name": "scrape along the wall", "kind": "scrape"}); cases.append({"name": "come up to the surface at full speed", "kind": "surface"}); cases.append({"name": "run up a beach", "kind": "beach"})
 	cases.append({"name": "leave her on the sand: the sub makes room first", "kind": "low"})
+	cases.append({"name": "board from the edge of its reach, behind it: it turns to her while she comes", "kind": "board", "from": Vector3(-0.6, -0.2, 4.7)})
 	for from in [["behind", Vector3(1.4, -0.4, 4.0)], ["front", Vector3(0.5, 0.0, -3.4)]]: cases.append({"name": "board in 5 m of water from " + from[0], "kind": "board", "from": from[1], "shallow": true})
 	for q in 4: cases.append({"name": "board in 5 m of water in a heavy swell, %d" % q, "kind": "board", "from": Vector3(1.4, 0.9, 3.4), "shallow": true, "swell": 1.6, "seed": q})      # the water shoves her about on her way to the door
 	cases.append({"name": "hands: she works the console", "kind": "hands"})
@@ -140,7 +141,8 @@ func _judge() -> void:
 			else: print("SKIP her drawn body is not here")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
-			ok(absf(k.room.ahead - 5.0 - v.sub.pos.z) < 0.25, n + ": room ahead %.2f m" % k.room.ahead); ok(k.room.left == k.ROOM and k.room.above > 4.0, n + ": free water at her left and above")
+			var turn := func(q: String) -> float: var b2: Basis = v._part[q].basis; var r2: Quaternion = b2.get_rotation_quaternion(); return wrapf(-r2.get_angle() * signf(r2.get_axis().dot(k.axis)), 0.0, TAU) if r2.get_angle() > 1e-4 else 0.0
+			if v._part.has("deep"): ok(absf(turn.call("deep") - k.turn_of(k.depth)) < 0.03 and absf(turn.call("ground") - k.turn_of(k.depth + k.under)) < 0.03, n + ": the gauge's needles stand at %.1f m for her and %.1f m for the ground" % [k.depth, k.depth + k.under])
 			ok(absf(at.call(-15.0, -10.0) + 10.0) < 0.05 and absf(at.call(15.0, -10.0) + 20.0) < 0.05, n + ": the block is on the map at her left, not at her right (%.1f, %.1f)" % [at.call(-15.0, -10.0), at.call(15.0, -10.0)])
 			ok(absf(at.call(0.0, 15.0)) < 0.05, n + ": a pillar higher than the hull is no hole in the map (%.1f)" % at.call(0.0, 15.0))
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)
@@ -155,7 +157,7 @@ func _judge() -> void:
 			ok(out_ < 0.95, n + ": both screens are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
 			for h in v.rec.seats[0].hands: var p4: Vector3 = x * Vector3(h[0], h[1], h[2]); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
 			ok(out_ < 0.98, n + ": both hands are in the picture (%.0f %%)" % (out_ * 100.0))
-			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_room(v.frame()); k._feel_ring(v.frame())
+			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_ring(v.frame())
 			print("   the screens feel the sea in %.3f ms a tick" % ((Time.get_ticks_usec() - t0) / 200.0 / 1000.0))
 		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through"); ok(st.get("line", 0.0) > 0.6, n + ": the line of light glows ahead of her (%.1f)" % st.get("line", 0.0)); if st.has("jolt"): ok(st.jolt > 0.002 and st.jolt < 0.017, n + ": the knock goes through the cabin (%.0f mm), not through her eyes" % (st.jolt * 1000.0))
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
