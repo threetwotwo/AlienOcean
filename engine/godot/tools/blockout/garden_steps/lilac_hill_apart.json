@@ -289,38 +289,37 @@
    ]
   },
   {
-   "name": "half way up the lilac hill: a folded salmon ball, two tufts at its foot",
+   "name": "the lilac hill's foot: a folded salmon ball half in the sand, two tufts beside it",
    "at": [
-    -4.3,
-    19.2,
-    -6.7
+    -3.75,
+    18.0
    ],
    "to": -70,
-   "clear": 0.8,
-   "sink": 0.12,
+   "clear": 0.55,
+   "sink": 0.2,
    "large": [
     [
      "kf_brain_a1_salmon_v222",
-     1.25,
+     1.05,
      0,
      0,
      1.05,
-     0.5
+     0.3
     ]
    ],
    "small": [
     [
-     "kf_thicket_f1_orchid_v241",
-     0.75,
+     "kf_kit_fingers_violet_b_v240",
+     0.6,
      75,
-     0.95,
+     0.8,
      0.95
     ],
     [
-     "kf_kit_fingers_violet_b_v240",
-     0.7,
-     -80,
-     0.95,
+     "kf_thicket_f1_orchid_v241",
+     0.55,
+     -85,
+     0.75,
      0.95
     ]
    ]
