@@ -10,6 +10,7 @@ day the milestone was reached.
 - FOLDS: `suit_cloth.gd` `pleat`: every knot knows how far its neighbours above and below have come together, the shader lays folds there. No joint is named. Loose cloth swings slower and longer (HOLD, DAMP, SLACK by looseness).
 - ROOT FIX, light: the fine relief of suit, face and hands was lit upside down along one axis since the first light model (`rig.py`, `hands.py`: sign of the tangents). It showed as hard-edged patches on her back and sleeves wherever two pieces of the paint sheet met.
 - SLEEVES: `baggy.py` ARM, `flank`: 13 to 8 mm of padding, and flat padding on her sides, which had held her arms 35 degrees away from her.
+- BELT AND STRAPS HOLD THE CLOTH: in a landing crouch her chest folded down over the belt and swallowed it; now a hand's width of cloth over the belt goes with it (`weights.py` held) and cloth lies tight along belt and straps (`baggy.py`). The jacket's hem has a sewn blue tape in which the piping ends (`hem_tape`).
 - TOOLS: `girl_clip_dump.gd` keeps the pack and where she is; `girl_pose_film.gd` PLAY= makes a film from it.
 
 ## Her suit is a baggy, padded space suit, and its cloth moves by itself (27 Dec, girl's model thread; Gary: "Maybe keep the suit baggy, but make it absolutely robust and add cloth physics. Lore wise it's a comfortable insulation material", "Like an space suit", "Gotta be somewhat aerodynamically functional too. Trousers area might be too bulky")

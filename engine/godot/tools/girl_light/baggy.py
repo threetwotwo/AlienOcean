@@ -82,8 +82,15 @@ def even_edge(P,C,r=.0095):      # the shoulder patches were painted on wrinkled
 PACK=os.environ.get('PACK','/tmp/pack/hull.npz')      # written by ../girl_pack/pack_game.py
 def new_pack(L):      # since 27 Dec her backpack is a thing of its own (tools/girl_pack, adapters/godot/girl_pack.gd). Here it is one coarse body: it presses the cloth, carries belt and straps and stands in every measure; rig.py does not draw it
     h=np.load(PACK); V,N,T=h['V'],h['N'],h['T']; C=np.tile([.02,.06,.07],(len(V),1)); return [q for q in L if not q['name'].startswith(('pack','petal','light','thr'))]+[dict(name='pack',kind='matte',skin=False,V=V,N=N,C=C,T=T.astype(np.int64),full=False,hi=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32)))]
+def hem_tape(L,z=.7205,r=.0031):      # the jacket's cloth met its knitted hem in a ragged line and the blue piping of the cream stripes broke off 6 mm before it: a real jacket has a tape sewn over that seam, and the piping ends in it. It is a 'cord' like the piping, so it moves as that does
+    P=np.vstack([q['hi'][0] for q in L if q['name'] in ('jacket','hem')]); P=P[np.abs(P[:,2]-z)<.0045]; k=360; a=np.arctan2(P[:,0],-(P[:,1]+.01)); b=((a+np.pi)/(2*np.pi)*k).astype(int)%k; R=np.zeros(k); np.maximum.at(R,b,np.hypot(P[:,0],P[:,1]+.01)); ok=np.flatnonzero(R>0); R=np.interp(np.arange(k),ok,R[ok],period=k)
+    w=np.exp(-.5*(np.arange(-12,13)/4.)**2); R=np.convolve(np.r_[R[-12:],R,R[:12]],w/w.sum(),'valid'); blue=np.median(np.vstack([q['hi'][2] for q in L if q['name']=='cord']),0)
+    def tube(n,m):
+        t=np.arange(n)*2*np.pi/n; c=np.arange(m)*2*np.pi/m; rr=np.interp((t/(2*np.pi)*k-.5),np.arange(k),R,period=k); t=t-np.pi; o=np.c_[np.sin(t),-np.cos(t),0*t]; C0=o*rr[:,None]+[0,-.01,z]; N=o[:,None]*np.cos(c)[None,:,None]+np.array([0,0,1.])*np.sin(c)[None,:,None]; V=C0[:,None]+N*r*np.array([.8,.8,1.25]); i,j=np.meshgrid(np.arange(n),np.arange(m),indexing='ij'); A,B,D,E=i*m+j,(i+1)%n*m+j,(i+1)%n*m+(j+1)%m,i*m+(j+1)%m
+        V,N=V.reshape(-1,3),N.reshape(-1,3); T=np.stack([np.stack([A,B,D],-1),np.stack([A,D,E],-1)],2).reshape(-1,3); f=(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])*N[T[:,0]]).sum(1); T=T if np.median(f)>0 else T[:,::-1]; return V,N,np.tile(blue,(len(V),1)),T.astype(np.int64)
+    v,n,c,t=tube(96,6); H=tube(480,12); return L+[dict([q for q in L if q['name']=='cord'][0],V=v,N=n,C=c,T=t,hi=tuple(x.astype(np.float32) for x in H[:3]))]
 def main(src,dst):
-    t0=time.time(); L=new_pack(pickle.load(open(src,'rb'))); WG.fasten([(q['name'],np.asarray(q.get('V0',q['V']),float)) for q in L if q['name'].startswith(('collar','belt','pack','petal'))]); at=lambda *n: cKDTree(np.vstack([q['hi'][0] if 'hi' in q else q['V'] for q in L if q['name'].startswith(n)]))
+    t0=time.time(); L=hem_tape(new_pack(pickle.load(open(src,'rb')))); WG.fasten([(q['name'],np.asarray(q.get('V0',q['V']),float)) for q in L if q['name'].startswith(('collar','belt','pack','petal'))]); at=lambda *n: cKDTree(np.vstack([q['hi'][0] if 'hi' in q else q['V'] for q in L if q['name'].startswith(n)]))
     pack,strap=at('pack'),at('strap'); suit=[q for q in L if q['name']=='suit'][0]
     put=swell(pack,strap)
     for q in L:
@@ -99,6 +106,8 @@ def main(src,dst):
         if n in ('suit','jacket'): Y,M=iron(V,Y,M,q['T'],np.minimum(am/.004,1))
         q['V0'],q['V'],q['N']=V,Y,M; q['loose']=np.clip(am/.016,0,1)
         if n in ('strap','hem'): q['loose']*=.4
+        if n in ('suit','jacket'):      # belt and straps hold the cloth they lie on: loose right up to them, it sagged 3 cm over the belt when she landed, and the straps sank in
+            z=V[:,2]; trunk=1 if n=='jacket' else np.clip(g[:,0]*2-1,0,1); q['loose']*=1-trunk*(1-ss(.0,.085,np.maximum(z-.928,.895-z)))*(z>.80); q['loose']*=1-.6*np.exp(-(strap.query(V,workers=-1)[0]/.022)**2)
         print('%-10s moved %.0f mm median, %.0f most; turned over %d of %d'%(n,1e3*np.median(np.linalg.norm(Y-V,axis=1)),1e3*np.linalg.norm(Y-V,axis=1).max(),((np.cross(Y[q['T'][:,1]]-Y[q['T'][:,0]],Y[q['T'][:,2]]-Y[q['T'][:,0]])*M[q['T'][:,0]]).sum(1)<0).sum(),len(q['T'])),round(time.time()-t0))
     pickle.dump(L,open(dst,'wb'))
 if __name__=='__main__': main(*(sys.argv[1:3] if len(sys.argv)>2 else ('/tmp/low.pkl','/tmp/low_baggy.pkl')))

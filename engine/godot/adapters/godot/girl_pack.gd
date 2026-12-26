@@ -6,7 +6,7 @@
 ## One way only: she moves the pack, the pack never moves her. girl_model.gd calls step() last, after her pose is final. Off: AO_GIRL_PACK=0 (tests: test_girl_pack.gd).
 extends Node3D
 const DIR := "res://assets/girl/pack/"
-const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 0.45, "sun_k": 3.0, "shade_k": 0.35}      # nearly Atlas's own
+const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 0.45, "sun_k": 2.2, "shade_k": 0.35, "dust_k": 0.03}      # nearly Atlas's own; no pale dust settles on a back that swims (it turned the red petals pink)
 const ON := {"spine_01": 0.55, "spine_02": 0.45}      # what carries it: as the cloth under it (tools/girl_light/weights.py PACK)
 const LIFT := 0.0055                    # m the shell rises on a full breath
 const WIDE := deg_to_rad(58.0)          # a petal all the way open

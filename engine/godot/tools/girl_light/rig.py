@@ -16,6 +16,8 @@ for g in ('suit','skin'):
     for i,n in enumerate(q['names']): m=np.flatnonzero(own==i); r=np.full(len(V),-1); r[m]=np.arange(len(m)); Wt[m]=weights_of(n,q['V0'][m],r[T[q['pid']==i]])
     if q.get('eased') is not None:      # cloth laid anew brings its own joints
         m,k4,w4=q['eased']; X=np.zeros_like(Wt); np.add.at(X,(np.arange(len(V))[:,None],k4.astype(int)),w4); Wt=np.where((w4.sum(1)>0)[:,None],X,Wt)
+    for i,n in enumerate(q['names']):
+        if n in ('suit','strap'): m=np.flatnonzero(own==i); Wt[m]=held(q['V0'][m],Wt[m])
     C=np.array([KIND[k] for k in q['kind']],np.float32)[own]
     if g=='skin': C[:,0]=np.isin(own,[i for i,n in enumerate(q['names']) if n in ('teeth','moist','tongue')])      # wet
     CM=None
