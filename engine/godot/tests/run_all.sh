@@ -241,6 +241,9 @@ for fc in "landflat:B14 ramp 15:J160" "airfold:B39 sprint:J154"; do
   IFS=: read -r ff fcase fj <<< "$fc"
   if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault $ff --only "$fcase" 2>/dev/null | grep -q "^      $fj "; then echo "M04 planted fault $ff caught"; else echo "M04 PLANTED FAULT $ff NOT CAUGHT"; rc=1; fi
 done
+# (26 Dec 2026) J162, the girl's recorded walk: she turns to where the stick goes; going to the side and back by the old rule-made steps (sideways) must fail
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "B5s to" >/dev/null 2>&1; then echo "M04 girl walks every way PASS"; else echo "M04 girl walks every way FAIL"; rc=1; fi
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault sideways --only "B5s to" 2>/dev/null | grep -q "^      J162 "; then echo "M04 planted fault sideways caught"; else echo "M04 PLANTED FAULT sideways NOT CAUGHT"; rc=1; fi
 # (motion 10 r2 drawn) a stretched leg's sole is lifted off the beach from where its ankle is: J7 on B18 grounding at 3 m/s with a leg trailing, at 120 Hz (the rate whose kick phase leaves it stretched)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault liftfar+lvlglobal --only "B18 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT liftfar NOT CAUGHT"; rc=1; else echo "M04 planted fault liftfar caught"; fi
 rm -rf "$OUT/m04_stick_fault"

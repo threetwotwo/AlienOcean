@@ -17,6 +17,9 @@
 ##  J1 finite        every joint and matrix finite
 ##  J2 bones rigid   upper arm, forearm, thigh, shin keep their length (1 mm); spine, neck, shoulder and hip
 ##                   widths stay within 20 % of the standing pose (both against the measured body's table: J120)
+##  J162 her way      with the recorded walk on: on her feet, going WAY_V or more under a held stick, her body faces the way she goes
+##                   within WAY_ANGLE, or gets there within WAY_S (26 Dec 2026: she went sideways by the old rule-made steps).
+##                   --fault sideways (she keeps the view's way) FAILS B5s
 ##  J159 planted sole  (motion10 r2 reds) walking, a foot the placer has planted (from PLANT_AIR_S after its touch-down, she on the
 ##                   ground) has its sole on the ground: the rig's plate's lowest point no more than PLANT_AIR_MAX over its rest
 ##                   gap for PLANT_AIR_S. On every body (J121 judges the measured mesh's sole only while the plate is within 4 mm of
@@ -385,6 +388,7 @@ const SLIDE_MAX := 0.03       # a planted foot: heel or ball may drift at most 3
 const HOVER_GAP := 0.03       # a planted foot: lowest sole point at most 3 cm above the ground...
 const HOVER_RUN := 6          # ...for more than this many ticks
 const SUP_OFF := 0.01         # J74: a sole this far above the ground is not in contact
+const WAY_V := 0.6; const WAY_ANGLE := 0.6; const WAY_S := 0.6     # J162: m/s, rad, s
 const PLANT_AIR_MAX := 0.007      # J159: m over its rest gap: the most a planted foot's sole stays off the ground (13 mm of daylight under the plate; the measured mesh's own bar, J121, is 10 mm while the plate is down)
 const PLANT_AIR_S := 0.05         # J159: s: for this long (and from this long after its touch-down)
 const SOLE_REST := 0.006      # the sole points here are 46 mm under the ankle, the rig's ankle stands 52 mm over the ground
@@ -726,6 +730,9 @@ func _define_cases() -> void:
 		k.thrust = 1.0 if tt < 4.0 else 0.0
 		return k)
 	_case("B5 strafe circles", "wall", flat, 10.0, func(tt): return _pk(Vector2(cos(tt * 1.6), sin(tt * 1.6))))
+	_case("B5s to one side, to the other, back, on, stop, look round", "wall", {"start": Vector3(-4, 0.05, 0)}, 14.0, func(tt):
+		var go := Vector2(-1, 0) if tt < 2.5 else (Vector2(1, 0) if tt < 5.0 else (Vector2(0, -1) if tt < 7.0 else Vector2(-0.7, 0.7)))
+		return _pk(go if tt > 0.5 and tt < 9.0 else Vector2.ZERO, 0.0 if tt < 10.0 else minf((tt - 10.0) * 1.5, 2.5)))
 	_case("B6 zigzag at full speed", "wall", flat, 10.0, func(tt):
 		var k = _pk(Vector2(1 if fmod(tt, 1.0) < 0.5 else -1, 1).normalized()); k.thrust = 1.0; return k)
 	_case("B7 standing jumps", "wall", flat, 8.0, func(tt):
@@ -966,6 +973,7 @@ func _start_next() -> bool:
 	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
 	if fault == "lvlglobal" or fault_beside: rig.world_foot_placer.own_level = false     # (drawn nightly 3) planted: a planted foot rolls by the level taken at the OTHER foot's lift-off (the measured body's B15, 2.83 s: coming to the ramp the knee reverses 8 times in half a second, D3; the odd body's B37 at the stairs 7)
 	if fault == "airfold": rig.air_fold = false     # planted: the folded leg's room behind her ends with the swing as she runs off an edge (B39 at 120 Hz: knee 23 mm, J154)
+	if fault == "sideways": rig.turn_to_way = false     # planted: the recorded walk plays only forwards, she goes to the side and back by the old rule-made steps (J162 on B5s)
 	if fault == "landflat": rig.land_settle = false     # planted: a foot landing across a crease lies on the ground under its ankle in one tick (B14 ramp 15 at 120 Hz: knee 25 mm, J160)
 	if fault == "airpivot": rig.air_pivot = false     # (drawn nightly 3) planted: a foot in the air held for its flat spot, the pivot left from the ground on top (the odd body's B39 off the ledge: ankle 59 mm in the take-off tick, calf 53 mm, D1)
 	if fault == "foldstale": rig.fold_hang_stale_fault = true     # (drawn nightly 3) planted: a swimming leg's fold keeps the hang (legs under her, beside a rock face) chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz: floating off the sand a thigh 400-406 deg/s)
@@ -1420,6 +1428,13 @@ func _check(p: Dictionary, dt: float) -> void:
 	# J7 feet
 	var walking := mode.begins_with("shore")
 	var sup_gap := {}
+	# J162: she faces the way she goes (see the header)
+	var sw_: Variant = body.motor.swimmer; var gv: Vector2 = sw_.shore_vel_xz; var dv_: Vector2 = sw_.shore_desired_vel_xz
+	var act_: bool = sw_.act != null and sw_.act.active()
+	if walking and rig.people_walk != "" and not act_ and not sw_.shore_is_airborne and gv.length() > WAY_V and dv_.length() > WAY_V and absf(gv.angle_to(dv_)) < 0.3:
+		rec.way_t = float(rec.get("way_t", 0.0)) + dt if absf(wrapf(sw_.yaw - atan2(-gv.x, -gv.y), -PI, PI)) > WAY_ANGLE else 0.0
+		if float(rec.way_t) > WAY_S: _fail("J162", "her body %.0f deg off the way she goes for %.2f s" % [rad_to_deg(absf(wrapf(sw_.yaw - atan2(-gv.x, -gv.y), -PI, PI))), rec.way_t])
+	else: rec.way_t = 0.0
 	for side in ["L", "R"]:
 		var fin: Transform3D = p["leg" + side].finMat
 		var soles := _sole_points_full(fin)

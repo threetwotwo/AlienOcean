@@ -94,7 +94,10 @@ func step(dt: float, k, env: Dictionary, water_y: float) -> void:
 	sync.movement_mode = mm
 	sync.position = swimmer.pos
 	var inp := input_from_packet(k)
-	if act.step(dt, swimmer, inp):
+	var held: bool = act.step(dt, swimmer, inp)
+	swimmer.face_view = act.active()
+	if held:
+		swimmer.land_off = 0.0; swimmer.land_v = 0.0      # (the act turned her itself)
 		# held (seated, lying, riding): the act placed the eye; no layers, no integration, no collisions
 		sync.position = swimmer.pos
 		sync.velocity = swimmer.vel
