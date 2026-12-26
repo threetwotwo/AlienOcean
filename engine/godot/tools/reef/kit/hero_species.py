@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_species.py 0.3.1 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
+"""hero_species.py 0.4.0 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
 Chosen by outline: none comes near a thicket, a dome, a plate or a fan. Each is grown by the rule of the real one:
   elkhorn  Acropora palmata: few arms, each widening to a broad palm with a notched edge, all turned to the light
   whip     Junceella, Ellisella: a loose bunch of thin rods that bend one way
@@ -62,26 +62,23 @@ def elkhorn(f, who="a"):      # few arms: each leaves the trunk round, bends up 
 
 
 # a loose bunch: rods, the height of the tallest, how far the bunch leans, the half width of its foot
-WHIP = {"a": dict(seed=11, n=9, h=1.85, lean=.30, foot=.095, stone=.24), "b": dict(seed=27, n=8, h=1.45, lean=.42, foot=.085, stone=.215), "c": dict(seed=41, n=6, h=1.0, lean=.24, foot=.08)}
+WHIP = {"a": dict(seed=11, n=9, h=1.85, lean=.40, foot=.150, rubble=(.30, 1.45, .9)), "b": dict(seed=27, n=8, h=1.45, lean=.47, foot=.135, rubble=(.25, 1.15, 2.3)), "c": dict(seed=41, n=6, h=1.0, lean=.34, foot=.08)}
 
 
-def stone(f, R, seed):      # a low crusted stone the bunch grew on, with a small cushion and a tuft of short fingers beside it: on bare sand a bunch without one looks planted (both judges, 26 Dec)
-    g = np.random.default_rng(seed); top = .62 * R; put = lambda p, r, k=.03: (f.cone(p, p + np.array([.004, 0, 0]), r, r, k), f.stone.append((p, r)))
-    for i in range(6): a = i * 1.05 + g.uniform(-.3, .3); d = R * g.uniform(.36, .58); r = R * g.uniform(.38, .54); put(side(a) * d + UP * (top * g.uniform(.45, .80) - r * .9), r, .02)
-    put(UP * (top - R * .62), R * .62)
-    for i in range(34): a = g.uniform(0, 6.28); e = g.uniform(.1, 1.1); d = side(a) * R * .80 * np.cos(e) + UP * (top * .92 * np.sin(e) - .012); put(d, R * g.uniform(.07, .15), .012)
-    a = 2.5; c = side(a) * R * .70 + UP * top * .62; r = R * .27; f.guests.append((c, r * 1.35, "cushion")); f.cone(c, c + UP * .004, r, r, .006)
-    for i in range(22): z = 1 - 1.15 * (i + .5) / 22; b = i * 2.4; n = side(b) * np.sqrt(max(1 - z * z, 0)) + UP * z; f.cone(c + n * r * .93, c + n * r * .97, r * .20, r * .20, .003)
-    a = -1.0; c = side(a) * R * .74 + UP * top * .50; f.guests.append((c + (side(a) * .6 + UP) * R * .26, R * .52, "fingers"))
-    for i in range(7): b = i * 2.4; t = .20 + .22 * i ** .5; n = unit(UP + side(a) * .45 + side(b) * t); L = R * g.uniform(.36, .62); f.cone(c + side(b) * R * .02 * i, c + side(b) * R * .02 * i + n * L, R * .085, R * .072, .008)
-    return top
+def rubble(f, R, seed, long, way):      # what a bunch of whips really holds on to: a flat patch of old broken coral, half in the sand and longer one way, that thins out into it. The first foot, a round lump with a cushion and a tuft, read as a flowerpot (both judges, 26 Dec, round 74)
+    g = np.random.default_rng(seed); o = side(way); q = side(way + 1.57); put = lambda p, r, k: (f.cone(p, p + np.array([.004, 0, 0]), r, r, k), f.stone.append((p, r)))
+    for i in range(9): a = i * 2.4; d = R * .42 * np.sqrt((i + .5) / 9); r = R * g.uniform(.30, .42); put(o * np.cos(a) * d * long + q * np.sin(a) * d + UP * (R * g.uniform(.10, .17) - r), r, .03)      # the low slab under it all
+    for i in range(64):      # broken arms and lumps, large near the middle, small and further apart outward
+        a = g.uniform(0, 6.28); x = g.uniform(.10, 1) ** .7; p = o * np.cos(a) * R * x * long + q * np.sin(a) * R * x; r = R * g.uniform(.05, .11) * (1.15 - .60 * x); y = R * .16 * (1 - x) ** .8 - .035 * x ** 3 + r * g.uniform(-.45, .15); b = side(g.uniform(0, 6.28)) + UP * g.uniform(-.18, .22)
+        L = r * (g.uniform(1.6, 4.2) if g.random() < .6 else .3); f.cone(p + UP * y - b * L * .5, p + UP * y + b * L * .5, r, r * g.uniform(.72, 1), .006); f.stone.append((p + UP * y, r))
+    return R * .14
 
 
 def whip(f, who="a"):      # Junceella, Ellisella: rods that never branch above their foot, all bent one way by the same current, no two of one height
-    o_ = WHIP[who]; g = f.g; n, H_ = o_["n"], o_["h"]; way = .4; hs = np.r_[1.0, .60 + .33 * g.permutation(np.linspace(0, 1, n - 1))] * H_; R = o_["foot"]; Z = np.linspace(0, 1, 26); up_ = stone(f, o_["stone"], o_["seed"]) if "stone" in o_ else 0
+    o_ = WHIP[who]; g = f.g; n, H_ = o_["n"], o_["h"]; way = .4; hs = np.r_[1.0, .60 + .33 * g.permutation(np.linspace(0, 1, n - 1))] * H_; R = o_["foot"]; Z = np.linspace(0, 1, 26); up_ = rubble(f, o_["rubble"][0], o_["seed"], *o_["rubble"][1:]) if "rubble" in o_ else 0
     for i in range(n):
-        a = i * 2.4 + g.uniform(-.3, .3); d = R * .80 * np.sqrt((i + .3) / n); b = side(a) * d; h = hs[i]; w = side(way + g.uniform(-.45, .45)); q = side(way + 1.57); ph = g.uniform(0, 6.28); le = o_["lean"] * g.uniform(.75, 1.30); r = .0165 * (.80 + .20 * h / H_) * g.uniform(.92, 1.08)
-        P = np.array([b + UP * (up_ * .9 + h * (z - .10 * le * z ** 3) - .05 * (z == 0)) + side(a) * h * .15 * np.sin(1.5 * z) + w * h * le * z ** 2.1 + q * h * .020 * np.sin(4.6 * z + ph) * z + w * h * .014 * np.sin(7 * z + ph) * z for z in Z]); f.line(P, np.interp(Z, [0, .05, .14, .8, 1], [1.6 * r, 1.15 * r, .95 * r, .95 * r, 1.08 * r]), .010); f.ends.append(P[-1])
+        a = i * 2.4 + g.uniform(-.3, .3); d = R * .80 * np.sqrt((i + .3) / n); b = side(a) * d; h = hs[i]; w = side(way + g.uniform(-.20, .20)); q = side(way + 1.57); ph = g.uniform(0, 6.28); le = o_["lean"] * g.uniform(.88, 1.14); r = .0165 * (.80 + .20 * h / H_) * g.uniform(.92, 1.08)
+        P = np.array([b + UP * (up_ * .9 + h * (z - .55 * le * le * z ** 3.4) - .05 * (z == 0)) + side(a) * h * .085 * np.sin(1.5 * z) + w * h * le * z ** 2.5 + q * h * .020 * np.sin(4.6 * z + ph) * z + w * h * .014 * np.sin(7 * z + ph) * z for z in Z]); f.line(P, np.interp(Z, [0, .05, .14, .8, 1], [1.6 * r, 1.15 * r, .95 * r, .95 * r, 1.08 * r]), .010); f.ends.append(P[-1])
 
 
 AGES = dict(elkhorn=AGE, whip=WHIP); GROW = dict(elkhorn=elkhorn, whip=whip); STEP = dict(elkhorn=.0075, whip=.0055)
@@ -107,10 +104,11 @@ def paint(V, F, N, S, W, f, way, kind):      # the growing rim is pale, the old 
         for _ in range(4): z = .5 * z + .5 * (W @ z)
         up = lambda a, b: (lambda q: q * q * (3 - 2 * q))(np.clip((z - a) / (b - a), 0, 1))[:, None]; C = C * (1 - (1 - up(0, .55)) * (1 - .30 * np.array(heart) / np.max(heart) - .12)); q = .85 * up(.84, .97); C = C * (1 - q) + tip * q
     old = np.clip((.035 - V[:, 1]) / .06, 0, 1)[:, None]; C = C * (1 - old) + K.srgb("#8f8276") * (.42 + .30 * sky[:, None]) * old
-    if f.stone:      # the stone is crusted pink and ochre, its guests wear the garden's own salmon and mint
+    if f.stone:      # the rubble is crusted pink and ochre
         rod = np.min([np.linalg.norm(V[:, None] - np.repeat(P, 4, 0)[None], axis=2).min(1) - r[8] for P, r in f.lines], 0) if len(V) < 4e4 else np.min([cKDTree(np.array([P[0] + (P[1] - P[0]) * t for t in np.linspace(0, 1, 9)] + [P[1] + (P[2] - P[1]) * t for t in np.linspace(0, 1, 9)] + list(P[2:]))).query(V)[0] - r[2] for P, r in f.lines], 0)
         on = np.clip((rod - .006) / .008, 0, 1) * (V[:, 1] < .26); m = np.clip(.5 + .5 * K.mottle(V * 1.7), 0, 1)[:, None]; crust = (K.srgb("#74486a") * m + K.srgb("#7c7058") * (1 - m)) * (.34 + .80 * sky[:, None])
         for c, r, kind_ in f.guests: q = np.clip((r - np.linalg.norm(V - c, axis=1)) / (.12 * r), 0, 1)[:, None]; own = {"cushion": ("#8c3f3c", "#f0a58c"), "fingers": ("#2f7d74", "#a8ecd8")}[kind_]; lit = np.clip((sky - .25) / .5, 0, 1)[:, None]; crust = crust * (1 - q) + (K.srgb(own[0]) * (1 - lit) + K.srgb(own[1]) * lit) * q
+        dust = (np.clip((.062 - V[:, 1]) / .05, .12, .72) * (.7 + .6 * (m[:, 0] - .5)))[:, None]; crust = crust * (1 - dust) + K.srgb("#c2ab84") * (.45 + .55 * sky[:, None]) * dust      # sand lies on what is low: without it the patch was a dark blot on the pale floor
         for _ in range(3): on = .5 * on + .5 * (W @ on)
         C = C * (1 - on[:, None]) + crust * on[:, None]
     return calm(np.clip(C, 0, 1)), new, sky
@@ -126,7 +124,7 @@ def slim(sheet, cols, rows):      # one flat arm as a slab of a few corners, its
 
 
 def far(V, F, f, at, lv, R):      # the two farthest levels from what the coral is made of: rods as tubes, sheets as slabs
-    sides, tol = ((4, .03), (3, .055))[lv - 3]; tol = tol if f.sheets else tol * .4; foot = [(np.array([[0, -.07, 0], [0, 0, 0], [0, .05, 0]]), np.array([R * 1.1, R * .85, R * .5]))]; foot = foot if not f.stone else [(np.array([[0, -.07, 0], [0, .02, 0], [0, .115, 0]]), np.array([R * 1.05, R * 1.0, R * .52]))] + [(np.array([c - UP * r * .5, c + UP * r * .1, c + UP * r * .7]), np.array([r * .8, r * .8, r * .35])) for c, r, _ in f.guests]; full = sum(m.sum() for m in X.shape(V, F, at)); g = 1.1; S_ = [slim(s, *((9, 3), (5, 2))[lv - 3]) for s in f.sheets]
+    sides, tol = ((4, .03), (3, .055))[lv - 3]; tol = tol if f.sheets else tol * .4; foot = [(np.array([[0, -.07, 0], [0, 0, 0], [0, .05, 0]]), np.array([R * 1.1, R * .85, R * .5]))]; foot = foot if not f.stone else [(np.array([[0, -.07, 0], [0, .005, 0], [0, .045, 0]]), np.array([R * 1.15, R * 1.05, R * .60]))] + [(np.array([c - UP * r * .5, c + UP * r * .1, c + UP * r * .7]), np.array([r * .8, r * .8, r * .35])) for c, r, _ in f.guests]; full = sum(m.sum() for m in X.shape(V, F, at)); g = 1.1; S_ = [slim(s, *((9, 3), (5, 2))[lv - 3]) for s in f.sheets]
     for _ in range(1 if S_ else 4): v, k, n = HF.tubes([(p, r * g) for p, r in f.lines] + foot, sides, tol, 1.0, 1.25); g *= full / sum(m.sum() for m in X.shape(v, k, at))
     for a, b, c in S_: k = np.r_[k, b + len(v)]; v = np.r_[v, a]; n = np.r_[n, c]
     return v, k, n
@@ -145,7 +143,7 @@ def write(out, name, V, F, N, C, sky, f, R, tris):
 
 
 WAYS = {"honey": ("#7a5a20", "#d6aa3a", "#fff8da"), "lavender": ("#9a83dc", "#d3bcff", "#f8f0ff"), "rose": ("#c06078", "#f5a3b4", "#ffe6e0"), "cream": ("#b59a78", "#f0dcb8", "#fffaf0")}
-FOOT = dict(elkhorna=.19, elkhornb=.15, elkhornc=.12, whipa=.23, whipb=.20, whipc=.11)
+FOOT = dict(elkhorna=.19, elkhornb=.15, elkhornc=.12, whipa=.37, whipb=.29, whipc=.11)
 TRIS = dict(elkhorna=(12000, 6000, 2000), elkhornb=(8000, 4000, 1400), elkhornc=(6000, 3000, 1000), whipa=(12000, 6000, 2000), whipb=(10000, 5000, 1700), whipc=(5000, 2500, 1000))
 
 
