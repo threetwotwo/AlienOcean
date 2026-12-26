@@ -32,6 +32,7 @@ var arm := {}; var leg := {}                     # side -> [[bone, place in the 
 var usec := 0
 const LEAD_MAX := 0.5                            # rad
 var pace := CALM                                 # CALM, or on land, where her arms swing faster and shorter, CALM_LAND
+var hop := false                                 # a planted fault for tests/test_suit_room.gd: what is asked is given at once
 var arm_was := {}                                # side -> the turns of her arm, forearm and hand, each in the one before, as posed in the last picture
 var held := {}                                   # side -> [turn of the arm, turn of the forearm against it, the speed of each] as last given, seen from her chest; "head" -> [turn, speed]
 var last := {}                                   # the skeleton as last given
@@ -84,6 +85,7 @@ static func _w_of(q: Quaternion) -> Vector3:
 ## what she gives, x (axis times rad), after what the pose asks, to: critically damped, so the arm has a speed of its own. Asked anew every picture, `to` hops about by some degrees from one to the next,
 ## and followed straight away her hands shook by up to 44 mm to and fro. Seen, 26 Dec 2026: "Do you see the girl jittering around when swimming"
 func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float) -> Array:
+	if hop: return [to, Vector3.ZERO]
 	var w: float = pace[0] if (to - x).dot(to) > 0.0 else pace[1]
 	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); return [to + (d + j) * e, (v - j * w) * e]
 static func _cap(q: Quaternion, most: float) -> Quaternion:

@@ -112,11 +112,17 @@ func _p3(i: int, k: int) -> Vector3:
 	var o: int = d.op + (i * NP + k) * 2; var r: PackedByteArray = d.raw
 	return Vector3(r.decode_s16(o), r.decode_s16(o + 2), r.decode_s16(o + 4)) / 4000.0
 func _at(f: float) -> Dictionary:
+	# a smooth curve (cubic B-spline) through the recording's 30 poses a second: joined by straight lines it had a corner at each, and at 60 pictures a second her hips and knees hopped at every other one
 	var i := clampi(int(f), 0, int(d.n) - 1); var k := clampf(f - i, 0.0, 1.0); var j := i + 1 if d.left[i] > 0 else i
+	var h := i - 1 if i > 0 and d.left[i - 1] == d.left[i] + 1 else i; var g := j + 1 if j > i and d.left[j] > 0 else j
+	var a := (1.0 - k) * (1.0 - k) * (1.0 - k) / 6.0; var e := k * k * k / 6.0; var b0 := (3.0 * k * k * k - 6.0 * k * k + 4.0) / 6.0; var c := 1.0 - a - b0 - e
 	var q: Array[Quaternion] = []; q.resize(NQ)
-	for b in NQ: q[b] = _q(i, b).normalized().slerp(_q(j, b).normalized(), k)
+	for b in NQ:
+		var m := _q(i, b).normalized(); var x := _q(h, b).normalized(); var y := _q(j, b).normalized(); var z := _q(g, b).normalized()
+		q[b] = (m * b0 + x * (a if m.dot(x) >= 0.0 else -a) + y * (c if m.dot(y) >= 0.0 else -c) + z * (e if m.dot(z) >= 0.0 else -e)).normalized()
+	var at := func(o: int) -> Vector3: return _p3(h, o) * a + _p3(i, o) * b0 + _p3(j, o) * c + _p3(g, o) * e
 	var near := i if k < 0.5 else j; var fl: int = d.fl[near]
-	return {"q": q, "pel": _p3(i, 0).lerp(_p3(j, 0), k), "ank": [_p3(i, 3).lerp(_p3(j, 3), k), _p3(i, 6).lerp(_p3(j, 6), k)], "vl": _p3(i, 9).lerp(_p3(j, 9), k),      # vl: x, z, turn
+	return {"q": q, "pel": at.call(0), "ank": [_p3(i, 3).lerp(_p3(j, 3), k), _p3(i, 6).lerp(_p3(j, 6), k)], "vl": _p3(i, 9).lerp(_p3(j, 9), k),      # vl: x, z, turn
 		"con": [fl & 1 != 0, fl & 2 != 0], "ball": [fl & 4 != 0, fl & 8 != 0]}
 
 func _find(q: PackedFloat32Array, stay: int, stay_cost: float, not_: int, only: int) -> Vector2:
@@ -212,7 +218,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if d.fl[i] & not_ or d.fl[i] & only != only: stay = 1e9
 		var got := _find(q, i, maxf(stay, 0.0), not_, only); var b := int(got.x)
 		if not from.is_empty(): _come(b)
-		elif b != i and not (absi(b - i) < 8 and d.left[b] - d.left[i] == i - b): _go(b)
+		elif b != i and not (absi(b - i) < 8 and d.left[b] - d.left[i] == i - b): _go(b, dt)
 	i = mini(int(frame), n - 1)      # (changed over in this step: the boots' next landing is read in the new recording, not from the old one's line)
 	var P := _at(frame); var y := 2.0 * 0.69314718 / HL_TRUNK; var e := exp(-y * dt)
 	for k in NQ:
@@ -415,15 +421,16 @@ func _come(b: int) -> void:
 	for s in 2: oa[s] = A.ank[s] - N.ank[s]; oav[s] = Vector3.ZERO
 	frame = b; changes += 1
 
-func _go(b: int) -> void:
+func _go(b: int, dt: float) -> void:
 	# (each speed is read forwards: half a frame back from a recording's first frame lies another recording)
-	var A2 := _at(frame); var A := _at(frame + 0.5); var N2 := _at(b); var N := _at(b + 0.5); var k := 60.0
+	# what she is off is taken at the two frames that stand for this very tick, less the step its speed makes in it (step() takes that one next): taken half a frame on, her hips hopped by 1 cm at every change
+	var A := _at(frame); var A1 := _at(frame + 0.5); var N := _at(b); var N1 := _at(b + 0.5); var k := 60.0
 	for j in NQ:
 		var q: Quaternion = _exp(oq[j]) * (A.q[j] as Quaternion) * (N.q[j] as Quaternion).inverse(); oq[j] = _log(q)
-		var wv := (_log((A.q[j] as Quaternion) * (A2.q[j] as Quaternion).inverse()) - _log((N.q[j] as Quaternion) * (N2.q[j] as Quaternion).inverse())) * k
-		ow[j] += wv.clamp(Vector3(-8, -8, -8), Vector3(8, 8, 8))
-	op += A.pel - N.pel; opv += ((A.pel - A2.pel) - (N.pel - N2.pel)) * k
-	for s in 2: oa[s] += A.ank[s] - N.ank[s]; oav[s] += ((A.ank[s] - A2.ank[s]) - (N.ank[s] - N2.ank[s])) * k
+		var wv := ((_log((A1.q[j] as Quaternion) * (A.q[j] as Quaternion).inverse()) - _log((N1.q[j] as Quaternion) * (N.q[j] as Quaternion).inverse())) * k).clamp(Vector3(-8, -8, -8), Vector3(8, 8, 8))
+		ow[j] += wv
+	var v: Vector3 = ((A1.pel - A.pel) - (N1.pel - N.pel)) * k; op += A.pel - N.pel - v * dt; opv += v
+	for s in 2: v = ((A1.ank[s] - A.ank[s]) - (N1.ank[s] - N.ank[s])) * k; oa[s] += A1.ank[s] - N1.ank[s]; oav[s] += v
 	frame = b; changes += 1
 
 ## The same where her body turns after her way (swimmer_locomotion.gd _land_face): it comes round to where the stick points.
