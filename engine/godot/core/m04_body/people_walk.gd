@@ -25,6 +25,8 @@ const TOE_IN := 0.03; const TOE_OUT := 0.40; const SWIVEL := 0.55      # rad
 const TOE_LEN := 0.085       # m: her boot's toe beyond the ball of her foot, with a finger's room
 const PUSH_HL := 0.035       # s
 var kept := [Vector3.ZERO, Vector3.ZERO]
+const DRAG := 0.02           # m: the most a boot's toes are drawn along behind her before it leaves the ground
+const USED_UP := 0.03        # s before a boot lands that its room over the ground is used up: the recording calls the contact up to a frame early, and held up until then it fell the last 5 to 8 cm in one tick, the knee snapping straight after it
 const FALL_V := 1.15        # m/s
 var hip_was := NAN
 const SPRINT_ARM := 0.17      # rad
@@ -72,6 +74,7 @@ var away := [0.0, 0.0]                 # m from where the recording has it
 var vel_was := Vector3.INF; var fast := 0.0; var lean := 0.0
 var last_ank := [Vector3.ZERO, Vector3.ZERO]
 var short := [0.0, 0.0]                 # m a swinging boot was held back by the reach of its leg
+var dragged := [0.0, 0.0]               # m its toes have been drawn along since it came down
 var held := [Vector3.ZERO, Vector3.ZERO]      # the same, level, as it was drawn last
 var off_t := [0.0, 0.0]                # s a boot has swung
 var ank := [Vector3.ZERO, Vector3.ZERO]; var boot := [Basis(), Basis()]
@@ -111,11 +114,17 @@ func _p3(i: int, k: int) -> Vector3:
 	var o: int = d.op + (i * NP + k) * 2; var r: PackedByteArray = d.raw
 	return Vector3(r.decode_s16(o), r.decode_s16(o + 2), r.decode_s16(o + 4)) / 4000.0
 func _at(f: float) -> Dictionary:
+	# a smooth curve (cubic B-spline) through the recording's 30 poses a second: joined by straight lines it had a corner at each, and at 60 pictures a second her hips and knees hopped at every other one
 	var i := clampi(int(f), 0, int(d.n) - 1); var k := clampf(f - i, 0.0, 1.0); var j := i + 1 if d.left[i] > 0 else i
+	var h := i - 1 if i > 0 and d.left[i - 1] == d.left[i] + 1 else i; var g := j + 1 if j > i and d.left[j] > 0 else j
+	var a := (1.0 - k) * (1.0 - k) * (1.0 - k) / 6.0; var e := k * k * k / 6.0; var b0 := (3.0 * k * k * k - 6.0 * k * k + 4.0) / 6.0; var c := 1.0 - a - b0 - e
 	var q: Array[Quaternion] = []; q.resize(NQ)
-	for b in NQ: q[b] = _q(i, b).normalized().slerp(_q(j, b).normalized(), k)
+	for b in NQ:
+		var m := _q(i, b).normalized(); var x := _q(h, b).normalized(); var y := _q(j, b).normalized(); var z := _q(g, b).normalized()
+		q[b] = (m * b0 + x * (a if m.dot(x) >= 0.0 else -a) + y * (c if m.dot(y) >= 0.0 else -c) + z * (e if m.dot(z) >= 0.0 else -e)).normalized()
+	var at := func(o: int) -> Vector3: return _p3(h, o) * a + _p3(i, o) * b0 + _p3(j, o) * c + _p3(g, o) * e
 	var near := i if k < 0.5 else j; var fl: int = d.fl[near]
-	return {"q": q, "pel": _p3(i, 0).lerp(_p3(j, 0), k), "ank": [_p3(i, 3).lerp(_p3(j, 3), k), _p3(i, 6).lerp(_p3(j, 6), k)], "vl": _p3(i, 9).lerp(_p3(j, 9), k),      # vl: x, z, turn
+	return {"q": q, "pel": at.call(0), "ank": [_p3(i, 3).lerp(_p3(j, 3), k), _p3(i, 6).lerp(_p3(j, 6), k)], "vl": _p3(i, 9).lerp(_p3(j, 9), k),      # vl: x, z, turn
 		"con": [fl & 1 != 0, fl & 2 != 0], "ball": [fl & 4 != 0, fl & 8 != 0]}
 
 func _find(q: PackedFloat32Array, stay: int, stay_cost: float, not_: int, only: int) -> Vector2:
@@ -211,7 +220,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if d.fl[i] & not_ or d.fl[i] & only != only: stay = 1e9
 		var got := _find(q, i, maxf(stay, 0.0), not_, only); var b := int(got.x)
 		if not from.is_empty(): _come(b)
-		elif b != i and not (absi(b - i) < 8 and d.left[b] - d.left[i] == i - b): _go(b)
+		elif b != i and not (absi(b - i) < 8 and d.left[b] - d.left[i] == i - b): _go(b, dt)
 	i = mini(int(frame), n - 1)      # (changed over in this step: the boots' next landing is read in the new recording, not from the old one's line)
 	var P := _at(frame); var y := 2.0 * 0.69314718 / HL_TRUNK; var e := exp(-y * dt)
 	for k in NQ:
@@ -312,6 +321,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			lock[s] = cur + (F[s] as Basis) * (sole[on] as Vector3); kind[s] = on
 		var pace: Vector3 = (w - (last_w[s] as Vector3)) / dt if last_w[s] != null else vel
 		last_w[s] = w; con[s] = lock[s] != null and home[s] < 0.0; down_t[s] = down_t[s] + dt if con[s] else 0.0
+		if down_t[s] <= dt * 1.5: dragged[s] = 0.0
 		# the ground it stands on, or comes to
 		if floor_at != null:
 			var u: Vector3 = lock[s] if lock[s] != null else cur; var g: float = floor_at.call(u.x, u.z)
@@ -337,14 +347,14 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			off_t[s] = 0.0; kept[s] = Vector3.ZERO
 			var st: Vector3 = (F[s] as Basis) * (sole[kind[s]] as Vector3); var hl := (F[s] as Basis) * (sole[1] as Vector3) - st; var bl := (F[s] as Basis) * (sole[2] as Vector3) - st; var g3: Vector3 = gn[s]
 			var y0: float = gy[s] - st.y - minf(hl.y + (g3.x * hl.x + g3.z * hl.z) / g3.y, bl.y + (g3.x * bl.x + g3.z * bl.z) / g3.y - toe_h)
-			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = maxf(cur.y - y0, -0.004) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
+			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = clampf(maxf(cur.y, (last_ank[s] as Vector3).y) - y0, -0.004, 0.04 if vs > WALK_RUN.x else 0.028) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
 			if is_finite(from_y): up[s] = from_y - y0
 			up[s] *= exp(-dt / 0.02); cur.y = y0 + up[s]
 		else:
 			# a swinging boot passes over the ground, never through it: a thick sole is lifted that much more than the person's bare one
 			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y)) - EDGE * absf((F[s] as Basis).x.y)
 			low -= 0.085 * sin(maxf(0.0, asin(clampf((F[s] as Basis).z.y, -1.0, 1.0)) - 0.85))      # (her toes bend back 57 deg at most)
-			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], land_t[s])))
+			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], maxf(land_t[s] - USED_UP, 0.0))))
 			# past the standing leg it swings with room between the boots
 			if lock[1 - s] != null:
 				var aside: Vector3 = _apart(cur, s, R) - cur; kept[s] = aside if aside.length() > (kept[s] as Vector3).length() else kept[s]
@@ -357,17 +367,21 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		var sd := "_l" if s == 0 else "_r"; var h: Vector3 = X["thigh" + sd] - Vector3(0, drop, 0); var ask := 0.0; var pv: Vector3 = sole[2]
 		if con[s] and fwd.dot((ank[s] as Vector3) - h) < 0.0:
 			var b0: Vector3 = ank[s] + (F[s] as Basis) * pv
-			while ask < ROLL_MAX and (b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -ask) * pv).distance_to(h) > L: ask += 0.05
-			if ask > 0.0 and ask < ROLL_MAX:
+			# (what the recording lifts her heel and what her own leg lacks share one limit: together they stood her boot on its toe's end and past it)
+			var most := clampf(TIP - asin(clampf((F[s] as Basis).z.y, -1.0, 1.0)), 0.05, ROLL_MAX)
+			while ask < most and (b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -ask) * pv).distance_to(h) > L: ask += 0.05
+			if ask > 0.0 and ask < most:
 				var lo_ := ask - 0.05
 				for q in 5:
 					var mid := (lo_ + ask) * 0.5
 					if (b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -mid) * pv).distance_to(h) > L: lo_ = mid
 					else: ask = mid
-			if ask >= ROLL_MAX and lock[1 - s] == null and vs < WALK_RUN.x:      # (walking, with the other boot in the air: she drags the toes the last bit instead)
-				var a1: Vector3 = b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -ROLL_MAX) * pv; var v1 := a1 - h; var over := v1.normalized() * maxf(0.0, v1.length() - L - SINK); over.y = 0.0
+			if ask >= most and lock[1 - s] == null and vs < WALK_RUN.x:      # (walking, with the other boot in the air: she drags the toes the last bit instead)
+				var a1: Vector3 = b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -most) * pv; var v1 := a1 - h; var over := v1.normalized() * maxf(0.0, v1.length() - L - SINK); over.y = 0.0
 				ank[s] = (ank[s] as Vector3) - over; lock[s] = (lock[s] as Vector3) - over
-			elif ask >= ROLL_MAX:      # out of reach even on its toes: it is behind her and leaves the ground
+				dragged[s] += over.length()
+				if dragged[s] > DRAG: lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; ask = roll[s]      # (no further than that: then it leaves the ground, its other boot a few hundredths away)
+			elif ask >= most:      # out of reach even on its toes: it is behind her and leaves the ground
 				lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; ask = roll[s]
 		roll[s] += (ask - roll[s]) * (1.0 - exp(-dt / 0.03))
 		if roll[s] > 0.002:
@@ -414,15 +428,16 @@ func _come(b: int) -> void:
 	for s in 2: oa[s] = A.ank[s] - N.ank[s]; oav[s] = Vector3.ZERO
 	frame = b; changes += 1
 
-func _go(b: int) -> void:
+func _go(b: int, dt: float) -> void:
 	# (each speed is read forwards: half a frame back from a recording's first frame lies another recording)
-	var A2 := _at(frame); var A := _at(frame + 0.5); var N2 := _at(b); var N := _at(b + 0.5); var k := 60.0
+	# what she is off is taken at the two frames that stand for this very tick, less the step its speed makes in it (step() takes that one next): taken half a frame on, her hips hopped by 1 cm at every change
+	var A := _at(frame); var A1 := _at(frame + 0.5); var N := _at(b); var N1 := _at(b + 0.5); var k := 60.0
 	for j in NQ:
 		var q: Quaternion = _exp(oq[j]) * (A.q[j] as Quaternion) * (N.q[j] as Quaternion).inverse(); oq[j] = _log(q)
-		var wv := (_log((A.q[j] as Quaternion) * (A2.q[j] as Quaternion).inverse()) - _log((N.q[j] as Quaternion) * (N2.q[j] as Quaternion).inverse())) * k
-		ow[j] += wv.clamp(Vector3(-8, -8, -8), Vector3(8, 8, 8))
-	op += A.pel - N.pel; opv += ((A.pel - A2.pel) - (N.pel - N2.pel)) * k
-	for s in 2: oa[s] += A.ank[s] - N.ank[s]; oav[s] += ((A.ank[s] - A2.ank[s]) - (N.ank[s] - N2.ank[s])) * k
+		var wv := ((_log((A1.q[j] as Quaternion) * (A.q[j] as Quaternion).inverse()) - _log((N1.q[j] as Quaternion) * (N.q[j] as Quaternion).inverse())) * k).clamp(Vector3(-8, -8, -8), Vector3(8, 8, 8))
+		ow[j] += wv
+	var v: Vector3 = ((A1.pel - A.pel) - (N1.pel - N.pel)) * k; op += A.pel - N.pel - v * dt; opv += v
+	for s in 2: v = ((A1.ank[s] - A.ank[s]) - (N1.ank[s] - N.ank[s])) * k; oa[s] += A.ank[s] - N.ank[s]; oav[s] += v
 	frame = b; changes += 1
 
 ## The same where her body turns after her way (swimmer_locomotion.gd _land_face): it comes round to where the stick points.

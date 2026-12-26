@@ -14,7 +14,7 @@ const GIVE_FORE := 0.003
 const GIVE_LEG := [0.016, 0.008, 0.004]          # thighs touch at the top, that is how padded trousers sit
 const STEPS := 9
 const MORE := 1.4                                # each round goes a little farther than it must, or the last mm take for ever
-const CALM := [0.015, 0.080]; const RATE := [9.0, 4.0]      # s, rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
+const CALM := [28.0, 12.0]; const CALM_LAND := [55.0, 14.0]      # rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
 const NONE := 0.0004                             # m: nobody sees less
 const REACH := 0.10                             # m: what is farther apart than this cannot meet in one turn
 const FINGERS := ["index_", "middle_", "ring_", "pinky_", "thumb_"]
@@ -30,7 +30,11 @@ var fld := []                                    # [data, origin, nx, ny, nz] tr
 var spine: Array = []; var sy0 := 0.0; var sdy := 0.02; var sw: Array = []
 var arm := {}; var leg := {}                     # side -> [[bone, place in the bone's frame, radius, padding that may give, part (0 upper, 1 fore)]]
 var usec := 0
-var held := {}                                   # side -> [turn of the arm, turn of the forearm against it] as last given, seen from her chest
+const LEAD_MAX := 0.5                            # rad
+var pace := CALM                                 # CALM, or on land, where her arms swing faster and shorter, CALM_LAND
+var hop := false                                 # a planted fault for tests/test_suit_room.gd: what is asked is given at once
+var arm_was := {}                                # side -> the turns of her arm, forearm and hand, each in the one before, as posed in the last picture
+var held := {}                                   # side -> [turn of the arm, turn of the forearm against it, the speed of each] as last given, seen from her chest; "head" -> [turn, speed]
 var last := {}                                   # the skeleton as last given
 
 func _init(bind: Dictionary, path: String) -> void:
@@ -78,17 +82,31 @@ static func _q(w: Vector3) -> Quaternion:
 static func _w_of(q: Quaternion) -> Vector3:
 	if q.w < 0.0: q = -q
 	var v := Vector3(q.x, q.y, q.z); var l := v.length(); return v * (2.0 * atan2(l, q.w) / l) if l > 1e-6 else Vector3.ZERO
-static func _calm(was: Quaternion, to: Quaternion, dt: float) -> Quaternion:
-	var w := _w_of(to * was.inverse()); var k := 0 if w.dot(_w_of(to)) > 0.0 else 1
-	return _q((w * (1.0 - exp(-dt / float(CALM[k])))).limit_length(float(RATE[k]) * dt)) * was
+## what she gives, x (axis times rad), after what the pose asks, to: critically damped, so the arm has a speed of its own. Asked anew every picture, `to` hops about by some degrees from one to the next,
+## and followed straight away her hands shook by up to 44 mm to and fro. Seen, 26 Dec 2026: "Do you see the girl jittering around when swimming"
+func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float) -> Array:
+	if hop: return [to, Vector3.ZERO]
+	var w: float = pace[0] if (to - x).dot(to) > 0.0 else pace[1]
+	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); return [to + (d + j) * e, (v - j * w) * e]
 static func _cap(q: Quaternion, most: float) -> Quaternion:
 	return _q(_w_of(q).limit_length(most))
+
+## her arm where it will be in as long as she takes to give way (2 / CALM s) if it goes on as it goes: room is asked for there, so that an arm that gives way at its own speed has given way in time
+func _soon(bones: Dictionary, s: String, dt: float) -> Dictionary:
+	var at: Transform3D = bones["spine_03"]; var to := at; var out := {}; var was: Array = arm_was.get(s, []); var now := []; var i := 0
+	for b in ["upperarm_" + s, "lowerarm_" + s, "hand_" + s]:
+		var x: Transform3D = at.affine_inverse() * (bones[b] as Transform3D); var q := x.basis.get_rotation_quaternion(); now.append(q); var y := x
+		if dt > 1e-4 and was.size() == 3: y.basis = Basis(_q((_w_of(q * (was[i] as Quaternion).inverse()) * (2.0 / float(pace[0]) / dt)).limit_length(LEAD_MAX))) * x.basis
+		at = bones[b]; to = to * y; out[b] = to; i += 1
+	arm_was[s] = now; var hand := to * at.affine_inverse()      # (the fingers go with the hand)
+	for q in arm[s]: if not out.has(q[0]): out[q[0]] = hand * (bones[q[0]] as Transform3D)
+	return out
 
 ## bones: the rig's skeleton in the world (name -> Transform3D). on_land 0 to 1: feet that stand stay where they stand. Gives the same skeleton with room for the suit.
 ## dt: s since the last picture, 0 = begin anew.
 func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 	if not ok or not bones.has("upperarm_l"): return bones
-	var t0 := Time.get_ticks_usec(); var out := bones.duplicate()
+	var t0 := Time.get_ticks_usec(); var out := bones.duplicate(); pace = [lerpf(CALM[0], CALM_LAND[0], on_land), lerpf(CALM[1], CALM_LAND[1], on_land)]
 	if on_land < 0.5: _legs(out, 1.0 - 2.0 * on_land)
 	# the made pose seen from each spine joint and the head, so that the fields are asked where they were made
 	var back: Array[Transform3D] = []
@@ -96,8 +114,8 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 	var hb: Transform3D = (rest["head"] as Transform3D) * (bones["head"] as Transform3D).affine_inverse()
 	var st := {}; var across := (bones["pelvis"] as Transform3D).basis.x.normalized() * THIGH_POLE
 	for s in arm:
-		var c := PackedVector3Array(); for q in arm[s]: c.append((bones[q[0]] as Transform3D) * (q[1] as Vector3))
-		st[s] = [(bones["upperarm_" + s] as Transform3D).origin, (bones["lowerarm_" + s] as Transform3D).origin, c, Quaternion.IDENTITY, Quaternion.IDENTITY, c.duplicate(), 0.0, Vector3.ZERO, 0.0, Vector3.ZERO, 0.0]      # shoulder, elbow, balls as posed, turn of the arm, turn of the forearm, balls now, m its hand can have moved so far
+		var soon := _soon(bones, s, dt); var c := PackedVector3Array(); for q in arm[s]: c.append((soon[q[0]] as Transform3D) * (q[1] as Vector3))
+		st[s] = [(bones["upperarm_" + s] as Transform3D).origin, (soon["lowerarm_" + s] as Transform3D).origin, c, Quaternion.IDENTITY, Quaternion.IDENTITY, c.duplicate(), 0.0, Vector3.ZERO, 0.0, Vector3.ZERO, 0.0]      # shoulder, elbow, balls as posed, turn of the arm, turn of the forearm, balls now, m its hand can have moved so far
 	var lc := []      # [middle, radius] of the thighs and the upper calves
 	for s in leg:
 		for k in 5: var q: Array = leg[s][k]; lc.append([(out[q[0]] as Transform3D) * (q[1] as Vector3), float(q[2])])
@@ -152,10 +170,13 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 	for s in arm:
 		var a: Array = st[s]; var S: Vector3 = a[0]; var R := _cap(a[3], SH_MAX)
 		var bend := _cap((a[3] as Quaternion).inverse() * (a[4] as Quaternion), EL_MAX); var ch := (bones["spine_03"] as Transform3D).basis.get_rotation_quaternion()
-		if dt > 0.0 and held.has(s): R = (ch * _calm(held[s][0], ch.inverse() * R * ch, dt) * ch.inverse()).normalized(); bend = (ch * _calm(held[s][1], ch.inverse() * bend * ch, dt) * ch.inverse()).normalized()
-		held[s] = [(ch.inverse() * R * ch).normalized(), (ch.inverse() * bend * ch).normalized()]; var F := R * bend
+		if dt > 0.0 and held.has(s):
+			var h: Array = held[s]; var r := _calm(h[0], h[2], ch.inverse() * _w_of(R), dt); var b := _calm(h[1], h[3], ch.inverse() * _w_of(bend), dt); held[s] = [r[0], b[0], r[1], b[1]]
+			R = _q(ch * (r[0] as Vector3)); bend = _q(ch * (b[0] as Vector3))
+		else: held[s] = [ch.inverse() * _w_of(R), ch.inverse() * _w_of(bend), Vector3.ZERO, Vector3.ZERO]
+		var F := R * bend
 		if R.get_angle() < 1e-5 and bend.get_angle() < 1e-5: continue
-		var el: Vector3 = S + R * ((a[1] as Vector3) - S); var hang := Transform3D(Basis(F), el - F * (a[1] as Vector3)); var up: Transform3D = out["upperarm_" + s]; out["upperarm_" + s] = Transform3D(Basis(R) * up.basis, S)
+		var e0: Vector3 = (bones["lowerarm_" + s] as Transform3D).origin; var el: Vector3 = S + R * (e0 - S); var hang := Transform3D(Basis(F), el - F * e0); var up: Transform3D = out["upperarm_" + s]; out["upperarm_" + s] = Transform3D(Basis(R) * up.basis, S)
 		for b in out: if (b as String).ends_with("_" + s) and ((b as String).begins_with("lowerarm_") or (b as String).begins_with("hand_") or _finger(b)): out[b] = hang * (out[b] as Transform3D)
 	_chin(out, dt)
 	usec = Time.get_ticks_usec() - t0; last = out
@@ -194,9 +215,9 @@ func _chin(out: Dictionary, dt: float) -> void:
 			var n := R * (back.basis.transposed() * _n); _turn((b[0] as Vector3) - h.origin, n, -d); sum -= _w * d * d; ws += d * d
 		if ws <= 0.0: break
 		R = _q(sum / ws) * R
-	R = _cap(R, CHIN); var ch := (out["spine_03"] as Transform3D).basis.get_rotation_quaternion(); var l := ch.inverse() * R * ch
-	if dt > 0.0 and held.has("head"): l = _calm(held["head"], l, dt).normalized()
-	held["head"] = l; R = (ch * l * ch.inverse()).normalized(); if R.get_angle() < 1e-5: return
+	R = _cap(R, CHIN); var ch := (out["spine_03"] as Transform3D).basis.get_rotation_quaternion(); var l: Array = [ch.inverse() * _w_of(R), Vector3.ZERO]
+	if dt > 0.0 and held.has("head"): l = _calm(held["head"][0], held["head"][1], l[0], dt)
+	held["head"] = l; R = _q(ch * (l[0] as Vector3)); if R.get_angle() < 1e-5: return
 	var x := Transform3D(Basis(R), h.origin - R * h.origin)
 	for b in ON_HEAD: if out.has(b): out[b] = x * (out[b] as Transform3D)
 
