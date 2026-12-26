@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
+
+- Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
+
 ## The plain figures breathe as before; two planted faults are caught again (26 Dec, girl in the game thread)
 - Nothing to see in play. The breath rule made for the girl's recorded walk (#728, `character_brain.gd` `_cadence_lock` ahead) also ran on the grey and measured figures, moved their steps, and the moments the planted faults liftfar (B18, 120 Hz) and carrykick (B40, odd body) were caught at were gone. It is on now only where recorded people walk (`cadenceAhead`).
 - Grey and measured figures 121 of 121 at 60; the odd body's open list as before.

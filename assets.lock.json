@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "2af60ddd20cf58349f6f4de2b592c711",
-   "bytes": 657228,
-   "store": "project files plans/look_refs/school_above_29346845/",
-   "built_by": "LC1 render of the nightly on main 29346845, 24 Dec (42 of 480 blocks past the limit, worst 7.6): the trevally of PR 611, living shape with the larger, bluer tail Gary said yes to. Now and before, close up, in the store"
+   "md5": "188471b2675ab566935a81b9c29ddfce",
+   "bytes": 652848,
+   "store": "project files plans/look_refs/school_above_0375ca3/",
+   "built_by": "LC1 render of main 0375ca3, 26 Dec (60 of 480 blocks past the limit, worst 5.8): the sea floor map no longer has the school stamped into it (264673d and 041fc28, 25 Dec), so the sand under the fish has the colour of the sand beside them; the fish's tails and bodies follow their turns (9 blocks). Now and before, and both floor maps, in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
