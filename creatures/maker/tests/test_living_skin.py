@@ -403,3 +403,21 @@ def test_a_bands_middle_gives_way_along_the_fish():
     x, y = (v.ravel() for v in np.meshgrid(np.linspace(0, .3, 301), np.linspace(-.05, .05, 101))); P = np.stack([x, y, 0 * x], -1); core = (np.abs(y) < .02).astype(float); red = np.array([.6, .1, .1])
     L = dict(heart=dict(lab=[53, 50, -29], rim_SL=.0016)); flat = grown.hearted(L, dict(core=core, ring=None), red, P); run = grown.hearted(dict(heart=dict(L['heart'], run=[.13, .2])), dict(core=core, ring=None), red, P)
     mid = np.abs(y) < .01; assert np.allclose(run[mid & (x < .13)], flat[mid & (x < .13)]) and np.allclose(run[mid & (x > .2)], red) and not np.allclose(flat[mid & (x > .2)], red) and (np.diff(run[(np.abs(y) < 1e-9), 2]) <= 1e-9).all()
+
+
+def test_every_scale_wears_one_colour_and_none_takes_it_from_a_mark():
+    """where two colours of a coat meet, whole scales change over: inside a scale the paint does not drift (coat/skin.own_paint), the patch keeps its mean, and a black speck stays the speck it was"""
+    g = np.stack(np.meshgrid(np.linspace(0, 0.3, 400), np.linspace(0, 0.2, 260)), -1).reshape(-1, 2); P = np.c_[g, np.full(len(g), 0.05)]; size = 0.006
+    S = skin.bare_cells(P, size); assert 0.6 < len(np.unique(S)) / (0.3 * 0.2 / size ** 2) < 1.9, 'fields of about the size asked for'
+    w = skin.smooth(0.1, 0.2, P[:, 0])[:, None]; soft = (1 - w) * [0.05, 0.3, 0.3] + w * [0.6, 0.65, 0.6]; hard = (np.hypot(P[:, 0] - 0.15, P[:, 1] - 0.1) < 0.012).astype(float); col = np.where(hard[:, None] > 0, 0.01, soft)
+    out = skin.own_paint(col, P, skin.cell_ids([S], P), size, hard=hard); u, k = np.unique(S, return_inverse=True); free = hard == 0; n = np.maximum(np.bincount(k[free], minlength=len(u)), 1)
+    drift = lambda c: np.sqrt(np.maximum(np.bincount(k[free], c[free, 0] ** 2, len(u)) / n - (np.bincount(k[free], c[free, 0], len(u)) / n) ** 2, 0)).max()
+    assert drift(out) < 1e-6 < 0.005 < drift(col), 'one colour to a scale; the soft ramp it is read from drifts within one'
+    assert np.abs(out[free].mean(0) - soft[free].mean(0)).max() < 0.01 and np.array_equal(out[hard > 0], col[hard > 0]) and out[free].min() > 0.04, 'the mean stays, the mark stays, and its black is on no scale beside it'
+    e = np.abs(out[free] - soft[free])[:, 0]; assert e.max() > 0.03, 'two neighbours in a ramp differ, or it is the airbrush again'
+
+
+def test_a_silver_scale_glints_more_than_a_plain_one_and_nothing_gets_lighter_on_the_whole():
+    r = np.random.default_rng(1); P = np.c_[r.uniform(0, 1, 60000), r.uniform(0, 0.3, 60000), np.full(60000, 0.04)]; S = skin.cell_ids([skin.bare_cells(P, 0.006)], P)
+    a, b = skin.own_tone(P, S, 0.006, np.full(len(P), 0.6)), skin.own_tone(P, S, 0.006, np.zeros(len(P)))
+    assert a.std() > 2 * b.std() > 0.01 and abs(a.mean()) < 0.02 and np.percentile(a, 99) > 2 * np.percentile(b, 99), (a.std(), b.std(), a.mean())

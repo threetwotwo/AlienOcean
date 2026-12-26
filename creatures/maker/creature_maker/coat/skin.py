@@ -290,6 +290,58 @@ def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
     return np.clip(gaussian_filter(np.asarray(im, np.float32) / 255, 0.0006 * mm + 0.5) * 1.25, 0, 1)
 
 
+OWN_REACH = 1.1, 1.7  # DEFAULT, set beside photos of living trevallies (26 Dec): how far off its own place (in scales) a scale's paint is read, each by itself and with its neighbours (a colour's border wanders)
+OWN_TONE = 0.08       # ... how far a silver scale's own lightness strays (share, one spread)
+GLINT = (0.10, 0.50)  # ... every how manieth silver scale happens to face the light, and how much brighter it stands (share)
+OWN_PLAIN = 0.35, 0.7  # ... how much of tone and glint a spot without silver keeps, on a plain fish and on a silver one (its back is pigment over the same plates)
+
+
+def cell_ids(ids, P):
+    """scale ids that tell the two flanks apart (the lattice counts alike on both), one array a sub-point"""
+    return [np.where(P[:, 2] < 0, -np.asarray(S) - 0.5, np.asarray(S) + 0.5) for S in ids]
+
+OWN_FINE = 0.006      # ... scales up to this long (SL) stray that far; longer ones less, by the root of their length: a small scale is a grain of light, a big one that stood out was a chip of plaster (sergeant major, 26 Dec)
+
+
+def bare_cells(P, size, seed=17):
+    """the cell a point lies in: skin that wears no scales is a mosaic too, of small round fields between its pores, laid without rows. (nearest of points strewn one to a box of `size`, read in space)"""
+    from scipy.spatial import cKDTree
+    q = P / size; B = 2048; code = lambda k: ((k[:, 0] + B // 2) * B + k[:, 1] + B // 2) * B + k[:, 2] + B // 2; hash_ = lambda k, n: np.mod(np.sin(k @ np.array([12.9898, 78.233, 37.719]) + n) * 43758.5453, 1.0)
+    c = np.unique(code(np.floor(q).astype(np.int64))); c = np.unique(np.concatenate([c + (a * B + b) * B + d for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1)]))
+    k = np.stack([c // B // B, c // B % B, c % B], 1) - B // 2; at = k + 0.5 + 0.6 * (np.stack([hash_(k, seed + i) for i in range(3)], -1) - 0.5)
+    return c[cKDTree(at).query(q, workers=-1)[1]].astype(float)
+
+
+def _toss(S, k):
+    return np.mod(np.sin(np.asarray(S) * (12.9898 + 0.731 * k) + 1.7 * k) * 43758.5453, 1.0)
+
+
+def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
+    """every scale wears ONE colour: that of the coat a step off its own place. A living head is a mosaic of small scales, and where two of its colours meet they meet scale by scale in a ragged line;
+    drawn as a soft ramp, texel by texel, the same colours read as an airbrushed ball ("clay", "plastic": nine blind judges, 23 to 26 Dec). ids: the scale at each of a texel's sub-points (cell_ids),
+    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were. -> col"""
+    from scipy.spatial import cKDTree
+    from scipy.special import ndtri
+    hard = np.zeros(len(P)) if hard is None else np.clip(np.asarray(hard, float), 0, 1); free = np.nonzero(hard < 0.05)[0]
+    if not len(free): return col
+    u, k = np.unique(np.concatenate(ids), return_inverse=True); k = k.reshape(len(ids), -1); n = np.maximum(np.bincount(k[0], minlength=len(u)), 1)
+    at = np.stack([np.bincount(k[0], P[:, c], len(u)) for c in range(3)], 1) / n[:, None]; s_ = np.bincount(k[0], np.broadcast_to(size, len(P)), len(u)) / n
+    off = np.stack([ndtri(np.clip(_toss(u, 3 * seed + c + 1), 0.03, 0.97)) for c in range(3)], 1); drift = np.stack([field(at, 241 + c, 6 * float(np.median(s_))) for c in range(3)], 1); off = reach[0] * off + reach[1] * drift / max(float(drift.std()), 1e-9); C = np.asarray(col)[free[cKDTree(P[free]).query(at + s_[:, None] * off, workers=-1)[1]]]
+    alone = np.bincount(k[0], minlength=len(u)) == 0; out = np.zeros(np.shape(col)); w = np.zeros(len(P))
+    for q in k: ok = ~alone[q]; out[ok] += C[q[ok]]; w += ok
+    out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
+
+
+def own_tone(P, ids, size, mirror, seed=0, silvery=False, light=None):
+    """... and its own lightness, and one in some faces the light: they stand together in drifting swarms, as the plates under them do (share of the colour, mean about 0). mirror: how much silver the coat holds (0..1); light: how light
+    the coat is (0..1): on a pale belly there is little room above it, and a glint as strong as on the back was a grain of salt."""
+    from scipy.special import ndtri
+    k = OWN_PLAIN[bool(silvery)]; q = k + (1 - k) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1); t = sum(OWN_TONE * ndtri(np.clip(_toss(S, 3 * seed + 11), 0.03, 0.97)) + GLINT[1] * (_toss(S, 3 * seed + 12) < GLINT[0]) for S in ids) / len(ids)
+    g = field(P, 231, 9 * size); t = t * np.clip(1 + 0.8 * g / max(float(np.std(g)), 1e-9), 0.2, 2.2)
+    if light is not None: t = np.where(t > 0, t * np.clip(1.4 * (1 - np.asarray(light, float)), 0.35, 1), t)
+    return q * (t - GLINT[0] * GLINT[1]) * min(1.0, OWN_FINE / size) ** 0.5
+
+
 GAP_SL, RIM_SL = 0.0045, 0.0055      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
                                     # how wide the thin skin along the cover's own edge is (body lengths)
 GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([7.0, -1.0, -3.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale

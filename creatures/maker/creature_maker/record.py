@@ -631,7 +631,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line
