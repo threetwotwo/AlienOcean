@@ -92,11 +92,15 @@ func _run() -> void:
 		g.cam.shot = "first_person" if eyes else "explore"
 		if eyes: for i in 3: await _wait(1.0, 12); b.global_position += at_ - g.cam.global_position      # her head stands before her middle
 		if how == "glass":
-			glass = true; var tries := 0
+			glass = true; stand_ = at_; hold = true; var tries := 0
 			while (m.kit.cam_core.zoom < O.ZOOM_MAX - 0.05 or m.kit.cam_core.blend < 0.99) and tries < 300: tries += 1; m.kit.cam_core._zoom_spr.reset(O.ZOOM_MAX); await _wait(0.02, 1)      # (turned up at once: on a slow machine the way there took minutes)
-			b.global_position += at_ - g.cam.global_position
+			for i in 5:      # first the lens has to arrive with her, then her place is set right until it stands where it should
+				await _wait(0.6, 20); var off := at_ - g.cam.global_position
+				if off.length() < 0.03: break
+				stand_ += off
+			print("PLACE %-8s the lens stands %.2f m from its place" % [view[0], g.cam.global_position.distance_to(at_)])
 			if tries >= 300: print("PLACE %-8s the glass did not zoom in: %.2f" % [view[0], m.kit.cam_core.zoom])
-		stand_ = b.global_position if eyes or glass else at_; hold = true
+		stand_ = b.global_position if eyes else stand_ if glass else at_; hold = true
 		print("PLACE at %s, %d s" % [view[0], Time.get_ticks_msec() / 1000])
 		await _wait(6.0 if secs >= 1.0 else 1.0, 20)      # the maps round her are drawn anew, the light settles, the programs are built
 		if eyes and place and place.bodies and PolypField.on:

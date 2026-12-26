@@ -34,11 +34,11 @@ uniform float use_bake_bc = 0.0;
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
-// the sand it stands in, as a bowl round the stone's middle (foot.xy = x, z): height = foot.z + a x + b z + d x x + e x z + f z z with a = foot.w, (b, d, e, f) = foot2 (scene_place.gd _foot; 0 = not known). A flat plane was up to 16 cm off on a dune: whole low slabs lay "under the sand" and went pale, 27 Dec
-instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);
-instance uniform vec4 foot2 = vec4(0.0, 0.0, 0.0, 0.0);
-uniform vec3 dust_c : source_color = vec3(0.83, 0.89, 0.745);      // measured: with this it comes out as the sand beside it does, between sun and shade
-uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows
+uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
+uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
+uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
+uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
+uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
@@ -118,9 +118,19 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
 	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
 }
-float dust(vec3 p, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
-	vec2 q = p.xz - foot.xy; float h = p.y - (foot.z + foot.w * q.x + foot2.x * q.y + foot2.y * q.x * q.x + foot2.z * q.x * q.y + foot2.w * q.y * q.y), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return (0.40 + 0.40 * smoothstep(0.25, 0.75, skirt_field(p.xz * 6.0))) * (1.0 - smoothstep(0.15 * t, t, h));      // never a closed coat: the drawn sand runs up to a hand off the map's height here and there, and a closed coat stood out as plaster
+vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to z
+	vec2 q = clamp((p - sand_at.xy) / sand_at.z, vec2(0.0), vec2(textureSize(sand_map, 0)) - 1.001); ivec2 i = ivec2(q); vec2 f = q - vec2(i);
+	float a = texelFetch(sand_map, i, 0).r, b = texelFetch(sand_map, i + ivec2(1, 0), 0).r, c = texelFetch(sand_map, i + ivec2(0, 1), 0).r, d = texelFetch(sand_map, i + ivec2(1, 1), 0).r;
+	return vec3(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(b - a, d - c, f.y) / sand_at.z, mix(c - a, d - b, f.x) / sand_at.z);
+}
+
+float dust(vec3 p, float sand, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there. Next to nothing stays on a wall: at half its height a tall stone stood in a thin white line
+	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
+	return 0.92 * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
+}
+
+vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the sun sees it
+	g *= dust_slope * water_sand_slope; g *= min(1.0, 1.6 / max(length(g), 0.001)); return normalize(vec3(-g.x, 1.0, -g.y));      // (the sand, too, is never darker than .45 of a flat floor)
 }
 
 void fragment() {
@@ -164,10 +174,11 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
-	float df = use_rc > 0.5 && foot != vec4(0.0) ? dust(wpos, wnorm.y, texture(bake_rc, UV).r) : 0.0; alb = mix(alb, dust_c, df);
+	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
+	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c, df); }
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
-	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));
 	ALBEDO = sediment_skirt(alb, wpos, wnorm);
 	NORMAL_MAP = mix(texture(bake_n, UV).rgb, vec3(0.5, 0.5, 1.0), jf);
 	NORMAL_MAP_DEPTH = normal_k;

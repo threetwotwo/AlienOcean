@@ -242,7 +242,7 @@ def write_glb(path, meshes):
         if mm: x['min'] = a.min(0).tolist(); x['max'] = a.max(0).tolist()
         J['accessors'].append(x); return len(J['accessors']) - 1
     for i, m in enumerate(meshes):
-        at = {k: add(np.ascontiguousarray(m[k], np.float32), 34962, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[m[k].shape[1]], 5126, k == 'POSITION') for k in ('POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'COLOR_0') if k in m}
+        at = {k: add(np.ascontiguousarray(m[k], np.float32), 34962, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[m[k].shape[1]], 5126, k == 'POSITION') for k in ('POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0') if k in m}
         f = np.ascontiguousarray(m['F'].reshape(-1), np.uint32 if len(m['POSITION']) > 65535 else np.uint16)
         J['meshes'].append({'name': m['name'], 'primitives': [{'attributes': at, 'indices': add(f, 34963, 'SCALAR', 5125 if f.dtype == np.uint32 else 5123), 'mode': 4}]}); J['nodes'].append({'name': m['name'], 'mesh': i})
     while len(B) % 4: B.append(0)
