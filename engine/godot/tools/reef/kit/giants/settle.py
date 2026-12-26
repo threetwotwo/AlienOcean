@@ -40,8 +40,8 @@ def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
                 for _ in range(rng.integers(2, 4)): m = X[int(len(X) * rng.uniform(.4, .75))]; e = m + unit(rng.normal(0, .6, 3) + V(0, .8, 0) + n * .5) * h * .45; Y = curve([m, (m + e) / 2 + n * .05, e], .12); T.cord(Y, a * .75, k=.5, tag=1); T.head(Y, unit(Y[-1] - Y[-2]), p, .36)
         T.kin(since)
 
-def scar(T, p, n, r, rng, deep=.8):
+def scar(T, p, n, r, rng, deep=.45):
     """where a limb broke off long ago: the wood closed over it from all sides to a low collar round a hollow. (Long stubs were tried first: they read as pipes.) -> the hollow"""
-    u = unit(np.cross(n, [.2, .3, .9])); v = np.cross(n, u); a0 = rng.uniform(0, 6.28); w = np.linspace(0, 2 * math.pi, 30); oval = 1 + .22 * np.cos(2 * (w - a0)) + .06 * np.sin(3 * w + a0)
-    for k, (d, up, t) in enumerate(((1.0, .10, .40), (1.45, -.10, .34))): X = p + n * r * up + (u * np.cos(w)[:, None] + v * np.sin(w)[:, None]) * (r * d * oval)[:, None]; T.cord(X, r * t * (1 + .28 * np.sin(w * 2 + a0 + k) * (.7 + .3 * np.sin(w))), k=.9, tag=0)
-    return (p + n * r * .7, p - n * r * deep, r * .66, r * .42, .14)
+    u = unit(np.cross(n, [.2, .3, .9])); v = np.cross(n, u); a0 = rng.uniform(0, 6.28); w = np.linspace(0, 2 * math.pi, 30); oval = 1 + .34 * np.cos(2 * (w - a0)) + .13 * np.sin(3 * w + a0) + .06 * np.sin(5 * w)
+    for k, (d, up, t) in enumerate(((1.05, -.12, .26),)): X = p + n * r * up + (u * np.cos(w)[:, None] + v * np.sin(w)[:, None]) * (r * d * oval)[:, None]; T.cord(X, r * t * (1 + .28 * np.sin(w * 2 + a0 + k) * (.7 + .3 * np.sin(w))), k=.9, tag=0)
+    return (p + n * r * .5 + u * r * .35, p - n * r * deep - u * r * .35, r * .62, r * .34, .20)

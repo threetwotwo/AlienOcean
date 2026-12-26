@@ -49,9 +49,9 @@ vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell) {
 	for (int k = 0; k < 8; k++) {
 		vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 7.7); if (h > many) continue;
 		vec3 v = q - (i + 0.22 + 0.56 * vec3(ct_h(i + 1.3), ct_h(i + 12.9), ct_h(i + 27.1))); float off = dot(v, nq); v -= nq * off; float here = 1.0 - smoothstep(0.42, 0.62, abs(off)); if (here <= 0.0) continue;
-		float R = mix(0.26, 0.44, fract(h * 53.0)) * (0.6 + 0.4 * smoothstep(0.0, 0.25, many - h)), r = length(v) / R; if (r > 1.0) continue;
+		float R = mix(0.15, 0.47, pow(fract(h * 53.0), 1.4)) * (0.6 + 0.4 * smoothstep(0.0, 0.25, many - h)), r = length(v) / R; if (r > 1.0) continue;
 		vec3 w = v * TURN; vec2 e = vec2(dot(w, A), dot(w, B)); float arm = 0.5 + 0.5 * cos(8.0 * atan(e.y, e.x) + h * 40.0), edge = mix(0.60, 1.0, arm); float f = (1.0 - smoothstep(edge - 0.16, edge, r)) * here; if (f * (1.0 - 0.3 * r) <= top) continue;
-		top = f * (1.0 - 0.3 * r); best = vec4(f * mix(0.72, 1.0, arm), f * (1.0 - smoothstep(0.16, 0.30, r)), e / max(length(e), 1e-4) * f * smoothstep(0.1, 0.8, r));
+		top = f * (1.0 - 0.3 * r); best = vec4(f * mix(0.72, 1.0, arm) * mix(0.45, 1.0, fract(h * 91.0)), f * (1.0 - smoothstep(0.16, 0.30, r)), e / max(length(e), 1e-4) * f * smoothstep(0.1, 0.8, r));
 	}
 	return best;
 }
@@ -111,7 +111,7 @@ void fragment() {
 	}
 	float R = 0.35 * polyp_m, seen = 1.0 - smoothstep(0.30, 0.90, px / R); vec4 f = seen > 0.0 && many > 0.0 ? open_polyps(cm_p, cn, A, B, many, polyp_m) : vec4(0.0); float part = 0.26 * many;      // (a polyp fills some .3 of its place)
 	if (bodies_m > 0.0) f *= smoothstep(0.62 * bodies_m, bodies_m, d + 0.35);
-	alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.38 * seen);
+	alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.65 * seen);
 	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep));
 #endif
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
@@ -121,13 +121,13 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
-	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 - 0.55 * deep);
+	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 - 0.15 * deep);
 	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
 	if (glow_nits > 0.0) {
 #ifdef POLYPS
 		float shine = night_light(wpos, smoothstep(0.20, 0.42, dot(v_paint, vec3(0.3, 0.5, 0.2))), 0.9) * (0.08 + 2.6 * v_arm.x * v_arm.x);
 #else
-		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.40, 1.5, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen * step(0.02, many)) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
+		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.30, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen * step(0.02, many)) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
 #endif
 		float own_k = 1.0 - 0.9 * clamp(1.6 * shine, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey
 		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 1.15, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;

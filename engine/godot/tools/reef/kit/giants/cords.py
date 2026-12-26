@@ -58,6 +58,7 @@ def _part(x0, x1, y0, y1, z0, z1, lo, h, seg, A, B, RA, RB, EA, EB, S0, S1, I, Q
                         if d < best: best = d; br = r; bs = S0[g] + (S1[g] - S0[g]) * t
                     if best < near: near = best; wo = c; so = bs
                     k = q0[0] * min(br, ro) if ro < BIG else 0.
+                    if k > 0. and min(br, ro) > 2.8 * h: k = max(k, 1.7 * h)      # never narrower than the mesh can show: two strands that only just touched left a row of holes, like stitches
                     if k <= 1e-6: 
                         if best < o: o = best; ro = br
                     else:

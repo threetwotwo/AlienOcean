@@ -75,7 +75,7 @@ def polyps(V, F, N, C, cover, seed=4, each=.0011):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
     from numba import njit
     g = np.random.default_rng(seed); T = V[F]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; k = g.choice(len(F), int(ar.sum() / each), p=ar / ar.sum()); w = np.sqrt(g.random(len(k))); u = g.random(len(k)); b = np.c_[1 - w, w * (1 - u), w * u]; at = lambda Q: (Q[F[k]] * b[..., None]).sum(1); P = at(V); c = (cover[F[k]] * b).sum(1)
-    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; R = .008 + .012 * g.random(len(P)) ** 1.8 * (.4 + .8 * c); pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
+    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; R = .0065 + .0155 * g.random(len(P)) ** 2 * (.4 + .8 * c); pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
     @njit
     def drop(n, E):
         gone = np.zeros(n, np.bool_)

@@ -12,8 +12,8 @@ var _film := -1
 func _process(dt: float) -> bool:
 	if g != null and g.ready_done and m.kit != null and shot < tries.size():
 		var t: Dictionary = tries[shot]; var warm := int(a["--settle"] if shot == 0 else a["--again"])
-		if t.has("her") and n <= 1: _her = t.her; _t = 0.0
 		if t.has("follow") and not t.has("path"): _way_of(t)
+		if t.has("her") and n <= 1: _her = t.her; _t = 0.0
 		if t.has("path"):
 			var ks: Array = t.path.keys; var last: float = ks[-1][0]
 			if n <= 1: _film = -1; t.clock = S.get("clock")
