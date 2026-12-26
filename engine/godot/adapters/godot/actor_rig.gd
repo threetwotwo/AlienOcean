@@ -63,7 +63,8 @@ func tick(dt: float, inp, water, t: float) -> void:
 ## Draw the pose (after the camera decided whether the head shows). alpha: the camera's body_alpha.
 func draw(alpha := 1.0) -> void:
 	if mq == null or pose.is_empty(): return
-	mq.set_alpha(alpha)
+	mq.own_eyes = not head_visible and body.motor.act.kind == "aboard" and body.motor.act.phase == "seated" and mq.can_hide_head()      # at the sticks she sees her own arms and hands
+	mq.set_alpha(1.0 if mq.own_eyes else alpha)
 	if mq.skin_body != null and "on_land" in mq.skin_body: mq.skin_body.on_land = clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)      # (suit_room.gd) feet that stand stay where they stand
 	if mq.skin_body != null and "in_air" in mq.skin_body: mq.skin_body.in_air = smoothstep(0.0, 0.12, (pose.headMat as Transform3D).origin.y - float(body.motor.swimmer.config.get("surface_y", 0.0))) if float(body.motor.swimmer.config.get("surface_y", 0.0)) > -900.0 else 1.0
 	mq.apply(pose, head_visible)
