@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Two small finds in the calm garden, and fish that stand in the shade (26 Dec, animal thread; asked for by the garden's thread)
-- What you will see: under the pink table corals at the domes five red squirrelfish hang in the dark and turn their large eyes to her when she comes close. On the sand by the pillar corals one striped triggerfish digs, and now and then swims a slow round across her way.
+- What you will see: under the pink table corals at the domes five red squirrelfish hang in the dark and turn their large eyes to her when she comes close. On the sand by the pillar corals one striped triggerfish digs; as she comes it rises and swims a slow round beside her way, side on.
 - FIXED at the root, for every fish: a fish under a coral or a ledge is as dark as the rock beside it. Until now three quarters of the sun reached it through any stone, and in the garden and the lagoon it kept the open water's light under a roof (`look/creature_light.gdshaderinc` creature_rock, live_sides in `look/reef_light.gdshaderinc`; the picture of the rock seen along the sun now follows her with the light shafts off too, `world_root.gd` _rock_feed). Animals with parts and comb jellies count as movers. Check: `tests/test_fish_shade.gd`.
 - `core/m35_lives/shade.gd`, `digger.gd` 0.2.0, `blockout/blockout_dwell.gd` (record key "dwell"); `pigment_full` in a species' look: its colour cells spread. Pass numbers: `engine/godot/sandboxes/grey_dwell/PASS.md`.
 - The surgeonfish school does the same for less: `graze.gd` keeps the four corners of a square of ground together and feels the sand of its crossing once, while the place is made ready.

@@ -28,7 +28,7 @@ var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
 var way := func(_a: Vector3, _b: Vector3) -> bool: return true        # does its body fit through from here to there
 var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var solids: Array = []
-var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _her_dir := Vector3.ZERO; var _still := 0.0; var _shy := 0.0; var _ease := 0.0; var _round_c := Vector3.ZERO; var _round_x := Vector3.RIGHT; var _round_u := 0.0; var _round_ease := 0.0; var _mid := Vector3.ZERO
+var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _her_dir := Vector3.ZERO; var _still := 0.0; var _shy := 0.0; var _ease := 0.0; var _round_c := Vector3.ZERO; var _round_x := Vector3.RIGHT; var _round_u := 0.0; var _round_ease := 0.0; var _round_k := 1.0; var _mid := Vector3.ZERO
 
 func setup(places: Array, hole_: Dictionary, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; hole = hole_; var g := Nature.group(seed_, 1, p.get("named", {}))
@@ -114,13 +114,14 @@ func _mind(f: One, dt: float) -> void:
 func _round(f: One) -> void:
 	var o := _flat(_her - _mid) if f.sees else Vector3(-f.dir.z, 0, f.dir.x)
 	_round_c = _beside() if f.sees else _mid; _round_x = Vector3(-o.z, 0, o.x); if (f.pos - _round_c).dot(_round_x) < 0.0: _round_x = -_round_x
-	_round_u = 0.0; _round_ease = 55.0; _to(f, State.ROUND)
+	_round_k = 1.0 if f.sees else 0.6; _round_u = 0.0; _round_ease = 55.0;      # by itself it goes a smaller round, lower: it is hungry
+	_to(f, State.ROUND)
 ## Where the round lies: beside the line she swims, on the side where its ground is, never on it (there her own body hid the fish from her picture); no farther from its ground than give_m
 func _beside() -> Vector3:
 	var o := _her_dir.normalized() if _her_dir.length() > 0.3 else _flat(_mid - _her); var to := _mid - _her; to.y = 0.0; var x := Vector3(-o.z, 0, o.x); var s := to.dot(x)
 	var c := _her + o * to.dot(o) + x * (1.0 if s >= 0.0 else -1.0) * maxf(absf(s), float(p.side_m)); c.y = _mid.y; return _mid + (c - _mid).limit_length(float(p.give_m))
 static func _flat_d(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
-func _round_at(u: float) -> Vector3: var q := _round_c + _round_x * cos(u) * float(p.round_a) + _round_x.cross(Vector3.UP) * sin(u) * float(p.round_b); q.y = float(floor_y.call(q.x, q.z)) + float(p.round_y) * smoothstep(0.0, 0.9, u) * smoothstep(TAU + 0.3, TAU - 0.8, u) + float(p.over) * 0.5; return q
+func _round_at(u: float) -> Vector3: var q := _round_c + _round_x * cos(u) * float(p.round_a) * _round_k + _round_x.cross(Vector3.UP) * sin(u) * float(p.round_b); q.y = float(floor_y.call(q.x, q.z)) + float(p.round_y) * _round_k * smoothstep(0.0, 0.9, u) * smoothstep(TAU + 0.3, TAU - 0.8, u) + float(p.over) * 0.5; return q
 
 func _mouth(f: One) -> Vector3: return f.body.pos + f.body.fwd() * f.len * MOUTH
 
