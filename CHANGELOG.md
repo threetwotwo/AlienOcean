@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The surgeonfish cross her way into the garden (26 Dec, ecosystem thread; asked for by the garden's thread)
+- What you will see: as she swims into the calm garden for the first time, fourteen striped fish stream over the open sand in front of her, from the stones on her right to the foot of the hill on her left, and come down there to graze. Rush in, and they turn back.
+- `core/m35_lives/graze.gd` 0.4.0, record key "graze" `cross`: a level names one place on her way; her first calm coming sets the moment, her pace theirs. Numbers and why 2 m/s sees less than 1 m/s: `sandboxes/grey_graze/PASS.md` G11, `tests/test_graze_cross.gd`.
+- Fish with a pigment coat keep their stripes and spots at a distance (`_PIGMENT` `mark_bias` 0, was 1): the softer drawing was made against glittering specks on silver fish and wiped out a surgeonfish's thin bars.
+- `tests/test_lagoon_graze.gd --from` looked from 2.4 m too low (levels count from the water's surface).
 ## The girl sprints and jumps like a person (26 Dec, girl in the game thread; Gary: "Sprinting and jumping would be good too")
 - What you will see: with the run button all the way down she works up from a jog to a real sprint, 3.8 m/s instead of 2.45 (half way down is still the jog). Before a jump from a stand she crouches and springs, and gives in her knees when she lands; out of a run she leaps off one foot and runs on. Before, every jump was one stiff pose with the arms held out.
 - Real people's recordings (CMU mocap, free for games; assets/girl/walk/CREDITS.md): three faster runs in people.walk, three jumps in the new jumps.walk, played by core/m04_body/people_jump.gd to the motor's own clock and height. How high and far she jumps is as before. She eases back to a jog before the water, and jogs on stairs and up to ledges, where the recordings do not carry her.
