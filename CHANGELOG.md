@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A small cast of rocks that may lie on any side, and ledges for the corals to stand on (27 Dec, rock system thread; Gary: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point", "Elden ring and maybe Skyrim uses the same rock over and over again")
+- What you will see: nothing yet; the pieces are in the store and wait for the garden's scene. Five rocks: `v8_head_cast_one` (loose, any side up), `v8_head_cast_fin` (a tall leaning mark), `v8_head_ledge_a2`, `_b2` (broken beds that crop out of the sand, for coral groups) and `v8_head_ridge_a2` (a long low back for afar).
+- EXPERIMENT: one rock goes unseen about 12 times in one view when it lies on any side; turned only on the spot, as the garden did, it is found at once. Numbers and method: `engine/godot/tools/rock_cast/README.md`.
+- New `tools/rock_cast/`: `cast_grow.py`, `ledge_grow.py`, `cast.py` with `cast.json`, `rock_way.py` (lays the cast along a way so that it leads, and measures what she sees), `yard.py`, `alike.py`.
+- `look/rock_surface.gdshader` `use_rc`: a cast rock's map holds no colour; the place gives it (`dress_cell.gd` COATS), growth and light follow the world's up, and the foot wears a thin line of the sand's own colour (`scene_place.gd` `_foot`). Rocks without an RC map are drawn as before (same stone, before and after: 2 of 255, the moving sun net).
+- `reef_rock/finish_head.py` keys `rc`, `any`, `bury`; `install.py` rows with `"cast": true`.
+
 ## She swims with a human-made stroke, and her hands no longer jitter (26 Dec, girl's body thread; Gary: "Do you see the girl jittering around when swimming", "Use human made animations first, fill in gaps with procedural", "Poses in all conditions too must be robust")
 - What you will see: a calm breaststroke made by an animator, reaching ahead and folding her legs; in every place her hands, feet and hips move without small jerks, and her thick sleeves stay out of her head and suit.
 - STROKE: Quaternius, Universal Animation Library (CC0), laid on her own body by `tools/mocap/people_swim.py` -> `assets/girl/walk/swim.json`, played by `core/m04_body/people_swim.gd`. Glide, sprint, hover, banking and looking stay the rules' work; low over sand or between rocks she glides. AO_GIRL_SWIM=own gives the old stroke.

@@ -30,6 +30,15 @@ uniform float paint_k = 1.0;        // the stone's own paint, 1 = as painted. Le
 uniform float paint_deep = 1.0;     // more than 1 = the darker, the fuller its colour: a pink stone goes to wine, a green one to moss, never to brown
 uniform float paint_floor = 0.0;    // no part of the stone is painted darker than this (its strongest channel, linear): a hollow in the shade keeps its colour and never goes black
 uniform float use_bake_bc = 0.0;
+// a rock of the cast (tools/rock_cast), which may lie on any side: its map holds no colour, only R = how high on the living body (seam 0 .. crown 1), G = its tone, B = the share of the quiet kind. The colour is the
+// place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
+uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float use_rc = 0.0;
+instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, as a plane: height = x * foot.x + z * foot.y + foot.z; w = 1 where it is known (scene_place.gd)
+uniform vec3 dust_c : source_color = vec3(0.88, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
+uniform float dust_h = 0.05;      // m over the sand that wear its dust, more on what faces up and in its hollows
+uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
+uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D det_b_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // walls (rock: crust); coral: same as a
@@ -101,8 +110,19 @@ float near_curve(float d) {   // kf_family _near4 with a 2-tuple: 1 to near0, ne
 	return mix(near_mid_value, 0.0, smoothstep(m, b, d));
 }
 
+vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
+	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
+	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
+	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
+	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
+}
+vec3 dusted(vec3 c, vec3 p, float up, float high) {      // sand lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
+	float h = p.y - (p.x * foot.x + p.z * foot.y + foot.z), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
+	return mix(c, dust_c, foot.w * 0.85 * (1.0 - smoothstep(0.15 * t, t, h)));
+}
+
 void fragment() {
-	vec3 alb = use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
+	vec3 alb = use_rc > 0.5 ? life(texture(bake_rc, UV).rgb, texture(bake_orm, UV).b, wnorm.y) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips
@@ -142,6 +162,7 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
+	if (use_rc > 0.5 && foot.w > 0.0) alb = dusted(alb, wpos, wnorm.y, texture(bake_rc, UV).r);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf);
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));
