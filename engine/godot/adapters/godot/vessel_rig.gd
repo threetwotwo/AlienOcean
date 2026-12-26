@@ -18,6 +18,7 @@ const SWING := 1.5            # rad/s: how fast the view comes round behind the 
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
+const ROCK := 0.045; const ROCK_S := 5.5; const WAIT_LIGHT := 0.3      # m up and down and s of its slow rocking while it waits (it can't rest on the sand: she comes in from below); how much of the lamps stays on
 const ASLEEP := 20.0          # m
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
@@ -41,6 +42,7 @@ var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0;
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
 var lamps_on := true
+var _waits := 1.0            # 1 = it waits for someone: it rocks slowly where it hangs and keeps a small light on
 var _quiet := 0.0            # s it has hung still with nobody near
 var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
@@ -101,7 +103,7 @@ func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
 	# it hangs still and she is far: nothing to work out until she comes near
 	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > ASLEEP else 0.0
-	if _quiet > 2.0: _x0 = _x1; return
+	if _quiet > 2.0: _x0 = _x1; _shine(); return
 	if inp != null and inp.board_pressed:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)
@@ -132,6 +134,10 @@ func _sway(dt: float) -> void:
 	var acc := frame().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
 	_lean_v += ((to - _lean) * 90.0 - _lean_v * 19.0) * dt; _lean += _lean_v * dt
 
+func _shine() -> void:
+	var ex := maxf(WorldRoot.live_exposure, 1e-12)
+	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
+
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
 ## What moves on the hull shows what the sub is doing: the rotors follow the throttle, the outer one faster in a turn, and their rings tilt to climb, to dive and to raise the nose;
@@ -155,14 +161,18 @@ func _life(dt: float) -> void:
 	for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	for b in _bars: b.scale.x = maxf(sub.boost / 100.0, 0.02)
 	cockpit.step(dt, girl_aboard())
-	_lit = move_toward(_lit, 1.0 if girl_aboard() and lamps_on else 0.0, dt / 1.2); var ex := maxf(WorldRoot.live_exposure, 1e-12)
-	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
+	var alone: bool = act().kind != "aboard" or act().aboard.vessel != self; _waits = move_toward(_waits, 1.0 if alone else 0.0, dt / (3.0 if alone else 0.6))
+	_lit = move_toward(_lit, (1.0 if girl_aboard() else WAIT_LIGHT) if lamps_on else 0.0, dt / 1.2); _shine()
 	if mats.has("shell"): (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
 func plug_write_actors(services) -> void: services.actors.move(id, frame() * Vector3(0, 0, 0.5), velocity, -frame().basis.z, 1.0)
-func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _x1
+func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1)
+func _rocking(x: Transform3D) -> Transform3D:
+	var k := smoothstep(0.0, 1.0, _waits); if k <= 0.0 or game == null: return x
+	var a: float = TAU * game.clock.t / ROCK_S; return x * Transform3D(Basis.from_euler(Vector3(0.012 * sin(a * 0.71 + 1.0), 0, 0.016 * sin(a * 0.53)) * k), Vector3(0, ROCK * sin(a) * k, 0))
 func _process(_d: float) -> void:
-	if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0: body.global_transform = _x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction())
+	if not (ViewSmoother.on or _waits > 0.0): return
+	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1)
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
 func _exclude(q, on: bool) -> void:
@@ -231,7 +241,7 @@ func _draw_model() -> bool:
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	for q in rec.lamps:
-		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; body.add_child(l); _lamps.append(l)
+		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)

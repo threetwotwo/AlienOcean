@@ -12,7 +12,7 @@ static func _env(k: String, d: String) -> String: return OS.get_environment(k) i
 var out := _env("OUT", "/tmp/sub"); var to_ := float(_env("TO", "24")); var from_ := float(_env("FROM", "0")); var every := int(_env("EVERY", "2")); var view := _env("CAM", "game")
 
 func _initialize() -> void:
-	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); DirAccess.make_dir_recursive_absolute(out)
+	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; DirAccess.make_dir_recursive_absolute(out)
 	if _env("PLACE", "") != "":      # a real place with a sub of its own
 		g = preload("res://adapters/godot/kit_play.gd").make_game(_env("PLACE", "")); g.input_source = _inp; root.add_child(g); return
 	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = AT + Vector3(1.4, -1.6, 3.4); g.spawn_swim = true; g.start_hour = 11.0; g.schools = []; g.tide_on = false; root.add_child(g)
