@@ -7762,113 +7762,113 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    80,
-    13,
+    86,
+    5,
     20
    ],
    "tip_lab": [
-    76,
-    15,
-    16
+    82,
+    7,
+    18
    ],
-   "film": 0.62,
+   "film": 0.42,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
   "dorsal1": {
    "lab": [
-    80,
-    13,
+    86,
+    5,
     20
    ],
    "tip_lab": [
-    76,
-    15,
-    16
+    82,
+    7,
+    18
    ],
-   "film": 0.62,
+   "film": 0.42,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
   "dorsal2": {
    "lab": [
-    80,
-    13,
+    86,
+    5,
     20
    ],
    "tip_lab": [
-    76,
-    15,
-    16
+    82,
+    7,
+    18
    ],
-   "film": 0.62,
+   "film": 0.42,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): clear rosy skin"
   },
   "anal": {
    "lab": [
-    76,
-    8,
-    24
+    85,
+    3,
+    20
    ],
    "tip_lab": [
-    72,
-    8,
-    24
+    82,
+    4,
+    18
    ],
-   "film": 0.62,
+   "film": 0.42,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
   "caudal": {
    "lab": [
-    74,
-    18,
-    11
+    84,
+    7,
+    18
    ],
    "tip_lab": [
-    78,
-    15,
-    11
+    84,
+    5,
+    16
    ],
-   "film": 0.7,
+   "film": 0.5,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
   "pelvic": {
    "lab": [
-    84,
-    9,
-    14
+    90,
+    5,
+    8
    ],
    "tip_lab": [
-    80,
-    10,
-    14
+    88,
+    5,
+    8
    ],
-   "film": 0.7,
+   "film": 0.55,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   },
   "pectoral": {
    "lab": [
-    82,
-    11,
-    16
+    90,
+    5,
+    8
    ],
    "tip_lab": [
-    80,
-    10,
-    16
+    88,
+    5,
+    8
    ],
-   "film": 0.65,
+   "film": 0.45,
    "web": 1.0,
    "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
   }
  },
  "iris": {
   "iris": "#d2503e",
-  "iris_ring": "#f0b27c",
+  "iris_ring": "#ffdca0",
   "_origin": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length): an iris as red as the face, a thin pale gold line at a small pupil"
  },
  "cover": {
@@ -7902,19 +7902,24 @@
  },
  "cover_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "hand": {
-  "style.own": 0.15,
   "style.pure": 0.45,
-  "style.vessels": 0.3,
-  "skeleton.median.d1.rays_show": 0.6,
-  "skeleton.median.d2.rays_show": 0.45,
-  "skeleton.median.an.rays_show": 0.45,
-  "skeleton.median.caudal.rays_show": 0.5,
-  "scales.show": 0.45,
+  "style.vessels": 0.0,
+  "style.grain": 0.3,
+  "style.lean": 0.25,
+  "style.own": 0.15,
+  "paint.ground.wet": 0.08,
+  "skeleton.median.d1.rays_show": 0.35,
+  "skeleton.median.d2.rays_show": 0.25,
+  "skeleton.median.an.rays_show": 0.25,
+  "skeleton.median.caudal.rays_show": 0.3,
+  "scales.show": 0.3,
   "paint.eye.look": {
-   "bright": 0.3,
-   "ring": 0.7,
-   "iris2": "#e08a5c",
-   "inner": 0.06
+   "bright": 0.55,
+   "ring": 1.0,
+   "iris2": "#d85a48",
+   "inner": 0.1,
+   "edge": 0.9,
+   "strands": 0.3
   },
   "skeleton.gills.show": [
    0.35,

@@ -457,9 +457,9 @@
    16
   ],
   "belly": [
-   95,
-   -3,
-   0
+   97,
+   -2,
+   -1
   ],
   "line": -0.32,
   "soft": 0.35,
@@ -1533,7 +1533,7 @@
      ]
     ]
    ],
-   "fade_SL": 0.018,
+   "fade_SL": 0.012,
    "airbrush": true,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open); its black: iNaturalist 90408380 (alive over sand: its colours)"
   },
@@ -6534,61 +6534,61 @@
   },
   "dorsal2": {
    "lab": [
+    95,
+    -1,
+    1
+   ],
+   "tip_lab": [
     92,
     -2,
     -4
    ],
-   "tip_lab": [
-    86,
-    -4,
-    -12
-   ],
-   "film": 0.5,
+   "film": 0.38,
    "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "anal": {
    "lab": [
+    95,
+    -1,
+    1
+   ],
+   "tip_lab": [
     92,
     -2,
     -4
    ],
-   "tip_lab": [
-    86,
-    -4,
-    -12
-   ],
-   "film": 0.5,
+   "film": 0.38,
    "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "pectoral": {
    "lab": [
+    95,
+    -1,
+    1
+   ],
+   "tip_lab": [
     92,
     -2,
     -4
    ],
-   "tip_lab": [
-    86,
-    -4,
-    -12
-   ],
-   "film": 0.5,
+   "film": 0.38,
    "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "caudal": {
    "lab": [
-    90,
-    -1,
-    0
+    94,
+    0,
+    2
    ],
    "tip_lab": [
-    86,
-    -3,
-    -8
+    91,
+    -2,
+    -4
    ],
-   "film": 0.6,
+   "film": 0.45,
    "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
@@ -6629,23 +6629,28 @@
  },
  "cover_from": "599716479: a short slit before the side fin",
  "hand": {
-  "style.own": 0.15,
   "style.pure": 0.45,
-  "style.vessels": 0.2,
+  "style.vessels": 0.0,
+  "style.grain": 0.3,
+  "style.lean": 0.25,
+  "style.own": 0.15,
+  "paint.ground.wet": 0.08,
   "paint.eye.look": {
-   "bright": 0.22,
-   "ring": 0.4,
+   "bright": 0.3,
+   "ring": 0.7,
    "iris2": "#9a8448",
-   "inner": 0.14
+   "inner": 0.12,
+   "edge": 0.95,
+   "strands": 0.4
   },
-  "scales.show": 0.3,
+  "scales.show": 0.25,
   "skeleton.gills.show": [
    0.5,
    0.0
   ],
-  "skeleton.median.d2.rays_show": 0.4,
-  "skeleton.median.an.rays_show": 0.4,
-  "skeleton.median.caudal.rays_show": 0.45
+  "skeleton.median.d2.rays_show": 0.22,
+  "skeleton.median.an.rays_show": 0.22,
+  "skeleton.median.caudal.rays_show": 0.3
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)"
 }

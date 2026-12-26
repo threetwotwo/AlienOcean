@@ -44,6 +44,15 @@ def test_the_foot_covers_what_stands_in_it_and_lies_on_the_flank():
     assert over(own, stout['dorsal1'], b, 1)[0] < 0.0004 and over(thin, stout['dorsal1'], b, 1)[0] > 0.0008      # thick spines too; planted: a foot too thin for them
 
 
+def test_a_foot_says_where_its_points_stand_so_a_slanting_band_runs_on_over_it():
+    b, C, fines, feet = fish()      # (a moorish idol, 26 Dec: the foot wore the skin it was lifted from, a slanting stripe went straight up it and stood beside its own way on in the fin)
+    for k, f in feet.items():
+        P, L = np.asarray(f['place'], float), np.asarray(f['look'], float); assert P.shape == L.shape == (f['one'], 3) and np.abs(P - np.asarray(f['V'])[:f['one']]).max() < 0.004
+        sg = -1 if k == 'anal' else 1; top = np.asarray(f['rise']) > 0.95; x, y = P[top, 0].mean(), P[top, 1].mean(); band = [(np.array([[x - 0.03, y - sg * 0.02], [x + 0.03, y - sg * 0.02], [x + 0.03, y + sg * 0.1], [x - 0.03, y + sg * 0.1]]), 0.0)]
+        inside = top & (np.abs(P[:, 0] - x) < 0.02); low = np.c_[L[:, 0] - 0.05, L[:, 1:]]      # the skin it wears lies outside the band
+        assert NF._place_in(band, P[inside], low[inside]).max() < 0.05 and NF._place_in(band, low[inside], low[inside]).min() > 0.95      # planted: asked where the skin lies, no border is ever between
+
+
 def test_two_back_fins_on_one_line_share_one_foot():
     b, C, fines, feet = fish(); k = len(fin_foot.Q); A, D = feet['dorsal1'], feet['dorsal2']
     a, d = A['V'][A['one'] - k:A['one']], D['V'][:k]; assert np.abs(a - d).max() < 1e-9 and np.abs(A['N'][A['one'] - k:A['one']] - D['N'][:k]).max() < 1e-9
