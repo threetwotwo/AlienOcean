@@ -12,7 +12,7 @@ import coral_kit as K
 from finger_cushion import write, paint, step
 
 SHAPES = {"s": dict(W=.27, H=.060, r=.0115, seed=35, run=((.02, 1.5),), bend=.05), "m": dict(W=.47, H=.095, r=.0140, seed=31, run=((-.35, 1.9),), bend=.10), "l": dict(W=.82, H=.135, r=.0165, seed=36, run=((-.42, 1.1), (.30, 1.7)), bend=.17)}      # how wide, how high over the stone, a lobe's half width (m); its runnels: where across (in half widths), how strong; from how far downhill the ground bends up (m)
-PAINT = {"rose": ("#5c2440", "#c67f9a", "#f6c6d4"), "teal": ("#1e4a58", "#66a6a8", "#c8e4dc"), "ochre": ("#6a4218", "#cfa050", "#f4dc9c")}      # gap, lobe, its top
+PAINT = {"rose": ("#5c2440", "#c67f9a", "#f6c6d4"), "teal": ("#143c40", "#3f8a84", "#8fc6b4"), "ochre": ("#6a4218", "#cfa050", "#f4dc9c")}      # gap, lobe, its top
 TRIS = (20000, 7000, 2400, 800, 240); SLOPE = np.radians(40); LIGHT = np.array([-np.sin(SLOPE), np.cos(SLOPE), 0])
 
 
