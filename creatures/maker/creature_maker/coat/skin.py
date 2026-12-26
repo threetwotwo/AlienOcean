@@ -333,6 +333,13 @@ def _toss(S, k):
     return np.mod(np.sin(np.asarray(S) * (12.9898 + 0.731 * k) + 1.7 * k) * 43758.5453, 1.0)
 
 
+def face_scales(style, K):
+    """how plainly the scales of a head stand beside the flank's: (share of their relief, share of their own paint and lean). A face is where one looks, its scales are small, and small things of one contrast
+    read louder: with each cheek scale painted as strongly as a flank scale a bluestripe snapper wore a mosaic (Gary, 26 Dec: "tone the scales a little bit. More tasteful"); on three living ones the cheek is
+    one skin with scales felt in it. K: the style's near_skin; record.style face sets it for a species, 1 = as on the flank."""
+    k = float(np.clip((style or {}).get('face', K.get('face', 1.0)), 0, 1)); return k ** 0.5, k
+
+
 HEAD_CLOSE = 0.756    # two scales of a head lie at least this far apart (scale lengths): strewn as close as that they stand as densely as the body's rows (one to 0.82 of a scale's square), so both are one size
 HEAD_COVER = 0.78     # the radius of a scale (scale lengths), as in maps.scale_lattice
 

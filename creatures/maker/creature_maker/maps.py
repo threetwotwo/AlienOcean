@@ -593,7 +593,7 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * skin.smooth(*HK.get('rim', (1.3, 1.9)), de_) * skin.smooth(E_['x'] + lo_ * E_['d'], E_['x'] + (lo_ + 1.1) * E_['d'], x)
             wc = wc * skin.bare_rim(P, EDGES, (E_['x'], E_['y']))
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
-            relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
+            fr_, fo_ = skin.face_scales(rec.get('style'), nk); relief = relief + k_ * hc * wc * 0.55 * fr_; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc * fr_
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
         size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
         bare_ = np.clip(1 - sn - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
@@ -606,12 +606,12 @@ def bake_body(B, uvr, res, out, fins=None):
         if nk.get('lean') and SC['lateral_line'] > 0:
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
             le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
-            if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
+            if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (fo_ * wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
             if nk.get('own'):
                 # ... and its own paint and tone (coat/skin.own_paint): the body's scales, the head's smaller ones, and on bare skin the fields between its pores
                 far_ = (0, 3, 12, 15); full = lambda p_: skin.smooth(NYQ_LO, NYQ_HI, p_); head_ = np.clip(wc / max(rh * nk['cheek'], 1e-6), 0, 1) if cheek else np.zeros(len(x)); left_ = np.clip(1 - sn - head_, 0, 1); on_ = np.nonzero(left_ > 0.01)[0]
                 OWN.append((sn * full(per), np.arange(len(x)), [SIDS[k] for k in far_], sp0, False))
-                if cheek: OWN.append((head_, np.arange(len(x)), [cheek[k] for k in far_], sp0 * k_, False))
+                if cheek: OWN.append((head_ * fo_, np.arange(len(x)), [cheek[k] for k in far_], sp0 * k_, False))
                 sh_ = float((rec.get('style') or {}).get('own', 1.0))      # (record.style own, a share: a wrasse's head is wet leather, a clownfish's slime velvet; the grains lie under it)
                 bs_ = min(BARE_CELL, sp0 * nk['cheek_size']); du, dv = [np.stack(q_, -1)[on_] for q_ in zip(*[texel_grad(P[:, k], M) for k in range(3)])]
                 OWN.append(((left_ * full(per_ * bs_))[on_], on_, [skin.bare_cells(P[on_] + SS_OFF[k % 4] * du + SS_OFF[k // 4] * dv, bs_) for k in far_], bs_, True)); le_[on_] += skin.lean(OWN[-1][2], 0.7 * nk['lean'][0]) * OWN[-1][0][:, None] * sh_      # (less than a scale does: under a chin, lit along the skin, the whole lean was stubble)
@@ -652,7 +652,7 @@ def bake_body(B, uvr, res, out, fins=None):
             bd_ = (x > rec['gill_u']) & (x < rec['gill_u'] + 0.03) & (wb < 0.5)
             dE_ = float(np.linalg.norm(lab_rows(np.array(R_['rgb'])[None] * PA.get('mirror_gain', 1.0) ** float(PA.get('silvery', False)))[0] - lab_rows(col[bd_].mean(0)[None])[0])) if bd_.sum() > 10 else 0.0
             soft_ = max(R_['soft'], SCALE_FADE_SL, 1.5 * dE_ / HEAD_SEAM_DE * 0.01)
-            w_ = np.clip((rec['gill_u'] - x) / soft_ + 0.5, 0, 1) * (1 - wb)
+            w_ = np.clip((rec['gill_u'] - x) / soft_ + 0.5, 0, 1) * (1 - wb * (1 - R_.get('above', 0.0)))
             COAT_STATS_HEAD.update(head_soft_SL=round(soft_, 4), head_dE=round(dE_, 1))
         else:
             ids_ = [i + 1 for i, p_ in enumerate(form.PLATES) if p_['name'].replace(' ', '_') == nm.replace(' ', '_')]
@@ -667,7 +667,9 @@ def bake_body(B, uvr, res, out, fins=None):
         # vertical head/body seam at the gill opening.
         rg_ = np.array(R_['rgb'])[None, :] * (1 + (PA.get('mirror_gain', 1.0) - 1) * (1 - wb))[:, None]
         rg_ = np.clip(rg_, 0, 1)
-        w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
+        w_ = w_ * w_ * (3 - 2 * w_)
+        if R_.get('silver_below'): h0_, sh_ = R_['silver_below']; q = np.clip((hs - h0_) / max(sh_, 1e-6) + 0.5, 0, 1); w_ = w_ * q * q * (3 - 2 * q)
+        col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
     if PALE: col = skin.scale_tone(col, pale, sw, nyq, PALE)      # (part of the ground: a mark is laid over it)
     COAT_STATS = dict(layers=[], texels=texel_stats(P, TA, TOK, rec, form), **COAT_STATS_HEAD); col_g0 = None
     IR = PA.get('irid')

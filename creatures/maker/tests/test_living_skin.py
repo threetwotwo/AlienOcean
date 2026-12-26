@@ -495,3 +495,10 @@ def test_no_speck_stands_on_the_gill_covers_free_edge():
     A, B = spot(60, 40, 6), spot(30, 80, 6); core = np.maximum(A, B)[M]; rim = (np.abs(x - 66) < 3)[M]
     o = np.zeros((n, n)); o[M] = whole_off(core, M, rim)
     assert (o * (A > 0)).max() == 0 and np.allclose(o * (B > 0), B * (B > 0)) and np.array_equal(whole_off(core, M, np.zeros(M.sum(), bool)), core)
+
+
+def test_a_faces_scales_are_quieter_than_the_flanks_and_a_species_may_say_how_much():
+    """Gary, 26 Dec, on the snapper: "tone the scales a little bit. More tasteful". Planted: up to then each scale of a head wore its own paint and lean at the flank's full strength."""
+    N = ao_style.PROFILES['nemo']['near_skin']; f = skin.face_scales
+    assert f({}, N)[1] < 0.6 and f({}, N)[0] < 0.8 and f({}, N)[0] > f({}, N)[1]
+    assert f(dict(face=1.0), N) == (1.0, 1.0) and f(dict(face=0.0), N) == (0.0, 0.0) and f(None, {}) == (1.0, 1.0)      # (planted: no word on faces, full strength)

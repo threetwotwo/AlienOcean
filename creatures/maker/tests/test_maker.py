@@ -1210,6 +1210,19 @@ def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
     assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
 
 
+def test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat(tmp_path):
+    """record paint.ground.regions.head.above / silver_below. Planted: until 26 Dec a head's colour stopped at the countershade line and ran on under the chin, and a jack's
+    living face (brassy to the snout, silver at the throat) could not be written down: its cheek stood chalky grey. Tried with a blue green no coat here wears: `above` brings it over the brow, silver_below takes it off the throat."""
+    from PIL import Image
+    shots = {}
+    for nm, R_ in dict(old=dict(lab=[60.0, -35.0, -20.0]), new=dict(lab=[60.0, -35.0, -20.0], above=0.5, silver_below=[-0.55, 0.4])).items():
+        D = json.load(open(REC)); D['record']['paint']['ground']['regions'] = dict(head=R_); rp = str(tmp_path / f'{nm}.json'); json.dump(D, open(rp, 'w')); o = str(tmp_path / nm)
+        build(rp, o, res=64, dense_form=False, log=lambda *a: None); im = np.asarray(Image.open(os.path.join(o, 'body_base.png'))).astype(float)[..., :3]; shots[nm] = im[..., 1:].mean(-1) - im[..., 0]
+        M = np.load(os.path.join(o, 'body_mask.npy'))[::-1] > 0
+    d = (shots['new'] - shots['old'])[M]
+    assert (d > 6).mean() > 0.1 and (d < -6).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.3, ((d > 6).mean(), (d < -6).mean(), (np.abs(d) < 2).mean())
+
+
 def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
     """record paint.ground.shade.mirror_L: a silvery belly's mirror takes the flash-lit belly lightness (its reflectance), not belly_L, the
     median over photos in any light (a mirror shows what it faces): the belly brightens, the back is unchanged."""

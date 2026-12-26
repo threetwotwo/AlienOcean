@@ -598,9 +598,11 @@ def adapt(path, style=None):
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
     # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
+    # above (only 'head'): how much of its colour the crown and the snout carry over the countershade line, 0 none .. 1 all of it; silver_below [h, soft]: under this section height
+    # (-1 belly edge .. 1 back) the colour runs out into the belly's own, over soft: a jack's brassy cheek fades to a silver throat
     RG = G0.get('regions') or {}
     out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)),
-                                       side=region_side(v['lab'], G0))
+                                       side=region_side(v['lab'], G0), above=float(np.clip(v.get('above', 0.0), 0, 1)), silver_below=[float(q) for q in v['silver_below']] if v.get('silver_below') else None)
                                for k, v in RG.items() if isinstance(v, dict) and v.get('lab')}
     if out['paint']['regions']: P('coat head regions', 'record.paint.ground.regions (measured Lab by anatomy): ' + ', '.join(out['paint']['regions']))
     # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
@@ -640,7 +642,7 @@ def adapt(path, style=None):
 
 
 HEAD_SCALES = ('show', 'front', 'size', 'rim')      # record scales.head: how plainly they stand, how many eye diameters before the eye's middle they begin, how long they are (scales of the flank), the bare ring round the eye (eye radii, none to full)
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own', 'lean', 'clouds')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own', 'lean', 'clouds', 'face')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line
