@@ -11,6 +11,11 @@ static func wanted(rec: Dictionary) -> bool: return String(rec.get("companion", 
 
 func _init() -> void: name = "AtlasPlug"
 
+## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
+var begun := false
+func plug_ready(_services) -> void:
+	if atlas == null: atlas = Atlas.new(); atlas.visible = false; add_child(atlas)
+
 func _her(dt: float) -> Dictionary:
 	var v: Vector3 = _game.girl.velocity(); var c = _game.cam; var l: Vector3 = -c.global_basis.z if c != null else v.normalized()
 	if Vector2(v.x, v.z).length() > 0.3: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 0.05)
@@ -23,16 +28,16 @@ func _her(dt: float) -> Dictionary:
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
 	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": kit != null and (kit.want_up or kit.holding != null)}
 
-var used_us := 0                  # what he has cost so far, for the garden's test (G11)
+var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); _tick(dt, services); used_us += Time.get_ticks_usec() - u
+	var u := Time.get_ticks_usec(); _tick(dt, services); u = Time.get_ticks_usec() - u; used_us += u; slowest_us = maxi(slowest_us, u)
 
 func _tick(dt: float, services) -> void:
 	if _game == null:
 		_game = get_parent()
 		while _game != null and _game.get("girl") == null: _game = _game.get_parent()
 		if _game == null: return
-	if atlas == null: yaw = _game.girl.body.motor.swimmer.yaw; atlas = Atlas.new(); add_child(atlas); atlas.start(_her(dt))
+	if not begun: begun = true; plug_ready(services); yaw = _game.girl.body.motor.swimmer.yaw; atlas.start(_her(dt)); atlas.visible = true
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
