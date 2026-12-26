@@ -8,6 +8,12 @@ day the milestone was reached.
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
 
+
+## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
+- Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
+- Drawn frames clean on the measured (B15) and odd body (B37, B39), red every night since 22 Dec. Grey figure 121 of 121 at 20, 30, 60 and 120, measured figure 121 of 121 at 60; the odd body's and the girl's open lists as before.
+- Tests: 13 planted faults no longer met a case that shows them; they are planted beside `lvlglobal` now (`--fault x+lvlglobal`), which alone passes there. New faults lvlglobal, airpivot, airfold, landflat.
+- Still open: the girl at 30 pictures a second on the stairs and ramps (B37 68 mm for two ticks, B14); random walk seed 2002, legs 24 mm into each other for a tick, limit 20 (on main before this too).
 ## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
 
 - Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
