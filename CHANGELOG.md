@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sea whips on flat rubble, bent by one current (26 Dec, hero corals thread; the wishes of the judges of rounds 73 and 74)
+
+- kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
+- The foot is flatter and wider, so a seat of v257 is about 10 cm too deep: set the origin 2 to 5 cm above the sand. Placed in no scene.
+
 ## Sea whips on her way into the calm garden (26 Dec, garden picture thread)
 - What you will see: two bunches of violet sea whips, one tall and one small, lean out of the lit sand beside the bare boulder on her way in. One small animal in a view, never a sprinkle.
 - Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,208 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m); a kind may keep its near shapes farther off ("fine", read by `scene_place.gd`), for one whose paint is finer than its coarse triangles.
