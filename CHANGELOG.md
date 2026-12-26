@@ -11,6 +11,7 @@ day the milestone was reached.
 - Ready-made motion: recorded hands of 22 people (KIN-MUS UJI, CC BY 4.0), `tools/mocap/people_hands.py`, assets/girl/walk/hands.json.
 - Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
 - Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
