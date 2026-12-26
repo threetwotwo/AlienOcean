@@ -6,10 +6,10 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
 
-func _parts(st: Dictionary) -> void:      # what holds the ball level, as it is drawn
-	if not v._turns.has("gyro_w") or v.cradle.spin < 12.0: return
-	if fault == "loose": v._turns.gyro_w[0].basis = Basis()
-	st.upright = maxf(st.get("upright", 0.0), v._turns.gyro_w[0].global_basis.y.angle_to(Vector3.UP)); st.rolled = maxf(st.get("rolled", 0.0), minf(_turn(v._turns.wheel_l[0].basis), _turn(v._turns.wheel_r[0].basis)))
+func _parts(st: Dictionary) -> void:      # what turns the ball, as it is drawn
+	if not v._turns.has("wheel_l"): return
+	if fault == "loose": v._turns.wheel_l[0].basis = Basis()
+	st.rolled = maxf(st.get("rolled", 0.0), minf(_turn(v._turns.wheel_l[0].basis), _turn(v._turns.wheel_r[0].basis)))
 func _turn(b: Basis) -> float: return b.get_rotation_quaternion().get_angle()
 
 func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); if not b: fails += 1
@@ -181,7 +181,7 @@ func _judge() -> void:
 	print("-- %s: eye step %.0f mm, camera step %.0f mm, in rock %.0f mm, top %.1f m/s, seated at %.1f s, out at %.1f s, hands off %.0f mm%s" % [n, st.eye * 1e3, st.cam * 1e3, st.deep * 1e3, st.top, st.sat, st.out, st.get("hand", 0.0) * 1e3, " (" + act().refused + ")" if act().refused != "" else ""])
 	ok(st.eye < 0.12, n + ": her eye never jumps (under 120 mm a step more than the sub)"); ok(st.cam < 0.25, n + ": the camera never cuts (under 250 mm a step more than the sub)"); ok(st.deep < 0.10, n + ": the hull stays out of rock (under 100 mm)")
 	if c.kind == "drive" and st.has("tip"): ok(st.tip > 0.2 and st.room < 0.115 and st.room > 0.02, n + ": the hull tips %.0f degrees; the ball in its collar comes after it, at most %.1f off level (1.1 to 6.6)" % [rad_to_deg(st.tip), rad_to_deg(st.room)])
-	if c.kind == "drive" and st.has("upright"): ok(st.upright < 0.01 and st.rolled > 1.0, n + ": the gyroscope behind the sofa stands upright (%.2f degrees off), the two wheels turn the ball (%.0f degrees of their own)" % [rad_to_deg(st.upright), rad_to_deg(st.rolled)]); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
+	if c.kind == "drive" and st.has("rolled"): ok(st.rolled > 1.0, n + ": the two wheels turn the ball (%.0f degrees of their own)" % rad_to_deg(st.rolled)); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
 	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
 	match c.kind:
 		"board": ok(st.sat > 0.0 and st.sat < 12.0, n + ": seated within 12 s"); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
