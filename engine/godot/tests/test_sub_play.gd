@@ -1,6 +1,6 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed]     exit 0 = all pass
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -76,6 +76,8 @@ func _lid(dt: float) -> void:
 	if l != null:      # what comes up on her left screen while he sits (fault "astray": the picture is taken from the ship's nose)
 		if fault == "astray": l._cam.global_transform = v.frame()
 		if fault == "borrowed" and l.k > 0.0: l._cam.attributes = g.world_root.cam_attr      # (her camera's exposure brings her wide angle and her near end with it)
+		if fault == "twosuns": l._sun.layers = 1 << (SeaFloorMap.MOVER_LAYER - 1)      # (as it was once: moved there with all that moves)
+		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
 		if l.k > 0.0: st.wide = maxf(st.get("wide", 0.0), l._cam.fov); st.nigh = minf(st.get("nigh", 9.0), l._cam.near); st.long = minf(st.get("long", 99.0), l._cam.fov)
 		st.same = st.get("same", 0.0) + dt if a.mind.gaze == "find" and st.get("id") == a.mind.find.id else 0.0; st.id = a.mind.find.get("id")      # s he has looked at this one: turning to it takes him a second
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
@@ -188,6 +190,7 @@ func _judge() -> void:
 			ok(at.call("up", 15.0) < 2.5 and at.call("away", 15.0) < 5.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 15.0), at.call("away", 15.0)])
 			ok(st.get("seen", 0.0) > 1.0 and st.get("astray", 99.0) < 12.0, n + ": what he looks at is on her left screen for %.1f s, at most %.0f degrees off its middle" % [st.get("seen", 0.0), st.get("astray", 99.0)])
 			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
+			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
 			ok(st.get("wide", 99.0) < 36.0 and st.get("long", 99.0) < 20.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, then %.0f as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
 			ok(st.get("steep", 99.0) < 22.0, n + ": he looks only at what the roof does not hide, %.0f degrees below level at the steepest" % st.get("steep", 99.0))
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")

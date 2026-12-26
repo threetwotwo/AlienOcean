@@ -80,7 +80,7 @@ var own := ""
 func _see() -> void:
 	if v == null: return
 	var shot := ""
-	for q in cuts: if t >= q[1] - 0.6 and t < q[2]: shot = q[0]
+	for q in cuts: if t < q[2] and (t >= q[1] or t >= q[1] - 0.6 and shot == ""): shot = q[0]      # (made ready a little early, but never while another shot is running)
 	for i in at_.size(): if t < at_[i] + 0.099: shot = views[i] if t > at_[i] - 1.0 else ""; break
 	if _env("SEAT", "") != "" and (shot == "eyes") != (own == "eyes"): own = shot; g.cam.request("first_person" if shot == "eyes" else "swim")
 	for q in cuts: if t >= q[1] and t < q[2]: _aim(q[0])
@@ -92,7 +92,7 @@ func _process(_d: float) -> bool:
 	var last: float = at_.max() if not at_.is_empty() else cuts[-1][2]; var now := ""; var near := false
 	for q in at_: near = near or (q > t - 0.06 and q < t + (0.35 if n > 0 else 0.75))
 	for q in cuts:
-		if t >= q[1] and t < q[2]: now = q[0]
+		if t >= q[1] + 0.05 and t < q[2]: now = q[0]      # (the picture read here was drawn a frame ago: the first of a shot is still the one before)
 		near = near or (t > q[1] - 0.5 and t < q[2])
 	RenderingServer.render_loop_enabled = near; if seated != null: seated.visible = t > float(_env("ATLAS_FROM", "0"))
 	if not at_.is_empty():

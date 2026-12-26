@@ -9,7 +9,7 @@ extends Node
 const SIZE := Vector2i(352, 204); const EVERY := 6      # pixels: the screen's own shape; ticks between two pictures: ten a second. The picture begins 0.3 m before the middle of his eye: nearer there are only his own eyelids
 const FAR := 400.0; const WIDE := 56.0; const LONG := 30.0      # m, as hers: nearer, and the water's surface ends in a hard line at the horizon; degrees across, and when he looks closer
 const STAYS := 1.2; const COMES := 0.45; const SHOWS := 6.0; const RESTS := 7.0      # s it stays when he has turned away, s it takes to open; s at most, and s the map has the screen then
-const SUN_LAYER := 12      # only this camera sees its sun
+const SUN_LAYER := 12      # only this camera sees its sun: not the eye's, the mirror's or the floor map's (else all they see is lit twice while his picture is up)
 
 var k := 0.0; var drawn := 0      # how much of the screen is his; pictures drawn so far
 var _vp: SubViewport; var _cam: Camera3D; var _sun: DirectionalLight3D; var _world = null; var _keep := 0.0; var _open := 0.0; var _rest := 0.0; var _n := 0; var _fov := WIDE
