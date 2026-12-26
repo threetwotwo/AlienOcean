@@ -37,6 +37,8 @@ var head_off := {}      # ON_HEAD bone -> its rest frame in the head's rest fram
 var lods: Array[MeshInstance3D] = []
 var eyes: MeshInstance3D = null
 var face: MeshInstance3D = null      # (lever 3a) the lashes, the teeth and the mouth's inside (vertex colour, like the eyes)
+var strain_share := 1.0              # share of the rig's knitted brow and squint that shows (girl_model.gd: a child who swims hard doesn't look cross)
+var face_now := {}                  # the shapes as last set
 var smile_rest := 0.0                # share of the smile on her face at rest (girl_model.gd: her sculpted face is quite still)
 var face_shape := {}                 # shape key name -> blend shape index on the face mesh
 var mat_body := ShaderMaterial.new()     # look/standin_lit.gdshader reading the masks (masks_in_color): ceramic grey and dark features
@@ -174,6 +176,7 @@ func apply(bones: Dictionary) -> void:
 		var la := atan2(rel.y.z, rel.y.y)
 		w["eye_close_" + sd] = clampf((RIG.LID_OPEN - la) / (RIG.LID_OPEN - RIG.LID_CLOSED), 0.0, 1.0)
 		w["eye_half_" + sd] = 4.0 * float(w["eye_close_" + sd]) * (1.0 - float(w["eye_close_" + sd]))      # half way down a straight line runs through the eyeball: this shape keeps the lid on it (the girl has it)
+		w["eye_up_" + sd] = clampf((la - RIG.LID_OPEN) / (RIG.LID_UP_MAX - RIG.LID_OPEN), 0.0, 1.0)      # and up with her eyes: a lid that stayed low as she looked up from a swim made her sulk
 	if bones.has("jaw"):
 		var rj := hb.inverse() * (inv * (bones["jaw"] as Transform3D)).basis.orthonormalized()
 		var jaw := -atan2(rj.y.z, rj.y.y)
@@ -183,8 +186,9 @@ func apply(bones: Dictionary) -> void:
 	var fc: Dictionary = bones.get("face", {})
 	var shut := maxf(float(w.get("eye_close_l", 0.0)), float(w.get("eye_close_r", 0.0)))
 	for k in ["brow_raise", "brow_knit", "smile", "squint"]:
-		w[k] = float(fc.get(k, 0.0)) * ((1.0 - shut) if k == "squint" else 1.0)
+		w[k] = float(fc.get(k, 0.0)) * ((1.0 - shut) if k == "squint" else 1.0) * (strain_share if k in ["brow_knit", "squint"] else 1.0)
 	w["smile"] = lerpf(smile_rest * (1.0 - clampf(float(w["brow_knit"]) * 3.0, 0.0, 1.0)), 1.0, float(w["smile"]))      # her mouth at rest; strain and worry take it away
+	face_now = w
 	var m0: MeshInstance3D = lods[0]
 	for k in w:
 		if shape.has(k): m0.set_blend_shape_value(shape[k], w[k])

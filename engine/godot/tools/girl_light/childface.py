@@ -13,7 +13,7 @@ TINT=np.array([1.06,.72,.51])
 IRIS,PUPIL=.613,.57      # share of the ball's radius; share of the iris
 SKIN=np.array([.622,.277,.153])      # the same skin as her hands
 # units of the real child for each shape of the game (girl_model.gd sets them)
-SHAPES=dict(eye_close_l={'eye-left-closure':1.},eye_close_r={'eye-right-closure':1.},eye_half_l={'eye-left-closure':.5},eye_half_r={'eye-right-closure':.5},mouth_open={'laugh-open':.50,'lips-thin':.75},brow_raise={'eyebrows-left-up':.8,'eyebrows-right-up':.8,'eyebrows-left-inner-up':.5,'eyebrows-right-inner-up':.5},
+SHAPES=dict(eye_close_l={'eye-left-closure':1.},eye_close_r={'eye-right-closure':1.},eye_half_l={'eye-left-closure':.5},eye_half_r={'eye-right-closure':.5},eye_up_l={'eye-left-opened-up':1.35},eye_up_r={'eye-right-opened-up':1.35},mouth_open={'laugh-open':.50,'lips-thin':.75},brow_raise={'eyebrows-left-up':.8,'eyebrows-right-up':.8,'eyebrows-left-inner-up':.5,'eyebrows-right-inner-up':.5},
  brow_knit={'eyebrows-left-down':.9,'eyebrows-right-down':.9},smile={'mouth-corner-puller':.70,'mouth-elevation':.12,'lips-thin':.35,'eye-left-slit':.12,'eye-right-slit':.12},squint={'eye-left-slit':.85,'eye-right-slit':.85})
 def warm(C): k=C[:,0]/C[:,1]; f=np.clip(k/1.78,.6,1)**.75; r=ss(2.05,2.6,k); return C*np.c_[1-.03*r,f*(1-.02*r),f**1.6*(1+.38*r)]      # the artist's pale grey round the mouth turned greenish under her tint
 def own(v):      # the sculpted face stays as the artist made it; only the corners of the mouth lift by a millimetre and a half, so that calm is friendly
@@ -128,15 +128,19 @@ class Child:
             for _ in range(8): a=np.bincount(e[:,0],f[e[:,1]],len(o))+np.bincount(e[:,1],f[e[:,0]],len(o)); f=f+.6*on*(np.minimum(a/s.deg,1.13)-f)
             f=np.where(on>.3,np.maximum(f,1.022),f); o=C0+(o-C0)*(f/np.maximum(R,1e-6))[:,None]
             o[s.rim(b),2]-=.0009*c
+        for b,k in enumerate(('eye-right-','eye-left-')):      # a lid that follows her eyes upwards slides over the ball at the distance it had: the child's own lift pulled its edge up to 9 mm off it
+            c=u.get(k+'opened-up',0)
+            if c<.05: continue
+            C0,r=Z['ball_c'][b],Z['ball_r'][b]; i=np.flatnonzero(Z['lidr' if b==0 else 'lidl']); q=(o[i]-C0)/r; rn=np.linalg.norm(q,axis=1); r0=np.linalg.norm((s.V[i]-C0)/r,axis=1); go=ss(.001,.006,np.linalg.norm(o[i]-s.V[i],axis=1)/c); o[i]=C0+q*((rn+(np.minimum(rn,np.maximum(r0,1.022)+.02)-rn)*go)/rn)[:,None]*r
         return neck(own(o))
     def curve(s,c,n=60):      # a lid's edge, inner to outer, on the ball
         x=np.linspace(c[0,0],c[-1,0],n); k=np.argsort(c[:,0]); z=np.interp(x,c[k,0],c[k,1]); b=0 if x[-1]<0 else 1; o,r=Z['ball_c'][b],Z['ball_r'][b]; q=1-((x-o[0])/r[0])**2-((z-o[2])/r[2])**2; return np.c_[x,o[1]-(r[1]+.0016)*np.sqrt(np.clip(q,.02,1)),z]
     def ride(s,p,v,k=6): d,i=s.tree.query(p,k=k); w=1/(d+1e-4)**2; return p+((v-s.R)[i]*w[...,None]).sum(1)/w.sum(1)[:,None]
     def paint(s,R):      # the artist's paint, tinted to the skin she has in the game; TINT = her skin over the sculpture's
-        C=np.tile(SKIN,(len(R),1)) if 'C' not in Z.files else warm((Z['C']/255.)**2.2*TINT); ins=np.clip(s.up(Z['mouth'].astype(float)[:,None])*1.6-.6,0,1); deep=s.up(ss(.010,.028,s.R[:,1:2]+.1885-(s.R[:,:1]/.035)**2*.0175)*Z['mouth'][:,None]); C=C*(1-ins)+ins*(np.array([.20,.036,.033])*(1-deep)+deep*np.array([.022,.004,.005])); return C      # deep in the mouth no light comes back
+        C=np.tile(SKIN,(len(R),1)) if 'C' not in Z.files else warm((Z['C']/255.)**2.2*TINT); ins=np.clip(s.up(Z['mouth'].astype(float)[:,None])*2.0-.12,0,1); deep=s.up(ss(.010,.028,s.R[:,1:2]+.1885-(s.R[:,:1]/.035)**2*.0175)*Z['mouth'][:,None]); C=C*(1-ins)+ins*(np.array([.20,.036,.033])*(1-deep)+deep*np.array([.022,.004,.005])); return C      # deep in the mouth no light comes back; and the lips' rolled edge is dark already: lit from above it drew an orange line along her mouth
     def brow(s,b,F): return own(b),[tuple(int(i) for i in f) for f in F]      # the artist's own brows
-    def lash(s,v,b):      # the artist's own lash line, a third of a millimetre before the lid
-        k='rl'[b]; p=own(Z['lash_'+k].astype(float))+[0,-.0004,0]; return s.roll(p,v,b),[tuple(int(i) for i in f) for f in Z['lash_'+k+'F']]
+    def lash(s,v,b):      # the artist's own lash line, a third of a millimetre before the lid; towards the nose it runs out thin (it ended there in a black bar)
+        k='rl'[b]; p=own(Z['lash_'+k].astype(float))+[0,-.0004,0]; u=s.lids[b][0]; x=np.abs(p[:,0]); near=u[np.argmin(np.abs(np.abs(u[:,0])[None]-x[:,None]),1)]; w=(1-ss(.0005,.010,x-x.min()))[:,None]; p=p+(near+[0,-.0006,0]-p)*w*.8; return s.roll(p,v,b),[tuple(int(i) for i in f) for f in Z['lash_'+k+'F']]
     def rim(s,b):
         if b not in s.rims: s.rims[b]=None; s.rims[b]=s.rim_(b)
         return s.rims[b] if s.rims[b] is not None else np.zeros(0,int)
@@ -145,8 +149,8 @@ class Child:
     def roll(s,p,v,b):      # the lash line rolls over the eyeball with the lid's edge: riding on the nearest skin it was torn as she closed her eyes
         i=s.rim(b); o=Z['ball_c'][b]; ang=lambda q:np.arctan2(q[:,2]-o[2],o[1]-q[:,1]); rad=lambda q:np.hypot(q[:,2]-o[2],o[1]-q[:,1]); x=np.abs(s.R[i,0]); da=ang(v[i])-ang(s.R[i]); k=rad(v[i])/rad(s.R[i]); g=np.linspace(x[0],x[-1],40); w=np.exp(-((g[:,None]-x)/.0035)**2)+1e-12; w/=w.sum(1)[:,None]
         A=np.interp(np.abs(p[:,0]),g,w@da); K=np.interp(np.abs(p[:,0]),g,w@k); K=K*(1-.16*min(1,np.abs(da).max()/.7)*(1-ss(.0325,.0415,np.abs(p[:,0])))); y,z=p[:,1]-o[1],p[:,2]-o[2]; c,n=np.cos(-A),np.sin(-A); return np.c_[p[:,0],o[1]+K*(y*c-z*n),o[2]+K*(y*n+z*c)]
-    def eye(s,b,n=(44,30)):      # the piece of the ball that shows; colour = below the upper lid, above the lower one (1 = 30 mm), along the eye. And its frame, as girl_light_eye.gdshader reads it
-        (c,r),(u,l)=BALL[b],s.lids[b]; x0,x1=sorted((u[0,0],u[-1,0])); X=np.linspace(x0-.006,x1+.006,n[0]); Zz=np.linspace(l[:,2].min()-.005,u[:,2].max()+.005,n[1]); x,z=[q.ravel() for q in np.meshgrid(X,Zz)]; k=1-((x-c[0])/r[0])**2-((z-c[2])/r[2])**2; ok=k>.03; y=c[1]-r[1]*np.sqrt(np.clip(k,.03,1)); V=np.c_[x,y,z]; o=np.argsort(u[:,0]); zu=np.interp(x,u[o,0],u[o,2]); zl=np.interp(x,l[o,0],l[o,2]); al=(x-u[0,0])/(u[-1,0]-u[0,0]); C=np.c_[(zu-z)/.03,(z-zl)/.03,al]
+    def eye(s,b,n=(44,38)):      # the piece of the ball that shows, also with the lid up; colour = below the upper lid, above the lower one (1 = 30 mm), along the eye. And its frame, as girl_light_eye.gdshader reads it
+        (c,r),(u,l)=BALL[b],s.lids[b]; x0,x1=sorted((u[0,0],u[-1,0])); X=np.linspace(x0-.006,x1+.006,n[0]); Zz=np.linspace(l[:,2].min()-.005,u[:,2].max()+.024,n[1]); x,z=[q.ravel() for q in np.meshgrid(X,Zz)]; k=1-((x-c[0])/r[0])**2-((z-c[2])/r[2])**2; ok=k>.03; y=c[1]-r[1]*np.sqrt(np.clip(k,.03,1)); V=np.c_[x,y,z]; o=np.argsort(u[:,0]); zu=np.interp(x,u[o,0],u[o,2]); zl=np.interp(x,l[o,0],l[o,2]); al=(x-u[0,0])/(u[-1,0]-u[0,0]); C=np.c_[(zu-z)/.03,(z-zl)/.03,al]
         F=[(j*n[0]+i,j*n[0]+i+1,(j+1)*n[0]+i+1,(j+1)*n[0]+i) for j in range(n[1]-1) for i in range(n[0]-1)]; F=[f for f in F if ok[list(f)].all()]; ra=float(np.mean(r)); fr=c+np.array([[0,0,0],[ra,0,0],[0,ra,0],[0,0,ra],[PUPIL*ra,0,0],[IRIS*ra,0,0]]); return (V,F,C),(fr,[(0,1,2),(0,2,3),(0,2,4),(0,2,5)],np.ones((6,3)))
     def make(s,u):
         """u = units, or the name of a shape"""

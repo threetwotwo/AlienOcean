@@ -67,7 +67,7 @@ def main():
         if stroke: V,T=bold(V,T,every=13 if n=='brow' else 5,fat=5. if n=='brow' else 3.2); N=B.normals(V,T)
         elif n in ('brow','lash') and old: V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
         grid=None
-        if n=='skin_head' and not old: L,grid=fr.light(int(k[1]*K),('eye_close_l','eye_close_r','mouth_open','smile'))
+        if n=='skin_head' and not old: L,grid=fr.light(int(k[1]*K),('eye_close_l','eye_close_r','eye_up_l','eye_up_r','mouth_open','smile'))
         else: L=T if stroke or (not old and n in ('teeth','tongue')) else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head')
         u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
         if grid is not None:

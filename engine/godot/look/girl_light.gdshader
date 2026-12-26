@@ -48,7 +48,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 		AO = ao_reef(min(AO, sa), fr, z, up);
-		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		vec3 own = ao_own(AO, base, 1.0); own = mix(own, vec3(max(own.r, max(own.g, own.b))), 0.85 * skin_v * skin_soft); fr *= own; v_fr = fr; ALBEDO = base * fr; EMISSION = rim;      // the garden lets folds sink into the paint's own deep colour: right for a coral, but on her lids and beside her locks it was a red patch, like make-up
 	} else { EMISSION = base * w_fill_at(z, up) + rim; AO = 0.0; }
 	EMISSION += bounce * sa + base * kind.g * glow_k * w_fill_at(z, 1.0);
 }
