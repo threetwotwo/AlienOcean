@@ -9,7 +9,8 @@ const Atlas := preload("res://adapters/godot/atlas.gd")
 const Plug := preload("res://adapters/godot/atlas_plug.gd")
 var a_: Atlas = null
 var log_: Array = []
-var least := {"her": INF, "rock": INF, "hand": INF, "far": 0.0, "out": 0.0}
+var least := {"her": INF, "rock": INF, "hand": INF, "far": 0.0, "out": 0.0, "seen": 0.0}
+var beside_ := 0; var seen_ := 0      # ticks he keeps her company, and of these with all of him in the player's own picture (16 to 10)
 var where := {}
 var cams_: Array = []
 var see := Vector3.INF; var view_: Array = []; var ran := 0.0; var cut_ := false
@@ -35,6 +36,9 @@ func _physics_process(dt: float) -> bool:
 	var p: Vector3 = a_.flight.pos; var b: Basis = a_.flight.basis()
 	for q in [["her", p.distance_to(her.pos)], ["rock", _free(p, 0.9)], ["hand", _free(p + b * Vector3(0, -0.12, -0.40), 0.6) if a_.mind.arms > 0.5 else INF]]:
 		if q[1] < least[q[0]]: least[q[0]] = q[1]; where[q[0]] = [snappedf(g.clock.t, 0.1), p, a_.mind.state]
+	if a_.mind.state == 0 and g.cam != null and m.kit.holding == null and not m.kit.want_up:      # (while she films he belongs behind her)
+		var q: Vector3 = g.cam.global_transform.affine_inverse() * p; var tall := tan(deg_to_rad(g.cam.fov * 0.5)); beside_ += 1
+		seen_ += int(q.z < -0.3 and absf(q.x) + 0.36 < -q.z * tall * 1.6 and absf(q.y) + 0.25 < -q.z * tall); least.seen = float(seen_) / beside_
 	least.far = maxf(least.far, p.distance_to(her.pos)); least.out = maxf(least.out, a_.mind.arms)
 	if g.clock.tick % 6 == 0: log_.append([snappedf(g.clock.t, 0.1), a_.mind.state, a_.mind.gaze, snappedf(p.distance_to(her.pos), 0.01), snappedf(her.vel.length(), 0.01), snappedf(a_.mind.arms, 0.01), snapped(p, Vector3.ONE * 0.01), snapped(her.pos, Vector3.ONE * 0.01), a_.mind.find.get("id", ""), snappedf(_free(p, 0.9), 0.01)])
 	return r

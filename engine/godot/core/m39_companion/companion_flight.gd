@@ -7,7 +7,7 @@
 extends RefCounted
 
 const RADIUS := 0.36          # the ball it keeps free of rock (m): the Lop with his blades hanging is 0.76 wide
-const SIDE := 1.15; const UP := 0.24; const AHEAD := 0.25            # its place by her shoulder (m)
+const SIDE := 1.0; const UP := 0.55; const AHEAD := 1.1            # his place before her shoulder (m), all of him in the player's picture: lower and further back he hung half out of it
 const BUSY_SIDE := 0.85; const BUSY_BACK := 0.75; const BUSY_UP := 0.35      # and when she films: behind her
 const KEEP := 0.95; const LONG := 0.45; const YIELD := 1.5; const YIELD_ROCK := 1.6      # m from her body's line to his middle he never asks to go under (she is about 0.3 wide, his blades 0.4); half her line while she swims; 1/s how early he gives way
 const LEAD := 1.40; const LEAD_UP := 0.10; const LEAD_COST := 0.5      # where a way is too narrow for two it swims before her and lights it

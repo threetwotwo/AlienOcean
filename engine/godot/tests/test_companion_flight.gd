@@ -76,10 +76,12 @@ func ship(hz: int, fault: String) -> Dictionary:
 		if t > 15.0 and t < 33.0: o.n += 1; o.front += int(d.normalized().dot(fw) > 0.707); o.far = maxf(o.far, d.length())
 	return o
 
-## Her real turns on the spot beside the clownfish: her middle swings at him at up to 2 m/s. He makes room in time.
-func turns(hz: int, fault: String) -> Array:
+## Her real turns on the spot beside the clownfish: her middle swings at him at up to 2 m/s. He makes room in time, also when he hangs at work right where she comes round (at_work).
+func turns(hz: int, fault: String, at_work := false) -> Array:
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/atlas_her_turns.json")); var P: Array = D.her.map(func(q): return Vector3(q[0], q[1], q[2]))
-	var f = Flight.new(); f.pos = Vector3(D.at[0], D.at[1], D.at[2]); var dt := 1.0 / hz; var yaw := 0.0; var mv := Vector3.ZERO; var last: Vector3 = P[1]; var least := INF; var acc := 0.0; var v0 := Vector3.ZERO; var n := hz / 10
+	var f = Flight.new(); f.pos = Vector3(D.at[0], D.at[1], D.at[2])
+	if at_work: f.pos = Vector3(-1.3, -4.9, 0.4); f.errand = f.pos
+	var dt := 1.0 / hz; var yaw := 0.0; var mv := Vector3.ZERO; var last: Vector3 = P[1]; var least := INF; var acc := 0.0; var v0 := Vector3.ZERO; var n := hz / 10
 	for i in range(1, P.size() - 2):
 		for k in n:
 			var p: Vector3 = P[i].cubic_interpolate(P[i + 1], P[i - 1], P[i + 2], float(k) / n); mv = mv.lerp((p - last) / dt, 1.0 - exp(-dt / 0.06)); last = p; var v := mv.limit_length(D.her[i][3])
@@ -93,6 +95,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	for hz in [30, 60, 120]:
 		var w := turns(hz, fault); ok("P6 her real turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
+		w = turns(hz, fault, true); ok("P6 at work where she turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
 		var q := ship(hz, fault); ok("P5 a ship, %d a second: never in its ball, within 45 degrees of straight ahead as it drives" % hz, q.min > 2.45 + 0.30 and q.front > 0.95 * q.n and q.far < 6.5 and q.acc < Flight.SHIP_THRUST * 1.6 and q.her > 0.45, "closest %.2f m to its middle, in the driver's sight %.0f %%, farthest %.1f m, %.1f m/s2, her %.2f m" % [q.min, 100.0 * q.front / q.n, q.far, q.acc, q.her])
 	for k in swims():
 		var o := run(k, 60, fault); var share: float = float(o.near) / o.n
