@@ -2,6 +2,7 @@
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
 ## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -43,6 +44,8 @@ func _physics_process(dt: float) -> bool:
 			var f := _env("FROM", "").split_floats(",", false); var p: Vector3 = Vector3(f[0], f[2] + LagoonWaterField.SURFACE_Y, -f[1]) if f.size() == 3 else v.frame() * Vector3(-3, 0, 19); var to: Vector3 = v.sub.pos - p; g.girl.body.motor.swimmer.set_pose(p, atan2(-to.x, -to.z), 0.0); g.girl.body.global_position = p - Vector3(0, 0.42, 0)
 		if _env("ATLAS", "") != "": _seat_atlas()
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
+		if _env("STRESS", "") != "":      # it drives itself, all six ways and over the top
+			var wild = preload("res://tools/tumbling_sub.gd").new(); wild.config = v.sub.config; wild.set_pose(v.sub.pos, v.sub.yaw); wild.t = -float(_env("STRESS", "0")); v.sub = wild
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
 	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])

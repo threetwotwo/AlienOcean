@@ -20,6 +20,8 @@ const TILT := 0.42           # rad: how far the rotors' rings turn to lift the s
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
+## The seat stays level while the hull dives, so her own dashboard and lap would hide where the ship is going (seen 27 Dec 2026). A driver bends forward and looks over the dash: as she steers down, her head comes forward and up, and her gaze goes down half as far as the nose does; the rest of the way is told by the ship's yellow arms, which dip round her.
+const OVER := Vector3(0, 0.10, -0.34); const LOOKS := 0.5; const BENDS := Vector2(0.10, 0.62)      # m her head comes forward at the steepest; share of the dive her gaze goes along; rad of dive from which, and by which, she has bent over
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
 const QUIET := 35.0            # m: further than this it sleeps and only its light is worked out
@@ -82,28 +84,23 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
-## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, is kept level by the gyroscope and the two wheels behind the sofa
+## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, is kept level by the two driven wheels behind the sofa
 ## (core/m09_vessel/cradle.gd): a little late, a little too far, seldom quite. Same middle and heading as the hull.
 const Cradle = preload("res://core/m09_vessel/cradle.gd")
 var cradle = Cradle.new(); var _gained := Vector3.ZERO      # her cabin's velocity in the last tick
-func cabin() -> Transform3D: return Transform3D(cradle.ball(sub.yaw), sub.pos)
-func _hull_tip() -> Vector2: var e := frame().basis.get_euler(); return Vector2(e.x, e.z)
+func cabin() -> Transform3D: return Transform3D(cradle.ball(), sub.pos)
 func _hold_level(dt: float) -> void:
-	if sub.pos.distance_to(_held_at) > 2.0: cradle.settle(_hull_tip()); _gained = velocity
-	_held_at = sub.pos; cradle.step(dt, _hull_tip(), Basis(Vector3.UP, -sub.yaw) * (velocity - _gained), 0.0 if mind.state == Mind.ASLEEP else 1.0); _gained = velocity
-var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # what turns by the gyroscope: name of the part -> its three weights
+	if sub.pos.distance_to(_held_at) > 2.0: cradle.settle(frame().basis, sub.yaw); _gained = velocity
+	_held_at = sub.pos; cradle.step(dt, frame().basis, sub.yaw, Basis(Vector3.UP, -sub.yaw) * (velocity - _gained)); _gained = velocity
+var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # the wheels that turn the ball: name -> the wheel in each of the three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
 const ROOM := ["room", "flap", "compass", "charm", "lever", "push", "ready", "call", "called", "line", "needle", "deep", "ground", "stick_l", "stick_r"]
 func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
-	var b := body.global_transform.basis.orthonormalized(); var f := -b.z
-	var to := b.inverse() * cradle.ball(atan2(-f.x, -f.z), part)
+	var b := body.global_transform.basis.orthonormalized(); var f := _x0.interpolate_with(_x1, part).basis.inverse() * -b.z      # (as it waits the drawn hull sways and turns a little by itself, and the ball with it)
+	var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z)) * cradle.ball(part)
 	for r in _rooms: r.basis = to
 	if cockpit != null and not fault_dial: cockpit.basis = to      # what is lit on her dials rides in the ball too
-	if _turns.is_empty(): return
-	var g: Array = cradle.gyro(b); var way := {"gyro_o": g[0], "gyro_i": g[1], "gyro_w": g[2]}
-	for w in ["wheel_l", "wheel_r"]:
-		if _turns.has(w): var at: Vector3 = _turns[w][0].position; way[w] = Cradle.wheel(Vector3.UP.cross(at).normalized(), WINDOW / (at.length() - WINDOW), to)
-	for k in _turns: for n in _turns[k]: n.basis = way[k]
+	for w in _turns: var at: Vector3 = _turns[w][0].position; var way: Basis = cradle.wheel(Vector3.UP.cross(at).normalized(), WINDOW / (at.length() - WINDOW), part); for n in _turns[w]: n.basis = way
 var fault_dial := false
 ## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
 func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
@@ -359,14 +356,16 @@ func _turn_view(dt: float, boarding: bool) -> void:
 	var e := Vector2(wrapf(to.x - _view.x, -PI, PI), to.y - _view.y); var most := SWING * dt; var k := 1.0 - exp(-(3.0 if boarding else 6.0) * dt)
 	_view += Vector2(clampf(e.x * k, -most, most), clampf(e.y * k, -most, most)); _view.x = wrapf(_view.x, -PI, PI)
 
+func over() -> float: return 0.0 if fault_dash else smoothstep(BENDS.x, BENDS.y, -_view.y)
+var fault_dash := false
 func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
 	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
 	var level := 1.0
 	if girl_aboard() and act().phase == "seated": 
-		var eye: Vector3 = cabin() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes; the cabin turns with the sub and stays level
-		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e); level = 1.0 - e
+		var eye: Vector3 = cabin() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean + OVER * over()); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes; the cabin turns with the sub and stays level
+		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - (GAZE * (1.0 - 0.6 * over()) + minf(_view.y, 0.0) * (1.0 - LOOKS)) * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e); level = 1.0 - e
 	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll * level, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
 	for k in c: p[k] = lerpf(float(p.get(k, c[k])), float(c[k]), w)
@@ -447,7 +446,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("compass"): _ball.append(mi)
 			if String(mi.name).begins_with("charm"): _charm.append(mi)
 			if String(mi.name).begins_with("stick"): _stick.append(mi)
-			if String(mi.name) in ["gyro_o", "gyro_i", "gyro_w", "wheel_l", "wheel_r"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
+			if String(mi.name) in ["wheel_l", "wheel_r"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 	return true
 
