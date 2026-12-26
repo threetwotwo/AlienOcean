@@ -25,6 +25,7 @@ const TOE_IN := 0.03; const TOE_OUT := 0.40; const SWIVEL := 0.55      # rad
 const TOE_LEN := 0.085       # m: her boot's toe beyond the ball of her foot, with a finger's room
 const PUSH_HL := 0.035       # s
 var kept := [Vector3.ZERO, Vector3.ZERO]
+const USED_UP := 0.03        # s before a boot lands that its room over the ground is used up: the recording calls the contact up to a frame early, and held up until then it fell the last 5 to 8 cm in one tick, the knee snapping straight after it
 const FALL_V := 1.15        # m/s
 var hip_was := NAN
 const SPRINT_ARM := 0.17      # rad
@@ -337,14 +338,14 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			off_t[s] = 0.0; kept[s] = Vector3.ZERO
 			var st: Vector3 = (F[s] as Basis) * (sole[kind[s]] as Vector3); var hl := (F[s] as Basis) * (sole[1] as Vector3) - st; var bl := (F[s] as Basis) * (sole[2] as Vector3) - st; var g3: Vector3 = gn[s]
 			var y0: float = gy[s] - st.y - minf(hl.y + (g3.x * hl.x + g3.z * hl.z) / g3.y, bl.y + (g3.x * bl.x + g3.z * bl.z) / g3.y - toe_h)
-			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = maxf(cur.y - y0, -0.004) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
+			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = clampf(maxf(cur.y, (last_ank[s] as Vector3).y) - y0, -0.004, 0.04 if vs > WALK_RUN.x else 0.028) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
 			if is_finite(from_y): up[s] = from_y - y0
 			up[s] *= exp(-dt / 0.02); cur.y = y0 + up[s]
 		else:
 			# a swinging boot passes over the ground, never through it: a thick sole is lifted that much more than the person's bare one
 			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y)) - EDGE * absf((F[s] as Basis).x.y)
 			low -= 0.085 * sin(maxf(0.0, asin(clampf((F[s] as Basis).z.y, -1.0, 1.0)) - 0.85))      # (her toes bend back 57 deg at most)
-			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], land_t[s])))
+			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], maxf(land_t[s] - USED_UP, 0.0))))
 			# past the standing leg it swings with room between the boots
 			if lock[1 - s] != null:
 				var aside: Vector3 = _apart(cur, s, R) - cur; kept[s] = aside if aside.length() > (kept[s] as Vector3).length() else kept[s]

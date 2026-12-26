@@ -7293,7 +7293,7 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal, ray_)
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
 	if pw_w < 1.0: for i in 2: var f0 = world_foot_placer.feet["L" if i == 0 else "R"]; pw_td[i] = f0.td_n; pw_con[i] = not f0.stepping
-	var rec := _pw_pose(own, o)
+	var rec := _pw_pose(own, o, dt)
 	if pw_w >= 1.0: _pw_tell(at.y); pw_back = false; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; return rec
 	# coming to the recordings they already have her boots where they stand: the boots are theirs from the first tick, the body follows
 	var t := smoothstep(0.0, 1.0, pw_w); var mix := blend_chain(own, rec, t, _pw_take_up(own, rec, t, get_floor) if on and not rest else _pw_hand_back(own, get_floor))
@@ -7369,7 +7369,7 @@ func _people_jump(base: Dictionary, dt: float, s, get_floor) -> Dictionary:
 	var at: Vector3 = base.footCenter; var off: float = maxf(s.shore_jump_offset + (float(s.shore_floor_y) - at.y if is_finite(s.shore_floor_y) else 0.0), 0.0) if air else 0.0
 	var o: Dictionary = _pj.play(dt, at, off, s.shore_jump_vel_y, float(s.config.jump_gravity), s.shore_jump_anticip_timer if s.shore_jump_queued else 0.0, s.yaw, vel, {"thigh": thigh_len, "shin": shin_len}, get_floor)
 	pj_w = clampf(pj_w + (-dt / PJ_OUT if pj_out else dt / (PJ_IN.y if _pj.run else PJ_IN.x)), 0.0, 1.0)
-	var rec := _pw_pose(base, o)
+	var rec := _pw_pose(base, o, dt)
 	if _pj.phase == PeopleJump.DOWN and not pj_out:
 		_pw_tell(at.y, _pj)
 		if (want > 0.3 or vel.length() > 0.8) and _pj.t_down >= (PJ_RUN_ON.x if _pj.run else PJ_RUN_ON.y) or _pj.over():
@@ -7405,7 +7405,11 @@ func _pw_tell(ground_y: float, _pw = _pw) -> void:
 	world_foot_placer.step_count = pw_steps
 	world_foot_placer.gait_w = 0.0      # (the rules' own gait clock does not run meanwhile; it comes in again as from a stand)
 
-func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
+var _pw_knee := [NAN, NAN]      # how far each knee points out of straight ahead, rad round the leg's line
+const PW_KNEE_HL := 0.045      # s, half life
+const PW_PUSH := 0.04          # share of a leg's length within which it comes to its end softly, pushing off
+
+func _pw_pose(own: Dictionary, o: Dictionary, dt: float) -> Dictionary:
 	## her bones as the recording has them, in the pose's own words. Where she looks stays her own (her gaze): the head keeps its turn, the neck goes with the chest
 	var W: Dictionary = o.W; var X: Dictionary = o.X; var rb: Dictionary = _pw.d.rb; var p := own.duplicate(); var up := Vector3.UP
 	var pb: Basis = W.pelvis; var cb: Basis = W.spine_03; var hips: Vector3 = X.pelvis
@@ -7433,7 +7437,12 @@ func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 		var u0 := (an0 - hip).normalized(); var u1 := (an - hip).normalized(); var bend := kn - hip - tb.z * 0.05; bend -= u0 * bend.dot(u0)
 		bend = (Quaternion(u0, u1) * bend).normalized(); var ahead := -pb.z; ahead = (ahead - u1 * ahead.dot(u1)).normalized()      # (a knee never bends back, whatever a short step asks)
 		if bend.dot(ahead) < 0.4: bend = (bend + ahead * (0.4 - bend.dot(ahead)) * 1.5).normalized()
-		var ik := BM.two_bone(hip, an, hip + bend + u1 * 0.3, thigh_len, shin_len, 0.9995, 0.0, 100.0)      # (her trouser legs are thick: further bent the calf stands in the thigh)
+		# a nearly straight leg says little about where its knee points, and at a change of recording that swung 30 deg in a tick, thigh and shin rolling with it: it turns there softly
+		var kn_i := 0 if side == "L" else 1; var kn_a := ahead.signed_angle_to(bend, u1)
+		_pw_knee[kn_i] = kn_a if is_nan(_pw_knee[kn_i]) else lerp_angle(_pw_knee[kn_i], kn_a, 1.0 - exp(-0.69314718 * dt / PW_KNEE_HL)); bend = ahead.rotated(u1, _pw_knee[kn_i])
+		# (pushing off behind her the leg never comes quite straight: from dead straight the knee flew open 30 deg in the tick the boot left)
+		var behind := smoothstep(0.35, 0.55, (an - hip).dot(pb.z) / maxf((an - hip).length(), 0.1))
+		var ik := BM.two_bone(hip, an, hip + bend + u1 * 0.3, thigh_len, shin_len, 0.9995, PW_PUSH * behind, 100.0)      # (her trouser legs are thick: further bent the calf stands in the thigh)
 		var fb2: Basis = ((o.F[0 if side == "L" else 1] as Basis) * (rb["foot" + sd] as Basis)).orthonormalized()
 		p["leg" + side] = {"ik": ik, "finMat": Transform3D(fb2, ik.eff), "finDir": fb2.y}
 	p["peopleWalk"] = pw_w
