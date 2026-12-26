@@ -1,7 +1,10 @@
 ## The test level scene's root (scenes/test_level.tscn): a TestLevel plus its debug panel.
 extends Node
 
+const BodyLen := preload("res://core/m04_body/body_lengths.gd")
+
 func _ready() -> void:
+	BodyLen.choose("girl")      # the finished girl (AO_GIRL_BODY=standin: the grey one)
 	var lvl := TestLevel.new(); add_child(lvl)
 	while not lvl.ready_done: await get_tree().process_frame
 	if DisplayServer.get_name() == "headless": return

@@ -99,6 +99,10 @@ void vertex() {
 
 vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky, d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
 
+global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
+global uniform vec4 water_glint1;
+float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
+
 void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
@@ -447,13 +451,19 @@ void fragment() {
 			// sea's own second cascade read 2.7 times as fine. Between the patches the swells go quieter.
 			// HOLD STILL (filmed at 30 pictures a second, 25 Dec): a harder edge (0.13) or a finer read (6.1 times) looks crisper in a still and flickers in motion, the small patches come and go.
 			// The big patches overhead, most of all on the sunward side of a wave, melt out softer still: hard all round they read as torn paper
-			if (water_under_patch > 0.0) {
+			// WHERE ("glints" of the level's sun, adapters/godot/sun_map.gd): only over the things named there, one spot in a view; everywhere else the surface stays one moving skin (round 61:
+			// firm patches all over read as white scraps that pull the eye off the corals). No spot named = everywhere.
+			// "under_inside": a patch many metres wide was one flat white with a soft rim; the same fine read tilts its light, lighter and darker
+			if (water_under_patch + water_under_inside > 0.0) {
 				float reach = sea_c_sel(sea_patch, 1), px = length(wi - cam) * 1.5 / VIEWPORT_SIZE.y / max(I.z, 0.1);
-				vec2 lace = 0.25 * textureLod(sea_deriv, vec3(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * still * 2.7 / reach, 1.0), max(log2(px * 2.7 * 256.0 / reach), 0.0)).xy;
-				float q = x - 8.0 * dot(normalize(I.xy + vec2(1e-5, 0.0)), lace) * smoothstep(0.05, 0.5, x);
+				float fine = dot(normalize(I.xy + vec2(1e-5, 0.0)), textureLod(sea_deriv, vec3(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * still * 2.7 / reach, 1.0), max(log2(px * 2.7 * 256.0 / reach), 0.0)).xy);
+				vec2 here = sea_gdt(wi).xz;
+				float firm = water_under_patch * (water_glint0.z + water_glint1.z > 0.0 ? max(glint_near(here, water_glint0), glint_near(here, water_glint1)) : 1.0);
+				float q = x - 2.0 * fine * smoothstep(0.05, 0.5, x);
 				float rim = 0.3 + 0.45 * smoothstep(0.42, 0.64, I.z) * (0.35 + 0.65 * smoothstep(-0.12, 0.12, dot(S.xy, vec2(0.8, -0.6))));
 				rim = max(rim, 0.7 * fwidth(q));
-				x = mix(x, mix(0.45 * min(x, 1.0), 1.0 + 0.6 * x, smoothstep(0.45 - rim, 0.45 + rim, q)), water_under_patch);
+				x = mix(x, mix(0.45 * min(x, 1.0), 1.0 + 0.6 * x, smoothstep(0.45 - rim, 0.45 + rim, q)), firm);
+				x *= 1.0 + water_under_inside * clamp(4.0 * fine, -0.7, 0.7) * smoothstep(0.8, 2.5, x);
 			}
 			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
 		}

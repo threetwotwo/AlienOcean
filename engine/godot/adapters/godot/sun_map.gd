@@ -9,6 +9,7 @@
 ## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m,
 ## (k under base does nothing). "sunny" of a place (0): how far it keeps the drifting shade of "clouds" off itself, 1 = it always stands in the sun, -1 = always in that shade (bright sand that must not outshine the reef): for the star of a view that no
 ## placing of the gaps can serve without losing another (ART, like the places)
+## "glints": [[x, y, r], ...], at most two: spots of the SURFACE (m) where the level's "under_patch" gives the pale patches firm edges, over the star of a view (ART); none named = everywhere
 ## haze = an even haze in all water the sun reaches, as a share of a full beam (look/god_rays.gdshaderinc god_haze; 0 = none, left out = 0.32 x waves).
 ## HOW MUCH WAVES GATHER ("waves"), by physics: water d m deep under waves L m long whose height varies by h m (root mean square) gathers and thins the sun by
 ##   0.25 d (6.28 / L)^2 h (root mean square, while small), and waves = 1 draws 0.80. The game's 9 cm swell (h 0.023) as waves 3.5 m long over 9 m: 0.2; as 2.7 m
@@ -42,7 +43,7 @@ var vp: SubViewport
 var _mat: ShaderMaterial
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
-	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "sunny": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
+	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "sunny": [], "glints": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
 	if sun.has("cloud_at"): var c := frame * Vector3(float(sun.cloud_at[0]), 0.0, -float(sun.cloud_at[1])); l.cloud_at = Vector3(c.x, float(sun.cloud_at[2]), c.z)
 	if sun.has("cloud_edge"): l.cloud_edge = Vector2(float(sun.cloud_edge[0]), float(sun.cloud_edge[1]))
 	l.gap_share = gap_share(l.get("cloud_edge", GAP_EDGE))      # (once a level: the mean is asked for several times a frame)
@@ -51,6 +52,8 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
 		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3))); l.sunny.append(clampf(float(p.get("sunny", 0.0)), -1.0, 1.0))
+	for p: Array in sun.get("glints", []).slice(0, 2):
+		var g := frame * Vector3(float(p[0]), 0.0, -float(p[1])); l.glints.append(Vector4(g.x, g.z, float(p[2]), 0.0))
 	level = l
 
 ## how much sun the level lets fall everywhere ("base"): the light the sand throws back up, and all that is lit by it, is of that same sun
@@ -92,6 +95,8 @@ static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
 func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 	var wv := float(waves_env) if waves_env != "" else float(level.get("waves", 0.0))
 	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or _any())
+	var gl: Array = level.get("glints", [])
+	for i in 2: RenderingServer.global_shader_parameter_set("water_glint%d" % i, gl[i] if i < gl.size() else Vector4.ZERO)
 	org = Vector4.ZERO
 	if use:
 		var tx := SIZE_M / PX

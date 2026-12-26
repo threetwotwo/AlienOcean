@@ -11,19 +11,42 @@ day the milestone was reached.
 - Tried and left out: a least light for the darkest hollows. Lifted as far as it goes it gave 5 of 255: they are dark because the soft light is dim beside the sun, not because they are closed in.
 - The violet tower's pool at her start 3.2 x plain sun (was 2.7); a second warm place on the violet mound half way in, 3.6 x plain sun, 4.4 m, behind its orange coral (that burnt out in it); the sand and the teal reef she looks out from lie in soft shade, 9 m round, with a soft band of sun ("sunny" .45) across the lane to the mound, so the near sand stays warm cream. So those two spots are no longer named in the profile's "sun_on". "sunny" below 0 = a place that holds the drifting shade on itself.
 
-## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), waiting for the garden lead's verdict and Gary's yes
+## The girl turns and walks the way you push (26 Dec, girl in the game thread)
+- What you will see: pushed to the side or back, on her feet, she turns there and walks with the recorded person's steps; before, she kept facing the view and shuffled by the old rule-made steps. The camera and the stick keep the view, her head stays partly with it. Standing, she keeps her place while you look round, and comes round once the view has gone half a radian
+- `swimmer_locomotion.gd` `land_turn`, `land_off`, `_land_face`; `people_walk.gd` `way_turning`; `body_rig.gd` `turn_to_way`. Only with the recorded walk: the plain figures move as before to the bit (M02, M03, M04 golden).
+- 100STYLE's own side steps go .43 m/s, hers 1.38: played at her pace they would rush, and they cross her thick boots. So she turns.
+- Tests: new case B5s, new check J162, planted fault `sideways`. The girl at 60: 119 of 122 (B91b, c, d as before). B5s with her body at 20, 30 and 120 pictures a second has one short miss each (a boot turning on its ball slides 49 mm and 31 mm, limit 30; a sole 20 mm under the floor for two ticks).
+- Tools: `girl_walk_film.gd` `GO="0.5:-90,2:90,4:-"`, `girl_clip_dump.gd` `COURSE=ways`.
+- Supersedes: her sideways and backwards steps by the old rules.
+## Lighter shelf and cushion corals (25 Dec evening, hero corals thread)
+- `kf_shelf_a_<teal|rose>_v248` and `kf_cushion_<a_rose|b_salmon>_v248`: the finest level has 24,000 triangles instead of 46,000 (the pink ledge stands at its drawing limit), all other levels as in v247. They replace those four of v247; shelf b stays v247. `hero_shelf.py` and `hero_cushion.py` 0.2.1.
+
+## Finger corals that are no round balls, and roots under the shelf and cushion corals (25 Dec evening, hero corals thread)
+- What you will see once they are placed: the gold reef at her start is no longer a row of equal round balls, and the teal shelf grows down over the edge of its rock instead of standing over a black hole.
+- `tools/reef/kit/hero_fingers.py` 0.1.0 grows `kf_kit_fingers_<gold|violet>_<d|e|f>_v246`: d a flat mat with bays (1.6 x 1.0 m), e high at one end (1.5 x 0.9 m), f with one side broken off, bare stubs and young fingers (1.1 x 1.1 m). Far levels from 3, 6, 11 and 17 m.
+- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace.
+
+## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), in the game since 26 Dec with Gary's yes
 - What you will see: at her start the violet tower and the cream sand before it stand in one warm pool of sun (the sand there was grey brown); the water right behind the reefs is calm and deep, only the upper part of the picture ripples.
 - New "sunny" of a level's warm place ("sun": "places", 0 = as before): how far it keeps the drifting shade between the gaps of sun off itself. For the star of a view that no placing of the gaps can serve without losing another. Test T14.
 - The garden's two older warm places are gone: at 1.7 and 1.5 x plain sun they had done nothing since its sun ("base") went to 2.1. Same picture without them; T14 now fails such a place.
 - "under_band" .6 (was 1) and it ends sooner toward the horizon.
 
-## The calm garden's light, next step: a living surface at the meeting, her golden reef in the sun (25 Dec night, water and light thread), waiting for the garden lead's verdict and Gary's yes
+## The calm garden's corals stand in broad fields of one colour (25 Dec night, garden picture thread), in the game since 26 Dec with Gary's yes
+- What you will see: where dozens of small corals of many colours stood dotted over a rock, they now stand close together in wide cushions, one colour a field: golden at her start, violet at the domes, rose, teal and gold at the ledge. Shelves of plate coral lie over the golden reef and over the ledge. Small corals on the sand lie in beds at the reefs' feet, no longer one by one.
+- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral, with small ones close under its rim: "skirt"), "sizes" (three clearly different ones side by side), "drift" (a bed on the sand), "swap", "drop", "at_most", "hidden" (corals no view can see go as the very last thing, so nothing else moves), "new" (a piece the place has none of yet), "newer" (the same coral in a newer make, in its old seats); the plans are `tools/blockout/garden_steps/cushions.json` and, on its result, `fingers.json`. The clownfish's home is always left open.
+- Red fans on the crown of the domes became lavender: at 12 m the water leaves red only brown, however light its paint.
+- Two new corals from the hero corals thread stand in it: a teal shelf (`kf_shelf_a_teal_v248`) over the ledge and a broad low rose one (`kf_cushion_a_rose_v248`) on its near slope. The golden reef at her start wears finger corals that are no round balls (`kf_kit_fingers_gold_d`, `_e`, `_f_v246`).
+- 32 stones, 2,330 living corals (2,348 before), 7,195 with shells.
+- `tests/test_calm_garden.gd`: the slow visitor, her camera up, stays on the side of the clownfish where she is. She was drawn back to one fixed place, swam round and round over them when she had come a little higher, and never had one still in the picture. Checked on the garden before too: passes on both.
+
+## The calm garden's light, next step: a living surface at the meeting, her golden reef in the sun (25 Dec night, water and light thread), in the game since 26 Dec with Gary's yes
 - What you will see: above the meeting the water shows a soft, pale, broken band of ripples where it was one flat teal; at her start the golden reef's top plates stand in the sun.
 - New level water number "under_band" (0 = not; the garden 1): looking level, no wave opens a window to the sky, so far waves that tip toward the eye catch some of its pale light. An art lever; places that do not ask for it keep their surface.
 - New placing of the garden's gaps of sun ("cloud_m" 8.78, "cloud_at", "cloud_t"), found with `tools/light_truth/gap_search.py`; the two ochre plates are named in "sun_on".
 - Tried and left out: letting a gap of sun darken the shafts in a place with a light grid. The garden has no grid and has that dark already (difference 0.18 of 255).
 
-## The calm garden gets a far part: reefs in the haze, shafts of sun, a table coral (25 Dec evening, garden picture thread), waiting for a blind round and Gary's yes
+## The calm garden gets a far part: reefs in the haze, shafts of sun, a table coral (25 Dec evening, garden picture thread), in the game since 26 Dec with Gary's yes
 - What you will see: at her start and half way in, paler blue and turquoise reefs stand behind the near ones where the water was empty; soft shafts of sun come down; the pink slab at the domes is a grown table coral; the corner behind her head in the meeting picture is quiet and dusky.
 - New `tools/blockout/garden_step.py` 0.1.0: one more reef into a place that stands already, from a plan in words (`tools/blockout/garden_steps/far_reefs.json`): a stone turned, scaled and sunk to a height, whole fields of one kind grown on its faces, and as many corals taken out elsewhere (first those nobody can see), so the number stays 2,348. It also sets how light named corals stand in a box. Run it on the scene before the step, never on its own result.
 - `tools/blockout/place_keyframe.gd`: a try may set the light on the --cast's girl and fish ("her", "lamp", "fish").
@@ -32,6 +55,14 @@ day the milestone was reached.
 - `tools/coherence_shots.gd`: the planted fault for the coral paint knows the shader's new line again (proof: healthy lagoon 1.52, fault 63.3, limit 3.0).
 - Joined: finer stones (garden10, and garden11 with a grown foot, rock thread), softer edges and a brighter middle (light thread 14:10, cloud_edge, tint_from), table coral and velvet only on the sunny side (hero corals thread), ripples half way in (floor thread).
 - 32 stones (25 before), 7,213 corals and shells (7,213).
+## Great smooth boulder corals, ready to place (25 Dec, hero corals thread)
+- What you will see once they are placed: broad calm masses about 2.5 m wide between the crowds of small finger corals (two blind judges: "too many small equal finger corals").
+- `tools/reef/kit/hero_boulder.py` 0.1.0 grows `kf_boulder_a_violet_v243`, `kf_boulder_b_mint_v243`, `kf_boulder_c_ochre_v243` (massive Porites: lobes of many sizes, two or three hills, star cups 15 mm wide; 40,000 triangles near, four far levels from 6, 12, 20 and 32 m). They replace domes of 0.55 m stood at 2 to 4 times their size, whose cups grow into rings as wide as a hand. No scene names them yet.
+
+## A true table coral, and velvet that lights up only in the sun (25 Dec, hero corals thread)
+- What you will see: the pink slab at the domes is now a table coral in three thin tiers on a forked stalk, leaning out so its tops show from below; near corals no longer wear one pale outline all round; the near salmon corals are deeper, with darker gaps.
+- The slab was a small soft coral (leather_toadstool) stood at 5.5 times its size. `tools/reef/kit/hero_tiers.py` 0.1.0 grows `kf_tiers_a_rose_v242` (2.5 m, 56,000 triangles near, four far levels); it stands on the shelf in front of the pillar, one piece for one piece.
+- Coral life 0.5.0 (`look/coral_life.gdshaderinc`, `look/seabed_surface.gdshader`): the fuzz takes the sun only on the side that faces it, takes a third less of the water's own light, and thins out within 4.4 m of the eye. A hard coral weighs 11,133 on the M1 (was 11,088; limit 12,000).
 
 ## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
 - What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
@@ -62,7 +93,7 @@ day the milestone was reached.
 - Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
 - Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
 
-## The garden's last three bare stone faces (25 Dec, rock thread), waiting for a blind round
+## The garden's last three bare stone faces (25 Dec, rock thread), in the game since 26 Dec with Gary's yes
 - What they show: the pale ledge half way in has blocks and steps instead of one smooth slope; the rock between the pink corals is a quiet brown rose, not raw red; the big far reef stands on the sand, its narrow end no longer leans over in a straight cut.
 - `finish_head.py` record key `foot` (`cover.py footed`): under a stone's belly the shape goes down to the sand. `stone_seats.py` slides what lay under the belly out to the new face (give it the level's folder).
 - The far reef's first foot was a box where the sand lies low. Now it is grown: ledges, buttresses and gullies that widen down to the sand (`cover.py footed`, `foot` = [height, base]): `v8_head_garden11_te`, list `stones_garden11.json`, replaces garden10_te.
@@ -73,6 +104,112 @@ day the milestone was reached.
 - `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
 - The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+
+## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
+
+- A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
+
+
+## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
+- Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
+- Drawn frames clean on the measured (B15) and odd body (B37, B39), red every night since 22 Dec. Grey figure 121 of 121 at 20, 30, 60 and 120, measured figure 121 of 121 at 60; the odd body's and the girl's open lists as before.
+- Tests: 13 planted faults no longer met a case that shows them; they are planted beside `lvlglobal` now (`--fault x+lvlglobal`), which alone passes there. New faults lvlglobal, airpivot, airfold, landflat.
+- Still open: the girl at 30 pictures a second on the stairs and ramps (B37 68 mm for two ticks, B14); random walk seed 2002, legs 24 mm into each other for a tick, limit 20 (on main before this too).
+## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
+
+- Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
+
+## The plain figures breathe as before; two planted faults are caught again (26 Dec, girl in the game thread)
+- Nothing to see in play. The breath rule made for the girl's recorded walk (#728, `character_brain.gd` `_cadence_lock` ahead) also ran on the grey and measured figures, moved their steps, and the moments the planted faults liftfar (B18, 120 Hz) and carrykick (B40, odd body) were caught at were gone. It is on now only where recorded people walk (`cadenceAhead`).
+- Grey and measured figures 121 of 121 at 60; the odd body's open list as before.
+
+## Mouths that rest a crack open, quieter gill lines (26 Dec, fish faces thread)
+
+- In the game, no packing needed: a calm fish's lips stand a crack apart in front between breaths, each fish its own crack, and its mouth corners rest a little higher; before, every mouth was a sealed, drooping fold. The teeth stay dark until the mouth is really open. A calm breath swings the gill covers 0.45 of the way instead of 0.7. (`head_motion.gd` JAW_REST, CORNER_REST, BREATH_COVER; test S56)
+- Maker: the record's `skeleton.gills.show` [cover, cheek bone] now also quiets the gill cover's own drawn line, not only the cheek bone's. Values for the five close fish: project files, work_dec25_faces/covers_round9_block.json.
+
+## A clownfish's soft mouth, quieter gill covers, darker pupils (26 Dec, fish faces thread)
+- What you will see at once: from the front, the light in a fish's eye is half as large, so its pupils are dark.
+- Once a species is packed again: a clownfish with full soft lips that fade into its cheeks, where a line ran across the whole face with a dark crease down both sides; a sergeant major with a softer mouth; gill covers whose rim is thinner and half as bright (a blind judge: "a pasted disc", "embossed metal"), the wide soft shade behind it stays.
+- Read off living clownfish head-on (iNaturalist, measured only).
+- Maker: record `mouth.soft` (`face.py` `SOFT`, `Face.quiet`), 0 = as before; `coat/skin.py` `RIM`, `face.py` `COVER`, `RIM`. Game: `creature_school.gdshader` `EYE_WINDOW_ON`. Values: plans/species_system/work_dec25_faces/mouths_round8_block.json.
+
+## The girl on land: stairs, beach, and the places where one can walk (26 Dec, girl in the game thread)
+- What you will see: the finished girl also in the aquarium hall, the test beach and lagoon, the open island and the grey Coral Garden; before, the grey swimmer stood in for her there. Other grey places keep it for now.
+- On a small landing between stairs she no longer half sits for a moment. Cause: she went over to the recorded steps for half a stride and had to leave them again; `body_rig.gd` `_pw_ground` now asks for clear ground further ahead and behind before she begins them.
+- Coming out of the sea no boot goes into the sand any more (it was 27 mm). Cause: where no bend of the toes clears the ground the largest one tried was kept, and with a thick sole that is the deepest; the shallowest is kept now (`_skeleton`, toes).
+- While she is on her feet the camera looks over her pack to what lies ahead (`camera_rig.gd` `OVER_PACK`, `actor_rig.gd` `stand_share`); it stood at her own eye height close behind her and hid the place. The grey swimmer keeps the old one. Three new camera cases, 13 of 13 at 30, 60 and 120.
+- Who swims where: `BodyLengths.choose` in `game_main.gd`, `test_level_main.gd`, `aquarium_main.gd`; `"swimmer"` in a place's record. `AO_GIRL_BODY=standin` brings the grey one back. The Mac speed check now runs with her: her numbers are not to be put beside older ones.
+- Film tool: `tools/girl_land_film.gd`, any place with a floor through the player's camera.
+- Body tests at 60 ticks: the girl 118 of 121 (B17, B18 cured; open B91b to d, how her hands rest close over the sand, each by a hair).
+
+## The girl's springy walk beside the calm one, and hands that hang from their wrists (26 Dec, girl in the game thread)
+- What you will see where she walks on land: calm steps, and after some seconds of walking freely over level open ground a springy stretch with big swinging arms, then calm again. Setting off, stopping, sharp turns, slopes, walls and steps are always the calm walk's. Her hands no longer fold back or roll over in a turn.
+- Wrist, cause: the hands are the loosest thing in the recordings, up to 63 deg bent and 79 rolled in a turn. `tools/mocap/people_walk.py` `wrist()` lets each angle follow the person up to 14 deg.
+- One table for both moods (`assets/girl/walk/people.*`, replaces `calm.*`); the calm walk's choices are the same to the bit. `body_rig.gd` `_pw_mood` says when; `AO_GIRL_WALK=calm|springy|own` for films and tests.
+- A boot that steps home after a stop keeps off the other by the thickness of her trousers.
+- Body tests at 60 ticks: the girl 116 of 121 as before; with springy forced wherever there is room 112 (also B12 30 cm, B40, B62, B81, each by a hair or by its own nature: springy arms swing wider than the calm posture asked there).
+## Fish that look where they swim (26 Dec, fish faces thread)
+- What you will see: a calm fish holds its eyes a little ahead and down and glances about from there; before, its pupils stood in the middle and stared at nothing (two blind judges). The light in each eye is a ragged piece of the water's surface, another shape on every fish and species.
+- Game: `head_motion.gd` `GAZE_REST` (test S55), `creature_school.gdshader` `eye_window`. Close pictures from the side (`fish_close.gd`) show it too: they had the fish look at the viewer. Moods and targets move the eyes as before.
+
+## Five fish, five eyes; gill covers that stand off (25 Dec, fish faces thread)
+- What you will see at once: every close fish's iris lies in the brow's shade at its upper edge instead of being one even disc, and the pale hard ring round the eye is softer.
+- Once a species is packed again: the sergeant major's eye is dark with a hair of pale gold at the pupil (it was a large beige disc), the bluestripe snapper's is silver broken by copper patches (it was brown), and glints are no longer one size on all. A gill cover has a pale soft rim with a wide shade behind it, and the cheek bone's line steps back; before, both were the same hard line and read as engraved.
+- Read off living fish (iNaturalist, measured only) after two blind judges asked for it.
+- Cured on the way: at a snapper's cheek notch the coat took the bone's inside for its outside and drew two crossed hair-thin strokes (`coat/skin.py` `_edges`).
+- Maker: `coat/skin.py` `CAST`, `RIM`, `GAP_OF`, `RIM_OF`; `face.py` `COVER, PREOP`, `EDGE`, `RIM`; record `look.catch` (the glint's radius and softness). Game: `creature_school.gdshader` `EYE_BROW`, the silver sheet's patches, `eye_slime`. Values: plans/species_system/work_dec25_faces/eyes_round6_block.json.
+
+## The girl walks in the steps of real people (25 Dec, girl in the game thread)
+- What you will see where she stands on land: she walks, turns, stops and runs the way recorded people do, with quiet arms and long easy steps ("Calm", Gary's pick). Boots and trouser legs no longer go through each other. Places with land still show the grey swimmer until her slopes and stairs are filmed.
+- `core/m04_body/people_walk.gd` plays tables cut from recordings (`tools/mocap/people_walk.py`; 100STYLE and CMU, credits in `assets/girl/walk/CREDITS.md`, they must stand on the credits page). Steps up and down, side steps, wading and seats stay with the rules in `body_rig.gd`, which hand over with both boots known. `AO_GIRL_WALK=own` = the old walk.
+- Cause of the clipping: recorded people are slim, her boots are thick; the boots now keep 18 cm between their middles (`_apart`, `foot_placer.gd` `leg_half`).
+- Body tests at 60 ticks: grey and slim figures 121 of 121, the girl 116 (before 113). Open: B17, B18 (boots in the sand as she comes out of the water), B91b to d (hands near the sand). At 30 ticks a few more miss by a hair.
+- Supersedes her walk made of rules, for her body only.
+
+## First Cave: clearer blue water, corals rooted in the stone, three sharks to see (25 Dec, caves and coral trees thread)
+- What you will see: the cave's back walls show their beds and violet stone through clear blue water, where they lay under one flat teal veil. Soft corals leave the stone straight and have young ones round their feet; before, they stood like pegs stuck in at a slant and a loose chip hung under the right ledge. Sand lies up smoothly against the stones instead of ending in a sawtooth. The small shark now shows its head and side (sharks thread, PR 724).
+- Water: `world_dress/light/canyons.json`, the cave's room ("clear" 4.6 to 6.2, "cdom", "neutral", "deep", "bounce", "glow_beams"), chosen blind out of five.
+- Corals: `picture_corals.py` `rooted()`; 636 more colonies in the cave. Sand: `first_cave_light.py` `BANK`.
+- Blind judges: 6.5 against 6.0 for the last round, Blender 7.9. Pack canyons_r15 (what changed; the rest stays in r14 and r12). Not measured on the Mac.
+
+## Lips and jaw plate of a trevally, irises that match (25 Dec, fish faces thread)
+- What you will see once a species is packed again: a bluefin trevally with thick pale lips over a jaw plate that widens to a straight cut end, no dark teeth in its open mouth, and an iris in rings (a hair of light at the pupil, gold, a brown band, a duller gold); a clownfish whose iris is as orange as its face; a moon wrasse whose iris is as deep as its stripes. At once, for all close fish: a quieter pale rim round the eye.
+- All read off living ones (iNaturalist, measured only): eight trevallies, one sharp clownfish, eight wrasses. Asked for by a blind judge.
+- Maker: record `mouth.plate_end` (`face.py` `SPATULA`, `Face.bar`), `look.band`, `look.line` (`eye_look/maps.py`); a species that says nothing stays as it was. Values: plans/species_system/work_dec25_faces/ (trevally, clownfish, wrasse blocks).
+
+## First Cave: noon sun on the corals, corals with real gaps, softer stone (25 Dec, caves and coral trees thread)
+- What you will see: a second, small opening in the cave's roof lets the sun lie across the sleeping sharks and up onto the teal corals behind them. In the First Cave and the Canyons, soft corals are heaps of single round balls, sea fans show their ribs, branching corals have deep roots and pale tips; before, they looked like melted wax and flat sheets. The cave's stone is matte and finely pitted, with broad soft drifts of colour.
+- Corals, cause: the game knew light and shade for whole colonies only; Blender traces every gap. Cure: `tools/blockout/coral_depth.gd` traces it once and lays it into each coral's paint; every bake of these places does it.
+- Opening: `first_cave_light.py` `HOLES`, two short ones; one long opening woke all three sharks at once. The sharks' shady beds moved to free sand by the left wall, their round swings closer to it and they glide in from further back (`heap.json`), so none lies down bent.
+- Stone: tile "carved" (`ledge_pores.py`), worn by the cave's parts with their own relief (`"bump"` in a level's "other" ledges). `first_cave_light.py` starts from the untouched ground, so running it again no longer digs the sand deeper.
+- Pack: canyons_r14 (what changed; the rest stays in canyons_r12). `place_keyframe.gd` tries can swap a place's corals, their skin and its stone ("life", "skin", "stone").
+- Not measured on the Mac.
+
+## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
+- What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
+- Once a species is packed again: the skin under the eye lies flush on the cheek. It rose to the eye like a mound, whose underside read as a dirty smudge.
+- Engine: `creature_school.gdshader` `lip_turn` with `lip_line` read off the lining by `creature_school_mesh.gd` `mouth_front` (test S54); `EYE_FOOT`; the lids' thickness runs from the upper to the lower round their corner. Maker: `form.py` `UNDER_EYE`.
+
+## A silver flank gives way to a coloured side fin (25 Dec, close fish thread)
+- What you will see once a species is packed again: a bluefin trevally's yellow side fin grows out of its flank, its yellow coming in over the fleshy root. Until now it began behind that root at one straight cut.
+- Two causes. `maps.fin_exit` read where the fin leaves the skin off the flat card, which lay in the flank for its first third: the skin's silver was painted that far up the fin. It is now read off the close fin, which lies on the flank from its root on. And `maps.pale_beside` asked whether the skin is lighter than the fin; a silver flank and a yellow fin are equally light, so silver counted as pigment and the root wore it to the last. Now skin with next to no colour of its own gives way too, unless it is dark (`GREY_SKIN`).
+- Test: `test_near_fins` `test_pale_skin_lends_a_coloured_fin_no_paleness` (silver, a dark bar, a yellow flank).
+
+## Bare skin catches the light in many small glints (25 Dec, close fish thread)
+- What you will see once a species is built again: a forehead and snout with fine low bumps, so the light breaks on them. Until now it stood there in one clean spot, and every blind judge read wax or vinyl.
+- Cause: the skin's grain was there but only 1.3 degrees high. `coat/skin.py` `GRAIN` is now finer and two thirds stronger; what is too fine for a species' picture is left out one size at a time (`grain(shown=)`), where before the whole grain went with its finest part.
+- Tried on the snapper at three and six times the old strength, and on the clownfish at two and a half, where it was orange peel in the sun. Test: `test_root_skin` `test_bare_skin_has_a_surface_of_its_own`.
+
+## A side fin lies on the flank, never in it (25 Dec, close fish thread)
+- What you will see once a species is packed again: a side fin whole down to its last ray, leaving the body in one clean oval of flesh. Until now the lower rays ran inside the belly's round side and the skin cut the fin off there; beside the cut the flesh of its root stood up as a small spur.
+- Cause: a side fin's card is flat and the flank is round. `cage/near_fins.py` `off_flank` lays the fine sheet on the flank before its root is built, and once more after its web is slack (`LIES_OFF`, `LIES_FROM`).
+- Test: `test_near_fins` (planted: the card as it comes).
+
+## Gills and teeth are lit as far as mouth and cover stand open (25 Dec, fish faces thread)
+- What you will see: when a fish breathes, its gill cover lifts over a thin dark crack instead of a hard bright red line; teeth in a mouth hardly open lie in the lips' shade instead of standing out like false teeth. All close fish, without a new pack.
+- Cause: the lining's shade is baked with mouth and cover wide open. `creature_school.gdshader` (`enclosed`: `GILL_LIT`, `TOOTH_SHUT`) now follows the jaw and the cover (`head_motion.gd` row 0).
+
 ## The bluestripe snapper read off living ones (25 Dec, close fish thread)
 - What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
 - Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
@@ -164,6 +301,7 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
 - SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
   20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
@@ -189,20 +327,24 @@ day the milestone was reached.
 - `look/coral_life.gdshaderinc` 0.2.1: life_root, life_thin, a cap that keeps the hue. The bushes take part of this coat now too. The lagoon does not have it (life off there).
 - `look/coral_macro.gdshaderinc` 0.5.1: star cups stay visible to about 5 m, was 3.
 - Weight on the M1: 11,081 instructions, was 10,870. Not timed on the Mac.
+
 ## Far corals keep their stone foot in the lagoon (25 Dec, hero corals thread)
 - What you will see: from 3 m on, the lagoon's slanting staghorns and wall sea fans no longer lose the wide stone foot they stand on, and the fan's foot is stone, not pink.
 - Cause: `hero_far.py` builds a far coral from its lines, and the foot is no line. `tools/reef/kit/far_feet.py` puts the near foot's own outline under every far level (21 to 120 triangles); `tools/reef/mesh_arrays.gd` hands a library's meshes over and back.
 - 40 far meshes of `lib_garden9` (pack `lib_garden9_feet.tar`), same names, no cell rebuilt. Run both again after the library is rebuilt from its .glb files.
 - made_vs_drawn on these ten corals: outline, colour and variety pass. Two "lean" rows stay red: the row reads an angle of 0 where it has too few pixels to measure one.
+
 ## Star cups on the domes, combs on the brain corals (25 Dec, hero corals thread)
 - What you will see in the calm garden: close up, a dome coral is covered in low round cups with small rays, a brain coral's walls carry fine blades and its valleys are a deeper, warmer violet. Both had the same smooth skin before. Their smooth base now turns under the crown and wears a duller crust.
 - `look/coral_macro.gdshaderinc` 0.5.0: UV.y 3 to 4 = star cups, 5 to 6 = comb. Every other piece is drawn as before.
 - `tools/reef/kit/close_skin.py` writes these numbers into finished pieces, no regrowing: eleven domes and brains v226, in the garden in place of v218, v220 and v223.
 - Weight on the M1: 10,388 instructions, was 9,945. Not timed on the Mac.
+
 ## Plate corals with ribs (25 Dec, hero corals thread)
 - What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
 - `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
 - `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
+
 ## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
 - What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
 - Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.
@@ -259,6 +401,7 @@ day the milestone was reached.
 - Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
 - Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
 - `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
+
 ## The girl looks into her turns (25 Dec, girl in the game thread)
 - What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
 - Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
@@ -488,6 +631,7 @@ day the milestone was reached.
 - New level water key "slope": the slope of the waves overhead that widens the sun's disc, so how soft a branch's shade has grown when it lies on the sand (left out = the lagoon's .09, as before; the sheltered forest .05).
 - `coral_trees_bake.gd` takes `life_only`: packs only the small corals.
 - Bark weight on the M1 (compiler count): 15,527 instructions (was 15,483), rock 10,891. Not timed on the Mac.
+
 ## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
 - What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
 - A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.
@@ -495,6 +639,7 @@ day the milestone was reached.
 - Speed: `look/god_shade_cells.glsl`, 64 x 64 cells for each shade picture, tells most of the water that it is lit or dark in one read: 2 reads a step in open water instead of 4, the same picture. Not timed on the Mac yet.
 - Tests: test_god_rays G7 (the edge widens as the sea spreads the sun), G8 (a soft edge glides past the eye without jumps).
 - Before and after: `plans/look/god_rays_dec24/canyons_strip.jpg`.
+
 ## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
 - What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
 - What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
@@ -504,6 +649,7 @@ day the milestone was reached.
 - `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
 - `giants.py`: ray belly without streaks, gills with a lit edge.
 - Supersedes: canyons_r4, coral_trees_r3 of the store (kept).
+
 ## The garden's brain coral in lilac (24 Dec, hero corals thread)
 - What you see: the brain coral beside the girl is lilac. In salmon it melted into her orange suit; lilac sets the yellow off.
 - `hero_brain.py`: the colour "lilac", with ridges deeper than the lead's trial, because the garden's sun pales them. Three colonies `kf_brain_a*_lilac_v223` with four far shapes each (`lilac_brains_v223.tar`). The garden's list takes one up; nothing in the lagoon names them.

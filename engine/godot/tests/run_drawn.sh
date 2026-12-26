@@ -52,7 +52,10 @@ rm -rf "$OUT/fault"
 if [ -f assets/girl/route_a/girl_body.glb ]; then
   # (heelghost is planted beside holdlead: the leg's hold solved where it holds the ankle takes 13 mm of its 82, to inside
   # B4's debt; holdlead alone is inside it too, 48 mm)
-  for fc in "heelghost+holdlead:B4 sprint" "reachdrop:B34 hits"; do
+  # (drawn nightly 3) lvlglobal: a planted foot rolling by the level taken at the OTHER foot's lift-off must FAIL B15 (2.83 s
+  # walking up to the 60 deg ramp: the foot she stands on loses its roll as the other leaves the ground for the first step
+  # that is not a level one, the swings are cut to 0.15 s and the knee reverses 8 times in half a second, D3)
+  for fc in "heelghost+holdlead:B4 sprint" "reachdrop+lvlglobal:B34 hits" "lvlglobal:B15 ramp"; do
     f=${fc%%:*}; c=${fc#*:}
     rm -rf "$OUT/fault"
     env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=mpfb "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "$c" > /dev/null 2>&1
@@ -69,7 +72,7 @@ rm -rf "$OUT/fault"
 # standroll: the pre-swing roll's clock running while she stands on staggered feet must FAIL the odd body's B81 (12.07 s,
 # setting off at a run: the first foot rolls 57 deg in two ticks, a knee 59 mm). hipstd: the run's stance look ahead
 # bringing her hip up to 0.726 m at take-off, one body's standing hip, must FAIL it too (18.13 s: the stance knee 48 mm)
-for f in standroll hipstd; do
+for f in standroll+lvlglobal hipstd+lvlglobal; do   # (beside lvlglobal: run_all.sh, 26 Dec)
   rm -rf "$OUT/fault"
   env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "B81 posture" > /dev/null 2>&1
   if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "Drawn planted fault $f caught"; fi
@@ -80,6 +83,17 @@ done
 rm -rf "$OUT/fault"
 env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swingsnap --only "B90 reflex" > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT swingsnap NOT CAUGHT"; rc=1; else echo "Drawn planted fault swingsnap caught"; fi
+rm -rf "$OUT/fault"
+# lvlglobal on the odd body: B37 at the foot of the stairs (1.83 s: the knee 7 reversals in half a second, D3)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault lvlglobal --only "B37 stairs" > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT lvlglobal (odd) NOT CAUGHT"; rc=1; else echo "Drawn planted fault lvlglobal (odd) caught"; fi
+rm -rf "$OUT/fault"
+# airpivot on the odd body: a foot in the air held for its flat spot, what is left of the planted pivot on top, must FAIL
+# B39 (1.48 s running off the 50 cm ledge: the calf 53 mm in the take-off tick, D1)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault airpivot --only "B39 sprint" > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT airpivot NOT CAUGHT"; rc=1; else echo "Drawn planted fault airpivot caught"; fi
 rm -rf "$OUT/fault"
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

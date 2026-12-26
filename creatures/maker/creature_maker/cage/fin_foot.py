@@ -21,6 +21,7 @@ FOOT_HIGH = 0.16            # ESTIMATE from the photos: share of a soft ray's le
 FOOT_SPINE = 0.09           # ESTIMATE: ... of a spine's: it stands in a low sheath and folds down into it
 FOOT_LIM = (0.004, 0.017)   # DEFAULT (SL): and never less or more than this
 FOOT_OWN = 0.06             # DEFAULT (SL): ... or than this, where the record says how high it is
+FOOT_RISE = 0.45            # DEFAULT: a high foot rises to its height over the fin's first rays, this much for each step behind its front: at full height from the first ray it ran out over the nape as a hood (moorish idol, 25 Dec)
 FOOT_WIDE = 1.15            # DEFAULT: its reach down the flank x its height (the slips run down between the body's muscles at about 45 deg)
 RIB = 0.09                  # ESTIMATE from the photos: how far a ray's head and its slips stand out of the band, x the rays' spacing (or the band's width, where that is less)
 COVER = 1.2                 # DEFAULT: flesh over a ray's head, x the ray's half width ...
@@ -43,8 +44,8 @@ unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-15)
 ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 
 
-def stand(g, t, rays, spines, form, foot=None):
-    """g: a back or belly fin's fine sheet (rows, columns, 3), t: its shares. -> for each column: x, where it leaves the skin (P0, share t0), its length
+def stand(g, t, rays, spines, form, foot=None, show=1.0):
+    """g: a back or belly fin's fine sheet (rows, columns, 3), t: its shares. show: how much of its rays the flesh tells of (record skeleton.median.<fin>.rays_show). -> for each column: x, where it leaves the skin (P0, share t0), its length
     L and way up, how high (H, share `edge`) and how wide (W) the flesh stands round it; None for a fin too low to have a foot. foot: the species' own
     share of its rays (record skeleton.median.<fin>.baseBand.w): a clownfish's back and belly fins are body for a third of their height, a fin with a line along its base looked stuck on (24 Dec).
     A back fin is the one that stands on the back: told by its tips over its roots, one whose rays trail lower than they start (threadfin butterflyfish) was a belly fin with no foot (25 Dec)."""
@@ -54,8 +55,9 @@ def stand(g, t, rays, spines, form, foot=None):
     if gaussian_filter1d(L, q, mode='nearest').max() < 3 * FOOT_LIM[0]: return None
     soft = np.clip((ph - (spines - 1)) / 2, 0, 1) if spines else np.ones(nc); L_ = gaussian_filter1d(L, q, mode='nearest')
     high, lim = (foot, (FOOT_LIM[0], FOOT_OWN)) if foot else (FOOT_HIGH, FOOT_LIM); H = gaussian_filter1d(np.minimum(np.clip(L_ * (FOOT_SPINE + (high - FOOT_SPINE) * soft), *lim), 0.4 * L_), q, mode='nearest')
+    if foot: H = np.minimum(H, FOOT_LIM[1] + FOOT_RISE * np.minimum(P0[:, 0] - P0[:, 0].min(), P0[:, 0].max() - P0[:, 0]))
     gap = gaussian_filter1d(np.abs(np.gradient(P0[:, 0])) * q, q, mode='nearest')
-    return dict(top=top, sg=sg, q=q, x=P0[:, 0], y=P0[:, 1], t0=t0, L=L, up=unit(g[np.minimum(r + 3, rows - 1), c] - P0), H=H, W=FOOT_WIDE * H, edge=np.minimum(t0 + H / np.maximum(L, 1e-9) * (1 - t0), 0.6), rib=RIB * np.minimum(gap, FOOT_WIDE * H) * (0.15 + 0.5 * np.cos(2 * np.pi * (ph - np.round(ph)))))
+    return dict(top=top, sg=sg, q=q, x=P0[:, 0], y=P0[:, 1], t0=t0, L=L, up=unit(g[np.minimum(r + 3, rows - 1), c] - P0), H=H, W=FOOT_WIDE * H, edge=np.minimum(t0 + H / np.maximum(L, 1e-9) * (1 - t0), 0.6), rib=RIB * show * np.minimum(gap, FOOT_WIDE * H) * (0.15 + 0.5 * np.cos(2 * np.pi * (ph - np.round(ph)))))
 
 
 def line(form, top):

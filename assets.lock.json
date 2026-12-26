@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "2af60ddd20cf58349f6f4de2b592c711",
-   "bytes": 657228,
-   "store": "project files plans/look_refs/school_above_29346845/",
-   "built_by": "LC1 render of the nightly on main 29346845, 24 Dec (42 of 480 blocks past the limit, worst 7.6): the trevally of PR 611, living shape with the larger, bluer tail Gary said yes to. Now and before, close up, in the store"
+   "md5": "188471b2675ab566935a81b9c29ddfce",
+   "bytes": 652848,
+   "store": "project files plans/look_refs/school_above_0375ca3/",
+   "built_by": "LC1 render of main 0375ca3, 26 Dec (60 of 480 blocks past the limit, worst 5.8): the sea floor map no longer has the school stamped into it (264673d and 041fc28, 25 Dec), so the sand under the fish has the colour of the sand beside them; the fish's tails and bodies follow their turns (9 blocks). Now and before, and both floor maps, in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
@@ -20240,17 +20240,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
-   "md5": "4cb35a5bcfc9495aac65b006ca500464",
-   "bytes": 44199751,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "9087b12754ca8d5ee9a277c543a2379f",
+   "bytes": 35373367,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/coral_depth.gd"
   },
   {
    "path": "engine/godot/assets/world/canyons/light.res",
-   "md5": "4636d210d559328613a8f363d9b9ffb4",
-   "bytes": 14958755,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "f1ecfa4e0ec19cb6d4e4afaa58440af4",
+   "bytes": 14958314,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/place_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/nurse_shark.res",
@@ -23152,31 +23152,31 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight.res",
-   "md5": "90399f83fb2ac992aa2233375a56c0d0",
-   "bytes": 96598,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "69174d050b8ab0729707c15100ae959c",
+   "bytes": 147032,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_col.res",
-   "md5": "29277d6f39c20cfe91e74f125a7698a0",
-   "bytes": 106561,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "33d76eae1e3c002180eba73237ba48bc",
+   "bytes": 185143,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_shade.res",
-   "md5": "d7e4c28db002a93f1a351b6473c7fcab",
-   "bytes": 86656,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "acabb72bb381255c19c212a06f5aa1d7",
+   "bytes": 132993,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00.res",
-   "md5": "b88902617c5c629807a02a4a42645f45",
-   "bytes": 209958,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "1ed4f241ea8c7004052b126e9ff5a33a",
+   "bytes": 209913,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00_col.res",
@@ -23194,10 +23194,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01.res",
-   "md5": "4350c4c9bea5529c04e677ede730a4ab",
-   "bytes": 243020,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "90afbbb12fc3bbf75e1dc4af1e98e3d1",
+   "bytes": 242988,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01_col.res",
@@ -23215,10 +23215,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03.res",
-   "md5": "ccefab5388b6d2f5e36ee2ca7d0f27cd",
-   "bytes": 1183629,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8997eaa42a3cc72399a20517e45b85e5",
+   "bytes": 1183507,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03_col.res",
@@ -23236,10 +23236,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04.res",
-   "md5": "d72dad9f829a5cab84fb54ef8cd28ef7",
-   "bytes": 798923,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "9f9938bd9e9387c7a718256d5975598d",
+   "bytes": 798879,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04_col.res",
@@ -23278,10 +23278,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06.res",
-   "md5": "bb21b2a1b4c4de9aed5b55563079b7ed",
-   "bytes": 1137255,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "e2d843b2e5b2ab28f4abd73342a9bb0e",
+   "bytes": 1137239,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06_col.res",
@@ -23299,10 +23299,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07.res",
-   "md5": "77dd4b820a6c122e134cedb3c8186580",
-   "bytes": 1442764,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7f830ce85c337e27232d7e80da88ed6a",
+   "bytes": 1442817,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07_col.res",
@@ -23719,10 +23719,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20.res",
-   "md5": "b59fde600d763dd0f53e0ae61c0561b3",
-   "bytes": 78257,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8868ff5a5ff2fb0b6863efbd4f5c1048",
+   "bytes": 78261,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20_col.res",
@@ -23740,10 +23740,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21.res",
-   "md5": "e3b098b26425a01d3b605e8cba7b3619",
-   "bytes": 55510,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "17293b5d432cfb40e1051723f28c512f",
+   "bytes": 55494,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21_col.res",
@@ -23761,10 +23761,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22.res",
-   "md5": "d6d3f35a9ed573f09b5aadb0a21488e6",
-   "bytes": 80775,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "f2e884a392caa7e5bab6a3e7fd01b6f9",
+   "bytes": 80777,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22_col.res",
@@ -23824,10 +23824,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25.res",
-   "md5": "23c213ac7052f1822717e73ea2735c87",
-   "bytes": 51867,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "026eb55f6763df52dd113789d5fcbf63",
+   "bytes": 51853,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25_col.res",
@@ -23845,52 +23845,52 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26.res",
-   "md5": "f62be637aa5307fc22d79d20a256575d",
-   "bytes": 61339,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "3bd5c41164f5c074af7e75fa2ece2bbf",
+   "bytes": 55333,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_col.res",
-   "md5": "0cdb79f89402a28c9e84d67615944bb7",
-   "bytes": 38101,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7860d7336c99676fe729df3b8da6b51e",
+   "bytes": 90313,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_shade.res",
-   "md5": "4f1d6ba3cf0dd1e1be3c7d039c085614",
-   "bytes": 37881,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "17f0a02f961de4cceb4cc6ec0fcc93a3",
+   "bytes": 92826,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27.res",
-   "md5": "6a1bf92f6e790ce0a5ed56e524cd362e",
-   "bytes": 48764,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "fa7b7dbe78254ba0357841f34eeac729",
+   "bytes": 47783,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_col.res",
-   "md5": "c05f6859e6f99c6762549c48443af988",
-   "bytes": 50359,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7e02644547ae8a330755987ed80080d6",
+   "bytes": 104192,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_shade.res",
-   "md5": "eedf17c11d6f2eaa78a95b0c104786aa",
-   "bytes": 43406,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "51a8ce49a9880e567ad342d1cee19327",
+   "bytes": 83840,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28.res",
-   "md5": "d982251884813e621d6abd093593e547",
-   "bytes": 51911,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "9f9a8c31bc05c6e623997412c0833901",
+   "bytes": 51891,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28_col.res",
@@ -23929,10 +23929,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31.res",
-   "md5": "715f495862a8e76819883d845755f96d",
-   "bytes": 26955,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "cdcef968586fff7616773146a9dea6e7",
+   "bytes": 26952,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31_col.res",
@@ -23950,10 +23950,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32.res",
-   "md5": "d0ebddc3936159dacdd96b2bd793f530",
-   "bytes": 50042,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "86be14812067a3fd75d4f1f589185399",
+   "bytes": 50076,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32_col.res",
@@ -23971,31 +23971,31 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33.res",
-   "md5": "243f040926713a95a1e1439e32848617",
-   "bytes": 46940,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "4ef2290b29f38c6a79e524a30b7b3b6c",
+   "bytes": 46934,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_col.res",
-   "md5": "85ca0ec14b456e5d546798bd93f70a20",
-   "bytes": 42086,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "02310875693c8b1518200a9a3461d3b0",
+   "bytes": 42152,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_shade.res",
-   "md5": "16165cb84a427f4213dc8232de2395df",
-   "bytes": 39705,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "aa09ff13541db7277203c6d979bada92",
+   "bytes": 39823,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34.res",
-   "md5": "6f94cf90a84589d212cc2d66a6a67693",
-   "bytes": 33614,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0a39bf6915ac92e7355b4f168e4cc574",
+   "bytes": 33620,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34_col.res",
@@ -24013,10 +24013,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35.res",
-   "md5": "d918cdedcd48bafa7e0b833e63059303",
-   "bytes": 26312,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "14a358cb4d052f1fc91d7a157db83dcc",
+   "bytes": 26281,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35_col.res",
@@ -24034,10 +24034,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36.res",
-   "md5": "75c6a119211bf2a871bcb3a8930bccd1",
-   "bytes": 40254,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "4f453e4a61af6c306bad8b46f90ed066",
+   "bytes": 40242,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36_col.res",
@@ -24055,10 +24055,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37.res",
-   "md5": "f352c7643e77c9991292ea4ec5135c12",
-   "bytes": 43351,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0c49f88d9e99e30f19c0e6dbe1824032",
+   "bytes": 43371,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37_col.res",
@@ -24076,10 +24076,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38.res",
-   "md5": "6d4e35b2b149e678c415a48e362ee989",
+   "md5": "fe828210997c64cbdc6ff1040e6c276a",
    "bytes": 19957,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38_col.res",
@@ -24118,10 +24118,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40.res",
-   "md5": "0efe9e8371ffd52453674a73d58a2205",
+   "md5": "48ec10fbf65568fd8972f2cf1563caca",
    "bytes": 14716,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40_col.res",
@@ -24139,10 +24139,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41.res",
-   "md5": "d69c1a9b8429854d284c1e88ccb18b88",
+   "md5": "7314d35f4616106a2afc6c1e90b0a02e",
    "bytes": 9197,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41_col.res",
@@ -31096,55 +31096,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "cb694538bb8e1ab463260e11daa9d6be",
-   "bytes": 14169428,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "eb28cc104baf1794b75121a9a16e1043",
-   "bytes": 1992444,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "d7c23af1b306e22f00263fb1672a01c5",
-   "bytes": 489980,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "46aa5fd592a3109a4fc08b233aeb39ed",
-   "bytes": 385820,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "d5a454daf18e05260411243f2a1715d0",
-   "bytes": 50326,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
-   "md5": "5eabb98a44f53b3f20ca316d93906012",
-   "bytes": 24530,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "4f43447b45673d0bbb9875472363bd16",
-   "bytes": 21008,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
    "md5": "24b7009fd051edac4fc171e419825551",
    "bytes": 18514740,
@@ -34372,60 +34323,18 @@
    "built_by": "tools/reef/kit/close_skin.py on the domes v218 and v220 and the brains v223 (hero corals, 25 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
-   "md5": "549df0dbdbd523020f6a551c999a9571",
-   "bytes": 2162584,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
-   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
-   "bytes": 633324,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
-   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
-   "bytes": 150092,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
-   "md5": "4aca7ea6c42d434a96b99d87af89185b",
-   "bytes": 40840,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
-   "md5": "48091ed0b5c32149cd7ea20a5948f735",
-   "bytes": 29012,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
-   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/fine_c.png",
-   "md5": "dfad6d65328e943d4d3f779aa89945a1",
-   "bytes": 7982016,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/fine_n.png",
-   "md5": "6f0074b66baa4c4bf9da17b5f2738266",
-   "bytes": 9923000,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
-  },
-  {
    "path": "engine/godot/assets/girl/light/girl.glb",
    "md5": "9f63f760bbd97b4d8aa72e6970aa142c",
    "bytes": 9470200,
    "store": "project files assets/girl/light_r5.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_room.bin",
+   "md5": "1731f77ff4b568d1218ba2a4e5f717b8",
+   "bytes": 1192362,
+   "store": "project files assets/girl/light_r5.tar",
+   "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
@@ -34457,17 +34366,52 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "d8be3ef4929f58b91a5185a632ed3a5e",
-   "bytes": 1580878,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
+   "bytes": 1586554,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "77c566d5b5c276a6dcfaf586212f4868",
-   "bytes": 151882,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "32d89f2a07aa2771bd75912cdc14e302",
+   "bytes": 152295,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2.res",
+   "md5": "f1e13003dd99ca71540ec5601be3d3a8",
+   "bytes": 146191,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2_col.res",
+   "md5": "4a712ac2f2b5d2901624e3f5af34618c",
+   "bytes": 182187,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cavelight2_shade.res",
+   "md5": "b35005df8f95161d1c827df8c04bf4a4",
+   "bytes": 132783,
+   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_c.png",
+   "md5": "cc6b75e95702a00dc822951850225e9c",
+   "bytes": 6087484,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_n.png",
+   "md5": "c70e1ad4c8c859337b16277f4df83c65",
+   "bytes": 7342939,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",
@@ -34478,9 +34422,9 @@
   },
   {
    "path": "engine/godot/assets/creatures/nurse_shark/body.res",
-   "md5": "8ac1dd67a9172317f21292084e803a05",
-   "bytes": 704861,
-   "store": "project files assets/creatures/nurse_shark/",
+   "md5": "0888b7fc84fff47f0dc8a29fe19a3a69",
+   "bytes": 1477314,
+   "store": "project files assets/creatures/nurse_shark_r2/",
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
   },
   {
@@ -34552,6 +34496,111 @@
    "bytes": 167964,
    "store": "project files assets/vessel/",
    "built_by": "engine/godot/tools/small_sub/build.py"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
+   "md5": "43c19929facb6ec48a2c54e1cd1de535",
+   "bytes": 898608,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
+   "md5": "56e8c58a41ed27d43af26af489d3c205",
+   "bytes": 266011,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
+   "md5": "9a67d9322194ba727ed0b12479fc55ee",
+   "bytes": 136397,
+   "store": "project files assets/girl/hair_r3.tar",
+   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
+   "md5": "cb694538bb8e1ab463260e11daa9d6be",
+   "bytes": 14169428,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
+   "md5": "eb28cc104baf1794b75121a9a16e1043",
+   "bytes": 1992444,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
+   "md5": "d7c23af1b306e22f00263fb1672a01c5",
+   "bytes": 489980,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
+   "md5": "46aa5fd592a3109a4fc08b233aeb39ed",
+   "bytes": 385820,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
+   "md5": "d5a454daf18e05260411243f2a1715d0",
+   "bytes": 50326,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
+   "md5": "5eabb98a44f53b3f20ca316d93906012",
+   "bytes": 24530,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
+   "md5": "4f43447b45673d0bbb9875472363bd16",
+   "bytes": 21008,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
+   "md5": "549df0dbdbd523020f6a551c999a9571",
+   "bytes": 2162584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
+   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
+   "bytes": 633324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
+   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
+   "bytes": 150092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
+   "md5": "4aca7ea6c42d434a96b99d87af89185b",
+   "bytes": 40840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
+   "md5": "48091ed0b5c32149cd7ea20a5948f735",
+   "bytes": 29012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l3.glb",
@@ -35233,34 +35282,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "1731f77ff4b568d1218ba2a4e5f717b8",
-   "bytes": 1192362,
-   "store": "project files assets/girl/light_r5.tar",
-   "built_by": "engine/godot/tools/girl_light/room.py"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "43c19929facb6ec48a2c54e1cd1de535",
-   "bytes": 898608,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "56e8c58a41ed27d43af26af489d3c205",
-   "bytes": 266011,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
-  },
-  {
-   "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "9a67d9322194ba727ed0b12479fc55ee",
-   "bytes": 136397,
-   "store": "project files assets/girl/hair_r3.tar",
-   "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden11_te.glb",
    "md5": "317a52c4dfe0300efe580f01123b2525",
    "bytes": 3351260,
@@ -35322,6 +35343,881 @@
    "bytes": 4196355,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243.glb",
+   "md5": "ef24887ae628e9a1251cfba07da82cf6",
+   "bytes": 2287820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l1.glb",
+   "md5": "7a474b4ad8dd9cca93ed52354a9db74f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l2.glb",
+   "md5": "92089b2db6a89039332125afbe45ceb7",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l3.glb",
+   "md5": "fef4c546ce7b2456764f904aaaf4ba46",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l4.glb",
+   "md5": "8c74324bcda2dcf1dff17756c808bed5",
+   "bytes": 28500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243.glb",
+   "md5": "4862f7f1d1be8c9cf8e64d64b929d010",
+   "bytes": 2374936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l1.glb",
+   "md5": "8dc98b98a53057965cabbcbaaae46ed1",
+   "bytes": 469596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l2.glb",
+   "md5": "eace0afb861c072c4e3646e2d506d81a",
+   "bytes": 113232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l3.glb",
+   "md5": "57c3e8e054a0ef1be55aeb83bac1bc10",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l4.glb",
+   "md5": "1e2e6d090877cc31d6c59b00c4cd3971",
+   "bytes": 28664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243.glb",
+   "md5": "12e3c62f06059a48081b99ca2b453374",
+   "bytes": 2221412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l1.glb",
+   "md5": "e7c278b56fc8892f797b59393e7cc71f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l2.glb",
+   "md5": "7b9903f95c52c03591526522ddf5ef59",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l3.glb",
+   "md5": "1100edde49ec0e4c1b0bf13e3a57dc79",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l4.glb",
+   "md5": "dbce1a5bc228b34fae3c8190d6441dde",
+   "bytes": 32308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244.glb",
+   "md5": "3f48c27feda3189fb6216de80b17cd19",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l1.glb",
+   "md5": "8aeda0560308e3345c793273776f98ec",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l2.glb",
+   "md5": "cfe4d05dc03f48ddb15b6bc9c0aa9ff7",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l3.glb",
+   "md5": "c46102dcfb77e92cd249c3c9564dbbe4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l4.glb",
+   "md5": "0ff38a2044400ce21a4bb979dd1fa72c",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244.glb",
+   "md5": "db6540bcbef0bf88f2977f00ded91a43",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l1.glb",
+   "md5": "e1e74bbf2045098fe2bc4949ab1625ce",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l2.glb",
+   "md5": "e6dfc669ad5e0e7bc04d181e043a9f4a",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l3.glb",
+   "md5": "8b1307a85cd8281db9f70738e54995f4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l4.glb",
+   "md5": "b84e391e8fff1cc9420afd750641afbb",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244.glb",
+   "md5": "9a431de500657339b1292dfba91e4183",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l1.glb",
+   "md5": "b4927cb398daac7170d739caed93a9f2",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l2.glb",
+   "md5": "3d654b3482e29b11476d78297b8819f9",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l3.glb",
+   "md5": "fd72ba3ec0559ac656e04db3d5fac43b",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l4.glb",
+   "md5": "138e0c461b92b22ed6b03081e5382c61",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244.glb",
+   "md5": "a4183455ebd4c6a088273f76d1e74ad9",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l1.glb",
+   "md5": "12fae6a91e2a22b9f8c437e77f4cdeed",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l2.glb",
+   "md5": "4d6bcfcfb406f0ee00e3bf2a02ca3d89",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l3.glb",
+   "md5": "f8a726426fc95959ede227465ba82696",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l4.glb",
+   "md5": "c6307aa8096ddcf8ec80bb183252be66",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245.glb",
+   "md5": "5c0b088f24425c7a2677ffeeb13e86fd",
+   "bytes": 1778468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l1.glb",
+   "md5": "c63ebdba65ecad1a14c288d8d533137e",
+   "bytes": 612832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l2.glb",
+   "md5": "ba55657341bf190a8727b00a5b02132a",
+   "bytes": 157936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l3.glb",
+   "md5": "a75ed8e461eb0aa106fd88abe945346c",
+   "bytes": 48796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l4.glb",
+   "md5": "971c008b68e29b0f07896801b5bab3e8",
+   "bytes": 15188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245.glb",
+   "md5": "5b0025619de5309b67acab8a385adeda",
+   "bytes": 1774136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l1.glb",
+   "md5": "d5eade682499c6277826094a33d20c18",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l2.glb",
+   "md5": "4a0f19495220a19283378e03d1b1798b",
+   "bytes": 157908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l3.glb",
+   "md5": "76f7a32b40b061d175717c3b9a788328",
+   "bytes": 48768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l4.glb",
+   "md5": "a792a3b7a9885ba59cfee81868f95525",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246.glb",
+   "md5": "f1700675ace73f1ee2eaec4ad2f2577d",
+   "bytes": 1079556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l1.glb",
+   "md5": "2f1dc7dbfe466039dd46957c8490c61b",
+   "bytes": 374908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l2.glb",
+   "md5": "4d3dd3e668181de7ff0ddfc9a0181381",
+   "bytes": 127704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l3.glb",
+   "md5": "29e250f5eb338c4d41b2758aefca2635",
+   "bytes": 31940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l4.glb",
+   "md5": "f31389d5e278532efeb02ae9630e4ea3",
+   "bytes": 10056,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246.glb",
+   "md5": "b5546b3acaf2fb2737075fce3f25ce31",
+   "bytes": 1080220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l1.glb",
+   "md5": "21405151ff0c5ebbf39260df96962b09",
+   "bytes": 375440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l2.glb",
+   "md5": "f936483aeae751a42eac1152d3074a35",
+   "bytes": 127852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l3.glb",
+   "md5": "738acecce604335a821332f2fef99518",
+   "bytes": 31936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l4.glb",
+   "md5": "456c03feb614b7ac03d700460fd7f233",
+   "bytes": 11132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246.glb",
+   "md5": "656a3ad2bb4407c13b94cc2ab7b35dc1",
+   "bytes": 1079892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l1.glb",
+   "md5": "c9d20703f568780e7761b56028fa7e8d",
+   "bytes": 375004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l2.glb",
+   "md5": "d155a43f6cc41f937256dcedb5ee9d50",
+   "bytes": 127176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l3.glb",
+   "md5": "eca27cfb82d017f2826919d4d013bc67",
+   "bytes": 31584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l4.glb",
+   "md5": "70e980e8f152d82ec684ddfb553d5e7a",
+   "bytes": 10272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246.glb",
+   "md5": "9476ed9644f696b9fab90b2309bb4a1c",
+   "bytes": 1079568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l1.glb",
+   "md5": "b4a6fdd31902afedcb7a3de7b5708e84",
+   "bytes": 374912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l2.glb",
+   "md5": "b73595dca84d2f16c82ff91255a41425",
+   "bytes": 127708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l3.glb",
+   "md5": "478b0fac54f5d72ce7b71cac24ed05d7",
+   "bytes": 31944,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l4.glb",
+   "md5": "cf2eb0996b66a3e433244398f8354718",
+   "bytes": 10060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246.glb",
+   "md5": "f60ebb52c679d6be4d2d5daf7e9f0a7a",
+   "bytes": 1080232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l1.glb",
+   "md5": "5319cd275d123bcaab47d0b886fc4183",
+   "bytes": 375444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l2.glb",
+   "md5": "61180f05c16aa163746ba8e20dcf0f28",
+   "bytes": 127856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l3.glb",
+   "md5": "472e5ec6df4e8f906f8b2739cdad276a",
+   "bytes": 31940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l4.glb",
+   "md5": "840225c4b7c9a3158036be4bc8228b98",
+   "bytes": 11136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246.glb",
+   "md5": "9c0758f52b23ae8856b333226f8fd389",
+   "bytes": 1079904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l1.glb",
+   "md5": "db3733ff84f4b3e7f7e4c7970c2ad90f",
+   "bytes": 375008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l2.glb",
+   "md5": "2bd2fdbaf7968131d2c8685dba8234f5",
+   "bytes": 127180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l3.glb",
+   "md5": "0b0e4bf1b29f4e6aac0f92182acd08a1",
+   "bytes": 31588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l4.glb",
+   "md5": "67f885628814249709a7809f93b0de44",
+   "bytes": 10276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247.glb",
+   "md5": "a2d640e87d04b45898a20f6e5075ea1c",
+   "bytes": 1793664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l1.glb",
+   "md5": "f986c25d352264abe83f6db85e5d301c",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l2.glb",
+   "md5": "d271a4b8544064b6b4b3f4e08b04fdca",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l3.glb",
+   "md5": "00368dd6b98520b9e98852352d9bf83a",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l4.glb",
+   "md5": "485e5ae6d4045342c253b2611189ecd7",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247.glb",
+   "md5": "b33a98b01f45583b92f14bdc125ea5b4",
+   "bytes": 1793664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l1.glb",
+   "md5": "a2bb4ed1b7fa9789a8ad070c8a58e4f8",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l2.glb",
+   "md5": "5be43df255d6fbfc8c0250417045a0ad",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l3.glb",
+   "md5": "0e3ea33c6cd1e2175b0f33f06a56b100",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l4.glb",
+   "md5": "c7b52a8037004a8f8dc6ed0ed0d91b8b",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247.glb",
+   "md5": "2ae26efaaad6933cf7b2765cd86e0b99",
+   "bytes": 1791120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l1.glb",
+   "md5": "c14c199226dbc15aa692b44a3c06444a",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l2.glb",
+   "md5": "82dfab775d94dc5ef3b1699bc551cfbb",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l3.glb",
+   "md5": "13261278cf2ecaad14a2d7bdf726a36b",
+   "bytes": 46016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l4.glb",
+   "md5": "fad7f9a57e4c6de19f25e28537f2db0a",
+   "bytes": 15776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247.glb",
+   "md5": "2075657506f08376410bb161af3da30d",
+   "bytes": 1791120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l1.glb",
+   "md5": "9c7bbb67b3b8586834b2e953dcc25931",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l2.glb",
+   "md5": "556fc4edfe33b8a6e52afa0b39125cc7",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l3.glb",
+   "md5": "964ef67396c3ba4960c8b1ac9ea2d535",
+   "bytes": 46016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l4.glb",
+   "md5": "1390c39c4f5db10f745a46e6b335998e",
+   "bytes": 15776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247.glb",
+   "md5": "738b8ca1b0189787c636dc3c6f56af70",
+   "bytes": 1766412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l1.glb",
+   "md5": "e3665cda6f4123366032f3989c5f95c5",
+   "bytes": 612448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l2.glb",
+   "md5": "89a78862668e90c7c70384e5c5583ca3",
+   "bytes": 158064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l3.glb",
+   "md5": "1627a70730972e4dbe47dcdfad74be0e",
+   "bytes": 48860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l4.glb",
+   "md5": "0f355ce4143cf1815ac05c9c56f297bf",
+   "bytes": 15252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247.glb",
+   "md5": "04098823a55ca13f64a42400780a72f1",
+   "bytes": 1756140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l1.glb",
+   "md5": "0beab3a8bb85e077023d7959e9e9f5f1",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l2.glb",
+   "md5": "3f7e03d9a9067c69a123f7573fc21c51",
+   "bytes": 158004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l3.glb",
+   "md5": "5abb37ad57684c10b82dcce2eb348f78",
+   "bytes": 48828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l4.glb",
+   "md5": "9592b801baf4aab7ff876f90de663e90",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248.glb",
+   "md5": "adf86408e652973809279c9d1f54a7d7",
+   "bytes": 1002000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l1.glb",
+   "md5": "66eddf4932975014458f2f315f48c0af",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l2.glb",
+   "md5": "be33d783c890726fc744031902732c01",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l3.glb",
+   "md5": "7746511bb53b3425f311f7cf469cf4d2",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l4.glb",
+   "md5": "3b6cd25585efa67a9416164532d3a5ef",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248.glb",
+   "md5": "f4837bc1af92d18951eb90371412e1e9",
+   "bytes": 1002000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l1.glb",
+   "md5": "53e9b4702b697e3ce6eba5b09637de1f",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l2.glb",
+   "md5": "f51fad78bffb00da0893935250501235",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l3.glb",
+   "md5": "03878f68e7820c08f05916a7de04b19a",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l4.glb",
+   "md5": "3c9bdfb069cf737f954464bb5fae237d",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248.glb",
+   "md5": "caf224d9dc4074d459bed51886901890",
+   "bytes": 977168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l1.glb",
+   "md5": "16f39aae1e8d048d35552d372d24a4bb",
+   "bytes": 612448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l2.glb",
+   "md5": "cdfbfd10a0e29bbd3adf3607a366e779",
+   "bytes": 158064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l3.glb",
+   "md5": "8ae1cc6ff3393c7e631c132e72a75d93",
+   "bytes": 48860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l4.glb",
+   "md5": "681d1f0fc5e4930d6b84f988ab64464c",
+   "bytes": 15252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248.glb",
+   "md5": "0f42d7865622b3c948245af4b8b258c4",
+   "bytes": 967084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l1.glb",
+   "md5": "da6af7ea72fda5eba60176288225a993",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l2.glb",
+   "md5": "4e46d064448ccbc3e37e1f0a4ed969e3",
+   "bytes": 158004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l3.glb",
+   "md5": "aa0f32d991b51cea62ffe452a953d618",
+   "bytes": 48828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l4.glb",
+   "md5": "79660a005a6e7da713d1d922bb473116",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
   }
  ]
 }
