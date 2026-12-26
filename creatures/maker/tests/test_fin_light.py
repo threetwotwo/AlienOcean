@@ -1,6 +1,7 @@
 """a fin is thin skin between solid rays (creature_maker/fins.py web_thins, record paint.fins.<fin>.web): the light comes through the skin, not through the rays, the root or a black edge."""
 import copy, json, os
 import numpy as np
+import pytest
 from PIL import Image
 from creature_maker import ao_style
 
@@ -51,6 +52,14 @@ def test_a_pigmented_soft_fin_is_bright_flat_rays_with_darker_clearer_hairlines(
         return float((q[:, 1] > 0.5 * (q[:, 1].max() + q[:, 1].min())).mean()), ray, line
     share, ray, line = bright({}); assert share > 0.6 and line[1] < 0.8 * ray[1] and line[3] < ray[3] - 0.03, (share, ray, line)
     _, ray, line = bright(dict(band=None)); assert line[1] > ray[1]      # planted: the rays as dark lines on a pale web, until 25 Dec
+
+
+@pytest.mark.parametrize('see', [False, True])
+def test_a_deeper_ray_colour_lies_in_the_fine_lines_and_never_as_a_row_of_vs(tmp_path, see):
+    """27 Dec: a snapper's fins, 0.8 filled, light coming through: the record's deeper ray colour was drawn as dark wires that fork over a pale web, one V beside the other"""
+    at, nr, _ = paint(tmp_path, dict(translucent=see, film=0.8, lab=[88, -8, 78], ray=[60, 0, 58])); k = np.arange(5) + nr // 3; ray, line = at(k + 0.12, 0.3).mean(0), at(k + 0.5, 0.3).mean(0)
+    assert line[1] < 0.85 * ray[1], (ray, line)
+    s = np.linspace(nr // 4, nr - nr // 4, 900); low, high = (at(s, t)[:, 1] for t in (0.45, 0.55)); assert np.corrcoef(low, high)[0, 1] > 0.8      # (its lines run straight up the fin: a V's arms move on the way)
 
 
 def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):

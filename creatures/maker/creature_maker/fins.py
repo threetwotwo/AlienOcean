@@ -1374,7 +1374,7 @@ def build_fins(form, rec, out, tris_left=None):
         hgt = ray * (1 - 0.25 * seg * tv); soft_ = np.clip((ph - (sp - 1)) / 1.5, 0, 1) if sp else np.ones_like(tv); line_ = np.zeros_like(tv); line_[m] = streaks(ph[m], tv[m], 1 + sum(map(ord, key))) * (0.35 + 0.65 * soft_[m]) * np.clip(tv[m] / 0.25, 0, 1)      # (a spiny fin's web is a plain skin)
         # flat rays (style fin.band): where a fin is pigment through and through its soft rays are broad and bright and the skin between them a dark hairline (hairlines); a fin as clear as glass and a
         # spiny one keep their rays as lines on a plain web
-        film_ = (rec['paint'].get('fins_film') or {}).get(key); BAND = (LF or {}).get('band') if not (rec['paint'].get('fins_see') or {}).get(key, True) and (film_ is None or film_ >= 0.6) else None
+        film_ = (rec['paint'].get('fins_film') or {}).get(key); BAND = (LF or {}).get('band') if (film_ >= 0.6 if film_ is not None else not (rec['paint'].get('fins_see') or {}).get(key, True)) else None      # (how much of it is pigment decides, not that light comes through it too: a snapper's fins, 0.8 filled and translucent, stood as dark wires forking over a pale web, a row of Vs: blind judge, 27 Dec)
         flat = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); hair_l = hairlines(ph, tv, (u1 - u0) * FR / (nr - 1)) if BAND else np.zeros_like(tv); flat = flat * bool(BAND) * np.clip((tv - 0.1) / 0.2, 0, 1); wire = ray; hgt = hgt * (1 - flat) + 0.35 * (1 - hair_l) * flat
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         solid_ = ((rec['paint'].get('fins_film') or {}).get(key) or 0) >= ao_style.SOLID
@@ -1401,7 +1401,8 @@ def build_fins(form, rec, out, tris_left=None):
             q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
         shut = 0.0; held = np.zeros_like(tv)      # (held: pigment that closes the web, a soft leading band's, a fleshy pad's)
         ray_c = (rec['paint'].get('fins_ray') or {}).get(key); root_ = (rec['paint'].get('fins_root') or {}).get(key)
-        if ray_c is not None: col = col * (1 - ray[..., None]) + np.array(ray_c) * (1 - 0.5 * rd_ * ray[..., None]) * ray[..., None]
+        if ray_c is not None:      # (a colour deeper than the fin's own is that of its fine lines: on flat rays they are the skin between them. Laid on the rays it left a yellow fin olive with bright scratches, the living one inside out)
+            soft = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); on_ = wire * (1 - soft) + hair_l * soft if BAND and np.mean(ray_c) < np.mean(np.asarray(fin_c).reshape(-1, 3)) else ray; col = col * (1 - on_[..., None]) + np.array(ray_c) * (1 - 0.5 * rd_ * on_[..., None]) * on_[..., None]
         lead = (rec['paint'].get('fins_lead') or {}).get(key) or []
         if lead:                                    # bands along the outermost ray (the tail has two: each lobe's own), side by side from the fin's front edge inward, as wide at its tip as at its root
             UV3, V3 = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at3 = NearestNDInterpolator(UV3, V3[:, :3]); lin3 = LinearNDInterpolator(UV3, V3[:, :3])
