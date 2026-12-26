@@ -119,7 +119,7 @@ def main():
             a, q = a0 + r.normal(0, 1.1), R * (1.35 + 1.9 * (i / n) ** .8) + r.uniform(0, .8); k = r.uniform(.30, .62) * (1.1 - .5 * i / n) * min(R, 2.6); f2 = near[(i + int(r.integers(2))) % 5]
             hk = {"table": .95, "dome": .75, "fan": 1.25, "thicket": .65}[f2]; px, py = x + q * math.cos(a), y + q * math.sin(a)
             if free(px, py, k, k * hk): put(f2, px, py, k, k * hk)
-    P = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_garden", "hour": 11.0,
+    P = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_garden", "swimmer": "girl", "hour": 11.0,
          "note": "Coral Garden of the open world map in plain grey, to test what she does there. Built by tools/blockout/garden_level.py; edit that, not this.",
          "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0},
          "spawn": {"at": [-84, -2, -11.6], "yaw": 104}, "lane": LANE, "station": list(ROCK), "landmark": list(WALL[1][1:]), "thicket": list(THICKET), "gap": [list(p) for p in GAP], "eel_bed": list(EELS), "shapes": S,

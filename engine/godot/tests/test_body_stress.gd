@@ -490,6 +490,7 @@ var monkey_runs := 0
 var monkey_secs := 60.0
 var only := ""
 var fault := ""
+var fault_beside := false
 var out_path := ""
 var cases: Array = []
 var ci := -1
@@ -646,7 +647,11 @@ func _initialize() -> void:
 			"--monkey": monkey_runs = int(a[i + 1])
 			"--monkey-secs": monkey_secs = float(a[i + 1])
 			"--only": only = a[i + 1]
-			"--fault": fault = a[i + 1]
+			"--fault":
+				# (26 Dec 2026) "x+lvlglobal": the fault x beside the one level every planted foot rolled by until then. Steps
+				# went another way with it, and that way brings her to the moment that shows x; alone, lvlglobal passes there
+				fault_beside = a[i + 1].ends_with("+lvlglobal")
+				fault = a[i + 1].trim_suffix("+lvlglobal")
 			"--out": out_path = a[i + 1]
 			"--film": film = a[i + 1]
 			"--close": film_close = true
@@ -959,6 +964,10 @@ func _start_next() -> bool:
 	if fault == "legdrag": rig.mode_leg_drag_fault = true     # (motion10 r2 merge) planted: a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz: a thigh 436 deg/s wading in)
 	if fault == "lvlsparse": rig.level_read_sparse = true     # (motion10 r2) planted: the level walk read at four points 0.45 m apart (a kerb flickers the level with her position: J56 B95 feet swap lead between 20 and 120 Hz)
 	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
+	if fault == "lvlglobal" or fault_beside: rig.world_foot_placer.own_level = false     # (drawn nightly 3) planted: a planted foot rolls by the level taken at the OTHER foot's lift-off (the measured body's B15, 2.83 s: coming to the ramp the knee reverses 8 times in half a second, D3; the odd body's B37 at the stairs 7)
+	if fault == "airfold": rig.air_fold = false     # planted: the folded leg's room behind her ends with the swing as she runs off an edge (B39 at 120 Hz: knee 23 mm, J154)
+	if fault == "landflat": rig.land_settle = false     # planted: a foot landing across a crease lies on the ground under its ankle in one tick (B14 ramp 15 at 120 Hz: knee 25 mm, J160)
+	if fault == "airpivot": rig.air_pivot = false     # (drawn nightly 3) planted: a foot in the air held for its flat spot, the pivot left from the ground on top (the odd body's B39 off the ledge: ankle 59 mm in the take-off tick, calf 53 mm, D1)
 	if fault == "foldstale": rig.fold_hang_stale_fault = true     # (drawn nightly 3) planted: a swimming leg's fold keeps the hang (legs under her, beside a rock face) chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz: floating off the sand a thigh 400-406 deg/s)
 	if fault == "fallgive": rig.fall_give_eased = false     # planted: a foreseen fall given back in one tick (B17 120 Hz J138 as she floats off)
 	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
@@ -1473,6 +1482,13 @@ func _check(p: Dictionary, dt: float) -> void:
 			if not rec.stance.has(side):
 				rec.stance[side] = {"heel": heel, "ball": ball, "hover": 0}
 			var st: Dictionary = rec.stance[side]
+			# (a heel-first landing, 25 Dec: the ball is still in the air, coming down over the heel. It stands, and can slide, from when it is on the ground)
+			if rig.fd_sole > 0.0 and not st.get("ball_down", false):
+				st.ball = ball; st.ball_down = ball.y - (wq.ray_down(ball.x, ball.z, ball.y + 0.3, 1.0).get("position", Vector3(0, INF, 0)) as Vector3).y < SOLE_REST + 0.006
+				# (only where the heel did come first, the toes clearly higher: with the heel up, or on the sole's edge across a slope, the fore part is held to its place from the touchdown)
+				var gaps_ := [heel, ball].map(func(q: Vector3) -> float: return q.y - (wq.ray_down(q.x, q.z, q.y + 0.3, 1.0).get("position", Vector3(0, INF, 0)) as Vector3).y)
+				st.ball_down = st.ball_down or gaps_[1] < gaps_[0] + 0.02
+				if not st.ball_down: st.ball = Vector3(INF, 0, INF)     # (the heel alone is judged)
 			st.down_t = fdt
 			var dh := Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length()
 			var db := Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length()

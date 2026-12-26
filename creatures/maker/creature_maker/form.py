@@ -617,6 +617,7 @@ class Form:
         else:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
+        if out and out[-1]['name'] == 'gill cover': out[-1]['show'] = float(np.clip((CV.get('show') or (1.0, 1.0))[0], 0, 1))      # (... and the cover's own: on a clownfish swimming free hardly a line runs down its white band, 26 Dec)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
         plate('preopercle', step * PREOP_STEP * max(show, 0.04), [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
         if out and out[-1]['name'] == 'preopercle': out[-1]['show'] = show      # (record skeleton.gills.show: a triggerfish's or an idol's lies hidden under a thick skin; its low limb ran along the cheek as a second mouth, 25 Dec)

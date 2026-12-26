@@ -228,6 +228,21 @@ def test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip():
     under = f.M[13:16] + [0, 0.001, 0]; low = f.sd(under, jaw=-np.ones(3)) - f.sd(under, jaw=np.ones(3)); assert low.min() > 0.4 * PLATE_OUT, low
 
 
+def test_soft_lips_are_full_in_the_middle_and_grow_into_the_cheek(tmp_path):
+    """record mouth.soft (living clownfish head-on, 26 Dec): the lips stand further out over the slit than before, sink under the skin toward the corner, and the mouth's shade fades there; unsaid, nothing changes."""
+    import copy
+    import json
+    import os
+    from creature_maker.face import Face
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); E = copy.deepcopy(D); E['record']['mouth']['soft'] = 0.8
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); a, b = (Face(Form(adapt(put(n, R)))) for n, R in (('a.json', D), ('b.json', E)))
+    ra, rb = a.ru, b.ru; proud = lambda f: np.einsum('ij,ij->i', f.Cu - f.M, f.N) + f.ru
+    assert (proud(b) - proud(a))[1] > 0.08 * ra[1] and (proud(b) - proud(a))[20] < -0.2 * ra[20] and rb[20] < 0.75 * ra[20]
+    q = b.quiet(b.M); assert q[1] > 0.99 and q[20] < 0.45 and b.quiet(b.M + [0.2, 0, 0]).min() > 0.99 and (a.quiet(a.M) == 1).all()
+
+
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
     """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
     corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""
@@ -279,3 +294,12 @@ def test_a_nostril_with_no_room_for_a_hole_is_a_slit():
     hole, slit, none = lay(0.0105), lay(0.0062), lay(0.003)
     assert hole['laid'] and abs(hole['r_slit'][0] - hole['r_slit'][1]) < 1e-9
     assert slit['laid'] and slit['r_slit'][0] < 0.75 * slit['r_slit'][1] and not none['laid'], (slit['r_slit'], none)
+
+
+def test_a_record_quiets_its_gill_covers_line_as_well_as_its_cheek_bones(trev):
+    """record skeleton.gills.show [cover, preopercle] reaches both plates the coat draws (coat/skin.margins); unsaid, both stand whole. Up to 26 Dec only the second did: a clownfish's cover cut a groove down its white band."""
+    from creature_maker.coat import skin
+    r = copy.deepcopy(trev); r['cover']['show'] = [0.4, 0.3]; one, two = ({p['name']: p for p in F.Form(q)._plates(q)} for q in (trev, r))
+    assert [two[n]['show'] for n in ('gill cover', 'preopercle')] == [0.4, 0.3] and [one[n]['show'] for n in ('gill cover', 'preopercle')] == [1.0, 1.0]
+    M = np.concatenate(two['gill cover']['free']); P = M[len(M) // 3] + np.array([[0.002, 0, 0]]); draw = lambda p: float(np.abs(skin.to_lab(skin.margins(np.full((1, 3), 0.6), P, [p], (0.2, 0.03), {'gap': 1.0})) - skin.to_lab(np.full((1, 3), 0.6))).max())
+    assert 0.3 * draw(one['gill cover']) < draw(two['gill cover']) < 0.5 * draw(one['gill cover'])

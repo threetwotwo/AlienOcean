@@ -20,7 +20,7 @@ BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": (
 TINT = {"thicket_cream_0": [1.02, .74, .66, 1], "thicket_cream_1": [.98, .72, .80, 1], "staghorn_gold_0": [1.12, .98, .72], "hfan_rose_0": [.76, .82, .52], "hfan_violet_0": [.85, .85, .6], "staghorn_rose_0": [1, .92, .62], "softo_1": [.74, 1.42, .5], "softo_2": [.74, 1.42, .5], "soft_1": [.74, 1.12, 1.10], "soft_2": [.74, 1.12, 1.10]}      # x their paint, for places 12 m down and more, where the red is gone and rose and violet turn to neon (softo: ochre, which the eye's red turns to salmon)
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
 OPEN = ((123.1, 22.6, -18.1), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
-THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]; PARTS_FROM = [0, 2, 5.5, 13, 26]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
+THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]; PARTS_FROM = [0, 2, 6.5, 14, 27]; GREAT, GREAT_FROM = 1.4, [0, 7, 15, 30, 50]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
 
 def glb(path):
     b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]; p = j["meshes"][0]["primitives"][0]; T = {5126: "f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}; W = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
@@ -77,21 +77,31 @@ def feet(life, v, N, light, seed=7):      # what grows round the foot of a large
             new.append(["pic_" + kinds[int(r.random() < .3)], k(v[i] - up * .02), k(up), round(float(r.uniform(.42, .8) * (1.15 - .4 * d)), 3), 0, round(float(light(v[i][None] + up * .15)[0]), 2), k(x)])
     return life + new
 
+def great(life):      # a soft coral that stands at one and a half to two and a half times its size is looked at from that much farther off as if it were near: it changes to its coarser levels later. Its balls were cut gems at 6 m, round in the Blender picture (25 Dec)
+    for q in life:
+        if q[0].startswith("pic_soft") and not q[0].endswith("_big") and q[3] > GREAT: q[0] += "_big"
+    return life
+
 def rooted(life, v, N, light, inside, seed=11):      # soft corals on a rounded edge: the stone cut the stem off at a slant, like a peg stuck into clay, and its foot came out again lower down as a loose chip. A stem leaves the stone along the stone's own normal and then bends up; its young stand round the place. v, N: the rock's skin
     from scipy.spatial import cKDTree
-    r = np.random.default_rng(seed); rock = cKDTree(v); there = cKDTree(np.array([q[1] for q in life])); new, turned = [], 0; k = lambda a, n=2: [round(float(c), n) for c in a]; one = lambda a: a / np.linalg.norm(a)
+    r = np.random.default_rng(seed); rock = cKDTree(v); there = cKDTree(np.array([q[1] for q in life])); new, turned, deeper = [], 0, 0; k = lambda a, n=2: [round(float(c), n) for c in a]; one = lambda a: a / np.linalg.norm(a)
     for q in life:
         if "soft" not in q[0] or q[3] < .7 or not inside(np.array(q[1])): continue
         at = np.array(q[1], float); up = one(np.array(q[2], float)); d, i = rock.query(at, k=12)
         if d[0] > .4: continue
         n = one(N[i].mean(0)); face = v[i[0]]
-        if up @ n < .8: up = one(up * .65 + n * .5); q[1] = k(face - n * .035 * q[3]); q[2] = k(up); x = np.array(q[6], float); q[6] = k(one(x - up * (x @ up))); turned += 1
+        if up @ n < .8: up = one(up * .85 + n * .3); q[1] = k(face - n * .035 * q[3]); q[2] = k(up); x = np.array(q[6], float); q[6] = k(one(x - up * (x @ up))); turned += 1
+        c = np.arange(12) / 6 * np.pi; X = np.array(q[6], float); X = one(X - up * (X @ up)); foot = q[3] * (.058 * (X * np.cos(c)[:, None] + np.cross(X, up) * np.sin(c)[:, None]) - .004 * up)      # its spread foot (coral_parts.py draw_trunk): on a rounded edge it goes in until the stone holds nearly all of it
+        for _ in range(8):
+            w = np.array(q[1], float) + foot; j = rock.query(w)[1]; out = ((w - v[j]) * N[j]).sum(1)
+            if np.sort(out)[-3] < .015: break
+            q[1] = k(np.array(q[1]) - n * .02, 3); deeper += 1
         near = np.array(rock.query_ball_point(face, .2 + .13 * q[3])); got = []
         for j in r.permutation(near)[:80]:
             if len(got) >= (4 if q[3] > 1.3 else 2): break
             if np.linalg.norm(v[j] - face) < .06 + .05 * q[3] or N[j][2] < -.35 or any(np.linalg.norm(v[j] - g) < .11 for g in got) or len(there.query_ball_point(v[j], .1)): continue
             u = one(N[j] * .7 + np.array([0, 0, .5])); x = np.cross(u, r.normal(size=3)); x = one(x); got.append(v[j]); new.append([q[0], k(v[j] - N[j] * .015), k(u), round(float(r.uniform(.2, .36) * min(q[3], 1.7) ** .5), 3), 0, round(float(light(v[j][None] + u * .1)[0]), 2), k(x)])
-    print(turned, "soft corals turned out of the stone,", len(new), "young ones at their feet"); return life + new
+    print(turned, "soft corals turned out of the stone, sunk", deeper, "times 2 cm,", len(new), "young ones at their feet"); return life + new
 
 def kit(pack, raw, skin_down, at_once):
     names = [p["piece"] for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"] if p["group"] == "life"]; o = {}
@@ -101,6 +111,7 @@ def kit(pack, raw, skin_down, at_once):
         for h, k in ((HERO, ""), (BIG, "_big")):
             if n in h: f_, _, z = h[n] if k else (h[n], 1.0, 1.0); o["pic_" + n + k] = dict(D=.9 * z, end=END * z, **{"from": [a * z for a in FROM]}, files=[S_ + f_ + q + ".glb" for q in ("", "_l1", "_l2", "_l3", "_l4")])
     for n, files, D in at_once(lambda q: thinned(q, pack, raw, skin_down), [n for n in names if n not in HERO]): o["pic_" + n] = dict(D=D, end=END, **{"from": PARTS_FROM if n.startswith("soft") else THIN_FROM}, files=files)
+    for n in [n for n in o if n.startswith("pic_soft")]: o[n + "_big"] = dict(o[n], end=END * 2, **{"from": GREAT_FROM})
     for n, e in o.items():
         t = TINT.get(n[4:].split("_w")[0].removesuffix("_big"))
         if t: e["tint"] = t

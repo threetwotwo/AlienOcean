@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "2af60ddd20cf58349f6f4de2b592c711",
-   "bytes": 657228,
-   "store": "project files plans/look_refs/school_above_29346845/",
-   "built_by": "LC1 render of the nightly on main 29346845, 24 Dec (42 of 480 blocks past the limit, worst 7.6): the trevally of PR 611, living shape with the larger, bluer tail Gary said yes to. Now and before, close up, in the store"
+   "md5": "188471b2675ab566935a81b9c29ddfce",
+   "bytes": 652848,
+   "store": "project files plans/look_refs/school_above_0375ca3/",
+   "built_by": "LC1 render of main 0375ca3, 26 Dec (60 of 480 blocks past the limit, worst 5.8): the sea floor map no longer has the school stamped into it (264673d and 041fc28, 25 Dec), so the sand under the fish has the colour of the sand beside them; the fish's tails and bodies follow their turns (9 blocks). Now and before, and both floor maps, in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
@@ -20240,9 +20240,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
-   "md5": "593c82f7b84ead89e2ef78c5913f461b",
-   "bytes": 32741260,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "md5": "9087b12754ca8d5ee9a277c543a2379f",
+   "bytes": 35373367,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/coral_depth.gd"
   },
   {
@@ -34366,31 +34366,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "498ee8b27ffa2e8996660b6823a82f93",
-   "bytes": 1584791,
-   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
+   "bytes": 1586554,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "c7752b8584298a4e3b21f77445bb5580",
-   "bytes": 151974,
-   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "md5": "32d89f2a07aa2771bd75912cdc14e302",
+   "bytes": 152295,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/carved_c.png",
-   "md5": "6c5ceb3f5a79dd1d1a337e6b4f5cc4c4",
-   "bytes": 6066413,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/carved_n.png",
-   "md5": "3166958402be0fb8923c0bf5413cbeed",
-   "bytes": 8621408,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/ledge_pores.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2.res",
@@ -34412,6 +34398,20 @@
    "bytes": 132783,
    "store": "project files assets/world/canyons_r14/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_c.png",
+   "md5": "cc6b75e95702a00dc822951850225e9c",
+   "bytes": 6087484,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_n.png",
+   "md5": "c70e1ad4c8c859337b16277f4df83c65",
+   "bytes": 7342939,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",
