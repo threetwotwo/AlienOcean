@@ -19,10 +19,13 @@ import bvh
 
 HERE = pathlib.Path(__file__).resolve().parent
 RUNS = ("16_35", "35_17")
+SPRINTS = ("16_46", "127_07", "127_08")
 WALKS = ("08_01", "08_08", "35_01", "07_01", "08_04", "12_01")
 SETS = {
-    "people": [("Neutral", g) for g in ("ID", "FW", "TR1")] + [("CMU", c) for c in RUNS + WALKS] + [("Elated", g) for g in ("FW", "TR1")],
+    "people": [("Neutral", g) for g in ("ID", "FW", "TR1")] + [("CMU", c) for c in RUNS + WALKS] + [("Elated", g) for g in ("FW", "TR1")] + [("CMU", c) for c in SPRINTS],
 }
+# jumps: the clip, its first and last second, what it is for, and the boot she leaves the ground from (l, r, or b for both)
+JUMPS = [("16_03", 0.95, 2.65, "stand", "b"), ("49_04", 1.05, 2.1, "run", "l"), ("49_05", 0.2, 1.42, "run", "r")]
 SPRINGY = "Elated_"  # the clips of the springy walk: looked at only while she is in that mood; the calm ones do everything else
 R = json.load(open(HERE / "girl_rest.json"))
 P0 = {k: np.array(v[:3]) for k, v in R.items()}
@@ -498,10 +501,49 @@ def cut(d, name, stands=(0.45, 0.05)):
 
 def clip(src, style, g):
     if style == "CMU":
-        run = g in RUNS
-        return cut(loop(from_cmu(str(src.cmu / (g + ".bvh"))), times=7, minp=30, maxp=60 if run else 90), ("Run_" if run else "Walk_") + g, stands=(0.75, 0.055) if run else (0.45, 0.05))
+        run = g in RUNS + SPRINTS
+        return cut(loop(from_cmu(str(src.cmu / (g + ".bvh"))), times=7, minp=30, maxp=60 if run else 90), ("Sprint_" if g in SPRINTS else "Run_" if run else "Walk_") + g, stands=(0.75, 0.055) if run else (0.45, 0.05))
     c = {r["STYLE_NAME"]: r for r in csv.DictReader(open(src.style / "Frame_Cuts.csv"))}[style]
     return cut(from_bvh(str(src.style / style / ("%s_%s.bvh" % (style, g))), int(c[g + "_START"]), int(c[g + "_STOP"])), style + "_" + g)
+
+
+def jump(src, g, t0, t1, kind, foot):
+    """One jump: a = the frame her last boot leaves the ground, p = her highest, b = the first boot is down again. Between a and b the flight's own arc is
+    taken out of her hips and boots (the game's own arc carries them, whatever its height), so what is left is how she holds herself in the air."""
+    d = from_cmu(str(src.cmu / (g + ".bvh")))
+    x = d["pos"]
+    if kind == "run":
+        T = Ry(-heading(d, 0, len(x["pelvis"]) - 1))
+        d = dict(d, D={k: T @ v for k, v in d["D"].items()}, pos={k: v @ T.T for k, v in x.items()})
+        x = d["pos"]
+    c = cut(d, "Jump_" + g, stands=(0.75, 0.055) if kind == "run" else (0.45, 0.05))
+    slow = 30 / (d["fps"] * np.sqrt(1 / 0.8))  # frames of the table to a frame of the recording
+    low = np.minimum(x["ball_l"][:, 1], x["ball_r"][:, 1])
+    air = low - np.percentile(low, 5) > 0.035
+    mid = int(np.argmax(low))
+    a = mid
+    while air[a - 1]:
+        a -= 1
+    b = mid
+    while air[b]:
+        b += 1
+    a, b = a * slow, b * slow
+    n_ = len(c["yaw"])
+    t = np.arange(n_)
+    hips = c["pel"][:, 1].copy()
+    ya, yb = np.interp([a, b], t, hips)
+    line = ya + (yb - ya) * (t - a) / (b - a)
+    p = a + int(np.argmax(hips[int(a) : int(b) + 1]))
+    p = min(max(p, a + 0.35 * (b - a)), b - 0.35 * (b - a))
+    u = np.where(t < p, (p - t) / (p - a), (t - p) / (b - p))
+    high = np.interp(p, t, hips - line)
+    arc = np.where((t > a) & (t < b), high * (1 - u**2), 0)
+    for k in ("pel", "ankL", "ankR"):
+        c[k][:, 1] -= arc
+    i, j = int(t0 * d["fps"] * slow), min(int(t1 * d["fps"] * slow), n_)
+    c = {k: (v if k == "name" else v[i:j]) for k, v in c.items()}
+    print("  %s %s: leaves %.2f, highest %.2f, down %.2f of %.2f s; %.2f m high" % (g, kind, (a - i) / 30, (p - i) / 30, (b - i) / 30, (j - i) / 30, high))
+    return c, dict(kind=kind, foot=foot, a=round(a - i, 2), p=round(p - i, 2), b=round(b - i, 2), n=j - i)
 
 
 class Table:
@@ -537,11 +579,12 @@ class Table:
             # a run is where both feet are off the ground around it; a walk only what is a walk from end to end; the rest serves both
             up = np.convolve((~c["con"].any(1)).astype(float), np.ones(21), "same") > 0.5
             nm = c["name"]
-            G.append(np.where(up | nm.startswith("Run_"), 1, 2 if nm.endswith("_FW") or nm.startswith("Walk_") else 0))
+            G.append(np.where(up | nm.startswith(("Run_", "Sprint_")), 1, 2 if nm.endswith("_FW") or nm.startswith("Walk_") else 0))
         F = np.concatenate(F)
         self.vl, self.turn, self.gait = np.concatenate(V), np.concatenate(T), np.concatenate(G)
         weight = np.array([1.9, 1.9, 1.2, 1.2] * 3 + [1.0] * 6 + [0.8] * 6 + [1.0, 1.0])
-        own = F[self.springy == 0]  # (what is near is measured by the calm walk, so adding a mood does not change it)
+        fast = np.concatenate([np.full(len(c["yaw"]), c["name"].startswith("Sprint_"), int) for c in clips])
+        own = F[(self.springy == 0) & (fast == 0)]  # (what is near is measured by the calm walk and run, so adding a mood or a faster run does not change it)
         sd = own.std(0)
         for a, b in ((0, 2), (4, 6), (8, 10), (12, 15), (15, 18), (18, 21), (21, 24), (24, 26)):
             sd[a:b] = sd[a:b].mean()
@@ -551,7 +594,7 @@ class Table:
         self.ok = self.left > 24
 
 
-def pack(t, name, out):
+def pack(t, name, out, jumps=None):
     N, NF = t.n, t.F.shape[1]
     fl = t.con[:, 0] * 1 + t.con[:, 1] * 2 + t.ball[:, 0] * 4 + t.ball[:, 1] * 8 + (t.gait == 1) * 16 + (t.gait == 2) * 32 + t.still * 64 + t.springy * 128
     pos = np.concatenate([t.pel, t.ank.reshape(N, 6), t.vl[:, [0, 2]], t.turn[:, None]], 1)
@@ -585,17 +628,23 @@ def pack(t, name, out):
     j = dict(
         about=about, frames=N, fps=30, bones=BON, rest=rest, sole=SOLE, heel=HEEL, ball=BALL, mean=t.mean.round(6).tolist(), scale=t.scale.round(6).tolist(), clips=clips
     )
+    if jumps:
+        j["jumps"] = [dict(q, at=c[1]) for q, c in zip(jumps, clips)]
     (out / (name + ".json")).write_text(json.dumps(j))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("sets", nargs="*", default=list(SETS))
+    ap.add_argument("sets", nargs="*", default=list(SETS) + ["jumps"])
     for k in ("style", "cmu", "out"):
         ap.add_argument("--" + k, type=pathlib.Path, required=True)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     for name in a.sets:
+        if name == "jumps":
+            js = [jump(a, *q) for q in JUMPS]
+            pack(Table([c for c, _ in js]), name, a.out, [q for _, q in js])
+            continue
         t = Table([clip(a, s, g) for s, g in SETS[name]])
         pack(t, name, a.out)
         print(name, t.n, "frames;", ", ".join("%s %.1f m/s" % (c["name"], np.median(np.linalg.norm(np.diff(c["root"], axis=0), axis=1)) * 30) for c in t.clips))
