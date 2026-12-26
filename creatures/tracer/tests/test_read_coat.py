@@ -76,7 +76,7 @@ def test_a_coat_read_by_hand_alone():
     """one sharp photo is enough: ground, marks and fins from the living file, no blend of many (the butterflyfish)"""
     import json, pathlib
     LV = json.loads((pathlib.Path(__file__).parents[1] / 'living' / 'butterflyfish.json').read_text()); P = RC.by_reader(LV)
-    assert P['ground']['back']['lab'] == LV['ground_tone']['back'] and len(P['marks']) == len(LV['marks_seen']) and P['fins']['pectoral']['film'] == 0.1
+    assert P['ground']['back']['lab'] == LV['ground_tone']['back'] and len(P['marks']) == len(LV['marks_seen']) and P['fins']['pectoral']['film'] == LV['fins_seen']['pectoral']['film']
     band = next(np.array(m['prepattern']['outlines'][0]) for m in P['marks'] if 'eye' in m['name']); assert band[:, 1].min() < -1 and abs(band[:, 0].mean() - 0.17) < 0.03
 
 
