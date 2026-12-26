@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
+
+- Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
+
 ## Mouths that rest a crack open, quieter gill lines (26 Dec, fish faces thread)
 
 - In the game, no packing needed: a calm fish's lips stand a crack apart in front between breaths, each fish its own crack, and its mouth corners rest a little higher; before, every mouth was a sealed, drooping fold. The teeth stay dark until the mouth is really open. A calm breath swings the gill covers 0.45 of the way instead of 0.7. (`head_motion.gd` JAW_REST, CORNER_REST, BREATH_COVER; test S56)

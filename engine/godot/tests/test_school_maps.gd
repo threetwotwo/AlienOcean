@@ -8,6 +8,8 @@
 ##      anew every frame, as until 23 Dec 2026: must fail), and the empty places left stay under Slots.SPARE triangles
 ##   C6 far off every fish is one of the two simple ones, each seen once, none left behind in the finer levels
 ##   C7 which of the simple ones, held 10 % either way; AO_FISH_FAR=0 = never
+##   C8 the sea floor map's cameras see no fish of a school, in any of its copies: from 23 to 25 Dec 2026 they saw the maps' copy, and the school was stamped into the bare floor as dark specks that
+##      stained the sand round it (planted: a camera that sees the soft shadows' layer finds them all)
 ##   godot --headless --path . --script res://tests/test_school_maps.gd [-- --fault | --pack] (with a screen it also reads that empty places have no size)     --fault draws the shadow copy as before: C2 and C3 must fail
 extends SceneTree
 
@@ -68,6 +70,12 @@ func _places() -> void:
 	_say("C6", far == N and once, "%d of %d simple fish from 60 m; every fish in view drawn once: %s" % [far, N, once])
 	a[0].free()
 
+func _floor() -> void:
+	SeaMirror.LIGHT = true; SeaFloorMap.UNDER_ON = true
+	var a: Array = await _scene(true); var fm := SeaFloorMap.new(); var seen := fm._cams.map(func(c): return _seen(a[1], c.cull_mask)[0]); var planted: int = _seen(a[1], fm._cams[0].cull_mask | 1 << (MoverShade.SHADE_LAYER - 1))[0]
+	_say("C8", seen == [0, 0, 0] and planted == N, "the floor map's three cameras see %s fish of a school; planted, one that sees the soft shadows' layer: %d" % [seen, planted])
+	fm.free(); a[0].free()
+
 func _go() -> void:
 	root.size = Vector2i(1280, 720)
 	for c in [["C1", true, true], ["C2", true, false], ["C3", false, true]]:
@@ -78,7 +86,7 @@ func _go() -> void:
 		_say(c[0], eye[0] > N / 2 and shade[0] == eye[0] and mir[0] == eye[0] and eye[0] <= N and plain == (c[0] == "C1"),
 			"fish seen by the eye %s, by the shade map %s, by the mirror %s (fish, triangles)" % [eye, shade, mir if c[1] else "none there"])
 		a[0].free()
-	await _places()
+	await _floor(); await _places()
 	var worst := 0.0; var most := 0; var names := 0; var who := ""
 	for d in DirAccess.get_directories_at("res://assets/creatures"):
 		if not CreatureMesh.available(d): continue
