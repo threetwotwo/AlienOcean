@@ -36535,41 +36535,6 @@
    "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251.glb",
-   "md5": "9088f043db58e173d9c5ed01156928f4",
-   "bytes": 849412,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
-   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l1.glb",
-   "md5": "877700f2bd74f05d4bd3a23c8fc586d0",
-   "bytes": 217508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
-   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l2.glb",
-   "md5": "35f95d2907a0077028b3f057b8b40353",
-   "bytes": 73592,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
-   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l3.glb",
-   "md5": "f0fd07f73739997e9f10936adb4928d8",
-   "bytes": 24532,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
-   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l4.glb",
-   "md5": "a984a7dddcf762fbe5755268d17b8e3f",
-   "bytes": 10148,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
-   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251.glb",
    "md5": "4d84b6d5d7e460fbcbfdaa0d4e96cd52",
    "bytes": 440788,
