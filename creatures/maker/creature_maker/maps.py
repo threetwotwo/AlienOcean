@@ -765,6 +765,7 @@ def bake_body(B, uvr, res, out, fins=None):
         col_g = col.copy()
         col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
         if SK: col = skin.net(col, np.max([np.zeros(nb)] + [g['core'][:nb] for g in G if g.get('own_rgb') is None], axis=0), plate, inked, SK)
+        if HIDE and isinstance(PA.get('living'), dict) and PA['living'].get('seams'): col = pigment.seams(col, plate, P, pigment.placed(dict(living=PA['living']['seams']), form, 'at'))
         # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
         E_ = rec['eye']; R_ = E_['d'] / 2; de = np.sqrt((P[:, 0] - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
         face = de < 3 * R_; head = (P[:, 0] < rec['gill_u']) & ~face; flank = (P[:, 0] > rec['gill_u'] + 0.05) & (P[:, 0] < 0.75)
