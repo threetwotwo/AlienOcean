@@ -34687,6 +34687,76 @@
    "built_by": "tools/reef/kit/hero_species.py 0.3.0"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256.glb",
+   "md5": "e9886d639f5bf178c854aca005c40e6e",
+   "bytes": 994936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l1.glb",
+   "md5": "b5a7ed3b5625ab01f0764428484eda3d",
+   "bytes": 325560,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l2.glb",
+   "md5": "85f2460958d858f072f852ab305488f5",
+   "bytes": 87996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l3.glb",
+   "md5": "f7ed9c69eb67eca8000c6e50a3913c24",
+   "bytes": 24240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v256_l4.glb",
+   "md5": "4d608817607afb2230d65c191cbb00a8",
+   "bytes": 13688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256.glb",
+   "md5": "90ae9923b04ba6675e65e365a5bf63f1",
+   "bytes": 994908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l1.glb",
+   "md5": "063ffdbbe19586e69e94522a29a631ed",
+   "bytes": 325556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l2.glb",
+   "md5": "1be8318c59c27627984bee7d4c92febf",
+   "bytes": 87996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l3.glb",
+   "md5": "8045df9a54cde0f705c45e1341b07ea1",
+   "bytes": 24240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v256_l4.glb",
+   "md5": "1edec505c307af12bc6bf5f6daf976e4",
+   "bytes": 13688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
    "path": "engine/godot/assets/girl/light/girl.glb",
    "md5": "cf58618fbcbf998cc9f4f9585620a970",
    "bytes": 8910052,
