@@ -82,7 +82,9 @@ varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a 
 // the light on this creature from all sides, +x +y -y (rgb each), -x, +z, and -z in three of their fourth numbers: in a place with its own grid the light itself (look/reef_light place_sides), by the
 // live grid what share of the open water's is left (live_sides). cl_pl4.w: how much of the sun comes past what stands still (creature_rock); cl_pl3.w is the includer's. CREATURE_PLACE in vertex(), after cl_wpos
 varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
-#define CREATURE_PLACE { cl_pl4.w = creature_rock(cl_wpos, distance(cl_wpos, INV_VIEW_MATRIX[3].xyz) < CL_ROCK_NEAR); if (reef_light_k.w >= 0.0 || reef_light_org.w > 0.5) { vec3 pl[6]; if (reef_light_k.w >= 0.0) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } }
+#define CREATURE_PLACE { cl_pl0 = vec4(1.0); cl_pl1 = vec4(1.0); cl_pl2 = vec4(1.0); cl_pl3.xyz = vec3(1.0); cl_pl4 = vec4(1.0); \
+	if (!IN_SHADOW_PASS) { bool pl_own = reef_light_k.w >= 0.0, pl_fs = reef_fish_shade > 0.5; if (pl_fs) cl_pl4.w = creature_rock(cl_wpos, distance(cl_wpos, INV_VIEW_MATRIX[3].xyz) < CL_ROCK_NEAR); \
+	if (pl_own || (pl_fs && reef_light_org.w > 0.5)) { vec3 pl[6]; if (pl_own) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } } }
 // The sun past rock and coral, 1 = all of it: read from the picture of what stands still as the sun sees it (adapters/godot/rock_shade.gd; the shafts use it too). Fish take only cl_shadow of the
 // received shadow (0.25 since 13 Dec: the soft filter's grain where fish shade fish), and with it three quarters of the sun came through any rock. This picture holds no fish and has no grain, so
 // the rock's shade counts whole. Five looks a corner of the body, 9 cm apart, as soft as a rock's edge is some metres down

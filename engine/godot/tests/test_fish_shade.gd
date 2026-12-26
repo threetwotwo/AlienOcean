@@ -6,7 +6,7 @@
 ##   S3 a level that lets scattered sun into its shadows ("shade_open"; all of it here) lets it reach the fish too
 ##   S4 with the light shafts switched off, and after she has swum 30 m away and back, there is still no sun under the slab (the rock's picture follows her)
 ## (cl_shadow 0.25 as every school fish wears it: the received shadow alone takes a quarter of the sun)
-## --fault takes the picture of the rock away: S1 must fail
+## --fault switches the shade off (as AO_FISH_SHADE=0 does): S1 must fail
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --resolution 320x180 --fixed-fps 15 -s res://tests/test_fish_shade.gd [-- --fault]
 extends SceneTree
 const WAIT := 40
@@ -39,7 +39,7 @@ func _say(id: String, ok: bool, what: String) -> void: print("[%s] %s %s" % ["PA
 
 func _process(_dt: float) -> bool:
 	n += 1; wr.apply(cam.position.y)
-	if "--fault" in OS.get_cmdline_user_args(): WorldRoot.ROCK_SHADE = 0.0
+	if "--fault" in OS.get_cmdline_user_args(): RenderingServer.global_shader_parameter_set(&"reef_fish_shade", 0.0)
 	if n > WAIT - 16 and cam.position.x == 0.0:
 		var b := _bodies(); for i in 2: most[i] = maxf(most[i], b[i])
 	if n < WAIT: return false
