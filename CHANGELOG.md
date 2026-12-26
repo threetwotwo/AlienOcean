@@ -9,6 +9,7 @@ day the milestone was reached.
 - Read off seven living bluefin trevallies: the throat under the eye a quarter deeper, the upper lip fuller, its hind end lower, so the mouth falls to its corner (`tracer/living/trevally.json`). Shows once the fish is built again.
 - All fish: the body's skin runs on twice as far in under the gill cover, drawn from a strip behind the slit, not from the first row alone, and wears less of the fold's shade there (`cage/near.py` `UNDER_COVER`, `_drawn`, `UNDER_SHADE`). Before, every breath opened a thin black line along the cover's rear edge.
 - New: record.mouth.dark (0 .. 1) = a dark line where the shut lips touch. The line drawn so far lies along the seam, deep between them, out of sight from the front. Unsaid: as before.
+- New: record.mouth.pout (x the lips' radius) = lips that stand off the snout in the middle, a sergeant major's little beak. And no fish wears scales on its lips any more (`face.py` `bare_lips`, `maps.py`).
 - A jack's upper jaw ends without a shiny knob at its upper hind corner (`face.py`).
 
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")

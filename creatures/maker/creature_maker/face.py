@@ -40,6 +40,7 @@ SINK = 0.3         # DEFAULT: how deep the lips' rolls sink toward the corner wh
 SOFT = (0.16, 0.9, 0.8, 0.45)      # DEFAULT: ... soft lips: how much further they stand out in the middle, how deep they sink toward the corner (x their radius), how much of the line's and the folds' shade goes there,
                    # how much thinner they get
 LINE = 0.65        # DEFAULT: ... the half width of the dark line between them (record mouth.dark), x their radius
+BARE = (2.0, 3.2)  # DEFAULT: no scales nearer to the lips' line than the first, all of them from the second on, x the lips' radius
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
 NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
@@ -119,6 +120,8 @@ class Face:
         # soft lips (record mouth.soft, 0 .. 1; living clownfish head-on, iNaturalist, 26 Dec): full and rolled in the middle third, where the slit is, and grown into the cheek past it. Unsaid: one line as deep all the way round,
         # which on a broad face is a flat slit with a heavy crease down both sides (blind judge)
         self.dark = float(r['mouth'].get('dark') or 0.0); self.soft = float(r['mouth'].get('soft') or 0.0); full = self.soft * (SOFT[0] * (1 - sstep((s - 0.25) / 0.35)) - SOFT[1] * sstep((s - 0.3) / 0.5)); out = out + full; low = low + full
+        # lips that stand off the snout as a small thick beak (record mouth.pout, x their radius; living sergeant majors, eight from the side): in the middle, grown back into the cheek toward the corners: standing out along its whole length it was one heavy frown head-on
+        pout = float(r['mouth'].get('pout') or 0.0) * (1 - sstep((s - 0.2) / 0.45)); out = out + pout; low = low + pout
         thin = 1 - SOFT[3] * self.soft * sstep((s - 0.35) / 0.55); self.ru = up = up * thin; self.rl = lo = lo * thin
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
@@ -155,6 +158,12 @@ class Face:
         q = np.asarray(P, float) * [1, 1, 0] + np.abs(np.asarray(P, float)[:, 2:]) * [0, 0, 1]
         if not self.dark: return np.zeros(len(q))
         d, u = tube(q, self.M, np.zeros(len(self.M))); return self.dark * np.exp(-(d / (LINE * self.rm)) ** 2) * (1 - sstep((u - 0.8) / 0.2))
+
+    def bare_lips(self, P):
+        """how much of the head's scales stands at each point round the mouth: none on the lips' rolls and in the fold behind them."""
+        P = np.asarray(P, float); k = np.ones(len(P)); m = np.where(P[:, 0] < self.M[:, 0].max() + BARE[1] * self.rm)[0]
+        if len(m): d, _ = tube(P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1], self.M, np.zeros(len(self.M))); k[m] = sstep((d / self.rm - BARE[0]) / (BARE[1] - BARE[0]))
+        return k
 
     def edge(self, Q, C):
         """signed distance to a plate's free edge C (pre, rear), seen from the side (+ in front of it); nan past its ends, where its step has no height."""

@@ -307,7 +307,7 @@ def adapt(path, style=None):
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
-                        maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
+                        maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
     out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()

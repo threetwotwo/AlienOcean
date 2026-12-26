@@ -603,6 +603,8 @@ def bake_body(B, uvr, res, out, fins=None):
             nc = np.clip((ph_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sn) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rh
             wc = wc * skin.smooth(*HK.get('rim', (1.3, 1.9)), de_) * skin.smooth(E_['x'] + lo_ * E_['d'], E_['x'] + (lo_ + 1.1) * E_['d'], x)
             wc = wc * skin.bare_rim(P, EDGES, (E_['x'], E_['y']))
+            from .face import Face
+            wc = wc * Face(form).bare_lips(P)      # (lips are bare skin, however far forward the head is scaled: a sergeant major's wore scales to their very edge)
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             fr_, fo_ = skin.face_scales(rec.get('style'), nk); relief = relief + k_ * hc * wc * 0.55 * fr_; tone = tone + (pocket * (hc - HBAR) + nk['tone'] * 2 * rc) * wc * fr_
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)

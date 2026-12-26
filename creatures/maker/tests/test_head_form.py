@@ -243,6 +243,19 @@ def test_soft_lips_are_full_in_the_middle_and_grow_into_the_cheek(tmp_path):
     q = b.quiet(b.M); assert q[1] > 0.99 and q[20] < 0.45 and b.quiet(b.M + [0.2, 0, 0]).min() > 0.99 and (a.quiet(a.M) == 1).all()
 
 
+def test_pouting_lips_stand_off_in_the_middle_only_and_no_lip_wears_scales(tmp_path):
+    """record mouth.pout (living sergeant majors, 26 Dec): both lips stand out over the slit and are where they were at the corner; planted: along the whole line (one heavy frown head-on). And scales stop short of every fish's lips."""
+    import json
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); E = copy.deepcopy(D); E['record']['mouth']['pout'] = 0.5
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); a, b = (Face(Form(adapt(put(n, R)))) for n, R in (('a.json', D), ('b.json', E)))
+    for A, B, r in ((a.Cu, b.Cu, a.ru), (a.Cl, b.Cl, a.rl)):
+        out = np.linalg.norm(B - A, axis=1) / r; assert out[1] > 0.4 and out[-1] < 0.02
+    k = a.bare_lips(np.r_[a.M, a.Cu, a.Cl]); far = a.bare_lips(a.M + [0, 5 * a.rm, 0]); assert k.max() < 0.05 and far[-1] > 0.95 and a.bare_lips([[0.5, 0, 0.1]])[0] == 1
+
+
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
     """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
     corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""

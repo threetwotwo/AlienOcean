@@ -1,5 +1,7 @@
 {
  "species": "damsel",
+ "hand": {"mouth.pout": 0.5, "mouth.soft": 0.8, "mouth.dark": 0.5, "lips.thick.lo": [2.3, 1.5]},
+ "hand_from": "26 Dec, eight living ones from the side: small thick lips that stand off the snout as a little beak",
  "latin": "Abudefduf vaigiensis",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
  "photos": [

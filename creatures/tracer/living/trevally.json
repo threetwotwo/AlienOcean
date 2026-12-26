@@ -1,5 +1,7 @@
 {
  "species": "trevally",
+ "hand": {"mouth.dark": 0.9},
+ "hand_from": "26 Dec: the dark line where a living one's lips touch",
  "latin": "Caranx melampygus",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
  "photos": [
