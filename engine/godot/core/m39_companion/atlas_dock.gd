@@ -15,7 +15,7 @@ const TEETH := 94.0 / 12.0      # turns of the driving wheel for one of the ring
 
 var ring := Drive.new({"speed": 3.4, "accel": 14.0, "stick": 0.030, "late": 0.05, "play": 0.012, "give": 19.0, "damp": 0.34})
 var tilt := Drive.new({"speed": 2.6, "accel": 13.0, "stick": 0.022, "late": 0.04, "play": 0.008, "give": 21.0, "damp": 0.36, "lo": DOWN, "hi": UP})
-var lift := Drive.new({"speed": 0.32, "accel": 2.0, "late": 0.0, "play": 0.0006, "give": 24.0, "damp": 0.42, "lo": 0.0, "hi": LIFT + 0.004})
+var lift := Drive.new({"speed": 0.20, "accel": 1.3, "late": 0.0, "play": 0.0006, "give": 24.0, "damp": 0.42, "lo": 0.0, "hi": LIFT + 0.004})
 var arms: Array = [_arm(), _arm()]      # left, right
 var pin := Drive.new({"speed": 18.0, "accel": 400.0, "give": 70.0, "damp": 0.6, "lo": 0.0, "hi": 1.0})
 var sink := 0.0; var sink_v := 0.0      # m his weight has pushed the rails down
@@ -25,7 +25,7 @@ var lamp := 0.0                 # 0 dark .. 1; blinks while he is on his way
 var knocks: Array = []          # what struck in this step: "rail", "arm", "pin", for dust, a shiver or a sound one day
 var t := 0.0; var on := 0.0; var locked := 0.0
 
-static func _arm() -> RefCounted: return Drive.new({"speed": 6.0, "accel": 48.0, "give": 34.0, "damp": 0.45, "play": 0.008, "lo": FOLD, "hi": OPEN + 0.12, "bounce": 0.12}, FOLD)
+static func _arm() -> RefCounted: return Drive.new({"speed": 5.0, "accel": 40.0, "give": 34.0, "damp": 0.45, "play": 0.008, "lo": FOLD, "hi": OPEN + 0.12, "bounce": 0.12}, FOLD)
 
 ## he: "away" (nobody comes), "comes", "on" (he lies on the rails or in the arms), "goes" (he is on it and wants to leave, then flies off). wings: 0 free .. 1 tucked in. turn_to, tilt_to: where he would look.
 func step(dt: float, he: String, wings: float, turn_to: float, tilt_to: float, on_it := false, shuts := false) -> void:
