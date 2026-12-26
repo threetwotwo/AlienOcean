@@ -35,7 +35,7 @@ def grown_layers(paint_marks):
 LAYERS_AT_ONCE = 3      # DEFAULT: solver processes side by side (half a gigabyte each)
 
 
-PAINT = ('lab', 'ring_lab', 'heart')      # a mark's own colours
+PAINT = ('lab', 'ring_lab', 'heart', 'living')      # a mark's own colours, and how its pigment lies (coat/pigment.py)
 
 
 def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
@@ -212,7 +212,8 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(lab_to_lin(L['ring_lab']) if L.get('ring_lab') else cells_rgb(g['ringCells']), float)[None, :] * a      # (ring_lab: the line's colour as read on a living fish)
         if g['cells'] or L.get('lab'):
             a = np.clip(g['core'], 0, 1)[:, None]
-            if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
+            if g.get('own_rgb') is not None: col = col * (1 - a) + g['own_rgb'] * a      # (record living: a colour at every point, coat/pigment.lay)
+            elif L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
                 col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
             else:
                 col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P) if L.get('heart') and P is not None else np.asarray(mark_rgb(L, g, cells_rgb))[None, :]) * a

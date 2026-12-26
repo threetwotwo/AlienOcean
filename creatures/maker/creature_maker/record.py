@@ -594,6 +594,7 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    if G0.get('living'): out['paint']['living'] = G0['living']      # (pale skin of cells, each a tone of its own: coat/pigment.ground)
     if get(R, 'paint.as_seen', None, need=False): out['paint']['as_seen'] = True      # (its colours are what the game's picture is to show, not paints: ao_style.own_colours, garden_light)
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge
     if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=[float(v) for v in (q['share'] if isinstance(q.get('share'), (list, tuple)) else [q.get('share', 1.0)] * 2)])      # (share: one, or [back, belly]: a snapper's yellow flank is a net of olive edges, its white belly hardly)

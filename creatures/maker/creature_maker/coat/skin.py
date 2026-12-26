@@ -398,13 +398,13 @@ def whole_scales(w, ids, P):
     return out
 
 
-def bare_cells(P, size, seed=17):
+def bare_cells(P, size, seed=17, middle=False):
     """the cell a point lies in: skin that wears no scales is a mosaic too, of small round fields between its pores, laid without rows. (nearest of points strewn one to a box of `size`, read in space)"""
     from scipy.spatial import cKDTree
     q = P / size; B = 2048; code = lambda k: ((k[:, 0] + B // 2) * B + k[:, 1] + B // 2) * B + k[:, 2] + B // 2; hash_ = lambda k, n: np.mod(np.sin(k @ np.array([12.9898, 78.233, 37.719]) + n) * 43758.5453, 1.0)
     c = np.unique(code(np.floor(q).astype(np.int64))); c = np.unique(np.concatenate([c + (a * B + b) * B + d for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1)]))
     k = np.stack([c // B // B, c // B % B, c % B], 1) - B // 2; at = k + 0.5 + 0.6 * (np.stack([hash_(k, seed + i) for i in range(3)], -1) - 0.5)
-    return c[cKDTree(at).query(q, workers=-1)[1]].astype(float)
+    d, i = cKDTree(at).query(q, workers=-1); return (c[i].astype(float), d) if middle else c[i].astype(float)      # (middle: how far the point lies from its cell's, too, in cells)
 
 
 def _toss(S, k):

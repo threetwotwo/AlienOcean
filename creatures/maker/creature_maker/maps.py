@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .uv import slits_shut
-from .coat import grown as grown_coat, skin
+from .coat import grown as grown_coat, pigment, skin
 from .form import TAIL_TIP
 from .fins import ATLAS
 from . import ao_style
@@ -748,8 +748,11 @@ def bake_body(B, uvr, res, out, fins=None):
                                                                      scale_d_SL=float(2 * np.sqrt(0.82 * sp0 ** 2 / np.pi)))   # one scale's plate, as a disc (CT5's floor)
         if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
         SK = LK and LK.get('skin')
+        HIDE = pigment.Hide(P) if SK and (PA.get('living') or any(L.get('living') for L in PA['grown'])) else None
+        if HIDE and PA.get('living'): col = pigment.ground(col, HIDE, PA['living'])
         if SK:      # the pigment sits in the scales: densest along their edges, thinnest in the middle of each (coat/skin.py lace)
             for L, g in zip(PA['grown'], G):
+                if L.get('living'): a_, g['own_rgb'] = pigment.lay(g['core'][:nb], L['lab'], HIDE, float(L.get('fade_SL') or 0), pigment.placed(L, form)); g['core'] = np.r_[a_, g['core'][nb:]]; w_ = float((L.get('prepattern') or {}).get('lines_edge') or 0); g['ring'] = g['ring'] if g['ring'] is None or not w_ else np.r_[pigment.rim(a_, w_, HIDE, pigment._words(L)), g['ring'][nb:]]; continue      # (cells of pigment, dense or thin: coat/pigment.py)
                 if L.get('flecks') or (L.get('airbrush') and L.get('fade_SL')): continue          # (record airbrush: one tone runs into the next over many scales with no net between them, a triggerfish's black into its cream; laced, it ended scale by scale like a torn edge)
                 a_, b_ = skin.lace(P, g['core'][:nb], None if g['ring'] is None else g['ring'][:nb], mid_u, inked, sp0, SK, L.get('fade_SL'), float((L.get('prepattern') or {}).get('lines_edge') or 0), float(L.get('ring_soft') or 0), float(L.get('step') or 0), SIDS); g['core'] = np.r_[a_, g['core'][nb:]]
                 if b_ is not None: g['ring'] = np.r_[b_, g['ring'][nb:]]
@@ -758,7 +761,7 @@ def bake_body(B, uvr, res, out, fins=None):
                     if b_ is not None: g['ring'] = np.r_[b_, g['ring'][nb:]]
         col_g = col.copy()
         col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
-        if SK: col = skin.net(col, np.max([g['core'][:nb] for g in G], axis=0), plate, inked, SK)
+        if SK: col = skin.net(col, np.max([np.zeros(nb)] + [g['core'][:nb] for g in G if g.get('own_rgb') is None], axis=0), plate, inked, SK)
         # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
         E_ = rec['eye']; R_ = E_['d'] / 2; de = np.sqrt((P[:, 0] - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
         face = de < 3 * R_; head = (P[:, 0] < rec['gill_u']) & ~face; flank = (P[:, 0] > rec['gill_u'] + 0.05) & (P[:, 0] < 0.75)
@@ -789,7 +792,7 @@ def bake_body(B, uvr, res, out, fins=None):
             fb = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0
             lin = np.where(fb[..., :3] <= 0.04045, fb[..., :3] / 12.92, ((fb[..., :3] + 0.055) / 1.055) ** 2.4)
             yy, xx = FP[3]; fc = lin[yy, xx]
-            fc = grown_coat.paint(fc, [dict(g, core=g['core'][nb:], ring=None if g['ring'] is None else g['ring'][nb:]) for g in G], cells_rgb, FP[2], PA['grown'])
+            fc = grown_coat.paint(fc, [dict(g, own_rgb=None, core=g['core'][nb:], ring=None if g['ring'] is None else g['ring'][nb:]) for g in G], cells_rgb, FP[2], PA['grown'])
             if SK and getattr(form, 'FIN_SHADE', None) is not None:      # a mark on a fin lies in the same rays and web as the fin's own colour
                 on_ = np.max([np.maximum(g['core'][nb:], 0 if g['ring'] is None else g['ring'][nb:]) for g in G], axis=0).clip(0, 1); sh_ = form.FIN_SHADE[yy, xx]
                 fc = np.maximum(fc, 1e-4) ** (1 + on_ * sh_[:, 0])[:, None] * (1 - on_ * (1 - sh_[:, 1]))[:, None]

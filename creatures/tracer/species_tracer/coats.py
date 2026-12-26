@@ -130,6 +130,7 @@ def _mark(L, lab, O, origin):
     if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
     if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
     if L.get('airbrush'): m['airbrush'] = True
+    if L.get('living'): m['living'] = L['living']      # (how its pigment lies: the maker's coat/pigment.py)
     if L.get('step'): m['step'] = L['step'][0]
     return m
 

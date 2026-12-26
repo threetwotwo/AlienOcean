@@ -238,6 +238,9 @@ def seen_mark(L):
     if L.get('lab') is not None: L['lab'] = way(L['lab'])
     if L.get('ring_lab'): L['ring_lab'] = way(L['ring_lab'])
     if L.get('heart'): L['heart'] = dict(L['heart'], lab=way(L['heart']['lab']))
+    if L.get('living'):      # (what shows where its pigment runs thin)
+        from .coat.pigment import UNDER, _words
+        q = _words(L); L['living'] = dict(q, under=[way(u) for u in q.get('under', UNDER)])
 
 
 def own_colours(rec, P):
