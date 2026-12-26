@@ -731,6 +731,8 @@ def bake_body(B, uvr, res, out, fins=None):
         rim_ = skin.free_rim(P, EDGES, (rec['eye']['x'], rec['eye']['y']))
         for L, g in zip(PA['grown'], G):
             if g['cls'] in ('spots',) and rim_.any(): g['core'] = np.r_[whole_off(g['core'][:nb], M, rim_), g['core'][nb:]]
+        for L, g in zip(PA['grown'], G):
+            if L.get('clump'): g['core'] = np.r_[g['core'][:nb] * skin.clumps(P, float(L['clump'][0]), float(L['clump'][1]), int(L.get('seed', 0))), g['core'][nb:]]
         for li, (L, g) in enumerate(zip(PA['grown'], G)):
             if L.get('seat') == 'scale':
                 c0 = g['core'][:nb].copy(); c1, inf = seat_scales(c0, SID, SIDS, sw, float(L.get('tone_sd', 0.15)), int(L.get('seed', 7)))

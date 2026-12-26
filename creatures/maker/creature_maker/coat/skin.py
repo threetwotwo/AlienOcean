@@ -127,6 +127,14 @@ def grid_noise(seed):
     return f
 
 
+def clumps(P, size, share, seed=0):
+    """where a layer's marks stand: in clumps about `size` across (SL), over `share` of the skin, bare between them (record layer clump: [size, share]). A bluefin trevally's blue is no round spot: it is
+    single scales and pairs of them, three to a dozen in a ragged group, then none for a while (close photo from the side, measured only; blind judge 24, 26 Dec: "flat, evenly scattered confetti").
+    The sides of the fish have clumps of their own. -> 0..1 at each point"""
+    side = np.where(P[:, 2] >= 0, 0.0, 37.0); x, y = P[:, 0] / size, P[:, 1] / size; v = grid_noise(31 + seed)(x + side, y) + 0.5 * grid_noise(47 + seed)(2.1 * x + side + 0.3, 2.1 * y + 0.7)
+    q = np.quantile(v, 1 - float(np.clip(share, 0, 1))); return smooth(q - 0.05, q + 0.05, v)
+
+
 def waver(P, core, ring, amount, step, seed=11):
     """a stripe's edges as they stand on a living fish: iridophores lie in the scales, so the stripe swings a little from scale to scale and its two edges are frayed across its run, three or
     four streaks to a scale, each edge on its own (bluestripe snapper close up, iNaturalist 25906811 and 14126203: the ruler-straight ribbon with its even line read as a sticker to two
@@ -519,8 +527,8 @@ def margins(col, P, plates, eye, K):
 def of_species(K, style=None, silvery=False):
     """what lies under a species' skin, as its record says (record.style, shares, default 1). vessels: a species whose pigment lies dense over them shows few. flush: how far blood reddens thin bare skin
     (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec). clouds: how far a broad patch strays from the coat's own hue; a silver fish's skin strays most, and on a
-    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15)."""
-    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
+    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15). flesh: how far the blocks of muscle show through the trunk's skin."""
+    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)), flesh=K['flesh'] * float(s.get('flesh', 1.0)))
 
 
 def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):

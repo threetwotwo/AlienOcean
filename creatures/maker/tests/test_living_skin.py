@@ -560,3 +560,18 @@ def test_a_bare_silver_head_shimmers_scale_by_scale_and_not_as_a_woven_cloth():
     assert max(b[ids == k].std() for k in np.unique(ids[where])[:60]) < 1e-9 and np.unique(b[where].round(6)).size > 100      # one tone to a scale, no two alike
     K_ = dict(back=0.5, belly=0.5, uneven=0.5); m = skin.shine(P, K_, one, ids, 0 * one, one, 0.02, bare=b); old = skin.shine(P, K_, one, ids, 0 * one, one, 0.02)
     peak = lambda v: (lambda F: F.max() / F.sum())(np.abs(np.fft.rfft2((v - v.mean()).reshape(x.shape))) ** 2); assert peak(m) < 0.5 * peak(old), (peak(m), peak(old))      # (planted: the waves' few sharp lines)
+
+
+def test_a_layers_marks_can_stand_in_clumps():
+    """26 Dec, blind judge 24 on the bluefin trevally: blue specks spread as evenly as confetti; living ones wear them in ragged groups with bare skin between (record layer clump: [size, share])."""
+    r = np.random.default_rng(3); P = np.c_[r.uniform(0.2, 0.9, 40000), r.uniform(-0.1, 0.1, 40000), np.where(r.random(40000) > 0.5, 0.05, -0.05)]
+    w = skin.clumps(P, 0.032, 0.24, seed=11); assert abs(w.mean() - 0.24) < 0.03 and (w > 0.98).mean() > 0.15 and (w < 0.02).mean() > 0.6
+    from scipy.spatial import cKDTree
+    near = lambda d: np.mean([abs(w[i] - w[j]) for i, j in list(cKDTree(P).query_pairs(d))[:20000]]); far = np.abs(w - w[r.permutation(len(w))]).mean(); assert near(0.002) < 0.3 * far      # groups, not grains
+    L, R = P[:, 2] > 0, P[:, 2] < 0; q = cKDTree(P[R][:, :2]).query(P[L][:, :2])[1]; assert abs(np.corrcoef(w[L], w[R][q])[0, 1]) < 0.3      # each side its own
+
+
+def test_the_muscle_under_the_skin_shows_by_the_species_share():
+    """26 Dec: pale zigzags ran up a trevally's dark back and a snapper's yellow flank, the sheets between blocks of muscle; living ones' pigment hides them (record.style.flesh)."""
+    K = AO.profile('nemo')['skin'] if 'AO' in globals() else __import__('creature_maker.ao_style', fromlist=['x']).profile('nemo')['skin']
+    assert skin.of_species(K, {})['flesh'] == K['flesh'] and skin.of_species(K, {'flesh': 0.2})['flesh'] == 0.2 * K['flesh'] and skin.of_species(K, {'flesh': 0.2})['vein'] == K['vein']
