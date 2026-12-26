@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""edge_seats.py 0.1.0 (small sea life thread, 27 Dec 2026): seats for creepers (kit/creeper.py), the low corals that grow over the seam where a stone dips into the sand.
-A seat is good when the crust lies ON the ground everywhere: the piece's own foot line is laid over stone and sand together and may stand off by no more than its skirt covers. At least --rock of its foot has stone under it (Gary: corals never grow from bare sand), its middle always; it keeps clear of the corals that stand there.
-usage: edge_seats.py scene.json out.json VERSION --near x,y,radius [--set l_rose,m_rose,s_teal] [--rock .6] [--seed 1]      run in engine/godot; adds them to "reef" in this order, each beside the last if there is room, and prints every seat
+"""edge_seats.py 0.2.0 (small sea life thread, 27 Dec 2026): seats for creepers (kit/creeper.py), the low corals that grow over the seam where a stone dips into the sand.
+A seat is good when the crust lies ON the ground everywhere: the piece's own foot line is laid over stone and sand together and may stand off by no more than its skirt covers. At least --rock of its foot has stone under it (.9 since the garden's lead seated them: a tongue on the sand is what Gary objects to; corals never grow from bare sand), its middle always; it keeps clear of the corals that stand there.
+usage: edge_seats.py scene.json out.json VERSION --near x,y,radius [--set l_rose,m_rose,s_teal] [--rock .9] [--seed 1]      run in engine/godot; adds them to "reef" in this order, each beside the last if there is room, and prints every seat
 """
 import argparse, json, os, sys
 import numpy as np
@@ -15,7 +15,7 @@ START = {"s": [0, 1.6, 3.5, 7, 11], "m": [0, 2.2, 4.8, 9.5, 15], "l": [0, 3, 6.5
 
 
 def main():
-    q = argparse.ArgumentParser(); q.add_argument("scene"); q.add_argument("out"); q.add_argument("version"); q.add_argument("--near", required=True); q.add_argument("--set", default="l_rose,m_rose,s_rose"); q.add_argument("--rock", type=float, default=.6); q.add_argument("--seed", type=int, default=1); o = q.parse_args()
+    q = argparse.ArgumentParser(); q.add_argument("scene"); q.add_argument("out"); q.add_argument("version"); q.add_argument("--near", required=True); q.add_argument("--set", default="l_rose,m_rose,s_rose"); q.add_argument("--rock", type=float, default=.9); q.add_argument("--seed", type=int, default=1); o = q.parse_args()
     s = json.load(open(o.scene)); g = np.random.default_rng(o.seed); near = np.array([float(x) for x in o.near.split(",")]); inside = lambda P, more=0: np.hypot(P[:, 0] - near[0], P[:, 1] - near[1]) < near[2] + more; mesh, C, R, N = {}, [], [], []
     for x in s["reef"]:
         for m in x["at"]:
