@@ -1,21 +1,31 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
 ## SM1 weight: near model under 50,000 triangles, each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them.
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
 var fails := 0
 func ok(v: bool, s: String) -> void: print("PASS " if v else "FAIL ", s); fails += 0 if v else 1
 
+## the cushion under a seat's hips: the highest drawn surface below them, 100 mm ahead of the joints
+func cushion_top(v: PackedVector3Array, t: PackedInt32Array, s: Dictionary) -> float:
+	var from := Vector3(s.at[0], s.at[1] + 0.03, s.at[2] - 0.10); var top := -9.0
+	for i in range(0, t.size(), 3):
+		var h = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, v[t[i]], v[t[i + 1]], v[t[i + 2]])
+		if h != null: top = maxf(top, (h as Vector3).y)
+	return top
+
 func _initialize() -> void:
 	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VesselRig_.RECORD)); var a := OS.get_cmdline_user_args(); var fault := a[a.find("--fault") + 1] if a.has("--fault") else ""
 	if not FileAccess.file_exists(VesselRig_.DIR % 0): print("SKIP the sub's model is not here (assets.lock.json, assets/vessel)"); quit(0); return
-	var tris := []; var pts := {}
+	var tris := []; var pts := {}; var tri := {}
 	for lod in 3:
 		var d := GLTFDocument.new(); var st := GLTFState.new(); ok(d.append_from_file(VesselRig_.DIR % lod, st) == OK, "model %d opens" % lod); var n: Node = d.generate_scene(st); var k := 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
 				var arr: Array = mi.mesh.surface_get_arrays(i); k += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+				if lod == 0: tri[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_INDEX]
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
 	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
@@ -32,10 +42,20 @@ func _initialize() -> void:
 		if v.y > door.y - 0.3 and v.y < door.y + 0.5 and Vector2(v.x - door.x, v.z - door.z).length() < float(rec.door_radius) - 0.02: inside += 1
 	ok(inside == 0, "SM3 the way in is free (%d points stand in it)" % inside)
 	for s in rec.seats:
-		var top := -9.0
-		for v in shell:
-			if Vector2(v.x - s.at[0], v.z - s.at[2]).length() < 0.10 and v.y < s.at[1] + 0.05: top = maxf(top, v.y)
+		var top := cushion_top(shell, tri["body/shell"], s)
 		ok(float(s.at[1]) - top > 0.05 and float(s.at[1]) - top < 0.13, "SM4 cushion %.0f mm under her hips" % ((float(s.at[1]) - top) * 1000.0))
+	var glass := 9.0
+	for v: Vector3 in pts["body/glass"]:
+		if v.y > 0.0: glass = minf(glass, v.length())
+	for s in rec.seats:
+		var cushion := cushion_top(shell, tri["body/shell"], s)
+		var high := cushion - float(s.feet_y) + (0.10 if fault == "low" else 0.0); var head := Vector3(s.at[0], cushion + 0.525 * 1.87 - 0.10, s.at[2] + 0.04).length() + 0.10      # sitting height = 0.525 of the body, a ball of 100 mm for the head
+		ok(high > 0.34 and high < 0.42 and head < glass - 0.04, "SM6 seat %.0f mm over the floor, a tall man's head %.0f mm from the glass" % [high * 1000.0, (glass - head) * 1000.0])
+	for h in rec.seats[0].hands:
+		var p := Vector3(h[0], h[1], h[2]); var far := 0.0; var n := 0
+		for v in shell:
+			if absf(v.y - p.y) < 0.022 and Vector2(v.x - p.x, v.z - p.z).length() < 0.06: far = maxf(far, Vector2(v.x - p.x + 0.0, v.z - p.z).length()); n += 1
+		var thick := far * 2.0 + (0.03 if fault == "thick" else 0.0); ok(n > 6 and thick > 0.028 and thick < 0.050, "SM7 grip at most %.0f mm thick with its lean (%d points)" % [thick * 1000.0, n])
 	var out := 0.0
 	for v in hull:
 		var near := 9.0

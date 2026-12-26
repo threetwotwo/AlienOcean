@@ -529,6 +529,16 @@ def body_px_per_m(out, sl_m, res_now):
     return float(np.sqrt(t)) / sl_m * res_now / res_b
 
 
+DRAWN_PX = 450.0     # the school's plain copy (fish.glb) is drawn up to this many pixels a fish; only above it comes the near one (engine school_node.gd near_px: keep the two the same)
+DRAWN_FINS = 0.5     # DEFAULT: the fins' share of that: their rays are kept by RAY_TEXELS, and a free edge drawn in clear texels likes to be soft
+
+
+def drawn_px_per_m(target, sl_m, share=1.0):
+    """the texels a metre the plain copy needs: the style's own `target`, and never fewer than the pixels its longest drawing lays on it. The style's number was
+    chosen for a big fish across a lagoon: on a 17 cm surgeonfish it left 87 texels from snout to tail, stretched over 450 pixels when it grazed half a metre away (26 Dec)."""
+    return max(target, share * DRAWN_PX / sl_m)
+
+
 RAY_TEXELS = 4.0     # DEFAULT: texels a fin ray's spacing keeps in the style's fin atlas (2 is the sampling limit: the ray is gone; 4 draws a ray
                      # and its membrane). Under it a fin was one flat tone however its rays were painted
 
@@ -550,7 +560,7 @@ def fin_px_per_m(C, FR):
 
 def fin_size(C, FR, P):
     """the style's fin atlas size (px): its texel density on every fin, and RAY_TEXELS to each ray's spacing where the style draws rays."""
-    s = size_for(FR, fin_px_per_m(C, FR), P['fin_px_per_m'])
+    s = size_for(FR, fin_px_per_m(C, FR), drawn_px_per_m(P['fin_px_per_m'], C['SL_mm'] / 1000.0, DRAWN_FINS))
     if P['fin']['rays']:
         for f in C['fins'].values():
             u = np.asarray(f['UV'], float)[:, 0]
