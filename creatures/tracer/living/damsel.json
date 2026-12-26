@@ -1,7 +1,7 @@
 {
  "species": "damsel",
- "hand": {"mouth.pout": 0.8, "mouth.soft": 0.8, "mouth.dark": 0.5, "mouth.maxilla_show": 0.25, "lips.thick.up": [2.5, 1.7], "lips.thick.lo": [2.5, 1.6]},
- "hand_from": "26 Dec, eight living ones from the side: small thick lips that stand off the snout as a little beak",
+ "hand": {"mouth.pout": 0.95, "mouth.soft": 1.0, "mouth.dark": 0.5, "mouth.maxilla_show": 0.25, "lips.thick.up": [2.95, 1.8], "lips.thick.lo": [3.0, 1.7], "mouth.corner.2": 4.0},
+ "hand_from": "26 Dec, eight living ones from the side: small thick lips that stand off the snout as a little beak. Third round: fuller, further forward, corners nearer the middle and higher (blind judge)",
  "latin": "Abudefduf vaigiensis",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
  "photos": [
@@ -25,7 +25,7 @@
   "caudal": {"edge": [[0.968, 0.093], [1.0, 0.097], [1.045, 0.108], [1.09, 0.128], [1.14, 0.153], [1.215, 0.19], [1.28, 0.212], [1.318, 0.214], [1.322, 0.2], [1.3, 0.162], [1.25, 0.1], [1.205, 0.052], [1.172, 0.005], [1.2, -0.045], [1.245, -0.1], [1.295, -0.162], [1.318, -0.2], [1.312, -0.212], [1.27, -0.206], [1.21, -0.183], [1.15, -0.148], [1.09, -0.11], [1.04, -0.093], [1.0, -0.087], [0.968, -0.088]]},
   "pelvic": {"edge": [[0.36, -0.205], [0.405, -0.27], [0.46, -0.325], [0.53, -0.365], [0.59, -0.388], [0.64, -0.398], [0.6, -0.345], [0.565, -0.29], [0.52, -0.245], [0.46, -0.222]], "corners": [5], "root": [[0.36, -0.205], [0.41, -0.218], [0.46, -0.222]]}
  },
- "mouth": {"corner": [0.036, -0.0225], "lip_up": [0.0172, 0.0117]},
+ "mouth": {"corner": [0.036, -0.0184], "lip_up": [0.0172, 0.0117]},
  "mouth_from": "26 Dec, second reading (two more side views, da_57 and da_3 of the kit, and the blind judge's fault: a long, sulky slit): the closed lips are 0.6 to 0.7 of the eye's radius long, not 1.3; the long line read before was the crease behind them. Before: side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave. The corner is taken at 0.052, -0.033, inside that spread: of six ends tried there the skin behind it folds least (clean to 25 degrees of gape)",
  "teeth": {"crown": "incisor", "n": 24, "len": 0.17, "wid": 0.75},
  "teeth_from": "one row of small, close, flat teeth with square ends, as damselfishes of this genus have; their shape after FAO Western Central Pacific guide, Pomacentridae Fig. 4b (incisiform, uniserial). Number and height are ESTIMATES: not counted on a specimen",
