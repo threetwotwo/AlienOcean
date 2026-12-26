@@ -19,8 +19,10 @@ static func ease_(t: float, a: float, b: float) -> float: return smoothstep(a, b
 func _put(n: String, b: Basis, at := Vector3.ZERO) -> void:
 	if node.has(n): node[n].transform = Transform3D(rest[n].basis * b, rest[n].origin + at)      # at: in the frame of the part it hangs on
 
-func blades(up: float, back: float) -> void:
-	for e in [["blade_l", -1.0], ["blade_r", 1.0]]: _put(e[0], Basis(Vector3.BACK, deg_to_rad(up * e[1])) * Basis(Vector3.RIGHT, deg_to_rad(-back)))
+func blades(up: float, back: float) -> void: blade("l", up, back); blade("r", up, back)
+func blade(s: String, up: float, back: float) -> void: _put("blade_" + s, Basis(Vector3.BACK, deg_to_rad(up * (-1.0 if s == "l" else 1.0))) * Basis(Vector3.RIGHT, deg_to_rad(-back)))
+## the eye in its socket, a prop round its axis (local z)
+func turn(n: String, b: Basis) -> void: _put(n, b)
 
 func arms(t: float, left := {}, right := {}) -> void:
 	var a := ease_(t, 0.0, 0.50); var b := ease_(t, 0.28, 0.84); var c := ease_(t, 0.52, 0.94); var d := ease_(t, 0.72, 1.0); folded = t <= 0.0

@@ -1,5 +1,20 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): the quiet stretch before half way in, without copies
+- What you will see: between the pink table coral and the reef half way in, three stones that differ: a red fan over golden shelves, a tall gold tower beside a pink plate with a teal leaf coral at its foot, an open lilac antler on the violet stone. The row of nine equal salmon balls on the sand is gone; the sand between stays open.
+- Copies in what she sees there: up to 49 % before, under 10 now (new tool `tools/blockout/copies_seen.py`: counts them every 3 m along her way, so the next reef is chosen by number). 2,206 corals in the garden (2,228), 14.0 % with their double within a metre (16.9).
+- Two blind judges, order swapped, took it in both views (12.5 v 10.5 and 13 v 10 of 20). Mended after it by their shared wishes: no pillars that echo the tan ones, no third fan on a third stone, nothing loose on the sand, the tower on the stone instead of beside it.
+- Plan: tools/blockout/garden_steps/quiet_stretch.json, after lilac_hill_mend.json. The teal antler half way in wears its rough make (v256) at its own paint.
+- LEARNT: the same tall form in two colours still reads as a copy; a small coral alone on the sand beside a stone reads as dropped, close against the stone and part sunk it reads as grown.
+
+## 0.6.0-dev (26 Dec 2026, speed thread): no more dark slits on the corals (Gary, on a pink thicket: "Seeing a lot of artifacts? Shadow")
+- What you will see: large branching corals in the sun are clean and round; the ragged dark patches and slits along their arms are gone. Their shadows on the rock stay, a few millimetres slimmer.
+- Cause: since 22 Dec a coral's sun shadow is thrown by a coarser level of it. That level's flat faces stand out of the drawn arm, by a share of the coral's size: on corals scaled two to three times more than 1 cm, and the shadow map saw it.
+- Repair: the light copies wear a material of their own (look/reef_cast.gdshader): only their far side throws, which lies behind the lit skin whatever the faces do, drawn in by .5 % of the coral's reach. The same triangles as before, and no pixel program in the shadow maps. AO_REEF_FAR_SIDE=0 = as before.
+- Measured on 94 of the garden's corals at the largest size they stand there, against each coral throwing its own shadow (tests/test_reef_cast.gd): falsely shaded skin 1.19 to .01 % close by, 4.46 to .08 % at middle distance; the worst coral 10.8 to .13 % close by.
+- Stones and the lagoon's big corals (ShadowCopy) measured the same way, 42 pieces: about .1 %, left as they are: their copies have been drawn in from the start.
+- LEARNT: judge a copy at the size it stands in the level. At its own size the worst coral looked nearly clean.
+
 ## 0.6.0-dev (26 Dec 2026, fish maker thread): the new convict surgeonfish, and three new fish to cast
 - What you will see: the grazing surgeonfish of the lagoon and the calm garden wear their new, sharper coat, near and far. Pack r2_dec26, replaces r1.
 - `core/m31_school/school_species.json`: `squirrelfish` (small group near shade and overhangs), `hawkfish` (alone, hovers low among corals; it cannot sit on them yet), `triggerfish` (alone, wider home). No place casts them yet.

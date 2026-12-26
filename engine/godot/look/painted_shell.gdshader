@@ -26,6 +26,7 @@ uniform float water_rim_k = 0.12;
 uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
+uniform float turn_k = 0.0;          // 1: a side that turns from the sun is dark already, its own shadow does not count again, as on the girl's suit; round bodies need it, or the light ends in rags
 varying vec3 v_fr;
 varying vec3 wpos;
 varying vec3 v_at;
@@ -63,7 +64,8 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION;
+	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
