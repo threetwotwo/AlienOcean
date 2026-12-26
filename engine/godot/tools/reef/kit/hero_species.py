@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_species.py 0.3.0 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
+"""hero_species.py 0.3.1 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
 Chosen by outline: none comes near a thicket, a dome, a plate or a fan. Each is grown by the rule of the real one:
   elkhorn  Acropora palmata: few arms, each widening to a broad palm with a notched edge, all turned to the light
   whip     Junceella, Ellisella: a loose bunch of thin rods that bend one way
@@ -102,6 +102,10 @@ def paint(V, F, N, S, W, f, way, kind):      # the growing rim is pale, the old 
     E = np.array(f.ends); de = cKDTree(E).query(V)[0]; sky = H.open_water(S, V, N); palm = kind == 'elkhorn'; new = (.72 * np.exp(-(de / .034) ** 1.4) + .28 * np.exp(-de / .09) if palm else np.exp(-(de / .038) ** 1.4)) * np.clip(V[:, 1] / .05 - 1, 0, 1)      # a palm's pale edge fades far into its darker body
     for _ in range(5): sky = .5 * sky + .5 * (W @ sky); new = .5 * new + .5 * (W @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); far_ = np.clip((de - .08) / .55, 0, 1); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.34 + V[:, 1] / .5, 0, 1) * (1 - (.66 if palm else .42) * far_ ** (.7 if palm else 1)); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.5 + sky, 0, 1))[:, None]; C = (C * (1 - t) + tip * t) * (1 + .08 * K.mottle(V))[:, None]
+    if not palm:      # a rod is oldest at its foot: it starts deep in its own colour, wins its light over the lower half, and its last tenth is new and pale. One even violet from foot to tip read as plastic (garden's lead, 26 Dec)
+        Q = np.concatenate([CubicSpline(np.linspace(0, 1, len(P)), P)(np.linspace(0, 1, 90)) for P, _ in f.lines]); z = np.tile(np.linspace(0, 1, 90), len(f.lines))[cKDTree(Q).query(V)[1]]
+        for _ in range(4): z = .5 * z + .5 * (W @ z)
+        up = lambda a, b: (lambda q: q * q * (3 - 2 * q))(np.clip((z - a) / (b - a), 0, 1))[:, None]; C = C * (1 - (1 - up(0, .55)) * (1 - .30 * np.array(heart) / np.max(heart) - .12)); q = .85 * up(.84, .97); C = C * (1 - q) + tip * q
     old = np.clip((.035 - V[:, 1]) / .06, 0, 1)[:, None]; C = C * (1 - old) + K.srgb("#8f8276") * (.42 + .30 * sky[:, None]) * old
     if f.stone:      # the stone is crusted pink and ochre, its guests wear the garden's own salmon and mint
         rod = np.min([np.linalg.norm(V[:, None] - np.repeat(P, 4, 0)[None], axis=2).min(1) - r[8] for P, r in f.lines], 0) if len(V) < 4e4 else np.min([cKDTree(np.array([P[0] + (P[1] - P[0]) * t for t in np.linspace(0, 1, 9)] + [P[1] + (P[2] - P[1]) * t for t in np.linspace(0, 1, 9)] + list(P[2:]))).query(V)[0] - r[2] for P, r in f.lines], 0)

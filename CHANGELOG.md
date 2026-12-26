@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sea whips with a deep foot and pale ends (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_whip_a and b _v257, lavender and cream (`kit/hero_species.py`): each rod starts deep in its own colour and its last tenth is pale. Shapes, stone and seats are those of v255, so only the name changes. Seen in the garden from 3 m, placed in no scene.
+
 ## Plants that sway keep their fine edges (26 Dec, hero corals thread; found by the garden's lead)
 
 - Swinging sea fans went ragged and pale at the tips. 1c9e70b1 gave them the look back that TAA needs, but it never spoke: WaterSway reads the renderer's TIME once, and begun in the first drawn frame the rounding gave -0.0001, which means "not known". Now it never goes below 0 (`adapters/godot/water_sway.gd`).
