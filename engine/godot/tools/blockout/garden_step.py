@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.5.0 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.5.1 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
@@ -11,10 +11,11 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   cover     bare rock that an eye sees gets small corals of the field beside it, only as many as it takes (see cover)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
-  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them
+  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them; a third word ("soft") = she swims through it (sea whips)
   newer     [[piece, piece], ...] the same coral in a newer make, in the same seats: nothing else moves
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
+  tidy      true in a place's last plan: files no coral uses any more leave the scene, so the game does not load them
   chips_to  m from the eye at which the broken bits and shells round the reefs' feet end (a bit of 5 cm is 3 points of 1280 wide at 8 m)
   soft      one swaying coral or anemone that stands already gets another size and seat: "near" its place [x, y, z], "k" x its model's size, "at" [x, y], "sink" m into the sand there
   free      places animals need stay bare: {"name", "at": [[x, y, z, r], ...]}, no coral's body within r of them; "cover" takes the same list as "leave", "gather" as [x, y, r]
@@ -378,9 +379,9 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
-    for f, start in plan.get('new', []):
+    for f, start, *soft in plan.get('new', []):
         path = 'assets/world/lagoon_keyframe/style_nemo/%s.glb' % f
-        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': True, 'to': 0, 'at': [], 'light': []})
+        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': not soft, 'to': 0, 'at': [], 'light': []})
     drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
@@ -413,6 +414,7 @@ def main():
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
     drop(s, plan.get('hidden', []))
+    if plan.get('tidy'): s['reef'] = [e for e in s['reef'] if e['at']]
     if 'chips_to' in plan: [e.__setitem__('to', min(e['to'] or 1e4, plan['chips_to'])) for e in s['reef'] if 'light' not in e]
     for a_, b_ in plan.get('newer', []): size('assets/world/lagoon_keyframe/style_nemo/%s.glb' % b_); [e.__setitem__('file', e['file'].replace(a_, b_)) for e in s['reef']]
     print('coats: ' + '; '.join(garden_coats.lay(s['stones'], s['reef']))); print('%d stones, %d corals (%d before), %d with shells (%d before)' % (len(s['stones']), count(), n0, sum(len(e['at']) for e in s['reef']), all_))

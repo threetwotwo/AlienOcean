@@ -14,7 +14,7 @@ from calm_tips import calm
 
 ST = .014      # one step of growth
 UP = np.array([0, 1.0, 0])
-WAYS = {**H.WAYS, "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
+WAYS = {**H.WAYS, "violet": ("#5a3684", "#a27dcc", "#dfc4ee"), "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
 FAR = {3: (4, .030, 1.0), 4: (3, .055, .88)}      # the two farthest levels: sides of an arm, how far its line may be straightened (m), share of the arms kept
 SEED = {"g": 5, "h": 9, "i": 4, "j": 12}
 TRIS = (12000, 6000, 2000, 0, 0)      # of the skin itself; then far()
