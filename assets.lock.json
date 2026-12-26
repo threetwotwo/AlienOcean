@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "188471b2675ab566935a81b9c29ddfce",
-   "bytes": 652848,
-   "store": "project files plans/look_refs/school_above_0375ca3/",
-   "built_by": "LC1 render of main 0375ca3, 26 Dec (60 of 480 blocks past the limit, worst 5.8): the sea floor map no longer has the school stamped into it (264673d and 041fc28, 25 Dec), so the sand under the fish has the colour of the sand beside them; the fish's tails and bodies follow their turns (9 blocks). Now and before, and both floor maps, in the store"
+   "md5": "f30ac2c78142d80dc6b859a9f0270f4a",
+   "bytes": 643589,
+   "store": "project files plans/look_refs/school_above_d6d8092a/",
+   "built_by": "LC1 render of d6d8092a, 26 Dec (59 of 480 blocks past the limit, worst 9.9): the school is bluefin trevally r17 (Gary's yes, 26 Dec), slimmer and bluer than r16; nothing else in the picture changed but their shadows. Now and before in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
