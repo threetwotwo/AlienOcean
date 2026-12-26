@@ -1,10 +1,10 @@
 ## Sub film 0.1.0 (thread "Design and build the ships", 25 Dec 2026): the girl boards the small sub from below, drives a round and climbs out, through the game's own
-## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
-## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames). Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
+## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin|seats a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
+## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames) SEAT=0|1|2 she sits there from the start. Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var frame := 0; var n := 0; var t := 0.0; var cam: Camera3D = null; var sat := -1.0; var placed := false
-const VIEWS := [Vector3(0, 0, -5.2), Vector3(3.6, 1.0, -3.6), Vector3(5.2, 0, 0), Vector3(3.4, 1.9, 3.4), Vector3(0, 0.6, 5.2), Vector3(-3.6, -1.9, -3.2), Vector3(0, 1.75, 0.01), Vector3(0.01, -5.4, 0)]
+const VIEWS := [Vector3(0, 0, -5.2), Vector3(3.6, 1.0, -3.6), Vector3(5.2, 0, 0), Vector3(3.4, 1.9, 3.4), Vector3(0, 0.6, 5.2), Vector3(-3.6, -1.9, -3.2), Vector3(0, 2.45, 0.01), Vector3(0.01, -5.4, 0)]
 var turn_ := 0
 const AT := Vector3(110, 0, 110)      # away from the lagoon's own ground
 const DEEP := 4.6      # m the sand lies under the stand-in lagoon's: 7 m of water
@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _inp(_t: float):
 	var k = Packet.new(); var a = g.girl.body.motor.act
 	if a.kind == "aboard" and a.phase == "seated" and sat < 0.0: sat = t
-	k.board_pressed = absf(t - 1.0) < 0.009 or (sat > 0.0 and absf(t - sat - 9.0) < 0.009)
+	k.board_pressed = (absf(t - 1.0) < 0.009 and _env("SEAT", "") == "") or (sat > 0.0 and absf(t - sat - 9.0) < 0.009)
 	if sat > 0.0:
 		var s := t - sat
 		if s > 1.0 and s < 8.0: k.move = Vector2(0, 1)
@@ -28,17 +28,19 @@ func _inp(_t: float):
 func _physics_process(dt: float) -> bool:
 	if g.ready_done and not placed:
 		placed = true; g.lagoon.find_child("StandInFloor", true, false).position.y = -DEEP; g.world_root.floor_y = -DEEP; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, -0.6, 0)); g.add_child(v); g.register_plug(v)
+		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
 	t += dt
 	return false
 
-const EYES := {"side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3)}
+const EYES := {"side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3), "seats": Vector3(1.75, 0.75, -1.35)}
 func _beside(f: Transform3D, eye: String) -> void:
 	cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * (EYES[eye] as Vector3), f * Vector3(0, -0.5 if eye == "under" else -0.1, 0.2)); g.world_root.set_fov(50.0)
 
 func _process(_d: float) -> bool:
 	frame += 1
 	if v == null: return false
+	RenderingServer.render_loop_enabled = t > from_ - 0.7      # what is not saved is not drawn
 	if cam != null and view != "turn":
 		var f := v.frame(); var now := view
 		if view == "cut": now = "side" if sat < 0.0 else ("cabin" if t < sat + 3.4 else "game")      # beside her on her way in, before the window as she drives off, then what the player sees

@@ -263,7 +263,7 @@ NEAR_PX_SKIN = 2048    # DEFAULT: and its skin never less than this, both flanks
                        # the skin held 780 of them: scales, the frayed edge of a stripe and the grain of the bare head were blurred into clay (25 Dec, laid beside two living snappers)
 BODY_FILES = ('body_base.png', 'body_normal.png', 'body_orm.png')
 if LK:   # H1: the body maps at the style's texel density (box/Lanczos down from the bake: a prefilter, so no detail finer than a texel)
-    _bs = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), LK['px_per_m'], lo=128)      # (a small fish is looked at from closer: a 9 cm clownfish got 48 px)
+    _bs = min(RES, ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), ao_style.drawn_px_per_m(LK['px_per_m'], S), lo=128))      # (a small fish is looked at from closer: a 9 cm clownfish got 48 px)
     _bv = np.load(os.path.join(OUT, 'body_mask.npy'))[::-1]
     if _bv.shape[0] != RES: _bv = np.asarray(_I.fromarray(_bv.astype(np.uint8) * 255).resize((RES, RES))) > 127
     BODY_FILES = ('body_base_ao.png', 'body_normal_ao.png', 'body_orm_ao.png')
