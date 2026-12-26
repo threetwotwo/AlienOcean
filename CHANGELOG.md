@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The clownfish's head, measured again (26 Dec, close fish thread; maker and living data, no pack uses it yet)
+- Gary, on the newest clownfish: "the face could use reworking before merging", "The overall shape". Beside ten living ones its forehead stood 0.016 to 0.02 of the length too high, its chin too weak, and its upper lip spanned 0.65 of the pupils' spacing (living 0.8 to 1.15).
+- `creatures/tracer/living/clownfish.json`: the head's outline from four living fish on one grid; a broad muzzle; a snout that is narrower above than at the mouth, so both eyes look past it.
+- Records may say how high the soft ring of skin stands round the eye: `skeleton.eye.rim`, `rim_low` (`form._orbit`); not stated, every fish keeps what it had.
+
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
 - What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.
 - Packs: `caranx_melampygus_nemo` r17_dec26 (replaces r16), `abudefduf_vaigiensis_nemo` r5_dec26 (r4), `thalassoma_lunare_nemo` r5_dec26 (r4), `lutjanus_kasmira_nemo` r17_dec26 (r16); their records beside them in the store. The older packs stay in the store.
