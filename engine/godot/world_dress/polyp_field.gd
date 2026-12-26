@@ -22,7 +22,7 @@ const RICH := 0.90              # how far its hue goes to the deep hue of the wh
 const MOST := 30000             # polyps drawn at once
 const MOST_ON := 26000          # places on one colony
 const LUMA := Vector3(0.30, 0.59, 0.11)
-const KINDS := ["bush", "thicket", "staghorn"]
+const KINDS := ["bush", "thicket", "staghorn", "elkhorn"]
 static var on := OS.get_environment("AO_POLYPS") != "0"      # may change while the game runs
 
 var kinds := []                 # {mesh, xf, of: [Transform3D], tint: [Color], reach, big, mass, places: its faces until it first comes near, then its polyps' places}
