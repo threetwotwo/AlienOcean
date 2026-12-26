@@ -37760,6 +37760,41 @@
    "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.glb",
+   "md5": "b39db003851f73a2cb354da9ff4ac693",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l1.glb",
+   "md5": "66f221bc2467a49006a57472454a7de4",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l2.glb",
+   "md5": "7bc9a50c0e868f13fa5a738ae3b93a28",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l3.glb",
+   "md5": "24c37120436ed1b5ccf538542d5d91b5",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l4.glb",
+   "md5": "7521918c5c68d17a5d9030766cdca7ef",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v249.glb",
    "md5": "aa68e858579542d6da7d420b10f0b8cd",
    "bytes": 672204,

@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sunlit plate, right from its shaded side too (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1_mint_v263 (`kit/deep_plates.py` 0.4.0, way "half"), for the plate at (-1.53, 4.02, -8.89) in place of v261, which two blind judges called "mud" from its shaded side. Same two views: sunlit part .56 (v261 .47, v260 .64) with 1 % over .93 (v260 9 %), its shaded lower tier .145 (v261 .108, v260 .177). Placed in no scene.
+
 ## Lighter green plates for walls in the shade (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_plate_b1, b2, b3_mint _v262 (`kit/deep_plates.py` 0.3.0, way "shade"): two blind judges found the wall on the way out "sinks into black" with v260. Two shaded plates there measure 36 % lighter than v260 in the same view, grooves still dark. For seats no pool of sun reaches; v260 stays for the others, v261 for full sun. Placed in no scene.
