@@ -462,12 +462,17 @@ vec3 turn3(vec3 d, vec3 u, float a) { return d * cos(a) + cross(u, d) * sin(a) +
 // iNaturalist 25906811 and 356663727). Turned with the bone alone, every breath opened the mouth along its whole width: "a wide flat sulky slot" from the front (blind judge, 25 Dec).
 uniform vec4 lip_line = vec4(0.0);           // the shut mouth from the side: its corner, its front (x y, body lengths; z 0 = not known: off)
 const vec2 LIP_PART = vec2(0.55, 1.0);       // DEFAULT: on a breath the lips lie together from the corner to the first share of the line, and part wholly from the second on
+// ... and by how far to the side a point lies, not only by how far back: a clownfish's snout is broad and flat, all of its front lies equally far forward, and it parted from side to side as one straight slit
+// (three blind judges, 26 Dec). Living ones open a short soft lens in the middle third and a little beyond (iNaturalist, five head-on).
+uniform float lip_wide = 0.0;                // how far to the side the shut mouth's corners lie (body lengths; 0 = not known: off)
+const vec2 LIP_SIDE = vec2(0.0, 0.85);       // DEFAULT (share of the way out to the corner): wholly parted at the middle, together from here on
 const vec2 LIP_OPEN = vec2(0.15, 0.45);      // DEFAULT (share of the full gape): from here on their sides open too; here they have gone all the way
 const vec2 LIP_DEEP = vec2(0.030, 0.012);    // DEFAULT (body lengths under the line): bone, lip
-float lip_turn(vec2 v, float jaw) {      // how much of the jaw's turn a point of the lower lip takes
+float lip_turn(vec3 v, float jaw) {      // how much of the jaw's turn a point of the lower lip takes
 	if (lip_line.z == 0.0) return 1.0;
 	float f = (v.x - lip_line.x) / (lip_line.z - lip_line.x), under = mix(lip_line.y, lip_line.w, clamp(f, 0.0, 1.0)) - v.y;
-	return mix(1.0, smoothstep(LIP_PART.x, LIP_PART.y, f), smoothstep(LIP_DEEP.x, LIP_DEEP.y, under) * smoothstep(-0.4, 0.0, f) * (1.0 - smoothstep(LIP_OPEN.x, LIP_OPEN.y, jaw)));
+	float mid = lip_wide > 0.0 ? 1.0 - smoothstep(LIP_SIDE.x, LIP_SIDE.y, abs(v.z) / lip_wide) : 1.0;
+	return mix(1.0, smoothstep(LIP_PART.x, LIP_PART.y, f) * mid, smoothstep(LIP_DEEP.x, LIP_DEEP.y, under) * smoothstep(-0.4, 0.0, f) * (1.0 - smoothstep(LIP_OPEN.x, LIP_OPEN.y, jaw)));
 }
 
 void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 d) {
@@ -478,11 +483,11 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 		// 0.002 of the length from its neighbours: a saw edge along every fish's chin, lips and gill cover seen close, 26 Dec)
 		float left_ = 1.0 - wt; vec3 v = V * left_, n = N * left_, t = T * left_; vec3 a, b, c;
 		float q = clamp(d.x, 0.0, 1.0) * 16.0; int k = min(int(q), 15); vec4 uj = mix(uj_table[k], uj_table[k + 1], q - float(k));
-		if (w0.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, jaw_pv, g * lip_turn(V.xy, d.x)); v += w0.x * a; n += w0.x * b; t += w0.x * c; }
+		if (w0.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, jaw_pv, g * lip_turn(V, d.x)); v += w0.x * a; n += w0.x * b; t += w0.x * c; }
 		if (w0.y > 0.0) { a = V; b = N; c = T; turn2(a, b, c, hy_pv, hy_share * g + head_far.y * d.y); v += w0.y * a; n += w0.y * b; t += w0.y * c; }
 		if (w0.z > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.x); v += w0.z * a; n += w0.z * b; t += w0.z * c; }
 		if (w0.w > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.y); a.xy += uj.zw; v += w0.w * a; n += w0.w * b; t += w0.w * c; }
-		if (w1.x > 0.0) { a = V; b = N; c = T; float lt = lip_turn(V.xy, d.x); turn2(a, b, c, mx_pv, g * lt); a.xy += lt * mix(rc_table[k], rc_table[k + 1], q - float(k)); v += w1.x * a; n += w1.x * b; t += w1.x * c; }
+		if (w1.x > 0.0) { a = V; b = N; c = T; float lt = lip_turn(V, d.x); turn2(a, b, c, mx_pv, g * lt); a.xy += lt * mix(rc_table[k], rc_table[k + 1], q - float(k)); v += w1.x * a; n += w1.x * b; t += w1.x * c; }
 		if (w1.y + w1.z > 0.0) {
 			vec3 m = vec3(1.0, 1.0, V.z * cov_pv.z < 0.0 ? -1.0 : 1.0); float e = d.z * head_far.z * m.z;      // mirrored about the middle: the axis' z and the turn change sign
 			vec3 p = cov_pv * m; vec3 u = cov_ax * m, f = fan_ax * m;

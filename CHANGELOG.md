@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
+
+- What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
+- `creature_school.gdshader` `lip_turn` counts how far to the side a point lies (`LIP_SIDE`, `lip_wide`), not only how far back. Test S57, with the old rule as planted fault. Holds for every fish with a jaw; a wide gape opens as before.
+- For the clownfish's next pack: teeth less than half as long, and the iris in the face's own orange (`work_dec25_faces/clownfish_round10_block.json`).
+
 ## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.
 - Packs: `amphiprion_ocellaris_nemo` r14_dec26 (replaces r13_dec25), `abudefduf_vaigiensis_nemo` r6_dec26 (r5_dec26).
