@@ -30803,8 +30803,8 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "a93151caa6f51a1524fc4d8bc1a23dff",
-   "bytes": 2088780,
+   "md5": "3caf5421e6ff7bc89b1ae0d5c0498aa6",
+   "bytes": 2089052,
    "store": "project files assets/world/calm_garden_r13/",
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
   },
@@ -41881,6 +41881,216 @@
    "bytes": 10868,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/small_life_v269.tar",
    "built_by": "tube_sponge.py 0.4.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_rose_m7_v270.glb",
+   "md5": "31554f31ab6880fb5b98b99fe19182b4",
+   "bytes": 725120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_rose_m7_v270_l1.glb",
+   "md5": "2ab700a3416350355dff1f2211758bc7",
+   "bytes": 253520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_rose_m7_v270_l2.glb",
+   "md5": "b644d443c9e30fffc076d2dd0c96117c",
+   "bytes": 87912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_rose_m7_v270_l3.glb",
+   "md5": "054aaf8878bdc006d13069f0cc9f035b",
+   "bytes": 23576,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_rose_m7_v270_l4.glb",
+   "md5": "1cc08570e41f4a909488b60a9edcad83",
+   "bytes": 7928,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m1_v270.glb",
+   "md5": "dcf6bb2c7537c88c9751e1a2ca312ba0",
+   "bytes": 725216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m1_v270_l1.glb",
+   "md5": "c46be70da99fd2412382894e2bb619c3",
+   "bytes": 253616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m1_v270_l2.glb",
+   "md5": "be4a1ffabd77eab6802b84340ffe152a",
+   "bytes": 88008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m1_v270_l3.glb",
+   "md5": "8f1bdb3f99cb38f93ad929d61f6964b0",
+   "bytes": 23644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m1_v270_l4.glb",
+   "md5": "5e86889b7d5506475500ce68c3f25bdb",
+   "bytes": 7956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m2_v270.glb",
+   "md5": "7d8659b8fd2b745051446f44ad0cce4e",
+   "bytes": 725368,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m2_v270_l1.glb",
+   "md5": "17e87625d914981d8c0529b48aae551e",
+   "bytes": 253616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m2_v270_l2.glb",
+   "md5": "45b583f7b97ca117a1866c208208610e",
+   "bytes": 88008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m2_v270_l3.glb",
+   "md5": "dd4486048ace6b713a0867a61bb54152",
+   "bytes": 23644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m2_v270_l4.glb",
+   "md5": "82cd88c7d97361deb0fc5faa702f5da0",
+   "bytes": 7956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m3_v270.glb",
+   "md5": "af611b0c1b746b73a3a9ea608804a5ed",
+   "bytes": 725216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m3_v270_l1.glb",
+   "md5": "8818a0d8de681304bff24a5d17765b04",
+   "bytes": 253616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m3_v270_l2.glb",
+   "md5": "00cbf316d4d1cb06788319322fc6bf48",
+   "bytes": 88004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m3_v270_l3.glb",
+   "md5": "21c07fd7b8ed3aaf81c4a8e8c3c13b06",
+   "bytes": 23644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_m3_v270_l4.glb",
+   "md5": "8aee20efdcdf1b9a00fd8077144d1c04",
+   "bytes": 7960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s4_v270.glb",
+   "md5": "dc8a3a8343fa9173b4202eb3daaef9ce",
+   "bytes": 725220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s4_v270_l1.glb",
+   "md5": "ad52cb022e93adcbf9fb67d14234580c",
+   "bytes": 253620,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s4_v270_l2.glb",
+   "md5": "7ff63d12a7ab182bec36070b33a32843",
+   "bytes": 88004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s4_v270_l3.glb",
+   "md5": "d61fb25a7180afa11e6dc9f657353fb6",
+   "bytes": 23640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s4_v270_l4.glb",
+   "md5": "2671dbe064700713e61c7bad65dcaeab",
+   "bytes": 7956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s5_v270.glb",
+   "md5": "ef823092253931aba40021a41002c382",
+   "bytes": 725272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s5_v270_l1.glb",
+   "md5": "3c4c8c91aabd20ca55eb3f96e1e90f8f",
+   "bytes": 253616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s5_v270_l2.glb",
+   "md5": "9799d4a2803445be37a37cb68f508832",
+   "bytes": 88008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s5_v270_l3.glb",
+   "md5": "85825b919ab7567e2f2badc08317318e",
+   "bytes": 23644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_teal_s5_v270_l4.glb",
+   "md5": "f2b4ddb8edc3e6e68d44ff0f06acd26e",
+   "bytes": 7956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/creepers_v270.tar",
+   "built_by": "creep_on.py 0.1.0, creeper.py 0.3.0 (small sea life thread, 27 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_lilac_v226_fine.glb",
