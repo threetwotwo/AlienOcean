@@ -4,6 +4,14 @@
 - What you will see: under the pink plates at the domes five red squirrelfish hang in the dark. She notices them only when she comes close; they turn an eye to her and back off if she comes nearer. On the sand and rubble before half way in one triggerfish stands on its head, blows the sand away and picks something up; if she rushes it slips into its hole and looks out after a while.
 - New: `core/m35_lives/shade.gd`, `core/m35_lives/digger.gd` (what they want), `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd` (their places, from the level's own stones and corals; run again when those move). `sandboxes/grey_dwell`, `tests/run_grey_dwell.sh`: 28 checks. 0.04 ms a tick.
 
+## 0.6.0-dev (26 Dec 2026, speed thread): no more dark slits on the corals (Gary, on a pink thicket: "Seeing a lot of artifacts? Shadow")
+- What you will see: large branching corals in the sun are clean and round; the ragged dark patches and slits along their arms are gone. Their shadows on the rock stay, a few millimetres slimmer.
+- Cause: since 22 Dec a coral's sun shadow is thrown by a coarser level of it. That level's flat faces stand out of the drawn arm, by a share of the coral's size: on corals scaled two to three times more than 1 cm, and the shadow map saw it.
+- Repair: the light copies wear a material of their own (look/reef_cast.gdshader): only their far side throws, which lies behind the lit skin whatever the faces do, drawn in by .5 % of the coral's reach. The same triangles as before, and no pixel program in the shadow maps. AO_REEF_FAR_SIDE=0 = as before.
+- Measured on 94 of the garden's corals at the largest size they stand there, against each coral throwing its own shadow (tests/test_reef_cast.gd): falsely shaded skin 1.19 to .01 % close by, 4.46 to .08 % at middle distance; the worst coral 10.8 to .13 % close by.
+- Stones and the lagoon's big corals (ShadowCopy) measured the same way, 42 pieces: about .1 %, left as they are: their copies have been drawn in from the start.
+- LEARNT: judge a copy at the size it stands in the level. At its own size the worst coral looked nearly clean.
+
 ## 0.6.0-dev (26 Dec 2026, fish maker thread): the new convict surgeonfish, and three new fish to cast
 - What you will see: the grazing surgeonfish of the lagoon and the calm garden wear their new, sharper coat, near and far. Pack r2_dec26, replaces r1.
 - `core/m31_school/school_species.json`: `squirrelfish` (small group near shade and overhangs), `hawkfish` (alone, hovers low among corals; it cannot sit on them yet), `triggerfish` (alone, wider home). No place casts them yet.
@@ -14,6 +22,7 @@
 - Two blind judges, order swapped, took the new in both places (lilac hill 13 v 8.5 of 20, half way in 14 v 12.5); the peak off the middle, no loose pieces at the foot and a deeper teal are their wishes, done after it. Corals with their double within a metre in the whole garden: 34 % this morning, 18.7 before this step, 16.9 now. 2,228 corals (2,260 before).
 - Plans, run in this order after start_apart.json: tools/blockout/garden_steps/mid_apart.json, elkhorn_neighbours.json, lilac_hill_apart.json, teal_high_point.json, lilac_hill_mend.json.
 - In the repo, in no scene yet: giant clams, feather stars, mushroom corals, sea whips, the broad teal bush. LEARNT: small bright animals lying on top read as ornaments, a single ball or disc on the sand as placed; a new coral's coarse levels must be looked at from 5 and 10 m before many are set.
+
 
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
 - What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
@@ -29,6 +38,7 @@
 - On that stretch no coral has its double within a metre. 2,307 corals in the garden (2,330 is the limit).
 - Plan: tools/blockout/garden_steps/way_groups.json, run on the scene after domes_apart.json. Dyed for it: a table coral in soft rose, teal staghorns, thickets, fingers and one teal antler (v249, `dye.py` 0.3.1).
 - LEARNT: she swims the garden at her own height, from behind her: a goal must stand clear of what is behind it in that picture, and pale, for red is brown from 12 m on.
+
 
 ## 0.6.0-dev (26 Dec 2026, speed thread): the calm garden a tenth lighter, its slowest frame a third
 Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning); the slowest frame, when the maps from above are drawn again, 9.4 to 6.5. Same picture. Not timed on the Mac.
