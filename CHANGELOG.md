@@ -14,6 +14,11 @@ day the milestone was reached.
 - What you will see: the two taller bunches grow out of a low crusted stone, about 45 cm wide, with a salmon cushion and a tuft of mint fingers on it. Alone on bare sand they looked planted (both blind judges).
 - `kf_whip_<a|b>_<lavender|cream>_v255` (pack `kf_whip_v255`) for v253; the smallest bunch keeps v253. The seat is the sand's height: the stone reaches 15 cm up and 10 cm down. `hero_species.py` 0.3.0: `stone`.
 
+## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
+- What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
+- Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
+- Packs: `acanthurus_triostegus_nemo` r2_dec26 (replaces r1), `sargocentron_spiniferum_nemo`, `paracirrhites_forsteri_nemo`, `rhinecanthus_aculeatus_nemo` r1_dec26 (new). School species `surgeonfish`, `squirrelfish`, `hawkfish`, `triggerfish`.
+- Not in: moorish idol and threadfin butterflyfish ("Not yet, keep working on it"). New floor, Gary 26 Dec: "Raise the bar for fishes, use the latest approved fish as the floor".
 ## Elkhorn coral, rough and uneven (26 Dec, hero corals thread; asked by the garden's lead)
 - What you will see: palms with small knobs, notches and broken ends, no two of one width or length, pale tips that fade into a darker body. From 7 m the first ones looked like even blades of a toy.
 - `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.

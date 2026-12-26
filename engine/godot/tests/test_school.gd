@@ -495,7 +495,7 @@ func _run() -> void:
 			return null
 		var own := func(m: Mesh) -> bool:
 			var t = fins_of.call(m).get_shader_parameter("albedo_tex"); return t is Texture2D and "fish_near_fin_near" in t.resource_path
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var ms: Array = M40.load_species(sp).get("meshes", []); if ms.size() < 4: ok40 = false; continue
 			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
 			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
@@ -512,7 +512,7 @@ func _run() -> void:
 		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
 		var lit43 := func(m, near: bool, wet := 1.0) -> bool:      # (wet: the film on this species' own body, its record says how much: a living snapper's skin is half as wet as a wrasse's, 25 Dec)
 			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (wet > 0.0 and m.get_shader_parameter("mucus") == wet and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
 			var wet43 := 0.0
 			for k in ms[3].get_surface_count():
@@ -552,7 +552,7 @@ func _run() -> void:
 			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
 			if not is_equal_approx(float(says.call(f, "flesh_spec")), float(says.call(b, "cl_spec_own"))): out46.append("cl_spec_own")
 			return out46
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var ms: Array = M46.load_species(sp).get("meshes", []); if ms.size() < 4: ok46 = false; continue
 			var b: ShaderMaterial = null; var f: ShaderMaterial = null
 			for k in ms[3].get_surface_count():
@@ -576,7 +576,7 @@ func _run() -> void:
 				if v[k].x < at.y or v[k].x > at.z or absf(v[k].y - 0.5 * (pv[0].y + pv[1].y)) > 0.08 or absf(v[k].z) < 0.02: continue
 				d.append(uv[k].distance_to(Vector2(v[k].x * map.x + map.y, v[k].y * map.z + map.w + (0.5 if v[k].z > 0.0 else 0.0) + (other if v[k].z < 0.0 else -other))))
 			d.sort(); return d[int(0.95 * d.size())] if d.size() > 50 else 9.0
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var ms: Array = M49.load_species(sp).get("meshes", []); if ms.size() < 4: ok49 = false; continue
 			var skin49 := []; var web49 := []; var fins49: ShaderMaterial = null
 			for k in ms[3].get_surface_count():
@@ -593,8 +593,8 @@ func _run() -> void:
 					var out49 := minf(fv49[k].distance_to(pv49[0]), fv49[k].distance_to(pv49[1])); var up49 := 1.0 - fposmod(web49[Mesh.ARRAY_TEX_UV][k].y * 2.0, 1.0)
 					if pass49 == 0: far_out = maxf(far_out, out49)
 					elif out49 > 0.9 * far_out: row49[0] = minf(row49[0], up49)
-					elif up49 < 0.3: row49[1] = maxf(row49[1], out49 / far_out)      # (its foot lies by the hinge; the short last rays end near it too)
-			ok49 = ok49 and far_out > 0.05 and row49[0] > 0.7 and row49[1] > 0.0 and row49[1] < 0.75; seen49[sp + " row"] = [snappedf(row49[1], 0.01), snappedf(row49[0], 0.01)]
+					elif up49 < 0.3: row49[1] = maxf(row49[1], out49 / far_out)      # (its foot lies by the hinge; the short last rays end near it too, and on a round fin, a hawkfish's or a triggerfish's, the lowest rays lie almost flat. Its tip stands where the shader calls it clear: smoothstep 0.3, 0.6)
+			ok49 = ok49 and far_out > 0.05 and smoothstep(0.3, 0.6, row49[0]) > 0.95 and row49[1] > 0.0 and row49[1] < 0.87; seen49[sp + " row"] = [snappedf(row49[1], 0.01), snappedf(row49[0], 0.01)]
 			# (the way for a still says the same: where the eye from the side sees a point of the skin itself, it reads that point's own place)
 			var eye49 := Vector3(0.1, 0.0, 8.0); var pts49 := PackedVector3Array(); var own49 := []; var v49: PackedVector3Array = skin49[Mesh.ARRAY_VERTEX]
 			var uv49: PackedVector2Array = skin49[Mesh.ARRAY_TEX_UV]; var ix49: PackedInt32Array = skin49[Mesh.ARRAY_INDEX]
@@ -613,7 +613,7 @@ func _run() -> void:
 		var M45 := preload("res://fish/creature_school_mesh.gd"); var ok45 := true; var seen45 := {}
 		var through45 := func(m: ShaderMaterial, a: float) -> float: return m.get_shader_parameter("fin_solid") + m.get_shader_parameter("membrane") * (1.0 - maxf(a, m.get_shader_parameter("fin_see_alpha_min")))
 		var fair45 := func(m: ShaderMaterial, solid: float, thin: float) -> bool: return m.get_shader_parameter("fin_solid") != null and through45.call(m, thin) > 3.0 * through45.call(m, solid)
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var ms: Array = M45.load_species(sp).get("meshes", []); if ms.size() < 4: ok45 = false; continue
 			for k in ms[3].get_surface_count():
 				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
@@ -623,7 +623,7 @@ func _run() -> void:
 				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
 		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
 		var thin45: ShaderMaterial = card45.duplicate(); for k in M45._THIN_FINS: thin45.set_shader_parameter(k, M45._THIN_FINS[k])
-		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 6 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
+		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 9 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
 	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
 	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
 	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump
@@ -791,7 +791,7 @@ func _run() -> void:
 		var off46 := 0.0; for l in [-0.6, -0.2, 0.0, 0.1, 0.55, 1.0]: for b in [-1.0, -0.3, 0.0, 0.7, 1.0]: off46 = maxf(off46, (unpack.call(HM4.lids_packed(Vector2(l, b))) - Vector2(l, b)).length())
 		var lost: float = (unpack.call(floorf(HM4.lids_packed(Vector2(0.1, 1.0)))) - Vector2(0.1, 1.0)).length()
 		var set46 := {}
-		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var sp: Dictionary = load("res://fish/creature_school_mesh.gd").load_species(id); var mesh46: ArrayMesh = sp.meshes[-1]; var e46 = null; var r46 := INF
 			for k in mesh46.get_surface_count(): var q46 = mesh46.surface_get_material(k).get_shader_parameter("lid_eye"); e46 = q46 if q46 != null else e46
 			if e46 != null: for v in mesh46.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: r46 = minf(r46, absf(v.distance_to(Vector3(e46.x, e46.y, e46.z)) - e46.w)) if v.z > 0.0 else r46
@@ -826,8 +826,8 @@ func _run() -> void:
 			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48 - HM5.CORNER_REST) < 0.08
 		var pack48 := 0.0; var same48 := true
 		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
-		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}
-		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
+		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}; var long48 := {}
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo"]:
 			var m48: ArrayMesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var body48 := 0
 			for k in m48.get_surface_count(): if m48.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m48.surface_get_arrays(body48)[Mesh.ARRAY_VERTEX].size() and m48.surface_get_material(k).get_shader_parameter("lid_eye") != null: body48 = k
 			var a48 := m48.surface_get_arrays(body48); var v48: PackedVector3Array = a48[Mesh.ARRAY_VERTEX]; var w48: PackedByteArray = a48[Mesh.ARRAY_CUSTOM1]
@@ -835,10 +835,12 @@ func _run() -> void:
 			for k in v48.size(): top48[id] = maxi(top48[id], w48[4 * k + 3]); if w48[4 * k + 3] > 100 and v48[k].z > 0.0: near48.append(k)
 			var e48: Vector4 = m48.surface_get_material(body48).get_shader_parameter("lid_eye"); rim48[id] = 0.0
 			for k in v48.size(): if Vector2(v48[k].x - e48.x, v48[k].y - e48.y).length() < 1.05 * e48.w: rim48[id] = maxf(rim48[id], w48[4 * k + 3] / 255.0)
-			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < 0.0015: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
+			var from48 := INF; var to48 := -INF; for p in near48: from48 = minf(from48, v48[p].x); to48 = maxf(to48, v48[p].x)
+			var touch48 := minf(0.0015, 0.05 * (to48 - from48)); long48[id] = snappedf(to48 - from48, 0.0001)      # (touching: a twentieth of the mouth's moving corner at most, for on a triggerfish's tiny mouth 1.5 thousandths are a good way along one lip)
+			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < touch48: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
 		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm holds them where a calm mouth rests; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
 			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and absf(bend48[""] - HM5.CORNER_REST) < 0.08 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
-			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
+			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "corner_long": long48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
 	# S56 (26 Dec, "every mouth is a sealed, drooping fold, so every fish looks glum", blind judge on all five): between breaths a calm mouth stands a crack open, each fish its own crack, and a
 	# breath still opens it much wider; the gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5). Planted: a breath without the rest shuts it whole.
 	if _want("S56"):
