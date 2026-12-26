@@ -12,24 +12,25 @@ def curve(x,ks): k=np.array(ks,float); from_=np.interp(x,k[:,0],k[:,1]); return 
 def pads(x,lines):      # 0 on a stitched line, 1 in the middle of the pad between two
     e=np.array(lines); i=np.clip(np.searchsorted(e,x)-1,0,len(e)-2); f=np.clip((x-e[i])/(e[i+1]-e[i]),0,1); return np.where((x<e[0])|(x>e[-1]),0,(1-np.abs(2*f-1)**2.4)),np.abs(x[:,None]-e).min(1)
 # how far out, mm, by the way down the limb (sleeve: from the shoulder joint; leg and trunk: by height)
-ARM=[(-.05,0),(0,4),(.06,9),(.13,15),(.20,18),(.30,19),(.345,21),(.375,17),(.388,3),(.392,0)]
+ARM=[(-.05,0),(0,1),(.06,3),(.13,5),(.20,6),(.30,6.5),(.345,8),(.375,7),(.388,2),(.392,0)]      # Gary, 27 Dec 2026, on 19 to 21 mm: "Maybe arms are bit too fat"
 LEG=[(.200,0),(.218,7),(.25,12),(.31,11),(.39,7),(.47,8),(.55,11),(.62,9),(.665,5),(.70,2),(.75,1),(.80,0)]
 TRUNK=[(.90,0),(.928,2),(.955,15),(1.00,19),(1.05,17),(1.10,11),(1.15,5),(1.19,1),(1.21,0)]
 JACKET=[(.68,8),(.728,10),(.75,17),(.785,23),(.83,21),(.875,16),(.90,4),(.92,2)]
 ARM_L=[.044,.100,.156,.212,.268,.324,.380]; LEG_L=[.205,.38,.535,.672]; TRUNK_L=[.93,1.03,1.15]; JACKET_L=[.735,.815,.905]
-AMP=dict(arm=6.5,leg=6.5,trunk=8.,jacket=8.)
+AMP=dict(arm=4.8,leg=6.5,trunk=8.,jacket=8.)
+def flank(o): return 1-.62*ss(.50,.90,np.abs(o[:,0]))      # where her arms hang the padding lies flat: puffed out there it held them away from her, and she looked fat in the arms (27 Dec)
 def fields(name,P,g):      # out (n,3) metres, pads 0..1, distance to a stitched line; g = share of (trunk, arm l, arm r, leg l, leg r)
     D=np.zeros_like(P); q=np.zeros(len(P)); d=np.full(len(P),1.); am=np.zeros(len(P))
     if name in ('jacket','hem','cord'):
         o=np.c_[P[:,0]/.17**2,(P[:,1]+.01)/.14**2,0*P[:,2]]; o/=np.maximum(np.linalg.norm(o,axis=1),1e-9)[:,None]; am=curve(P[:,2],JACKET)*mm*K
         if name!='hem': q,d=pads(P[:,2],JACKET_L)
-        return o*(am+q*AMP['jacket']*mm*PUFF)[:,None],q,d,am
-    x,y,z=P.T; o=np.c_[x/.16**2,(y+.01)/.13**2,.6*ss(1.08,1.2,z)/.15]; o/=np.maximum(np.linalg.norm(o,axis=1),1e-9)[:,None]; a=curve(z,TRUNK)*mm*K; pq,pd=pads(z,TRUNK_L); w=g[:,0]; D+=o*((a+pq*AMP['trunk']*mm*PUFF)*w)[:,None]; q+=pq*w; am+=a*w; d=np.where(w>.5,pd,d)
+        f=flank(o); am=am*f; return o*(am+q*f*AMP['jacket']*mm*PUFF)[:,None],q,d,am
+    x,y,z=P.T; o=np.c_[x/.16**2,(y+.01)/.13**2,.6*ss(1.08,1.2,z)/.15]; o/=np.maximum(np.linalg.norm(o,axis=1),1e-9)[:,None]; a=curve(z,TRUNK)*mm*K; pq,pd=pads(z,TRUNK_L); w=g[:,0]; f=np.where(z<1.13,flank(o),1); a=a*f; D+=o*((a+pq*f*AMP['trunk']*mm*PUFF)*w)[:,None]; q+=pq*w; am+=a*w; d=np.where(w>.5,pd,d)
     for i,k in enumerate(('arm_l','arm_r','leg_l','leg_r')):
         w=g[:,i+1]
         if not (w>1e-3).any(): continue
         t,o,l=along(P,A[k])
-        if k[0]=='a': a=curve(t,ARM); pq,pd=pads(t,ARM_L); am_=AMP['arm']
+        if k[0]=='a': a=curve(t,ARM); pq,pd=pads(t,ARM_L); am_=AMP['arm']; inn=np.maximum(-o[:,0]*np.sign(A[k][0][0]),0)*ss(.30,.20,t); a=a*(1-.5*inn); pq=pq*(1-.35*inn)      # flatter where it lies on her side
         else:
             a=curve(z,LEG); pq,pd=pads(z,LEG_L); am_=AMP['leg']; s=np.sign(A[k][0][0]); inn=np.maximum(-o[:,0]*s,0); low=ss(.50,.38,z); a=a*(1-(.55+.35*low)*inn); pq=pq*(1-(.5+.4*low)*inn)
         D+=o*((a*mm*K+pq*am_*mm*PUFF)*w)[:,None]; q+=pq*w; am+=a*mm*K*w; d=np.where(w>.5,pd,d)
@@ -73,8 +74,16 @@ def iron(V0,Y,M,T,free,lim=.0015):
         for s in (.5,-.45): N=sew.vn(Z,t); Z=Z+N*(((L@Z-Z)*N).sum(1)*s*w)[:,None]
         D=Z-X; Z=X+D*np.minimum(1,lim/np.maximum(np.linalg.norm(D,axis=1),1e-12))[:,None]
     N=sew.vn(Z,t)[iv]; l=np.linalg.norm(N,axis=1); return Z[iv],np.where((l>.5)[:,None],N/np.maximum(l,1e-9)[:,None],M)
+def even_edge(P,C,r=.0095):      # the shoulder patches were painted on wrinkled cloth, their edge wandered by 2 mm to and fro and looked torn once the pads stood out: both edges of the blue line run smooth now
+    m=np.flatnonzero((P[:,2]>1.0)&(np.abs(P[:,0])>.09)); Q,c=P[m],C[m]; x=np.maximum(c[:,0],1e-4); ink=c[:,2]>1.15*c[:,0]; crm=~ink&(c[:,2]/x>.40)&(x>.25); near=np.flatnonzero(cKDTree(Q[ink]).query(Q,distance_upper_bound=.012,workers=-1)[0]<.012); few=np.arange(0,len(Q),4); d,j=cKDTree(Q[few]).query(Q[near],k=320,distance_upper_bound=r*1.5,workers=-1); ok=j<len(few); j=few[np.where(ok,j,0)]; w=np.exp(-(d/r)**2*1.5)*ok; w/=w.sum(1)[:,None]
+    a=ss(.44,.56,((ink|crm)[j]*w).sum(1)); b=ss(.44,.56,(crm[j]*w).sum(1)); old=np.where(crm,2,np.where(ink,1,0)); pure=[]
+    for k in range(3): g=np.flatnonzero(old==k); o=np.flatnonzero(old!=k); far=cKDTree(Q[o]).query(Q[g],distance_upper_bound=.004,workers=-1)[0]>(.0008 if k==1 else .003); g=g[far]; pure.append(c[g[cKDTree(Q[g]).query(Q[near],k=6,workers=-1)[1]]].mean(1))      # each cloth's own colour, from where no other is near
+    a,b=a[:,None],np.minimum(a,b)[:,None]; new=pure[2]*b+pure[1]*(a-b)+pure[0]*(1-a); t=ss(.011,.007,cKDTree(Q[ink]).query(Q[near],workers=-1)[0])[:,None]; out=c.copy(); out[near]=c[near]*(1-t)+new*t; C=C.copy(); C[m]=out; return C
+PACK=os.environ.get('PACK','/tmp/pack/hull.npz')      # written by ../girl_pack/pack_game.py
+def new_pack(L):      # since 27 Dec her backpack is a thing of its own (tools/girl_pack, adapters/godot/girl_pack.gd). Here it is one coarse body: it presses the cloth, carries belt and straps and stands in every measure; rig.py does not draw it
+    h=np.load(PACK); V,N,T=h['V'],h['N'],h['T']; C=np.tile([.02,.06,.07],(len(V),1)); return [q for q in L if not q['name'].startswith(('pack','petal','light','thr'))]+[dict(name='pack',kind='matte',skin=False,V=V,N=N,C=C,T=T.astype(np.int64),full=False,hi=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32)))]
 def main(src,dst):
-    t0=time.time(); L=pickle.load(open(src,'rb')); WG.fasten([(q['name'],np.asarray(q.get('V0',q['V']),float)) for q in L if q['name'].startswith(('collar','belt','pack','petal'))]); at=lambda *n: cKDTree(np.vstack([q['hi'][0] if 'hi' in q else q['V'] for q in L if q['name'].startswith(n)]))
+    t0=time.time(); L=new_pack(pickle.load(open(src,'rb'))); WG.fasten([(q['name'],np.asarray(q.get('V0',q['V']),float)) for q in L if q['name'].startswith(('collar','belt','pack','petal'))]); at=lambda *n: cKDTree(np.vstack([q['hi'][0] if 'hi' in q else q['V'] for q in L if q['name'].startswith(n)]))
     pack,strap=at('pack'),at('strap'); suit=[q for q in L if q['name']=='suit'][0]
     put=swell(pack,strap)
     for q in L:
@@ -83,7 +92,7 @@ def main(src,dst):
         V=np.asarray(q['V'],float); g=shares(n,V,q['T'],q.get('eased')); tr=cKDTree(V)
         N=np.asarray(q['N'],float); Y,M,d,am=put(n,V,N/np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None],g,False)
         if 'hi' in q:
-            hv,hn,hc=[np.asarray(v,float) for v in q['hi']]; Nl=np.asarray(q['N'],float); dj,j=tr.query(hv,k=10,workers=-1); w=((Nl[j]*hn[:,None]).sum(2)>.3)/(dj+1e-3)**2+1e-7; w/=w.sum(1)[:,None]; gh=(g[j]*w[...,None]).sum(1); hy,hm,hd,ha=put(n,hv,hn/np.maximum(np.linalg.norm(hn,axis=1),1e-9)[:,None],gh,True); r=np.maximum(hc[:,0],1e-4); hc=under_strap(hv,worn_off(hv,gh,hc),np.asarray(strap.data)) if n=='suit' else under_belt(hv,hc) if n=='jacket' else hc; r=np.maximum(hc[:,0],1e-4); yel=(hc[:,2]/r<.12)&(hc[:,1]/r>.18)&(r>.3); crm=(hc[:,2]/r>.45)&(hc[:,2]/r<1.1)&(r>.3)
+            hv,hn,hc=[np.asarray(v,float) for v in q['hi']]; Nl=np.asarray(q['N'],float); dj,j=tr.query(hv,k=10,workers=-1); w=((Nl[j]*hn[:,None]).sum(2)>.3)/(dj+1e-3)**2+1e-7; w/=w.sum(1)[:,None]; gh=(g[j]*w[...,None]).sum(1); hy,hm,hd,ha=put(n,hv,hn/np.maximum(np.linalg.norm(hn,axis=1),1e-9)[:,None],gh,True); r=np.maximum(hc[:,0],1e-4); hc=even_edge(hv,under_strap(hv,worn_off(hv,gh,hc),np.asarray(strap.data))) if n=='suit' else under_belt(hv,hc) if n=='jacket' else hc; r=np.maximum(hc[:,0],1e-4); yel=(hc[:,2]/r<.12)&(hc[:,1]/r>.18)&(r>.3); crm=(hc[:,2]/r>.45)&(hc[:,2]/r<1.1)&(r>.3)
             if n in ('suit','jacket'):      # the stitched line itself
                 k=(np.exp(-(hd/.0017)**2)*(ha>2.5e-3))[:,None]; hc=np.where(yel[:,None],hc*(1-k)+k*np.array([.80,.235,.004]),np.where(crm[:,None],hc*(1-.25*k),hc))
             q['hi']=(hy.astype(np.float32),hm.astype(np.float32),hc.astype(np.float32))

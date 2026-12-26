@@ -55,6 +55,10 @@ static func _cloth(g) -> PackedFloat32Array:
 	var o := PackedFloat32Array(); if g.cloth == null or not g.cloth.ok: return o
 	for a in [g.cloth.out, g.cloth.axis, g.cloth.mid, g.cloth.fold, g.cloth.fold2]: for q in a: o.append_array([q.x, q.y, q.z, q.w])
 	return o
+## where she is, and how her backpack stands (girl_pack.gd state)
+static func _pack(g) -> PackedFloat32Array:
+	var at: Vector3 = g.skel.global_position; var o := PackedFloat32Array(); if g.pack == null: return o
+	o.append_array([at.x, at.y, at.z]); o.append_array(g.pack.state(at)); return o
 func _put(x: Transform3D) -> void:
 	for c in [x.basis.x, x.basis.y, x.basis.z, x.origin]: f.store_float(c.x); f.store_float(c.y); f.store_float(c.z)
 
@@ -65,7 +69,7 @@ func _physics_process(dt: float) -> bool:
 	var sk: Skeleton3D = g.skel; var hs: Skeleton3D = g.hair.skel
 	if n == 0 and names.is_empty():
 		for i in sk.get_bone_count(): names.append(sk.get_bone_name(i))
-		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim"), "cloth": _cloth(g).size()}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
+		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim"), "cloth": _cloth(g).size(), "pack": _pack(g).size()}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
 	ush += g.hair.usec
 	if g.cloth != null: usc += g.cloth.usec
 	if g.room != null: us += g.room.usec; worst = maxi(worst, g.room.usec)
@@ -77,6 +81,7 @@ func _physics_process(dt: float) -> bool:
 		for i in g.hair.n:
 			for k in J: _put(hx * hs.get_bone_global_pose(1 + i * J + k) * Transform3D(Basis(), -g.hair.rest[i * (J + 1) + k]))
 		for q in _cloth(g): f.store_float(q)
+		for q in _pack(g): f.store_float(q)
 		n += 1
 	if t >= to_: print("CLIP ", n, " poses, ", Time.get_ticks_msec() / 1000, " s, room for the suit ", us / maxi(step, 1), " us a tick, worst ", worst, ", hair ", ush / maxi(step, 1), ", cloth ", usc / maxi(step, 1)); f.close(); return true
 	return false

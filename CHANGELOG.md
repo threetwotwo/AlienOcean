@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A real backpack, slimmer sleeves, folds where she bends (27 Dec, girl's model thread; Gary: "Maybe arms are bit too fat. Backpack could use some upgrade too. Match the quality of atlas and ship, while adding subtle physics and diegetic feel")
+- What you will see: a cream sand dollar of a pack on a dark teal frame, buckled to her straps and belt. Its ring of light fills with her breath, five red petals open over a fan when she swims hard, it swings on its straps when she stops or turns, the loose belt ends trail. Slimmer sleeves that hang closer to her; folds that rise in the crook of an elbow, behind a knee and at her waist.
+- PACK: `tools/girl_pack/` (README), `adapters/godot/girl_pack.gd`, `look/pack_ring.gdshader`; breath and push come from `actor_rig.gd`; 34,643 / 7,763 / 1,285 triangles; about 0.16 ms a tick in the cloud. AO_GIRL_PACK=0 = without. The pieces of the old pack are gone from girl.glb. Test: `tests/test_girl_pack.gd` (planted fault --fault).
+- FOLDS: `suit_cloth.gd` `pleat`: every knot knows how far its neighbours above and below have come together, the shader lays folds there. No joint is named. Loose cloth swings slower and longer (HOLD, DAMP, SLACK by looseness).
+- ROOT FIX, light: the fine relief of suit, face and hands was lit upside down along one axis since the first light model (`rig.py`, `hands.py`: sign of the tangents). It showed as hard-edged patches on her back and sleeves wherever two pieces of the paint sheet met.
+- SLEEVES: `baggy.py` ARM, `flank`: 13 to 8 mm of padding, and flat padding on her sides, which had held her arms 35 degrees away from her.
+- TOOLS: `girl_clip_dump.gd` keeps the pack and where she is; `girl_pose_film.gd` PLAY= makes a film from it.
+
 ## Her suit is a baggy, padded space suit, and its cloth moves by itself (27 Dec, girl's model thread; Gary: "Maybe keep the suit baggy, but make it absolutely robust and add cloth physics. Lore wise it's a comfortable insulation material", "Like an space suit", "Gotta be somewhat aerodynamically functional too. Trousers area might be too bulky")
 - What you will see: full sleeves and a full jacket in rows of padding, trousers that taper to the boots; the cloth trails, swells and settles as she moves and lies flat against her when she swims fast. Light in her eyes again, gentler brows and a smile that reads from 3 m.
 - SHAPE: `tools/girl_light/baggy.py` (pads between stitched lines, on top of the mended suit of 26 Dec), `low.py` picks the light mesh on that shape (suit 30,000 triangles, jacket 6,000). Assets light_r11.tar supersede light_r10.tar.

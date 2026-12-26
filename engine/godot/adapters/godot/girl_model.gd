@@ -36,6 +36,9 @@ const SKIN_SOFT := 0.6
 ## her baggy suit moves by itself (core/m04_body/suit_cloth.gd, 26 Dec 2026; AO_SUIT_CLOTH=0: stiff)
 const SuitCloth := preload("res://core/m04_body/suit_cloth.gd")
 var cloth: RefCounted = null
+## her backpack, a thing of its own on her back (adapters/godot/girl_pack.gd, 27 Dec 2026; AO_GIRL_PACK=0: without)
+const Pack := preload("res://adapters/godot/girl_pack.gd")
+var pack: Node3D = null
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
 var rides = null        # the moving room her head is in (Transform3D), or null (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
@@ -106,6 +109,9 @@ func _load() -> bool:
 	_one_box(gear)
 	inst.free()
 	if Hair.available(): hair = Hair.new(); skel.add_child(hair); hair.load_from(rest["head"]); mats["hair"] = hair.mat
+	if Pack.available():
+		pack = Pack.new(); add_child(pack)
+		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
 	return not lods.is_empty() and eye_mi.size() == 2
 
 ## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
@@ -148,6 +154,7 @@ func apply(bones: Dictionary) -> void:
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
+	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
 
 ## last of all the cloth: it follows the finished pose and moves nothing but itself
@@ -156,6 +163,19 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+var _beside := []      # the cloth's knots that lie under the two loose belt ends, three each, from the top
+func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
+	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"]); var out_: Vector3 = (on.basis * pack.home.basis.z).normalized()
+	if cloth != null and cloth.ok:
+		if _beside.is_empty():
+			for s in 2:
+				for y in [0.0, -0.05, -0.10]:
+					var at: Vector3 = pack.home * Vector3(0.126 if s == 0 else -0.126, y, 0.0); var best := 9.0; var who := 0
+					for i in cloth.act.size(): if cloth.act[i] < cloth.nu * cloth.nv and (cloth.kp[i] as Vector3).distance_to(at) < best: best = (cloth.kp[i] as Vector3).distance_to(at); who = i
+					_beside.append(who)
+		for k in 6: var e: Vector4 = cloth.out[cloth.act[_beside[k]]]; pack.puff[k / 3][k % 3] = Vector3(e.x, e.y, e.z).dot(out_)
+	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
+	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
 func show_cloth() -> void:
 	var s: ShaderMaterial = mats["suit"]; s.set_shader_parameter("cloth_on", 1.0); s.set_shader_parameter("cloth_d", cloth.out); s.set_shader_parameter("cloth_axis", cloth.axis); s.set_shader_parameter("cloth_mid", cloth.mid); s.set_shader_parameter("cloth_fold", cloth.fold); s.set_shader_parameter("cloth_fold2", cloth.fold2)
 
@@ -172,6 +192,7 @@ func _no_head() -> void:
 	if not headless:
 		for b in idx: skel.set_bone_pose_scale(idx[b], Vector3.ONE)
 	if hair != null: hair.visible = not headless
+	if pack != null: pack.visible = not headless
 	for k in gear: if not (String(k).contains("suit") or String(k).contains("skin") or String(k).contains("hands")): gear[k].visible = not headless
 	for e in eye_mi: eye_mi[e].visible = not headless
 	_was_headless = headless

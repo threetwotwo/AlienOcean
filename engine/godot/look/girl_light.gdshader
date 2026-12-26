@@ -43,18 +43,25 @@ uniform vec4 cloth_d[240];                             // sheet by sheet, row by
 uniform vec4 cloth_axis[30];                           // the way down of each row
 uniform vec4 cloth_mid[12];                            // the plane between her legs, seen from each row of each leg
 uniform vec4 cloth_fold[4]; uniform vec4 cloth_fold2[4];      // the plane through a folded elbow or knee; how much it counts, where the joint is on the way down, m
+uniform float pleat_k = 1.0;                           // the folds that rise where she bends (27 Dec 2026)
+const float PLEAT_L[5] = float[](0.046, 0.031, 0.031, 0.042, 0.042); const float PLEAT_H[5] = float[](0.0095, 0.0080, 0.0080, 0.0105, 0.0105);      // m from fold to fold, and how high they stand
+varying vec2 v_pleat;                                  // how many folds down the cloth, and how steep
+varying vec3 v_down;                                   // the way down the cloth, as the camera sees it
 const float SHEET_R[5] = float[](0.155, 0.075, 0.075, 0.100, 0.100); const float SHEET_L[5] = float[](0.52, 0.39, 0.39, 0.535, 0.535);
 vec4 bs(float f) { float g = 1.0 - f; return vec4(g * g * g, 4.0 - 6.0 * f * f + 3.0 * f * f * f, 4.0 - 6.0 * g * g + 3.0 * g * g * g, f * f * f) / 6.0; }
 vec4 bd(float f) { float g = 1.0 - f; return vec4(-g * g, -4.0 * f + 3.0 * f * f, 4.0 * g - 3.0 * g * g, f * f) * 0.5; }
-void cloth(inout vec3 p, inout vec3 n, vec2 at, float loose) {
+void cloth(inout vec3 p, inout vec3 n, vec2 at, float loose, out vec2 pleat, out vec3 down) {
 	int sheet = int(floor(at.x)); float u = fract(at.x) * float(NU); float v = clamp(at.y, 0.0, 1.0) * float(NV) - 0.5; float iu = floor(u); float iv = floor(v);
-	vec4 wu = bs(u - iu); vec4 wv = bs(v - iv); vec4 du = bd(u - iu); vec4 dv = bd(v - iv); vec3 d = vec3(0.0); vec3 da = vec3(0.0); vec3 dl = vec3(0.0); int row = sheet * NV;
-	for (int j = 0; j < 4; j++) { int r = clamp(int(iv) + j - 1, 0, NV - 1); vec3 a = vec3(0.0); vec3 b = vec3(0.0);
-		for (int i = 0; i < 4; i++) { vec3 k = cloth_d[(row + r) * NU + (int(iu) + i - 1 + NU) % NU].xyz; a += k * wu[i]; b += k * du[i]; }
-		d += a * wv[j]; dl += a * dv[j]; da += b * wv[j]; }
+	vec4 wu = bs(u - iu); vec4 wv = bs(v - iv); vec4 du = bd(u - iu); vec4 dv = bd(v - iv); vec3 d = vec3(0.0); float lost = 0.0; vec3 da = vec3(0.0); vec3 dl = vec3(0.0); int row = sheet * NV;
+	for (int j = 0; j < 4; j++) { int r = clamp(int(iv) + j - 1, 0, NV - 1); vec3 a = vec3(0.0); vec3 b = vec3(0.0); float c = 0.0;
+		for (int i = 0; i < 4; i++) { vec4 q = cloth_d[(row + r) * NU + (int(iu) + i - 1 + NU) % NU]; vec3 k = q.xyz; a += k * wu[i]; b += k * du[i]; c += q.w * wu[i]; }
+		d += a * wv[j]; lost += c * wv[j]; dl += a * dv[j]; da += b * wv[j]; }
 	int r0 = clamp(int(iv), 0, NV - 1); int r1 = clamp(int(iv) + 1, 0, NV - 1); float f = clamp(v - iv, 0.0, 1.0);
 	vec3 ax = normalize(mix(cloth_axis[row + r0].xyz, cloth_axis[row + r1].xyz, f)); vec3 ea = cross(ax, n); float l = length(ea); ea /= max(l, 1e-4); vec3 el = cross(n, ea); el *= sign(dot(el, ax));
 	p += d * loose; n = normalize(n - loose * smoothstep(0.2, 0.6, l) * (ea * dot(n, da) * float(NU) / (6.2832 * SHEET_R[sheet]) + el * dot(n, dl) * float(NV) / SHEET_L[sheet]));
+	float turn = 6.2832 * u / float(NU); float dn = at.y * SHEET_L[sheet];      // folds: they wander, fork and end, as on real cloth, never a row of rings
+	float many = dn / PLEAT_L[sheet] + 0.24 * sin(2.0 * turn + float(sheet) * 1.7) + 0.13 * sin(3.0 * turn + dn * 41.0); float high = PLEAT_H[sheet] * pleat_k * smoothstep(0.04, 0.26, lost) * smoothstep(0.02, 0.16, loose) * (0.68 + 0.32 * sin(3.0 * turn - dn * 33.0 + float(sheet)));
+	pleat = vec2(many, high / PLEAT_L[sheet]); down = el; p += n * high * (0.9 * abs(sin(3.1416 * many)) - 0.35);
 	if (sheet >= 3) {      // two trouser legs press flat against each other, neither goes through
 		int m = (sheet - 3) * NV; vec4 pl = mix(cloth_mid[m + r0], cloth_mid[m + r1], f); float q = pl.w * 1.0 - dot(p, pl.xyz); float w = smoothstep(0.02, 0.10, at.y);
 		if (q > 0.0) { p += pl.xyz * q * w; n = normalize(mix(n, -pl.xyz, 0.6 * w * smoothstep(0.0, 0.012, q))); }
@@ -65,15 +72,19 @@ void cloth(inout vec3 p, inout vec3 n, vec2 at, float loose) {
 	}
 }
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_kind = COLOR.rgb;
-	if (cloth_on > 0.5 && far < 0.5 && COLOR.a > 0.004) { cloth(VERTEX, NORMAL, UV2, COLOR.a); wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-	v_n = (MODELVIEW_NORMAL_MATRIX * NORMAL);
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_kind = COLOR.rgb; v_pleat = vec2(0.0); v_down = vec3(0.0, -1.0, 0.0);
+	if (cloth_on > 0.5 && far < 0.5 && COLOR.a > 0.004) { cloth(VERTEX, NORMAL, UV2, COLOR.a, v_pleat, v_down); wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+	v_n = (MODELVIEW_NORMAL_MATRIX * NORMAL); v_down = MODELVIEW_NORMAL_MATRIX * v_down;
 	PORT_VIEW(wpos);
 }
 void fragment() {
 	vec3 base; vec3 kind = v_kind;
 	if (far > 0.5) { base = v_kind * v_kind; kind = vec3(0.0); }
 	else { base = texture(tex_color, UV).rgb; NORMAL_MAP = texture(tex_relief, UV).rgb; NORMAL_MAP_DEPTH = relief_k; }
+	if (v_pleat.y > 0.002) {      // every pixel gets the fold's own slope, the few triangles only its rough form; the valley lies in shade
+		float x = 3.1416 * v_pleat.x; float sn = sin(x); float seen = 1.0 - smoothstep(0.18, 0.50, fwidth(v_pleat.x)); float slope = 3.1416 * 0.9 * v_pleat.y * cos(x) * sn / sqrt(sn * sn + 0.03);
+		NORMAL = normalize(NORMAL - normalize(v_down) * slope * seen); base *= mix(vec3(1.0), base * 0.55 + vec3(0.42), min(1.0, v_pleat.y * 6.0) * exp(-sn * sn / 0.05) * seen);
+	}
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(mix(0.85, 0.62, skin_v), mix(0.42, 0.25, skin_v), kind.r);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

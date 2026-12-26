@@ -10,7 +10,7 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def zones(ps,V,T,pid):      # what the camera meets first gets more of the sheet, what lies under hair, pack or lips less: (zone number, scale) of every triangle
     c=V[T].mean(1); z=pid*4; k=np.ones(len(T)); nm=np.array([p['name'] for p in ps])[pid]
     h=nm=='skin_head'; f=h&(c[:,1]<-0.045)&(c[:,2]>1.262)&(c[:,2]<1.50)&(np.abs(c[:,0])<0.125); z[f]+=1; k[f]=1.55; k[h&~f]=0.45
-    for n,q in dict(skin_hands=0.95,teeth=1.0,tongue=.5,throat=.3,lipin=.8,lash=.7,brow=1.3,moist=.8,suit=1.0,sole=.6,packwall=.45,packrim=.8,jacket=.9,belt=1.0,thrin=.4,thr=.6,pad=.5,cushion=.6,hinge=.6,petal=1.6,light=1.0,patch=1.3,band=.9,cap=1.0,cuff=.8,gasket=.7).items(): k[np.char.startswith(nm.astype(str),n)&~h]=q
+    for n,q in dict(pack=.06,skin_hands=0.95,teeth=1.0,tongue=.5,throat=.3,lipin=.8,lash=.7,brow=1.3,moist=.8,suit=1.0,sole=.6,jacket=.9,belt=1.0,pad=.5,cushion=.6,hinge=.6,patch=1.3,band=.9,cap=1.0,cuff=.8,gasket=.7).items(): k[np.char.startswith(nm.astype(str),n)&~h]=q
     return z,k
 def unwrap(ps,V,N,T,pid,R):      # every zone is one mesh for the packer
     z,k=zones(ps,V,T,pid); at=xatlas.Atlas(); ids=[]; uv=np.zeros((len(T),3,2),np.float32)

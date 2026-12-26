@@ -21,10 +21,10 @@ for g in ('suit','skin'):
     CM=None
     if g=='suit':      # where every point lies on the cloth's net, and how loose it is (clothmap.py)
         import clothmap as CL,baggy; k_,u_,v_,own_=CL.coords(q['V0'],baggy.group(Wt),None); lo_=np.clip(q['loose']*own_,0,1); CM=np.c_[k_+np.minimum(u_,.9995),v_]; C=np.c_[C,lo_]; CLOTH=dict(nu=CL.NU,nv=CL.NV,knots=CL.net(q['V0'],V,q['N'],Wt,k_,u_,v_,lo_)); q['cloth']=(CM,lo_)
-    q['Wt']=Wt; TA=np.c_[g3(q['TU']),-q['W']]      # the axes change hands with the mirror, so the sign does too
+    q['Wt']=Wt; TA=np.c_[g3(q['TU']),q['W']]      # g3 turns, it does not mirror: the sign stays (it was turned round until 27 Dec 2026: one axis of the relief stood upside down, and wherever two pieces of the paint sheet met, hard-edged patches of light lay on her back and sleeves)
     sh={k:g3(v) for k,v in q['shape'].items()} if q['shape'] else None
     # far versions share the points
-    lv=[T]
+    T=T[~np.isin(q['pid'],[i for i,n in enumerate(q['names']) if n=='pack'])]; lv=[T]      # her pack is drawn by adapters/godot/girl_pack.gd
     att=np.hstack([q['N'],q['UV']*2]).astype(np.float32)
     for n in ((13000,) if g=='suit' else (5200,)): Tn=low.LODS.simplify_attr(T.reshape(-1).astype(np.uint32),V.astype(np.float32),att,[.3]*3+[.5]*2,np.zeros(len(V),np.uint8),n*3,.3).reshape(-1,3); lv.append(Tn)
     print(g,[len(t) for t in lv],round(time.time()-T0))
