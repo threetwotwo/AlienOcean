@@ -1,0 +1,15 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_dwell",
+ "base": "res://sandboxes/calm_garden/profile.json",
+ "note": "The calm garden with her start before the shade under the plates (blockout/blockout_dwell.gd). The fish themselves are in the garden's own profile; pass numbers: PASS.md here.",
+ "spawn": {
+  "at": [
+   0.3,
+   0.5,
+   -7.4
+  ],
+  "yaw": 10
+ }
+}

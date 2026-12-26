@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, animal thread): two small finds in the calm garden
+- What you will see: under the pink plates at the domes five red squirrelfish hang in the dark. She notices them only when she comes close; they turn an eye to her and back off if she comes nearer. On the sand and rubble before half way in one triggerfish stands on its head, blows the sand away and picks something up; if she rushes it slips into its hole and looks out after a while.
+- New: `core/m35_lives/shade.gd`, `core/m35_lives/digger.gd` (what they want), `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd` (their places, from the level's own stones and corals; run again when those move). `sandboxes/grey_dwell`, `tests/run_grey_dwell.sh`: 28 checks. 0.04 ms a tick.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the quiet stretch before half way in, without copies
 - What you will see: between the pink table coral and the reef half way in, three stones that differ: a red fan over golden shelves, a tall gold tower beside a pink plate with a teal leaf coral at its foot, an open lilac antler on the violet stone. The row of nine equal salmon balls on the sand is gone; the sand between stays open.
 - Copies in what she sees there: up to 49 % before, under 10 now (new tool `tools/blockout/copies_seen.py`: counts them every 3 m along her way, so the next reef is chosen by number). 2,206 corals in the garden (2,228), 14.0 % with their double within a metre (16.9).
