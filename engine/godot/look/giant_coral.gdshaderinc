@@ -23,7 +23,7 @@ uniform float bead_k : hint_range(0.0, 1.0) = 0.30;       // and the small beads
 uniform float swell_k : hint_range(0.0, 1.0) = 0.22;
 uniform float fluor_k : hint_range(0.0, 16.0) = 0.9;      // (as in look/coral_tree.gdshader; half of it: light that comes from everywhere alike made the wood look like plastic up close)
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;
-uniform vec3 glow_c : source_color = vec3(0.0, 0.95, 0.60);
+uniform vec3 glow_c : source_color = vec3(0.0, 0.86, 0.74);
 uniform float glow_nits = 0.0;
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;
 uniform float age_k : hint_range(0.0, 1.5) = 1.0;         // crusts of other life low on the wood
@@ -34,12 +34,14 @@ varying vec3 wnorm;
 #include "res://look/coral_tree_noise.gdshaderinc"
 uniform float bodies_m = 0.0;                             // within this many m of the eye the polyps stand as bodies (look/giant_polyps.gdshader), and the ones drawn on the skin make way
 #ifdef POLYPS
-#define GROWS 0.0
-#define GLOW_HERE speck_k * step(0.86, fract(v_arm.z * 29.0)) * (0.3 + 0.7 * v_arm.x) * 1.2
-#else
-#define GROWS COLOR.a
-#define GLOW_HERE speck_k * old * ct_specks(cm_p, px, 0.30, 0.17, 0.06)
 #endif
+
+// Her own light at night, 0 to about 1: the living tips and heads all over, on old wood families of polyps with dark wood between. It breathes, and slow waves of it climb from the roots into the crown, as in a sea pen.
+float night_light(vec3 w, float living, float crowd) {
+	float fam = smoothstep(0.50, 0.72, ct_noise(w * 0.55 + 31.0).x), soft = ct_noise(w * 1.3 + 3.0).x, wave = 0.5 + 0.5 * sin(TIME * 0.55 - w.y * 0.75 + 5.0 * ct_noise(w * 0.16 + 9.0).x); wave *= wave * wave;
+	return clamp(living * mix(0.45, 1.0, soft) + 0.75 * fam * crowd, 0.0, 1.2) * mix(0.55, 1.35, wave);
+}
+vec3 night_tone(vec3 w) { return mix(glow_c, vec3(0.0, 0.50, 1.0), 0.75 * smoothstep(0.42, 0.68, ct_noise(w * 0.35 + 77.0).x)); }      // blue-green, here and there a deeper blue
 
 // Open polyps lying on the skin: x = the flower (arms and rim), y = its dark mouth, zw = the way out from its middle in the skin's two directions (A, B). many = the share of the places that hold one.
 vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell) {
@@ -105,7 +107,7 @@ void fragment() {
 	if (lines > 0.0) {      // ridges along the strand, each running out after an arm's length and beginning elsewhere
 		vec3 s = vec3(own_p.xy, own_p.z * 0.10 + floor(own_p.w)); float h = ct_noise(s * vec3(15.0, 15.0, 9.0)).x + 0.45 * ct_noise(s * vec3(34.0, 34.0, 16.0) + 5.0).x; h = h / 1.45; h = 1.0 - abs(2.0 * h - 1.0); h = smoothstep(0.35, 1.0, h);
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);
-		n = normalize(n - lines * 0.034 * clamp(sg, vec3(-60.0), vec3(60.0))); float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); alb = mix(alb, l0 * vec3(1.35, 0.62, 1.30) * 0.72, 0.62 * lines * (1.0 - h)); alb = mix(alb, mix(paint, pale, 0.35), 0.22 * lines * h); many = clamp(many * (0.55 + 0.9 * h), 0.0, 0.95);
+		n = normalize(n - lines * 0.034 * clamp(sg, vec3(-30.0), vec3(30.0))); float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); alb = mix(alb, l0 * vec3(1.35, 0.62, 1.30) * 0.72, 0.62 * lines * (1.0 - h)); alb = mix(alb, mix(paint, pale, 0.35), 0.22 * lines * h); many = clamp(many * (0.55 + 0.9 * h), 0.0, 0.95);
 	}
 	float R = 0.35 * polyp_m, seen = 1.0 - smoothstep(0.30, 0.90, px / R); vec4 f = seen > 0.0 && many > 0.0 ? open_polyps(cm_p, cn, A, B, many, polyp_m) : vec4(0.0); float part = 0.26 * many;      // (a polyp fills some .3 of its place)
 	if (bodies_m > 0.0) f *= smoothstep(0.62 * bodies_m, bodies_m, d + 0.35);
@@ -121,7 +123,15 @@ void fragment() {
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
 	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 - 0.55 * deep);
 	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
-	if (glow_nits > 0.0) EMISSION += glow_c * glow_nits * mix(0.22, 1.0, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * (smoothstep(0.55 - 0.45 * glow_mood, 1.1, GROWS) * mix(0.25, 1.15, smoothstep(0.3, 0.7, ct_noise(cm_p * 1.6 + 3.0).x)) + GLOW_HERE);
+	if (glow_nits > 0.0) {
+#ifdef POLYPS
+		float shine = night_light(wpos, smoothstep(0.20, 0.42, dot(v_paint, vec3(0.3, 0.5, 0.2))), 0.9) * (0.08 + 2.6 * v_arm.x * v_arm.x);
+#else
+		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.40, 1.5, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen * step(0.02, many)) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
+#endif
+		float own_k = 1.0 - 0.9 * clamp(1.6 * shine, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey
+		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 1.15, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
+	}
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }
 
