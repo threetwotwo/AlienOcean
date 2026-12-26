@@ -18,12 +18,12 @@ const KINDS := {
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 	# feather stars (creatures/soft/feather_star.py): all arms stay at every level, only their side branches grow fewer and wider; it is no wall at all
-	"feather_star_gold_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_gold_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_gold_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
-	"feather_star_wine_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_a": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_b": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_c": {"close": 1.8, "lod": [5.0, 11.0], "share": [0.58, 0.40], "size": [1.30, 1.23], "shade_far": 3.5, "shade": 0.8, "foot_shade": [0.095, 0.05, 0.045], "tau": 0.7, "reach": 0.26, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
 }
 const CLOSE_S := 0.28        # s: how quickly it folds in when touched
 const OPEN_S := 2.6          # and how slowly it opens
@@ -38,6 +38,7 @@ var _by := PackedInt32Array(); var _room := AABB(); var _listed := -1      # who
 var _folded := PackedInt32Array()      # who has not come to rest yet
 static var _mats := {}       # kind -> [ShaderMaterial per level]
 static var _meshes := {}
+static var _foot: SphereMesh      # throws the shade under a fine crown (KINDS foot_shade)
 
 static func available(kind: String) -> bool:
 	return KINDS.has(kind) and ResourceLoader.exists(DIR % kind + FILES[0])
@@ -56,6 +57,7 @@ static func _load(kind: String) -> void:
 			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
 			m.set_shader_parameter("lod_share", K.share[j]); m.set_shader_parameter("lod_size", K.size[j])
+		if K.has("shade"): m.set_shader_parameter("shade_k", K.shade)
 		m.set_shader_parameter("shade_far", float(K.get("shade_far", 0.0))); m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35)))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
@@ -82,6 +84,9 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 	var low := (parts[1] as MeshInstance3D).duplicate() as MeshInstance3D; low.visibility_range_begin = 0.0; low.visibility_range_end = minf(K.lod[0], K.get("shade_far", INF)) * k; low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for q in ["tone", "shut", "dye"]: low.set_instance_shader_parameter(q, parts[1].get_instance_shader_parameter(q))
 	add_child(low); parts.append(low)
+	if K.has("foot_shade"):      # radius, height, how high: where all its arms begin they stand so close that hardly any sun comes through, so a crown whose single arms are finer than the shadow map still sits in its own shade, near and far
+		var F: Array = K.foot_shade; if _foot == null: _foot = SphereMesh.new(); _foot.radius = 0.5; _foot.height = 1.0; _foot.radial_segments = 14; _foot.rings = 6
+		var under := MeshInstance3D.new(); under.mesh = _foot; under.transform = at * Transform3D(Basis.from_scale(Vector3(2.0 * F[0], F[1], 2.0 * F[0])), Vector3(0, F[2], 0)); under.visibility_range_end = K.lod[1] * k; under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(under)
 	# the maps from above (SeaFloorMap, RockShade: a texel is 9 to 19 cm) have the far level alone: their cameras pass close over the bodies and drew the finest
 	var flat := MeshInstance3D.new(); flat.mesh = _meshes[kind][2]; flat.material_override = _mats[kind][2]; flat.transform = at; flat.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for q in ["tone", "shut", "dye"]: flat.set_instance_shader_parameter(q, parts[2].get_instance_shader_parameter(q))
