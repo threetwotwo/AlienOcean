@@ -2,7 +2,7 @@
 ##   its ground    a round of places it looks over; where it has dug it finds nothing for a while, so it goes on to the next
 ##   the sand      it stands on its head over a place, blows it bare with a few jets of water, looks with one eye and then the other, and picks up what lies there
 ##   its hole      the one crack it fits into; the nearer it is, the bolder the fish
-##   her           far off it stops and looks at her, side on; calm, it works on and keeps its distance; hangs she still a while it comes back to where it was; a rush sends it into its hole, and after a while its face shows
+##   her           it works with its side to her, one eye on her; near, it stops and looks; calm, it works on and keeps its distance; hangs she still a while it comes back to where it was; a rush sends it into its hole, and after a while its face shows
 ## Real and ours: sandboxes/grey_dwell/PASS.md. `feels`: [i, "bite" | "blow" | "her" | "fright", strength, where]. Metres, engine-free, seeded, fixed step.
 extends RefCounted
 
@@ -12,7 +12,7 @@ const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
 enum State {ROAM, BLOW, PEER, PICK, WATCH, FLEE, HOLE, PEEP}
 const DOING := ["looking over its ground", "blowing the sand away", "looking at what lies there", "picking something out of the sand", "keeping an eye on you", "off to its hole", "in its hole", "looking out of its hole"]
-const DEF := {"fid_m": 1.9, "calm_v": 1.5, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 9.0, "len": 0.22, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
+const DEF := {"fid_m": 1.9, "calm_v": 1.5, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 11.0, "len": 0.25, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
 const MOUTH := 0.46
 
 class One:
@@ -52,6 +52,10 @@ func _next(f: One) -> void:
 	for g in good.slice(0, 4):
 		if way.call(f.pos, spots[g[1]].p + Vector3.UP * float(p.over)): best = g[1]; break
 	f.spot = best; f.dir = _flat(spots[best].p - f.pos); _to(f, State.ROAM)
+## How it stands over its work: as it came, but once it has seen her with its side to her, so that one eye stays on her.
+func _aside(f: One) -> Vector3:
+	if not f.sees: return f.dir
+	var o := _flat(_her - spots[f.spot].p); var a := Vector3(-o.z, 0, o.x); return a if a.dot(f.dir) >= 0.0 else -a
 static func _flat(o: Vector3) -> Vector3: o.y = 0.0; return o.normalized() if o.length() > 0.02 else Vector3.RIGHT
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
@@ -70,7 +74,7 @@ func _mind(f: One, dt: float) -> void:
 	match f.state:
 		State.ROAM:
 			var q: Vector3 = spots[f.spot].p; var o := f.pos - q; o.y = 0.0
-			if o.length() < 0.26: f.left = _rng.randi_range(p.blows[0], p.blows[1]); f.beat = 0.0; _to(f, State.BLOW)
+			if o.length() < 0.26: f.left = _rng.randi_range(p.blows[0], p.blows[1]); f.beat = 0.0; f.dir = _aside(f); _to(f, State.BLOW)
 			elif f.t > 22.0: spots[f.spot].at = t; _next(f)
 		State.BLOW:
 			if _mouth(f).distance_to(spots[f.spot].p) > 0.16 and f.t < 5.0: return      # not on its head yet

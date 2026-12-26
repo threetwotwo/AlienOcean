@@ -5,6 +5,7 @@
 extends "res://tools/blockout/shade_place.gd"
 const BARE := 0.32        # m from a digging place to the next thing that stands there
 const APART := 0.4
+const HOLE := 1.8        # m: so far outside its ground its hole may lie
 const WALL := 0.30        # m: in a hole there is stone within this on most sides
 func _run() -> void:
 	var a := OS.get_cmdline_user_args(); var path: String = a[0]; var level: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)); var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1]))
@@ -29,8 +30,8 @@ func _run() -> void:
 		print("map        x from ", rec.at[0] - r, " by 0.5"); quit(); return
 	var rng := RandomNumberGenerator.new(); rng.seed = 7; var spots := []; var holes := []
 	var ball := SphereShape3D.new(); ball.radius = 0.07; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1      # its body, a hand high
-	for k in 9000:
-		var w := rng.randf() * TAU; var d := sqrt(rng.randf()) * (r + 1.0); var p: Vector3 = ground.call(c.x + cos(w) * d, c.z + sin(w) * d); var e := 0.15
+	for k in 12000:
+		var w := rng.randf() * TAU; var d := sqrt(rng.randf()) * (r + HOLE); var p: Vector3 = ground.call(c.x + cos(w) * d, c.z + sin(w) * d); var e := 0.15
 		if absf(ground.call(p.x + e, p.z).y - ground.call(p.x - e, p.z).y) + absf(ground.call(p.x, p.z + e).y - ground.call(p.x, p.z - e).y) > 0.16: continue
 		var b: float = bare.call(p)
 		if d < r and b >= BARE and spots.size() < 40 and spots.all(func(q): return q.distance_to(p) > APART): spots.append(p)
