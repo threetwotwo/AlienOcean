@@ -1,4 +1,4 @@
-## M35 Lives, the grazers 0.2.0 (ecosystem thread, 25 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
+## M35 Lives, the grazers 0.3.0 (ecosystem thread, 26 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
 ##   the stone     where on it something is left to pick; it tips its head down there, takes a few bites and goes to the next place near by
 ##   its fill      a place it has picked is bare for a while; when little is left round it, it would rather be elsewhere
 ##   the others    it sees them leave: once a few have gone the rest follow, each a moment later (a quorum), and it does not pick where another picks
@@ -17,12 +17,13 @@ const DOING := ["moving on with the others", "looking for a bite", "grazing", "l
 const DEF := {"fid_m": 1.5, "calm_v": 1.5, "still_k": 0.3, "rush_k": 2.4, "trust_k": 0.35, "trust_s": 40.0, "notice_m": 6.0, "trust_loss": 0.45, "sees_m": 8.0, "len": 0.17, "cruise": 0.62, "hop_v": 0.42,
 	"bite_s": 0.55, "bites": [3, 8], "eats": 0.11, "regrow_s": 260.0, "leave_at": 0.42, "stay_s": 20.0, "quorum": 0.15, "nose": 0.86}
 const MOUTH := 0.47                              # its mouth is so far before its middle (body lengths)
+const ROOM := 1.15                               # they choose their next bite so that no body hangs nearer than this to another (body lengths)
 const HEAD_IN := 0.12                            # s before the teeth meet the stone that the mouth begins to close
 
 class One:
 	extends RefCounted
 	var i := 0; var len := 0.17; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 99.0; var body = Body.new()
-	var patch := 0; var spot = null; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
+	var patch := 0; var spot = null; var mid := Vector3.ZERO; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
 	var glide = Turns.new(); var last := 0.0; var slow := 0.0; var nigh_s := 0.0; var owed := 0.0; var fw := Vector3.RIGHT      # between its turns: how it glides (without the nod), when its last one was
 	var bold := 0.5; var lively := 0.5; var curious := 0.5
 
@@ -149,8 +150,8 @@ func _move_on(f: One) -> void:
 
 func _pick(f: One) -> void:
 	var best = null; var most := -1e9; var q: Dictionary = patches[f.patch]; var fw := f.face; fw.y = 0.0; var r := reach_of(f) * 1.15; var knows := f.sees or f.pos.distance_to(_her) < 0.8; var sum := 0.0; var n := 0
-	var full := PackedVector3Array(); var room := float(p.len); room *= room      # where others are at it
-	for g: One in fish: if g != f and g.patch == f.patch: full.append(g.spot.p if g.spot != null else g.pos)
+	var full := PackedVector3Array(); var room := ROOM * float(p.len); room *= room; var back := MOUTH * float(p.len)      # where the others' bodies hang: two mouths a length apart may still have their bodies in one place
+	for g: One in fish: if g != f and g.patch == f.patch: full.append(g.mid if g.spot != null and g.state == State.NEAR else g.pos)
 	for s in q.spots:
 		var o: Vector3 = s.p - f.pos; var d := Vector2(o.x, o.z).length()
 		if d < 1.1: sum += food(s); n += 1
@@ -158,12 +159,19 @@ func _pick(f: One) -> void:
 		if knows and _her.distance_to(s.p) < r: continue
 		var here := food(s); var k := here * 1.6 - absf(d - 0.18) * 1.1 + 0.35 * fw.dot(o) / maxf(d, 0.05) + _rng.randf() * 0.35 - (2.0 if here < 0.3 else 0.0)
 		if k < most: continue
-		for g in full: if g.distance_squared_to(s.p) < room: k -= 3.0; break
+		var mid := _hang(s, o / d if d > 0.10 else fw, back)
+		for g in full:
+			if g.distance_squared_to(mid) < room: k -= 3.0; break
+			var go := mid - f.pos; var u := clampf((g - f.pos).dot(go) / maxf(go.length_squared(), 1e-4), 0.0, 1.0)      # and not through the middle of another on the way there
+			if u > 0.0 and g.distance_squared_to(f.pos + go * u) < room * 0.6: k -= 0.8
 		if k > most: most = k; best = s
 	f.gave = 1.0 - (sum / n if n > 0 else 0.0)
 	if best == null or most < -1.5: _to(f, State.LOOK); f.look_s = _rng.randf_range(0.8, 2.0); f.gave = 1.0; return
 	_to(f, State.NEAR); f.spot = best; best.by = f.i
-	var o: Vector3 = best.p - f.pos; o.y = 0.0; f.dir = o.normalized() if o.length() > 0.10 else fw.rotated(Vector3.UP, _rng.randf_range(-0.8, 0.8)).normalized()
+	var o: Vector3 = best.p - f.pos; o.y = 0.0; f.dir = o.normalized() if o.length() > 0.10 else fw.rotated(Vector3.UP, _rng.randf_range(-0.8, 0.8)).normalized(); f.mid = _hang(best, f.dir, back)
+
+## Where the middle of a body hangs that bites there and looks along `way`.
+func _hang(s: Dictionary, way: Vector3, back: float) -> Vector3: return s.p - Vector3(way.x, 0.0, way.z) * back * 0.65 + Vector3.UP * back * 0.75
 
 ## Would it rather be elsewhere, and have enough of the others gone?
 func _leave(f: One, dt: float, too_near: bool) -> void:
@@ -255,7 +263,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 		var most := maxf(0.5, reach_of(f) * 0.8)
 		if o_.length() < most: goal += Vector3(o_.x, maxf(o_.y, 0.0), o_.z).normalized() * (most - o_.length()) * 1.5; v = maxf(v, 0.5)
 		if o_.length() < 0.6: goal = f.pos + Vector3(o_.x, 0.0, o_.z).normalized() * 0.8 + Vector3.UP * 0.05; v = maxf(0.8, _her_v * 1.3)
-	var room := (0.75 if f.state in [State.PECK, State.NEAR] else 1.4) * float(p.len)
+	var room := (0.75 if f.state == State.PECK else 1.0 if f.state == State.NEAR else 1.4) * float(p.len)
 	var me := f.pos
 	if f.nigh_s <= 0.0:
 		f.nigh_s = 0.2
@@ -264,7 +272,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 		var o := me - _at[j]
 		if absf(o.x) > room or absf(o.z) > room: continue
 		var l := o.length()
-		if l < room and l > 1e-4: goal += o / l * (room - l) * (0.25 if f.state == State.PECK else 1.0)
+		if l < room and l > 1e-4: goal += Vector3(o.x, maxf(o.y, 0.0), o.z) / l * (room - l) * (0.25 if f.state == State.PECK else 2.5 if f.state == State.NEAR else 4.0 if f.state == State.GO else 1.0)
 	goal.y = minf(goal.y, top_y - 0.1)
 	f.body.gap = 0.0 if nose != 0.0 else 0.10; f.body.step(dt, goal, v, fl, [], face, nose, hurry)
 	f.fw = f.body.fwd()
