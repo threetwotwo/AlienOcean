@@ -82,7 +82,8 @@ func _process(_d: float) -> bool:
 	rig.draw(1.0)
 	RenderingServer.render_loop_enabled = t > from_ - 0.3 and (every < 4 or posmod(-frame, every) <= 2)      # only the pictures round a saved one are drawn
 	if frame > 0 and frame % every == 0 and t >= from_: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_env("OUT", "/tmp/girl"), n], 0.93); n += 1
-	frame += 1
+	frame += 1; if frame % 100 == 1: print("GIRL t ", snappedf(t, 0.01), " after ", Time.get_ticks_msec() / 1000, " s")
+	RenderingServer.render_loop_enabled = t >= from_ - 0.15 and frame % every >= every - 2      # what is not saved is not drawn: 20 s of swimming before the first picture took minutes
 	var c := rig.centre()
 	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headtop
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]

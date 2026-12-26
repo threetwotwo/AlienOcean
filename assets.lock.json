@@ -34163,58 +34163,58 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "c281e77189413efced5f09f29d2efe81",
-   "bytes": 8796124,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "d8ebd2ec0e7e803babe68467b38e7eff",
+   "bytes": 8847056,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "1df15d62f66225f769f34c50bfd1cd53",
    "bytes": 91550,
-   "store": "project files assets/girl/light_r9.tar",
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "d305b5ae446ba38690bc3d4e376e2f68",
    "bytes": 408119,
-   "store": "project files assets/girl/light_r9.tar",
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "2b3eba7c0c56481550cfcb8cd517838d",
-   "bytes": 1191534,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "3d72419d83e67b63f899f3a32df9b0fe",
+   "bytes": 1128066,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
-   "md5": "9a3fd4c63fae5d971dfee8098e9d415a",
-   "bytes": 1436333,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "c01ee44e59022110ecc768588d3ced9e",
+   "bytes": 1447811,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "f73bbd6be29a35f358a9192002e1c044",
-   "bytes": 1601084,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "18c297aa4ed66879a35c2e906fe04d5d",
+   "bytes": 1600558,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "33424d957b741234bbab7a65f0d211d6",
-   "bytes": 2145723,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "ec6354fc20dc5a45d209eaf43d92deba",
+   "bytes": 1965126,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "eebff8b696f0411e3eb8ceb35c3f5afb",
-   "bytes": 3072512,
-   "store": "project files assets/girl/light_r9.tar",
+   "md5": "feb3ad959cd9bb4a7c6b20ca62808f96",
+   "bytes": 3023088,
+   "store": "project files assets/girl/light_r10.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
@@ -34499,23 +34499,23 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "27c5b7f67285e56de28337430ac55662",
-   "bytes": 1626292,
-   "store": "project files assets/vessel/",
+   "md5": "42ce84be15c78d0f9aad2a345afed7cb",
+   "bytes": 1564628,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "4acf830c87a3a1671cdeea0ce35cc4a4",
-   "bytes": 684140,
-   "store": "project files assets/vessel/",
+   "md5": "e91f8fef31e3672e431cf80364ae34d5",
+   "bytes": 665088,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "cc693aa01cffe8db1833635aa9ce28a8",
-   "bytes": 226164,
-   "store": "project files assets/vessel/",
+   "md5": "2c3628e906979d7da355d9491f21cdf6",
+   "bytes": 230488,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
