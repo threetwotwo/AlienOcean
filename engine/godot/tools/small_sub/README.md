@@ -8,3 +8,5 @@ Unit 03, "Crown": two arms of one heavy body hold the clear ball, two ribs rise 
 - Parts that move in the game (`adapters/godot/vessel_rig.gd`, `_life`): `pod_*` rings tilt to climb, dive and raise the nose; `prop_*`, `fan_*` turn with the thrust; `eye` looks where she aims; `charge` shortens as the boost runs dry.
 - `look/painted_shell.gdshader` paints it; sizes, seats, door, lamps and solid balls are in `core/m09_vessel/small_sub.json`. `tests/test_sub_model.gd` checks that the model agrees with them.
 - Look at it: `tools/sub_film.gd` with `CAM=turn` (eight views), `side`, `under`, `cabin`, `game`. It needs a real Vulkan driver (cloud: `apt-get install mesa-vulkan-drivers`); line 2 of the log must say Vulkan. With "OpenGL" in the log everything is far too bright.
+
+`cabin.py` = everything a person touches (driver's seat, the curved sofa for two, its middle that folds up over the way in), each size written beside the body it comes from. Hand places: project files plans/companions/GRIPS.md.
