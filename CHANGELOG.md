@@ -4,10 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Small animals in the calm garden: sea whips and one old giant clam (26 Dec, garden picture thread)
-- What you will see: on her way in two bunches of violet sea whips lean out of the sand beside the bare boulder; half way in one old giant clam with a pale ribbed shell and turquoise lips sits wedged under a ledge of the bare rock. One small animal in a view, never a sprinkle.
-- Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,209 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m).
-- Learnt: a clam upright on the open face with its mantle to her reads as a brooch; wedged in a crack, a third of it in the rock, its shell seen from the side, it reads as grown. A crusted foot stone left whole reads as a flowerpot: sink it half.
+## Sea whips on her way into the calm garden (26 Dec, garden picture thread)
+- What you will see: two bunches of violet sea whips, one tall and one small, lean out of the lit sand beside the bare boulder on her way in. One small animal in a view, never a sprinkle.
+- Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,208 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m); a kind may keep its near shapes farther off ("fine", read by `scene_place.gd`), for one whose paint is finer than its coarse triangles.
+- Learnt: a crusted foot stone left whole reads as a flowerpot: sink it half. Not in the garden yet: the giant clam (upright on a bare face it reads as a brooch, tipped under a ledge as torn foil) and the feather star.
 
 ## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; Gary's yes 26 Dec 7:08 PM Bangkok)
 - What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.

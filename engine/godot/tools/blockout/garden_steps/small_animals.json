@@ -1,19 +1,8 @@
 {
- "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73, 74): two unlike bunches of whips beside the bare boulder on her way in, against the lit sand, not in its shade, their crusted foot half sunk (whole it read as a flowerpot); an old clam with a pale shell half way in, wedged under a ledge of the bare rock, a third of it in the rock, seen from its side (upright on the face it read as a brooch, v255 as a green ribbon). The ledge has the clownfish family, so it gets none. The feather star waits for a seat within 4 m of her with plain water or sand behind it (red before the red fan it was lost, from 7 m a blot). It keeps its near shapes three times as far (\"fine\" 3): the coarse ones lose the shell's ribs and it read as a clay pot.",
+ "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): two unlike bunches of whips beside the bare boulder on her way in, against the lit sand, not in its shade, their crusted foot half sunk (whole it read as a flowerpot). Not in it: a giant clam half way in (upright on the bare face a brooch, tipped under a ledge torn foil: it wants to stand hinge down in a crack, mantle up, a small coral touching it, softer than turquoise) and a feather star (red before the red fan it was lost, from 7 m a blot).",
  "reefs": [],
  "keep_n": false,
  "new": [
-  [
-   "kf_kit_clam_turquoise_a_v256",
-   [
-    0,
-    2.4,
-    5,
-    10,
-    16
-   ],
-   3
-  ],
   [
    "kf_whip_b_lavender_v257",
    [
@@ -38,28 +27,6 @@
   ]
  ],
  "group": [
-  {
-   "name": "half way in: an old clam wedged under the ledge of the bare rock",
-   "at": [
-    4.81,
-    -5.29,
-    -9.28
-   ],
-   "to": 215.0,
-   "clear": 0.3,
-   "sink": 0.2,
-   "large": [
-    [
-     "kf_kit_clam_turquoise_a_v256",
-     0.66,
-     0,
-     0,
-     0.9,
-     0.6,
-     265.0
-    ]
-   ]
-  },
   {
    "name": "her way in: two bunches of violet whips at the foot of the bare boulder",
    "at": [
