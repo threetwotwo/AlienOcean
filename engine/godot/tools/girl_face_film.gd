@@ -1,5 +1,5 @@
 ## Her face from every side 1.0.0 (26 Dec 2026): the player's girl, head and shoulders, still, in the game's own water and light over plain sand. For judging face and hair, all angles and close up.
-## SIDES="front,ql,qr,left,right,above,below,back" and close: "eyes,eye,nose,mouth,profile" | SHAPES="none,smile+mouth_open" (face shapes of girl.glb at full, joined by +) | OUT=dir W=720 HH=720 HOURS=11 | about a minute to load, 1 s a picture
+## SIDES="front,ql,qr,left,right,above,below,back" and close: "eyes,eye,nose,mouth,profile" | SHAPES="none,smile+mouth_open" (face shapes of girl.glb at full, joined by +) | OUT=dir W=720 HH=720 HOURS=11 | LIGHT=calm_garden (a place's own light, world_dress/light) | PITCH=-35 (she lies in the water as in a swim, face down 35 degrees) | about a minute to load, 1 s a picture
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/g xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/girl_face_film.gd
 extends "res://tools/girl_film.gd"
 ## where the camera stands, seen from the middle of her face (metres; -z = before her), and the picture's height in degrees
@@ -9,7 +9,8 @@ const CLOSE := {"eyes": [Vector3(0, 0.0, -0.105), Vector3(-0.10, 0.03, -0.60), 1
 	"mouth": [Vector3(0, -0.075, -0.12), Vector3(-0.08, 0.0, -0.55), 12.0], "profile": [Vector3(0, -0.02, -0.10), Vector3(-0.60, 0.0, -0.04), 17.0]}
 var todo: Array = []; var now := {}
 func _initialize() -> void:
-	OS.set_environment("SCENE", "still"); super._initialize()
+	OS.set_environment("SCENE", "still"); super._initialize(); model.rotation_degrees.x = float(_env("PITCH", "0"))
+	if _env("LIGHT", "") != "": WorldRoot.set_light({"light": _env("LIGHT", "")}, Transform3D.IDENTITY, self)
 	for s in _env("SHAPES", "none").split(","):
 		for v in _env("SIDES", "front,ql,qr,left,right,above,below,back").split(","): todo.append([s, v])
 func _physics_process(_dt: float) -> bool:
@@ -28,8 +29,9 @@ func _process(_d: float) -> bool:
 	if not now.is_empty(): root.get_texture().get_image().save_png("%s/%s_%s.png" % [_env("OUT", "/tmp/girl"), now.s, now.v])
 	if todo.is_empty(): print("FACE done ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 	var k: Array = todo.pop_front(); now = {s = k[0], v = k[1]}; wait = 5
-	var c: Vector3 = model.position + ((model.rest["eye_l"] as Transform3D).origin + (model.rest["eye_r"] as Transform3D).origin) * 0.5; var at := c; var o: Vector3; var f: float
+	var c: Vector3 = model.global_transform * (((model.rest["eye_l"] as Transform3D).origin + (model.rest["eye_r"] as Transform3D).origin) * 0.5); var at := c; var o: Vector3; var f: float
 	if CLOSE.has(k[1]): at = c + Vector3(0, 0.028, 0) + (CLOSE[k[1]][0] as Vector3) * Vector3(1, 1, 0.5); o = CLOSE[k[1]][1]; f = CLOSE[k[1]][2]      # 28 mm up: her eyes, not their joints
 	else: at = c + Vector3(0, -0.005, 0.03); o = SIDE[k[1]][0]; f = SIDE[k[1]][1]
+	o = model.basis * o; at = c + model.basis * (at - c)
 	cam.near = 0.02; cam.look_at_from_position(at + o, at, Vector3.UP); wr.set_fov(f); wr.apply(cam.global_position.y)
 	return false
