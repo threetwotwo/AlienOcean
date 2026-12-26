@@ -1,6 +1,7 @@
 ## M39 Atlas's mind 0.1.0 (companions thread, 26 Dec 2026): what he looks at, how he holds his blades and when his arms come out. Engine-free; it steers companion_flight.gd
 ## and gives the drawn body (adapters/godot/atlas.gd) its pose. His first task is scouting: he notices, looks close, shows her, and never touches a living thing.
 ## step(dt, flight, her, finds): her as in companion_flight.gd; finds = [{id, pos, study, r}]: what is worth seeing near her; study = it stands still and may be looked at from close by, r = its own size (m)
+##   calls = m: something happens there right now and is noticed from so far; he turns to it at once, one time for each event (as long as it says so)
 ## GAZE: ahead with her; now and then a look at her, or at the nearest find. While she swims he turns to a thing only as far as he can and still swims straight.
 ## STUDY: she lingers near a find: he goes there, blades up, arms out, looks close (GO, OPEN, WORK), turns to her with what he learnt (SHOW), tucks in (CLOSE). When she leaves he drops it at once.
 extends RefCounted
@@ -20,6 +21,8 @@ const SEES := 5.0               # m: a find he turns his eye to
 
 const SEES_SHIP := 14.0         # m: the same from a ship, before it or on its lid: he is its eyes, and his lens zooms
 const HOLDS := 2.4; const HOLDS_SHIP := 4.0      # s he stays on a find; with a ship long enough for her to look at her screen
+
+const CALLED := 3.5             # s he stays on a thing that called him
 
 var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
 var find := {}                  # what he studies
@@ -97,6 +100,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 					for q in finds:
 						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
+		_called(f, her, finds)
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
@@ -113,6 +117,17 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
 	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
+
+## A thing that calls comes before the others and does not wait for his next look round.
+var heard := {}                 # find id -> true, from when he turned to it until it is over
+func _called(f, her: Dictionary, finds: Array) -> void:
+	var now := {}
+	for q in finds: if q.get("calls", 0.0) > 0.0: now[q.id] = q
+	for k in heard.keys(): if not now.has(k): heard.erase(k)
+	for q in now.values():
+		if heard.has(q.id) or q.pos.distance_to(f.pos) > q.calls or not (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) or not _over_edge(q.pos, f, 2.0): continue
+		if gaze == "ahead": turns += 1      # (an odd count is a look, an even one the way ahead)
+		heard[q.id] = true; seen[q.id] = 0.0; find = q; gaze = "find"; gaze_t = CALLED; return
 
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
 var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
