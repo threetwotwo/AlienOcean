@@ -13,7 +13,9 @@ const LINGER := 1.0             # s she must have been slow
 const SLOW := 0.45; const LEAVES := 0.85      # m/s
 const REST := 24.0              # s between two studies
 const ARMS_OUT := 2.2; const ARMS_IN := 1.5; const WORK_S := 3.2; const SHOW_S := 2.6      # s
-const HANG := Vector2(0, 0); const BACK := Vector2(25, 62); const LISTEN := Vector2(78, -8); const CURIOUS := Vector2(38, -4)
+const HANG := Vector2(0, 0); const BACK := Vector2(25, 62); const LISTEN := Vector2(70, -8); const CURIOUS := Vector2(38, -4); const SMILE := Vector2(52, 4)
+const LIDS := {"ease": Vector2(8, 4), "curious": Vector2(3, 4), "happy": Vector2(22, 26)}      # eyelids: upper down, lower up, degrees (his moods: adapters/godot/atlas_rig.gd MOODS)
+const SHUT := Vector2(74, 22); const BLINK := 0.16      # s from open to open
 const SEES := 5.0               # m: a find he turns his eye to
 
 var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
@@ -23,7 +25,9 @@ var arms := 0.0                 # 0 tucked in, 1 out
 var work := 0.0; var show_ := 0.0      # share of the reaching pose, of the pose that holds something up
 var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2.ZERO]      # left, right: up, back in degrees, and their speed
 var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
+var feels := "ease"; var lids := Vector2(8, 4); var bend := [0.0, 0.0]; var blink := 3.0      # what he shows; eyelids; the wings' second joints, + = tip outward; s to the next blink
 var spin := 0.0                 # rad/s of his props
+var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
 static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
 
@@ -51,7 +55,7 @@ func step(dt: float, f, her: Dictionary, finds: Array = [], world = null) -> voi
 	if state == CLOSE and t <= dt * 1.5: rest = REST; seen[find.id] = 0.0
 	arms = clampf(arms + dt / ARMS_OUT, 0.0, 1.0) if state in [OPEN, WORK, SHOW] else maxf(0.0, arms - dt / ARMS_IN)
 	work = _soft(work, 1.0 if state == WORK else 0.0, 0.22, dt); show_ = _soft(show_, 1.0 if state == SHOW else 0.0, 0.22, dt)
-	_look(dt, f, her, finds, v); _blades(dt, f, v)
+	_look(dt, f, her, finds, v); _blades(dt, f, v); _face(dt)
 	spin = _soft(spin, 5.0 + 5.5 * f.push.length(), 0.12, dt)
 
 ## The place to look at a thing from: a little above it, round it where the water is open, the nearest such place to him that is not in front of her eyes. None: he leaves it be.
@@ -85,6 +89,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
+	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
@@ -96,10 +101,20 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
 	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
 
+## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
+var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
+func _face(dt: float) -> void:
+	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" else "ease")
+	var g: Vector2 = LIDS[feels]; lid = Vector2(_soft(lid.x, g.x, 0.12, dt), _soft(lid.y, g.y, 0.12, dt))
+	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
+	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
+	lids = lid.lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
+	for i in 2: bend[i] = _soft(bend[i], (-30.0 if feels == "happy" else 6.0) * smoothstep(14.0, 44.0, blade[i].x), 0.10, dt) if blade[i].x > 14.0 else _soft(bend[i], 0.0, 0.05, dt)      # tips only turn in once the wing is up, clear of his cheeks
+
 func _blades(dt: float, f, v: float) -> void:
 	var goal := HANG.lerp(BACK, smoothstep(0.9, 2.6, maxf(v, f.vel.length())))
 	if state in [GO, OPEN, WORK]: goal = LISTEN
-	elif state == SHOW: goal = CURIOUS
+	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
 	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
 	for i in 2:
@@ -108,4 +123,4 @@ func _blades(dt: float, f, v: float) -> void:
 		var g := goal + Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
 		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s))
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
-		blade[i] = Vector2(clampf(blade[i].x, -3.0, 88.0), clampf(blade[i].y, -12.0, 70.0))
+		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0))

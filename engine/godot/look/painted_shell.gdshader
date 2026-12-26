@@ -1,6 +1,8 @@
 // THE PAINTED SHELL (25 Dec 2026, thread "Design and build the ships"): made things in the sea: subs, robots, gear. Lacquer over colour, rubber, cloth and lining in one
 // surface, lit by the same law as the girl's suit (look/girl_light.gdshader), so girl and machine read as one hand. No picture files: everything stands in the points.
 // COLOR.rgb = square root of the linear colour, COLOR.a = how open the place is to light (1 = free); UV.x = roughness (below 0.5 = lacquer), UV.y = its own glow.
+// UV.y below 0 = bare metal. baked > 0.5: two pictures made from the fine body lie on it by UV2 (tools/atlas/skin.py): tex_skin rgb = direction in the part's own axes, a = openness;
+// tex_mark r = paint rubbed through, g = silt, b = ochre marks, a = 1 - dark marks. UV2 below 0 = a small part that keeps what stands in its points.
 // two_tone > 0.5: a drawn line parts two colours, below y = line_at.x + line_at.y |x| the low colour, and one band goes round the body between z = band_z.x and band_z.y.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
@@ -30,8 +32,15 @@ uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
 uniform float turn_k = 0.0;          // 1: a side that turns from the sun is dark already, its own shadow does not count again, as on the girl's suit; round bodies need it, or the light ends in rags
+uniform float baked = 0.0;
+uniform sampler2D tex_skin : filter_linear_mipmap_anisotropic, hint_default_white;
+uniform sampler2D tex_mark : filter_linear_mipmap_anisotropic, hint_default_white;
+uniform float window_k = 0.0;        // how clearly lacquer and metal mirror the sky's bright round window overhead (a diver sees the whole sky in it, 97 degrees wide)
+uniform float sun_k = 1.0;           // strength of the sun's own glint
+uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
 uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
+varying float v_metal;
 varying vec3 wpos;
 varying vec3 v_at;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_at = VERTEX; PORT_VIEW(wpos); }
@@ -46,6 +55,13 @@ void fragment() {
 		base = mix(base, paint_low, past(v_at.z - band_z.x) * past(band_z.y - v_at.z));
 		base = mix(base, paint_line, past(line_w - f)); base = mix(base, paint_low, past(-f));
 	}
+	float metal = step(sur.y, -0.5); sur.y = max(sur.y, 0.0); float rub = 0.0; float silt = 0.0;
+	if (baked > 0.5 && UV2.x >= 0.0) {
+		vec4 k = texture(tex_skin, UV2); vec4 m = texture(tex_mark, UV2); NORMAL = mat3(MODEL_MATRIX) * (k.rgb * 2.0 - 1.0); NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		open = k.a; rub = m.r; silt = m.g; base = mix(base, vec3(0.83, 0.34, 0.03), m.b); float ink = 0.5 - m.a; base = mix(base, vec3(0.045, 0.065, 0.085), clamp(ink / max(fwidth(m.a), 0.02) + 0.5, 0.0, 1.0));
+	}
+	base = mix(base, mix(base, vec3(0.27, 0.30, 0.32), 0.75), rub); metal = max(metal, rub * 0.6); base = mix(base, vec3(0.20, 0.19, 0.12), silt * 0.55); sur.x = mix(sur.x, 0.75, silt * 0.8);
+	gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); gloss = max(gloss, metal * 0.9); v_metal = metal;
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (finish > 0.5) cabin_finish(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * nw), open, base, sur);
@@ -55,11 +71,14 @@ void fragment() {
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
 	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
+	// the mirror: sky window above, open water level, sand below; metal takes it in its own colour, lacquer only a little of it
+	float win = smoothstep(0.66 - 0.5 * sur.x, 0.66 + 0.5 * sur.x, r.y) * window_k; float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
+	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 		AO = ao_reef(min(open, sa), fr, z, up);
-		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
 	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }
@@ -70,7 +89,7 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION;
+	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
 	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
@@ -78,5 +97,5 @@ void light() {
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * lk;
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	SPECULAR_LIGHT += mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+	f = mix(f, 0.45, v_metal); SPECULAR_LIGHT += sun_k * mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
 }
