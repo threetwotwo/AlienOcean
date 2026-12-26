@@ -13,7 +13,9 @@ day the milestone was reached.
 - Gary, on the newest clownfish: "the face could use reworking before merging", "The overall shape". Beside ten living ones its forehead stood 0.016 to 0.02 of the length too high, its chin too weak, and its upper lip spanned 0.65 of the pupils' spacing (living 0.8 to 1.15).
 - `creatures/tracer/living/clownfish.json`: the head's outline from four living fish on one grid; a broad muzzle; a snout that is narrower above than at the mouth, so both eyes look past it.
 - Records may say how high the soft ring of skin stands round the eye: `skeleton.eye.rim`, `rim_low` (`form._orbit`); not stated, every fish keeps what it had.
-- Its eyes face forward as living ones do: the record asked for 36 degrees and the maker gave 18, for want of room for the ball. Living data may now give that room (`eye.bulge`, `eye.groove`). Lips fuller and rolled out, the mouth's corner a little higher.
+- Its eyes face forward as living ones do: the record asked for 36 degrees and the maker gave 18, for want of room for the ball. Living data may now give that room (`eye.bulge`, `eye.groove`). Lips fuller and rolled out.
+- After a first blind judging (better from the side and three quarters, a frog's mouth head on): the mouth's line is 0.58 of the white ring wide, as living ones have it (it was 0.70), the eyes stand inside the ring's outline, the cheeks under them are fuller.
+- Bare skin is one smooth hide again: the small fields it is laid in stray a third as far in lightness as scales do, and none of them glints (`coat/skin.own_tone` bare). Judges saw salt on a trevally's lips, mould on a snapper's snout, flakes on a clownfish's chin. Scaled faces (sergeant major) keep all of it.
 - The brow wears the back's own deep orange (`paint.ground.face` 0.95, was 0.2): a lighter orange came out peach in the garden's sun.
 
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")

@@ -356,14 +356,19 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
 
 
-def own_tone(P, ids, size, mirror, seed=0, silvery=False, light=None):
+BARE_TONE = 0.35      # DEFAULT: how far the fields of bare skin stray in lightness, beside scales
+
+
+def own_tone(P, ids, size, mirror, seed=0, silvery=False, light=None, bare=False):
     """... and its own lightness, and one in some faces the light: they stand together in drifting swarms, as the plates under them do (share of the colour, mean about 0). mirror: how much silver the coat holds (0..1); light: how light
-    the coat is (0..1): on a pale belly there is little room above it, and a glint as strong as on the back was a grain of salt."""
+    the coat is (0..1): on a pale belly there is little room above it, and a glint as strong as on the back was a grain of salt.
+    bare: skin without scales has no plates to face the light and is one smooth hide: no glints, and its fields stray little (at a scale's own strength lips and snouts looked crusted with salt, a clownfish's
+    chin flaky: two blind judges, 26 Dec)."""
     from scipy.special import ndtri
-    k = OWN_PLAIN[bool(silvery)]; q = k + (1 - k) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1); t = sum(OWN_TONE * ndtri(np.clip(_toss(S, 3 * seed + 11), 0.03, 0.97)) + GLINT[1] * (_toss(S, 3 * seed + 12) < GLINT[0]) for S in ids) / len(ids)
+    k = OWN_PLAIN[bool(silvery)]; q = k + (1 - k) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1); t = sum(OWN_TONE * ndtri(np.clip(_toss(S, 3 * seed + 11), 0.03, 0.97)) + (0.0 if bare else GLINT[1]) * (_toss(S, 3 * seed + 12) < GLINT[0]) for S in ids) / len(ids)
     g = field(P, 231, 9 * size); t = t * np.clip(1 + 0.8 * g / max(float(np.std(g)), 1e-9), 0.2, 2.2)
     if light is not None: t = np.where(t > 0, t * np.clip(1.4 * (1 - np.asarray(light, float)), 0.35, 1), t)
-    return q * (t - GLINT[0] * GLINT[1]) * min(1.0, OWN_FINE / size) ** 0.5
+    return q * (BARE_TONE * t if bare else t - GLINT[0] * GLINT[1]) * min(1.0, OWN_FINE / size) ** 0.5
 
 
 GAP_SL, RIM_SL = 0.0045, 0.0055      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
