@@ -31,6 +31,7 @@ day the milestone was reached.
 - Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to eight discs round one large old one.
 - Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v254`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
 - Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
+- Giant clam v257: the coarser levels lay their points on the shell's own folds and yearly bands, so the ribs hold at every distance; a quieter mantle with few spots; a collar of crust and rubble grown round its lower third closes the join to any stone.
 - Fourth round: from 3 m on a feather star turns into fewer, thicker arms (12, then 8 of 20) instead of a smudge, and its shadow, finer than the shadow map, thins out by 3.5 m; other soft animals are unchanged.
 - Third round: a clam whose mantle hides its shell reads as a hose from 4 m on; the shell must be seen first.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
