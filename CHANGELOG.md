@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
+
+- What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
+- `creature_school.gdshader` `lip_turn` counts how far to the side a point lies (`LIP_SIDE`, `lip_wide`), not only how far back. Test S57, with the old rule as planted fault. Holds for every fish with a jaw; a wide gape opens as before.
+- For the clownfish's next pack: teeth less than half as long, and the iris in the face's own orange (`work_dec25_faces/clownfish_round10_block.json`).
+
 ## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.
 - Packs: `amphiprion_ocellaris_nemo` r14_dec26 (replaces r13_dec25), `abudefduf_vaigiensis_nemo` r6_dec26 (r5_dec26).
@@ -404,6 +410,11 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+
+## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
+- Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
+- The arms lie inside the belly; a plate sinks, the elbows open, the hands slide out. No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
+- LEARNT: an arm that folds away must be checked at every step of its way, not only at both ends.
 
 ## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
 - SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.

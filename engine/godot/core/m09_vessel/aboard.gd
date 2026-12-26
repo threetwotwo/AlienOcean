@@ -3,8 +3,8 @@
 ## Prior work: Thalassa v20.19 boarded by a fade of the camera (runtime.js enterVessel); the shape here is that of resting and riding
 ## (core/m02_motor/body_act.gd): the motor's act places her eye, body_rig.gd draws the pose between two others with blend_chain.
 ##   to_door   she really swims (hull and rock stop her), steered round the hull to the place under the ring
-##   enter     her eye runs along a curve in the SUB'S frame: up through the ring, forward into the seat; the sub may drift or turn meanwhile
-##   seated    she drives (seat 0) or is carried (seat 1)
+##   enter     her eye runs along a curve in the SUB'S frame: up through the ring, round the driver's seat and down into it; the sub may drift or turn meanwhile
+##   seated    she drives (seat 0) or is carried (seats 1 and 2, the sofa behind)
 ##   wait_out  she asked to leave: the sub brakes and lifts itself until there is room under the door
 ##   leave     the same curve backwards, and she swims on with the sub's own speed
 ## A vessel answers: rec (small_sub.json), frame() -> Transform3D, velocity: Vector3, sub (submersible.gd), drive(dt, input), room_below() -> float (m under the door).
@@ -98,7 +98,8 @@ func _at(x: float) -> Vector3:
 		if want <= d: return _pts[i - 1].lerp(_pts[i], want / maxf(d, 1e-6))
 		want -= d
 	return _pts[-1]
-func _way() -> Array: var d := door(); return [under_door(), d + Vector3(0, 0.05, 0), d + Vector3(eye_local().x * 0.25, 1.12, -0.14), eye_local()]
+## under the ring, up through it, then the seat's own way round what stands in the cabin (record: seats[].via), and down into the seat
+func _way() -> Array: return [under_door(), door() + Vector3(0, 0.05, 0)] + (vessel.rec.seats[seat].via as Array).map(_v) + [eye_local()]
 
 ## One tick. inp: the motor's input (rewritten while she swims to the door). True = her eye was placed here.
 func step(dt: float, s, inp: Dictionary) -> bool:
