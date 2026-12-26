@@ -30,7 +30,7 @@ var swap_t := 0.0; var bob := 0.0; var lost := false
 var look_at = null            # Vector3 it looks at, null = where she goes
 var errand = null             # Vector3 it goes to and waits at instead of its place beside her, null = none
 
-func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false
+func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF
 
 ## critically damped spring, exact for any dt -> [x, v]
 static func _spring(x: float, v: float, goal: float, half: float, dt: float) -> Array:
@@ -55,7 +55,7 @@ func _ask_rock(dt: float, her: Dictionary, env) -> void:
 	ask_t += dt
 	while ask_t > ASK / SIDES.size() - 1e-6 or rock_at.size() < SIDES.size():
 		var s: float = SIDES[ask_i]; ask_i = (ask_i + 1) % SIDES.size(); ask_t = maxf(0.0, ask_t - ASK / SIDES.size()); var p := seat(her, s); var c := 0.0
-		if s != 0.0: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
+		if s != 0.0 and her.vel.length() > 0.03: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
 		rock_at[s] = c + _in_rock(p, her, env)
 
 func _in_rock(p: Vector3, her: Dictionary, env) -> float:
@@ -94,7 +94,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	for o: Dictionary in ships: goal = _round(goal, o.pos, o.r + SHIP_CLEAR)
 	# rock cannot be nearer to a point than to him less the way between them: often that alone says it is free, without asking again
 	var see := clampf(snappedf(FREE + (her.vel.length() + pos.distance_to(goal) * PULL + 0.5) / YIELD_ROCK + 0.05, 0.1), 0.6, SEE)      # as far as he needs to stop
-	var wall: Dictionary = env.nearest_surface(pos, see) if env != null else {}; var room: float = see if wall.is_empty() else wall.dist
+	var wall: Dictionary = _wall(see, env) if env != null else {}; var room: float = see if wall.is_empty() else wall.dist
 	if env != null and room - pos.distance_to(goal) < RADIUS + 0.12: goal = _free(goal, env, 3)
 	goal.y = minf(goal.y, water_top - RADIUS - 0.1)
 	lost = goal.distance_to(pos) > LOST
@@ -154,7 +154,23 @@ func _round(goal: Vector3, c: Vector3, keep: float) -> Vector3:
 	if o.length() >= keep - 0.02 or q.distance_to(goal) < 0.05 or q.distance_to(pos) < 0.05: return goal
 	o += Vector3.UP * 0.25 * keep; return c + o.normalized() * keep * 1.25
 
+## The nearest rock within `see`. The rock that was nearest a moment ago is still there: a ball that just holds it finds the nearest one now, and touches far less coral than the whole of `see`
+## (beside the grazers' stone in the calm garden .03 ms instead of .26, in every tick that he stands close to it).
+var wall_at = null      # the point of rock that was nearest, null = none known
+func _wall(see: float, env) -> Dictionary:
+	if wall_at != null:
+		var r := ceilf((pos.distance_to(wall_at) + 0.02) * 20.0) / 20.0
+		if r < see:
+			var n: Dictionary = env.nearest_surface(pos, r)
+			if not n.is_empty(): wall_at = n.point; return n
+	var w: Dictionary = env.nearest_surface(pos, see); wall_at = null if w.is_empty() else w.get("point"); return w
+
+var free_of := Vector3.INF; var free_to := Vector3.INF      # the last place asked for and what it became: within a centimetre of it the answer is the same
 func _free(p: Vector3, env, times: int) -> Vector3:
+	if p.distance_to(free_of) < 0.01: return p + free_to - free_of
+	free_of = p; free_to = _freed(p, env, times); return free_to
+
+func _freed(p: Vector3, env, times: int) -> Vector3:
 	for i in times:
 		var n: Dictionary = env.nearest_surface(p, FREE)
 		if n.is_empty() or n.dist >= RADIUS + 0.12: break
@@ -164,7 +180,7 @@ func _free(p: Vector3, env, times: int) -> Vector3:
 func _stay_out(env) -> void:
 	for i in 3:
 		var n: Dictionary = env.nearest_surface(pos, RADIUS + 0.1)
-		if n.is_empty() or n.dist >= RADIUS: return
+		if n.is_empty() or n.dist >= RADIUS - 0.0005: return      # (pushed out to just there, it would else ask twice more for a hair's breadth)
 		pos += n.normal * (RADIUS - n.dist); vel -= n.normal * minf(vel.dot(n.normal), 0.0)
 
 func basis() -> Basis: return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
