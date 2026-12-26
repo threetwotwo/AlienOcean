@@ -454,10 +454,15 @@ def head_scales(P, at, back, size):
     t = np.argmin(first, 1)[:, None]; return np.clip((np.take_along_axis(du, t, 1)[:, 0] + HEAD_COVER) / (2 * HEAD_COVER), 0, 1) ** 1.6, np.take_along_axis(i, t, 1)[:, 0] + 1.0
 
 
-def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
+BARE_STRAY = 0.10     # DEFAULT: how far a field of bare skin may stray from the coat at its place, as a share of that colour
+
+
+def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH, bare=False):
     """every scale wears ONE colour: that of the coat a step off its own place. A living head is a mosaic of small scales, and where two of its colours meet they meet scale by scale in a ragged line;
     drawn as a soft ramp, texel by texel, the same colours read as an airbrushed ball ("clay", "plastic": nine blind judges, 23 to 26 Dec). ids: the scale at each of a texel's sub-points (cell_ids),
-    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were. -> col"""
+    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were.
+    bare: skin without scales is one hide: its fields stray BARE_STRAY from the coat at most. Where a snapper's pale lips turn to slate within one field's width, whole fields of lip stood in the slate as
+    warts (27 Dec). -> col"""
     from scipy.spatial import cKDTree
     from scipy.special import ndtri
     hard = np.zeros(len(P)) if hard is None else np.clip(np.asarray(hard, float), 0, 1); free = np.nonzero(hard < 0.05)[0]
@@ -468,6 +473,7 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     alone = np.bincount(k[0], minlength=len(u)) == 0; out = np.zeros(np.shape(col)); w = np.zeros(len(P))
     for q in k: ok = ~alone[q]; out[ok] += C[q[ok]]; w += ok
     out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col)
+    if bare: d = out - np.asarray(col, float); far = np.linalg.norm(d, axis=1) / np.maximum(np.linalg.norm(col, axis=1), 1e-6); out = np.asarray(col, float) + d / np.sqrt(1 + (far / BARE_STRAY) ** 2)[:, None]
     # a mark's thin edge and the shade round it hold only part of a texel, and the coat below shows through the rest: there the scale's paint takes the place of the coat below, and the mark keeps all it had. Mixed by
     # `hard` alone it counted twice, a shade of 60 % came out at 36, and the dark line along a snapper's blue broke up into a row of bristles (blind judge 25, 26 Dec)
     below = np.asarray(col, float).copy(); part = np.nonzero((hard >= 0.05) & (hard < 1))[0]

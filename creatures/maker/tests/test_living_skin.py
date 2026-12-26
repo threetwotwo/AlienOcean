@@ -638,3 +638,11 @@ def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
     from creature_maker import fins as F
     root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
     assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))
+
+
+def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():
+    """27 Dec: a snapper's pale lips turn to slate within one field of its bare snout, and whole fields of lip stood in the slate as warts. Planted: the same skin as scales, which do meet scale by scale."""
+    from creature_maker.coat import skin
+    r = np.random.default_rng(3); P = np.c_[r.uniform(0, 0.1, 20000), r.uniform(0, 0.1, 20000), np.zeros(20000)]; w = np.clip((P[:, 0] - 0.045) / 0.01, 0, 1)[:, None]; col = np.array([[0.6, 0.45, 0.45]]) * (1 - w) + np.array([[0.05, 0.09, 0.2]]) * w
+    ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; far = lambda b: float(np.percentile(np.linalg.norm(skin.own_paint(col, P, ids, 0.01, bare=b) - col, axis=1) / np.linalg.norm(col, axis=1), 99))
+    assert far(True) < 0.101 and far(False) > 0.4, (far(True), far(False))
