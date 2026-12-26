@@ -1,6 +1,6 @@
 ## Blockout graze 0.1.0 (blockout kit, ecosystem thread, 25 Dec 2026): core/m35_lives/graze.gd with the game's own fish (FishSchool): a small school that lives off sunlit stones and moves on together. A GameRoot plug, and a thing she can film.
 ## Record "graze": {species: "surgeonfish", count: 20, seed, label, stones: [[x, y, z, radius], ...] (z over the sea's level; where they pick is found by rays on the stone itself) or "file": spots baked by tools/blockout/graze_spots.gd (world metres;
-## the bake leaves out what corals cover), params: {first: the stone they start on, ...}}
+## the bake leaves out what corals cover), cross: {at: [x, y, z] where their way crosses hers, ends: [stone, stone], ahead: 5} (core/m35_lives/graze.gd, the moment), params: {first: the stone they start on, ...}}
 extends Node3D
 
 const Graze := preload("res://core/m35_lives/graze.gd")
@@ -58,7 +58,8 @@ func _start() -> void:
 		q.spots = q.spots.filter(func(s): room.transform.origin = s[0] + s[1] * 0.10; return get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty() and absf(_floor(s[0].x, s[0].z) - s[0].y) < 0.05)      # nor under something
 	places = places.filter(func(q): return q.spots.size() >= 10)
 	if places.is_empty() or places.size() < _asked and _tries < TRIES: return      # (part of the rock may not stand yet)
-	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); var n: int = graze.fish.size()
+	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); if rec.has("cross") and places.size() == _asked: var c: Array = rec.cross.at; graze.cross = {"at": Vector3(c[0], float(c[2]) + _y0, -float(c[1])), "ends": rec.cross.ends, "ahead": float(rec.cross.get("ahead", 5.0))}
+	var n: int = graze.fish.size()
 	school = _made; var s = school.sim; s.brain = graze
 	for i in n: s.L[i] = graze.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (graze.fish[i].pos - s.origin) / s.bl
 

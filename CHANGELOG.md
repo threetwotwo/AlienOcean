@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The surgeonfish cross her way into the garden (26 Dec, ecosystem thread; asked for by the garden's thread)
+- What you will see: as she swims into the calm garden for the first time, fourteen striped fish stream over the open sand in front of her, from the stones on her right to the foot of the hill on her left, and come down there to graze. Rush in, and they stay where they are.
+- `core/m35_lives/graze.gd` 0.4.0, record key "graze" `cross`: a level names one place on her way; her first calm coming sets the moment and their pace. Numbers and why 2 m/s sees less than 1 m/s: `sandboxes/grey_graze/PASS.md` G11, `tests/test_graze_cross.gd`.
+- `tests/test_lagoon_graze.gd --from` looked from 2.4 m too low (levels count from the water's surface).
+
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
 - What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.
 - Packs: `caranx_melampygus_nemo` r17_dec26 (replaces r16), `abudefduf_vaigiensis_nemo` r5_dec26 (r4), `thalassoma_lunare_nemo` r5_dec26 (r4), `lutjanus_kasmira_nemo` r17_dec26 (r16); their records beside them in the store. The older packs stay in the store.

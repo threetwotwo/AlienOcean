@@ -1,9 +1,10 @@
-## M35 Lives, the grazers 0.3.0 (ecosystem thread, 26 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
+## M35 Lives, the grazers 0.4.0 (ecosystem thread, 26 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
 ##   the stone     where on it something is left to pick; it tips its head down there, takes a few bites and goes to the next place near by
 ##   its fill      a place it has picked is bare for a while; when little is left round it, it would rather be elsewhere
 ##   the others    it sees them leave: once a few have gone the rest follow, each a moment later (a quorum), and it does not pick where another picks
 ##   its safety    now and then it lifts its head and looks round; reach() of core/m08_wary says how near she may come. Calm, they make room and graze on round her; a rush sends them off, and a fright runs from fish to fish
 ##   the dark      it rests low over its stone and does not eat
+##   the moment    where a level names one (cross), the first time she comes swimming calmly toward it they move on just then, to the stone across her way. It is the move they make anyway, once; after that, and for one who rushes, only the above holds
 ## Weight: they think in turns, more often when she is near (stride()); a fright is thought at once. Between its turns a fish glides from its last place to the next, and one that stands at its bite is not moved at all, only nods.
 ## Real and ours: sandboxes/grey_graze/PASS.md. `feels`: [i, "bite" | "fright" | "her", strength, where] as in family.gd. Metres, engine-free, seeded, fixed step.
 extends RefCounted
@@ -23,7 +24,7 @@ const HEAD_IN := 0.12                            # s before the teeth meet the s
 class One:
 	extends RefCounted
 	var i := 0; var len := 0.17; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 99.0; var body = Body.new()
-	var patch := 0; var spot = null; var mid := Vector3.ZERO; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
+	var patch := 0; var spot = null; var by_way := Vector3.INF; var long_way := false; var mid := Vector3.ZERO; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
 	var glide = Turns.new(); var last := 0.0; var slow := 0.0; var nigh_s := 0.0; var owed := 0.0; var fw := Vector3.RIGHT      # between its turns: how it glides (without the nod), when its last one was
 	var bold := 0.5; var lively := 0.5; var curious := 0.5
 
@@ -47,6 +48,7 @@ var p := {}; var fish: Array = []; var patches: Array = []      # patches: [{c, 
 var trust := 0.0; var t := 0.0; var night := 0.0; var events: Array = []; var feels: Array = []; var hunger := 1.0
 var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
+var cross := {}                                  # {at: Vector3 on her way, ends: [a stone on this side, one on that], ahead: m before her that the middle of them passes}; emptied once it has been
 var top_y := 1e6                                 # the water's surface
 var _rng := RandomNumberGenerator.new(); var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _turn := 0; var _was := Vector3.INF; var _way := Vector3.ZERO; var _at := PackedVector3Array(); var _n := 0
 
@@ -66,6 +68,7 @@ func setup(places: Array, n: int, seed_: int, params := {}) -> void:
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 func _to(f: One, s: int) -> void:
 	if s != State.NEAR and s != State.PECK and f.spot != null: f.spot.by = -1; f.spot = null
+	if f.state == State.GO and s != State.GO: f.by_way = Vector3.INF; f.long_way = false
 	f.state = s; f.t = 0.0
 func _feel(f: One, why: String, k: float, at := Vector3.ZERO) -> void: feels.append([f.i, why, k, at])
 var _reach := 0.0                                # what is the same for all of them, once a step
@@ -89,6 +92,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		var near := false; _nearest = INF
 		for f: One in fish: _nearest = minf(_nearest, f.far); near = near or f.sees and f.far < float(p.notice_m)
 		trust = Wariness.company(trust, _nearest, her_v, 0.0, _since, p) if near else maxf(trust - _since / 400.0, 0.0); _since = 0.0
+	if not cross.is_empty() and _n % 6 == 0: _cross()
 	if frights > 0: trust = maxf(trust - float(p.trust_loss) * minf(1.0, 0.25 * frights), 0.0)
 	for f: One in due: _swim(f, f.owed, (1 if f.state == State.FLEE and f.quiet < 1.5 else ceili(n * 0.5) if f.state == State.PECK else n) * dt)
 	var nod := close_up or _nearest < NODS_M                             # on from its last place to its next; and the nod of its bites, where it can be seen
@@ -204,6 +208,28 @@ func _leave(f: One, dt: float, too_near: bool) -> void:
 			if v > most: most = v; best = k
 	if best >= 0: f.next = best; f.wait = 0.05
 
+## She comes toward the place where their way crosses hers: they set off so that the middle of them is there when she is still `ahead` before it. One who hangs about, turns off or rushes sets nothing off.
+const CROSS_K := 1.8                             # over open sand they hurry up to so much, if she comes fast; else they go at their usual pace
+const START_S := 2.6                              # until they are all under way, and the slope down to the sand
+const BERTH := 3.0                                # m they keep from her way as they cross it
+const CROSS_V := 2.8                             # m/s: faster than this she rushes
+func _cross() -> void:
+	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); var ahead := float(cross.get("ahead", 5.0))
+	_near_v = lerpf(_near_v, v, 0.25)
+	if d < ahead or d > 40.0 or _near_v < 0.4 or _her_v > CROSS_V or night > 0.4: return
+	var mid := Vector3.ZERO; for f: One in fish: mid += f.pos / fish.size()
+	var swim := mid.distance_to(at) / float(p.cruise); var left := (d - ahead) / _near_v - START_S
+	if left > swim: return
+	_pace = clampf(swim / maxf(left, 0.1), 1.0, CROSS_K)
+	var goal := -1; var most := -1.0
+	for k in cross.ends: var q: float = patches[int(k)].c.distance_to(mid); if q > most: most = q; goal = int(k)
+	for f: One in fish:
+		if f.state == State.FLEE or f.state == State.REST: continue
+		f.next = goal; f.wait = _rng.randf_range(0.05, 1.2); f.long_way = true; f.by_way = at + Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.15, 0.30), _rng.randf_range(-0.7, 0.7))
+		if f.state == State.GO: f.from = f.patch; f.patch = goal; f.t = 0.0      # it was on its way already: this way, then
+	_say(-1, "cross %d" % goal); cross = {}
+var _near_v := 0.0; var _pace := 1.0
+
 ## Is there water enough over everything on the way.
 func way_free(a: Vector3, b: Vector3) -> bool:
 	var n := ceili(a.distance_to(b) / 0.4)
@@ -242,9 +268,18 @@ func _swim(f: One, dt: float, until: float) -> void:
 	var goal := f.pos; var v := 0.25; var face := Vector3.ZERO; var nose := 0.0; var hurry := false; var fl := floor_y; var q: Dictionary = patches[f.patch]; var wob := Vector3(sin(0.7 * t + f.ph), 0.5 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph))
 	match f.state:
 		State.GO:
+			if f.by_way.is_finite() and Vector2(f.by_way.x - f.pos.x, f.by_way.z - f.pos.z).length() < 0.8: f.by_way = Vector3.INF
 			var a := f.ph * 3.0; var at: Vector3 = q.c + Vector3(cos(a), 0, sin(a)) * float(q.r) * 0.5; var o := at - f.pos; var far := Vector2(o.x, o.z).length()
 			goal = f.pos + Vector3(o.x, 0, o.z).normalized() * minf(far, 1.0); goal.y = maxf(maxf(float(floor_y.call(goal.x, goal.z)), float(floor_y.call(f.pos.x, f.pos.z))) + 0.22 + 0.20 * (0.5 + 0.5 * sin(f.ph * 5.0)), lerpf(at.y, f.pos.y, 0.9)) + 0.03 * wob.y
 			v = float(p.cruise) * Nature.pace_k(f.lively) * (1.0 + 0.12 * sin(0.8 * t + f.ph))
+			if f.by_way.is_finite(): goal = f.pos + (f.by_way - f.pos).limit_length(1.0) + 0.05 * wob; goal.y = maxf(goal.y, maxf(float(floor_y.call(goal.x, goal.z)), float(floor_y.call(f.pos.x, f.pos.z))) + 0.2)
+			if f.long_way: v = float(p.cruise) * _pace * lerpf(1.0, Nature.pace_k(f.lively), 0.3)      # out there they keep together: the slow ones hurry
+			if f.long_way:                         # it gives her room: whoever is not across yet waits for her to pass, whoever is across goes on
+				var by := Geometry3D.get_closest_point_to_segment(f.pos, _her, _her + _way * 1.5); var off := f.pos - by; off.y = 0.0; var k := clampf((BERTH - off.length()) / BERTH, 0.0, 1.0)
+				if k > 0.0:
+					var w := Vector3(_way.x, 0, _way.z); var side := f.pos - _her; side.y = 0.0
+					if w.length() > 0.2: side -= w * side.dot(w) / w.length_squared()
+					goal += side.normalized() * k * 2.5; v *= 1.0 + 0.6 * k
 		State.LOOK:
 			goal = f.pos; var o := goal - (q.c as Vector3); goal.y = maxf(float(floor_y.call(goal.x, goal.z)) + 0.14, f.pos.y) if f.t > 0.4 else f.pos.y + 0.05; goal += wob * 0.02; if o.length() > float(q.r) + 0.6: goal -= o.normalized() * 0.2
 			face = f.dir; v = 0.12
