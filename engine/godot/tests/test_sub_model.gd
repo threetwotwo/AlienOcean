@@ -7,7 +7,7 @@
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
 ## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
-const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd")
+const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd")
 var fails := 0
 func ok(v: bool, s: String) -> void: print("PASS " if v else "FAIL ", s); fails += 0 if v else 1
 
@@ -41,7 +41,7 @@ func _initialize() -> void:
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
-	ok(tris[0] < 78000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	ok(tris[0] < 72000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
 	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
@@ -101,4 +101,14 @@ func _initialize() -> void:
 	var deep := 9.0
 	for v in hull: deep = minf(deep, v.length() - 1.15)
 	ok(deep > -0.002, "SM9 nothing of the hull stands in the ball: nearest %.1f mm (the bearings touch it)" % (deep * 1000.0))
+	# in the steepest dive: how near anything in the cabin comes to the line from her eye along the ship's nose
+	var seat: Array = rec.seats[0].at; var eye := Vector3(seat[0], float(seat[1]) + Aboard.EYE_UP, float(seat[2]) - Aboard.EYE_FWD + VesselRig_.EYE_BACK) + (VesselRig_.OVER if fault != "dash" else Vector3.ZERO); var nose := Vector3(0, -sin(float(rec.drive.pitch_limit)), -cos(float(rec.drive.pitch_limit))); var clear := 90.0; var what := ""; var far := 0.0
+	for k: String in pts:
+		if k.get_slice("/", 0) not in VesselRig_.ROOM: continue
+		for v: Vector3 in pts[k]:
+			var p: Vector3 = v + at[k]; far = maxf(far, p.length()); var l: Vector3 = p - eye
+			if k.get_slice("/", 1) == "glass" or l.length() < 0.05: continue
+			var a_ := rad_to_deg(l.angle_to(nose)); if a_ < clear: clear = a_; what = k
+	ok(clear > 5.0 and eye.length() < 1.15 - 0.15, "SM10 in the steepest dive she sees where the ship goes: nearest to that line is %s, %.0f degrees off" % [what, clear])
+	ok(far < 1.18, "SM11 the ball can turn right round in the hull: what is in it reaches %.0f mm from its middle, the hull is open to 1180" % (far * 1000.0))
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

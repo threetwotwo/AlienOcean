@@ -1,6 +1,6 @@
 """sub_b.py: "Crown", the clear-ball sub of the corporation's mission, unit 03 (look: MISSION_LOOK.md; shared parts: mission_kit.py). x forward, y left, z up, metres; made for adults of 1.55 to 1.90 m. Silhouette picked by Gary 25 Dec 2026: plans/ships/small_sub_silhouettes_2.jpg."""
 from kit import *
-import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear, gyro as gy
+import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear, wheels as wh
 _c=dict(mk.SRGB),dict(mk.KIND),dict(mk.ROUGH)
 import atlas_parts as ap      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
@@ -114,9 +114,9 @@ def build():
     p=pal(); a=np.radians(np.linspace(0,180,90)); k_=len(OUT); w=lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),n=84,k=90)
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     cut(w,way(.47,z1=-.44)); room(k_); form('chassis',p['slate']); gear.details(p); tops(p); form('cover_low',p['under']); form('cover_rib',p['rib'])
-    torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); k_=len(OUT); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48); room(k_)
-    # the crown's lid with the bore for Atlas's dock (Gary 27 Dec 2026: "surface should not be just flat"); how the ball is held level: gyro.py
-    gy.lid(p); gy.hull(p); gy.glass_ball(); gy.moving(p,node)
+    torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(ch.DOOR,0,0)@Rt('Y',-90),smooth=False,n=48)      # the water in the way in stays in its ring, however the hull tips
+    # the crown's lid with the bore for Atlas's dock (Gary 27 Dec 2026: "surface should not be just flat"); how the ball is held level: wheels.py
+    wh.lid(p); wh.hull(p); wh.moving(p,node)
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=6,k=2)      # guard over the lift fan

@@ -34,10 +34,6 @@ def fender(m):
     """a rubber strip on the bumper, and the ring a tow line goes through"""
     f=np.linspace(-15,15,25); P=[(1.385*math.cos(math.radians(a)),1.385*math.sin(math.radians(a)),-.622+.0*a) for a in f]; tube('fender',P,[.030 if i%2 else .025 for i in range(25)],m['graph'],n=12,k=25,flat=1.5)
     lifting_eye((1.335,0,-.745),(.8,0,-.6),m,.040)
-def louvres(m):
-    """the batteries' heat goes out here: slits with lips that look down, so no sand falls in"""
-    for s in (-1,1):
-        for k in range(4): x=-1.40-.052*k; z=ch.onto('cover_top',[(x,.40*s,.2)],(0,0,-1.),0.)[0][2]; ball('louvre',(.020,.095,.010),m['graph'],T(x,.40*s,z+.002)@Rt('Y',-24),e=3.2,n=16)
 def plate(m):
     """the stern board: the charge light deep in a dark frame, and a step under it for whoever climbs up from behind"""
     hold((-1.80,-.20,-.735),(-1.80,.20,-.735),(-.10,0,.0),m,.017)
@@ -64,4 +60,4 @@ def details(m):
         lathe('valve',[(-.03,.050),(.012,.050),(.018,.044),(.018,.030),(.034,.028),(.038,.022),(.038,.001)],m['ti'],at((ch.TANK_END,ch.TANK[0]*s,ch.TANK[1]),(-1,0,0)),n=20,k=14)      # the tubes are filled here
     for k in range(10): a=math.radians(18+36*k); bolt((.405*math.cos(a),.405*math.sin(a),1.166+ch.UP),(0,0,1),m['ti'])      # round the crown
     for k in range(16): a=math.radians(11.25+22.5*k); bolt((ch.DOOR+.585*math.cos(a),.585*math.sin(a),-1.066+ch.LOW),(0,0,-1),m['ti'])      # round the way in
-    bearings(m); fender(m); louvres(m); plate(m)
+    bearings(m); fender(m); plate(m)

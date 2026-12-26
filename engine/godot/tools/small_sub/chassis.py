@@ -21,8 +21,10 @@ HOLES=((.30,.066),(.435,.058),(.57,.050),(.695,.041))      # windows in the ribs
 #   the headlight housings lie round the ball like two hands: height of their middle, how far from the upright axis, where they begin and end round it (degrees from straight ahead), half height, and the lamps in them (degrees, radius of the glass)
 Z_L=-.525; OUT_L=1.50
 HEAD=dict(A=(11,47,.225,((22.,.135),(37.5,.095))),B=(14,45,.265,((29.,.195),)),C=(9,58,.185,((17.,.105),(31.,.105),(45.,.105))))[FRONT]
-GYRO=(-1.440,0.,-.150); GY_R=.245      # the gyroscope's small glass ball in the deck behind the sofa (gyro.py), and the seat cut for it
-def gy_well(X,Y,Z): return GY_R-.006-hypot3(X-GYRO[0],Y,Z-GYRO[2])
+WAY=(149.,-7.); RW=.138      # where a driving wheel (wheels.py) touches the ball: degrees round from straight ahead, degrees up; its radius. It sits in a slot in the deck, only its top shows
+def own(X,y,Z):      # a wheel's own directions: out from the ball, along its axle, up; from its middle
+    a,e=np.radians(WAY[0]),np.radians(WAY[1]); c=R+RW-.002; return X*np.cos(a)+y*np.sin(a)-c*np.cos(e),-X*np.sin(a)+y*np.cos(a),Z-c*np.sin(e)
+def tyre(X,y,Z,k): o,t,z=own(X,y,Z); return rbox([np.sqrt(o*o+z*z)-RW-k,np.abs(t)-.030-k],.012)
 def hypot3(X,Y,Z): return np.sqrt(X*X+Y*Y+Z*Z)
 LEGS=[P_([(x0,.44,-.98+LOW),(x0+.01,.66,-1.045+LOW),(x0+.02,.84,-1.18+LOW),(x0+.02,.95,-1.325+LOW)],240) for x0 in (.34,-1.10)]; LEG_W=[.21,.150,.125,.150,.17]; LEG_H=[.075,.052,.046,.058,.07]      # half as long as they are wide, half as thick
 TANK=(.95,-1.325+LOW,.135)      # what it stands on: two long pressure tubes, its batteries and its ballast (y, z, radius): the weight hangs low, so it never rolls over
@@ -50,10 +52,21 @@ def windows(at,a,k=0.):      # long holes through the ribs
     L=np.linalg.norm(np.diff(RIB,axis=0),axis=1).sum(); d=None
     for t,w in HOLES: u=np.maximum(np.abs((at-t)*L)-.055,0); q=np.sqrt(u*u+a*a)-w-k; d=q if d is None else np.minimum(d,q)
     return d
+def heel(X,y):      # where a rib comes down behind its rotor: one long round place left open by the cover, seen from above, so that no thin tongues of it stay between rotor, rib and water channel
+    t=np.clip((X+1.72)/.57,0,1); return np.sqrt(np.maximum(X+1.15,0)**2+(y-1.09)**2)-(.455-.275*t*t*(3-2*t)*.5-.275*t*.5)
 def cover(X,Y,Z,part):      # part: 'top' or 'low'
     y=np.abs(Y); s=wells(horse(X,Y,Z),X,y,Z,.030); s=smax(s,R+AIR+.022-hypot3(X,Y,Z),.024); z=Z-seam(X,Y); s=smax(s,(GAP-z) if part=='top' else (GAP+z),.018)
     for q in (np.where(X>.3,(np.arctan2(y,np.maximum(X,1e-3))-np.radians(HEAD[1]+4.5))*1.36,9.), X+.20+.10*(y-1.48), np.where(X<-.7,y-.54,9.)): s=smax(s,GAP-np.abs(q),.018)      # lamp housing, arm, shoulder, tail
-    d,at,a,o=rib(X,y,Z,.020); s=smax(s,.012-d,.020); s=smax(s,.034-limb(X,y,Z,FLOW,FLOW_R),.020); s=smax(s,-rbox([np.sqrt((y-ROTOR[1])**2+(Z-ROTOR[2])**2)-.508,X+1.606],.020),.018); s=smax(s,.012-limb(X,y,Z,BOW,BOW_R),.018); s=smax(s,.304-np.sqrt((X-LIFT[0])**2+(y-LIFT[1])**2),.016); s=smax(s,.560-np.sqrt((X-DOOR)**2+Y*Y),.018); return smax(s,gy_well(X,Y,Z),.010)
+    d,at,a,o=rib(X,y,Z,.020); c=None
+    for q in (.012-d, -heel(X,y) if part=='top' else -9.+0*d,
+        .034-limb(X,y,Z,FLOW,FLOW_R),
+        -rbox([np.sqrt((y-ROTOR[1])**2+(Z-ROTOR[2])**2)-.508,X+1.606],.020),
+        .012-limb(X,y,Z,BOW,BOW_R),
+        .304-np.sqrt((X-LIFT[0])**2+(y-LIFT[1])**2),
+        .560-np.sqrt((X-DOOR)**2+Y*Y)): c=q if c is None else smax(c,q,.11)      # what the cover makes room for: rib, water channel, rotor, bumper, lift fan, door; where two of them meet it ends in a round corner, never in a thin point
+    s=smax(s,c,.020)
+    if part=='top': s=smax(s,-tyre(X,y,Z,.015),.012)
+    return s
 def cover_rib(X,Y,Z):      # a plate on the outside of each rib
     y=np.abs(Y); d,at,a,o=rib(X,y,Z,.016); d=smax(d,.006-o,.012); d=smax(d,-windows(at,a,.016),.014); d=smax(d,np.maximum(.17-at,at-.86)*2.6,.02); return smax(d,GAP-np.abs(at-.79)*2.6 if False else -9.+0*d,.01)
 def casting(X,Y,Z):
@@ -69,7 +82,7 @@ def casting(X,Y,Z):
     d=smin(d,rbox([np.abs(np.sqrt((y-ROTOR[1])**2+(Z-ROTOR[2])**2)-.425)-.050,np.abs(X+1.685)-.080],.024),.03)      # what the socket's lip sits on (the lip itself is turned: gear.py)
     d=smin(d,rbox([np.abs(np.sqrt((X-LIFT[0])**2+(y-LIFT[1])**2)-.262)-.020,np.abs(Z-LIFT[2])-.320],.02),.02)      # the lift fan's tube, its lips are turned: gear.py
     d=smin(d,rbox([np.abs(X+1.72)-.11,y-.27,np.abs(Z+.50)-.075],.045),.05)      # the housing of the charge light
-    d=smax(d,gy_well(X,Y,Z),.010); d=smax(d,R+AIR-r,.012); d=smax(d,.470-w,.02); d=smax(d,.290-np.where(Z>.5,q,9.),.02); d=wells(d,X,y,Z); return smax(d,.185-np.sqrt((X-SIDE[0])**2+(Z-SIDE[2])**2),.03)
+    d=smax(d,-tyre(X,y,Z,.022),.010); d=smax(d,R+AIR-r,.012); d=smax(d,.470-w,.02); d=smax(d,.290-np.where(Z>.5,q,9.),.02); d=wells(d,X,y,Z); return smax(d,.185-np.sqrt((X-SIDE[0])**2+(Z-SIDE[2])**2),.03)
 FORMS=dict(chassis=casting,cover_top=lambda X,Y,Z: cover(X,Y,Z,'top'),cover_low=lambda X,Y,Z: cover(X,Y,Z,'low'),cover_rib=cover_rib)
 STEP=float(os.environ.get('STEP','.007'))
 def build(name,step=None): return made(FORMS,name,('chassis.py','blend.py'),[-2.0,-2.1,-1.64],[1.75,2.1,1.47],step or STEP)
