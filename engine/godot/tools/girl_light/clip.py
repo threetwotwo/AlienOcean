@@ -18,12 +18,12 @@ def hair_raw(path):      # the near mesh of locks.py: points, triangles, joints,
     b=open(path,'rb').read(); k=int(np.frombuffer(b,'<u4',1)[0]); m=json.loads(b[4:4+k])['meshes'][0]; n,t=m['n'],m['t']; o=4+k; g=lambda a,c,ty: np.frombuffer(b,ty,n*c,o+4*n*a).reshape(n,c)
     return g(0,3,'<f4'),np.frombuffer(b,'<i4',t*3,o+4*n*26).reshape(t,3),g(18,4,'<i4'),g(22,4,'<f4')
 def parts(rig,hair,out):
-    d=pickle.load(open(rig,'rb')); B=list(d['BONES']); V=[];T=[];W=[];L=[]; o=0
+    d=pickle.load(open(rig,'rb')); B=list(d['BONES']); V=[];T=[];W=[];L=[];E=[]; o=0
     for g in ('suit','skin'):
-        q=d['G'][g]; V.append(g3(q['V'])); T.append(q['T']+o); W.append(q['Wt']); o+=len(q['V']); dom=[region(B[i]) for i in q['Wt'].argmax(1)]
+        q=d['G'][g]; V.append(g3(q['V'])); T.append(q['T']+o); W.append(q['Wt']); E.append(q['eased'][0] if q.get('eased') is not None else np.zeros(len(q['V']))); o+=len(q['V']); dom=[region(B[i]) for i in q['Wt'].argmax(1)]
         for t,p in zip(q['T'],q['pid']): n=q['names'][p]; L.append('suit '+dom[t[0]] if n=='suit' else 'neck skin' if n=='skin_head' and dom[t[0]] in('neck','torso') else GROUP.get(n,n))
     V,T,W=np.vstack(V),np.vstack(T),np.vstack(W); k=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,k,1); w/=w.sum(1)[:,None]; hv,ht,hb,hw=hair_raw(hair)
-    np.savez_compressed(out,V=V.astype(np.float32),T=T.astype(np.int32),K=k.astype(np.uint8),W=w.astype(np.float32),L=np.array(L),B=np.array(B),hv=hv,ht=ht,hb=hb.astype(np.int16),hw=hw); print(out,os.path.getsize(out)//1024,'KB',len(T),'+',len(ht),'triangles')
+    np.savez_compressed(out,V=V.astype(np.float32),T=T.astype(np.int32),K=k.astype(np.uint8),W=w.astype(np.float32),L=np.array(L),E=np.concatenate(E).astype(np.float32),B=np.array(B),hv=hv,ht=ht,hb=hb.astype(np.int16),hw=hw); print(out,os.path.getsize(out)//1024,'KB',len(T),'+',len(ht),'triangles')
 def cut(A,B):      # the line in which two triangles cross: its two ends
     n1=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); n2=np.cross(B[:,1]-B[:,0],B[:,2]-B[:,0]); d=np.cross(n1,n2); dl=np.linalg.norm(d,axis=1); d=d/np.maximum(dl,1e-20)[:,None]
     def span(X,n,o):

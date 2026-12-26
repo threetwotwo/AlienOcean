@@ -1,10 +1,9 @@
-## The driver's place in the small sub, Godot adapter 0.2.0 (thread "Design and build the ships", 26 Dec 2026): two screens. Left, the sea round the sub from above: ground,
-## the way it came, the way it is turning, doors and friends, and what the sonar found. Right, the sub from the side between surface and ground, and the free water round it. Few things, large; the sea stays the picture.
+## The driver's place in the small sub, Godot adapter 0.2.0 (thread "Design and build the ships", 26 Dec 2026): a screen and a gauge. Left, the sea round the sub from above: ground,
+## the way it came, the way it is turning, doors and friends, and what the sonar found. Right, a depth gauge with two needles, hers and the ground's. How near rock is, the line of light under the dashboard says. Few things, large; the sea stays the picture.
 ## Prior work: Thalassa v20.19 src/style/cockpit-mfd.js (Gary: "Check thalassa and improve upon that"). Kept from it: heading up, a bright line at the sub's own depth, ochre above it, marks that wait on the rim
-## with their distance, a flash on a knock. Changed: 24 directions instead of 6, felt with the hull's own width on whatever is there; a path behind and ahead; a side view instead of four numbers;
-## one number where it matters; no key hints, codes or headings; the screens rest when nothing needs her.
+## with their distance, a flash on a knock. Changed: 24 directions instead of 6, felt with the hull's own width on whatever is there; a path behind and ahead; a gauge instead of four numbers; no key hints, codes or headings; the screens rest when nothing needs her.
 ##   var c := Cockpit.new(); c.setup(vessel_rig); a tick: c.step(dt, on)      c.ping() sends the sonar out
-## Drawn only while someone is aboard and the camera is near: 12 pictures a second on one page of 1152 x 334; a tick feels 48 rays of floor, 6 of room and 3 of the ring.
+## Drawn only while someone is aboard and the camera is near: 12 pictures a second on one page of 1152 x 334; a tick feels 48 rays of floor and 3 of the ring.
 class_name SubCockpit
 extends Node3D
 
@@ -18,29 +17,31 @@ const REST := 0.55; const REST_AFTER := 5.0      # how bright the screens stay w
 const INK := Color("dff6f3"); const SOFT := Color("8fc3c8"); const LINE := Color("23505c"); const BACK := Color("06202b"); const OCHRE := Color("f5a83a"); const LIFE := Color("a6f0b4"); const WATER := Color("0d3a49"); const SAND := Color("d9c79a")
 
 var v = null
-var room := {"ahead": ROOM, "behind": ROOM, "left": ROOM, "right": ROOM, "above": ROOM, "below": ROOM}      # m of free water beyond the hull
 var ring := PackedFloat32Array()      # m of free water beyond the hull, DIRS ways round, from ahead clockwise
 var depth := 0.0; var under := 60.0; var glow := 0.0; var open := 0.0; var knock := 0.0; var lit := 1.0
 var trail := PackedVector2Array(); var found := []      # where it came along; what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
+var axis := Vector3.BACK      # the gauge's own, toward her eye
 var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, word]; s it has stood there
 const CARD := 9.0
-var _near := PackedFloat32Array(); var _calm := 0.0; var _wait := 0.0; var _met := {}; var _shown := PackedFloat32Array(); var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
+var _near := PackedFloat32Array(); var _calm := 0.0; var _wait := 0.0; var _met := {}; var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
 var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i := 0; var _n := 0; var _down := PhysicsRayQueryParameters3D.new()
 var _page: SubViewport; var _map: ColorRect; var _dial: Control; var _mats: Array[ShaderMaterial] = []; var _font: Font
 
 func setup(rig) -> void:
 	v = rig; name = "Cockpit"; _h.resize(CELLS * CELLS); _h.fill(-1000.0); _img = Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex = ImageTexture.create_from_image(_img)
-	ring.resize(DIRS); ring.fill(ROOM); _shown.resize(DIRS); _shown.fill(ROOM); _near.resize(DIRS); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
+	ring.resize(DIRS); ring.fill(ROOM); _near.resize(DIRS); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
 	var fv := FontVariation.new(); fv.base_font = ThemeDB.fallback_font; fv.variation_embolden = 0.5; _font = fv
 	_page = SubViewport.new(); _page.size = PAGE; _page.disable_3d = true; _page.msaa_2d = Viewport.MSAA_4X; _page.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(_page)
 	_map = ColorRect.new(); _map.size = Vector2(PAGE.x / 2, PAGE.y); var m := ShaderMaterial.new(); m.shader = load("res://look/sub_sea_map.gdshader"); m.set_shader_parameter("heights", _tex); m.set_shader_parameter("span", SPAN); m.set_shader_parameter("reach", REACH); m.set_shader_parameter("wide", Vector2(_map.size.x / _map.size.y, 1.0)); _map.material = m; _page.add_child(_map)
 	_dial = Control.new(); _dial.size = PAGE; _dial.draw.connect(_draw_page); _page.add_child(_dial)
 	var s: Dictionary = v.rec.screens; var seat: Dictionary = v.rec.seats[0]; var eye := Vector3(seat.at[0], seat.at[1] + 0.62, seat.at[2] - 0.06)
 	for i in 2:
-		var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]); q.mesh = pl; var at := Vector3(s.at[i][0], s.at[i][1], s.at[i][2]); var z := (eye - at).normalized(); var x := Vector3.UP.cross(z).normalized()
-		q.transform = Transform3D(Basis(x, z.cross(x), z), at + z * float(s.before)); q.visibility_range_end = 14.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var sm := ShaderMaterial.new(); sm.shader = load("res://look/sub_screen.gdshader"); sm.set_shader_parameter("page", _page.get_texture()); sm.set_shader_parameter("part", Vector2(0.5 * i, 0.5)); sm.set_shader_parameter("size", pl.size); q.material_override = sm; _mats.append(sm); add_child(q)
+		var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]) if i == 0 else Vector2.ONE * float(s.gauge) * 2.0; q.mesh = pl; var at := Vector3(s.at[i][0], s.at[i][1], s.at[i][2]); var z := (eye - at).normalized(); var x := Vector3.UP.cross(z).normalized()
+		q.transform = Transform3D(Basis(x, z.cross(x), z), at + z * (float(s.before) if i == 0 else 0.007)); q.visibility_range_end = 14.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sm := ShaderMaterial.new(); sm.shader = load("res://look/sub_screen.gdshader" if i == 0 else "res://look/sub_dial.gdshader"); sm.set_shader_parameter("page", _page.get_texture()); q.material_override = sm; _mats.append(sm); add_child(q)
+		if i == 0: sm.set_shader_parameter("part", Vector2(0.0, 0.5)); sm.set_shader_parameter("size", pl.size)
+		else: axis = z; sm.set_shader_parameter("part", Vector2(0.75 - 0.5 * PAGE.y / PAGE.x, float(PAGE.y) / PAGE.x))
 
 ## how far the sonar has gathered itself, 1 = ready; how close rock is round the sub, 24 directions, 0 free .. 1 close
 func ready() -> float: return 1.0 - _wait / SONAR_WAIT
@@ -55,12 +56,14 @@ func ping() -> bool:
 func step(dt: float, on: bool) -> void:
 	glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = move_toward(open, 1.0 if on else 0.0, dt / 1.5)      # lit at once, then the picture opens from the sub outward
 	var cam := get_viewport().get_camera_3d()
+	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
 	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; _card = 0.0; return
-	var f: Transform3D = v.frame(); _feel_floor(f.origin); _feel_room(f); _feel_ring(f); _listen(dt, f.origin)
+	_feel_floor(f.origin); _feel_ring(f); _listen(dt, f.origin)
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0)); var here := Vector2(f.origin.x, f.origin.z)
 	if trail.is_empty() or trail[-1].distance_to(here) > 1.6: trail.append(here); if trail.size() > 40: trail.remove_at(0)
 	var least := ROOM
-	for k in room: least = minf(least, room[k] if k != "below" or room[k] < LOW else ROOM)
+	for m in ring: least = minf(least, m)
+	if under < LOW: least = under
 	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
 	for m in _mats: m.set_shader_parameter("glow", glow * lit)
@@ -68,7 +71,6 @@ func step(dt: float, on: bool) -> void:
 	if _n % EVERY != 0: return
 	if cam == null or cam.global_position.distance_to(f.origin) > NEAR: return
 	_img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
-	for i in DIRS: _shown[i] += (ring[i] - _shown[i]) * 0.45
 	var m: ShaderMaterial = _map.material; m.set_shader_parameter("at", here); m.set_shader_parameter("yaw", v.sub.yaw); m.set_shader_parameter("keel", f.origin.y - 1.55); m.set_shader_parameter("open", open)
 	_dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -84,14 +86,6 @@ func _feel_floor(at: Vector3) -> void:
 		var at_ := Vector3((x + 0.5) * c, at.y + 3.0, (z + 0.5) * c); _down.from = at_; _down.to = at_ + Vector3.DOWN * 70.0; var h := sp.intersect_ray(_down)      # from just over the hull, so a cave's roof does not hide its floor
 		if h.is_empty() or (h.normal as Vector3).length_squared() < 0.25: _down.from = at_ + Vector3.UP * 25.0; h = sp.intersect_ray(_down)      # it began inside a rock taller than that: feel for its top
 		_h[b * CELLS + a] = (h.position as Vector3).y if not h.is_empty() else -1000.0
-
-const SIDES := {"ahead": [Vector3(0, -0.4, -1.95), Vector3.FORWARD], "behind": [Vector3(0, -0.5, 1.85), Vector3.BACK], "left": [Vector3(-1.9, -0.5, 0.2), Vector3.LEFT], "right": [Vector3(1.9, -0.5, 0.2), Vector3.RIGHT], "above": [Vector3(0, 1.4, 0), Vector3.UP], "below": [Vector3(0, -1.55, 0), Vector3.DOWN]}
-func _feel_room(f: Transform3D) -> void:
-	var sp: PhysicsDirectSpaceState3D = v.get_world_3d().direct_space_state
-	for k in SIDES:
-		var a: Vector3 = f * (SIDES[k][0] as Vector3); var q := PhysicsRayQueryParameters3D.create(f * ((SIDES[k][0] as Vector3) * 0.6), a + f.basis * (SIDES[k][1] as Vector3) * ROOM, 1, v._wq.exclude); var h := sp.intersect_ray(q)
-		room[k] = clampf((h.position - a).dot(f.basis * (SIDES[k][1] as Vector3)), 0.0, ROOM) if not h.is_empty() else ROOM
-	var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
 
 const HULL := 1.9      # m from the middle to the hull's outside, near enough the same all round
 ## a ball pushed outward, a few directions a tick, the whole ring in 8 ticks: a branch or an edge beside a single ray is met too
@@ -120,12 +114,12 @@ func _on_map(p: Vector2) -> Vector2:      # world x, z -> page
 	var d := (p - Vector2(v.sub.pos.x, v.sub.pos.z)).rotated(v.sub.yaw) * (PAGE.y * 0.5 / REACH); return Vector2(PAGE.x * 0.25, PAGE.y * 0.5) + d
 
 func _draw_page() -> void:
-	_draw_map()
-	if card.is_empty() or _card > CARD: _draw_side(); _draw_ring()
+	_draw_gauge()
+	if card.is_empty() or _card > CARD: _draw_map()
 	else: _draw_card()
 
 func _draw_card() -> void:
-	var x0 := PAGE.x * 0.5; var x := x0 + 236.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card)); _dial.draw_rect(Rect2(x0, 0, x0, PAGE.y), BACK)
+	var x := 236.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card)); _dial.draw_rect(Rect2(0, 0, PAGE.x * 0.5, PAGE.y), BACK)
 	for i in card.size():
 		var y := 26.0 + 74.0 * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 30.0, 60.0)
 		_dial.draw_style_box(_box(Color(LINE, k), 14), Rect2(x - w - 14, y, w, 60)); _say(card[i][0], Vector2(x - 14 - w * 0.5, y + 44), 38, Color(INK, k), 0.5); _say(card[i][1], Vector2(x + 14, y + 44), 42, Color(INK, k))
@@ -163,39 +157,20 @@ func _mark(p: Vector2, door: bool, box: Rect2) -> void:
 		_dial.draw_style_box(_pill(), Rect2(x - 8, at.y - 18, w + 16, 36)); _say(t, Vector2(x, at.y + 10), 28, INK)
 func _pill() -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = Color(BACK, 0.85); s.set_corner_radius_all(18); return s
 
-## the sub from the side: water over it, water under it
-func _draw_side() -> void:
-	var d := _dial; var x0 := PAGE.x * 0.5; var h := float(PAGE.y); d.draw_rect(Rect2(x0, 0, x0, h), BACK.lerp(OCHRE, 0.35 * knock)); var x := x0 + 22.0; var wide := 88.0; var all := maxf(depth + under, 0.5); var k := smoothstep(0.0, 1.0, open)
-	var top := 26.0; var bot := h - 26.0; var y := clampf(lerpf(top, bot, depth / all), top + 22.0, bot - 22.0)
-	d.draw_style_box(_box(WATER, 14), Rect2(x, top, wide, bot - top)); d.draw_rect(Rect2(x, bot - 18, wide, 18), SAND if under > LOW else OCHRE)
-	var wave := PackedVector2Array()
-	for i in 12: wave.append(Vector2(x + wide * i / 11.0, top + 3.0 * sin(i * 1.2 + v.game.clock.t * 2.0)))
-	d.draw_polyline(wave, INK, 4.0, true)
-	d.draw_line(Vector2(x + wide * 0.5, y + 16), Vector2(x + wide * 0.5, bot - 20), Color(OCHRE if under < LOW else INK, 0.7), 3.0)
-	d.draw_set_transform(Vector2(x + wide * 0.5, y), v.sub.pitch, Vector2.ONE); d.draw_circle(Vector2(-8, -2), 13.0, INK); d.draw_style_box(_box(INK, 8), Rect2(-8, -4, 34, 16)); d.draw_circle(Vector2(-8, -3), 8.0, WATER); d.draw_set_transform(Vector2.ZERO)
-	x += wide + 22.0
-	_say(_m(depth), Vector2(x, 76), 60, INK); _say("deep", Vector2(x, 110), 31, SOFT)
-	_say(_m(under), Vector2(x, 176), 42, OCHRE if under < LOW else INK); _say("below", Vector2(x, 208), 31, SOFT)
-	_say("%.1f m/s" % (v.velocity as Vector3).length(), Vector2(x, 280), 42, INK)
+## The depth gauge on her right (Gary, 26 Dec 2026: "diegetic design ... Tactile"): figures painted on a dark face, two needles on one pin (parts of the model, turned by vessel_rig.gd). Nought is on top, and the needles sink to the
+## right as she goes down; the first ten metres get the most room. Pale = the sub, ochre = the ground under it; between them the water she still has, ochre when there is hardly any.
+const FULL := 80.0; const SWEEP := 300.0; const FIRST := 5.0      # m at the end of the scale, degrees it goes round, m: nearer the surface than this the scale is even
+static func turn_of(m: float) -> float: return deg_to_rad(SWEEP) * log(1.0 + clampf(m, 0.0, FULL * 1.05) / FIRST) / log(1.0 + FULL / FIRST)      # rad from the top, clockwise
+func _draw_gauge() -> void:
+	var d := _dial; var o := Vector2(PAGE.x * 0.75, PAGE.y * 0.5); var r := PAGE.y * 0.5; d.draw_circle(o, r, Color("0b1519")); var k := smoothstep(0.0, 1.0, open); var a0 := turn_of(depth); var a1 := turn_of(depth + under)
+	if k > 0.0 and a1 > a0 + 0.01:      # the water under her
+		var p := PackedVector2Array(); var n := 24
+		for i in n + 1: p.append(o + Vector2.UP.rotated(lerpf(a0, lerpf(a0, a1, k), float(i) / n)) * r * 0.70)
+		for i in n + 1: p.append(o + Vector2.UP.rotated(lerpf(lerpf(a0, a1, k), a0, float(i) / n)) * r * 0.36)
+		d.draw_colored_polygon(p, OCHRE.darkened(0.25) if under < LOW else Color("1c5a66"))
+	for m in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 50, 60, 70, 80]:
+		var big: bool = m in [0, 5, 10, 20, 40, 80]; var u := Vector2.UP.rotated(turn_of(m)); d.draw_line(o + u * r * 0.95, o + u * r * (0.80 if big else 0.88), INK if big else SOFT, 6.0 if big else 3.0, true)
+		if big: _say(str(m), o + u * r * (0.60 if m > 5 else 0.62) + Vector2(0, 13), 38, INK, 0.5)
+	if knock > 0.05: d.draw_arc(o, r * 0.97, 0, TAU, 64, Color(OCHRE, knock), 7.0, true)
+	_say("m", o + Vector2(-r * 0.34, r * 0.05) , 28, SOFT, 0.5)
 func _box(c: Color, r: int) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); return s
-
-## the free water round the sub, as a shape: it closes in where something is; the closest thing gets the one number
-func _draw_ring() -> void:
-	var d := _dial; var o := Vector2(PAGE.x - 146.0, PAGE.y * 0.5); var r0 := 42.0; var r1 := 128.0; var k := smoothstep(0.0, 1.0, open); var pts := PackedVector2Array(); var fine := DIRS * 3; var low := 0
-	var at := func(i: float) -> float: var a := int(i) % DIRS; var t := i - floorf(i); t = t * t * (3.0 - 2.0 * t); return lerpf(_shown[a], _shown[(a + 1) % DIRS], t)
-	d.draw_circle(o, r1, LINE.lerp(BACK, 0.45))
-	for i in fine: pts.append(o + Vector2.UP.rotated(TAU * i / fine) * lerpf(r0, r1, at.call(i / 3.0) / ROOM * k))
-	d.draw_colored_polygon(pts, Color("1f7f86")); pts.append(pts[0])
-	for i in fine:
-		var m: float = at.call(i / 3.0); if m < ROOM * 0.98: var w := _warn(m); d.draw_line(pts[i], pts[i + 1], INK.lerp(OCHRE, smoothstep(0.0, 0.4, w)), 4.0 + 7.0 * w, true)
-	for i in DIRS: if _shown[i] < _shown[low]: low = i
-	d.draw_colored_polygon(_hull_shape(o), INK.lerp(OCHRE, knock))
-	if knock > 0.05: d.draw_arc(o, r0 + (1.0 - knock) * 70.0, 0, TAU, 48, Color(OCHRE, knock), 7.0, true)
-	if _shown[low] < ROOM * 0.6:
-		var p := o + Vector2.UP.rotated(TAU * low / DIRS) * clampf(lerpf(r0, r1, _shown[low] / ROOM) + 34.0, 80.0, 112.0); var t := "%.1f" % _shown[low]; var w := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		d.draw_style_box(_pill(), Rect2(p.x - w * 0.5 - 9, p.y - 20, w + 18, 40)); _say(t, p + Vector2(0, 12), 34, OCHRE if _shown[low] < CLOSE else INK, 0.5)
-
-func _hull_shape(o: Vector2) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for q in [[0, -8], [13, -34], [20, -34], [25, 8], [22, 30], [-22, 30], [-25, 8], [-20, -34], [-13, -34]]: p.append(o + Vector2(q[0], q[1]))
-	return p

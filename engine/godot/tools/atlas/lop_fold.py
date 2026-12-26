@@ -10,14 +10,14 @@ def top(o):
     return "body"
 for o in bpy.data.objects:
     if o.type=="MESH": G.setdefault(top(o),[]).append(o)
-KIN={("arm","fore"),("fore","tele"),("tele","wrist"),("wrist","finger"),("finger","tip"),("body","arm"),("fore","wrist"),("body","blade")}
+KIN={("fore","rod"),("arm","rod"),("ram","rod"),("arm","ram"),("body","lid"),("lid","lid"),("blade","ear"),("arm","fore"),("fore","tele"),("tele","wrist"),("wrist","finger"),("finger","tip"),("body","arm"),("fore","wrist"),("body","blade")}
 def ok(a,b): x,y=a.split("_")[0],b.split("_")[0]; return ((x,y) in KIN or (y,x) in KIN) and (a[-1]==b[-1] or "_" not in a or "_" not in b or a.split("_")[1]==b.split("_")[1])
 def tree(n):
     V=[];F=[]
     for o in G[n]: k=len(V); V+=[o.matrix_world@v.co for v in o.data.vertices]; F+=[tuple(i+k for i in p.vertices) for p in o.data.polygons]
     return BVHTree.FromPolygons(V,F)
 S={}; stat={n:None for n in G}; bad=0
-LP.blades(0,0); fixed={n:tree(n) for n in G if n=="body" or n.startswith("blade")}
+LP.blades(0,0); fixed={n:tree(n) for n in G if n=="body" or n.split("_")[0] in ("blade","ear","lid")}
 for i in list(range(21))+['w%d'%k for k in range(1,6)]:
     if isinstance(i,str):      # from ready to work, in five steps
         k=int(i[1])/5; LP.arms(1,*[{n:LP.READY.get(n,0)*(1-k)+v*k for n,v in LP.WORK[s].items()} for s in 'LR'])

@@ -21,6 +21,13 @@ def grip(at,s,p):
 def screen(s,p,w=.180,h=.107):
     """the plate a screen shines on, sunk under the hood of the sill (cabin.py dash), square to the driver's eye"""
     at=Vector((cb.SCREEN[0],cb.SCREEN[1]*s,cb.SCREEN[2])); X,Y,Z=[Vector(q) for q in cb.facing(at,cb.EYE)]; M=Matrix((X,Y,Z)).transposed().to_4x4(); M.translation=at; ball('screen',(.010,w,h),p['graph'],M@T(-.002,0,0),e=9)
+GAUGE=(cb.SCREEN[0],-cb.SCREEN[1],cb.SCREEN[2])
+def gauge(p):
+    """the depth gauge: a heavy rim with a grip-milled edge, two needles on one pin. The long pale one is the sub, the short ochre one is the ground under it: when they meet, it touches. Face and figures: adapters/godot/cockpit.gd"""
+    at=Vector(GAUGE); X,Y,Z=[Vector(q) for q in cb.facing(at,cb.EYE)]; M=Matrix((-X,-Y,Z)).transposed().to_4x4(); M.translation=at; R=cb.GAUGE      # its x looks at her eye
+    lathe('rim',[(-.004,R+.012),(.012,R+.013),(.018,R+.009),(.019,R+.002),(.014,R-.004),(.003,R-.006)],p['ti'],M,n=60,k=12)
+    e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_
+    node('ground',lambda: (bar([M@Vector((.0100,0,-.018)),M@Vector((.0100,0,.040)),M@Vector((.0100,0,.066))],[.0052,.0040,.0016],p['ochre'],n=6,k=3))); node('deep',lambda: (bar([M@Vector((.0140,0,-.026)),M@Vector((.0140,0,.060)),M@Vector((.0140,0,.088))],[.0046,.0032,.0012],p['shell'],n=6,k=3),lathe('pin',[(.006,.0095),(.0165,.0095),(.0185,.007),(.0190,.001)],p['ti'],M,n=20,k=6))); kit.ERR=e_
 CUP=(.785,0.,-.104); CR=.060; HOOK=(.845,.108,.092)      # the floating compass; where the keepsake hangs
 def compass(p):
     """a ball that floats level and keeps to the north while the sub turns round it: read at the near side, so the letter there is the way ahead"""
@@ -65,12 +72,10 @@ def parts(f):      # shared parts of the mission kit; they arrive in their own c
         if o not in k: OUT.append(o)
 def thr(at,d,R): parts(lambda: mk.thruster(None,at,d,R))
 def lam(at,d,R): parts(lambda: mk.lamp(None,at,d,R))
-def eye(at,R,rot): parts(lambda: mk.eye(None,at,R,tuple(math.radians(q) for q in rot)))
 def han(a,b,out,r=.018): parts(lambda: mk.handle(None,a,b,out,r))
 def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
 FIELDS={**ch.FORMS,**cb.FORMS}
-EYE=(0.,1.215+ch.UP,-.50)      # the eye's middle in the game's axes, for build.py
 def form(name,m): V,F=(ch if name in ch.FORMS else cb).build(name); return mesh(name,V,F,m)
 def number(txt,at,d,size,m,form='cover_top',up=(0,0,1)):
     """raised figures that lie on the form: written on a plane before it, then every point goes along d until it touches"""
@@ -89,14 +94,13 @@ def build():
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     cut(w,way(.47,z1=-.44)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
     torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
-    # the crown: lid, its ochre rim, a beacon ring that tells where the sub is
-    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
-    bar([(.34,0,1.10+ch.UP),(.46,0,1.13+ch.UP),(.47,0,EYE[1]-.05)],[.06,.045],p['ti'],k=12); node('eye',lambda: eye((-EYE[2],0,EYE[1]),.075,(0,0,-90)))
+    # the crown: a flat lid where Atlas can land (the ship has no eye of its own, Gary 26 Dec 2026), its ochre rim, a beacon ring that tells where the sub is
+    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.219,.19),(1.213,.152),(1.193,.122),(1.181,.065),(1.179,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.170,.017,p['stat'],U@T(1.222,0,0),k=12,n=64)      # the dish holds his round belly, the ring of light round it is what he sits on
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=10,k=4)      # guard over the lift fan
         for z in (-.52,-.42,-.32): bar([(-1.12,1.38*s,z),(-.92,1.555*s,z),(-.66,1.695*s,z),(-.32,1.76*s,z)],.014,p['ti'],n=10,k=16)      # slats before the water's way in
-        J=T(ch.LAMP[0],ch.LAMP[1]*s,ch.LAMP[2]); lathe('nose_rim',[(-.05,.128),(.0,.132),(.035,.125),(.045,.108),(.03,.098),(-.02,.095)],p['ti'],J,n=44,k=24); lathe('nose_lamp',[(-.01,.097),(.015,.09),(.035,.05),(.04,.001)],p['lamp'],J,n=36,k=14)
+        J=T(ch.LAMP[0],ch.LAMP[1]*s,ch.LAMP[2]); lathe('nose_rim',[(-.05,.128),(.0,.135),(.052,.133),(.074,.122),(.072,.109),(.04,.102),(.0,.099)],p['graph'],J,n=44,k=24); lathe('nose_lamp',[(.004,.101),(.018,.086),(.031,.048),(.036,.001)],p['lamp'],J,n=36,k=14)      # a deep dark collar: it frames the light and keeps it out of her eyes
         A,B=[ch.RIB[k]*(1+.75*ch.RIB_R[k]/np.linalg.norm(ch.RIB[k])) for k in (20,36)]; O=(A+B)/np.linalg.norm(A+B)*.105; han((A[0],A[1]*s,A[2]),(B[0],B[1]*s,B[2]),(O[0],O[1]*s,O[2]),.015)      # to hold on to outside: 30 mm thick, room behind it for a gloved hand
         number('03',(.88,2.5*s,-.10),(0,-s,-.20),.20,p['slate'])
     # charge: a bar of light between the rotors, in sight of who follows; it shortens as the boost runs dry (node charge, scaled along x)
@@ -109,7 +113,7 @@ def build():
     q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):
-        node('stick_l' if s>0 else 'stick_r',lambda: grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p)); screen(s,p)
+        node('stick_l' if s>0 else 'stick_r',lambda: grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p)); screen(s,p) if s>0 else gauge(p)
         ball('pedal',(.075,.055,.010),p['graph'],T(.70,.115*s,cb.FLOOR+.045)@Rt('Y',-24),e=4)      # a slope for the feet
         han((dx-.215,.250*s,-.30),(dx-.262,.215*s,-.10),(-.075,.030*s,0),.015)      # on the back of the driver's seat: to pull up on out of the way in, and for who sits behind
         han((-.30,.62*s,-1.075-ch.UP),(-.62,.70*s,-1.075-ch.UP),(0,.03*s,-.075),.015)      # under the hull beside the ring: to hold while she waits below
