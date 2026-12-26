@@ -1,7 +1,7 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -24,6 +24,7 @@ func _initialize() -> void:
 	for q in 4: cases.append({"name": "board in 5 m of water in a heavy swell, %d" % q, "kind": "board", "from": Vector3(1.4, 0.9, 3.4), "shallow": true, "swell": 1.6, "seed": q})      # the water shoves her about on her way to the door
 	cases.append({"name": "hands: she works the console", "kind": "hands"})
 	cases.append({"name": "the screens tell the truth", "kind": "dials"})
+	cases.append({"name": "Atlas on the lid: called, he comes down and rides along", "kind": "lid"}); cases.append({"name": "Atlas on the lid: she climbs out, he goes up again", "kind": "lid", "leaves": true})
 	if only != "": cases = cases.filter(func(q): return only in q.name)
 
 func _next() -> void:
@@ -49,7 +50,22 @@ func _next() -> void:
 	if c.kind == "low": at = v.frame() * Vector3(0.36, 0.3, 0)
 	b.set_pose(at, 0.0, 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0); g.girl.body.started = true; g.girl.body.swimming_shape = true; g.girl.body.col.shape = g.girl.body.swim_shape; g.girl.body.col.position = Vector3(0, 0.42, 0)
 	if c.kind not in ["board"]: _seat_now()
+	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug)
 	g.ticked.connect(_after); st.prev_eye = null
+
+## he, on the lid: called at 1 s (his key; fault "deaf": nobody hears it), she drives a bend from 9 s, with the boost from 11 to 13 s, and sends him up at 15 s, or climbs out then
+var plug = null
+func _lid(dt: float) -> void:
+	var a = plug.atlas if is_instance_valid(plug) else null
+	if a == null: return
+	for q in [1.0, 15.0]: if absf(t - q) < 0.5 * dt and not (c.has("leaves") and q > 2.0): v.reach("call")
+	if fault == "deaf": v.calls = false
+	var p: Dictionary = v.pad(); var rel: Vector3 = (p.at as Transform3D).affine_inverse() * a.flight.pos; var way: Array = st.get_or_add("way", [])
+	if way.is_empty() or way[-1][1] != a.perch: way.append([t, a.perch])
+	if a.perch != "away" and st.has("rel") and st.rel_p != "away": st.hop = maxf(st.get("hop", 0.0), rel.distance_to(st.rel))
+	st.rel = rel; st.rel_p = a.perch; st.near = minf(st.get("near", INF), rel.length())
+	if a.perch == "sits": st.off = maxf(st.get("off", 0.0), rel.distance_to(Vector3(0, a.seat_.FOOT, 0))); st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
+	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
 func _seat_now() -> void:
 	var a = act(); var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); a.aboard = ab; a.kind = "aboard"; a._go("seated")
@@ -66,6 +82,9 @@ func _inp(_t: float):
 			var w := int(s / 3.0); var moves := [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0)]
 			if w < 6: k.move = Vector2(moves[w].x, moves[w].z); k.ascend = moves[w].y > 0; k.descend = moves[w].y < 0; k.descend_amount = 1.0 if k.descend else 0.0
 			else: k.move = Vector2(0, 1); k.look = Vector2(0.7, 0.15 * sin(s))
+		"lid":
+			if s > 9.0 and s < 14.0: k.move = Vector2(0, 1); k.look = Vector2(0.5, 0.0); k.thrust = 1.0 if s > 11.0 and s < 13.0 else 0.0
+			k.board_pressed = c.has("leaves") and absf(s - 15.0) < 0.005
 		"hands": k.move = Vector2(0, 0.5); k.look = Vector2(0.3 * sin(s), 0)
 		"wall": k.move = Vector2(0, 1); k.thrust = 1.0
 		"scrape": k.move = Vector2(0, 1); k.look = Vector2(0.55, 0) if s < 1.4 else Vector2.ZERO
@@ -107,11 +126,12 @@ func _after(_n: int) -> void:
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
 		var h: Dictionary = v._wq.nearest_surface(frame * Vector3(q[0], q[1], q[2]), q[3]); if not h.is_empty(): st.deep = maxf(st.deep, float(q[3]) - (frame * Vector3(q[0], q[1], q[2]) - h.point).dot(h.normal))
+	if c.kind == "lid": _lid(dt)
 	if a.kind == "aboard" and a.phase == "seated" and st.sat < 0.0: st.sat = t
 	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
 	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
 	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
-	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 7.5}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 7.5, "lid": 21.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
 
 func _hands_off(ab) -> float:
 	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
@@ -140,6 +160,15 @@ func _judge() -> void:
 			ok((when.call(0, true, 1.5) > 0.15 or not own) and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
 			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
 			if st.has("miss"): ok(st.miss < 0.012, n + ": her hand is really on it (%.0f mm short)" % (st.miss * 1000.0))
+		"lid":
+			var at := func(s: String, from: float) -> float:
+				for q in st.get("way", []): if q[0] > from and q[1] == s: return q[0] - from
+				return 99.0
+			ok((st.get("way", []) as Array).size() > 0 and st.way[0][1] == "away" and at.call("down", 0.0) > 1.0 and at.call("down", 0.0) < 2.0, n + ": he comes when she calls, not before (%s)" % str(st.get("way", []).map(func(q): return "%.1f %s" % [q[0], q[1]])))
+			ok(at.call("sits", 1.0) < 9.0, n + ": he sits %.1f s after the call" % at.call("sits", 1.0)); ok(st.get("off", 9.0) < 0.003, n + ": he stays in the dish, off by %.1f mm at most (she drove %.1f m/s, turned %.1f rad/s)" % [st.get("off", 9.0) * 1e3, st.get("fast", 0.0), st.get("bent", 0.0)])
+			ok(st.get("hop", 9.0) < 0.12, n + ": no leap on the way, %.0f mm in one step at most" % (st.get("hop", 9.0) * 1e3)); ok(st.get("blink", 0.0) > 0.9 and st.get("dark", 1.0) < 0.05, n + ": the light on the lid beats while he is on his way")
+			ok(at.call("up", 15.0) < 2.5 and at.call("away", 15.0) < 5.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 15.0), at.call("away", 15.0)])
+			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
 			var turn := func(q: String) -> float: var b2: Basis = v._part[q].basis; var r2: Quaternion = b2.get_rotation_quaternion(); return wrapf(-r2.get_angle() * signf(r2.get_axis().dot(k.axis)), 0.0, TAU) if r2.get_angle() > 1e-4 else 0.0
