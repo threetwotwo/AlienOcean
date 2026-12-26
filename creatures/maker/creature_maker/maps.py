@@ -748,7 +748,7 @@ def bake_body(B, uvr, res, out, fins=None):
                                                                      scale_d_SL=float(2 * np.sqrt(0.82 * sp0 ** 2 / np.pi)))   # one scale's plate, as a disc (CT5's floor)
         if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
         SK = LK and LK.get('skin')
-        HIDE = pigment.Hide(P) if SK and (PA.get('living') or any(L.get('living') for L in PA['grown'])) else None
+        HIDE = pigment.Hide(P, dict(PA['living']).get('cell', pigment.CELL) if isinstance(PA.get('living'), dict) else pigment.CELL) if SK and (PA.get('living') or any(L.get('living') for L in PA['grown'])) else None
         if HIDE and PA.get('living'): col = pigment.ground(col, HIDE, PA['living'])
         if SK:      # the pigment sits in the scales: densest along their edges, thinnest in the middle of each (coat/skin.py lace)
             for L, g in zip(PA['grown'], G):

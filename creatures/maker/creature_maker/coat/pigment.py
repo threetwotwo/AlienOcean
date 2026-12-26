@@ -3,15 +3,16 @@
 Gary, 26 Dec, on a Moorish idol and a Picasso triggerfish: their coats do "not look grown". Their marks were flat shapes: one colour from edge to edge, one even edge. A living triggerfish close up
 (iNaturalist 473649583, Darren Obbard, CC BY) shows what lies there instead: cells a two hundredth of the body across, each holding pigment or not, so an edge is toothed cell by cell; black that is dense
 at a mark's heart, warm brown where it thins, ochre where it has nearly gone, with the pale middles of the cells showing through first; and pale skin whose tone drifts between cream, rose and blue.
-Asked for by the record: paint.marks layer `living` (true, or {cell: SL, thin: [[s, h, reach, how much], ...], under: [Lab, Lab], calm: 0..1}), paint.ground.living (true or {cell, calm})."""
+Asked for by the record: paint.marks layer `living` (true, or {thin: [[s, h, reach, how much], ...], under: [Lab, Lab], calm: 0..1}), paint.ground.living (true or {cell, calm})."""
 import numpy as np
 from .skin import _toss, bare_cells, field, grid_noise, smooth, to_lab, to_rgb
 
 CELL = 0.0038        # ESTIMATE from the photo: a cell's width, body lengths
-JAG = 0.36, 0.20     # ESTIMATE: how far one cell's threshold strays from the next at a sharp edge, and what a mark that fades out adds to it
+JAG = 0.24, 0.12     # ESTIMATE: how far one cell's threshold strays from the next at a sharp edge, and what a mark that fades out adds to it
 UNDER = np.array([[30.0, 9.0, 16.0], [58.0, 5.0, 30.0]])      # ESTIMATE, Lab: black pigment at a half and at a fifth of its density over the yellow cells beneath it: warm brown, then ochre
 SEAM = 0.27          # DEFAULT: two cells meet over this share of one: drawn texel by texel their borders were steps
 DARK = 45.0          # Lab L: below it a mark is melanin and thins as melanin does
+HALO = 1.05          # ESTIMATE from the same photo: how thin black runs at the rim of a mark that fades out: a brown and ochre halo lies between it and the pale skin
 SOFT_AT = 0.02       # DEFAULT (SL): a mark that fades over this much or more has no edge of its own, only a dither
 
 
@@ -55,13 +56,13 @@ def lay(core, lab, H, fade=0.0, words=None):
     from .grown import lowpass
     w = words or {}; P = H.P; c = np.clip(np.asarray(core, float), 0, 1); near = np.nonzero(lowpass(P, c, 2 * H.cell) > 1e-3)[0]; lab = np.asarray(lab, float); dark = lab[0] < DARK; calm = 1 - float(w.get('calm', 0.0))
     if not len(near): return c, np.repeat(to_rgb(lab[None]), len(P), 0)
-    soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.12 * soft * H.streak)
-    k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); a = np.clip(0.8 * on + 0.2 * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
+    soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.07 * soft * H.streak)
+    k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); m_ = 0.8 - 0.4 * soft; a = np.clip(m_ * on + (1 - m_) * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
     thin = np.zeros(len(P))
     for x, y, reach, much in w.get('thin') or []: thin = np.maximum(thin, much * np.exp(-2 * ((P[:, 0] - x) ** 2 + (P[:, 1] - y) ** 2) / reach ** 2))
     own = np.repeat(lab[None], len(P), 0)
     if dark:
-        u = np.clip(thin + calm * (0.05 * np.clip(H.some, 0, 2) + 0.04 * np.clip(H.slow, 0, 2)), 0, 1); u = np.clip(u + u * (1 - 0.5 * u) * (0.7 * (H.toss(13) - 0.5) + 0.45 * (smooth(0.42, 0.1, H.mid) - 0.35)), 0, 1)      # (where it runs thin the cells' middles show first, and one cell before the next)
+        rim_ = HALO * soft * smooth(0.75, 0.12, lowpass(P, c, 1.2 * H.cell)); u = np.clip(np.maximum(thin, rim_) + calm * (0.05 * np.clip(H.some, 0, 2) + 0.04 * np.clip(H.slow, 0, 2)), 0, 1); u = np.clip(u + u * (1 - 0.5 * u) * (0.7 * (H.toss(13) - 0.5) + 0.45 * (smooth(0.42, 0.1, H.mid) - 0.35)), 0, 1)      # (where it runs thin the cells' middles show first, and one cell before the next)
         U = np.asarray(w.get('under') or UNDER, float); q = smooth(0, 0.5, u)[:, None]; own = own * (1 - q) + U[0] * q; q = smooth(0.4, 0.85, u)[:, None]; own = own * (1 - q) + U[1] * q; a = a * (1 - 0.9 * smooth(0.6, 1.0, u))
         own[:, 0] += calm * (1.8 * H.slow + 1.2 * H.some + 2.0 * (H.toss(17) - 0.5)); own[:, 1] += calm * (1.2 + 1.2 * H.hue); own[:, 2] += calm * 2.2 * H.hue      # (black is brown here and blue there: in lightness as such, a share of it cannot be seen on black)
     else:

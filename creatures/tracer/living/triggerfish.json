@@ -2413,9 +2413,9 @@
    "name": "its soft upper edge",
    "fins": false,
    "lab": [
-    34,
-    3,
-    10
+    46,
+    11,
+    27
    ],
    "outlines": [
     [
@@ -8732,6 +8732,9 @@
      ]
     ]
    ],
+   "living": {
+    "calm": 0.55
+   },
    "from": "iNaturalist 473649583 (alive over rubble, sharp, flat: shape, fins, marks and warm colours)"
   },
   {
@@ -10831,6 +10834,8 @@
   "skeleton.median.caudal.rays_show": 0.3
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)",
- "living": true,
+ "living": {
+  "cell": 0.0032
+ },
  "living_from": "473649583 (CC BY, Darren Obbard), close: edges toothed cell by cell, black thins to brown and ochre at the lower ends of the bars and at the rear of the sweep"
 }
