@@ -25,7 +25,11 @@ Gary: "The rock I'm talking about is also almost like an island. Big. Reliefs. B
 A boulder shows itself whole, so its copies are found. A rock 30 to 45 m long with deep relief on every side never does: it lies mostly in the sand, and every turn, tilt and depth uncovers another part. The boulders below are its small companions.
 - `isle_grow.py <record> <out.npz>`: grows one (beds, joints, what the sea takes, clefts, faults, wear). Other records grow other kinds of rock: plates, passages, a bowl, towers, a spur, old coral heads.
 - `isle_jobs.py <field.npz> ...`: what a world can be built from it. Buries it many ways and counts seven jobs (wall, gate, peak, shelf, roof, lane, bay), and how soon its outlines are known again.
-- `isle_lay.py <piece> <level> <out.json>`: buries it along a way, each time another part, and says which pass number is missed. Then `way_clay.py`, then `sand_bank.py --only <piece>`.
+- `rock_field.py <piece.glb>`: the piece as a small block of distances (`<piece>.sdf`, about 2 MB), read by the builder, by the mesh blend and by the search.
+- `isle_build.py <level> <pieces> <out.json> --pieces a,b --words "peak:24:right gate:50 wall:84:left"`: say what should stand where along a way; it finds which rock, which side up and how deep does it. Refuses heads on necks, stones on their belly and rock that closes the way. Then `way_clay.py` to look (works before a piece is finished), then `sand_bank.py --only <piece>`.
+
+## Mesh blend (27 Dec)
+Our own, without a pass over the whole picture: a rock knows how high the drawn sand lies (`bank.sand` from sand_bank.py) and how far the rock it touches is (`.sdf`). `scene_place.gd` hands both to `look/rock_surface.gdshader`, which carries sand up the foot in a broken band (`blend_h`) and brings the two rocks' light and colour together where they meet (`mate_h`).
 
 ## The cast (`cast.json`)
 | piece | use |

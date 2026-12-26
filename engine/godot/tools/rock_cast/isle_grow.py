@@ -159,7 +159,7 @@ def grow(r, h=0.12, log=print):
     if 'tubes' in r or 'hollow' in r: carve(d, lo, h, passages(r, A, B, S), r['seed'] + 60)
     if r.get('frail'):      # what the sea has left thinner than this (m) has broken off long ago: no strands, no needles
         from scipy.ndimage import distance_transform_edt as far, label
-        w = 0.5 * r['frail']; core = far(d > 0) * h > w; L, m = label(core); core = L == np.argmax(np.bincount(L.ravel())[1:]) + 1; d = np.minimum(d, (1.25 * w - far(~core) * h).astype(np.float32))      # (and a piece that only a strand held has gone with it)
+        w = 0.5 * r['frail']; core = far(d > 0) * h > w; L, m = label(core); core = L == np.argmax(np.bincount(L.ravel())[1:]) + 1; d = np.minimum(d, (1.8 * w - far(~core) * h).astype(np.float32))      # (and a piece that only a strand held has gone with it)
     d = G.redistance(d, h, band)
     b1, b2 = G.blur(d, max(1, round(0.14 / h))), G.blur(d, max(2, round(0.45 / h)))
     # shells off what sticks out: few as large as a car, many as a hand cart

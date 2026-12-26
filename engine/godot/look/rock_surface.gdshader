@@ -36,8 +36,12 @@ uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic
 uniform float use_rc = 0.0;
 uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
+uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
+uniform vec4 bank_at = vec4(0.0);
+uniform float blend_h = 0.0;        // m: the band in which rock runs into sand (our own mesh blend; Gary 27 Dec "can we use mesh blend"): full sand at the line, then in patches, in hollows first. 0 = only the thin dust. Needs bank_map: a band laid from the grid alone lies beside the line
 uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
+uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
@@ -67,6 +71,11 @@ uniform float wide_top_tile = 2.2;
 uniform float wide_bump = 1.0;
 uniform float wide_top_own = 0.0;   // 1 = the tops wear the same tile as the sides (a level's "ledges": "other"): its paint in full and its relief too. Without it every ledge lay smooth and smeared under the light (25 Dec)
 uniform float wide_one = 4.0;   // how surely one of the tile's three directions wins on a slope: at 4 two lie over each other half transparent over most slopes, and every pit has a slanted ghost (streaks: every blind judge, 25 Dec); at 16 only along a narrow border ("ledges": "other": "one")
+// another rock pushed into this one (tools/rock_cast/rock_field.py, scene_place.gd): how far away its skin is. Within mate_h of it both lean to the same light and the same colour, so no line shows where they meet
+uniform sampler3D mate_map : filter_linear, repeat_disable;
+uniform mat4 mate_xf;              // from the world into its block, 0 .. 1
+uniform float mate_reach = 0.0;    // m at the block's 0 and 1 (0 = no such rock)
+uniform float mate_h = 0.55;       // m
 uniform float wide_top_soft = 1.0;   // how many times wider the tops read their tile: at 1 as sharp as the sides; more = calmer tops ("ledges": "other": "top_soft")
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
@@ -112,6 +121,14 @@ float near_curve(float d) {   // kf_family _near4 with a 2-tuple: 1 to near0, ne
 	return mix(near_mid_value, 0.0, smoothstep(m, b, d));
 }
 
+vec4 mate(vec3 p) {      // xyz: the way out of the other rock here; w: how much this skin leans to it, .5 where they meet
+	if (mate_reach <= 0.0) return vec4(0.0);
+	vec3 u = (mate_xf * vec4(p, 1.0)).xyz; if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return vec4(0.0);
+	float d = (texture(mate_map, u).r * 2.0 - 1.0) * mate_reach, h = mate_h * (0.7 + 0.6 * skirt_field(p.xz * 1.3 + p.yy)); if (d > h) return vec4(0.0);
+	vec3 e = 1.0 / vec3(textureSize(mate_map, 0)), g = vec3(texture(mate_map, u + vec3(e.x, 0, 0)).r - texture(mate_map, u - vec3(e.x, 0, 0)).r, texture(mate_map, u + vec3(0, e.y, 0)).r - texture(mate_map, u - vec3(0, e.y, 0)).r, texture(mate_map, u + vec3(0, 0, e.z)).r - texture(mate_map, u - vec3(0, 0, e.z)).r) / e;
+	return vec4(normalize(transpose(mat3(mate_xf)) * g + vec3(0.0, 1e-5, 0.0)), 0.5 * (1.0 - smoothstep(0.0, h, max(d, 0.0))));
+}
+
 vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
 	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
 	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
@@ -121,12 +138,17 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to z
 	vec2 q = clamp((p - sand_at.xy) / sand_at.z, vec2(0.0), vec2(textureSize(sand_map, 0)) - 1.001); ivec2 i = ivec2(q); vec2 f = q - vec2(i);
 	float a = texelFetch(sand_map, i, 0).r, b = texelFetch(sand_map, i + ivec2(1, 0), 0).r, c = texelFetch(sand_map, i + ivec2(0, 1), 0).r, d = texelFetch(sand_map, i + ivec2(1, 1), 0).r;
-	return vec3(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(b - a, d - c, f.y) / sand_at.z, mix(c - a, d - b, f.x) / sand_at.z);
+	vec3 g = vec3(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(b - a, d - c, f.y) / sand_at.z, mix(c - a, d - b, f.x) / sand_at.z);
+	if (bank_at.w > 0.0) { vec2 e = 1.0 / vec2(textureSize(bank_map, 0)), u = ((p - bank_at.xy) / bank_at.z + 0.5) * e; float r = texture(bank_map, u).r; g += vec3(r, vec2(texture(bank_map, u + vec2(e.x, 0.0)).r - r, texture(bank_map, u + vec2(0.0, e.y)).r - r) / bank_at.z); }
+	return g;
 }
 
 float dust(vec3 p, float sand, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there. Next to nothing stays on a wall: at half its height a tall stone stood in a thin white line
 	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return 0.92 * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
+	float d = dust_k * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
+	if (blend_h <= 0.0 || p.y - sand > 2.5 * blend_h) return d;
+	float w = blend_h * mix(0.30, 1.5, smoothstep(0.05, 0.85, up)) * mix(1.5, 0.6, high), n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall; its edge wanders by two sizes of patch
+	return max(d, smoothstep(0.30, 0.70, 1.0 - (p.y - sand) / w + 0.9 * (n - 0.5)));
 }
 
 vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the sun sees it
@@ -134,7 +156,11 @@ vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the 
 }
 
 void fragment() {
-	vec3 alb = use_rc > 0.5 ? life(texture(bake_rc, UV).rgb, texture(bake_orm, UV).b, wnorm.y) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
+	vec4 other = mate(wpos); vec3 rc0 = texture(bake_rc, UV).rgb; float open0 = texture(bake_orm, UV).b, up0 = wnorm.y;
+	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
+		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
+	}
+	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips

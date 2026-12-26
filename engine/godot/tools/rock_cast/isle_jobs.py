@@ -77,7 +77,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('fields', nargs='+'); ap.add_argument('--n', type=int, default=60); ap.add_argument('--out'); a = ap.parse_args(); T = {}; lines = []; who = []
     print('%-10s' % '' + ''.join('%7s' % j for j in JOBS) + '   jobs a burial   (share of burials that do it)')
     for f in a.fields:
-        q = np.load(f); h = float(q['h']); k = max(1, int(C / h / 2)); d = q['d'][::k, ::k, ::k]; P = np.argwhere(d > 0) * h * k + q['lo'] + np.random.default_rng(0).uniform(-0.05, 0.05, (int((d > 0).sum()), 3)); rng = np.random.default_rng(5); R = []; O = []
+        q = np.load(f); h = float(q['h']); k = max(1, round(C / h / 1.7)); d = q['d'][::k, ::k, ::k]; P = np.argwhere(d > 0) * h * k + q['lo'] + np.random.default_rng(0).uniform(-0.05, 0.05, (int((d > 0).sum()), 3)); rng = np.random.default_rng(5); R = []; O = []
         for _ in range(a.n): V = stand(P, turned(rng), rng.uniform(0.35, 0.85)); R.append(jobs(V)); O.append(outline(V, rng.uniform(0, 2 * math.pi)))
         name = f.rsplit('/', 1)[-1][:-4]; D = np.array([[r[j] >= WORTH[j] for j in JOBS] for r in R]); T[name] = dict(share=dict(zip(JOBS, D.mean(0).round(3).tolist())), jobs=float(D.sum(1).mean()), rows=R); lines += O; who += [name] * a.n; print('%-10s' % name + ''.join('%6.0f%%' % (100 * x) for x in D.mean(0)) + '   %.1f' % D.sum(1).mean(), flush=True)
     who = np.array(who); M = alike(lines); own = who[:, None] == who[None]; far = M[~own]

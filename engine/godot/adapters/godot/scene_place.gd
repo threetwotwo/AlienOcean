@@ -3,7 +3,7 @@
 ## corals and shells in one ReefCell (batches, each at the level its distance asks for, light shadows, solid), stones in the reef rocks' baked skin and solid,
 ## soft corals and anemones alive (SoftLife), and the ground as the picture has it.
 ## File ("scene-place/1", written by a tool from the picture's scene, e.g. tools/blockout/calm_garden_level.py). Record frame: x right/east, y away/north, z over the sea.
-##   stones [{piece, at, coat: the ruling colour of its corals, if the piece has one}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
+##   stones [{piece, at, coat: the ruling colour of its corals, if the piece has one}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), fine: this one kind keeps each level so many times as far (default 1; a clam's painted ribs are finer than its coarse triangles and vanish), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
 ##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
 class_name ScenePlace
 extends Node3D
@@ -23,6 +23,9 @@ var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game:
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
+const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h)
+var rise := ""                           # beside a drifted sand mesh: how much higher the drawn sand lies than the ground's grid there
+var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
@@ -57,7 +60,7 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
-			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
+			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: drifted = true; rise = f.get_basename() + ".sand"; mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
 			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
 		i += 1
 
@@ -77,16 +80,42 @@ static func _touch(got: Dictionary) -> Shape3D:
 	for b: PackedVector3Array in got.blocks: f.append_array(back * b)
 	var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); return sh
 
+## [texture, corner x, corner z, cell, 1] of the drawn sand over the ground's grid, from the little file beside a drifted sand mesh (tools/rock_cast/sand_bank.py rise()); [] where there is none.
+func _bank() -> Array:
+	if rise == "" or not FileAccess.file_exists(rise): return []
+	var b := FileAccess.get_file_as_bytes(rise); var h := b.slice(0, 20).to_float32_array()
+	return [ImageTexture.create_from_image(Image.create_from_data(int(h[3]), int(h[4]), false, Image.FORMAT_RH, b.slice(20))), Vector4(h[0], h[1], h[2], 1.0)]
+
 func _stones(list: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
-	var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
+	var bank := _bank(); var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
 	for s in list:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
+			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
-	rocks.free()
+	_meet(); rocks.free()
+
+## Stones that are pushed into each other become one rock: each learns from the other's block of distances (tools/rock_cast/rock_field.py) where its skin runs. The one it shares most room with counts.
+func _meet() -> void:
+	var on: Array[MeshInstance3D] = []; for c in get_children(): if c is MeshInstance3D and (c as MeshInstance3D).has_meta("rock"): on.append(c)
+	var blocks := {}
+	for a in on:
+		var best := 0.0; var b: MeshInstance3D = null; var box := a.transform * a.mesh.get_aabb()
+		for q in on:
+			if q == a or not FileAccess.file_exists(String(q.get_meta("rock"))): continue
+			var v := box.intersection(q.transform * q.mesh.get_aabb()).get_volume(); if v > best: best = v; b = q
+		if b == null: continue
+		var f := String(b.get_meta("rock")); if not blocks.has(f): blocks[f] = _block(f)
+		var m := a.material_override.duplicate() as ShaderMaterial; var k: Array = blocks[f]; a.material_override = m
+		m.set_shader_parameter("mate_map", k[0]); m.set_shader_parameter("mate_reach", k[2] * b.transform.basis.x.length()); m.set_shader_parameter("mate_xf", Projection(Transform3D(Basis.from_scale(Vector3.ONE / k[1].size), -k[1].position / k[1].size) * (global_transform * b.transform).affine_inverse())); stats["meet"] = int(stats.get("meet", 0)) + 1
+
+## [texture, its room in the piece's own metres, reach]
+static func _block(f: String) -> Array:
+	var b := FileAccess.get_file_as_bytes(f); var h := b.slice(0, 32).to_float32_array(); var nx := int(h[4]); var ny := int(h[5]); var nz := int(h[6]); var im: Array[Image] = []
+	for z in nz: im.append(Image.create_from_data(nx, ny, false, Image.FORMAT_R8, b.slice(32 + z * nx * ny, 32 + (z + 1) * nx * ny)))
+	var t := ImageTexture3D.new(); t.create(Image.FORMAT_R8, nx, ny, nz, false, im); return [t, AABB(Vector3(h[0], h[1], h[2]) - Vector3.ONE * 0.5 * h[3], Vector3(nx, ny, nz) * h[3]), h[7]]
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
@@ -117,7 +146,7 @@ func _reef(list: Array) -> void:
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
 		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
-		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
 		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
