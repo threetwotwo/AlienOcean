@@ -74,3 +74,11 @@ def test_the_line_round_a_mark_swells_and_thins_and_frays_outward():
     P, sh = _flank(); bar = (np.abs(P[:, 1]) < 0.03).astype(float); H = K.Hide(P); r = K.rim(bar, 0.008, H); up = (r.reshape(sh)[sh[0] // 2:] > 0.5).sum(0) * 0.3 / sh[0]
     assert 0.005 < up.mean() < 0.012 and up.std() > 0.15 * up.mean() and r[np.abs(P[:, 1]) < 0.025].max() < 0.05 and r[np.abs(P[:, 1]) > 0.06].max() < 0.05
     even = K.rim(bar, 0.008, H, dict(calm=1.0)); e = (even.reshape(sh)[sh[0] // 2:] > 0.5).sum(0); assert e.std() < 1
+
+
+def test_a_living_mark_keeps_its_heart():
+    # (the close fish thread, 26 Dec: a mark with both words lost its heart, and with it a sergeant major's blue rim and a clownfish's white middle)
+    from creature_maker.coat import grown as G, pigment as K, skin as S
+    P, sh = _flank(240); bar = (np.abs(P[:, 1]) < 0.04).astype(float); H = K.Hide(P); a, own = K.lay(bar, [40.0, 0, -30], H); L = dict(lab=[40.0, 0, -30], heart=dict(lab=[90.0, 0, 0], rim_SL=0.01), express='hard')
+    g = dict(core=a, ring=None, cells=[], ringCells=None, cls='bars', own_rgb=own); c = S.to_lab(G.paint(np.full((len(P), 3), 0.5), [g], None, P, [L])); mid, rim = np.abs(P[:, 1]) < 0.02, (np.abs(P[:, 1]) > 0.034) & (np.abs(P[:, 1]) < 0.037)
+    assert c[mid, 0].mean() > 85 and c[mid, 0].std() > 0.5 and c[rim, 0].mean() < 60 and c[rim, 2].mean() < -12
