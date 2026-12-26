@@ -10291,8 +10291,8 @@
   }
  },
  "iris": {
-  "iris": "#1b1919",
-  "iris_ring": "#3c3835",
+  "iris": "#0e0c0c",
+  "iris_ring": "#1d1a19",
   "_origin": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): as black as the mask, a faint paler thread at the pupil"
  },
  "cover": {
@@ -10414,10 +10414,11 @@
   "skeleton.median.d2.rays_show": 0.35,
   "skeleton.median.an.rays_show": 0.35,
   "skeleton.median.caudal.rays_show": 0.4,
-  "skeleton.eye.pupil": 0.5,
+  "skeleton.eye.bulge": 0.05,
+  "skeleton.eye.pupil": 0.55,
   "paint.eye.look": {
-   "bright": 0.05,
-   "ring": 0.14,
+   "bright": 0.03,
+   "ring": 0.08,
    "inner": 0.08,
    "edge": 0.9,
    "strands": 0.4
