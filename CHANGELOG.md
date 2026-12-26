@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
+
+- A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
+
 ## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
 
 - Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
