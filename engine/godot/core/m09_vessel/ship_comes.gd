@@ -155,13 +155,14 @@ func _hands(dt: float, w: Dictionary) -> Dictionary:
 	var dir := to.normalized() if to.length() > 0.3 else leg; var speed := Vector2(vel.x, vel.z).length(); var high := -INF; var n := maxi(1, ceili((2.0 + speed * 2.2) / CELL)); var d := 0.0
 	for i in n + 1:
 		d = minf(i * CELL, left); var c := _cell(Vector3(flat.x + dir.x * d, 0, flat.y + dir.y * d)); high = maxf(high, _surely(c, w) + UNDER)
-	var y := minf(maxf(high, lerpf(goal.y, maxf(goal.y, pos.y), smoothstep(4.0, 14.0, left))), w.water - OVER)
+	var y := minf(maxf(high, lerpf(goal.y, maxf(goal.y, pos.y), smoothstep(4.0, maxf(14.0, 4.0 + 2.4 * (pos.y - goal.y)), left))), w.water - OVER)      # from high up it begins to sink sooner, so that it is slow when it reaches her
 	var climb := y - pos.y; var her_d: float = Vector2(w.her.x, w.her.z).distance_to(flat)
 	var want := minf(FAST, sqrt(2.0 * SOFT * maxf(left - 0.2, 0.0)) + 0.05); want = minf(want, SLOW + 0.30 * maxf(her_d - FAR, 0.0))
 	var yaw := atan2(-dir.x, -dir.y) if to.length() > 0.5 else float(w.yaw); var err := wrapf(yaw - float(w.yaw), -PI, PI)
 	if corner < INF: want = minf(want, sqrt(bend_v * bend_v + 2.0 * SOFT * maxf(corner - 0.5, 0.0)))      # slowly round a corner
 	want *= clampf(1.25 - absf(err) / 0.9, 0.0, 1.0)      # it turns first, then it goes
 	want *= clampf(1.0 - (climb - 0.5) / 1.6, 0.0, 1.0)      # and before a rise it goes up first
+	want *= lerpf(clampf(1.0 + (climb + 0.8) / 2.5, 0.35, 1.0), 1.0, smoothstep(9.0, 14.0, her_d))      # near her it does not come down on her from a height: it waits until it has sunk
 	if her_d < CLEAR and dir.dot(Vector2(w.her.x, w.her.z) - flat) > 0.0: want = 0.0      # she has swum before it
 	var f := Vector2(-sin(w.yaw), -cos(w.yaw)); var ahead := Vector2(vel.x, vel.z).dot(f)
 	var gently := lerpf(0.35, 1.0, smoothstep(6.0, 12.0, her_d))      # beside her it sinks slowly too

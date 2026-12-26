@@ -55,13 +55,13 @@ func _after(_n: int) -> void:
 		if v.atlas != null and c.t > 1.0 and c.rest < 0.0: c.gap = minf(c.gap, v.atlas.flight.pos.distance_to(m) - float(q[3]))
 	if c.rest < 0.0:
 		var d := Vector2(f.origin.x - s.pos.x, f.origin.z - s.pos.z).length()
-		if c.t > 1.0: c.near = minf(c.near, d); if d < 7.0: c.hasty = maxf(c.hasty, v.velocity.length())
+		if c.t > 1.0: c.near = minf(c.near, d); if d < 7.0 and v.velocity.length() > c.hasty: c.hasty = v.velocity.length(); c.how = "%.1f m off, sinking %.1f, the stream %.1f" % [d, -v.velocity.y, v.drift.length()]
 		if c.flash == INF and c.t > 0.6 and v.mind._answer < 0.1: c.flash = c.t - 0.5
 		if c.t > 1.0 and not v.comes.on() and v._wakes <= 0.0: c.rest = c.t - 0.5
 		elif c.t > 90.0: c.rest = 99.0
 		if c.rest >= 0.0:
 			var us: Array = c.cost; var sum := 0.0; for u in us: sum += u
-			print("-- %s: %s after %.1f s from %.0f m away (%s), %.1f m from her, %.1f m higher, nearest %.1f, near her %.1f m/s, deepest %.0f mm at %s, looked %d ticks, %.2f ms mean, %.2f worst" % [c.n, v.comes.state, c.rest, from.origin.distance_to(c.p), c.kind, d, f.origin.y - s.pos.y, c.near, c.hasty, c.deep * 1000.0, str(c.where.snapped(Vector3.ONE * 0.1)), us.size(), sum / us.size() / 1000.0, us.max() / 1000.0])
+			print("-- %s: %s after %.1f s from %.0f m away (%s), %.1f m from her, %.1f m higher, nearest %.1f, near her %.1f m/s (%s), deepest %.0f mm at %s, looked %d ticks, %.2f ms mean, %.2f worst" % [c.n, v.comes.state, c.rest, from.origin.distance_to(c.p), c.kind, d, f.origin.y - s.pos.y, c.near, c.hasty, c.get("how", ""), c.deep * 1000.0, str(c.where.snapped(Vector3.ONE * 0.1)), us.size(), sum / us.size() / 1000.0, us.max() / 1000.0])
 			ok(v.comes.state == "here" and d > 3.2 and d < 5.5, c.n + ": G1 it rests beside her"); ok(c.deep < 0.06, c.n + ": G2 the hull stays out of rock and coral"); ok(c.hasty < 2.2 and c.near > 2.9, c.n + ": G3 slowly beside her")
 			ok(sum / us.size() < 600.0 and us.max() < 2500.0, c.n + ": G4 the look costs little"); ok(c.gap > 0.0, c.n + ": G6 Atlas keeps out of it, %.2f m" % c.gap)
 	else:
