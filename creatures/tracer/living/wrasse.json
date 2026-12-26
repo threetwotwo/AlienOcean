@@ -52,11 +52,11 @@
  ],
  "top_from": "depth of the body on five side views: 0.23, 0.24, 0.25, 0.30 and 0.31 of the length (the last two big males, their heads turned a little to the eye); 0.27 taken. The specimen was 0.32 deep with a tail stem of 0.195; living stems are 0.12 to 0.18",
  "eye": {
-  "x": 0.098,
-  "y": 0.012,
-  "R": 0.0215
+  "x": 0.092,
+  "y": 0.035,
+  "R": 0.0212
  },
- "eye_from": "73792431 (0.075, 0.012), 156380485 (0.087, -0.005), 302765909 (0.14, 0.025), 188665939 (0.12, -0.003 at the same head length): the living eye stands level with the snout, the specimen's stood at 0.047",
+ "eye_from": "26 Dec: the eye's place in the head's own height, which does not hang on how the fish is pitched: 0.61 to 0.65 on three from the side (iNaturalist 292564442, 9029215, 42079174, measured only), 0.58 head-on; at 0.012 it stood at 0.46, a whole eye too low. The four read before were seen from above or bent, their y read off the mouth: 73792431 (0.075, 0.012), 156380485 (0.087, -0.005), 302765909 (0.14, 0.025), 188665939 (0.12, -0.003 at the same head length): the living eye stands level with the snout, the specimen's stood at 0.047",
  "fins": {
   "d1": {
    "edge": [

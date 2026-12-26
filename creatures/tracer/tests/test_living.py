@@ -19,7 +19,7 @@ def test_record_takes_the_living_shape():
 def test_what_is_not_named_rides_on_the_body():
     D0 = json.loads(json.dumps(D)); R0 = D0['record']; M = R0['skeleton']['median']
     for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)): u = np.linspace(*M[k]['u'], 9); M[k]['edge'] = np.c_[u, edge_of(R0['outline'][side])(u) + sg * np.sin(np.linspace(0, np.pi, 9)) * 12].tolist()
-    R = living.apply(D0, dict(LV, fins={}))['record']
+    R = living.apply(D0, dict({k: v for k, v in LV.items() if k != 'mouth'}, fins={}))['record']
     for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)):
         h = lambda Q: np.array([sg * (y - edge_of(Q['outline'][side])(u)) for u, y in Q['skeleton']['median'][k]['edge']]); assert np.abs(h(R) - h(R0)).max() < 0.03
     assert [p[0] for p in R['mouth']['seam']] == [p[0] for p in R0['mouth']['seam']]
@@ -113,3 +113,18 @@ def test_a_finishers_hand_is_laid_over_every_rebuild():
 def test_a_mouth_falls_evenly_to_its_corner():
     """seen from the side a living mouth's line is nearly straight: half way back it has fallen about half (0.35 to 0.5), not a quarter and then a plunge (25 Dec: a clownfish that sulked)"""
     assert 0.35 < 0.5 ** living.FALL <= 0.5
+
+
+def test_the_mouths_line_starts_where_the_living_file_says():
+    # (26 Dec: with the line at the snout's very tip a snapper and a trevally wore a duck's bill)
+    at = {}
+    for f in (0.0, -0.012): R = living.apply(D, dict(LV, fins={}, mouth=dict(corner=[0.086, -0.025], fall=1.2, front=f, lip_low=[0.02, 0.014])))['record']; at[f] = R['mouth']['seam']
+    SL = R['outline']['end']; assert abs((at[-0.012][0][1] - at[0.0][0][1]) / SL + 0.012) < 1e-4 and at[-0.012][-1] == at[0.0][-1] and all(a[1] >= b[1] for a, b in zip(at[-0.012], at[-0.012][1:]))
+    assert R['lips']['thick']['lo'] == [round(0.02 * SL, 3), round(0.014 * SL, 3)]
+
+
+def test_a_faces_marks_go_with_its_eye():
+    # (26 Dec: a moon wrasse's bands all run to its eye; the eye went up a whole eye, the bands stayed)
+    marks = [dict(prepattern=dict(outlines=[[[0.098, -0.08], [0.098, 1.0], [0.098, -1.0], [0.05, 0.2], [0.4, 0.1], [0.0, 0.1]]])), dict(name='spots, nothing laid by hand')]
+    R = dict(paint=dict(marks=marks)); living.marks_with_eye(R, 0.098, -0.08, 0.092, 0.24); o = R['paint']['marks'][0]['prepattern']['outlines'][0]
+    assert np.allclose(o[0], [0.092, 0.24], atol=1e-3) and o[1][1] == 1.0 and o[2][1] == -1.0 and 0.2 < o[3][1] < 1 and o[4:] == [[0.4, 0.1], [0.0, 0.1]]
