@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): her way into the garden, no longer bare
+- What you will see from behind her: small groups of clearly different corals at the first hill's foot, on its face and at its end, with open sand between them; far ahead on the sand a great pink table coral in its own pool of sun, as a goal to swim to; a teal antler against open water on the hill's shoulder. The teal top of the hill has five kinds of coral, before two.
+- Two blind judges, order swapped, took the new way in on all four questions (less copied, grouping, verticality, white space) in both views; their shared wishes (goal clear of the bush behind it, larger and in the sun; one violet dome instead of two; single pieces off the wall) are in.
+- On that stretch no coral has its double within a metre. 2,307 corals in the garden (2,330 is the limit).
+- Plan: tools/blockout/garden_steps/way_groups.json, run on the scene after domes_apart.json. Dyed for it: a table coral in soft rose, teal staghorns, thickets, fingers and one teal antler (v249, `dye.py` 0.3.1).
+- LEARNT: she swims the garden at her own height, from behind her: a goal must stand clear of what is behind it in that picture, and pale, for red is brown from 12 m on.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the garden's hill with the domes without copies side by side (Gary: "Yes, use it and go on")
 - What you will see: the hill keeps its groups, places and colours, but no coral has its double beside it any more; bare dark rock rests between the groups; one tall fan is its high point, with an open antler and a leaning tower against the water.
 - Counted on the hill: 45 of 100 corals had the same mesh within a metre, now 3 (254 corals, now 211). Two blind judges, order swapped, took the new hill in both views on all four questions (less copied, grouping, verticality, white space).
