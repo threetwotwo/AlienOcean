@@ -364,6 +364,16 @@ def fin_points(fins, out, FR=ATLAS):
     return np.concatenate(Vs), np.asarray(Fs, int), np.concatenate(P_), (np.concatenate(R_), np.concatenate(C_))
 
 
+def on_fins(fins, names, r, c, FR=ATLAS):
+    """which texels (rows, cols of the fin atlas) lie on the fins of these names (a pair by its one name, 'pelvic')"""
+    on = np.zeros(len(r), bool); u, v = (np.asarray(c) + 0.5) / FR, (np.asarray(r) + 0.5) / FR
+    for nm, f in fins.items():
+        if (nm[:-2] if nm[-2:] in ('_L', '_R') else nm) in names: q = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = q.min(0), q.max(0); on |= (u >= u0) & (u <= u1) & (v >= v0) & (v <= v1)
+    return on
+
+
+RIM_OVER_POCKET = 0.8      # DEFAULT, read off one sharp close-up of a living bluestripe snapper: a scale whose free edge holds the pigment is pale to its edge, so its pocket's shade (dark in front, light behind) gives way by this much of the edge's
+                     # own share (record paint.ground.scales); laid over one another they cancelled out, and the dark rims all but went (26 Dec)
 OWN_COAT = ('body_base_own.png', 'body_orm_own.png')      # the body's coat without the tail's join, for the close level (export_glb)
 JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward into the stalk's skin over this many stalk depths at the edge (photos: the
                      # scaled skin thins out over the ray bases and takes the fin's colour, no line)
@@ -576,7 +586,8 @@ def bake_body(B, uvr, res, out, fins=None):
         nk = LK['near_skin']; NS = np.zeros((res, res, 4)); r_ = np.mod(np.sin(SID * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
         ll_ = ll * np.clip(rk, 0.2, 1)      # (a skin whose scales do not show has no furrow down its side either)
         sn = np.where(x < 0.9 * XEND, skin.whole_scales(sw, SIDS, P), sw); amp0 = sn * nyq * rk      # (up close a scale is there or it is not; at the stalk's end the tail's root takes them over)
-        relief, tone = h0 * amp0 * 0.55 + ll_ * 0.5, (nk['pocket'] * (h0 - HBAR) + nk['tone'] * 2 * r_) * amp0
+        pocket = nk['pocket'] * (1 - RIM_OVER_POCKET * skin.edge_share(PALE, hb_)) if PALE and float(lstar(np.asarray([PALE['rgb']]))[0]) < float(lstar(np.asarray([rec['paint']['back']]))[0]) else nk['pocket']
+        relief, tone = h0 * amp0 * 0.55 + ll_ * 0.5, (pocket * (h0 - HBAR) + nk['tone'] * 2 * r_) * amp0
         cheek = []      # (OWN: where on the skin which scales lie: their share, their ids, their length)
         if nk.get('cheek') and SC['lateral_line'] > 0:
             # the cheek, the cover and the nape are scaled too, with smaller scales that end round the eye and on the bare snout (a bare head on a
@@ -796,7 +807,8 @@ def bake_body(B, uvr, res, out, fins=None):
         own_c, col = [skin.margins(c_, P, EDGES, eye_, SK) for c_ in (own_c, col)]; np.save(os.path.join(out, 'skin_vein.npy'), VE.astype(np.float32))
         if fins:      # the fins are the same skin: the back fin takes the back's deep end of the pigment, the anal fin the belly's
             Q_, (r_, c_i) = fin_points(fins, out)[2:]; at_ = os.path.join(out, 'fin_base.png'); fb = np.asarray(Image.open(at_).convert('RGBA'), float)[::-1] / 255.0
-            q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); own_ = q_; q_ = skin.living(q_, Q_, np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1), dict(LK['skin'], drift=0.0))
+            q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); own_ = q_; hq_ = np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1); hq_ = np.where(on_fins(fins, PA.get('fins_own_hue') or (), r_, c_i), np.maximum(hq_, 0), hq_)      # (but a fin of a pigment of its own holds it whole below as well: a bluestripe snapper's belly fins are its strongest lemon, and in the belly's pale end they came out cream, 26 Dec)
+            q_ = skin.living(q_, Q_, hq_, dict(LK['skin'], drift=0.0))
             Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2]); q_ = skin.keep_hue(own_, q_, Q_)      # (as on the body: a clear yellow side fin leaned 15 deg to red and stood there as a brown plank, 25 Dec)
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
     else: own_c = col

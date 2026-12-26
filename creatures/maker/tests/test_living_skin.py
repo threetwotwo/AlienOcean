@@ -503,3 +503,13 @@ def test_a_faces_scales_are_quieter_than_the_flanks_and_a_species_may_say_how_mu
     N = ao_style.PROFILES['nemo']['near_skin']; f = skin.face_scales
     assert f({}, N)[1] < 0.6 and f({}, N)[0] < 0.8 and f({}, N)[0] > f({}, N)[1]
     assert f(dict(face=1.0), N) == (1.0, 1.0) and f(dict(face=0.0), N) == (0.0, 0.0) and f(None, {}) == (1.0, 1.0)      # (planted: no word on faces, full strength)
+
+
+def test_a_fin_of_its_own_pigment_is_as_strong_under_the_belly_as_on_the_back():
+    """a bluestripe snapper's belly fins are its strongest lemon; shaded like the belly they came out cream (26 Dec)"""
+    from creature_maker.maps import on_fins
+    box = lambda u, v: dict(UV=[[u, v], [u + .3, v], [u + .3, v + .3], [u, v + .3]]); fins = {'anal': box(.05, .05), 'pelvic_L': box(.5, .05), 'pelvic_R': box(.5, .05), 'caudal': box(.05, .5)}
+    r, c = np.array([20, 20, 60, 90]), np.array([20, 65, 20, 90]); assert on_fins(fins, ('pelvic', 'caudal'), r, c, 100).tolist() == [False, True, True, False] and not on_fins(fins, (), r, c, 100).any()
+    from creature_maker.ao_style import profile
+    n = 4000; P = np.random.default_rng(0).uniform(-.05, .05, (n, 3)); K = dict(profile('nemo')['skin'], drift=0.0); c = skin.to_rgb(np.tile([84., -21., 82.], (n, 1))); below, whole = (np.median(skin.to_lab(skin.living(c, P, np.full(n, h), K)), 0) for h in (-1., 0.))
+    assert np.hypot(*whole[1:]) > np.hypot(*below[1:]) + 4 and whole[0] < below[0] - 2          # (what the pale end takes from a strong yellow)
