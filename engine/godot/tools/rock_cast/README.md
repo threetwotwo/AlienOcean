@@ -23,7 +23,8 @@ Two judges who knew nothing of the question looked for matching pairs among 12 s
 | piece | use |
 |---|---|
 | `v8_head_cast_one` | the loose rock, 3.2 x 2.5 x 2.0 m, any side up, .3 to 1.3 of its size, up to 12 in one view |
-| `v8_head_cast_fin` | the mark: a tall leaning stone, 3.9 m; it stands, turned as you like, 1.3 to 1.9 of its size |
+| `v8_head_cast_two` | the second loose rock, blockier and stepped: together they hold about 24 in one view (reckoned from the first one's limit, not judged) |
+| `v8_head_cast_fin2` | the mark: a tall leaning blade with one low shoulder, 4.0 m, 1.3 to 1.9 of its size. It leans to its own -y: turn it so that it leans the way she should go, and mirror every other one (the first growth, `cast_fin`, had a round knob on top: beside the girl it read as a head on shoulders) |
 | `v8_head_ledge_a2`, `_b2` | rock in place: broken beds that crop out of the sand (.4 m out). They carry a group of corals, so that none has to grow on bare sand |
 | `v8_head_ridge_a2` | a long low back for afar |
 
@@ -34,11 +35,12 @@ Rock in place is laid as beds lie: all of one place dip the same way (within 12 
 - `ledge_grow.py`: rock in place. Two or three beds, each with its own broken outline, the upper ones smaller; gaps where a joint opened, a slab that slid off, crumbs, a foot that runs out flat and uneven.
 - `cast.py <piece> <out>`: record -> finished piece. `../reef_rock/install.py cast.json <out>`: into the store and the lock file.
 - `rock_way.py <place.json> <level> <pieces> <out.json>`: lays the cast along a way so that it leads. Its words (mark, bank, ridge, gate, rest) and pass numbers stand at its top; it looks for the places itself and says which number is missed.
+- `way_film.gd`: she swims a level's way through the game's own input and camera; with `--hide` the same swim without the rocks. `ways/`: what was asked of `rock_way.py` in each place.
 - `yard.py`: clay pictures of any arrangement, seconds each. `alike.py`: a machine's eye for copies, to sort arrangements before a person or a judge looks.
 
 ## How the game draws them (`look/rock_surface.gdshader` `use_rc`)
 - `T_<piece>_RC4.png` holds no colour: red = how high on the living skin (seam to crown), green = tone, blue = the share of the quiet kind. The place gives the six shades (`world_dress/dress_cell.gd` COATS; a scene row's `"coat"`: gold, earth, green, rose, violet). One map serves every coat: 3 maps a rock, not 7.
 - Light and growth follow the world's up, not the rock's.
-- A thin line of the sand's own colour lies at the foot, by the plane of the sand under each stone (`scene_place.gd` `_foot`), deeper in the hollows.
+- A thin line of the sand's own colour lies at the foot, by the slope and curve of the sand under each stone (`scene_place.gd` `_foot`; a flat plane left a white rim in mid air on a hillside), deeper in the hollows.
 - `earth` is the coat of the calm garden's ledges (brown, olive in the hollows). Full green and rose in the sun read as a toy and as meat there.
 - A mirrored rock (one axis times -1) counts as another one for the eye.

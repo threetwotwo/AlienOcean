@@ -34,9 +34,10 @@ uniform float use_bake_bc = 0.0;
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
-instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, as a plane: height = x * foot.x + z * foot.y + foot.z; w = 1 where it is known (scene_place.gd)
+instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, x and z from its own middle: height = x * foot.x + z * foot.y + foot.z, and how it curves; w = 1 where it is known (scene_place.gd)
+instance uniform vec3 foot_c = vec3(0.0, 0.0, 0.0);      // x * x, x * z, z * z: on a slope or in a trough a flat plane left a white rim in mid air
 uniform vec3 dust_c : source_color = vec3(0.83, 0.89, 0.745);      // measured: with this it comes out as the sand beside it does, between sun and shade
-uniform float dust_h = 0.05;      // m over the sand that wear its dust, more on what faces up and in its hollows
+uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
@@ -116,9 +117,9 @@ vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py pain
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
 	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
 }
-float dust(vec3 p, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
-	float h = p.y - (p.x * foot.x + p.z * foot.y + foot.z), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return foot.w * 0.92 * (1.0 - smoothstep(0.15 * t, t, h)) * smoothstep(-0.30, -0.12, h);      // (what shows far under the plane stands in a dip the plane doesn't know: left bare)
+float dust(vec3 p, vec2 o, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there
+	float h = p.y - (dot(o, foot.xy) + foot.z + dot(vec3(o.x * o.x, o.x * o.y, o.y * o.y), foot_c)), t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.55, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
+	return foot.w * 0.92 * (1.0 - smoothstep(0.15 * t, t, h)) * smoothstep(-0.20, -0.08, h);      // (what shows far under it stands in a dip this doesn't know: left bare)
 }
 
 void fragment() {
@@ -162,7 +163,7 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
-	float df = use_rc > 0.5 && foot.w > 0.0 ? dust(wpos, wnorm.y, texture(bake_rc, UV).r) : 0.0; alb = mix(alb, dust_c, df);
+	float df = use_rc > 0.5 && foot.w > 0.0 ? dust(wpos, wpos.xz - NODE_POSITION_WORLD.xz, wnorm.y, texture(bake_rc, UV).r) : 0.0; alb = mix(alb, dust_c, df);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""rock_way.py 0.1.0 (rock cast, 27 Dec 2026): lays the cast along a way, so that rock leads her from one place to the next.
+"""rock_way.py 0.2.0 (rock cast, 27 Dec 2026): lays the cast along a way, so that rock leads her from one place to the next.
 
 Gary, 26 Dec: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point."
 What leads a swimmer is not an arrow but a next thing to swim to (plans/open_world_map/WHITE_SPACE.md: empty but aimed). So a way is written as a sentence of five words:
-  MARK   a tall fin on the outside of a bend, so it stands ahead of her as she comes, on the shoulder of the ground where it rises over her own height. It leans the way she should go. A smaller block or two fell from it and lie at its foot.
+  MARK   a tall fin on the outside of a bend, so it stands ahead of her as she comes, on the shoulder of the ground where it rises over her own height. It leans the way she should go (every other one mirrored, so two never look the same). A smaller block or two fell from it and lie at its foot.
   BANK   a ledge a few strokes before a mark: the bed the mark stands on shows there again. It carries what grows.
   RIDGE  a long low back far off to the side, running with the way: the lines meet where she is going.
   GATE   two standing stones at the end. What lies between them is the next place.
@@ -19,8 +19,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from finish_head import read_glb
 from stone_own import Sand
-FIN, ONE, LEDGES, RIDGE = 'v8_head_cast_fin', 'v8_head_cast_one', ('v8_head_ledge_a2', 'v8_head_ledge_b2'), 'v8_head_ridge_a2'
+FIN, TALL, LOOSE, LEDGES, RIDGE = 'v8_head_cast_fin2', 0.8 * 4.0, ('v8_head_cast_one', 'v8_head_cast_two'), ('v8_head_ledge_a2', 'v8_head_ledge_b2'), 'v8_head_ridge_a2'
 PASS = {'next mark in view, share of the way': (0.95, 1), 'open water or far ground behind its top': (0.90, 1), 'two copies in one view, least turn apart (deg)': (60, 1), 'nearest to a half turn (deg)': (10, 1), 'bare way (no rock within 8 m)': (0.45, 1), 'longest busy stretch (s)': (10, -1), 'rock to the middle of the way (m)': (1.6, 1)}
+LEAN = math.pi / 2      # the fin's own frame leans to -y: turned by this it leans ahead
 SPEED = 3.4      # m/s, her cruise (plans/open_world_map/ROUTE_RHYTHM.md)
 
 
@@ -48,8 +49,8 @@ class Cast:
 def lay(way, sand, cast, q, seed):
     rng = np.random.default_rng(seed); S = []; coat = q.get('coat', 'earth'); dip = math.radians(q.get('dip', 0)); side = 0
     h = lambda x, y: float(sand(np.array(x), np.array(y)))
-    def put(piece, xy, R, scale, sink, role, loose):
-        V = cast.V(piece) @ (R * scale).T; low, top = V[:, 2].min(), V[:, 2].max(); z = h(*xy) - (low + sink * (top - low)) if loose else h(*xy) - sink; S.append(dict(piece=piece, M=R * scale, R=R, at=np.array([*xy, z]), role=role, loose=loose, flip=False, r=float(np.abs(V[:, :2]).max()), top=z + top, coat=coat)); return S[-1]
+    def put(piece, xy, R, scale, sink, role, loose, flip=False):
+        M = R @ np.diag([-1 if flip else 1, 1, 1]) * scale; V = cast.V(piece) @ M.T; low, top = V[:, 2].min(), V[:, 2].max(); z = h(*xy) - (low + sink * (top - low)) if loose else h(*xy) - sink; S.append(dict(piece=piece, M=M, R=R, at=np.array([*xy, z]), role=role, loose=loose, flip=flip, r=float(np.abs(V[:, :2]).max()), top=z + top, coat=coat)); return S[-1]
     def off(m, sd, out): p, d = way.at(m), way.dir(m); return p[:2] + out * sd * np.array([-d[1], d[0]])
     def stand(m, sd, tall):
         """How far out a tall rock stands: the first place from the way's edge where it rises over her own height, so that she sees it against the water. That is the shoulder of a valley, where rock crops out of the sand in the sea too; the floor stays bare."""
@@ -62,21 +63,21 @@ def lay(way, sand, cast, q, seed):
                 if best is None or cost < best[0]: best = (cost, m + dm, c, k)
         _, m, c, k = best; d = way.dir(m); y = math.atan2(d[1], d[0]) + sd * math.pi / 2 + rng.uniform(-0.2, 0.2); t = min(math.hypot(k[0], k[1]), 0.21); u = np.array([-k[0], -k[1], 0]) * (t / max(math.hypot(k[0], k[1]), 1e-6)) + [0, 0, 1]; u /= np.linalg.norm(u); v = np.array([0, 0, 1.0]); w = np.cross(v, u); K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); T = np.eye(3) + K + K @ K / (1 + v @ u)
         return put(piece, c, T @ Rz(y + (math.pi if math.cos(y - dip) < 0 else 0)), scale, sink, role, False)
-    def tall(m, sd, scale, turn, role):
-        go = way.dir(min(m + 6, way.len)); yaw = math.atan2(go[1], go[0]); out, up = stand(m, sd, 0.8 * 3.85 * scale); c, k = math.cos(.16), math.sin(.16)
-        return put(FIN, off(m, sd, out), Rz(yaw) @ np.array([[c, 0, k], [0, 1, 0], [-k, 0, c]]) @ Rz(turn), scale, 0.20, role, True), out, yaw
+    def tall(m, sd, scale, turn, role, flip):      # the lean points the way, so two of them never differ by a half turn: every other one is the mirrored stone
+        go = way.dir(min(m + 6, way.len)); yaw = math.atan2(go[1], go[0]); out, up = stand(m, sd, TALL * scale); c, k = math.cos(.16), math.sin(.16)
+        return put(FIN, off(m, sd, out), Rz(yaw) @ np.array([[c, 0, k], [0, 1, 0], [-k, 0, c]]) @ Rz(turn), scale, 0.20, role, True, flip), out, yaw
     marks = q['marks']
     for i, m in enumerate(marks):      # a mark rises a fifth of the stretch it is seen across: 11 degrees of her view when it first counts; at half that it is one more stone (first look in the game)
-        w = way.bend(m); first = -1 if w > 0.05 else 1 if w < -0.05 else -side or 1; s = 0.2 * (m - marks[i - 1] if i else 26) / (0.8 * 3.85) * rng.uniform(0.92, 1.1); reach = {sd: stand(m, sd, 0.8 * 3.85 * s) for sd in (1, -1)}
+        w = way.bend(m); first = -1 if w > 0.05 else 1 if w < -0.05 else -side or 1; s = 0.2 * (m - marks[i - 1] if i else 26) / TALL * rng.uniform(0.92, 1.1); reach = {sd: stand(m, sd, TALL * s) for sd in (1, -1)}
         side = first if reach[first][1] > 1.3 or reach[first][1] >= reach[-first][1] else -first      # the outside of the bend, where the ground carries it; two in a row on one side only if the ground says so
         if q.get('sides'): side = q['sides'][i]
-        f, out, yaw = tall(m, side, s, rng.uniform(-0.6, 0.6) + (math.pi / 2 if i % 2 else -math.pi / 2), 'mark')
+        f, out, yaw = tall(m, side, s, LEAN + rng.uniform(-0.6, 0.6), 'mark', i % 2 == 1)
         for k, sc in enumerate((0.56, 0.31)[:1 + (i % 2)]):      # what fell from it, on the side of the way and a little ahead
-            a = yaw - side * (0.75 + 1.0 * k + rng.uniform(-0.15, 0.15)); sc *= rng.uniform(0.92, 1.12) * s; put(ONE, f['at'][:2] + (1.0 * s + 1.1 * sc) * np.array([math.cos(a), math.sin(a)]), any_side(rng), sc, rng.uniform(0.24, 0.40), 'fallen', True)
+            a = yaw - side * (0.75 + 1.0 * k + rng.uniform(-0.15, 0.15)); sc *= rng.uniform(0.92, 1.12) * s; put(LOOSE[(i + k) % 2], f['at'][:2] + (1.0 * s + 1.1 * sc) * np.array([math.cos(a), math.sin(a)]), any_side(rng), sc, rng.uniform(0.24, 0.40), 'fallen', True)
         if i % 3 != 1 or q.get('all_banks'): in_place(LEDGES[(i // 2) % 2], m - 4.2, side, max(out - 1.2, 0.72 * way.at(m)[3] + 2.4), 'bank', rng.uniform(0.95, 1.1), 0.04)      # the bed it stands on shows again a few strokes before it
     for m, sd, out in q.get('banks', []): in_place(LEDGES[len(S) % 2], m, sd, out, 'bank', rng.uniform(0.95, 1.12), 0.04)
     for m, sd, out in q.get('ridges', []): in_place(RIDGE, m, sd, out, 'ridge', rng.uniform(1.0, 1.2), 0.10)
-    if q.get('gate'): tall(way.len - q.get('gate_before', 5.0), 1, 1.75, 1.9, 'gate'); tall(way.len - q.get('gate_before', 5.0) - 2.0, -1, 1.35, -0.4, 'gate')
+    if q.get('gate'): tall(way.len - q.get('gate_before', 5.0), 1, 1.75, 0.35, 'gate', False); tall(way.len - q.get('gate_before', 5.0) - 2.0, -1, 1.35, 2.3, 'gate', True)      # both lean ahead and over the way: a door
     return S, marks
 
 
@@ -119,8 +120,8 @@ def check(way, S, marks, sand):
 def one(way, sand, cast, q, seed):
     rng = np.random.default_rng(seed + 900); S, marks = lay(way, sand, cast, q, seed)
     def again(i):      # another side up, or the mirrored rock; its foot keeps its place
-        s = dict(S[i]); sc = np.linalg.norm(s['M'][:, 0]); s['flip'] = rng.random() < 0.5; up = s['role'] in ('mark', 'gate'); s['R'] = s['R'] @ Rz(rng.uniform(-math.pi, math.pi)) if up else any_side(rng)
-        s['M'] = s['R'] @ np.diag([1, -1 if s['flip'] else 1, 1]) * sc; z = cast.V(s['piece']) @ s['M'].T; z0 = float(sand(np.array(s['at'][0]), np.array(s['at'][1]))); s['at'] = np.array([*s['at'][:2], z0 - (z[:, 2].min() + (0.20 if up else 0.3) * np.ptp(z[:, 2]))]); s['top'] = s['at'][2] + z[:, 2].max(); return s
+        s = dict(S[i]); sc = np.linalg.norm(s['M'][:, 0]); up = s['role'] in ('mark', 'gate'); s['flip'] = s['flip'] if s['role'] == 'gate' else rng.random() < 0.5; s['R'] = s['R'] @ Rz(rng.uniform(-0.5, 0.5)) if up else any_side(rng)      # a tall one keeps its lean
+        s['M'] = s['R'] @ np.diag([-1 if s['flip'] else 1, 1, 1]) * sc; z = cast.V(s['piece']) @ s['M'].T; z0 = float(sand(np.array(s['at'][0]), np.array(s['at'][1]))); s['at'] = np.array([*s['at'][:2], z0 - (z[:, 2].min() + (0.20 if up else 0.3) * np.ptp(z[:, 2]))]); s['top'] = s['at'][2] + z[:, 2].max(); return s
     F = fault(turns(way, S)); k = 0
     while F and k < 60:      # the guard: one of the worst pair is laid again, and stays so if that helps
         i = max(F, key=F.get)[rng.integers(2)]; old, S[i] = S[i], again(i); G = fault(turns(way, S)); k += 1
