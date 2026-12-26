@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A big folded coral, ready for the lilac hill (27 Dec, big corals thread; Gary: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics")
+- What you will see: nothing yet; the piece is in the store and waits for the garden's scene and Gary's yes. One broad coral of overlapping violet folds with growth ridges, on the side of the lilac hill she passes on her way out, in place of four small corals.
+- New `tools/reef/kit/hero_folds.py` grows the folds on the hill's own measured surface (`kit/grounds/lilac_hill_out.json`), so the piece fits that seat only: `kf_folds_a_mauve_v267`, five levels, at (-4.34, 18.57, -7.2), not turned, not scaled.
+
 ## Every coral of the calm garden grows on rock again (27 Dec, garden picture thread with the big corals and rock threads; Gary: "Corals are growing on the sand bed again n they aren't supposed to do? Early work had slabs to fix this. Work with new rock thread to figure out a truly elegant solution")
 - What you will see: low, half-buried brown ledges run out of the big stones' feet; the red fans, the rose and orange corals, the sea whips, the pink tiered coral and the large sea anemones stand on them. Corals beside a stone have moved up onto it. A ledge wears the colour of the stone it runs out of, and low creeping corals (`kf_kit_creeper_*_v266`, small sea life thread) grow over its broken front.
 - WHY it came back: a layout step could seat a coral on sand (`garden_step.py` put, drift, group) and no garden test asked. About 390 of 2,220 stood on sand, 190 more lay on sand beside their stone.
