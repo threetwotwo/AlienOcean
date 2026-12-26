@@ -34282,51 +34282,198 @@
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
-   "md5": "1d7c76a1caafd8abaf21181c2531355b",
-   "bytes": 9501328,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "2469872946a19ab779a7fe16d13cce02",
+   "bytes": 12279844,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish.glb",
-   "md5": "7053a026919bb27393ca60d3f3b095f2",
-   "bytes": 1933660,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "92f71f3f2c8c3fd71d40853760409362",
+   "bytes": 2696688,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD1.glb",
-   "md5": "029482a01be06e4724b74e915a8eba78",
-   "bytes": 399608,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "5bc1681e3929f0735d1836181a67e3a2",
+   "bytes": 468004,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_LOD2.glb",
-   "md5": "aeb8ee57a4eb7cddc8b0b2c3c6067215",
-   "bytes": 309872,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "74df6dc01e5ddc325048dd2699879b63",
+   "bytes": 369856,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_base.png",
-   "md5": "0f224fd149d27dae0fcf32a68f4ac9ee",
-   "bytes": 31765,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "f9b3319b742c87460e78948fba38eba5",
+   "bytes": 30541,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_normal.png",
-   "md5": "f78df3850031a2133a7f62ae4399a0ec",
-   "bytes": 15421,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "a6124e3defa9ac6b7e0ad513ca8ead53",
+   "bytes": 11481,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_far_orm.png",
-   "md5": "bf7036a10353a553d2758615f242a3cf",
-   "bytes": 6113,
-   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r1_dec25/",
+   "md5": "bafb66a9a766dccd6c6c179b4f943737",
+   "bytes": 6222,
+   "store": "project files assets/creatures/acanthurus_triostegus_nemo/r2_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
+   "md5": "1c3be26dc6f55a83674f23874ee42b01",
+   "bytes": 11606028,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish.glb",
+   "md5": "1a1509ba2fbfa5af1cc780b4522d7590",
+   "bytes": 2597716,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD1.glb",
+   "md5": "a6755cbb72c9b4a241a0384f74a7729d",
+   "bytes": 478312,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD2.glb",
+   "md5": "5871c5c7901cfdad7d3075976908ca76",
+   "bytes": 372200,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_base.png",
+   "md5": "49b62c3cebae9c197e51f6e8cdc45fcb",
+   "bytes": 30903,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_normal.png",
+   "md5": "ddfd10c4f81ee100c736e21e4bedc0b3",
+   "bytes": 14186,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_orm.png",
+   "md5": "cf0bee5a1f032318911aa154bf210590",
+   "bytes": 6081,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
+   "md5": "78f8a0a1f06c835d9d887ba99a7ec12b",
+   "bytes": 16440232,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish.glb",
+   "md5": "6b62a8d82c7858433ed90b7ca4e3f998",
+   "bytes": 2920096,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD1.glb",
+   "md5": "f0b0ae7129a0de6e1386fabbb0d58b73",
+   "bytes": 500684,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD2.glb",
+   "md5": "abb95035209a5ade254256c92c4f0811",
+   "bytes": 384840,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_base.png",
+   "md5": "16271b6859149c2fa78a797fd9790310",
+   "bytes": 146396,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_normal.png",
+   "md5": "c044c4dc26007899d8934d8b73b6d998",
+   "bytes": 51994,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_orm.png",
+   "md5": "290590ff5aa3291350f2b2afef521f61",
+   "bytes": 19128,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
+   "md5": "f16da4193f13041ce1af9e4efd0625db",
+   "bytes": 10579584,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
+   "md5": "cdbd50424fd697897597a265c818a58b",
+   "bytes": 2378388,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
+   "md5": "51b4b7a98f19e95303306e36ebbd59d1",
+   "bytes": 378000,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
+   "md5": "1096fecfe82d7be2060db95fdd392b8e",
+   "bytes": 299584,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
+   "md5": "a17bbe4debb3952c25390424a66901ca",
+   "bytes": 41200,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
+   "md5": "536e73dec3e0397281f876d20fca510d",
+   "bytes": 15376,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
+   "md5": "5946332cd91dc53bcf76ba346d6ce0ac",
+   "bytes": 7475,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -37142,6 +37289,146 @@
    "bytes": 13688,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_v256.tar",
    "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257.glb",
+   "md5": "31cfab668f77c0249ba70e41de03272e",
+   "bytes": 433596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l1.glb",
+   "md5": "8ead50b09b49f450a2f519c0500f4844",
+   "bytes": 217596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l2.glb",
+   "md5": "2943fc631c0eae6688e4cda781e2bc49",
+   "bytes": 73592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l3.glb",
+   "md5": "63125cf3a05a77683760d11f00ff9b6d",
+   "bytes": 17612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l4.glb",
+   "md5": "a349a74965212d6ea3a56af89c4b461d",
+   "bytes": 12640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257.glb",
+   "md5": "bc6d3705c068353e47a99b0d80eca579",
+   "bytes": 433600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l1.glb",
+   "md5": "250bf5232cedb957587885ffe1d0471f",
+   "bytes": 217604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l2.glb",
+   "md5": "4cba4aee354a0867ab51f874170bf8b3",
+   "bytes": 73596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l3.glb",
+   "md5": "8147dc4eccad7d412eaf7b72f71aefce",
+   "bytes": 17616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l4.glb",
+   "md5": "8f8853e31b46a81e7a7de903ca195624",
+   "bytes": 12648,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257.glb",
+   "md5": "d6f6ef306d2fa208e979f65b4fa081ae",
+   "bytes": 361548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l1.glb",
+   "md5": "c48db2fd15335dcc5f0cf2f595238517",
+   "bytes": 181548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l2.glb",
+   "md5": "4e7469d395ca8dd94179dc064e20c2a7",
+   "bytes": 62784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l3.glb",
+   "md5": "f4ebda1f36d9e7db6d9f5234986c921c",
+   "bytes": 15884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l4.glb",
+   "md5": "a35bc9dd4f1771feedaeffd337eb171d",
+   "bytes": 11332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257.glb",
+   "md5": "8eadab73c6c71d923062c3229b6a0d67",
+   "bytes": 361552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l1.glb",
+   "md5": "19c6dde41e182cb538aa0e9cc1ec4600",
+   "bytes": 181556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l2.glb",
+   "md5": "eca2fd70789cc29d3c62937fdbf00eee",
+   "bytes": 62792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l3.glb",
+   "md5": "b6425a197cb3e1d4a1a992484fda283f",
+   "bytes": 15892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l4.glb",
+   "md5": "13662fb6e5cc614b4d4d9d940f442ebb",
+   "bytes": 11340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v249.glb",
