@@ -1,5 +1,5 @@
 {
- "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): sea whips v258, a tall bunch close against the bare boulder and a small one apart, their rubble feet nearly under the sand (whole it read as a model stand), on her way in, so that their pale tips stand against the dark rock; both bend in one current along the rock, square to her look (toward her they read as straight sticks). One small rose bush at the foot. Not in it: a giant clam half way in (it wants to stand hinge down in a crack, mantle up, a small coral touching it, softer than turquoise) and a feather star.",
+ "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): sea whips v258, a tall bunch close to the bare boulder (a hand's breadth off: against it two stems ran into the rock and their tips floated) and a small one apart, their rubble feet nearly under the sand (whole it read as a model stand), on her way in, so that their pale tips stand against the dark rock; both bend in one current along the rock, square to her look (toward her they read as straight sticks). One small rose bush at the foot. Not in it: a giant clam half way in (it wants to stand hinge down in a crack, mantle up, a small coral touching it, softer than turquoise) and a feather star.",
  "reefs": [],
  "keep_n": false,
  "new": [
@@ -30,8 +30,8 @@
   {
    "name": "her way in: sea whips bent by the current before the bare boulder",
    "at": [
-    -15.5,
-    -39.1
+    -15.65,
+    -39.01
    ],
    "to": 0,
    "clear": 0.25,
@@ -44,7 +44,7 @@
      0,
      0.95,
      0,
-     242
+     236
     ]
    ],
    "small": [
@@ -55,7 +55,7 @@
      0.52,
      0.95,
      0,
-     232
+     228
     ],
     [
      "kf_kit_bush_rose_o4_v238",
