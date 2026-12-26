@@ -220,7 +220,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -236,7 +236,7 @@ func _ready() -> void:
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
 		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
-		if far_side: for m in _mats.duplicate(): _cast_mat(m)
+		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -471,17 +471,20 @@ static func _bending(tau: float) -> Material:
 ## sees; it is coarser than the coral drawn, so its facets stood up to 1 cm out of the arms and shaded them in slits. AO_REEF_FAR_SIDE=0 = as then.
 static var far_side := OS.get_environment("AO_REEF_FAR_SIDE") != "0"
 static var _cast := {}      # a coral's material -> its shadow's
-static func _cast_mat(of: ShaderMaterial) -> ShaderMaterial:
-	if not _cast.has(of):
+static var _cast_wide := {} # the same for the wide thin ones (wide())
+static func _cast_mat(of: ShaderMaterial, thin := false) -> ShaderMaterial:
+	var kept := _cast_wide if thin else _cast
+	if not kept.has(of):
 		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast.gdshader")
 		for k in ["reef_tier", "reef_end_m", "morph_eye", "morph_band", "own_k"]: var v = of.get_shader_parameter(k); if v != null: m.set_shader_parameter(k, v)
-		_cast[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
+		if thin: m.set_shader_parameter("cast_in", WIDE_IN)
+		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
-	return _cast[of]
+	return kept[of]
 
 ## what an entry's light copies are drawn with
 func sh_mat(i: int) -> ShaderMaterial:
-	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m) if far_side else m
+	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0) if far_side else m
 
 func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
 	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
@@ -550,11 +553,19 @@ const SHADOW_FROM := 2
 ## From there on the shadow stays one level under the coral that throws it (24 Dec 2026): one batch lies in all four shadow splits, so among the calm garden's
 ## corals the middle levels threw 9.5 M triangles of shadow for a picture of 6.3 M.
 const SHADOW_DOWN := 1
+## A wide thin coral (plates, tables, shelves, tiers) throws its outline alone, on open sand or through the gaps between its blades, and level 2 keeps 1,100 of 24,000 triangles: steps of 5 cm on the
+## sand, gaps torn into wedges (26 Dec 2026). Close by it throws level 1, drawn in less, for its facets stand out less. AO_REEF_WIDE_CAST=0 = level 2, as before.
+static var wide_cast := OS.get_environment("AO_REEF_WIDE_CAST") != "0"
+const WIDE_IN := 0.001      # cast_in of look/reef_cast.gdshader
+static func wide(file: String) -> bool:
+	return wide_cast and wide_kind(file)
+static func wide_kind(file: String) -> bool:
+	return ["kf_plate_", "kf_table_", "kf_shelf_", "kf_tiers_", "kf_kit_tiers_"].any(func(k): return file.begins_with(k))
 static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
 	if not shadow_copy or mm.mesh == null or not _casts(i): return null
-	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
+	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(1 if draw_tier[i] == 0 and wide(_file(i)) else SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
 	if draw_tier[i] >= from: return null
 	return _as(mm, _other(i, from))
 
