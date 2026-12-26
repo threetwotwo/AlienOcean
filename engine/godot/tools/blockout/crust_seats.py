@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """crust_seats.py 0.1.0 (garden picture thread, 26 Dec 2026): seats a body that grows out of one crust (kf_kit_tubes_*_v259 of the reef thread) on a rounded stone, in place of older pieces.
 The crust's lowest ring has to lie in the rock or the sand all round, as shallow as it can, so that much crust shows; no neighbour within 3 cm of the tubes. It tries places up to .24 m round the wanted one, six turns, and two ways of leaning between straight up and square to the stone.
-usage: crust_seats.py scene.json --out new_scene.json --put FILE,SCALE,x,y [--put ...] [--drop x,y,z ...]     run in engine/godot, about 20 s for two; FILE as in the scene, x,y in the picture's frame, --drop = seats of the pieces taken out
+usage: crust_seats.py scene.json --out new_scene.json --put FILE,SCALE,x,y [--put ...] [--drop x,y,z ...]     run in engine/godot, about 20 s for two; FILE as in the scene, x,y in the picture's frame, --drop = seats of the pieces taken out (write --drop=-1,2,-3 when the first number is below zero); on open sand it stands upright
 26 Dec, the domes: --put .../kf_kit_tubes_violet_c_v259.glb,1.05,2.42,3.72 --put .../kf_kit_tubes_violet_a_v259.glb,.95,1.03,3.54 --drop 2.37,3.68,-7.75 --drop 2.56,3.86,-7.62 --drop 1.03,3.54,-8.93"""
 import argparse, json, os, sys
 import numpy as np
@@ -28,7 +28,7 @@ class Place:
 
     def seat(s, P, k, xy, turn, q):
         z = np.arange(-1, -13, -.04); ray = np.c_[np.tile(xy, (len(z), 1)), z]; ray = ray[np.abs(ray[:, 2] - np.median(s.R[:, 2])) < 3]; p = ray[np.argmax(s.over(ray) < 0)]; n = s.T.query_ball_point(p, .4)
-        w = norm(np.array([0, 0, 1.]) * (1 - q) + norm(s.N[n].mean(0)) * q); x = norm(np.cross([0, 1, 0], w)); a, b = np.cos(turn), np.sin(turn); A = np.c_[x, np.cross(w, x), w] @ np.array([[a, -b, 0], [b, a, 0], [0, 0, 1]]) * k; ring, tube = P[:, 2] < -.19, P[:, 2] > .05
+        w = norm(np.array([0, 0, 1.]) * (1 - q) + (norm(s.N[n].mean(0)) if n else np.array([0, 0, 1.])) * q); x = norm(np.cross([0, 1, 0], w)); a, b = np.cos(turn), np.sin(turn); A = np.c_[x, np.cross(w, x), w] @ np.array([[a, -b, 0], [b, a, 0], [0, 0, 1]]) * k; ring, tube = P[:, 2] < -.19, P[:, 2] > .05
         for d in np.arange(.04, -.16, -.02):
             V = P @ A.T + p + w * d; o = s.over(V)
             if o[ring].max() < -.01: break
