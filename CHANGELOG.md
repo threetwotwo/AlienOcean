@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A plate for the full pool of sun (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1_mint_v261 (`kit/deep_plates.py` 0.2.0, way "sun"): half as light in the file and greyer than v260, for the plate at (-1.53, 4.02, -8.89), which still glowed neon mint beside the girl. Its sunlit side measures .47 for .64 in the same view (none of it over .93, before 9 %). v260 stays for the plates in shade. Placed in no scene.
+
 ## Two corals that shone too much (26 Dec, hero corals thread; asked by the garden's lead)
 
 - Mint plates kf_plate_b1, b2, b3_mint _v260 (`kit/deep_plates.py`, repaints finished plates): deep sea green, dark in the grooves and toward the stem, a narrow pale rim. v225 burnt out to a flat lime sheet in the sun. Same shapes and seats, only the names change.

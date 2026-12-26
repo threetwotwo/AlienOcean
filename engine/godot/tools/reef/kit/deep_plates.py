@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""deep_plates.py 0.1.0 (hero corals thread, 26 Dec 2026): finished ribbed plates (hero_plate.py) in a deeper paint, all levels, same shapes. The mint ones were pale all over, so in the sun they burnt out to one
+"""deep_plates.py 0.2.0 (hero corals thread, 26 Dec 2026): finished ribbed plates (hero_plate.py) in a deeper paint, all levels, same shapes. The mint ones were pale all over, so in the sun they burnt out to one
 flat lime sheet without a rib to be seen (two blind critics and the garden's lead). A scene cannot darken them (ReefCell.own_light stops at .6), and the coat of fuzz only gives way where the paint in its light lies
 well under .4 (coral_life coral_fuzz_paint), so most of the plate has to be dark in the file.
 Old paint tells where a place lies: grooves dark, ribs lighter, this year's rim lightest. Here those three part further, the rim gets narrower, and the plate deepens toward its stem. Dead patches stay grey, only darker.
@@ -9,7 +9,8 @@ import os, sys
 import numpy as np
 from dye import Glb, srgb
 #              groove     rib        old rim    this year's rim
-WAYS = {"sea": ("#0f4540", "#2c8074", "#5fae98", "#b4dcc4")}
+WAYS = {"sea": ("#0f4540", "#2c8074", "#5fae98", "#b4dcc4"),
+        "sun": ("#113734", "#2f5e59", "#4e7f77", "#86a99c")}     # for a plate that lies in the full pool of sun: half as light, greyer (there "sea" still glowed neon mint)
 
 def deep(V, C, way):
     top = C.max(1); alive = np.clip((1 - C.min(1) / np.maximum(top, 1e-4) - .22) / .14, 0, 1)[:, None]; T = np.array([srgb(h) for h in WAYS[way]]); x = [.30, .47, .60, .76]
