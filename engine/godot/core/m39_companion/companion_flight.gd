@@ -1,14 +1,14 @@
 ## M39 companion flight 0.2.0 (companions thread, 25 Dec 2026): a small machine that keeps a swimmer company. Engine-free; whatever body is drawn, this moves it.
 ## Ported from Gary's Thalassa v20.19 core/companion-ai.js (SphericalCompanionAI): thrust that ramps up, water drag, a soft arrival, damped turning, a lean into turns.
 ## CHANGED: Thalassa's scout roams 7.5 to 16.5 m away; this one stays by her shoulder, on the open side, and never comes between her and the camera or what she looks at.
-## step(dt, her, env): her = {pos (her middle), vel, yaw, look (unit), cam (camera place or null), busy (she films or looks closely)}
+## step(dt, her, env): her = {pos (her middle), vel, move (how her middle really moves, also when she only turns round; without it: vel), yaw, look (unit), cam (camera place or null), busy (she films or looks closely)}
 ##   env = WorldQuery (nearest_surface, floor_height, ray) or null; water_top = height of the surface there; now = the current's velocity
 extends RefCounted
 
 const RADIUS := 0.36          # the ball it keeps free of rock (m): the Lop with his blades hanging is 0.76 wide
 const SIDE := 1.15; const UP := 0.24; const AHEAD := 0.25            # its place by her shoulder (m)
 const BUSY_SIDE := 0.85; const BUSY_BACK := 0.75; const BUSY_UP := 0.35      # and when she films: behind her
-const KEEP := 0.88; const LONG := 0.45; const YIELD := 1.6      # m from her body's line to his middle he never asks to go under (she is about 0.3 wide, his blades 0.4); half her line while she swims; 1/s how early he gives way
+const KEEP := 0.88; const LONG := 0.45; const YIELD := 2.2; const YIELD_ROCK := 1.6      # m from her body's line to his middle he never asks to go under (she is about 0.3 wide, his blades 0.4); half her line while she swims; 1/s how early he gives way
 const LEAD := 1.40; const LEAD_UP := 0.10; const LEAD_COST := 0.5      # where a way is too narrow for two it swims before her and lights it
 const MAX_SPEED := 5.2        # m/s; she sprints slower than this
 const THRUST := 7.0; const RAMP := 0.12                            # m/s2; s to follow a change of thrust
@@ -86,7 +86,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		goal += hv * h; var want := (hv + (goal - pos) * PULL).limit_length(MAX_SPEED)
 		want = _clear_of_her(want, her, dt - h * i)
 		if not wall.is_empty():      # and never faster toward rock than he can stop
-			var into: float = -want.dot(wall.normal); var may: float = maxf(0.0, wall.dist + (pos - p0).dot(wall.normal) - RADIUS - 0.08) * YIELD
+			var into: float = -want.dot(wall.normal); var may: float = maxf(0.0, wall.dist + (pos - p0).dot(wall.normal) - RADIUS - 0.08) * YIELD_ROCK
 			if into > may: want += wall.normal * (into - may)
 		var thrust := ((want - vel) * 4.0 + soft).limit_length(THRUST); var w := vel - now; var v0 := vel
 		push = push.lerp(thrust, 1.0 - exp(-h / RAMP)); vel = (vel + (push - w * (DRAG_LIN + DRAG_QUAD * w.length())) * h).limit_length(MAX_SPEED); pos += (v0 + vel) * 0.5 * h
@@ -103,7 +103,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 
 ## The speed he asks for never closes on her faster than he can still give way: when she turns into him he slides out with her, before they meet.
 func _clear_of_her(want: Vector3, her: Dictionary, ago: float) -> Vector3:
-	var v: Vector3 = her.vel; var c: Vector3 = her.pos - v * ago; var half := v.normalized() * LONG * smoothstep(0.4, 1.2, v.length())
+	var v: Vector3 = her.get("move", her.vel); var c: Vector3 = her.pos - v * ago; var half := v.normalized() * LONG * smoothstep(0.4, 1.2, v.length())
 	var r := pos - (Geometry3D.get_closest_point_to_segment(pos, c - half, c + half) if half.length() > 0.01 else c); var d := r.length(); r = r / d if d > 1e-4 else Vector3.UP
 	var closing := -(want - v).dot(r); var may := (d - KEEP) * YIELD
 	return want + r * (closing - may) if closing > may else want

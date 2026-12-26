@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -27,6 +27,7 @@ func swims() -> Dictionary:
 		"sprint and stop": [20.0, func(t): var u := clampf(t - 4.0, 0, 6); return [Vector3(0, -4, -(u - sin(u * PI / 3.0) * 3.0 / PI) * 3.4), false]],
 		"turns back": [24.0, func(t): return [Vector3(0.6 * sin(t * 0.52), -4, -6 * sin(t * 0.26)), false]],
 		"films": [16.0, func(t): return [Vector3(0, -4, -1.2 * minf(t, 6.0)), t > 6.0]],
+		"turns on the spot": [16.0, func(t): var u := 2.6 * clampf(fmod(t, 5.0) - 2.0, 0.0, 1.2); return [Vector3(0.75 * sin(u) + 0.0, -4, 0.75 * cos(u)), false, true]],      # her body turns, her middle swings at 2 m/s, her speed says nothing
 		"passage": [22.0, func(t): return [Vector3(0, -4, 6 - 1.0 * t), false]]}
 
 func run(k: String, hz: int, fault: String) -> Dictionary:
@@ -39,6 +40,8 @@ func run(k: String, hz: int, fault: String) -> Dictionary:
 		if Vector2(v.x, v.z).length() > 0.2: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 1.0 - exp(-dt * 3.0))
 		var fw := Vector3(-sin(yaw), 0, -cos(yaw)); cam = p - fw * 2.6 + Vector3.UP * 0.7
 		var her := {"pos": p, "vel": v, "yaw": yaw, "look": fw, "cam": cam, "busy": a[1]}
+		if a.size() > 2: her.move = v if v.length() < 3.0 else Vector3.ZERO; her.vel = v * 0.1; her.yaw = 0.0; her.look = Vector3.FORWARD; her.cam = null; cam = p + Vector3(0, 0.7, 2.6)
+		if fault == "asleep": her.erase("move")
 		var there: Vector3 = f.pos
 		if fault == "through": f.pos = p - fw * 0.9 + Vector3.UP * 0.25; f.vel = v
 		else: f.step(dt, her, rock)
@@ -63,7 +66,7 @@ func _initialize() -> void:
 		var o := run(k, 60, fault); var share: float = float(o.near) / o.n
 		ok("P1 beside her: " + k, share >= 0.9 and o.max < 4.5, "%.0f %% of the time, %.2f to %.2f m" % [share * 100, o.min, o.max])
 		ok("P2 never before the camera: " + k, o.block == 0 and o.front == 0, "%d ticks, %d in front while she films" % [o.block, o.front])
-		ok("P3 never touches: " + k, o.min > 0.45 and o.rock > Flight.RADIUS - 0.01, "her %.2f m, rock %.2f m" % [o.min, o.rock])
+		ok("P3 never touches: " + k, o.min > (0.70 if k == "turns on the spot" else 0.45) and o.rock > Flight.RADIUS - 0.01, "her %.2f m, rock %.2f m" % [o.min, o.rock])
 		ok("P4 no jump in speed: " + k, o.acc < Flight.THRUST * 1.6, "%.1f m/s2" % o.acc)
 		var worst := 0.0
 		for hz in [30, 120]:

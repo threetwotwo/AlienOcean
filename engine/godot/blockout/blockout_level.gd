@@ -29,6 +29,7 @@
 class_name BlockoutLevel
 extends RefCounted
 
+const AtlasPlugS := preload("res://adapters/godot/atlas_plug.gd")
 const Kit := preload("res://blockout/blockout_kit.gd")
 const Colony := preload("res://blockout/blockout_colony.gd")
 const Visitor := preload("res://blockout/blockout_visitor.gd")
@@ -142,6 +143,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)
 		var n = load("res://blockout/blockout_graze.gd").new(); n.setup(rec.graze, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
+	if AtlasPlugS.wanted(rec): var n := AtlasPlugS.new(); parent.add_child(n); out.plugs.append(n)      # Atlas keeps her company here
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
