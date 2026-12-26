@@ -89,11 +89,12 @@ def test_a_foot_comes_out_of_the_skin_and_never_lies_in_it():
 
 def test_no_ray_comes_out_through_the_foot_of_its_fin():
     """inside the flesh a ray thins toward its root: at full thickness each one's foot came out on the line where the flesh leaves the back, a dark speck at every ray."""
-    b, C, fines, _ = fish(); was = {k: np.array(f['V']) for k, f in fines.items()}; fin_foot.sheathe(fines)
+    b, C, fines, _ = fish(); was = {k: np.array(f['V']) for k, f in fines.items()}; stood = []; fin_foot.sheathe(fines)
     for k, f in fines.items():
         n = f['cols'] * f['rows']; T = np.asarray(f['T'])[n:]; c = np.clip(np.round(np.asarray(f['UV'])[n:, 0] * (f['cols'] - 1)).astype(int), 0, f['cols'] - 1); e = f['stand']['edge'][c]; z, o = np.abs(f['V'][n:, 2]), np.abs(was[k][n:, 2]); low, high = T < 0.35 * e, T > 1.3 * e
         assert np.allclose(f['V'][:n], was[k][:n]) and np.allclose(f['V'][n:][high], was[k][n:][high]) and np.allclose(f['V'][n:, :2], was[k][n:, :2])      # the web and the open rays are left alone
-        assert z[low].max() < 0.35 * o[low].max() and o[low].max() > 1.5 * fin_foot.LIFT, (k, z[low].max(), o[low].max())      # planted: the rays as they were stood out of the skin (soft ones 1.8 x LIFT since near_fins SOFT_FLAT, spines more)
+        assert z[low].max() < min(0.35 * o[low].max(), 0.5 * fin_foot.LIFT), (k, z[low].max(), o[low].max()); stood.append(o[low].max())
+    assert max(stood) > 1.5 * fin_foot.LIFT, stood      # planted: the spines as they were stood out of the skin, 3 x LIFT (soft rays no longer do by themselves: near_fins SOFT_FLAT 0.12)
 
 
 def test_the_tails_foot_covers_the_end_of_the_stalk():

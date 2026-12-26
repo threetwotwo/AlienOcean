@@ -19,6 +19,7 @@
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
 ##   (AO_CLOSE_TURN=90 turns the place under the sun: a face met head-on is lit from behind when the sun lies on the flank; unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
+##   It stands in the sun; AO_CLOSE_SHADE=1 leaves the level's broad drifting shades where they fall (since 26 Dec the calm garden's lies on this spot).
 ##   AO_CAUS_T=7: the sun's moving net on it held at this second (also "net" in an order), so that two pictures to be compared are lit alike: left running, one fish may stand in a
 ##   bright knot of the net and the other in a dark cell, two and a half times apart (25 Dec: a new coat looked bleached beside the old one, and only the net had moved).
 ## Out: OUT_DIR/<id>_<view>.png
@@ -78,6 +79,7 @@ func _level_light(name: String) -> void:
 	if name == "": return
 	var says: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % name)); var deep := float(says.get("water", {}).get("depth", 6.0))
 	if OS.get_environment("AO_CLOSE_TURN") != "": says.sun.turn = float(says.sun.turn) + float(OS.get_environment("AO_CLOSE_TURN"))
+	if OS.get_environment("AO_CLOSE_SHADE") != "1": says.sun.clouds = 0.0      # (in the sun between a level's drifting shades: where they fall changes with every step of the level's light, and a fish drawn today stood in the sun, tomorrow in the shade)
 	WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3.UP * (LagoonWaterField.SURFACE_Y - deep)), self); g.world_root.hours = float(says.get("moment", {}).get("hour", g.world_root.hours))
 	away = Vector3(600, 0, 0)      # (clear of the pools: their floors would stand over it)
 	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
