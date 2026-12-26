@@ -1,4 +1,4 @@
-// Soft life 0.5.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.6.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -112,7 +112,7 @@ void vertex() {
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
 		if (IN_SHADOW_PASS) size *= shade_k;
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
-		n = normalize(turn_to(t, c.x, c.y) - t * UV.y);
+		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
 	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
 	open_ *= 1.0 - 0.3 * fold;
 	VERTEX = p; NORMAL = n;
