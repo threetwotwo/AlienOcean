@@ -28,6 +28,12 @@ day the milestone was reached.
 - Fins under the body hold their own pigment whole (`own_hue` fins only): the maker thinned a belly fin's colour as it thins the belly's, and the snapper's lemon belly fins came out cream.
 - Where a scale's free edge is the dark part (`paint.ground.scales` darker than the ground), the shade of its pocket steps back (`maps.RIM_OVER_POCKET`): dark in front and light behind, it cancelled the dark rim.
 - `tracer/living/trevally.json`: side fin and belly fins read again off a grown one. Their roots had stayed where the deeper young body carried them (the belly fins 0.045 of the length under the belly), and the side fin was as wide as a leaf; it is a long slender sickle.
+- Inside a mark the pale part is the scale's whole plate up to its free edge (`coat/skin.plate`), not a spot in its middle: a sergeant major's bars were polka dots.
+- A mark that fades out with `step` ends in whole scales; the ground's back and belly meet in whole scales too where the record draws the scales' rims, and the back's depth of tone follows the body, not each scale (dark eyes in a yellow back).
+- A tinted grey turns into a pigment by degrees (`ao_style.GREY_TO`): at chroma 12 its strength jumped from 0.4 to 1.6 times, so a silver blue face came out teal and a pearl belly yellow.
+- A soft ring (`ring_soft`) is read off the mark's own blur; off the nearest texel it came out dashed.
+- The skin runs out on to a paired fin no further than 0.45 of its root's width (`maps.SKIN_OUT_LOBE`).
+- `tracer/living/snapper.json`: side fin half closed and pointed, as three swimming ones hold it.
 
 ## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a moon wrasse whose green bands run into its eye, with a clean cheek and scales that begin sharply behind the head; a bluestripe snapper with a slate brow that turns blue green, then yellow; and faces whose scales are felt more than seen. On both sides of each the gill cover lies closed: no black dash along the throat.

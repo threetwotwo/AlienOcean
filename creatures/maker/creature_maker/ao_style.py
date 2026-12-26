@@ -191,6 +191,9 @@ PIGMENT_NEAR = 10.0, 18.0      # DEFAULT (L*): nearer than the first the two agr
 VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
 
 
+GREY_TO = 1.0      # DEFAULT: over this share of vivid_c's lower chroma above it a tinted grey turns into a pigment (develop)
+
+
 def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0, top=None):
     """a photo's colour (linear) exposed by gain, its chroma x sat (at most c_max), taken `vivid` of the way to its hue's purest colour as far as
     it is a strong pigment and no dark one (VIVID_L); hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
@@ -198,7 +201,7 @@ def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.
     w = np.clip((np.hypot(L0[1], L0[2]) - vivid_c[0]) / (vivid_c[1] - vivid_c[0]), 0, 1) * np.clip((L[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)
     if hue and w > 0 and abs((h - hue[0] + 180) % 360 - 180) < hue[1]: h = hue[0]
     C = C * sat if c_max is None else max(min(C * sat, c_max), C)
-    if np.hypot(L0[1], L0[2]) < vivid_c[0]: C = C / sat * cast
+    k = np.clip((np.hypot(L0[1], L0[2]) - vivid_c[0]) / (GREY_TO * vivid_c[0]), 0, 1); C = C * (k + (1 - k) * cast / sat)      # (a grey keeps `cast` of its tint; from there to a pigment's full sat it goes by degrees. It was one step: a sergeant major's blue silver face at chroma 14 came out teal, at 11 grey, 26 Dec)
     if vivid: Lc, Cc = cusp(h); L[0] += vivid * w * (Lc - L[0]); C += vivid * w * max(0.9 * Cc - C, 0)
     r = np.radians(h); L_ = min(L[0], L_max)
     if top: C = shown(L_, C, r, top)

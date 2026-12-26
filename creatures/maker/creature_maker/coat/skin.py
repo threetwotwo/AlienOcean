@@ -46,12 +46,15 @@ LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.35, 0.10      # DEFAULT: how deep a mark
                                                      # line stays a line), and how broad the edge of the pigment on one scale is (x a scale's length)
 
 
-NET_PLATE, PLATE_MEAN, PLATE_DEEP = (0.03, 0.4), 0.38, 0.7      # DEFAULT, ESTIMATE from photos (sergeant majors, iNaturalist): from how near its middle a scale turns from rim to plate; the share of the skin that is plate; and how deep the step is, of what a spot's was
+NET_RIM, PLATE_MEAN, PLATE_DEEP = (0.03, 0.2), 0.8, 0.8      # DEFAULT, ESTIMATE from photos (sergeant majors, iNaturalist): how far in front of its free edge, in scale lengths, a scale turns from dark rim to plate; the share of the skin that is plate (measured on the lattice); how deep the step is
 
 
 def scale_mean(v, SID):
     """v's mean over each scale's bare plate, back at its points"""
     i = np.unique(SID, return_inverse=True)[1]; return (np.bincount(i, v) / np.bincount(i))[i]
+
+
+RING_REACH = 0.8      # DEFAULT: the blur a soft ring is read from, as a share of the line's width: at the line's outer edge a tenth of it is left
 
 
 def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0, SIDS=()):
@@ -79,7 +82,9 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)
     from scipy.spatial import cKDTree
     i = np.where(a > 0.5)[0]; near = np.where((a <= 0.999) & (lowpass(P, u, max(s, line)) > 0.02))[0]; e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); d, j = cKDTree(P[i]).query(P[near], distance_upper_bound=line + max(0.2 * size, 0.6 * e), workers=-1)
-    r = np.zeros(len(P)); on = np.isfinite(d); r[near[on]] = 1 - smooth(line - e / 2, line + e / 2, d[on] - (a[i[j[on]]] - 0.5) * e); return a, np.clip(r - a, 0, 1)
+    r = np.zeros(len(P)); on = np.isfinite(d); r[near[on]] = 1 - smooth(line - e / 2, line + e / 2, d[on] - (a[i[j[on]]] - 0.5) * e); r = np.clip(r - a, 0, 1)
+    if soft: v = lowpass(P, a, RING_REACH * line); r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - a)      # (the soft shade is read off the mark's own blur, not off which texel lies nearest: at two texels wide the snapper's came out as dashes, blind judge 26 Dec)
+    return a, np.clip(r, 0, 1)
 
 
 def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None):
@@ -145,10 +150,15 @@ def scale_tone(col, pale, scaled, fine, T, hs=0.0):
     return col + (np.asarray(T['rgb'], float) - col) * k
 
 
-def net(col, cover, mid, w, K):
-    """inside a mark, too: the middle of a scale holds less of its pigment (a black bar is a net of black round dusky blue plates, a yellow back a net of yellow round lemon ones). The pale part is a
-    plate that fills its scale to a dark rim (NET_PLATE), not a spot in its middle: read straight off `mid` a sergeant major's bars were polka dots (blind judge, 26 Dec)."""
-    p = smooth(*NET_PLATE, mid); L = to_lab(col); m = np.clip(cover, 0, 1) * w * (p - PLATE_MEAN) * PLATE_DEEP; L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
+def plate(free):
+    """0 on a scale's rounded free edge .. 1 on the plate that fills the rest of what shows of it. free: how far a point lies in front of that edge, in scale lengths (maps.scale_lattice)."""
+    return smooth(*NET_RIM, free)
+
+
+def net(col, cover, plate_, w, K):
+    """inside a mark, too: a scale's plate holds less of its pigment than its free edge (a black bar is a net of black round dusky blue plates, a yellow back a net of yellow round lemon ones).
+    plate_: from plate(). Read off the middle of a scale instead, a sergeant major's bars were polka dots (blind judge, 26 Dec)."""
+    L = to_lab(col); m = np.clip(cover, 0, 1) * w * (plate_ - PLATE_MEAN) * PLATE_DEEP; L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
 
 
 RED_LINE, RED_EASE = 47.0, 3.0      # DEFAULT (deg, CIE Lab hue): an orange turns toward red as far as here, easing in over this much. sRGB red lies at 40

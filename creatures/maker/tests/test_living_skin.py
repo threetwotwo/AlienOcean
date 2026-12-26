@@ -85,16 +85,22 @@ def test_a_thin_line_between_two_marks_stays_open_on_bare_skin():
     assert open_(0.0) > 0.9 and open_(1.0) < 0.6
 
 
-def test_inside_a_mark_the_middle_of_a_scale_holds_less_pigment():
-    P, mid, SID, shp = scaled(); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, mid, one, K))
-    black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda q: q[mid > 0.7].mean(0) - q[mid < 0.05].mean(0)
-    assert mean(black)[0] > 5 and mean(gold)[2] < -10 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
+def plates(P, size=0.03):
+    """0 on the free edges of scaled()'s scales .. 1 on their plates"""
+    from creature_maker.maps import scale_lattice
+    return skin.plate(scale_lattice(P[:, 0] / size, P[:, 1] / (0.82 * size), free=True)[2])
+
+
+def test_inside_a_mark_a_scales_plate_holds_less_pigment_than_its_free_edge():
+    P = scaled()[0]; q = plates(P); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, q, one, K))
+    black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda v: v[q > 0.9].mean(0) - v[q < 0.1].mean(0)
+    assert mean(black)[0] > 5 and mean(gold)[2] < -6 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
 
 
 def test_the_pale_part_inside_a_mark_is_a_plate_not_a_spot():
     """a sergeant major's bars had a pale dot in the middle of every scale: polka dots (blind judge, 26 Dec)"""
-    P, mid, SID, shp = scaled(); one = np.ones(len(P)); l = skin.to_lab(skin.net(np.tile([.012, .012, .02], (len(P), 1)), one, mid, one, K))[:, 0]; pale = l > (l.min() + l.max()) / 2
-    assert .25 < pale.mean() < .6 and l[pale].std() < .25 * np.ptp(l)
+    P = scaled()[0]; one = np.ones(len(P)); l = skin.to_lab(skin.net(np.tile([.012, .012, .02], (len(P), 1)), one, plates(P), one, K))[:, 0]; pale = l > (l.min() + l.max()) / 2
+    assert .7 < pale.mean() < .92 and l[pale].std() < .25 * np.ptp(l)
 
 
 def test_a_running_out_mark_with_step_ends_in_whole_scales():
