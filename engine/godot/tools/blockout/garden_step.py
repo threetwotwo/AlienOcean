@@ -23,6 +23,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have, "least" = none under x of their own paint
   ledge     half-buried ledges (the rock kit's: high broken side, low side under the sand): {"name", "piece", "at": [x, y], "turn": degrees, "scale", "sink": m, "fit": m it may shift, to lie under the corals that stand there (root_on.fit finds place and turn), "seats": [[file word, x, y, z], ...] corals set onto it by hand, "gather": m from how far round it corals may come onto it, "reach": how far each may move}
   root      the last step of every plan since 27 Dec 2026 (Gary: corals don't grow on the sand bed): what stands on sand slides onto rock at most "reach" m (.6) away; "drop": true = what finds none leaves. Without it a plan that puts a new coral on sand is refused (rooted.py)
+            "clear": .9 = afterwards, what is rooted but still lies on bare sand beside its stone slides up it, at most so many metres (rooted.py --seen)
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
 seats, "bare_to": [x, y] the side left bare, "pack": how close they stand, share of their two widths, "steep": how far a seat may lean outwards, z of the way out of the stone (-.05; -.4 = under an overhang too), "light": x of the corals' paint, "seed"}]}
@@ -426,6 +427,7 @@ def main():
     drop(s, plan.get('hidden', []))
     import root_on
     if 'root' in plan: root_on.root(s, sand, plan['root'].get('reach', .6), [[*d['at'], d['gather'], d['reach']] for d in plan.get('ledge', []) if 'gather' in d], plan['root'].get('drop', False))
+    if plan.get('root', {}).get('clear'): root_on.clear(s, sand, plan['root']['clear'])
     bad = rooted.check(s, sand)[0]; assert len(bad) <= had_sand, '%d corals would stand on sand, %d before: seat them on rock, or add "root" (rooted.py --list names them)' % (len(bad), had_sand)
     if plan.get('tidy'): s['reef'] = [e for e in s['reef'] if e['at']]
     if 'chips_to' in plan: [e.__setitem__('to', min(e['to'] or 1e4, plan['chips_to'])) for e in s['reef'] if 'light' not in e]
