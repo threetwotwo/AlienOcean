@@ -16,9 +16,10 @@ FN=('index','middle','ring','pinky','thumb')
 #          knuckle        middle joint   last joint     tip      of the sculpted hand
 SRC=dict(index=((95,-33),(143,-33.5),(167.4,-35.2),(191.2,-37.7)),middle=((97,-4.6),(150,-3.3),(180,-2.9),(204.7,-2.2)),ring=((92,15),(141,21.2),(166,23.8),(189,26)),
  pinky=((87,28.5),(122,37),(142,40.8),(161,44.6)),thumb=((42,-42),(69,-61.5),(96.6,-78.5),(120.5,-94.5)))
-TIP=dict(index=27.9,middle=28.0,ring=27.7,pinky=21.5,thumb=28.0); K=dict(index=1.,middle=1.03,ring=.99,pinky=.93,thumb=1.)
+TIP=dict(index=24.8,middle=25.2,ring=24.6,pinky=19.4,thumb=25.5); K=dict(index=1.,middle=1.02,ring=.99,pinky=.96,thumb=1.)      # a child's fingers are short past the last joint
 # half width, from the joint to the back, from the joint to the palm side: at the knuckle, the two joints, and near the tip
-RAD=dict(f=((None,10.5,14.),(9.5,8.0,10.2),(8.8,7.0,9.2),(8.2,5.7,8.2)),thumb=((None,13.,17.),(12.2,10.7,13.),(10.9,8.7,11.2),(10.4,6.9,9.8)))
+RAD=dict(f=((None,12.6,14.6),(12.0,9.8,12.0),(10.8,8.4,10.8),(9.3,7.0,9.2)),thumb=((None,14.,17.5),(14.2,12.4,14.4),(12.6,10.2,12.4),(10.8,7.8,10.2)))
+SOFT=6.0      # mm: what is smaller than this in the sculpture (tendons, bony knuckles, sinews: a grown-up's hand) goes; Gary, 26 Dec: "Her hands look too old"
 WEB=(((117.5,-19.),('index','middle'),17.5),((115,6.5),('middle','ring'),17.5),((109.5,27.0),('ring','pinky'),10.))
 TURN=dict(index=-9,middle=-9,ring=-22,pinky=-35,thumb=15)      # so far each fingertip of the sculpted hand is turned about itself (read off the rim of its nail)
 NAIL=dict(index=(4.75,11.3),middle=(4.85,12.3),ring=(4.6,12.1),pinky=(3.9,11.2),thumb=(6.7,11.9))      # half width and root of that nail, mm from the tip
@@ -52,12 +53,16 @@ def controls(P,B):
             if i==0: m=abs(x)<4; add(c+sd*z[m].max(),ct+td*bk); add(c+sd*z[m].min(),ct-td*pa); continue
             zc=(z.max()+z.min())/2; mid=(bk-pa)/2; add(c+sd*z.max(),ct+td*bk); add(c+sd*z.min(),ct-td*pa); add(c+sl*x.max()+sd*zc,ct+tl*hw+td*mid); add(c+sl*x.min()+sd*zc,ct-tl*hw+td*mid)
             if i==3: t=(P-s[2])@sa; near=np.flatnonzero(np.linalg.norm(P-s[2]-np.outer(t,sa),axis=1)<9); add(P[near[t[near].argmax()]],p[3]-td*1.2)
+        if f!='thumb':      # between knuckle and middle joint a child's finger is at its fullest: no waist there, or the joint looks bony
+            for i,g,hw,bk,pa in ((0,.62,12.7,10.6,12.9),(1,.5,11.7,9.3,11.8)):
+                c,ct=s[i]+(s[i+1]-s[i])*g,p[i]+(p[i+1]-p[i])*g; sa,ta=u(s[i+1]-s[i]),ax[i]; sd=back_of(f,sa,(.35,.75)[i]); td=u(up[i]-ta*(up[i]@ta)); sl,tl=np.cross(sa,sd),np.cross(ta,td); d=P-c; t=d@sa; k=(abs(t)<1.6)&(np.linalg.norm(d-np.outer(t,sa),axis=1)<15.); x,z=d[k]@sl,d[k]@sd; hw,bk,pa=hw*K[f],bk*K[f],pa*K[f]; zc=(z.max()+z.min())/2; mid=(bk-pa)/2
+                add(c+sd*z.max(),ct+td*bk); add(c+sd*z.min(),ct-td*pa); add(c+sl*x.max()+sd*zc,ct+tl*hw+td*mid); add(c+sl*x.min()+sd*zc,ct-tl*hw+td*mid)
     for (x,y),(a,b),far in WEB:
         k=np.hypot(P[:,0]-x,P[:,1]-y)<3.5; add((x,y,(P[k,2].max()+P[k,2].min())/2),(T[a][0][0]+T[b][0][0])/2+(T[a][1][0]+T[b][1][0])/2*far-(T[a][2][0]+T[b][2][0]))
     def at(x,y,s,r=2.5): k=(np.hypot(P[:,0]-x,P[:,1]-y)<r)&(P[:,2]*s>0); return x,y,P[k,2].max() if s>0 else P[k,2].min()
     def edge(x,s,lim=-1e9): k=np.flatnonzero((abs(P[:,0]-x)<1.3)&(P[:,1]>lim)); return P[k[(P[k,1]*s).argmax()]]
-    for a,b in ((at(55,-8,1),(6,58,15.5)),(at(55,-8,-1),(5,58,-15)),(at(55,18,-1),(-22,52,-17.5)),(at(55,18,1),(-20,54,12)),(at(40,-35,-1,4),(26,38,-23)),(at(48,-30,1,4),(27,48,9)),
-        (edge(35,1),(-26,30,-1)),(edge(60,1),(-31.5,56,-2)),(edge(88,1),(-41.5,86,-7)),(edge(100,-1,-55),(46.5,113,-8)),(edge(88,-1,-60),(45,97,-9))): add(a,b)
+    for a,b in ((at(55,-8,1),(6,58,18.5)),(at(55,-8,-1),(5,58,-15)),(at(55,18,-1),(-23,52,-20)),(at(55,18,1),(-20,54,15.5)),(at(40,-35,-1,4),(28,38,-25)),(at(48,-30,1,4),(27,48,12)),
+        (edge(35,1),(-31,30,-1)),(edge(60,1),(-38,56,-2)),(edge(88,1),(-43.5,86,-7)),(edge(100,-1,-55),(46.5,113,-8)),(edge(88,-1,-60),(45,97,-9))): add(a,b)
     k=np.hypot(P[:,0]-79,P[:,1]+50)<3.5; add((79,-51,(P[k,2].min()+P[k,2].max())/2),(47.,80,-16))
     fa=R@u(o-np.array(B['lowerarm_l']['o'])); ex=u(np.array([1.,0,0])-fa*fa[0]); ez=np.cross(ex,fa); ez*=np.sign(ez[2])      # the wrist: round, 46 by 37 mm, where the cuff lies on it
     for x,h in ((10,-1.),(-14,-24.),(-36,-46.)):
@@ -76,6 +81,11 @@ def sleeve(P,T):      # the source ends at the wrist: its open edge goes on 40 m
     r=np.array(r); V,F,prev,n=[P],[T],r,len(P); j=np.roll(np.arange(len(r)),-1)
     for s in range(1,6): c=P[r].copy(); c[:,0]=P[r,0].mean()-8*s; i=np.arange(len(r))+n; n+=len(r); V.append(c); F+= [np.c_[prev[j],prev,i],np.c_[prev[j],i,i[j]]]; prev=i
     return np.vstack(V),np.vstack(F)
+def soften(Q,T,mm):
+    """the same hand under a child's padding: small forms go, thickness stays (what the smoothing took is given back, itself smoothed)"""
+    from scipy.sparse.linalg import splu
+    n=len(Q); e=np.unique(np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1),axis=0); a,b=e.T; l=np.linalg.norm(Q[a]-Q[b],axis=1); w=1/np.maximum(l,.3); A=sp.coo_matrix((np.r_[w,w],(np.r_[a,b],np.r_[b,a])),(n,n)).tocsr(); d=np.asarray(A.sum(1)).ravel()
+    m=np.bincount(np.r_[a,b],np.r_[l*l*w,l*l*w],n); L=sp.diags(d)-A; M=sp.diags(m/4); f=splu((M+mm*mm/2*L/1.).tocsc()); g=lambda X:f.solve(np.asarray(M@X)); S1=g(Q); S2=S1+g(Q-S1); return S2+.8*g(Q-S2)
 def normals(V,T): c=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); N=np.zeros_like(V); [np.add.at(N,T[:,i],c) for i in range(3)]; return u(N)
 
 # ------------------------------------------------------------------ where a point of the source lies on its finger
@@ -112,22 +122,23 @@ def skin(P,S,base,palm):
     for f in FN:
         d=D[f]; t,L,a=d['t'],d['L'],np.abs(d['a']); on=(d['r']<=rmin+1e-6)&(d['r']<22); back=ss(1.75,1.15,a)*on; under=ss(1.35,1.9,a)*on; th=f=='thumb'; in_=ss(6,16,t) if not th else ss(L[1]-6,L[1]+4,t); pf=np.where(on,pf*(1-in_)+ss(1.25,1.9,a)*in_,pf)
         bend=.9*(1-np.cos(a))      # the folds bow round the joint
-        for j,(sh,am) in {1:((-2.6,0,2.6),.20),2:((-1.1,1.1),.13)}.items():
+        for j,(sh,am) in {1:((-1.2,1.2),.035),2:((0,),.03)}.items():
             if th and j==1: continue
-            for q in sh: x=t-L[j]-q*(1+.25*bend); w=back*g(x,.65); h-=am*w; dark+=.35*w
-        for q,j,am in ((-1.1,1,.24),(1.2,1,.20),(0,2,.24)):
+            for q in sh: x=t-L[j]-q*(1+.25*bend); w=back*g(x,.8); h-=am*w; dark+=.07*w
+        for q,j,am in ((0,1,.16),(0,2,.14)):
             if th and j==1: q-=1
-            w=under*g(t-L[j]-q,.6); h-=am*w; dark+=.55*w
-        if not th: w=under*g(t-23.5 if f!='pinky' else t-21.5,.7); h-=.22*w; dark+=.5*w; red+=.55*back*g(t,9.)
-        red+=.5*back*g(t-L[1],6.)*(not th)+.30*back*g(t-L[2],4.)+.75*on*ss(L[2]+4,L[3]-3,t)
+            w=under*g(t-L[j]-q,.8); h-=am*w; dark+=.26*w
+        if not th: w=under*g(t-23.5 if f!='pinky' else t-21.5,.7); h-=.16*w; dark+=.26*w
+        red+=.16*back*ss(4,14,t)*g(t-L[1],7.)*(not th)+.6*on*ss(L[2]+2,L[3]-3,t)
         # nail: the sculpted one, painted
-        e=L[3]-t; hw,hl=NAIL[f]; hl=hl/2+.1; q=(np.abs((e-hl+.1)/hl)**2.8+np.abs(d['s']/hw)**2.8)**(1/2.8); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(hl*2-2.6,hl*2-1.4,e+.10*d['s']**2)); edge=np.maximum(edge,m*ss(1.15,.6,e-.015*d['s']**2))
-        w=on*(a<1.6)*g(q-1.05,.05); dark+=.40*w; red+=.4*on*(a<1.6)*g(q-1.2,.15)
-    for i,(pts,am) in enumerate(zip(PALM,(.30,.20,.22))): d,s=line_dist(P,pts); w=ss(3,-3,P[:,2])*g(d,.85)*ss(0,.16,s)*ss(1,.80,s)*(rmin<60); h-=am*w; dark+=.34*w; h+=.12*ss(3,-3,P[:,2])*g(d-2.4,1.6)*ss(0,.2,s)*ss(1,.8,s)
+        e=L[3]-t; hw,hl=NAIL[f]; hw*=.90; hl=hl*.92/2+.1; q=(np.abs((e-hl+.1)/hl)**2.8+np.abs(d['s']/hw)**2.8)**(1/2.8); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(hl*2-2.6,hl*2-1.4,e+.10*d['s']**2)); edge=np.maximum(edge,m*ss(1.15,.6,e-.015*d['s']**2))
+        w=on*(a<1.6)*g(q-1.05,.05); h-=.10*w; dark+=.20*w; red+=.4*on*(a<1.6)*g(q-1.2,.15)
+    for f in FN[:4]: q=np.hypot(P[:,0]-S[f][0,0],P[:,1]-S[f][0,1]); w=N_up*g(q,5.); h-=.45*w; red+=.2*N_up*g(q,9.)      # a dimple where a grown-up has a knuckle; round, from its own middle, so no seam between two fingers
+    for i,(pts,am) in enumerate(zip(PALM,(.20,.0,.13))): d,s=line_dist(P,pts); w=ss(3,-3,P[:,2])*g(d,.85)*ss(0,.16,s)*ss(1,.80,s)*(rmin<60); h-=am*w; dark+=(.20 if am else 0)*w; h+=.10*ss(3,-3,P[:,2])*g(d-2.4,1.6)*ss(0,.2,s)*ss(1,.8,s)
     C=C*(1-pf[:,None])+palm*pf[:,None]; cheeks=ss(3,-3,P[:,2])*(g(np.hypot(P[:,0]-48,P[:,1]+38),17)+.8*g(np.hypot(P[:,0]-50,P[:,1]-24),17)+.7*g(P[:,0]-101,7)*(np.abs(P[:,1]+2)<42)); red+=.45*cheeks
     C=C*(1+np.clip(red,0,1)[:,None]*np.array([.03,-.17,-.16])); C*=1-np.clip(dark,0,1)[:,None]*np.array([.16,.30,.32])
     nc=np.array([.80,.40,.31]); mc=np.array([.88,.60,.50]); ec=np.array([.90,.74,.62]); 
-    for m,c,k in ((nail,nc,.85),(moon,mc,.40),(edge,ec,.55)): C=C*(1-k*m[:,None])+c*k*m[:,None]
+    for m,c,k in ((nail,nc,.85),(moon,mc,.40),(edge,ec,.35)): C=C*(1-k*m[:,None])+c*k*m[:,None]
     return h,C,nail
 def srgb8(c): c=np.clip(c,0,1); return (np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)*255+.5).astype(np.uint8)
 
@@ -150,7 +161,7 @@ class Out:
 def main():
     import xatlas,meshoptimizer as mo; from PIL import Image; from scipy.ndimage import distance_transform_edt as edt
     IN=sys.argv[1]; OUT=sys.argv[2] if len(sys.argv)>2 else IN; os.makedirs(OUT,exist_ok=True); js,get=load(IN+'/girl.glb'); bind=json.load(open(IN+'/girl_bind.json')); B=bind['bones']; z=np.load(HERE+'/hand_source.npz')
-    P0=z['P'].astype(float); A,G,S=controls(P0,B); P,T=sleeve(P0,z['T'].astype(np.int64)); f=plate(A,G); Q=f(P); o,R,J=her_joints(B); fa=R@u(o-np.array(B['lowerarm_l']['o'])); W=weights(P,T,S,Q,fa); NQ=normals(Q,T); print('laid on her joints, points missed by',round(float(np.abs(f(A)-G).max()),2),'mm',round(time.time()-T0,1),'s')
+    P0=z['P'].astype(float); A,G,S=controls(P0,B); P,T=sleeve(P0,z['T'].astype(np.int64)); f=plate(A,G); Q=soften(f(P),T,SOFT); o,R,J=her_joints(B); fa=R@u(o-np.array(B['lowerarm_l']['o'])); W=weights(P,T,S,Q,fa); NQ=normals(Q,T); print('laid on her joints, points missed by',round(float(np.abs(f(A)-G).max()),2),'mm',round(time.time()-T0,1),'s')
     # her own skin colour, from the hands she had (a palm is lighter and pinker)
     old='/girl_skin_color.png'; base,palm=[np.array(q) for q in bind.get('hand_skin',[0,0])]
     M={m['name']:m for m in js['meshes']}; IX=[js['nodes'][i]['name'] for i in js['skins'][0]['joints']]
