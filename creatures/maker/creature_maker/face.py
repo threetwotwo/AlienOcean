@@ -33,6 +33,8 @@ PLATE_OUT, PLATE_W = 0.0044, 0.0042      # DEFAULT: how far it stands out over t
 PLATE_FROM, PLATE_PAST, PLATE_DIP = 0.22, 0.10, 0.25     # DEFAULT: it leaves the lip at this share of the jaw, runs past the corner by this share of the jaw's length, and hangs under the mouth's line by this share of its half height there
 SPATULA = (0.55, 0.1, 0.6)      # DEFAULT: ... a blade that ends cut straight (record mouth.plate_end) hangs this much instead, is cut this far past its last point and rounded by this, x its half height there
 LOWER_FULL = (1.15, 0.6)   # DEFAULT: ... and the lower lip is a cushion, this x its own height at the middle and at the corner, that sinks under the blade: not a roll that thins to a spike
+GROWN = (0.6, 0.2)       # DEFAULT: lips grown out of the snout (record mouth.grown, 0 .. 1): how much wider the skin's sweep from the snout onto the roll is, x its radius, and how much further round a small beak thins out, x the
+                          # jaw's length. Unset, the roll is set on the snout with a crease: on a sergeant major two grey pads, on a jack a ledge (blind judges, 26 Dec); living ones' lips run on into the snout and the cheek's fold
 BLADE_UNDER = 1.2         # DEFAULT: how far back the blade's upper edge keeps under the cheek, x its length: past 1 its upper hind corner is under it too
 UNDER_EYE = (0.0004, 0.0009, 0.0030, 0.014)      # DEFAULT: the blade's upper edge slides under the bone before the eye: the groove's depth there, how far the skin over it stands proud, the groove's half width, how far up
                    # the skin takes to come back. (Raised all round, 25 Dec, the blade was a chip laid on the cheek: blind judge)
@@ -123,7 +125,7 @@ class Face:
         # which on a broad face is a flat slit with a heavy crease down both sides (blind judge)
         self.dark = float(r['mouth'].get('dark') or 0.0); self.soft = float(r['mouth'].get('soft') or 0.0); full = self.soft * (SOFT[0] * (1 - sstep((s - 0.25) / 0.35)) - SOFT[1] * sstep((s - 0.3) / 0.5)); out = out + full; low = low + full
         # lips that stand off the snout as a small thick beak (record mouth.pout, x their radius; living sergeant majors, eight from the side): in the middle, grown back into the cheek toward the corners: standing out along its whole length it was one heavy frown head-on
-        pout = float(r['mouth'].get('pout') or 0.0) * (1 - sstep((s - 0.2) / 0.45)); out = out + pout; low = low + pout
+        self.grown = float(r['mouth'].get('grown') or 0.0); pout = float(r['mouth'].get('pout') or 0.0) * (1 - sstep((s - 0.2) / (0.45 + GROWN[1] * self.grown))); out = out + pout; low = low + pout
         thin = 1 - SOFT[3] * self.soft * sstep((s - 0.35) / 0.55); self.ru = up = up * thin; self.rl = lo = lo * thin
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
@@ -210,7 +212,7 @@ class Face:
             if jaw is not None: j = np.reshape(jaw, -1)[m] * (1 - sstep((um - CORNER) / (0.97 - CORNER))); du = du + rm * np.maximum(-j, 0); dl = dl + rm * np.maximum(j, 0)
             b = b + FOLD * rm * (0.5 + 0.5 * self.show) * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - (1 - 0.5 * self.show) * sstep((um - 0.75 + 0.45 * (1 - self.show)) / 0.25))
             bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * (1 - self.plate) * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
-            f = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
+            f = smin(b, smin(du, dl, 0.0004), (0.45 + GROWN[0] * self.grown) * rm)
             if self.plate:
                 bar = self.bar(q); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
                 if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)

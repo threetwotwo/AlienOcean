@@ -387,3 +387,14 @@ def test_a_jaw_plate_under_thick_skin_runs_out_into_the_cheek(tmp_path):
         raw = json.load(open(TREV)); M = raw.get('record', raw)['mouth']; M['plate'] = 1.0; M.pop('plate_end', None); M['maxilla_show'] = show; (tmp_path / 'r.json').write_text(json.dumps(raw)); body = F.Form(record.adapt(str(tmp_path / 'r.json')))
         f = face.Face(body); b, r = f.blade[-1], float(f.bladeR[-1]); Q = np.array([[b[0], b[1] - 0.6 * r, 0.8 * body.HW(np.array([b[0]]))[0]], [b[0], b[1] - 1.6 * r, 0.8 * body.HW(np.array([b[0]]))[0]]]); d = body.sd_body(Q) - f.sd(Q); return float(d[0] - d[1]), float(f.on_lips(Q[:1])[0])
     low, whole = end(0.2), end(1.0); assert low[0] < 0.4 * whole[0] and whole[0] > 0.002 and low[1] < 0.3 and whole[1] > 0.6, (low, whole)
+
+
+def test_lips_grow_out_of_the_snout_and_thin_out_to_the_corner(tmp_path):
+    """26 Dec: a sergeant major's lips were two pads set on its snout, a jack's upper lip a ledge. With record mouth.grown the skin sweeps onto the roll without a crease, and a small beak still stands out halfway to
+    the corner (planted: unset)."""
+    import json
+    from creature_maker import face
+    def lip(grown):
+        raw = json.load(open(TREV)); M = raw.get('record', raw)['mouth']; M.pop('plate', None); M['pout'] = 0.8; M['grown'] = grown; (tmp_path / 'r.json').write_text(json.dumps(raw)); f = face.Face(F.Form(record.adapt(str(tmp_path / 'r.json'))))
+        up = f.Cu[0] + np.array([[0.0, 1.35 * f.ru[0], 0.0]]) + f.N[0] * 0.4 * f.ru[0]; k = 14; proud = float(((f.Cu[k] - f.M[k]) * f.N[k]).sum() / f.ru[k]); return float(f.sd(up)[0] / f.ru[0]), proud      # (the crease over the lip: how much air stands in it; how far out the roll's middle lies)
+    grown, pad = lip(1.0), lip(0.0); assert grown[0] < pad[0] - 0.05 and grown[1] > pad[1] + 0.1, (grown, pad)
