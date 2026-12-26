@@ -79,10 +79,11 @@ def grandmother(seed=11, sand=True):
 def years(T, h=.10):      # what the years left on her: read off the skin of a first, coarse growing. -> the hollows
     rng = np.random.default_rng(5); T.homes = homes(T); tags = np.array([c.tag for c in T.C]); P, F, N, W, _ = cords.skin(T.C, h, floor=-.9); S = settle.Skin(P, N, W, tags); g = T.ground(P[:, 0], P[:, 2]); up = P[:, 1] - g; q = P[:, [0, 2]] - axis(P[:, 1])[:, [0, 2]]; r = np.linalg.norm(q, axis=1); inside = (r < R(P[:, 1]) - .2) & (P[:, 1] < 7.5); wood = S.tag != 2; way = np.min([np.linalg.norm(P - np.array(T.homes[k]), axis=1) for k in ("door_a", "door_b", "heart", "chimney")], axis=0) > 1.75
     holes = []; old = wood & way & ~inside
-    for k, (y0, y1, a, rr) in enumerate(((3.0, 4.2, 5.40, .40), (4.8, 6.4, 2.30, .46), (3.0, 7.0, "fall", .50), (7.0, 10.5, None, .34))):      # limbs that broke: beside the first door, over the second, on the limb that lay down, one high up
+    for k, (y0, y1, a, rr) in enumerate(((4.8, 6.4, 2.30, .46), (3.0, 7.0, "fall", .50), (7.0, 10.5, None, .34))):      # limbs that broke: over the second door, on the limb that lay down, one high up; only where the wood is broad and even (on a single strand the collar stood out like a handle)
         w = old & (up > y0) & (up < y1) & (S.join < .35); w &= (np.abs((np.arctan2(q[:, 1], q[:, 0]) - a + math.pi) % (2 * math.pi) - math.pi) < .22) & (r < R(P[:, 1]) + 2) if isinstance(a, float) else (r > 5) & (N[:, 1] < .5) & (N[:, 1] > -.3) & ((P[:, 0] > 7) == (a == "fall"))
-        if not w.any(): print("no place for scar", k); continue
-        i = S.pick(w.astype(float), rng, .1, 1)[0]; near = S.t.query_ball_point(P[i], rr); n = settle.unit(N[near].mean(0)); holes.append(settle.scar(T, P[i], n, rr, rng)); T.homes["scar_%d" % k] = (P[i] + n * .5).round(2).tolist()
+        c = np.flatnonzero(w); c = rng.choice(c, min(len(c), 500), False)
+        if not len(c): print("no place for scar", k); continue
+        even_ = [np.linalg.norm(N[S.t.query_ball_point(P[j], rr * 1.7)].mean(0)) for j in c]; i = c[int(np.argmax(even_))]; near = S.t.query_ball_point(P[i], rr); n = settle.unit(N[near].mean(0)); holes.append(settle.scar(T, P[i], n, rr, rng)); T.homes["scar_%d" % k] = (P[i] + n * .5).round(2).tolist()
     low = np.clip(1 - np.maximum(up - 5, 0) / 7, .15, 1); settle.buds(T, S, (old & (up > .25) & (N[:, 1] > -.4)) * (.04 + S.join ** 1.5) * low, 46, rng); on = np.abs(P[:, 0] - 11) < 7
     settle.buds(T, S, (wood & way & inside & (up > .5)) * (.1 + S.join), 9, rng, big=(.12, .26))
     settle.shoots(T, S, (old & (up > 1.2) & (up < 12) & (N[:, 1] > .45)) * (.3 + S.join) * (1 + 1.5 * on), 30, rng); settle.shoots(T, S, (old & (up > .3) & (up < 2.2) & (N[:, 1] > .1) & (r < 9)) * (.2 + S.join), 10, rng, tall=(.35, .8), many=(2, 4)); return holes
@@ -94,4 +95,4 @@ def homes(T):      # named places for animals and for her, metres in her own fra
 if __name__ == "__main__":
     out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = grandmother(); holes = years(T); print(T.info, len(T.C), round(time.time() - t0, 1), flush=True); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-.9); V_ = cords.relax(V_, F); print("skin", len(V_), len(F), round(time.time() - t0, 1), "s size", np.ptp(V_, 0).round(1))
     json.dump(dict(homes=T.homes, info=T.info), open(os.path.join(out, "grandmother.json"), "w"), indent=1)
-    C = np.tile([.5, .5, .5], (len(V_), 1)); np.savez(os.path.join(out, "grandmother.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=C.astype("f4"), W=W.astype("i4"), S=S.astype("f4"), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"))
+    C = np.tile([.5, .5, .5], (len(V_), 1)); np.savez(os.path.join(out, "grandmother.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=C.astype("f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"))

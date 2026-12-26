@@ -121,3 +121,21 @@ def relax(V, F, rounds=3, lam=.5, mu=-.53):
     for _ in range(rounds):
         for k in (lam, mu): V = V + np.float32(k) * (A @ V - V)
     return V
+
+@njit(parallel=True, cache=True)
+def _measure(V, W, at, P, E, T, A):
+    out = np.zeros((len(V), 3), np.float32)
+    for i in prange(len(V)):
+        best = 1e9; c = W[i]
+        for g in range(at[c], at[c + 1] - 1):
+            a = P[g]; v = P[g + 1] - a; w = V[i] - a; t = (w * v).sum() / ((v * v).sum() + 1e-12); t = min(max(t, 0.), 1.); d = w - v * t; q = (d * d).sum()
+            if q < best: best = q; e = E[g] * (1 - t) + E[g + 1] * t; n = T[g] * (1 - t) + T[g + 1] * t; e = e - n * (e * n).sum(); e = e / (np.sqrt((e * e).sum()) + 1e-9); f = np.cross(n, e); out[i, 0] = (d * e).sum(); out[i, 1] = (d * f).sum(); out[i, 2] = A[g] * (1 - t) + A[g + 1] * t
+    return out
+class Strands:
+    """every point in the measure of a strand: how far from the strand's line (two directions across, m) and how far along it (m). What grows along a strand (its fine lines) is drawn in this space"""
+    def __init__(s, cords):
+        P, E, T, A = [], [], [], []
+        for c in cords: t, e = frames(c.P, c.out); P.append(c.P); E.append(e); T.append(t); A.append(np.r_[0, np.cumsum(np.linalg.norm(np.diff(c.P, axis=0), axis=1))])
+        s.at = np.r_[0, np.cumsum([len(p) for p in P])]; s.P, s.E, s.T, s.A = map(np.concatenate, (P, E, T, A))
+    def save(s): return dict(sP=s.P.astype("f4"), sE=s.E.astype("f4"), sT=s.T.astype("f4"), sA=s.A.astype("f4"), sat=s.at)
+def in_strand(z, V, W): return _measure(V.astype("f8"), W.astype("i8"), z["sat"].astype("i8"), *[z[k].astype("f8") for k in ("sP", "sE", "sT", "sA")])

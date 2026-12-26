@@ -132,6 +132,7 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 		_shapes[key] = s
 	return _shapes[key]
 
+var polyps := {}               # a giant's tree -> its open polyps near the eye
 var giant: ShaderMaterial      # the skin of the giants that come in blocks (look/giant_coral.gdshader)
 func _giant() -> ShaderMaterial:
 	if giant == null: giant = ShaderMaterial.new(); giant.shader = load("res://look/giant_coral.gdshader")
@@ -141,6 +142,7 @@ func _drawn(mi: MeshInstance3D, path: String) -> Array[MeshInstance3D]:
 	if not ResourceLoader.exists(path + "_parts.res"): mi.mesh = load(path + ".res"); return [mi]
 	var out: Array[MeshInstance3D] = []
 	for m: Mesh in load(path + "_parts.res").get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = m; mi.add_child(one); out.append(one)
+	if GiantPolyps.on and ResourceLoader.exists(path + "_polyps.res"): var q := GiantPolyps.new(); q.setup(path + "_polyps.res", _giant()); add_child(q); q.transform = mi.transform; polyps[mi] = q
 	return out
 ## The meshes of one tree (its number or name): one, or one for each block.
 func meshes(who: Variant) -> Array[Mesh]:
@@ -171,7 +173,10 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 		if game == null: set_process(false); return
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
-	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n); if giant != null: giant.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
+	if n != _night:
+		_night = n; var skins: Array[ShaderMaterial] = [mat]; if giant != null: skins.append(giant)
+		for t in polyps: skins.append(polyps[t].material_override)
+		for m in skins: m.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
 	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n); _far.set_shader_parameter("fluor_night", n); if _skin != null: _skin.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
