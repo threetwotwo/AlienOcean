@@ -133,10 +133,28 @@ func apply(bones: Dictionary) -> void:
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
+	_no_head()
+	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
 	if hair != null: hair.air = in_air; hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
 
+## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
+const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
+var headless := false; var _was_headless := false
+func _no_head() -> void:
+	if headless:
+		var back := _pose("spine_01") * Vector3(0, 0.05, 0.16)
+		for b in idx:
+			if SEEN.any(func(k) -> bool: return String(b).begins_with(k)): continue
+			skel.set_bone_pose_scale(idx[b], Vector3.ONE * 0.001); skel.set_bone_pose_position(idx[b], back)
+	if headless == _was_headless: return
+	if not headless:
+		for b in idx: skel.set_bone_pose_scale(idx[b], Vector3.ONE)
+	if hair != null: hair.visible = not headless
+	for k in gear: if not (String(k).contains("suit") or String(k).contains("skin") or String(k).contains("hands")): gear[k].visible = not headless
+	for e in eye_mi: eye_mi[e].visible = not headless
+	_was_headless = headless
 ## what can be held: one record in the part's own frame (project files plans/companions/GRIPS.md)
 func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
 	if hands != null and hands.ready(): hands.hold(side, g, part)

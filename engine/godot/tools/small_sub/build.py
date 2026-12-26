@@ -8,7 +8,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),eye=sub.EYE,flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),**PIVOT); PARTS={}
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),eye=sub.EYE,flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),line=(0,0,0),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**PIVOT); PARTS={}
 HULL=('cover_top','cover_low')      # the big outer forms: the solid balls of the record are measured against them
 def collect(ratio):
     P={}; PARTS.clear(); g=bpy.context.evaluated_depsgraph_get()
@@ -27,11 +27,11 @@ def collect(ratio):
         m=o.data.materials[0]; b=m.node_tree.nodes.get('Principled BSDF')
         if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 0
         else: col,r,e=np.ones(3),.03,0
-        s='pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
+        s='line' if n=='lightline' else 'ready' if n=='ready' else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
         if n in ('blade','hub'): c=V.mean(0); node=min(('prop_l','prop_r','fan_l','fan_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
     return P
-CAST=dict(chassis=.48,cover_top=.26,cover_low=.15,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CAST=dict(dash=.115,chassis=.45,cover_top=.26,cover_low=.15,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
@@ -56,12 +56,13 @@ def glb(path,J):
         for k in sorted(J):
             if k[0]!=node: continue
             V,N,F,C,U=J[k]; pr.append(dict(attributes=dict(POSITION=put((V-o).astype('<f4'),5126,'VEC3',34962),NORMAL=put(N.astype('<f4'),5126,'VEC3',34962),COLOR_0=put((np.clip(C,0,1)*255+.5).astype('u1'),5121,'VEC4',34962,True),TEXCOORD_0=put(U.astype('<f4'),5126,'VEC2',34962)),indices=put(F.astype('<u4').ravel(),5125,'SCALAR',34963),material=mats.index(k[1])))
+        if not pr: continue      # nothing of it is left at this distance
         meshes.append(dict(name=node,primitives=pr)); nodes.append(dict(name=node,mesh=len(meshes)-1,translation=o.tolist()))
-    j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(NODES))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
+    j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('eye','iris','pupil','status','glint','lamp','blade','hub','vane','duct','handle','foot','nr','iris')
-FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','screen_back','vane')      # too small to be seen from the far model's distance
-for lod,(err,small,cast) in enumerate(((.0036,.45,26400),(.012,.18,10500),(.05,.06,3400))):
+FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','compass','cl','sign','dial','dial_face','pin','push_seat','lever_seat','ready','boot','push','knob','bead','scallop','hook','vane')      # too small to be seen from the far model's distance
+for lod,(err,small,cast) in enumerate(((.0036,.45,21300),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
     if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}
