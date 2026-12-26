@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two small finds in the calm garden, and fish that stand in the shade (26 Dec, animal thread; asked for by the garden's thread)
+- What you will see: under the pink table corals at the domes five red squirrelfish hang in the dark and turn their large eyes to her when she comes close. On the sand by the pillar corals one striped triggerfish digs, and now and then swims a slow round across her way.
+- FIXED at the root, for every fish: a fish under a coral or a ledge is as dark as the rock beside it. Until now three quarters of the sun reached it through any stone, and in the garden and the lagoon it kept the open water's light under a roof (`look/creature_light.gdshaderinc` creature_rock, live_sides in `look/reef_light.gdshaderinc`; the picture of the rock seen along the sun now follows her with the light shafts off too, `world_root.gd` _rock_feed). Animals with parts and comb jellies count as movers. Check: `tests/test_fish_shade.gd`.
+- `core/m35_lives/shade.gd`, `digger.gd` 0.2.0, `blockout/blockout_dwell.gd` (record key "dwell"); `pigment_full` in a species' look: its colour cells spread. Pass numbers: `engine/godot/sandboxes/grey_dwell/PASS.md`.
+- The surgeonfish school does the same for less: `graze.gd` keeps the four corners of a square of ground together and feels the sand of its crossing once, while the place is made ready.
+
 ## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; Gary's yes 26 Dec 7:08 PM Bangkok)
 - What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.
 - FIXED at the root: a still thing's cast shadow took the whole sun away and left only dim blue light. Water throws part of the sun's beam a few degrees aside on its way down, and that part comes round a branch or a stone; animals' shadows have had it since 14 Dec, corals' and stones' had not. New level number "shade_open" (garden .2, everywhere else 0 = as before) on the sun itself (`WorldRoot.light.shadow_opacity`), so every material takes it. Costs nothing: no new reads. Test T18.
