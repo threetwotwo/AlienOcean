@@ -1210,6 +1210,19 @@ def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
     assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
 
 
+def test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat(tmp_path):
+    """record paint.ground.regions.head.above / silver_below. Planted: until 26 Dec a head's colour stopped at the countershade line and ran on under the chin, and a jack's
+    living face (brassy to the snout, silver at the throat) could not be written down: its cheek stood chalky grey. Tried with a blue green no coat here wears: `above` brings it over the brow, silver_below takes it off the throat."""
+    from PIL import Image
+    shots = {}
+    for nm, R_ in dict(old=dict(lab=[60.0, -35.0, -20.0]), new=dict(lab=[60.0, -35.0, -20.0], above=0.5, silver_below=[-0.55, 0.4])).items():
+        D = json.load(open(REC)); D['record']['paint']['ground']['regions'] = dict(head=R_); rp = str(tmp_path / f'{nm}.json'); json.dump(D, open(rp, 'w')); o = str(tmp_path / nm)
+        build(rp, o, res=64, dense_form=False, log=lambda *a: None); im = np.asarray(Image.open(os.path.join(o, 'body_base.png'))).astype(float)[..., :3]; shots[nm] = im[..., 1:].mean(-1) - im[..., 0]
+        M = np.load(os.path.join(o, 'body_mask.npy'))[::-1] > 0
+    d = (shots['new'] - shots['old'])[M]
+    assert (d > 6).mean() > 0.1 and (d < -6).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.3, ((d > 6).mean(), (d < -6).mean(), (np.abs(d) < 2).mean())
+
+
 def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
     """record paint.ground.shade.mirror_L: a silvery belly's mirror takes the flash-lit belly lightness (its reflectance), not belly_L, the
     median over photos in any light (a mirror shows what it faces): the belly brightens, the back is unchanged."""
@@ -2421,6 +2434,20 @@ def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
     assert b.min() < -0.002 and (a - b).max() < 0.0005, (a - b)      # (higher is deeper: the cover's own step may lie over it)
 
 
+def test_a_shut_slit_leaves_the_covers_edge_where_it_is():
+    """uv.slits_shut: for the flattening and the grown marks the body's lip comes to the cover's margin. The strip of cover along the margin keeps its width (drawn back to the
+    lip it got a third of the texels, and a trevally's specks stood on it as a comb); a slit left open is two edges, and a pattern lines its marks up along an edge."""
+    from creature_maker.uv import slits_shut
+    x = [0.24, 0.26, 0.278, 0.266, 0.29]      # along the fish: cover, cover, its margin (a) | the body's lip under it (b), flank
+    V = np.array([[x_, y, 0.06 - 0.003 * (k == 3)] for y in (0.0, 0.01, 0.02) for k, x_ in enumerate(x)]); A = [2, 7, 12]; B = [3, 8, 13]
+    weld, W = slits_shut(V, [dict(A=A, B=B)])
+    assert weld == {2: 3, 7: 8, 12: 13} and np.allclose(W[B], V[A]) and np.allclose(np.delete(W, B, 0), np.delete(V, B, 0)) and (V[B, 0] == 0.266).all()
+    rows = [[0, 1, 2], [3, 4]]; quads = [[5 * j + a, 5 * j + b, 5 * j + 5 + b, 5 * j + 5 + a] for j in range(2) for r in rows for a, b in zip(r, r[1:])]
+    seen = {tuple(sorted(weld.get(v, v) for v in (f[i], f[(i + 1) % 4]))) for f in quads for i in range(4)}
+    assert sum(len(set(e) & set(B)) == 2 for e in seen) == 2      # one line of edges where cover and flank meet, not two
+    assert slits_shut(V, [])[0] == {} and np.allclose(slits_shut(V, [])[1], V)
+
+
 def test_a_gill_slit_lies_shut_under_its_cover():
     """near._gill_shut: the slit's rear (body) rim goes to the cover's edge, just under it, and on in under the cover (UNDER_COVER: edge on edge, a hair of the lining showed past it); the cover's edge and the slit's ends stay; a wide opening stays open."""
     from creature_maker.cage.near import TUCK, UNDER_COVER, _gill_shut
@@ -2433,6 +2460,25 @@ def test_a_gill_slit_lies_shut_under_its_cover():
     assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
     m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.5 * UNDER_COVER < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
     assert np.allclose(slit(0.05)[1][n // 4], 0)
+
+
+def test_the_gill_cover_lies_over_the_body_on_both_sides_of_the_fish(monkeypatch):
+    """a slit that runs down the flank and forward along the throat: whichever way its rim is counted, the body's lip moves under the cover and the cover's edge stays. Planted: the two taken
+    for each other, as on one side of every fish up to 26 Dec: the cover lay in under the flank, a black dash along the throat."""
+    from creature_maker.cage import near; from creature_maker.mesh import SKIN_TAGS
+    way = np.array([[0.28, 0.10], [0.285, 0.05], [0.28, 0.0], [0.26, -0.05], [0.235, -0.07], [0.21, -0.075], [0.185, -0.079], [0.16, -0.082]]); t = np.linspace(0, 7, 43); way = np.stack([np.interp(t, np.arange(8), way[:, k]) for k in (0, 1)], -1); g = np.gradient(way, axis=0); out = np.c_[-g[:, 1], g[:, 0]] / np.linalg.norm(g, axis=1)[:, None]      # (out of the cover: back, and down under the throat)
+    out *= np.where((out @ [1.0, -1.0]) < 0, -1.0, 1.0)[:, None]; body = way[1:-1] + 0.003 * out[1:-1]; m = len(way)
+    def moved(flip, hollow=False):
+        rim = np.r_[way, body[::-1]]; off = np.r_[-0.012 * out, 0.012 * out[1:-1][::-1]]; off[[0, m - 1]] = [[0, 0.012], [-0.012, 0]]; cover = np.arange(len(rim)) < m
+        if hollow: off[16:22] = 0.004 * out[16:22] + 0.012 * g[16:22] / np.linalg.norm(g[16:22], axis=1)[:, None]      # (where the edge is hollow the skin beside it leans across it)
+        if flip: o = np.r_[0, np.arange(len(rim) - 1, 0, -1)]; rim, off, cover = rim[o], off[o], cover[o]
+        n = len(rim); z = np.full(n, 0.05); V = np.r_[np.c_[rim, z], np.c_[rim + off, z], np.c_[rim, z - 0.02]]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
+        X = near._gill_shut(V, np.tile([0.0, 0.0, 1.0 if flip else -1.0], (len(V), 1)), q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)[:n]; D = np.linalg.norm(X, axis=1)
+        return D[cover].max(), np.median(D[~cover]) if not hollow else -((X[~cover][:, :2]) * (out[1:-1] if flip else out[1:-1][::-1])).sum(1).max()      # (hollow: how far the point that goes in least goes in)
+    for flip in (False, True): c, b = moved(flip); assert c < 1e-9 and b > 0.002, (flip, c, b)
+    # ... all of it: where the cover's edge is hollow too (up to 26 Dec each point asked the skin beside it alone, and three of the moon wrasse's went out from under the cover: a slot, open at rest)
+    for flip in (False, True): c, b = moved(flip, True); assert c < 1e-9 and b > 0.003, (flip, c, b)      # (the slit is 0.003 wide)
+    rule = near._is_cover; monkeypatch.setattr(near, '_is_cover', lambda *a: not rule(*a)); c, b = moved(False); assert c > 0.002 and b < 1e-9      # planted: the two edges taken for each other
 
 
 def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():

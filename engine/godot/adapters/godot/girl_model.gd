@@ -22,6 +22,11 @@ var hair: Node3D = null
 ## the thick suit's say in her pose: arms, hands and swimming legs keep out of jacket, pack, head and each other (core/m04_body/suit_room.gd, 25 Dec 2026)
 const SuitRoom := preload("res://core/m04_body/suit_room.gd")
 var room: RefCounted = null
+## her hands on things: hold("L", record, part), let_go("L") (core/m04_body/arm_hold.gd, 26 Dec 2026)
+const ArmHold := preload("res://core/m04_body/arm_hold.gd")
+var hands: RefCounted = null
+## how softly light goes round her skin, face and hands alike (0 = the film model's law; Gary, 26 Dec 2026: "shading seems to hard")
+const SKIN_SOFT := 0.6
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
@@ -42,8 +47,11 @@ func _load() -> bool:
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
-		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0})
-		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0})
+		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
+		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
+	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
+		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
+		hands = ArmHold.new(bind)
 	mats["film"] = _mat("girl_light_glass", {"only_under": 1.0}); mats["film"].render_priority = 2      # after the underwater view (0) and the marine snow (1)
 	var inst: Node = (load(DIR + "girl.glb") as PackedScene).instantiate()
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
@@ -68,10 +76,10 @@ func _load() -> bool:
 		m.skin = sk
 		skel.add_child(m); m.skeleton = m.get_path_to(skel)
 		m.extra_cull_margin = 0.8      # lying flat she reaches out of the standing box
-		var part := nm.get_slice("_", 1)      # suit, skin, film
+		var part := nm.get_slice("_", 1)      # suit, skin, hands, film
 		m.material_override = mats[part]
 		var lod := nm.get_slice("_", 2) if nm.contains("LOD") else ""
-		if part in ["suit", "skin"]:
+		if part in ["suit", "skin", "hands"]:
 			m.visibility_range_begin = FAR[lod]
 			m.visibility_range_end = {"LOD0": FAR.LOD1, "LOD1": FAR.LOD2, "LOD2": 0.0}[lod]
 			if lod == "LOD2": m.material_override = mats[part + "_far"]
@@ -117,6 +125,7 @@ func apply(bones: Dictionary) -> void:
 	_t_last = t
 	if room != null and room.ok and bones.has("spine_03"):
 		var o: Vector3 = bones["spine_03"].origin; bones = room.clear(bones, on_land, (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0); _chest = o
+	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
 	_no_head()
@@ -141,6 +150,11 @@ func _no_head() -> void:
 	for k in gear: if not (String(k).contains("suit") or String(k).contains("skin") or String(k).contains("hands")): gear[k].visible = not headless
 	for e in eye_mi: eye_mi[e].visible = not headless
 	_was_headless = headless
+## what can be held: one record in the part's own frame (project files plans/companions/GRIPS.md)
+func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
+	if hands != null and hands.ready(): hands.hold(side, g, part)
+func let_go(side: String) -> void:
+	if hands != null: hands.let_go(side)
 
 func _process(d: float) -> void: _clock += d      # the picture's own time, so the hair is as smooth as the picture
 
