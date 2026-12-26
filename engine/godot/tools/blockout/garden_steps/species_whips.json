@@ -1,0 +1,93 @@
+{
+ "reefs": [],
+ "keep_n": false,
+ "at_most": 2330,
+ "new": [
+  [
+   "kf_whip_a_lavender_v253",
+   [
+    0,
+    4,
+    9,
+    16,
+    26
+   ],
+   "soft"
+  ],
+  [
+   "kf_whip_c_cream_v253",
+   [
+    0,
+    4,
+    9,
+    16,
+    26
+   ],
+   "soft"
+  ],
+  [
+   "kf_whip_b_lavender_v253",
+   [
+    0,
+    4,
+    9,
+    16,
+    26
+   ],
+   "soft"
+  ]
+ ],
+ "group": [
+  {
+   "name": "sea whips beside the table coral at the goal of her way in",
+   "at": [
+    -4.0,
+    -34.4
+   ],
+   "to": 174.76252393318748,
+   "sink": 0.03,
+   "large": [
+    [
+     "kf_whip_a_lavender_v253",
+     1.244,
+     0,
+     0,
+     1.0,
+     0.05,
+     150
+    ]
+   ],
+   "middle": [
+    [
+     "kf_whip_c_cream_v253",
+     0.54,
+     -35,
+     1.0,
+     1.0,
+     0.05,
+     200
+    ]
+   ]
+  },
+  {
+   "name": "sea whips where the sand falls away behind the domes",
+   "at": [
+    9.8,
+    1.25
+   ],
+   "to": -160,
+   "sink": 0.03,
+   "large": [
+    [
+     "kf_whip_b_lavender_v253",
+     0.89,
+     0,
+     0,
+     1.0,
+     0.05,
+     20
+    ]
+   ]
+  }
+ ]
+}
