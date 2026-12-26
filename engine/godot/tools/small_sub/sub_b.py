@@ -21,8 +21,8 @@ def grip(at,s,p):
 def screen(at,s,p,to,w=.150,h=.092):
     """a screen square to the driver's eye, on an arm from the floor that passes outside the knees; its lower edge is a rounded ledge where the hand rests"""
     at=Vector((at[0],at[1]*s,at[2])); X=(at-Vector(to)).normalized(); Y=Vector((0,0,1)).cross(X).normalized(); M=Matrix((X,Y,X.cross(Y))).transposed().to_4x4(); M.translation=at
-    ball('screen',(.008,w-.012,h-.012),p['graph'],M@T(-.012,0,0),e=7); ball('screen_back',(.020,w,h),p['slate'],M@T(.006,0,0),e=7); b=[M@Vector((-.012,q*w,-h-.004)) for q in (-.8,0,.8)]; bar(b,.013,p['linen'],n=10,k=10)
-    f=M@Vector((.03,0,-.02)); bar([(f.x,f.y,f.z),(f.x+.02,f.y+.05*s,f.z-.14),(f.x-.06,f.y+.075*s,-.45),(f.x-.12,f.y+.06*s,-.78)],[.020,.022,.028,.036],p['ti'],n=24,k=12)
+    ball('screen',(.008,w-.012,h-.012),p['stat'],M@T(-.012,0,0),e=7); ball('screen_back',(.020,w,h),p['slate'],M@T(.006,0,0),e=7); b=[M@Vector((-.012,q*w,-h-.004)) for q in (-.8,0,.8)]; bar(b,.013,p['linen'],n=10,k=10)
+    f=M@Vector((.03,0,-.02)); bar([(f.x,f.y,f.z),(f.x+.02,f.y+.05*s,f.z-.14),(f.x-.08,f.y+.075*s,-.62),(f.x-.12,f.y+.06*s,-.78)],[.020,.022,.028,.036],p['ti'],n=24,k=12)
 def parts(f):      # shared parts of the mission kit; they arrive in their own colours
     k=set(bpy.data.objects); f(); 
     for o in bpy.data.objects:
@@ -72,7 +72,7 @@ def build():
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
     dx,dy,dz=cb.DRIVER; eye_=(dx+.06,0,dz+.62)
     for s in (-1,1):
-        grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p); screen((.690,.310,.045),s,p,eye_)
+        grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p); screen((.690,.300,-.055),s,p,eye_)
         ball('pedal',(.075,.055,.010),p['graph'],T(.70,.115*s,cb.FLOOR+.045)@Rt('Y',-24),e=4)      # a slope for the feet
         han((dx-.215,.250*s,-.30),(dx-.262,.215*s,-.10),(-.075,.030*s,0),.015)      # on the back of the driver's seat: to pull up on out of the way in, and for who sits behind
         han((-.30,.62*s,-1.075-ch.UP),(-.62,.70*s,-1.075-ch.UP),(0,.03*s,-.075),.015)      # under the hull beside the ring: to hold while she waits below

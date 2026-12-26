@@ -16,6 +16,5 @@
   {"at": [-0.54, -0.31, 0.60], "feet_y": -0.77, "hands": [[-0.90, -0.10, 0.30], [-0.262, -0.20, 0.155]], "via": [[-0.06, 0.05, 0.42]]},
   {"at": [0.54, -0.31, 0.60], "feet_y": -0.77, "hands": [[0.262, -0.20, 0.155], [0.90, -0.10, 0.30]], "via": [[0.06, 0.05, 0.42]]}
  ],
- "screens": {"at": [[-0.310, 0.045, -0.690], [0.310, 0.045, -0.690]], "size": [0.276, 0.160], "before": 0.024},
  "camera": {"dist": 4.35, "dist_speed_add": 0.7, "dist_boost_add": 0.5, "shoulder_x": 0.0, "shoulder_y": 1.22, "look_ahead": 11.0, "ots_fov": 70.0, "ots_fov_speed_add": 5.0, "fp_fov_cap": 84.0, "ots_roll_scale": 0.35, "ots_level_up": 0.85, "carve_lead_scale": 0.05, "head_hide_dist": 0.25}
 }
