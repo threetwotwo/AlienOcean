@@ -1,0 +1,66 @@
+## Her hands on things (core/m04_body/hand_grip.gd, arm_hold.gd): do her fingers really touch what she holds, bend only as fingers can, and stay on it while it moves?
+## Works on the numbers alone, no picture, three seconds. Run: godot --headless --path . --script res://tests/test_girl_hands.gd [-- --fault=open|late]
+extends SceneTree
+const ArmHold := preload("res://core/m04_body/arm_hold.gd")
+const DIR := "res://assets/girl/light/"
+const THINGS := {"bar 29 mm": {"kind": "bar", "r": 0.0145, "length": 0.128}, "bar 20 mm": {"kind": "bar", "r": 0.010, "length": 0.12}, "bar 50 mm": {"kind": "bar", "r": 0.025, "length": 0.15},
+	"handle 14 mm": {"kind": "pull", "r": 0.007, "length": 0.09}, "stick": {"kind": "stick", "r": 0.0165, "length": 0.115, "waves": [0.016, 0.016, 0.0155, 0.0155], "top": 0.064}}
+var bad := 0; var fault := ""
+func ok(what: String, good: bool, val) -> void:
+	print("PASS " if good else "FAIL ", what, ": ", val); if not good: bad += 1
+func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+func _process(_d: float) -> bool: _run(); return true      # not before the tree stands
+
+func _run() -> void:
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--fault="): fault = a.get_slice("=", 1)
+	var bind = JSON.parse_string(FileAccess.get_file_as_string(DIR + "girl_bind.json")) if FileAccess.file_exists(DIR + "girl_bind.json") else {}
+	if not bind.has("hand"): print("FAIL her bind file has no hand (tools/girl_light/hands.py)"); quit(1); return
+	var H := ArmHold.new(bind); ok("N0 the recorded hands are there", H.ready(), H.curves.keys())
+	# N1 to N3: every hold by itself
+	for k in THINGS:
+		var g: Dictionary = THINGS[k]; var h: Dictionary = H.grip.close(g)
+		if fault == "open": for f in h.fingers: h.fingers[f] *= 0.8
+		var s: Array = H.grip.seat(g.kind, g.r); var worst := 0.0; var air := 0.0; var lim := 0.0
+		for f in h.fingers:
+			var a: Vector4 = h.fingers[f]; var bar := [s[0], s[1], float(g.waves[H.grip.FN.find(f)]) if g.has("waves") else float(g.r), 0.06]; var near := INF
+			for i in [1, 2]: near = minf(near, H.grip._gap(f, a, i, bar))
+			air = maxf(air, near); worst = maxf(worst, -near)
+			for i in 3: lim = maxf(lim, maxf(H.grip.LIM[i].x - a[i + 1], a[i + 1] - H.grip.LIM[i].y))
+		ok("N1 %s: every finger's skin is on it, no more than 1.5 mm off" % k, air < 0.0015, "%.1f mm" % (air * 1000.0))
+		ok("N2 %s: and no more than 3 mm in it" % k, worst < 0.003, "%.1f mm" % (worst * 1000.0))
+		ok("N3 %s: joints bend only as far as fingers do" % k, lim <= 0.01, "%.1f deg past" % lim)
+	# N4 to N8: her arms go there, stay while the thing moves, and come back; both sides, at 20, 60 and 120 pictures a second
+	var rest := {}
+	for b in bind.bones: var f: Dictionary = bind.bones[b]; rest[b] = Transform3D(Basis(_v(f.x), _v(f.y), _v(f.z)), _v(f.o))
+	var sh: Vector3 = rest["upperarm_l"].origin; var end := {}
+	for fps: int in [20, 60, 120]:
+		var A := ArmHold.new(bind); var part := Node3D.new(); root.add_child(part); var recs := {}
+		for s in ["L", "R"]: var x := -1.0 if s == "L" else 1.0; recs[s] = {"kind": "bar", "at": [0.19 * x, 0, 0], "axis": [-x, 0, 0], "palm": [0, -0.6, -0.8], "r": 0.0145, "length": 0.3}
+		var dt := 1.0 / fps; var off := 0.0; var fast := 0.0; var was := {}; var stretch := 0.0; var bend := 0.0; var left := 0.0; var vmax := 0.0; var pv := {}
+		for i in int(7.0 * fps):
+			var t := i * dt; var m := smoothstep(2.6, 3.2, t)
+			part.position = Vector3(0, sh.y - 0.20 + 0.05 * sin(t * 2.9) * m, sh.z - 0.38 + 0.03 * sin(t * 2.0) * m); part.rotation = Vector3(0.1 * sin(t * 2.3) * m, 0, 0.12 * sin(t * 1.9) * m)
+			if i == fps / 2: for s in recs: A.hold(s, recs[s], part)
+			if i == int(4.5 * fps): for s in recs: A.let_go(s)
+			var b := rest.duplicate(); A.step(b, dt)
+			if fault == "late": part.position.y += 0.01
+			for s in recs:
+				var sd: String = "_" + s.to_lower(); var hx: Transform3D = b["hand" + sd]
+				if A.holds(s): off = maxf(off, hx.origin.distance_to(A.grip.place(ArmHold._turned(ArmHold.world(recs[s], part.global_transform), A.now[s].turn), s).origin)); bend = maxf(bend, rad_to_deg(hx.basis.y.angle_to(hx.origin - (b["lowerarm" + sd] as Transform3D).origin)))
+				for q in [["upperarm", "lowerarm"], ["lowerarm", "hand"], ["hand", "index_01"], ["index_01", "index_02"], ["hand", "thumb_01"]]:
+					stretch = maxf(stretch, absf((b[q[0] + sd] as Transform3D).origin.distance_to((b[q[1] + sd] as Transform3D).origin) - (rest[q[0] + sd] as Transform3D).origin.distance_to((rest[q[1] + sd] as Transform3D).origin)))
+				for q in ["hand", "lowerarm", "middle_03"]:
+					var p: Vector3 = (b[q + sd] as Transform3D).origin
+					if was.has(q + sd): var v: float = p.distance_to(was[q + sd]) / dt; fast = maxf(fast, v)
+					was[q + sd] = p
+				if i == int(7.0 * fps) - 1: left = maxf(left, hx.origin.distance_to((rest["hand" + sd] as Transform3D).origin))
+				if i == int(2.4 * fps): end[str(fps) + s] = (b["index_03" + sd] as Transform3D).origin
+		ok("N4 at %d a second: the hand stays on the moving bar, under 1 mm" % fps, off < 0.001, "%.2f mm" % (off * 1000.0))
+		ok("N5 at %d: no bone gets longer or shorter" % fps, stretch < 0.0015, "%.2f mm" % (stretch * 1000.0))
+		ok("N6 at %d: no jump, nothing faster than 2.5 m/s" % fps, fast < 2.5, "%.2f m/s" % fast)
+		ok("N7 at %d: the wrist bends less than 45 degrees" % fps, bend < 45.0, "%.0f deg" % bend)
+		ok("N8 at %d: and after letting go she is as she was" % fps, left < 1e-4, "%.2f mm" % (left * 1000.0)); part.queue_free()
+	ok("N9 the same hold at 20 and at 120 pictures a second", (end["20L"] as Vector3).distance_to(end["120L"]) < 0.002, "%.2f mm" % ((end["20L"] as Vector3).distance_to(end["120L"]) * 1000.0))
+	ok("N10 left and right are mirrors", (end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) < 0.002, "%.2f mm" % ((end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) * 1000.0))
+	print("girl hands: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)

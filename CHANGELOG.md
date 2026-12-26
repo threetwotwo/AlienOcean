@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
+- What you will see: round fingers with knuckles, soft folds and small rosy nails in place of thin pointed ones and a crumpled thumb. She reaches for a rail, a control stick, a small handle or a button, opens her hand on the way, closes finger by finger until each one touches, stays on it while it moves, and lets go.
+- `tools/girl_light/hands.py`: a ready-made sculpted hand (Nanoglyph, assets/girl/light/CREDITS.md) on her own finger joints, parts of their own with a sheet of 1024. As many triangles as the old hands. Pack assets/girl/light_r6.tar (girl.glb and the two sheets; the rest stays in light_r5).
+- `core/m04_body/hand_grip.gd`: where a thing lies in her palm and how far each joint bends until the skin meets it; worked out once for each thing (about 20 ms), then kept. `core/m04_body/arm_hold.gd`: her arm's way there and back, last pass on the drawn pose. `girl_model.gd`: `hold(side, record, part)`, `let_go(side)`. Records: project files plans/companions/GRIPS.md.
+- Ready-made motion: recorded hands of 22 people (KIN-MUS UJI, CC BY 4.0), `tools/mocap/people_hands.py`, assets/girl/walk/hands.json.
+- Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
+- Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
+
 ## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.
 - Packs: `amphiprion_ocellaris_nemo` r14_dec26 (replaces r13_dec25), `abudefduf_vaigiensis_nemo` r6_dec26 (r5_dec26).
