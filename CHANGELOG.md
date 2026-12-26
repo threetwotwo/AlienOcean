@@ -4,7 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Specks no longer stand along a gill cover, and scales begin one by one (26 Dec, close fish thread; maker and living data, no pack uses it yet)
+## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")
+- What you will see: a moon wrasse whose green bands run into its eye, with a clean cheek and scales that begin sharply behind the head; a bluestripe snapper with a slate brow that turns blue green, then yellow; and faces whose scales are felt more than seen. On both sides of each the gill cover lies closed: no black dash along the throat.
+- Gary, 26 Dec, on the snapper's face: "Not entirely sure if the scaly face is better. Maybe need to tone the scales a little bit. More tasteful." Each small scale of a head wore its own paint and lean as strongly as a scale of the flank, and small things of one contrast read louder. Style `near_skin.face` 0.45 (`coat/skin.face_scales`): under half of the flank's paint and lean, two thirds of its relief, on every species once it is built again; `record.style.face` sets it for one, 1 = as on the flank.
+- Packs: `thalassoma_lunare_nemo` r6_dec26 (replaces r5_dec26), `lutjanus_kasmira_nemo` r18_dec26 (r17_dec26), `abudefduf_vaigiensis_nemo` r7_dec26 (r6_dec26: the same fish with a quieter face).
+
+## Specks no longer stand along a gill cover, and scales begin one by one (26 Dec, close fish thread; maker and living data, first used by the two fish above)
 - What you will see once a species is packed again: no row of long black dashes along a bluefin trevally's gill cover, like the teeth of a comb; behind a bare head the scales begin sharply, each one there or not, where they faded in like airbrush over four rows.
 - Two causes of the comb. A gill slit is open in the mesh, and a grown pattern lines its marks up along an open edge; the strip of cover along it had also been drawn back to the body's lip for the flattening and got about a third of the texels. `uv.slits_shut`: the body's lip, hidden under the cover, comes to the cover's edge instead. And the cover's fold turns into view as it lifts, wearing the edge's own colour drawn out: a speck that reaches the free edge (`coat/skin.free_rim`) is now left out whole (`maps.whole_off`).
 - `coat/skin.whole_scales`: up close (near skin only) the soft share of scaled skin is decided scale by scale. Named by a blind judge on the moon wrasse: "the nape dissolves in an airbrushed blur between the smooth head and the scales".
