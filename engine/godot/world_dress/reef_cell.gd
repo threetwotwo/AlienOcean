@@ -198,7 +198,7 @@ static func life_of(m: Mesh, name: String) -> Array:
 
 func _life(rid: RID, i: int) -> void:
 	if life == "" or i >= ladder.size() or draw_mm[i].mesh == null: return
-	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0: return      # (shells and broken bits keep their own paint)
+	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0 or name.contains("whip"): return      # (shells and broken bits keep their own paint; a bunch of free rods has no dark heart)
 	var q := life_of(l[l.keys().max()], name); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_mean", q[0]); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_form", q[1])
 
 var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
@@ -220,7 +220,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -235,6 +235,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
+		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -450,7 +451,26 @@ func pick_now(eye: Vector3, view := []) -> void:
 	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## the material a skin is drawn with (CoralSkin.of)
-static func mat_of(skin: float) -> Material: return _mats[0] if skin == 2.0 else _mats[-1]
+static func mat_of(skin: float, name := "") -> Material:
+	if sways and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
+	return _mats[0] if skin == 2.0 else _mats[-1]
+
+## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
+## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). AO_REEF_SWAY=1 = they bend.
+## Off until a swinging net stays sharp: in the film of 26 Dec a fan lost 40 % of its fine edges while it moved (TAA took it for a still one).
+static var sways := OS.get_environment("AO_REEF_SWAY") == "1"
+const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
+const BEND_WHIP := 0.5      # a thin rod follows the water further
+static var _bend := {}      # stiffness -> material
+static func _bending(tau: float) -> Material:
+	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)
+	return _bend[tau]
+
+func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
+	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
+	var s := 0.0
+	for k in n: s += Vector3(src[k * 16 + 1], src[k * 16 + 5], src[k * 16 + 9]).length()
+	RenderingServer.instance_geometry_set_shader_parameter(rid, "sway_h", maxf(draw_mm[i].mesh.get_aabb().end.y * s / n, 0.05))
 
 ## Makes rendering-server instances for up to budget_ms (budget < 0: all now); each takes the latest pick at once.
 func make_draws(budget_ms: float) -> bool:
@@ -463,10 +483,11 @@ func make_draws(budget_ms: float) -> bool:
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
-		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0; var mat := mat_of(skin)
+		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0; var mat := mat_of(skin, _file(_made)); var bends := mat in _bend.values()
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
+		if bends: _rise(rid, _made)
 		_life(rid, _made)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
@@ -475,6 +496,7 @@ func make_draws(budget_ms: float) -> bool:
 			light.instance_count = mm.instance_count; light.visible_instance_count = 0
 			var q := rs.instance_create2(light.get_rid(), scen)
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			if bends: _rise(q, _made)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
 			_sh_rids[_made * BANDS + b] = q; _sh_mm[_made * BANDS + b] = light
 		var far := _mirror_copy(_made)
@@ -484,6 +506,7 @@ func make_draws(budget_ms: float) -> bool:
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
 			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
+			if bends: _rise(q, _made)
 			_life(q, _made)
 			_mi_rids[_made] = q; _mi_mm[_made] = far
 		if draw_win[_made].z > 0.5 and mm.mesh != null and mm.instance_count > 0: _map_draw(_made, scen, xf, mat)
@@ -625,7 +648,7 @@ func set_override(pick: Callable) -> void:
 	var own: Material = _mats[0]
 	for i in _rids.size():
 		if not _rids[i].is_valid(): continue
-		var m: Material = mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0)
+		var m: Material = mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i))
 		if pick.is_valid():
 			var mm: MultiMesh = draw_mm[i]
 			var kind := mm.mesh.resource_path.get_file().get_slice("_t", 0) if mm.mesh != null else ""
