@@ -26,6 +26,7 @@ var hair: Node3D = null
 ## the thick suit's say in her pose: arms, hands and swimming legs keep out of jacket, pack, head and each other (core/m04_body/suit_room.gd, 25 Dec 2026)
 const SuitRoom := preload("res://core/m04_body/suit_room.gd")
 var room: RefCounted = null
+var calm: RefCounted = null      # core/m04_body/calm_limbs.gd (AO_CALM_LIMBS=0: without)
 ## her hands on things: hold("L", record, part), let_go("L") (core/m04_body/arm_hold.gd, 26 Dec 2026)
 const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 var hands: RefCounted = null
@@ -46,6 +47,7 @@ func _load() -> bool:
 		var f: Dictionary = bind.bones[n]
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
+	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
 	smile_rest = SMILE_REST; strain_share = STRAIN_SHARE
@@ -128,8 +130,10 @@ func apply(bones: Dictionary) -> void:
 	var t := Time.get_ticks_usec() * 1e-6 if Engine.is_editor_hint() else float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
 	_t_last = t
-	if room != null and room.ok and bones.has("spine_03"):
-		var o: Vector3 = bones["spine_03"].origin; bones = room.clear(bones, on_land, (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0); _chest = o
+	if bones.has("spine_03"):
+		var o: Vector3 = bones["spine_03"].origin; var since := (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0; _chest = o
+		if calm != null: bones = calm.step(bones, on_land, since)
+		if room != null and room.ok: bones = room.clear(bones, on_land, since)
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
