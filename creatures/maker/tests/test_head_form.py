@@ -271,6 +271,16 @@ def test_an_iris_may_be_built_in_rings():
     assert at(draw(line=0.45), 0.12) < 0.9 * at(a, 0.12) and np.allclose(draw(line=1.0), a)
 
 
+
+def test_the_coats_dark_bar_may_run_on_over_the_iris():
+    """look.bar = [degrees over the snout, half width in eye radii, how dark]: a convict surgeonfish's iris shines before and behind its bar and is dark over and under the pupil; unsaid, nothing changes"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.45, iris_edge=0.92); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda **lk: M.styled_iris(col, dict(iris=[0.525, 0.396, 0.169], look=dict(strands=0.0, edge=1.0, **lk)), uv, x, y, s, dict(ST, uneven=0.0)) @ L
+    a, b = draw(), draw(bar=[90, 0.4, 0.8]); at = lambda P, u, v: P[np.hypot(x - u, y - v) < 0.05].mean()
+    assert all(at(b, 0, v) < 0.3 * at(a, 0, v) for v in (-0.75, 0.75)) and all(at(b, u, 0) > 0.98 * at(a, u, 0) for u in (-0.75, 0.75))
+
 def test_a_pupil_may_run_out_in_a_point():
     """look.point = [share, degrees over the snout]: the pupil's edge lies further out there and nowhere else; none given = the old round edge."""
     from creature_maker.eye_look import maps as M
@@ -315,3 +325,14 @@ def test_what_a_record_says_of_its_heads_scales_reaches_the_coat(tmp_path):
     assert set(S['head']) >= {'cheek', 'opercle', 'nape'}                                      # ... beside where the head is scaled at all
     r['scales']['head'] = dict(fornt=1)
     with pytest.raises(ValueError, match='fornt'): read()
+
+
+def test_a_record_says_how_high_the_ring_of_skin_round_its_eye_stands(tmp_path):
+    """skeleton.eye.rim (x eye radius) and rim_low (its share under the eye): a clownfish's eyes stand in soft raised rings, most of all where it is seen head-on. Not stated: every fish's own as before."""
+    import json
+    D = json.load(open(TREV)); p = str(tmp_path / 'r.json')
+    def ring(**k):
+        r = copy.deepcopy(D); r['record']['skeleton']['eye'].update(k); json.dump(r, open(p, 'w')); f = F.Form(record.adapt(p)); m = f.orbit_margin() * f.er
+        return [float(f.z_on(np.array([f.ex]), np.array([f.eyy + s * m]))[0]) for s in (1, -1)] + [f.er]
+    a, b, c = ring(), ring(rim=F.ORBIT_TISSUE, rim_low=F.UNDER_EYE[1]), ring(rim=0.12, rim_low=0.8); assert np.allclose(a, b)
+    over, under = (c[0] - a[0]) / a[2], (c[1] - a[1]) / a[2]; assert over > 0.03 and under > 0.03, (over, under)      # planted: the constants alone, 0.05 over the eye and a quarter of it under
