@@ -19,6 +19,7 @@ day the milestone was reached.
 - Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
 - Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
 - Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
+- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
 ## The gill cover lies over the body on both sides (26 Dec, fish faces thread)

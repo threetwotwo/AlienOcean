@@ -38591,6 +38591,216 @@
    "bytes": 5000,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/small_species_v251.tar",
    "built_by": "engine/godot/tools/reef/kit/mushroom_coral.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252.glb",
+   "md5": "9aad54dc66da74a93772eef99942e4fb",
+   "bytes": 580220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l1.glb",
+   "md5": "8a8579401a047d1b44a6961e0289a185",
+   "bytes": 217888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l2.glb",
+   "md5": "73f807b532185d71d1d9498d19e7acc2",
+   "bytes": 88192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l3.glb",
+   "md5": "c4edb99a039b3cbdecf82766b77c81e5",
+   "bytes": 25304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b1_v252_l4.glb",
+   "md5": "b7d9463874325e0c2786d0624a4a7b14",
+   "bytes": 9632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252.glb",
+   "md5": "80d2da6e6ca7c5c14eeb5c029d137662",
+   "bytes": 582192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l1.glb",
+   "md5": "4f5dcf988de7d92487c6a88cc31edc76",
+   "bytes": 217884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l2.glb",
+   "md5": "9a1aa0b691a06d263a857ffe294d81a4",
+   "bytes": 88132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l3.glb",
+   "md5": "a69b99904415844cdf8749dab8c25a68",
+   "bytes": 25336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b2_v252_l4.glb",
+   "md5": "88aa681175250e70a395b10d84261c06",
+   "bytes": 9632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252.glb",
+   "md5": "96663a26b551b67a8b59d5d4b48f5935",
+   "bytes": 582040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l1.glb",
+   "md5": "aa368cebdea8a59c935b5962fd4fd1e0",
+   "bytes": 218076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l2.glb",
+   "md5": "78e122410c4d36c2c913876e0208e68b",
+   "bytes": 88180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l3.glb",
+   "md5": "1f522996f36b309cd9a82a43887cc7d0",
+   "bytes": 25336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_b3_v252_l4.glb",
+   "md5": "7353179437d49604e9323d90bd204682",
+   "bytes": 9604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252.glb",
+   "md5": "2a31ed6c1c34a7a374acd249b14f024c",
+   "bytes": 580220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l1.glb",
+   "md5": "3672f5f0a90fddd4a2c62d45f6098950",
+   "bytes": 217888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l2.glb",
+   "md5": "bfc8cf38993c64287b29a76e04296d74",
+   "bytes": 88192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l3.glb",
+   "md5": "d5c724052f7ebd2b92235f966a42a57a",
+   "bytes": 25304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b1_v252_l4.glb",
+   "md5": "7cd02b3730aa388736d09afb4c3b6ff8",
+   "bytes": 9632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252.glb",
+   "md5": "701e46c4e94ef61066209d29ae7b34b1",
+   "bytes": 582192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l1.glb",
+   "md5": "d426f59c83b9333e385488ca516e049e",
+   "bytes": 217884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l2.glb",
+   "md5": "2d6a0128002f6a4091b28b8166d0cf96",
+   "bytes": 88132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l3.glb",
+   "md5": "e092dba90d50236ed4c22a956181953c",
+   "bytes": 25336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b2_v252_l4.glb",
+   "md5": "eb51bbd7bef9f38bbe6292bab0789532",
+   "bytes": 9632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252.glb",
+   "md5": "116737485b48f95846076cde0d3032d9",
+   "bytes": 582040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l1.glb",
+   "md5": "da70735ff99aa215cddd1667652442ef",
+   "bytes": 218076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l2.glb",
+   "md5": "dff3e863d135db0629b0e04fbf5ebd0b",
+   "bytes": 88180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l3.glb",
+   "md5": "47f67d17c0914fd66845d15d40faac9e",
+   "bytes": 25336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_b3_v252_l4.glb",
+   "md5": "98eed5026443cf10bf602a1c085f302b",
+   "bytes": 9604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/broad_bushes_v252.tar",
+   "built_by": "broad.py + out_age.py, plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/bushes (reef thread, 26 Dec 2026)"
   }
  ]
 }
