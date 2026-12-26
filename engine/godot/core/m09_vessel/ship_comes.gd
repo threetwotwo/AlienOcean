@@ -3,7 +3,7 @@
 ## Engine-free. It never touches the hull: it only says what a driver's hands would do, and core/m09_vessel/submersible.gd moves the boat by that.
 ##   calls(pos, her)      she calls; again while it comes: it listens anew
 ##   step(dt, w) -> {} (nobody steers) or the driver's input.  w = {pos, vel, yaw, aim_yaw, aim_pitch: of the hull, her: her middle, water: height of the surface, top_at: Callable(x, z) -> height of the highest solid thing there (-INF: none),
-##   sees: Callable(from, to) -> bool: nothing solid between, keep: [[Vector3, m], ...] places it stays away from (doors)}
+##   feel_at: the same as top_at, but nothing slips past it (may be left out), sees: Callable(from, to) -> bool: nothing solid between, keep: [[Vector3, m], ...] places it stays away from (doors)}
 extends RefCounted
 
 const CELL := 1.25            # m
@@ -11,17 +11,17 @@ const WIDE := 2.2             # m from its middle: how far round it the ground m
 const UNDER := 2.15           # m its middle stays over the highest thing below it (the tubes hang 1.6 m down)
 const DOORWAY := 2.85         # m over the ground where it waits: she must get in under it
 const OVER := 1.9             # m its middle stays under the surface (the lid and Atlas on it)
-const NEAR := 4.2; const FAR := 6.2      # m from her, level: where it comes to rest
-const CLEAR := 3.6            # m: never nearer to her on its way
-const LEVEL := 3.0            # m over or under her at most, where it rests
-const FAST := 4.4; const SLOW := 0.9; const SOFT := 0.55      # m/s on open water, m/s beside her, m/s2 it brakes with
+const NEAR := 3.4; const FAR := 4.3      # m from her, level: where it comes to rest, so that she can climb in from where she is
+const CLEAR := 3.2            # m: never nearer to her on its way
+const LEVEL := 1.9            # m over or under her at most, where it rests
+const FAST := 4.4; const SLOW := 0.8; const SOFT := 0.55      # m/s on open water, m/s beside her, m/s2 it brakes with
 const TURN := 0.75; const TIP := 0.30      # rad/s it turns its aim with, rad it dives or climbs with
 const ASKS := 36; const LOOKS := 16      # how many spots it feels out, and how many cells it weighs, in one tick
 const MOST := 2600            # cells, then it takes the best place it knows
 const MOVED := 3.0; const AGAIN := 1.5      # m she has gone since: it looks for a new way; s between two looks
 
 var state := ""               # "" nobody called, "looks" for a way, "comes", "here", "cannot" (as near as it gets)
-var path: PackedVector3Array = []; var goal := Vector3.INF; var asked := 0; var cells := 0; var whole := true
+var path: PackedVector3Array = []; var goal := Vector3.INF; var asked := 0; var felt := 0; var cells := 0; var whole := true
 var _top := {}; var _low := {}; var _best := {}; var _from := {}; var _heap := []; var _shut := {}; var _open := false; var _near_cell := Vector2i.ZERO; var _near_d := INF; var _start := Vector2i.ZERO
 var _anchor := Vector3.ZERO; var _since := 99.0; var _i := 0; var _stuck := 0.0; var _left := INF; var _tries := 0; var _t := 0.0
 
@@ -34,7 +34,7 @@ func calls(pos: Vector3, her: Vector3) -> void:
 
 func _cell(p: Vector3) -> Vector2i: return Vector2i(roundi(p.x / CELL), roundi(p.z / CELL))
 func _look(pos: Vector3, her: Vector3) -> void:
-	if _top.size() > 30000: _top.clear(); _low.clear()      # rock and coral stay where they are: what it has felt once it knows
+	if _top.size() > 30000: _top.clear(); _low.clear(); _fine.clear(); _fine_low.clear()      # rock and coral stay where they are: what it has felt once it knows
 	_best.clear(); _from.clear(); _heap.clear(); _shut.clear(); _anchor = her; _since = 0.0; _start = _cell(pos); _best[_start] = 0.0; _near_d = INF; _near_cell = _start; _open = true; cells = 0
 	_push(maxf(0.0, Vector2(her.x - pos.x, her.z - pos.z).length() - FAR), _start)
 
@@ -65,6 +65,21 @@ func _floor(c: Vector2i, w: Dictionary) -> float:
 		h = maxf(h, _top[q])
 	_low[c] = h; return h
 var _budget := 0
+## the same for the stretch it is about to go over, and for the place where it will rest, felt out with something as wide as the spots are apart (w.feel_at, dear: a few in a tick): a thin branch stands between two rays
+var _fine := {}; var _fine_low := {}; var _dear := 0; const DEAR := 5
+func _surely(c: Vector2i, w: Dictionary) -> float:
+	if _fine_low.has(c): return _fine_low[c]
+	var h := _floor(c, w); if not w.has("feel_at"): return h
+	var n := ceili(WIDE / CELL); var all := true
+	for a in range(-n, n + 1): for b in range(-n, n + 1):
+		if Vector2(a, b).length() * CELL > WIDE: continue
+		var q := c + Vector2i(a, b)
+		if not _fine.has(q):
+			if _dear <= 0: all = false; continue
+			_fine[q] = float(w.feel_at.call(q.x * CELL, q.y * CELL)); _dear -= 1; felt += 1
+		h = maxf(h, _fine[q])
+	if all: _fine_low[c] = h
+	return h
 
 func _rest(c: Vector2i, low: float, her: Vector3, w: Dictionary) -> Vector3:      # may it wait here for her? the place, or INF
 	var p := Vector3(c.x * CELL, 0.0, c.y * CELL); var d := Vector2(p.x - her.x, p.z - her.z).length()
@@ -134,20 +149,22 @@ func _hands(dt: float, w: Dictionary) -> Dictionary:
 	var to := a + leg * minf(gone + 2.6, a.distance_to(b)) - flat      # it keeps to the line between two corners, for that is what it looked at
 	for i in range(_i, path.size() - 1): left += Vector2(path[i].x, path[i].z).distance_to(Vector2(path[i + 1].x, path[i + 1].z))
 	# how high: over everything under the next stretch of the way, and on toward the height it will wait at
+	_dear = DEAR; if left < 14.0 and _i == path.size() - 1: goal.y = minf(maxf(goal.y, _surely(_cell(goal), w) + DOORWAY), w.water - OVER)
 	var dir := to.normalized() if to.length() > 0.3 else leg; var speed := Vector2(vel.x, vel.z).length(); var high := -INF; var n := maxi(1, ceili((2.0 + speed * 2.2) / CELL)); var d := 0.0
 	for i in n + 1:
-		d = minf(i * CELL, left); var c := _cell(Vector3(flat.x + dir.x * d, 0, flat.y + dir.y * d)); high = maxf(high, _floor(c, w) + UNDER)
+		d = minf(i * CELL, left); var c := _cell(Vector3(flat.x + dir.x * d, 0, flat.y + dir.y * d)); high = maxf(high, _surely(c, w) + UNDER)
 	var y := minf(maxf(high, lerpf(goal.y, maxf(goal.y, pos.y), smoothstep(4.0, 14.0, left))), w.water - OVER)
 	var climb := y - pos.y; var her_d: float = Vector2(w.her.x, w.her.z).distance_to(flat)
-	var want := minf(FAST, sqrt(2.0 * SOFT * maxf(left - 0.2, 0.0)) + 0.05); want = minf(want, SLOW + 0.55 * maxf(her_d - FAR, 0.0))
+	var want := minf(FAST, sqrt(2.0 * SOFT * maxf(left - 0.2, 0.0)) + 0.05); want = minf(want, SLOW + 0.30 * maxf(her_d - FAR, 0.0))
 	var yaw := atan2(-dir.x, -dir.y) if to.length() > 0.5 else float(w.yaw); var err := wrapf(yaw - float(w.yaw), -PI, PI)
 	if corner < INF: want = minf(want, sqrt(bend_v * bend_v + 2.0 * SOFT * maxf(corner - 0.5, 0.0)))      # slowly round a corner
 	want *= clampf(1.25 - absf(err) / 0.9, 0.0, 1.0)      # it turns first, then it goes
 	want *= clampf(1.0 - (climb - 0.5) / 1.6, 0.0, 1.0)      # and before a rise it goes up first
 	if her_d < CLEAR and dir.dot(Vector2(w.her.x, w.her.z) - flat) > 0.0: want = 0.0      # she has swum before it
 	var f := Vector2(-sin(w.yaw), -cos(w.yaw)); var ahead := Vector2(vel.x, vel.z).dot(f)
+	var gently := lerpf(0.35, 1.0, smoothstep(6.0, 12.0, her_d))      # beside her it sinks slowly too
 	var pitch := clampf(atan2(climb, 5.0) * smoothstep(0.6, 2.0, ahead), -TIP, TIP)
-	var got := left < 0.7 and absf(climb) < 0.5
+	var got := left < 0.35 and absf(climb) < 0.4
 	if got:
 		if whole and Vector2(w.her.x, w.her.z).distance_to(flat) > FAR + 0.8: _look(pos, w.her); state = "looks"      # she has drifted on meanwhile
 		else: state = "here" if whole else "cannot"
@@ -159,4 +176,4 @@ func _hands(dt: float, w: Dictionary) -> Dictionary:
 		_stuck = 0.0; _left = INF; _tries += 1
 		if _tries > 3: state = "cannot"; path = PackedVector3Array()
 		else: _look(pos, w.her)
-	return {"forward": clampf(want / 5.7 + 0.45 * (want - ahead), -1.0, 1.0), "up": clampf(0.9 * climb - 0.35 * vel.y, -1.0, 1.0), "yaw_delta": clampf(wrapf(yaw - float(w.aim_yaw), -PI, PI), -TURN * dt, TURN * dt), "pitch_delta": clampf(pitch - float(w.aim_pitch), -0.5 * dt, 0.5 * dt)}
+	return {"forward": clampf(want / 5.7 + 0.45 * (want - ahead), -1.0, 1.0), "up": clampf(0.9 * climb - 0.35 * vel.y, -gently, gently), "yaw_delta": clampf(wrapf(yaw - float(w.aim_yaw), -PI, PI), -TURN * dt, TURN * dt), "pitch_delta": clampf(pitch - float(w.aim_pitch), -0.5 * dt, 0.5 * dt)}

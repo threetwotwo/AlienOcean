@@ -8,6 +8,7 @@ extends Node3D
 
 const Sub := preload("res://core/m09_vessel/submersible.gd")
 const Mind := preload("res://core/m09_vessel/ship_mind.gd")
+const Comes := preload("res://core/m09_vessel/ship_comes.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const RECORD := "res://core/m09_vessel/small_sub.json"
 const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_sub/build.py; without them the grey stand-in is drawn
@@ -100,11 +101,41 @@ func room_below() -> float:
 func drive(dt: float, input: Dictionary) -> void:
 	_driven = true
 	var w = game.services.water; sub.config.surface_y = w.water_y(sub.pos.x, sub.pos.z, game.clock.t) if w != null and w.level > -999.0 else 1e6
+	if input.is_empty() and comes.on() and _wakes <= 0.0: input = comes.step(dt, _way_world())
 	if input.is_empty():
 		var need: float = float(rec.door_room) + 0.1 - room_below()
 		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
 	sub.update(dt, input, _env); _balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift
+
+## She calls it from outside (hold the companion button) and it comes by itself (core/m09_vessel/ship_comes.gd). Atlas, its eyes, passes her call on; without him it hears her itself. Again while it comes: it listens anew.
+var comes = Comes.new(); var _wakes := 0.0; const PASSED_ON := 1.4      # s until Atlas has winked at it
+func come() -> bool:
+	if act().kind == "aboard": return false
+	var told: bool = is_instance_valid(atlas) and atlas.has_method("pass_on")
+	if told: atlas.pass_on(sub.pos)
+	_wakes = PASSED_ON if told else 0.0; comes.calls(sub.pos, _girl.body.motor.swimmer.pos); _answered = false; return true
+var _answered := true
+func _coming(dt: float) -> void:
+	if act().kind == "aboard": comes.stop(); _answered = true; return      # she climbs in: it holds still for her
+	_wakes = maxf(0.0, _wakes - dt)
+	if not _answered and _wakes <= 0.0: _answered = true; mind.answers()
+	if _was_on and not comes.on() and comes.state != "":
+		if comes.state == "here": mind.arrives()
+		else: mind.refuses()
+	_was_on = comes.on()
+var _was_on := false
+## how high things stand there: a ball let down from the water's top, as wide as the spots it feels are apart, for a ray slips between the branches of a coral
+var _drop: PhysicsShapeQueryParameters3D; const DROP := 90.0; const DROP_R := 0.62
+func _feel_down(x: float, z: float, top: float) -> float:
+	if _drop == null: _drop = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = DROP_R; _drop.shape = s; _drop.collision_mask = 1; _drop.exclude = _wq.exclude
+	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -DROP, 0)
+	var k := get_world_3d().direct_space_state.cast_motion(_drop); return top + DROP_R - DROP * k[1] - 0.2 if k[1] < 1.0 else -INF
+func _way_world() -> Dictionary:
+	var w = game.services.water; var top: float = w.level if w != null and w.level > -999.0 else sub.pos.y + 20.0
+	return {"pos": sub.pos, "vel": sub.vel, "yaw": sub.yaw, "aim_yaw": sub.aim_yaw, "aim_pitch": sub.aim_pitch, "her": _girl.body.motor.swimmer.pos, "water": top, "keep": doors.map(func(d) -> Array: return [d.at, float(d.r) + DOOR_ROOM + 1.0]),
+		"top_at": func(x: float, z: float) -> float: var h: Dictionary = _wq.ray_down(x, z, top, 90.0); return (h.position as Vector3).y if not h.is_empty() else -INF, "feel_at": _feel_down.bind(top),
+		"sees": func(a: Vector3, b: Vector3) -> bool: return _wq.ray(a, b).is_empty()}
 
 ## a soft stop before a door: the nearer it comes, the slower it may go on toward it; along it and away it stays free
 func _hold_back() -> bool:
@@ -120,7 +151,8 @@ func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos":
 func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
 	# it hangs still and she is far: nothing to work out until she comes near
-	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and mind.state == Mind.ASLEEP and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > QUIET else 0.0
+	_coming(dt)
+	_quiet = _quiet + dt if not comes.on() and _wakes <= 0.0 and a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and mind.state == Mind.ASLEEP and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > QUIET else 0.0
 	if _quiet > 2.0:      # asleep and far: ten looks a second are enough for it
 		_x0 = _x1; _owed += dt
 		if _owed >= 0.1: _feel(_owed); _owed = 0.0
@@ -274,7 +306,7 @@ func _feel(dt: float) -> void:
 	var near := Vector2.ZERO; var ring_: PackedFloat32Array = cockpit.near_ring() if in_it else PackedFloat32Array()
 	for i in ring_.size(): if ring_[i] > near.x: near = Vector2(ring_[i], -TAU * i / ring_.size())
 	mind.step(dt, {"frame": frame(), "her": sw.pos, "her_vel": sw.vel, "aboard": in_it, "boarding": a.kind == "aboard" and a.aboard.vessel == self and a.phase != "seated", "aim": Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch),
-		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if is_instance_valid(atlas) else null, "guest": 0 if not calls or not in_it else 2 if _perch() == "sits" else 1})
+		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if is_instance_valid(atlas) else null, "guest": 0 if not calls or not in_it else 2 if _perch() == "sits" else 1, "called": 0 if not comes.on() or _wakes > 0.0 else 2 if comes.state == "comes" else 1})
 	if not in_it and a.kind != "aboard": calls = false      # she has left: nobody calls any more
 	_switch = move_toward(_switch, 1.0 if lamps_on else 0.0, dt / 0.4); _lit = mind.lamps * _switch; _shine()
 	if not mats.has("pulse"): return
