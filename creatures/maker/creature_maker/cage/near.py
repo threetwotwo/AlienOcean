@@ -23,7 +23,11 @@ UNDER = 0.002             # DEFAULT: how deep under the skin a lining lies at le
 TOOTH_IN = 0.0015         # DEFAULT: how far behind the closed lips' seam a tooth stands
 TUCK, SHUT_MAX = 0.0006, 0.012     # DEFAULTS: how far under its cover's edge the gill slit's body rim lies; a rim further off than this is no closed slit
 ROUND = 0.015                      # DEFAULT (SL): the reach of `round about` there
-UNDER_COVER = 0.004                # DEFAULT (SL): ... and how far in under the cover the body's skin runs on: edge on edge, a hair of the lining showed past them from behind and below as a row of dots (23 Dec)
+UNDER_COVER = 0.009                # DEFAULT (SL): ... and how far in under the cover the body's skin runs on: edge on edge, a hair of the lining showed past them from behind and below as a row of dots (23 Dec)
+UNDER_END = 0.6                    # DEFAULT: ... toward the slit's two ends never further than this share of the way to them
+UNDER_DEEP = 0.001                 # DEFAULT (SL): ... and lies this much deeper there.
+UNDER_SHADE = 0.25                 # DEFAULT: ... and wears at most this much of a fold's shade: under the shut cover nobody sees it, and lifted on a breath the cover lets the light in. In full shade it came out as a broad black band
+UNDER_FROM = 0.032                 # DEFAULT (SL): ... and that skin is drawn from a strip this wide behind the slit: taken from the first row alone its scales were pulled into long fingers
 EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
 FOLD_REACH = 0.022         # DEFAULT (SL): how far over the skin a fold's walls are felt
 FOLD_WAYS = 8              # DEFAULT: ways looked round each point
@@ -134,10 +138,10 @@ def _is_cover(within, arc, ends):
     return q[arc & k].mean() > q[~arc & k].mean()
 
 
-def _gill_shut(V, VN, faces, tags):
+def _gill_shut(V, VN, faces, tags, took=None):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
-    D = np.zeros_like(V); within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
+    D = np.zeros_like(V); body, still = [], []; within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
     for f, t in zip(faces, tags):      # from a rim into its own skin
         if t not in SKIN_TAGS: continue
         for v in on.intersection(f): within[v] += V[f].mean(0) - V[v]
@@ -162,8 +166,24 @@ def _gill_shut(V, VN, faces, tags):
         # which way is in under the cover: the rim is walked one way all along, so one answer holds for all of it, and the whole edge gives it. (Asked vertex by vertex, three of the moon wrasse's went
         # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
         way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
-        for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, 0.3 * far) * (way * g - 0.25 * n) - V[v]
+        for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, UNDER_END * far) * way * g - UNDER_DEEP * min(1.0, far / 0.013) * n - V[v]
+        body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]
+    if body:
+        more = _drawn(V, VN, faces, tags, D, np.array(body), np.array(still)); D += more
+        if took is not None: took += body + np.where(np.linalg.norm(more, axis=1) > 0.2 * UNDER_COVER)[0].tolist()      # (what now lies under the cover, or goes there)
     return D
+
+
+def _drawn(V, VN, faces, tags, D, lip, still):
+    """how the body's skin behind a gill slit follows its lip in under the cover: each point goes the mean of its neighbours' way along the skin, from the lip's whole way to none at UNDER_FROM. -> what comes on top of D"""
+    e = np.array(sorted({(min(a, b), max(a, b)) for f, t in zip(faces, tags) if t in SKIN_TAGS for a, b in zip(f, f[1:] + f[:1])})); n = len(V)
+    A = csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)); far = cKDTree(V[lip]).query(V)[0]; ok = far < UNDER_FROM
+    if len(still): ok &= far < cKDTree(V[still]).query(V)[0]      # (the cover's own side stays)
+    ok[lip] = False; ok[still] = False; m = np.where(ok & (np.asarray(A.sum(1)).ravel() > 0))[0]; M = np.zeros_like(V); M[lip] = D[lip]
+    if not len(m): return M * 0
+    B = A[m]; c = np.asarray(B.sum(1)).ravel()[:, None]; N = VN[m] / (np.linalg.norm(VN[m], axis=1, keepdims=True) + 1e-12)
+    for _ in range(80): q = (B @ M) / c; M[m] = q - (q * N).sum(1, keepdims=True) * N
+    M[lip] = 0; return M
 
 
 def _jaws(V, faces, tags, lip, guess):
@@ -279,7 +299,7 @@ def build(C, V0, form, face):
         for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
         V = V + D
-    G = _gill_shut(V, vnormals(V, faces), faces, tags); V = V + G + follow(V, G)
+    under = []; G = _gill_shut(V, vnormals(V, faces), faces, tags, under); V = V + G + follow(V, G)
     # where a face still looks the wrong way (the snapper's mouth corner: rows crowd in where two lips meet) the vertices round it slide along the
     # form to even places
     sf = np.array([k for k, t in enumerate(tags) if t in SKIN_TAGS and len(faces[k]) == 4]); Q = np.array([faces[k] for k in sf]); near_skin = A.multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
@@ -304,7 +324,7 @@ def build(C, V0, form, face):
     # it takes the shade of the skin beside it
     free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
-    _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m])      # ... and the line where the lips meet
+    _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
     faces, uv = along_the_folds(V, VN, faces, uv)
     R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)

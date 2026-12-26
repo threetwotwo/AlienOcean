@@ -2457,9 +2457,10 @@ def test_a_gill_slit_lies_shut_under_its_cover():
         r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
         VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
     V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
-    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
-    m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.5 * UNDER_COVER < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[2 * n:], 0) and np.allclose(D[n:2 * n][~body], 0) and np.allclose(D[n:2 * n, 2], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.003 < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
     assert np.allclose(slit(0.05)[1][n // 4], 0)
+    assert D[m, 0] < D[n + m, 0] < -0.1 * UNDER_COVER      # ... and the skin behind the lip gives some of the way (all of it from the first row pulled a trevally's scales into fingers, 26 Dec)
 
 
 def test_the_gill_cover_lies_over_the_body_on_both_sides_of_the_fish(monkeypatch):

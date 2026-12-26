@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The trevally's mouth, and gills that stay shut on a breath (26 Dec, fish faces thread)
+
+- Read off seven living bluefin trevallies: the throat under the eye a quarter deeper, the upper lip fuller, its hind end lower, so the mouth falls to its corner (`tracer/living/trevally.json`). Shows once the fish is built again.
+- All fish: the body's skin runs on twice as far in under the gill cover, drawn from a strip behind the slit, not from the first row alone, and wears less of the fold's shade there (`cage/near.py` `UNDER_COVER`, `_drawn`, `UNDER_SHADE`). Before, every breath opened a thin black line along the cover's rear edge.
+- New: record.mouth.dark (0 .. 1) = a dark line where the shut lips touch. The line drawn so far lies along the seam, deep between them, out of sight from the front. Unsaid: as before.
+- A jack's upper jaw ends without a shiny knob at its upper hind corner (`face.py`).
+
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
 - What you will see: plump soft fingers of a child, no tendons or wrinkles, small rosy nails, in place of thin pointed ones and a crumpled thumb. She reaches for a rail, a control stick, a small handle or a button, opens her hand on the way, closes finger by finger until each one touches, stays on it while it moves, and lets go.
 - `tools/girl_light/hands.py`: a real child's hand (MakeHuman's child with 42 % of its baby, CC0; `hand_child.py`) on her own finger joints, which are MakeHuman's joints already, parts of their own with a sheet of 1024. As many triangles as the old hands. Second round after Gary's "Her hands look too old": a smoothed grown-up's hand still looked grown up. Third round ("Any open source hand models? Also shading seems to hard"): the child's hand, and `skin_soft` in look/girl_light.gdshader (face and hands alike: light creeps round the form, the shade stays warm). Pack assets/girl/light_r6c.tar (girl.glb and the two sheets; the rest stays in light_r5).
