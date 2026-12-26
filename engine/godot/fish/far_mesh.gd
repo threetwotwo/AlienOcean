@@ -8,7 +8,10 @@ extends RefCounted
 const BOX := Vector2(0.13, 0.1)   # of a body length, along the fish and up
 const FIN := 0.6                  # a fin's boxes are this much smaller: it is thin where it leaves the body
 
+const TALL := 0.9                 # body lengths: a fish taller than this (a Moorish idol with its banner, 1.3) has boxes as much taller, or it keeps twice the corners of any other
+
 static func of(m: ArrayMesh, box := BOX) -> ArrayMesh:
+	box.y *= maxf(1.0, m.get_aabb().size.y / TALL)
 	var out := ArrayMesh.new(); var body := 0
 	for s in m.get_surface_count(): if m.surface_get_array_index_len(s) > m.surface_get_array_index_len(body): body = s
 	for s in m.get_surface_count():
@@ -31,6 +34,10 @@ static func _joined(a: Array, box: Vector2) -> PackedInt32Array:
 	for j in v.size():
 		var k := [top.call(j), roundi(v[j].x / box.x), roundi(v[j].y / box.y), signf(v[j].z)]; at.append(k)
 		if not keep.has(k) or _out(v[j]) > _out(v[keep[k]]): keep[k] = j
+	for side in [-1.0, 1.0]:      # the widest corner of each side stays too: the outermost of its box may be one higher up, and a slim fish came out a sixth too thin (a foxface, 27 Dec)
+		var w := -1
+		for j in v.size(): if signf(v[j].z) == side and (w < 0 or absf(v[j].z) > absf(v[w].z)): w = j
+		if w >= 0: keep[at[w]] = w
 	var out := PackedInt32Array(); var had := {}
 	for t in range(0, ix.size(), 3):
 		var q := [keep[at[ix[t]]], keep[at[ix[t + 1]]], keep[at[ix[t + 2]]]]
