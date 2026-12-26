@@ -40,8 +40,9 @@ vec2 water_sway(vec2 at, float tau) { return water_sway_ago(at, tau, 0.0); }   /
 
 // how far a point of a branched colony standing at `foot` moves (world m): it bends like a rod clamped at the foot, so the shift grows
 // with the square of the height, and the point comes down as it leans (the branch keeps its length)
-vec3 colony_sway(vec3 wp, vec3 foot, float height, float tau) {
+// ago: sway_ago(TIME). Without it TAA was told the fans stood still and drew a moving net soft (26 Dec 2026: a fan lost 40 % of its fine edges while it swung).
+vec3 colony_sway(vec3 wp, vec3 foot, float height, float tau, float ago) {
 	float h = clamp((wp.y - foot.y) / max(height, 0.05), 0.0, 1.0);
-	vec2 d = water_sway(foot.xz, tau) * h * h;
+	vec2 d = water_sway_ago(foot.xz, tau, ago) * h * h;
 	return vec3(d.x, -0.5 * dot(d, d) / max(h * height, 0.05), d.y);
 }

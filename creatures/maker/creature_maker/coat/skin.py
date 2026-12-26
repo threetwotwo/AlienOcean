@@ -304,6 +304,22 @@ def cell_ids(ids, P):
 OWN_FINE = 0.006      # ... scales up to this long (SL) stray that far; longer ones less, by the root of their length: a small scale is a grain of light, a big one that stood out was a chip of plaster (sergeant major, 26 Dec)
 
 
+WHOLE_AT = 0.25, 0.75      # DEFAULT: a scale at the edge of the scaled skin is there when that much of it would show (its own share between the two, so the edge steps in and out by a scale or two)
+
+
+def whole_scales(w, ids, P):
+    """how much of the scaled skin stands at each point, scale by scale: at the edge of the scaled skin a scale is there or it is not. w: the soft share, ids: the scale each
+    sub-point lies on. (Faded in over four scales, a moon wrasse's nape dissolved into an airbrushed blur between a bare head and a scaled body: a painted mask, blind judge, 26 Dec.)"""
+    w = np.asarray(w, float); on = np.nonzero((w > 0.004) & (w < 0.996))[0]; out = w.copy()
+    if not len(on): return out
+    S = cell_ids([np.asarray(i)[on] for i in ids], P[on]); u, k = np.unique(S[len(S) // 2], return_inverse=True)
+    share = np.bincount(k, w[on]) / np.bincount(k); there = share > WHOLE_AT[0] + (WHOLE_AT[1] - WHOLE_AT[0]) * np.mod(np.sin(u * 12.9898 + 4.1) * 43758.5453, 1.0)
+    m = np.zeros(len(on))
+    for q in S: j = np.clip(np.searchsorted(u, q), 0, len(u) - 1); m += np.where(u[j] == q, there[j], w[on] > 0.5) / len(S)
+    out[on] = m
+    return out
+
+
 def bare_cells(P, size, seed=17):
     """the cell a point lies in: skin that wears no scales is a mosaic too, of small round fields between its pores, laid without rows. (nearest of points strewn one to a box of `size`, read in space)"""
     from scipy.spatial import cKDTree
@@ -315,6 +331,13 @@ def bare_cells(P, size, seed=17):
 
 def _toss(S, k):
     return np.mod(np.sin(np.asarray(S) * (12.9898 + 0.731 * k) + 1.7 * k) * 43758.5453, 1.0)
+
+
+def face_scales(style, K):
+    """how plainly the scales of a head stand beside the flank's: (share of their relief, share of their own paint and lean). A face is where one looks, its scales are small, and small things of one contrast
+    read louder: with each cheek scale painted as strongly as a flank scale a bluestripe snapper wore a mosaic (Gary, 26 Dec: "tone the scales a little bit. More tasteful"); on three living ones the cheek is
+    one skin with scales felt in it. K: the style's near_skin; record.style face sets it for a species, 1 = as on the flank."""
+    k = float(np.clip((style or {}).get('face', K.get('face', 1.0)), 0, 1)); return k ** 0.5, k
 
 
 HEAD_CLOSE = 0.756    # two scales of a head lie at least this far apart (scale lengths): strewn as close as that they stand as densely as the body's rows (one to 0.82 of a scale's square), so both are one size
@@ -432,6 +455,16 @@ def bare_rim(P, plates, eye):
     return k
 
 
+FREE_RIM = 0.0045      # DEFAULT (SL): the strip of the cover along its free edge that is fold and membrane, and turns into view as it lifts
+
+
+def free_rim(P, plates, eye):
+    """the points on the gill cover's own free edge, where the mesh has one (real_edges)"""
+    k = np.zeros(len(P), bool)
+    for name, on, o, r, a in _edges(P, [p for p in plates if p['name'] == 'gill cover' and p.get('out') is not None], eye, FREE_RIM): k[on] |= o <= 0
+    return k
+
+
 def margins(col, P, plates, eye, K):
     """the free edges of the cheek's bones as the coat shows them. The gill cover ends in the open: behind it lies its own shade and the red of the gills, its edge is a
     thin pale skin. (Drawn by the form alone, a bevel of 0.6 % of the body, the cover's edge went out wherever the light came from behind: 'only a line', 23 Dec.)"""
@@ -447,8 +480,9 @@ def margins(col, P, plates, eye, K):
 
 def of_species(K, style=None, silvery=False):
     """what lies under a species' skin, as its record says (record.style, shares, default 1). vessels: a species whose pigment lies dense over them shows few. flush: how far blood reddens thin bare skin
-    (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec)."""
-    s = style or {}; return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0), vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
+    (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec). clouds: how far a broad patch strays from the coat's own hue; a silver fish's skin strays most, and on a
+    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15)."""
+    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
 
 
 def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):
