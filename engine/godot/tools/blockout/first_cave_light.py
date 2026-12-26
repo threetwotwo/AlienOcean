@@ -8,6 +8,7 @@ from canyons_level import raw, skin_down
 import picture_corals
 from picture_corals import glb
 from ledge_rock import noise3
+from carve_stone import carve
 SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # toward the midday sun, in the water
 LOW, HIGH = -12.0, -1.0      # m; the roof lies between these heights
 # Two openings: where the light lands at a quarter to one, how wide, how many times as long. The first wakes the sleeping sharks; the small one lies over the teal corals, which stood in the shade (every blind judge, 25 Dec).
@@ -139,6 +140,12 @@ def open_roof(RAW, keep, parts, name):      # one opening (over()) through every
     n = np.zeros_like(v); [np.add.at(n, t[:, k], f) for k in range(3)]; n /= np.linalg.norm(n, axis=1, keepdims=True); near = cKDTree(B).query(v, k=6)[1]; C = K[near].mean(1); C[:, 3] = np.clip(.35 + .6 * g(np.broadcast_to(u, H.shape))[:, 0], 0, 1)
     raw(os.path.join(RAW, name + ".raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, name + "_col.raw"), v, z, z, t); raw(os.path.join(RAW, name + "_shade.raw"), v - n * .12, n, z, t)
 
+WORN = ((23.0, -26.8, -21.5), (33.5, -14.0, -16.3))      # x, y, z: the low rock she swims close to, cut with old damage (carve_stone.py)
+def wear(RAW):      # only what is seen: collision and shadow pieces keep their shape, no cut is deeper than 7 cm
+    names = sorted(f[:-4] for f in os.listdir(RAW) if f.startswith("caven_") and f[8:] == ".raw"); old = [read(os.path.join(RAW, n + ".raw")) for n in names]
+    for n, a, b in zip(names, old, carve(old, WORN)):
+        if len(b[3]) != len(a[3]): raw(os.path.join(RAW, n + ".raw"), *b); print(n, len(a[3]), "->", len(b[3]), "triangles")
+
 def main():
     RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if not q.startswith("cavelight")]
     for f in os.listdir(keep): shutil.copy(os.path.join(keep, f), os.path.join(RAW, f))      # whole again, then cut
@@ -158,7 +165,7 @@ def main():
     else: shutil.copy(ground, kept)
     skin = [read(os.path.join(RAW, q + ".raw")) for q in P["ledges"]["parts"] if q.startswith("cave")]; v, n, K = [np.concatenate([q[i] for q in skin]) for i in range(3)]; tree = cKDTree(v); lo, hi = v.min(0), v.max(0)
     P["forest"]["life"] = picture_corals.great(picture_corals.rooted(P["forest"]["life"], v, n, lambda q: .45 + .55 * K[tree.query(q, k=5)[1]][..., 3].mean(1), lambda p: (p > lo).all() and (p < hi).all()))
-    hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])
+    hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"]); wear(RAW)      # (last: a second run starts from the uncarved pieces in raw folder/bare)
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()
