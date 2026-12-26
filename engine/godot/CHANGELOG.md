@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): half way in and the lilac hill on her way out without copies
+- What you will see: on her way out a hill with a peak off its middle, two lower steps beside it and dark rock between its groups, where one lilac bush stood more than a hundred times; half way in an open teal antler against the water; at the ledge the elkhorn coral with rough, uneven palms and low neighbours at its foot; the sea fans nod slowly with the swell (big corals thread).
+- Two blind judges, order swapped, took the new in both places (lilac hill 13 v 8.5 of 20, half way in 14 v 12.5); the peak off the middle, no loose pieces at the foot and a deeper teal are their wishes, done after it. Corals with their double within a metre in the whole garden: 34 % this morning, 18.7 before this step, 16.9 now. 2,228 corals (2,260 before).
+- Plans, run in this order after start_apart.json: tools/blockout/garden_steps/mid_apart.json, elkhorn_neighbours.json, lilac_hill_apart.json, teal_high_point.json, lilac_hill_mend.json.
+- In the repo, in no scene yet: giant clams, feather stars, mushroom corals, sea whips, the broad teal bush. LEARNT: small bright animals lying on top read as ornaments, a single ball or disc on the sand as placed; a new coral's coarse levels must be looked at from 5 and 10 m before many are set.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
 - What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
 - Corals with their double within a metre: about half before, 3 % at the ledge, 1 % in her first view. 2,260 corals in the garden (2,307 before this step).
@@ -34,10 +40,6 @@ Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning)
 ## 0.6.0-dev (26 Dec 2026, hero corals thread): four tall corals of clearly different build, against the copied look
 - `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. First place: the calm garden's hill with the domes (entry above). Three round lilac thickets of one build stood 345 times in the garden.
 - The same four in violet and gold: `_v250` (pack kf_upright_v250.tar).
-
-- `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. In no scene yet. Three round lilac thickets of one build stood 345 times in the garden.
-- The same four in violet and gold: `_v250` (pack kf_upright_v250.tar).
-- `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. First place: the calm garden's hill with the domes (entry above). Three round lilac thickets of one build stood 345 times in the garden.
 - 12,000, 6,000 and 2,000 triangles, then 354 to 848 and 126 to 435 (a thicket: 540 and 243). Pictures: plans/calm_garden_level/corals_dec26/upright_*.
 - Placing: .8 to 1.2 times their size; standing up, at most about 15 degrees off, never square to a slope as a round thicket; the worn one on nearly level rock.
 
