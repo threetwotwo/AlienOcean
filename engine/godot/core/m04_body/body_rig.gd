@@ -8984,6 +8984,13 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 			"maxFlexDeg": 128.0, "kneeOutBias": 0.08, "groundBlend": tf, "groundFwd": BM.nrm(dfs.lerp(dfw, tf)), "groundUp": Vector3.UP}
 		# (girl shore) and her foot is the swimming foot until it is the ground's: the solver's own foot pointed it 23 deg further in that same tick
 		var foot := func(q: Dictionary) -> Dictionary:
+			if arm_stroke > 0.0 and tf > 0.5:      # (knee and boot come over to where the walk has them: solved from the trunk alone they never got there, and the knee leapt 5 cm in the tick the walk took over)
+				var e := smoothstep(0.5, 1.0, tf); var ws := _knee_side(l_w.ik, (wp.pelvisMat as Transform3D).basis); var pb_ := Basis(px, pay, pz).orthonormalized().slerp((wp.pelvisMat as Transform3D).basis.orthonormalized(), e)
+				var u: Vector3 = ((q.ik.eff as Vector3) - q.ik.root).normalized(); var f := -pb_.z; f = (f - u * f.dot(u)).normalized(); var k := lerpf(_knee_side(q.ik, pb_), ws, e)
+				var got: bool = q.ik.get("reached", true)
+				q.ik = BM.two_bone(q.ik.root, q.ik.eff, (q.ik.root as Vector3) + f * cos(k) + u.cross(f) * sin(k) + u * 0.3, thigh_len, shin_len, lerpf(0.992, 0.9995, e), 0.04 * (1.0 - e), 128.0)
+				q.ik.reached = got
+				var fw := _bslerp((q.finMat as Transform3D).basis.orthonormalized(), (l_w.finMat as Transform3D).basis.orthonormalized(), e); q.finMat = Transform3D(fw, q.ik.eff); q.finDir = fw.y
 			if arm_stroke <= 0.0 or tf >= 0.6: return q
 			var was := _shin_basis(q.ik) * _shin_basis(l_s.ik).transposed() * (l_s.finMat as Transform3D).basis.orthonormalized()
 			var fb := _bslerp(was, (q.finMat as Transform3D).basis, smoothstep(0.0, 0.6, tf)); q.finMat = Transform3D(fb, (q.finMat as Transform3D).origin); q.finDir = fb.y
