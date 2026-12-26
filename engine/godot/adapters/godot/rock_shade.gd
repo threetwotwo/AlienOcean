@@ -14,7 +14,7 @@ const TURN := 0.006            # the beam's change that asks for a new picture (
 var o_now := Vector4.ZERO; var t_now := Vector4.ZERO; var vp_now := Projection.IDENTITY      # what the shaders get
 var drawn := 0                 # pictures so far (tests)
 var _vp: SubViewport; var _cam: Camera3D
-var _at := Vector3.INF; var _sun := Vector3.ZERO; var _seen := -1
+var _waited := 0; var _at := Vector3.INF; var _sun := Vector3.ZERO; var _seen := -1
 
 func _init() -> void:
 	name = "RockShade"
@@ -35,12 +35,13 @@ func _init() -> void:
 func rd_tex() -> RID: return RenderingServer.texture_get_rd_texture(_vp.get_texture().get_rid())
 func texture() -> Texture2D: return _vp.get_texture()
 
-## each frame: the eye, the sun under water (toward it), the floor map's version
-func step(eye: Camera3D, sun_w: Vector3, version: int) -> void:
+## each frame: the eye, the sun under water (toward it), the floor map's version, and is it drawing
+func step(eye: Camera3D, sun_w: Vector3, version: int, busy := false) -> void:
 	eye.cull_mask &= ~(1 << (LAYER - 1))
 	var p := eye.global_position
 	if sun_w.y <= 0.0 or (p.distance_to(_at) < RECENTRE_M and sun_w.distance_to(_sun) < TURN and version == _seen): return
-	_at = p; _sun = sun_w; _seen = version; drawn += 1
+	_waited += 1; if _waited < 60 and p.distance_to(_at) < 2.0 * RECENTRE_M and (busy or SeaMirror.due()): return      # (not in one frame with the mirror or a look of the floor map)
+	_waited = 0; _at = p; _sun = sun_w; _seen = version; drawn += 1
 	var t := -sun_w.normalized(); var b := Basis.looking_at(t, Vector3.FORWARD if absf(t.z) < 0.9 else Vector3.RIGHT)
 	var tm := SIZE_M / RES; var l := b.inverse() * p; l.x = roundf(l.x / tm) * tm; l.y = roundf(l.y / tm) * tm      # whole texels: its edges stay where they are
 	var c := b * l - t * BACK_M

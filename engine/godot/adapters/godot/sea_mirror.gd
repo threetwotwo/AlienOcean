@@ -50,6 +50,11 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_mirror_fp", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	Engine.set_meta("sea_mirror_globals", true)
 
+static var _drew := -1000
+## Does the mirror draw in this frame (whichever of us runs first in it)? What can wait a frame then waits: the maps of the sea floor and of the rock's shade
+static func due() -> bool:
+	var ago := Engine.get_process_frames() - _drew; return EVERY > 1 and (ago == 0 or ago == EVERY)
+
 func _init(fm: SeaFloorMap = null) -> void:
 	name = "SeaMirror"
 	declare_globals()
@@ -102,7 +107,7 @@ func _process(_dt: float) -> void:
 	var win := vp.get_visible_rect().size
 	var sz := Vector2i(maxi(int(win.x * RES_K), 32), maxi(int(win.y * RES_K), 32))
 	if _vp.size != sz: _vp.size = sz
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _drew = Engine.get_process_frames()
 	_vp.mesh_lod_threshold = LOD_PX if LIGHT else 1.0; _cam.far = FAR_M if LIGHT else 400.0
 	var t := cam.global_transform
 	var p := t.origin; p.y = 2.0 * lvl - p.y
