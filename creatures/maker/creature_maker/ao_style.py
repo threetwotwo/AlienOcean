@@ -25,7 +25,7 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=1.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=1.0, lean=(4.0, 3.0), own=1.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark gives way in the
         # middle of the scales at its border, and where it runs out over many scales (share: coat/skin.py lace), how much paler (L*) and less coloured (share) the middle of a scale is inside a mark (net); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
@@ -77,7 +77,8 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=1.7, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        # pale_a: the garden's sun and film turn every grey 3 to 4 a* toward pink (measured 26 Dec on the white of clownfish, sergeant major and snapper; 3.5 greener in the paint took 1.5 of it off), so white skin is painted greener.
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=1.7, mark_c=50.0, cream=(7.0, 82.0, 0.95), pale_a=-6.0, see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=1.0, wid=1.5, len=1.1, ivory='#efe9da'),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Each stout enough to be drawn as a tooth, and as many as then fit the row (cage/teeth.py PITCH); ivory: its colour (the records' one estimate, #c9bfa3, drew them darker than the mouth they stand in: olive pegs)
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -94,7 +95,9 @@ PROFILES = {
         # atlas's own resample about 6 mm 10-90 % edge: >= 1 px at 3 m), so it has a soft falloff instead of a stamped rim. size x8 (built
         # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
         # flickers between texels and pixels).
-        marks=dict(dark=dict(size=2.6, spacing=1.6, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.0015, soften_gain=1.3),
+        # 25 Dec, fish close up beside living ones (bluefin trevallies, iNaturalist, measured only): the specks are black, small and sharp there; at T 0.3 they were grey blots.
+        # T 0.1, soften 0.0008; far away the mip-maps still melt them into the back. How large they are is the record's cover and spacing, not `size` (coat/grow_rd.js: d = spacing x sqrt(cover / 0.907)).
+        marks=dict(dark=dict(size=1.5, spacing=1.6, keep=True, pigment=dict(T=0.1, metal=0.9, tint=0.2), soften_SL=0.0008, soften_gain=1.3),
                    light=dict(size=1.0, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=True, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
@@ -103,7 +106,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.036, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.036, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8, band=dict(lift=0.08, line=0.15, deep=0.25, pale=0.2, through=0.6)),      # (band: a soft fin's rays are flat and bright, the skin between them a hairline, fins.hairlines. line 0.42 and deep 0.8 until 26 Dec: maroon furrows, a pleated card beside two living clownfish, whose fins are one even glow with hair-fine rays in it)
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,
@@ -227,7 +230,7 @@ def own_colours(rec, P):
     def cream(c):      # pale skin of no hue of its own is a warm white (chroma, hue): a photo taken under water has the water's grey-blue in it, and laid in blue water again it read as "grey-blue and lifeless" (garden judges, 23 Dec)
         L = lab(np.asarray(c, float)); w = float(np.clip((L[0] - 62) / 14, 0, 1) * np.clip((16 - np.hypot(L[1], L[2])) / 8, 0, 1)); t = np.radians(O['cream'][1])
         # (the card is for a back the noon sun falls on; white skin is a belly, lit from below by the sand: it stays nearly as white as developed)
-        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * warmth * np.cos(t), (1 - w) * L[2] + w * warmth * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
+        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * (warmth * np.cos(t) + O.get('pale_a', 0.0)), (1 - w) * L[2] + w * warmth * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
     def own_film(c):
         L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
@@ -316,7 +319,7 @@ def apply_record(rec, P):
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
         if M.get('budget') is False: L['budget'] = False
-        if K.get('pigment'): L['_pigment'] = dict(K['pigment'])         # '_' keys stay out of the solver's job and cache key
+        if K.get('pigment'): L['_pigment'] = dict(K['pigment'], **({'T': 1 - float(L['dense'])} if L.get('dense') is not None else {}))         # '_' keys stay out of the solver's job and cache key (record marks[].dense: how much of the light its pigment takes, where it is not the black of a speck: a jack's olive scutes)
         if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
         if c and (P.get('palette') or {}).get(c) and not (P.get('silver') and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
