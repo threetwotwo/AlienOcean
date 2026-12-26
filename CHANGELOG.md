@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The waterline check knows the girl (26 Dec, girl in the game thread)
+- Nothing to see in play. Look check LC1: the six approved waterline frames showed the grey swimmer; since PR 733 the finished girl treads water there, so the check stood at 74 to 79 (limit 3). Renewed from main 59a8622b: only the blocks at her changed. Now and before: plans/look_refs/girl_live_740/.
+
 ## The girl turns and walks the way you push (26 Dec, girl in the game thread)
 - What you will see: pushed to the side or back, on her feet, she turns there and walks with the recorded person's steps; before, she kept facing the view and shuffled by the old rule-made steps. The camera and the stick keep the view, her head stays partly with it. Standing, she keeps her place while you look round, and comes round once the view has gone half a radian
 - `swimmer_locomotion.gd` `land_turn`, `land_off`, `_land_face`; `people_walk.gd` `way_turning`; `body_rig.gd` `turn_to_way`. Only with the recorded walk: the plain figures move as before to the bit (M02, M03, M04 golden).
