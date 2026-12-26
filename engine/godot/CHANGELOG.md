@@ -11,6 +11,7 @@
 
 ## 0.6.0-dev (26 Dec 2026, hero corals thread): four tall corals of clearly different build, against the copied look
 - `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. First place: the calm garden's hill with the domes (entry above). Three round lilac thickets of one build stood 345 times in the garden.
+- The same four in violet and gold: `_v250` (pack kf_upright_v250.tar).
 - 12,000, 6,000 and 2,000 triangles, then 354 to 848 and 126 to 435 (a thicket: 540 and 243). Pictures: plans/calm_garden_level/corals_dec26/upright_*.
 - Placing: .8 to 1.2 times their size; standing up, at most about 15 degrees off, never square to a slope as a round thicket; the worn one on nearly level rock.
 
