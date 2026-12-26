@@ -25,6 +25,7 @@ uniform float fluor_k : hint_range(0.0, 16.0) = 0.9;      // (as in look/coral_t
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;
 uniform vec3 glow_c : source_color = vec3(0.0, 0.86, 0.74);
 uniform float glow_nits = 0.0;
+uniform float far_glow : hint_range(0.0, 6.0) = 3.4;      // her night light seen from 20 m on, against up close
 uniform float cave_k : hint_range(0.0, 20.0) = 8.0;
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;
 instance uniform vec4 tree_hue : source_color = vec4(1.0);
@@ -134,7 +135,7 @@ void fragment() {
 		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.30, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen) * mix((0.22 + 0.78 * smoothstep(-0.5, 0.9, wnorm.y)) * (0.40 + 1.0 * smoothstep(0.35, 0.68, ct_noise(cm_p * 7.0).x)), 1.0, seen) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // from afar a head glows on its upper side and in grains, else it is a flat white cut-out, like snow; up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
 #endif
 		float own_k = 1.0 - 0.9 * clamp(1.6 * shine, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey
-		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 0.80, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
+		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, far_glow, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
 	}
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }
