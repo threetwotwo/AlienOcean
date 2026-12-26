@@ -73,7 +73,7 @@ def grandmother(seed=11, sand=True):
     for j in range(M):
         j2 = (j + 1) % M; mid = th[:, j] + wr(th[:, j2] - th[:, j]) / 2; free = np.abs(wr(th[:, j2] - th[:, j])) * R(y) - .8 * (r[j] + r[j2]); door = min(abs(wr(mid[-1] - DOOR_A)), abs(wr(mid[-1] - DOOR_B))) < .45
         if door: continue
-        low = np.array([mid[-1] + g * wr(th[-1, j2] - th[-1, j]) for g in np.linspace(-.5, .5, 7)]); X = np.c_[np.cos(low), 0 * low, np.sin(low)] * (R(.3) - .75); X[:, 1] = -.10 + .12 * wander(7, rng, .5, .2); T.cord(even(X), .42 + .10 * wander(len(even(X)), rng, .8, .2), k=.6, tag=3)
+        low = np.array([mid[-1] + g * wr(th[-1, j2] - th[-1, j]) for g in np.linspace(-.5, .5, 7)]); X = np.c_[np.cos(low), 0 * low, np.sin(low)] * (R(.3) - .75); X[:, 1] = -.30 + .10 * wander(7, rng, .5, .2); T.cord(even(X), .42 + .10 * wander(len(even(X)), rng, .8, .2), k=.6, tag=3)
         if any(abs(wr(mid[len(y) // 2] - a)) * 3.1 < hw + .35 for a, _, hw, _ in WINDOWS): continue
         T.wound(polar(mid + .05 * wander(len(y), rng, 1.5, .15), y, -.42), np.clip(free.mean() * .75, .26, .44) * np.interp(np.linspace(0, 1, len(y)), [0, .3, 1], [.5, .9, 1.1]), 3, twist=.8, fold=(3, .2), k=.25, foot=lambda Y, q, m_, w_, a=mid[-1]: (lambda X, k: (np.vstack([Y, X[1:]]), np.r_[q, k[1:]]))(*along(Y[-1], q[-1] * 1.1, rng.choice([-1, 1]))))
     # the limb that lay down: roots where it touches, new shoots along its back

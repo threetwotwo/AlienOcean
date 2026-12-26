@@ -59,8 +59,8 @@ def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thic
             for _ in range(3): X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
             if not depth: X[0] -= [0, .25, 0]
             if tips: X = np.vstack([X, X[-1] + (v * .7 + V(0, .5, 0) + t * .4) * rng.uniform(.10, .26)]); k = np.r_[k, k[-1]]
-            else: j = max(len(X) // 3, 3); X[-j:] -= v * k[-j:, None] * np.linspace(0, 1.25, j)[:, None] ** 1.5      # it thins out and sinks in (cut off full and round it looked like a tongue)
-            T.cord(X, k, k=.38, tag=4)
+            else: j = max(len(X) // 3, 3); X[-j:] -= v * np.maximum(k[-j:, None], .09) * np.linspace(0, 1.35, j)[:, None] ** 1.6      # it thins out and sinks in (cut off full and round it looked like a tongue)
+            T.cord(X, k, k=.6, tag=4)
             if tips: T.head(X, unit(X[-1] - X[-2]), S.P[k_ := S.t.query(X[-1])[1]] - S.N[k_], rng.uniform(.6, .95))
         T.kin(since)
 

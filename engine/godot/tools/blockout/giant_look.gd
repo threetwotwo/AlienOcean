@@ -2,7 +2,7 @@
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
 ## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
 ## a try's "follow": {"way": [[second, [x, y, z]], ...], "behind": seconds, "wide", "fps"}: the player's own girl swims along the way and the camera swims it after her (saved as a "path" is)
-## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over" (m: after her) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
+## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
 ##                strokes, steered as a player steers her; saved as a "path" is
 ## a try's "her": {"at": [x, y, z], "face": [x, y, z], "speed": m/s}: the player's own girl stands (or swims on) there, for the size of things. She stays until a try says "her": null
 extends "res://tools/blockout/place_keyframe.gd"
@@ -66,6 +66,7 @@ func _after_her(q: Dictionary, dt: float) -> Dictionary:
 	var c := 0
 	while c < q.cams.size() - 1 and _gone >= float(q.cams[c + 1].from): c += 1
 	var w: Dictionary = q.cams[c]; var her: Vector3 = g.girl.centre(); var eye: Vector3 = p(w.eye) if w.has("eye") else _line.sample_baked(maxf(_gone - float(w.behind), 0.0)) + Vector3.UP * float(w.get("over", 0.3)) + (_line.sample_baked(0.0) - _line.sample_baked(0.6)).normalized() * maxf(float(w.behind) - _gone, 0.0) if w.has("behind") else her
+	if w.has("side"): var go := (_line.sample_baked(minf(_gone + 0.5, _long)) - _line.sample_baked(maxf(_gone - 0.5, 0.0))).normalized(); eye += go.cross(Vector3.UP).normalized() * float(w.side)
 	var look := her.lerp(_line.sample_baked(minf(_gone + float(w.get("ahead", 1.0)), _long)), 0.5)
 	if c != _cam or _eye == Vector3.INF: _cam = c; _eye = eye; _to = look      # a cut
 	_eye = _eye.lerp(eye, 1.0 - exp(-dt * 5.0)); _to = _to.lerp(look, 1.0 - exp(-dt * 6.0)); return {"at": _back(_eye), "look": _back(_to), "wide": w.get("wide", 80.0)}

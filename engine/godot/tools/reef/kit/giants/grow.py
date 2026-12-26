@@ -89,7 +89,7 @@ class Tree:
         rng = s.rng; since = len(s.C); X, w = even(X, .2, np.broadcast_to(np.asarray(w, float), (len(X),))); X = soften(X, w * 1.15); T, E, F = across(X); n = len(X); u = np.linspace(0, 1, n); out = []; a0 = np.arange(m) * 6.283 / m + rng.uniform(0, 6.28) if start is None else np.asarray(start); f = np.clip(rng.dirichlet(np.full(m, 5.)) * m, .35, 1.9); g = np.minimum(np.clip(u / close[0], 0, 1) if close[0] else 1, np.clip((1 - u) / close[1], 0, 1) if close[1] else 1) * np.ones(n); g = .35 + .65 * np.sin(g * math.pi / 2)
         for j in range(m): a = a0[j] + twist * u * n * .2 / 3 + .55 * wander(n, rng, 2.5, .2); rs = w * thin * f[j] ** .5 * (1 + .16 * wander(n, rng, 1.3, .2)); o = w * spread * g * (1 + .20 * wander(n, rng, 1.8, .2)); Y = X + (E * np.cos(a)[:, None] + F * np.sin(a)[:, None]) * o[:, None]; rs = rs * np.clip(1.6 * g - .6, .25, 1); Y, rs = foot(Y, rs, X[-1], w[-1]) if foot else (Y, rs); e_ = max(6, int(len(Y) * (1 - part * rng.random() ** 1.5))); Y, rs = Y[:e_], rs[:e_]; s.cord(Y, rs, k=k, fold=fold, tag=tag); out.append((Y, rs))
         q = w * (core + (.92 - core) * np.clip((1 - g) / .65, 0, 1)); e = n if close[1] else max(4, int(n * .95)); Y, rs = X[:e], (q * np.interp(u, [0, .75, 1], [1, 1, .62 if e < n else 1]))[:e]
-        if foot: t = Y[-1] - Y[-2]; d = np.linspace(0, 1, 9)[1:, None]; Y = np.vstack([Y, Y[-1] + d * [t[0] * 2, -Y[-1][1] - .5, t[2] * 2]]); rs = np.r_[rs, rs[-1] * (1 - .35 * d[:, 0])]      # and it too goes down into the sand (it hung there as a blunt stub)
+        if foot: t = Y[-1] - Y[-2]; d = np.linspace(0, 1, 9)[1:, None]; Y = np.vstack([Y, Y[-1] + d * [t[0] * 2, -Y[-1][1] - .5, t[2] * 2]]); rs = np.r_[rs, rs[-1] * (1 - .20 * d[:, 0])]      # and it too goes down into the sand (it hung there as a blunt stub)
         s.cord(Y, rs, k=k, tag=tag); s.kin(since); return out      # (where they draw together they become one body; where they part, its middle thins out between them)
     def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0.):
         """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it"""
@@ -99,7 +99,7 @@ class Tree:
         if split and reach > 2.2:
             for f in ([.30, .58] if reach > 4.5 else [.42]):
                 i = int(f * n)
-                if i < len(X) - 3 and rng.random() < .85: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.95, 1.4), w[i] * .66, reach > 4 and f < .5, tag=tag)
+                if i < len(X) - 3 and rng.random() < .85: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.9, 1.2), w[i] * .66, reach > 4 and f < .5, tag=tag)
         return X, w
     def tie(s, X, w, lines, k=.5, fold=(3, .18), tag=0):
         """a late strand along X that comes out of one of `lines` and goes into another: its two ends lie in the middle of what stands nearest"""
