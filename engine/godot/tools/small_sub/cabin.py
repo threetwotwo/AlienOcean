@@ -49,6 +49,11 @@ def dash(X,Y,Z):      # one dark sill along the glass from armrest to armrest: i
     e=np.maximum(-c-.105,0); rr=lambda u,v,r: np.sqrt(np.maximum(u+r,0)**2+np.maximum(v+r,0)**2)+np.minimum(np.maximum(u,v)+r,0)-r      # under the screen it draws back and in, clear of the knees
     pod=smax(rr(np.abs(b)-.200+.55*e,np.abs(c+.045)-.170,.050),np.abs(a-.050-.9*e)-.048-.10*np.maximum(.04-np.abs(c),0),.028); o=rr(np.abs(b)-.206,np.abs(c)-.133,.052); hood=smax(np.abs(o)-.009,np.maximum(a-.03,-a-.072*smooth(-.115,.03,c)+.012),.014)      # the hood goes round the screen's upper half and keeps the surface's light off it
     pod=smin(pod,hood,.022); pod=smax(pod,np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02); return smin(s,pod,.10)
-FORMS=dict(dash=dash,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
+TOP=[(.555,-.176),(.60,-.166),(.70,-.146),(.80,-.138),(.86,-.170),(.93,-.285)]      # the console's top along its middle: a hand's breadth over the knees, rising away from her so that every control faces her
+def console(X,Y,Z):      # a tongue that grows out of the sill between the screens to where a child's hand reaches from the sticks: compass, lamp lever, sonar plunger, charge dial
+    y=np.abs(Y); t=np.interp(X,[q[0] for q in TOP],[q[1] for q in TOP]); w=np.interp(X,[.55,.70,.86,.95],[.112,.122,.105,.135]); d=np.interp(X,[.55,.62,.80,.90],[.034,.044,.075,.150])
+    u=np.maximum(np.abs(X-.745)-.190+.05,0); v=np.maximum(y-w+.05,0); return smax(np.sqrt(u*u+v*v)-.05,np.maximum(Z-t,t-d-Z),.022)
+def dash_all(X,Y,Z): return smin(dash(X,Y,Z),console(X,Y,Z),.05)
+FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
 HINGE=(-.80,0.,Z0-.03)
 def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step)

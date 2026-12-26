@@ -1,4 +1,4 @@
-## The driver's place in the small sub, Godot adapter 0.2.0 (thread "Design and build the ships", 26 Dec 2026): two screens and a sight on the glass. Left, the sea round the sub from above: ground,
+## The driver's place in the small sub, Godot adapter 0.2.0 (thread "Design and build the ships", 26 Dec 2026): two screens. Left, the sea round the sub from above: ground,
 ## the way it came, the way it is turning, doors and friends, and what the sonar found. Right, the sub from the side between surface and ground, and the free water round it. Few things, large; the sea stays the picture.
 ## Prior work: Thalassa v20.19 src/style/cockpit-mfd.js (Gary: "Check thalassa and improve upon that"). Kept from it: heading up, a bright line at the sub's own depth, ochre above it, marks that wait on the rim
 ## with their distance, a flash on a knock. Changed: 24 directions instead of 6, felt with the hull's own width on whatever is there; a path behind and ahead; a side view instead of four numbers;
@@ -23,13 +23,15 @@ var ring := PackedFloat32Array()      # m of free water beyond the hull, DIRS wa
 var depth := 0.0; var under := 60.0; var glow := 0.0; var open := 0.0; var knock := 0.0; var lit := 1.0
 var trail := PackedVector2Array(); var found := []      # where it came along; what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
-var _calm := 0.0; var _wait := 0.0; var _met := {}; var _shown := PackedFloat32Array(); var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
+var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, word]; s it has stood there
+const CARD := 9.0
+var _near := PackedFloat32Array(); var _calm := 0.0; var _wait := 0.0; var _met := {}; var _shown := PackedFloat32Array(); var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
 var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i := 0; var _n := 0; var _down := PhysicsRayQueryParameters3D.new()
-var _page: SubViewport; var _map: ColorRect; var _dial: Control; var _mats: Array[ShaderMaterial] = []; var sight: MeshInstance3D; var _font: Font
+var _page: SubViewport; var _map: ColorRect; var _dial: Control; var _mats: Array[ShaderMaterial] = []; var _font: Font
 
 func setup(rig) -> void:
 	v = rig; name = "Cockpit"; _h.resize(CELLS * CELLS); _h.fill(-1000.0); _img = Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex = ImageTexture.create_from_image(_img)
-	ring.resize(DIRS); ring.fill(ROOM); _shown.resize(DIRS); _shown.fill(ROOM); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
+	ring.resize(DIRS); ring.fill(ROOM); _shown.resize(DIRS); _shown.fill(ROOM); _near.resize(DIRS); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
 	var fv := FontVariation.new(); fv.base_font = ThemeDB.fallback_font; fv.variation_embolden = 0.5; _font = fv
 	_page = SubViewport.new(); _page.size = PAGE; _page.disable_3d = true; _page.msaa_2d = Viewport.MSAA_4X; _page.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(_page)
 	_map = ColorRect.new(); _map.size = Vector2(PAGE.x / 2, PAGE.y); var m := ShaderMaterial.new(); m.shader = load("res://look/sub_sea_map.gdshader"); m.set_shader_parameter("heights", _tex); m.set_shader_parameter("span", SPAN); m.set_shader_parameter("reach", REACH); m.set_shader_parameter("wide", Vector2(_map.size.x / _map.size.y, 1.0)); _map.material = m; _page.add_child(_map)
@@ -39,8 +41,12 @@ func setup(rig) -> void:
 		var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]); q.mesh = pl; var at := Vector3(s.at[i][0], s.at[i][1], s.at[i][2]); var z := (eye - at).normalized(); var x := Vector3.UP.cross(z).normalized()
 		q.transform = Transform3D(Basis(x, z.cross(x), z), at + z * float(s.before)); q.visibility_range_end = 14.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm := ShaderMaterial.new(); sm.shader = load("res://look/sub_screen.gdshader"); sm.set_shader_parameter("page", _page.get_texture()); sm.set_shader_parameter("part", Vector2(0.5 * i, 0.5)); sm.set_shader_parameter("size", pl.size); q.material_override = sm; _mats.append(sm); add_child(q)
-	# the sight: a fine ring on the glass where the nose points; its four sides light up toward what is close
-	sight = MeshInstance3D.new(); var sq := QuadMesh.new(); sq.size = Vector2(0.17, 0.17); sight.mesh = sq; sight.position = Vector3(eye.x, eye.y, -1.12); var gm := ShaderMaterial.new(); gm.shader = load("res://look/sub_sight.gdshader"); gm.render_priority = 4; sight.material_override = gm; sight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sight.visible = false; add_child(sight)
+
+## how far the sonar has gathered itself, 1 = ready; how close rock is round the sub, 24 directions, 0 free .. 1 close
+func ready() -> float: return 1.0 - _wait / SONAR_WAIT
+func near_ring() -> PackedFloat32Array:
+	for i in DIRS: _near[i] += (_warn(ring[i]) - _near[i]) * 0.2
+	return _near
 
 func ping() -> bool:
 	if _wait > 0.0 or glow <= 0.0: return false
@@ -48,9 +54,8 @@ func ping() -> bool:
 
 func step(dt: float, on: bool) -> void:
 	glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = move_toward(open, 1.0 if on else 0.0, dt / 1.5)      # lit at once, then the picture opens from the sub outward
-	var cam := get_viewport().get_camera_3d(); var own: bool = v.game.cam != null and v.game.cam.shot == "first_person"
-	sight.visible = on and own and v.act().phase == "seated"
-	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; return
+	var cam := get_viewport().get_camera_3d()
+	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; _card = 0.0; return
 	var f: Transform3D = v.frame(); _feel_floor(f.origin); _feel_room(f); _feel_ring(f); _listen(dt, f.origin)
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0)); var here := Vector2(f.origin.x, f.origin.z)
 	if trail.is_empty() or trail[-1].distance_to(here) > 1.6: trail.append(here); if trail.size() > 40: trail.remove_at(0)
@@ -59,9 +64,7 @@ func step(dt: float, on: bool) -> void:
 	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
 	for m in _mats: m.set_shader_parameter("glow", glow * lit)
-	if sight.visible:
-		var gm: ShaderMaterial = sight.material_override; gm.set_shader_parameter("near", Vector4(_warn(room.above), _warn(_sector(6)), _warn(room.below * CLOSE / LOW), _warn(_sector(18)))); gm.set_shader_parameter("ahead", _warn(room.ahead)); gm.set_shader_parameter("shown", open)
-	_n += 1
+	_card += dt; _n += 1
 	if _n % EVERY != 0: return
 	if cam == null or cam.global_position.distance_to(f.origin) > NEAR: return
 	_img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
@@ -70,7 +73,6 @@ func step(dt: float, on: bool) -> void:
 	_dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _warn(m: float) -> float: return 1.0 - smoothstep(CLOSE * 0.35, CLOSE, m)
-func _sector(i: int) -> float: return minf(ring[i], minf(ring[(i + 1) % DIRS], ring[(i + DIRS - 1) % DIRS]))
 
 ## one cell after the other, the whole map in 1.4 s; a cell belongs to the piece of ground nearest to the sub among those that share it
 func _feel_floor(at: Vector3) -> void:
@@ -117,7 +119,16 @@ func _m(x: float) -> String: return "%.1f m" % x if x < 9.95 else "%d m" % round
 func _on_map(p: Vector2) -> Vector2:      # world x, z -> page
 	var d := (p - Vector2(v.sub.pos.x, v.sub.pos.z)).rotated(v.sub.yaw) * (PAGE.y * 0.5 / REACH); return Vector2(PAGE.x * 0.25, PAGE.y * 0.5) + d
 
-func _draw_page() -> void: _draw_map(); _draw_side(); _draw_ring()
+func _draw_page() -> void:
+	_draw_map(); _draw_side()
+	if card.is_empty() or _card > CARD: _draw_ring()
+	else: _draw_card()
+
+func _draw_card() -> void:
+	var x := PAGE.x - 286.0; var k := smoothstep(0.6, 1.2, _card) * (1.0 - smoothstep(CARD - 0.5, CARD, _card))
+	for i in card.size():
+		var y := 34.0 + 72.0 * i; var w := maxf(_font.get_string_size(card[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 24.0, 52.0)
+		var b := _box(Color(LINE, k), 12); _dial.draw_style_box(b, Rect2(x, y, w, 52)); _say(card[i][0], Vector2(x + w * 0.5, y + 38), 32, Color(INK, k), 0.5); _say(card[i][1], Vector2(x + w + 14, y + 38), 34, Color(INK, k))
 
 func _draw_map() -> void:
 	var d := _dial; var c := Vector2(PAGE.x * 0.25, PAGE.y * 0.5); var box := Rect2(8, 8, PAGE.x * 0.5 - 16, PAGE.y - 16); var k := PAGE.y * 0.5 / REACH
@@ -165,8 +176,7 @@ func _draw_side() -> void:
 	x += wide + 22.0
 	_say(_m(depth), Vector2(x, 76), 60, INK); _say("deep", Vector2(x, 110), 31, SOFT)
 	_say(_m(under), Vector2(x, 176), 42, OCHRE if under < LOW else INK); _say("below", Vector2(x, 208), 31, SOFT)
-	_say("%.1f m/s" % (v.velocity as Vector3).length(), Vector2(x, 272), 36, INK)
-	d.draw_style_box(_box(LINE, 7), Rect2(x, 290, 150, 14)); d.draw_style_box(_box(INK if v.sub.boost > 25.0 else OCHRE, 7), Rect2(x, 290, maxf(150.0 * clampf(v.sub.boost / 100.0, 0.0, 1.0) * k, 14.0), 14))
+	_say("%.1f m/s" % (v.velocity as Vector3).length(), Vector2(x, 280), 42, INK)
 func _box(c: Color, r: int) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); return s
 
 ## the free water round the sub, as a shape: it closes in where something is; the closest thing gets the one number

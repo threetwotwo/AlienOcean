@@ -47,7 +47,9 @@ func _physics_process(dt: float) -> bool:
 		if _env("PLACE", "") == "":
 			for q in 7: g.actors.add("dot%d" % q, "creature", 0.2 + 0.25 * (q % 3)); g.actors.open = true; g.actors.move("dot%d" % q, AT + Vector3(-14 + 5.0 * q, -2, -8 - 4.0 * (q % 4)), Vector3.ZERO)
 			v.doors = [{"at": AT + Vector3(60, 0, -70), "r": 5.0}]
-		v.cockpit.ping()
+		v.reach("sonar")
+	if v != null and _env("CARD", "") != "": v.cockpit.card = [["R1", "sonar"], ["D-pad up", "lamps"], ["R3", "her eyes"], ["Triangle", "climb out"]]
+	if v != null and _env("LAMPS", "") != "" and absf(t - float(_env("LAMPS", "")) + 0.5 * dt) < 0.5 * dt: v.reach("lamps")
 	t += dt
 	return false
 

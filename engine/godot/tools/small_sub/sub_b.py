@@ -1,6 +1,6 @@
 """sub_b.py: "Crown", the clear-ball sub of the corporation's mission, unit 03 (look: MISSION_LOOK.md; shared parts: mission_kit.py). x forward, y left, z up, metres; made for adults of 1.55 to 1.90 m. Silhouette picked by Gary 25 Dec 2026: plans/ships/small_sub_silhouettes_2.jpg."""
 from kit import *
-import kit, mission_kit as mk
+import kit, mission_kit as mk, chassis as ch, cabin as cb
 P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db')
 def pal():
     q=P0; return dict(shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.5,.2),shellpink=mat('m_pink',q['pink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
@@ -21,7 +21,7 @@ def grip(at,s,p):
 def screen(s,p,w=.180,h=.107):
     """the plate a screen shines on, sunk under the hood of the sill (cabin.py dash), square to the driver's eye"""
     at=Vector((cb.SCREEN[0],cb.SCREEN[1]*s,cb.SCREEN[2])); X,Y,Z=[Vector(q) for q in cb.facing(at,cb.EYE)]; M=Matrix((X,Y,Z)).transposed().to_4x4(); M.translation=at; ball('screen',(.010,w,h),p['graph'],M@T(-.002,0,0),e=9)
-CUP=(.905,0.,-.222); CR=.068; HOOK=(.845,.108,.092)      # the floating compass; where the keepsake hangs
+CUP=(.785,0.,-.104); CR=.060; HOOK=(.845,.108,.092)      # the floating compass; where the keepsake hangs
 def compass(p):
     """a ball that floats level and keeps to the north while the sub turns round it: read at the near side, so the letter there is the way ahead"""
     import kit; e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_; M=T(*CUP); ball('compass_ball',(CR,CR,CR),p['shell'],M,n=36); torus('compass_line',CR*.985,.0022,p['graph'],M@T(0,0,-.012)@Rt('Y',90),k=6,n=36)
@@ -36,6 +36,23 @@ def letter(t,o,d,size,m):
     me=bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); V=[]
     for v in me.vertices: V.append(o+(Z*CR+X*v.co.x+Y*v.co.y).normalized()*(CR+.0012))
     mesh('cl',V,[tuple(q.vertices) for q in me.polygons],m)
+LEVER=(.640,.072,-.158); PUSH=(.640,-.072,-.158); DIAL=(.652,0.,-.142); STICK=[cb.DRIVER[i]+cb.GRIP[i] for i in range(3)]; STICK[2]-=.080      # what moves on the console and turns about these points
+def lever(p):      # the lamps: a thumb-thick lever that is thrown from one side to the other; the ball at its end is what she touches
+    M=T(*LEVER); bar([(LEVER[0],LEVER[1],LEVER[2]-.006),(LEVER[0],LEVER[1],LEVER[2]+.050)],[.0075,.0060],p['ti'],n=12,k=4); ball('knob',(.0165,.0165,.0150),p['ochre'],M@T(0,0,.060),n=26)
+def push(p): lathe('push',[(-.020,.017),(.012,.017),(.014,.0285),(.022,.0290),(.0275,.025),(.0295,.013),(.0290,.001)],p['ochre'],T(*PUSH)@Rt('Y',-90),n=36,k=26)      # the sonar: a mushroom as wide as two of her fingers
+FACE=Rt('Y',-24)      # the dial leans toward her eye
+def dial(p):
+    import kit; e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_; M=T(*DIAL)@FACE; lathe('dial',[(-.030,.036),(.004,.036),(.0065,.033),(.0065,.0315),(.002,.031),(.002,.001)],p['ti'],M@Rt('Y',-90),n=40,smooth=False); lathe('dial_face',[(.0024,.0305),(.0025,.001)],p['graph'],M@Rt('Y',-90),n=36,smooth=False)
+    for i in range(9):      # from empty at her left to full at her right, over the top
+        g=math.radians(120-30*i); c,s_=math.cos(g),math.sin(g); long_=i%4==0; bar([M@Vector((c*(.0205 if long_ else .0235),s_*(.0205 if long_ else .0235),.0030)),M@Vector((c*.0285,s_*.0285,.0030))],.0014 if i>2 else .0020,p['ochre' if i<=2 else 'shell'],n=5,k=2)
+    kit.ERR=e_
+def needle(p): import kit; e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_; M=T(*DIAL)@FACE; bar([M@Vector((-.006,0,.0048)),M@Vector((.0255,0,.0048))],[.0030,.0014],p['shell'],n=6,k=2); ball('pin',(.0048,.0048,.0026),p['ti'],M@T(0,0,.0045),n=14); kit.ERR=e_
+def signs(p):      # what each control does, raised in the console beside it: a lamp with its rays, rings that go out
+    import kit; e_=kit.ERR; kit.ERR=.0008 if e_<.005 else e_; z=lambda x: np.interp(x,[q[0] for q in cb.TOP],[q[1] for q in cb.TOP])+.0008
+    x,y=.590,.072; ball('sign',(.0055,.0055,.0016),p['shell'],T(x-.006,y,z(x-.006)),n=14)
+    for a in (-38,0,38): c,s_=math.cos(math.radians(a)),math.sin(math.radians(a)); bar([(x+.004*c,y+.011*s_,z(x)),(x+.004+.010*c,y+.020*s_,z(x+.01))],.0013,p['shell'],n=5,k=2)
+    for r in (.006,.0125,.019): bar([(x-.010+r*math.cos(t),-y+r*math.sin(t),z(x-.010+r*math.cos(t))) for t in np.linspace(-.85,.85,7)],.0013,p['shell'],n=5,k=7)
+    kit.ERR=e_
 def charm(p):
     """what the child found and hung up: a scallop on a thread; it swings with the sub"""
     import kit; e_=kit.ERR; kit.ERR=0. if e_<.005 else e_*.2; h=Vector(HOOK); bar([h,h-Vector((0,0,.046))],.0013,p['ochre'],n=5,k=3); ball('bead',(.009,.009,.008),p['wood'],T(h.x,h.y,h.z-.048),n=14); R=[]; f=np.linspace(-1,1,29); rib=np.cos(f*7*math.pi)      # seven ribs, a scalloped rim, two small ears at the hinge
@@ -52,7 +69,6 @@ def eye(at,R,rot): parts(lambda: mk.eye(None,at,R,tuple(math.radians(q) for q in
 def han(a,b,out,r=.018): parts(lambda: mk.handle(None,a,b,out,r))
 def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
-import chassis as ch,cabin as cb
 FIELDS={**ch.FORMS,**cb.FORMS}
 EYE=(0.,1.215+ch.UP,-.50)      # the eye's middle in the game's axes, for build.py
 def form(name,m): V,F=(ch if name in ch.FORMS else cb).build(name); return mesh(name,V,F,m)
@@ -89,11 +105,11 @@ def build():
     fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     # the cabin: sizes and reasons in cabin.py
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
-    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); torus('compass_cup',.072,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
-    q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57)      # a thread of light under the sill's edge: at night it draws the cabin
+    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); e_=kit.ERR; kit.ERR=.0010 if e_<.005 else e_; node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('needle',lambda: needle(p)); dial(p); signs(p); lathe('lever_seat',[(-.02,.030),(.002,.030),(.006,.026),(.004,.012)],p['slate'],T(*LEVER)@Rt('Y',-90),n=32,k=12); lathe('push_seat',[(-.02,.040),(.004,.040),(.008,.036),(.004,.034)],p['slate'],T(*PUSH)@Rt('Y',-90),n=36,k=12); node('ready',lambda: torus('ready',.0375,.0026,p['stat'],T(PUSH[0],PUSH[1],PUSH[2]+.0085)@Rt('Y',90),k=6,n=36)); kit.ERR=e_; torus('compass_cup',.063,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
+    q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):
-        grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p); screen(s,p)
+        node('stick_l' if s>0 else 'stick_r',lambda: grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p)); screen(s,p)
         ball('pedal',(.075,.055,.010),p['graph'],T(.70,.115*s,cb.FLOOR+.045)@Rt('Y',-24),e=4)      # a slope for the feet
         han((dx-.215,.250*s,-.30),(dx-.262,.215*s,-.10),(-.075,.030*s,0),.015)      # on the back of the driver's seat: to pull up on out of the way in, and for who sits behind
         han((-.30,.62*s,-1.075-ch.UP),(-.62,.70*s,-1.075-ch.UP),(0,.03*s,-.075),.015)      # under the hull beside the ring: to hold while she waits below

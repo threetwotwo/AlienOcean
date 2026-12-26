@@ -116,18 +116,60 @@ func plug_tick(dt: float, _services) -> void:
 		game.cam.yaw = _girl.body.motor.swimmer.target_yaw; game.cam.pitch = _girl.body.motor.swimmer.target_pitch
 	_turn_view(dt, coming and a.phase != "seated")
 	var own: bool = on and a.phase == "seated" and game.cam != null and game.cam.shot == "first_person"; _eyes_w = move_toward(_eyes_w, 1.0 if own else 0.0, dt / 0.35); _loose(dt); _sway(dt)
-	_grip(on and a.phase == "seated" and int(a.aboard.seat) == 0)
+	_grip(on and a.phase == "seated" and int(a.aboard.seat) == 0, dt)
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
 
-## her hands close round the sticks (adapters/godot/girl_model.gd hold, once it is there; until then body_act lays her open hands on them)
-var _held := false
-func _grip(want: bool) -> void:
-	var her = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null
-	if want == _held or her == null or not her.has_method("hold"): return
-	_held = want
-	for k in ["L", "R"]:
-		if want: her.hold(k, rec.grips[k], body)
-		else: her.let_go(k)
+## Her hands work the sub (Gary, 26 Dec 2026: "diegetic design ... Tactile"): they lie on the sticks, which move as she steers; for the sonar and the lamps a hand leaves its stick, presses the plunger or throws the lever,
+## and what it does happens at the touch, not at the key. Prior work: Thalassa v20.19 core/ik-rig.js lightButtonTimer (her hand reached for the switch). felt: what the pad should let her fingers feel, taken by field_kit.gd.
+var _held := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var felt := []
+const LATE := 1.4; const TIP := 0.17; const PRESS := 0.16      # s: then it happens even if her hand is still on its way; rad a stick leans; s the hand stays on what it pressed
+func _her(): var b = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null; return b if b != null and b.has_method("hold") and b.hands != null and b.hands.ready() else null
+func _stick_grip(k: String) -> Array:      # the record in the stick's own frame, so the hand goes along as it leans
+	var g: Dictionary = rec.grips[k]
+	for s in _stick: if (s.position.x < 0.0) == (k == "L"): var h := g.duplicate(); h.at = [g.at[0] - s.position.x, g.at[1] - s.position.y, g.at[2] - s.position.z]; return [h, s]
+	return [g, body]
+var _grips := {}
+func _grip(want: bool, dt: float) -> void:
+	var her = _her()
+	if want != _held:
+		_held = want; _busy.clear()
+		for k in ["L", "R"]:
+			if not _grips.has(k): _grips[k] = _stick_grip(k)
+			if her == null: continue
+			if want: her.hold(k, _grips[k][0], _grips[k][1])
+			else: her.let_go(k)
+	for k in _busy.keys():
+		var q: Dictionary = _busy[k]; q.t += dt
+		if q.done < 0.0:
+			if (her != null and her.hands.now[k].get("way", "") == "hold") or her == null or q.t > LATE: q.done = q.t; _do(q.what)
+		elif q.t - q.done > PRESS:
+			if her != null: her.hold(k, _grips[k][0], _grips[k][1])
+			_busy.erase(k)
+	# what they move
+	var ready_: float = cockpit.ready(); var down := _busy.has(rec.controls.sonar.hand) and float(_busy[rec.controls.sonar.hand].done) >= 0.0
+	_push = move_toward(_push, 1.0, dt / 0.06) if down else 1.0 - ready_      # it comes up as slowly as the sonar gathers itself: up = ready
+	_throw = move_toward(_throw, 1.0 if lamps_on else -1.0, dt / 0.09)
+	var to := Vector2(sub.throttle.z * 0.7 + clampf((sub.aim_pitch - sub.pitch) * -0.8, -0.4, 0.4), clampf(-sub.yaw_rate * 1.1 + sub.throttle.x * 0.5, -1.0, 1.0)) if _held else Vector2.ZERO
+	_tip += (to.limit_length(1.0) * TIP - _tip) * (1.0 - exp(-11.0 * dt))
+	for s in _stick: s.basis = Basis.from_euler(Vector3(-_tip.x, 0, -_tip.y))
+	if _part.has("push"): (_part.push as Node3D).position = _part.push_at + Vector3.DOWN * float(rec.controls.sonar.travel) * _push
+	if _part.has("lever"): (_part.lever as Node3D).basis = Basis(Vector3.RIGHT, -float(rec.controls.lamps.throw) * smoothstep(-1.0, 1.0, _throw) * 2.0 + float(rec.controls.lamps.throw))
+	if _part.has("needle"): (_part.needle as Node3D).basis = Basis(NEEDLE, lerpf(2.094, -2.094, clampf(sub.boost / 100.0, 0.0, 1.0)) + _jolt.x * 9.0)
+	if mats.has("ready"): (mats.ready as ShaderMaterial).set_shader_parameter("glow", cockpit.glow * (0.9 if ready_ >= 1.0 else 0.0))
+	if mats.has("line"): (mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(0.55, 1.0, cockpit.lit), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring())
+const NEEDLE := Vector3(0, 0.9135, 0.4067)      # the dial's own axis: it leans 24 degrees toward her
+
+## she wants something done: "sonar" or "lamps". False = that hand is busy, or the thing is not ready
+func reach(what: String) -> bool:
+	var c: Dictionary = rec.controls[what]; var k: String = c.hand
+	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0): return false
+	_busy[k] = {"what": what, "t": 0.0, "done": -1.0}; var her = _her()
+	if her != null and _part.has(c.node): her.hold(k, c.grip, _part[c.node])
+	return true
+func _do(what: String) -> void:
+	match what:
+		"sonar": cockpit.ping(); felt.append(["breach", 1.0])
+		"lamps": lights(); felt.append(["interact", 1.0])
 
 ## her head is held by a neck: it stays behind as the sub starts and nods forward as it stops
 func _sway(dt: float) -> void:
@@ -148,6 +190,7 @@ func _loose(dt: float) -> void:
 	var north := f.basis.inverse().get_rotation_quaternion()
 	for b in _ball: b.quaternion = b.quaternion.slerp(north, 1.0 - exp(-7.0 * dt))
 	if sub.shake > _shook + 0.02: _jolt_v += (f.basis.inverse() * (velocity - _was)).limit_length(1.0) * JOLT * sub.shake + Vector3(0, -0.10, 0) * sub.shake
+	if sub.shake > _shook + 0.02 and _held: felt.append(["splash", clampf(sub.shake * 2.0, 0.3, 1.0)])
 	_shook = sub.shake; _jolt_v += (-_jolt * 900.0 - _jolt_v * 14.0) * dt; _jolt = (_jolt + _jolt_v * dt).limit_length(0.016)
 
 func _shine() -> void:
@@ -257,6 +300,7 @@ func _draw_model() -> bool:
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
+	for k in ["line", "ready"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k == "ready" else 0.0); mats[k] = lm
 	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within
 	(mats.hull as ShaderMaterial).set_shader_parameter("collar", Color(Color("26313a"), GLARE / 4.0)); (mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13)      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:
@@ -280,6 +324,8 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("flap"): _flaps.append(mi)
 			if String(mi.name).begins_with("compass"): _ball.append(mi)
 			if String(mi.name).begins_with("charm"): _charm.append(mi)
+			if String(mi.name).begins_with("stick"): _stick.append(mi)
+			if lod == 0 and String(mi.name) in ["push", "lever", "needle"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

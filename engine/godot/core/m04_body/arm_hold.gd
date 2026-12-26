@@ -99,7 +99,7 @@ func step(b: Dictionary, dt: float) -> void:
 		g = _turned(g, h.turn); var to: Transform3D = grip.place(g, side); var hx: Transform3D = b["hand" + sd]; hx.basis = hx.basis.orthonormalized()
 		if h.dur <= 0.0: h.dur = float(curves[h.g.kind].there.s) * clampf(hx.origin.distance_to(to.origin) / 0.40, NEAR_FAR.x, NEAR_FAR.y)
 		if h.way != "hold":
-			h.s += dt / h.dur
+			h.s += dt / h.dur * float(h.g.get("quick", 1.0))      # a control under way is touched in passing: the record may ask for a quicker hand
 			if h.s >= 1.0:
 				if h.way == "back": now[side] = {}; miss[side] = 0.0; continue
 				h.way = "hold"; h.s = 1.0
