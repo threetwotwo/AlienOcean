@@ -128,3 +128,9 @@ def test_a_faces_marks_go_with_its_eye():
     marks = [dict(prepattern=dict(outlines=[[[0.098, -0.08], [0.098, 1.0], [0.098, -1.0], [0.05, 0.2], [0.4, 0.1], [0.0, 0.1]]])), dict(name='spots, nothing laid by hand')]
     R = dict(paint=dict(marks=marks)); living.marks_with_eye(R, 0.098, -0.08, 0.092, 0.24); o = R['paint']['marks'][0]['prepattern']['outlines'][0]
     assert np.allclose(o[0], [0.092, 0.24], atol=1e-3) and o[1][1] == 1.0 and o[2][1] == -1.0 and 0.2 < o[3][1] < 1 and o[4:] == [[0.4, 0.1], [0.0, 0.1]]
+
+
+def test_the_gill_opening_ends_where_the_throat_holds_it():
+    R0 = living.apply(D, dict(LV, fins={}))['record']; SL = R0['outline']['end']; I0 = R0['skeleton']['gills']['interopercle']; at = round(max(p[0] for p in I0) / SL - 0.03, 4)
+    I = living.apply(D, dict(LV, fins={}, cover=dict(apex=at)))['record']['skeleton']['gills']['interopercle']; x = [p[0] for p in I]
+    assert abs(min(x) / SL - at) < 1e-3 and abs(max(x) - max(p[0] for p in I0)) < 0.02 and [p[1:] for p in I] == [p[1:] for p in I0]
