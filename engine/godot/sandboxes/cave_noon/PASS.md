@@ -34,3 +34,12 @@ rock leaves no room: nobody nearer than 1.5 m in six places. In rock at most 0.1
 Then a picture showed the sun on their backs in the "shade": the new cave's Chimney lets it in elsewhere. The shade bed lies in the south-western corner now, found on a map of where the sun falls from 11:37 to 13:37; 0 % of a sleeping back in the sun.
 Round 3: it now goes on round until it comes past its place the way it will lie, and swims in along it: bent 31 degrees at most asleep, 100 while swimming (was 162), and it lies down in 13 s instead of 18 to 54.
 Round 4, joined with the cave's round 6: all pass. Three lie side by side (0.4 m apart), whole on the sand. Cost: the cloud machine had slowed by evening, so old and new code ran side by side: 1.15 and 1.18 ms, where the old had measured 0.88 alone; so about 0.91, limit 1.0.
+
+25 Dec, round 5, after the cave's second opening (canyons_r14): all twelve pass, the two visits through the real game included. The small one's bed is turned so that its head and side show from the key frame's camera (three silhouettes, chosen from plain renders of the real rock).
+The new shade beds point south while the round ran north past them: every shark reached its bed the wrong way about, and beside her the old one drifted four metres off before it had turned; one that rose met one still lying down. `loop` in heap.json now runs the other way (its order is its direction:
+let it pass the beds the way the sharks lie there): they lie down in 11 to 14 s instead of 24 to 31. When a bed moves, move the sun map with it: a nose 0.3 m further south is woken 40 s earlier, while the first one is still up.
+The level keeps its own copy of heap.json in profile.json; the run script now refuses to test when the two differ (a whole run had tested the old bed).
+
+25 Dec, round 6, the sharks up close: all twelve pass on the sand of canyons_r15, the two visits through the real game included (N11 0.61 ms).
+The blind judges named blurry skin, a ragged tail, a dark scribble beside it. The body is grown again (30,002 triangles; round fin rims, one long tail with one notch) and the skin is drawn in the body's own straight place, so it does not swim when the body bends (`look/hide_skin.gdshaderinc`, off for every coral).
+The scribble was a true shadow lying loose: in the first second a sleeping shark was drawn as one that swims, a few centimetres over the sand. One that sleeps when the level opens is now laid down in its first picture, and its tail sinks over to one side. Not the cause: the sun's shadow bias, its width, the roof.

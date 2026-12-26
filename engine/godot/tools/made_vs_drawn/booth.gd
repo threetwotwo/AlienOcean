@@ -460,7 +460,7 @@ func _isolate_reef(s: Dictionary, eye: Vector3) -> Callable:
 	var fake := Camera3D.new(); sv.add_child(fake); fake.fov = GAME_FOV; fake.global_transform = cam.global_transform
 	var own: ShaderMaterial = ReefCell._mats[0]
 	var pm := paint(own) as ShaderMaterial
-	for m in [own, pm]: m.set_shader_parameter("morph_eye", eye)
+	for m in ReefCell._mats + [pm]: m.set_shader_parameter("morph_eye", eye)
 	var view := ReefCell.view_of(fake, 60.0); fake.free()
 	rc.pick_now(rc.global_transform.affine_inverse() * eye, view)
 	var o: Vector3 = (s.reef.xf_local as Transform3D).origin
@@ -482,8 +482,7 @@ func _isolate_reef(s: Dictionary, eye: Vector3) -> Callable:
 	return func():
 		for i in rc._rids.size():
 			RenderingServer.instance_set_layer_mask(rc._rids[i], 1)
-			RenderingServer.instance_geometry_set_material_override(rc._rids[i], own.get_rid())
-		rc._apply()
+		rc.set_override(Callable()); rc._apply()
 
 ## ---- one paint for every light. A surface has one colour: the sun and the fill (sky, bounce: all that lights the shade) must fall on the
 ## same one. Each ground material is lit by the sun alone, then by the fill alone, beside the same shape in white under the same water; what is left

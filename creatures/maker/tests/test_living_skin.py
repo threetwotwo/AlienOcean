@@ -59,6 +59,15 @@ def test_a_mark_ends_scale_by_scale():
     assert abs(read(dict(K, lace=(0.0, 0.0)))[0]) < 0.15
 
 
+def test_a_bar_with_step_is_toothed_by_whole_scales():
+    """record `step`: at the bar's border a scale is taken whole or left whole far more often than cut through, no bare middles are left inside it, and the bar keeps its breadth. Planted: step 0."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21 + 0.05 * P[:, 1]); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P)); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i)
+    def cut(step):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, K, step=step, SIDS=[SID]); m = np.bincount(i, a > 0.5) / n; near = (np.bincount(i, np.abs(d) < 0.006) > 0) & (n > 0.8 * np.median(n)); return ((m[near] > 0.08) & (m[near] < 0.92)).mean(), a
+    k, a = cut(0.7); assert k < 0.3 and abs(a.mean() / c.mean() - 1) < 0.05 and a[(d > 0.02)].min() > 0.95, (k, a.mean() / c.mean())
+    assert cut(0.0)[0] > k + 0.15
+
+
 def test_a_mark_that_runs_out_is_a_net_all_the_way():
     P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
     assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
@@ -153,6 +162,18 @@ def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
     P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; plates = [dict(name='gill cover', free=[M]), dict(name='mandible', free=[M - [0.2, 0, 0]])]
     d = (skin.to_lab(skin.margins(col, P, plates, (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0); at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]
     assert at(0.5, 0.503).max() < -8 and at(0.4935, 0.4975).min() > 2 and np.abs(at(0.53, 0.9)).max() < 0.1 and np.abs(at(0.2, 0.47)).max() < 0.1      # (only where a bone ends in the open: the jaw's edge draws nothing)
+
+
+def test_the_gill_cover_stands_off_and_the_cheek_bone_hardly_shows():
+    """two equal hairlines on a cheek read as engraved: the cover throws a wide soft shade over the body behind it, the preopercle, under skin, a hint of one."""
+    P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0)
+    def step(name): d = (skin.to_lab(skin.margins(col, P, [dict(name=name, free=[M])], (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]; return at(0.5, 0.503).min(), at(0.508, 0.511).max(), at(0.4925, 0.4955).max()
+    cover, bone = step('gill cover'), step('preopercle')
+    assert cover[1] < -4 and cover[2] > 3, cover
+    assert bone[0] > 0.4 * cover[0] and bone[2] < 0.5 * cover[2], (cover, bone)
+    keep = skin.CAST
+    try: skin.CAST = (0.013, 0.0); assert step('gill cover')[1] > -1      # planted: a hairline and nothing behind it
+    finally: skin.CAST = keep
 
 
 def test_the_shade_behind_a_gill_cover_is_no_red_line_on_an_orange():
@@ -349,3 +370,81 @@ def test_a_nape_wears_the_bodys_scales_where_the_record_says_so():
     from creature_maker.maps import scaled_from
     y = np.array([-.1, .04, .2]); e = dict(y=.04, d=.07); assert scaled_from(None, .36, y, e) == .36
     q = scaled_from(.25, .36, y, e); assert np.allclose(q[:2], .36) and np.isclose(q[2], .25)
+
+
+def test_a_scale_is_a_scale_wherever_it_lies():
+    """scales shrink toward the belly; divided by the size at the point itself, the count of scales from the snout slid each belly row far past the next, and a silver belly wore long
+    slanted streaks instead of scales (26 Dec)"""
+    from creature_maker.maps import scale_rows
+    n = 900; x, fh = np.meshgrid(np.linspace(.05, .98, n), np.linspace(.01, .99, n)); cap, sp = .42, .0048; la, lb = (v.reshape(n, n) for v in scale_rows(x.ravel(), fh.ravel(), np.full(n * n, cap), sp))
+    dx, da = (x[0, 1] - x[0, 0]) / sp, (fh[1, 0] - fh[0, 0]) * cap / sp; J = np.stack([np.stack([np.gradient(v, axis=1) / dx, np.gradient(v, axis=0) / da], -1) for v in (la, lb)], -2)
+    s = np.linalg.svd(J[::9, ::9], compute_uv=False); assert (s[..., 0] / s[..., 1]).max() < 1.7          # nowhere drawn out (before: more than 10 to 1 on the belly)
+    assert np.allclose(np.gradient(la[n // 2])[:600] / dx, 1, atol=.02) and np.gradient(lb[:, 100])[int(.9 * n)] > 1.15 * np.gradient(lb[:, 100])[n // 2] and np.gradient(la[n // 2])[-9] > 1.15 * dx          # a flank's own size, smaller on the belly and the tail's root
+
+
+def test_every_scale_of_a_silver_side_leans_its_own_way():
+    """a silver side that mirrors the water as one smooth sheet is grey plaster: each scale is a small mirror with a lean of its own (26 Dec)"""
+    from creature_maker.maps import scale_lattice
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 40, 480), np.linspace(0, 40, 480))); S = scale_lattice(a, b)[1]; t = np.degrees(skin.lean([S, S], 4.0))
+    ids, inv = np.unique(S, return_inverse=True); m = np.stack([np.bincount(inv, t[:, c]) / np.bincount(inv) for c in (0, 1)], -1); assert np.abs(t - m[inv]).max() < 1e-9          # one plate, one lean
+    assert np.all(np.abs(m.std(0) - 4) < .7) and np.all(np.abs(m.mean(0)) < .4) and np.abs(t).max() < 8.1 and abs(np.corrcoef(m.T)[0, 1]) < .1
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 120, 600), np.linspace(0, 40, 200))); g = np.degrees(skin.lean_together(np.stack([a * .0048, b * .004, .05 + 0 * a], -1), .0048, 3.0))
+    k = g[:, 0].reshape(200, 600); like = lambda n: np.corrcoef(k[:, :-5 * n].ravel(), k[:, 5 * n:].ravel())[0, 1]; assert np.allclose(g.std(0), 3, atol=.01) and like(1) > .95 and like(12) < .4          # neighbours together, a dozen on their own way
+
+
+def test_only_silver_flashes_scale_by_scale():
+    """a clownfish has no silver: leaning as far as a trevally's its scales glittered like sequins (26 Dec)"""
+    s = skin.lean_share(np.array([0.0, 0.05, skin.LEAN_SILVER, 0.5, 1.0])); assert s[0] == skin.LEAN_SKIN < 0.3 and np.all(np.diff(s) >= 0) and np.allclose(s[2:], 1) and s[1] < 0.5
+
+
+def test_a_bands_middle_gives_way_along_the_fish():
+    """a moon wrasse's face bands are violet pink round the eye and coral where they end on the gill cover (26 Dec)"""
+    from creature_maker.coat import grown
+    x, y = (v.ravel() for v in np.meshgrid(np.linspace(0, .3, 301), np.linspace(-.05, .05, 101))); P = np.stack([x, y, 0 * x], -1); core = (np.abs(y) < .02).astype(float); red = np.array([.6, .1, .1])
+    L = dict(heart=dict(lab=[53, 50, -29], rim_SL=.0016)); flat = grown.hearted(L, dict(core=core, ring=None), red, P); run = grown.hearted(dict(heart=dict(L['heart'], run=[.13, .2])), dict(core=core, ring=None), red, P)
+    mid = np.abs(y) < .01; assert np.allclose(run[mid & (x < .13)], flat[mid & (x < .13)]) and np.allclose(run[mid & (x > .2)], red) and not np.allclose(flat[mid & (x > .2)], red) and (np.diff(run[(np.abs(y) < 1e-9), 2]) <= 1e-9).all()
+
+
+def test_every_scale_wears_one_colour_and_none_takes_it_from_a_mark():
+    """where two colours of a coat meet, whole scales change over: inside a scale the paint does not drift (coat/skin.own_paint), the patch keeps its mean, and a black speck stays the speck it was"""
+    g = np.stack(np.meshgrid(np.linspace(0, 0.3, 400), np.linspace(0, 0.2, 260)), -1).reshape(-1, 2); P = np.c_[g, np.full(len(g), 0.05)]; size = 0.006
+    S = skin.bare_cells(P, size); assert 0.6 < len(np.unique(S)) / (0.3 * 0.2 / size ** 2) < 1.9, 'fields of about the size asked for'
+    w = skin.smooth(0.1, 0.2, P[:, 0])[:, None]; soft = (1 - w) * [0.05, 0.3, 0.3] + w * [0.6, 0.65, 0.6]; hard = (np.hypot(P[:, 0] - 0.15, P[:, 1] - 0.1) < 0.012).astype(float); col = np.where(hard[:, None] > 0, 0.01, soft)
+    out = skin.own_paint(col, P, skin.cell_ids([S], P), size, hard=hard); u, k = np.unique(S, return_inverse=True); free = hard == 0; n = np.maximum(np.bincount(k[free], minlength=len(u)), 1)
+    drift = lambda c: np.sqrt(np.maximum(np.bincount(k[free], c[free, 0] ** 2, len(u)) / n - (np.bincount(k[free], c[free, 0], len(u)) / n) ** 2, 0)).max()
+    assert drift(out) < 1e-6 < 0.005 < drift(col), 'one colour to a scale; the soft ramp it is read from drifts within one'
+    assert np.abs(out[free].mean(0) - soft[free].mean(0)).max() < 0.01 and np.array_equal(out[hard > 0], col[hard > 0]) and out[free].min() > 0.04, 'the mean stays, the mark stays, and its black is on no scale beside it'
+    e = np.abs(out[free] - soft[free])[:, 0]; assert e.max() > 0.03, 'two neighbours in a ramp differ, or it is the airbrush again'
+
+
+def test_a_silver_scale_glints_more_than_a_plain_one_and_nothing_gets_lighter_on_the_whole():
+    r = np.random.default_rng(1); P = np.c_[r.uniform(0, 1, 60000), r.uniform(0, 0.3, 60000), np.full(60000, 0.04)]; S = skin.cell_ids([skin.bare_cells(P, 0.006)], P)
+    a, b = skin.own_tone(P, S, 0.006, np.full(len(P), 0.6)), skin.own_tone(P, S, 0.006, np.zeros(len(P)))
+    assert a.std() > 2 * b.std() > 0.01 and abs(a.mean()) < 0.02 and np.percentile(a, 99) > 2 * np.percentile(b, 99), (a.std(), b.std(), a.mean())
+
+
+def _dome(n=360, long=0.3, deep=0.2):
+    """half a blunt head: it grows deeper from the snout on. -> points, the way back along its skin, the area each point stands for"""
+    u, v = np.meshgrid(np.linspace(0.05, 1, n), np.linspace(-1.3, 1.3, n)); r = deep * np.sqrt(u); P = np.stack([long * u, r * np.sin(v), r * np.cos(v)], -1)
+    a, b = np.gradient(P, axis=1), np.gradient(P, axis=0); N = np.cross(a, b); area = np.linalg.norm(N, axis=-1); N = N / area[..., None]
+    t = np.array([1.0, 0, 0]) - N[..., :1] * N; return P.reshape(-1, 3), (t / np.linalg.norm(t, axis=-1)[..., None]).reshape(-1, 3), area.ravel()
+
+
+def test_a_heads_scales_are_one_size_and_as_long_as_wide_where_the_head_deepens():
+    """read on in the body's rows they were tall thin shingles there (a sergeant major, 26 Dec)"""
+    P, back, area = _dome(); s = 0.02; at = skin.head_places(P, s); h, i = skin.head_scales(P, at, back, s)
+    assert 0.9 < area.sum() / len(at) / (0.82 * s * s) < 1.25                 # as dense as the body's rows
+    front = P[:, 0] < 0.12; tall = []
+    for k in np.unique(i[front]):
+        q = i == k
+        if q.sum() < 60: continue
+        p = P[q] - P[q].mean(0); w = area[q] / area[q].sum(); c = (p * w[:, None]).T @ p; e = np.linalg.eigvalsh(c); tall.append(np.sqrt(e[2] / e[1]))
+    assert len(tall) > 20 and np.median(tall) < 1.7
+
+
+def test_a_heads_scale_lies_over_the_one_behind_it_and_leaves_no_gap():
+    P, back, _ = _dome(); s = 0.02; at = skin.head_places(P, s); h, i = skin.head_scales(P, at, back, s); k = i.astype(int) - 1
+    assert (np.linalg.norm(P - at[k], axis=1) < skin.HEAD_COVER * s).mean() > 0.995
+    du = np.einsum('ij,ij->i', P - at[k], back) / s; assert np.corrcoef(du, h)[0, 1] > 0.9          # low at its front edge, high at its free one
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(at).query(at, k=2); assert d[:, 1].min() >= skin.HEAD_CLOSE * s * 0.999

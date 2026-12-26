@@ -22,7 +22,7 @@
 #   film       (only when named; third session) the same enlargers and sizes filmed in motion (tools/clean_film.sh), about 1 GB of pictures
 #   swim_slots (only when named; third session) the swim again as before 23 Dec: the corals' buffers not made anew (AO_REEF_STILL=0: does their smoothing cost time?), the camera on the game's 60 steps (AO_VIEW_SMOOTH=0: how uneven was the motion?)
 #   programs   (only when named; fourth session) the game stands still and each material's program is written anew with a part left out: where the shading time goes (tools/perf_runner/program_bench.gd)
-#   garden_level (only when named; sixth session) the calm garden as a level: four views in Quality with what its parts cost, then in Performance, each with a swim along the way in; each pass on the card (Vulkan); without the corals' own life (tools/perf_runner/place_time.gd)
+#   garden_level (only when named; sixth session) the calm garden as a level: five views in Quality with what its parts cost, then in Performance, each with a swim along the way in; each pass on the card (Vulkan); without the corals' own life (tools/perf_runner/place_time.gd)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.

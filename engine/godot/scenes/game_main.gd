@@ -7,7 +7,10 @@
 ##      AO_GREY=1 (start in grey mode; F7 toggles it in any level), AO_WORLD=island (the streamed 4 x 4 km open world).
 extends Node
 
+const BodyLen := preload("res://core/m04_body/body_lengths.gd")
+
 func _ready() -> void:
+	BodyLen.choose("girl")      # the finished girl (AO_GIRL_BODY=standin: the grey one)
 	var g := GameRoot.new()
 	var e := func(k: String, d := ""): return OS.get_environment(k) if OS.get_environment(k) != "" else d
 	g.pieces_dir = e.call("AO_PIECES"); g.worldtex_dir = e.call("AO_WORLDTEX")

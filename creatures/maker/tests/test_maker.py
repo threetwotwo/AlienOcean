@@ -1270,10 +1270,11 @@ def test_near_touching_median_fins_join_with_a_notch():
         XEND = 1.0
         TOP = staticmethod(lambda x: 0.1 + 0 * np.asarray(x, float)); BOT = staticmethod(lambda x: -0.1 + 0 * np.asarray(x, float))
     a = dict(name='d1', top=True, base=[0.3, 0.5], edge=[[0.3, 0.12], [0.4, 0.15], [0.5, 0.12]])
-    b = dict(name='d2', top=True, base=[0.51, 0.8], edge=[[0.51, 0.13], [0.6, 0.14], [0.8, 0.1]])
+    b = dict(name='d2', top=True, base=[0.515, 0.8], edge=[[0.515, 0.13], [0.6, 0.14], [0.8, 0.1]])
     j = fm.join_median([a, b], Fm())
-    assert j[0]['base'][1] == j[1]['base'][0] == 0.505 and j[0]['edge'][-1] == j[1]['edge'][0]
+    assert j[0]['base'][1] == j[1]['base'][0] and abs(j[0]['base'][1] - 0.5075) < 1e-9 and j[0]['edge'][-1] == j[1]['edge'][0]
     assert abs(j[0]['edge'][-1][1] - (0.1 + fm.MEDIAN_NOTCH * 0.02)) < 1e-9 and a['base'] == [0.3, 0.5]
+    on = fm.join_median([a, dict(b, base=[0.505, 0.8], edge=[[0.505, 0.118], [0.6, 0.12], [0.8, 0.1]])], Fm()); assert abs(on[0]['edge'][-1][1] - 0.119) < 1e-9      # (edges that meet have their own dip: none is put in besides)
     far = dict(b, base=[0.6, 0.8], edge=[[0.6, 0.13], [0.8, 0.1]])
     assert fm.join_median([a, far], Fm())[0]['base'] == [0.3, 0.5]
 
@@ -2281,7 +2282,7 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and g[0]['seat'] == 'scale' and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
+    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.006 and g[0]['seat'] == 'scale' and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
     assert np.hypot(*g[1]['lab'][1:]) > 35 and '_pigment' not in g[1]        # ... and the blue spangles, stronger
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
     pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0
@@ -2372,7 +2373,7 @@ def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
     paint = lambda silver: dict(back=[0.257, 0.192, 0.034], flank=[0.35, 0.31, 0.23], belly=[0.42, 0.40, 0.39], fin=[0.257, 0.192, 0.034], fins=dict(anal=[0.40, 0.40, 0.05]), line=-0.4, soft=0.8, silvery=silver,
                                 grown=[{'class': 'lines', 'size_SL': 0.017, 'spacing_SL': 0.075, 'lab': [57, -1, -32]}, {'class': 'spots', 'size_SL': 0.002, 'spacing_SL': 0.01, 'lab': [79, -10, -17]}])
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(False), SL_mm=207.0), P); p = r['paint']; b, f, w = A.lab(p['back']), A.lab(p['fins']['anal']), A.lab(p['belly']); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
-    assert b[0] > 70 and np.hypot(b[1], b[2]) > 60 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and 84 < w[0] < 92 and 5 < np.hypot(w[1], w[2]) < 9 and 60 < hue(w) < 100      # (warm cream: a neutral belly mirrored the water and two judges called it grey-blue and lifeless, 23 Dec; white skin, not white paper: a yellow back burned out at noon, 22 Dec)
+    assert b[0] > 70 and np.hypot(b[1], b[2]) > 60 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and 84 < w[0] < 92 and 5 < np.hypot(w[1], w[2]) < 9 and 100 < hue(w) < 140      # (warm cream, painted 6 a* greener than it shall look, for the garden's light turns greys that much toward pink, 26 Dec: a neutral belly mirrored the water and two judges called it grey-blue and lifeless, 23 Dec; white skin, not white paper: a yellow back burned out at noon, 22 Dec)
     dark = A.lab(A.develop(A.lab_rgb([17.6, 15.2, 21.8]), 1.3, P['own']['sat'], vivid=P['own']['vivid'], vivid_c=P['own']['vivid_c'])); assert dark[0] < 30       # a dark brown coat stays dark (the grouper came out orange, 22 Dec)
     s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -36 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']

@@ -397,7 +397,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         uv = np.array([t for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]); px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)]
         return [round(float(v), 4) for v in np.median(px, 0) ** 2.2]
     _el = next(e for e in C['eyes'] if e['side'] > 0); MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=LK['eye']['iris_share'], socket_rgb=socket_rgb(),
-        catch=list(LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
+        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -680,8 +680,8 @@ if _nv.shape[0] != RES: _nv = np.asarray(_I.fromarray(_nv.astype(np.uint8) * 255
 # a style that leaves the scales off the school's fish has them here (maps.py near_skin)
 _nsk = os.path.join(OUT, 'near_skin.npy'); _nsk = np.load(_nsk) if LK and os.path.exists(_nsk) else None; _Nn = Nd
 if _nsk is not None:
-    if _nsk.shape[0] != RES: _nsk = np.stack([np.asarray(_I.fromarray(_nsk[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in (0, 1)], -1)
-    _Nn = np.stack([-np.gradient(_nsk[..., 0], axis=1) * k_H, -np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
+    if _nsk.shape[0] != RES: _nsk = np.stack([np.asarray(_I.fromarray(_nsk[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in range(_nsk.shape[2])], -1)
+    _Nn = np.stack([_nsk[..., 2] - np.gradient(_nsk[..., 0], axis=1) * k_H, _nsk[..., 3] - np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
 _I.fromarray(((_Nn[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[1]))
 _ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32, lo=min(NEAR_PX_SKIN, RES))
 # (its own coat: no tail's colour run forward into the stalk, the tail stands in the stalk's skin here)
@@ -756,7 +756,11 @@ if LK:
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
             _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone'), again=_ft.get('again')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+    # ... and the fish stands in the light of its own fins (a belly fin hangs under the belly, a side fin before the flank)
+    from mathutils.bvhtree import BVHTree as _BVH
+    _bv = _BVH.FromPolygons([tuple(map(float, v_)) for v_ in NR['V']], [tuple(NR['faces'][k_]) for k_ in _out]); _hit = lambda o_, d_: np.array([_bv.ray_cast(tuple(p_), tuple(q_))[0] is not None for p_, q_ in zip(o_, d_)])
+    _fm[2] = NEARF.shade_map(C['fins'], _fm[2], _hit, feet=_FEET)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     _e = [np.asarray(_FEET[k_]['V'], float).reshape(-1, len(FOOTF.Q2), 3)[:, 0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
     if _e:      # (and round the side fins' feet the flank has their fold)

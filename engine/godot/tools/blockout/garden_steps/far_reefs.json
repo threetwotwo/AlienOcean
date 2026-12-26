@@ -1,0 +1,314 @@
+{
+ "what": "Paler reefs behind the two mounds at her start (both critics, round 54: \"blank water behind two separate mounds\"), two low ones in the gap behind the meeting (both, round 55), one on the right half way in. Shapes after the rock thread's advice: tc, td and te, each turned differently, not in one row, in the picture no higher than two thirds of the mound before them. One cool colour each, so they read as silhouettes; faces covered down the sides (steep): a bare tall wall read as a cut-out (first picture, 25 Dec).",
+ "reefs": [
+  {
+   "name": "behind the gap, right of the teal ridge",
+   "piece": "v8_head_garden4_td",
+   "at": [
+    -17.0,
+    -23.4
+   ],
+   "top": 4.2,
+   "scale": 0.75,
+   "turn": 40,
+   "fields": [
+    [
+     "bluebell",
+     0.55
+    ],
+    [
+     "lilac",
+     0.45
+    ]
+   ],
+   "wide": 1.8,
+   "cover": 0.9,
+   "steep": -0.35,
+   "light": 0.8,
+   "seed": 101,
+   "pack": 0.4
+  },
+  {
+   "name": "far left, low, half behind the gold mound",
+   "piece": "v8_head_garden4_tc",
+   "at": [
+    -40.6,
+    -33.4
+   ],
+   "top": 2.6,
+   "scale": 0.75,
+   "turn": 130,
+   "fields": [
+    [
+     "teal",
+     0.6
+    ],
+    [
+     "mintdome",
+     0.1
+    ],
+    [
+     "teal",
+     0.3
+    ]
+   ],
+   "wide": 1.7,
+   "cover": 0.95,
+   "steep": -0.45,
+   "light": 0.72,
+   "seed": 102,
+   "pack": 0.4
+  },
+  {
+   "name": "far left, higher and farther",
+   "piece": "v8_head_garden10_te",
+   "at": [
+    -46.5,
+    -28.5
+   ],
+   "top": 4.4,
+   "scale": 0.7,
+   "turn": 250,
+   "fields": [
+    [
+     "lilac",
+     0.5
+    ],
+    [
+     "violetplate",
+     0.1
+    ],
+    [
+     "bluebell",
+     0.4
+    ]
+   ],
+   "wide": 2.1,
+   "cover": 0.95,
+   "steep": -0.45,
+   "light": 0.72,
+   "seed": 103,
+   "pack": 0.4
+  },
+  {
+   "name": "far right, past the violet mound",
+   "piece": "v8_head_garden4_tc",
+   "at": [
+    -13.0,
+    -42.0
+   ],
+   "top": 3.0,
+   "scale": 0.8,
+   "turn": 290,
+   "fields": [
+    [
+     "teal",
+     0.55
+    ],
+    [
+     "lilac",
+     0.45
+    ]
+   ],
+   "wide": 1.8,
+   "cover": 0.9,
+   "steep": -0.35,
+   "light": 0.72,
+   "seed": 104,
+   "pack": 0.4
+  },
+  {
+   "name": "behind the meeting, left in the gap",
+   "piece": "v8_head_garden4_td",
+   "at": [
+    -0.6,
+    25.5
+   ],
+   "top": 3.4,
+   "scale": 0.55,
+   "turn": 200,
+   "fields": [
+    [
+     "teal",
+     0.7
+    ],
+    [
+     "bluebell",
+     0.3
+    ]
+   ],
+   "wide": 1.5,
+   "cover": 0.9,
+   "steep": -0.35,
+   "light": 0.72,
+   "seed": 105,
+   "pack": 0.4
+  },
+  {
+   "name": "behind the meeting, right and farther",
+   "piece": "v8_head_garden4_tc",
+   "at": [
+    2.6,
+    31.5
+   ],
+   "top": 2.6,
+   "scale": 0.7,
+   "turn": 20,
+   "fields": [
+    [
+     "bluebell",
+     0.6
+    ],
+    [
+     "teal",
+     0.4
+    ]
+   ],
+   "wide": 1.6,
+   "cover": 0.9,
+   "steep": -0.35,
+   "light": 0.72,
+   "seed": 106,
+   "pack": 0.4
+  },
+  {
+   "name": "half way in, on the right in the haze",
+   "piece": "v8_head_garden4_td",
+   "at": [
+    20.5,
+    8.5
+   ],
+   "top": 3.0,
+   "scale": 0.6,
+   "turn": 120,
+   "fields": [
+    [
+     "teal",
+     0.6
+    ],
+    [
+     "bluebell",
+     0.4
+    ]
+   ],
+   "wide": 1.7,
+   "cover": 0.9,
+   "steep": -0.35,
+   "light": 0.72,
+   "seed": 107,
+   "pack": 0.42
+  },
+  {
+   "name": "the plain side of the far reef behind the crown (rock thread)",
+   "piece": "v8_head_garden10_te",
+   "at": [
+    -4,
+    21
+   ],
+   "box": [
+    [
+     -6,
+     17.5
+    ],
+    [
+     0,
+     24.5
+    ]
+   ],
+   "fields": [
+    [
+     "bluebell",
+     0.6
+    ],
+    [
+     "lilac",
+     0.4
+    ]
+   ],
+   "wide": 1.5,
+   "cover": 0.9,
+   "steep": -0.45,
+   "light": 0.66,
+   "seed": 108,
+   "pack": 0.42
+  }
+ ],
+ "paint": [
+  {
+   "what": "leaves and plates under the fish: deep green, the yellow fish stands before them (both critics, round 55)",
+   "files": [
+    "_mint_"
+   ],
+   "box": [
+    [
+     -3.2,
+     1.5
+    ],
+    [
+     0.2,
+     9.0
+    ]
+   ],
+   "light": 0.34
+  },
+  {
+   "what": "key picture, lower left: the pale tipped corals drew the eye before the fish",
+   "files": [
+    "bush_rose_",
+    "fingers_rose_"
+   ],
+   "box": [
+    [
+     -1.9,
+     0.1
+    ],
+    [
+     -0.7,
+     1.4
+    ]
+   ],
+   "times": 0.5
+  },
+  {
+   "what": "key picture, right edge: gold dome and pale pinks quieter than her",
+   "files": [
+    "bush_rose_",
+    "_salmon_",
+    "fingers_rose_",
+    "thicket_f0_rose",
+    "thicket_f2_rose"
+   ],
+   "box": [
+    [
+     0.7,
+     0.0
+    ],
+    [
+     2.4,
+     1.6
+    ]
+   ],
+   "times": 0.74
+  },
+  {
+   "what": "key picture, behind her head: a dusky corner (both critics, round 55)",
+   "files": [
+    "_pink_",
+    "_tiers_a_"
+   ],
+   "box": [
+    [
+     4.2,
+     5.8,
+     -7.3
+    ],
+    [
+     7.8,
+     12.0,
+     0.0
+    ]
+   ],
+   "times": 0.6
+  }
+ ]
+}

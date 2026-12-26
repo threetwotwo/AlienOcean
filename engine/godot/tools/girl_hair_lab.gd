@@ -45,7 +45,7 @@ func _run() -> void:
 	var t := 0.0; var nf := 0; var us := 0; var steps := 0; var worst := 0.0
 	while t < to and (shots.size() > 0 or _env("SHOTS", "") == ""):
 		for q in 60 / 30:
-			var inp = _stick(t); rig.tick(1.0 / 60.0, inp, water, t); t += 1.0 / 60.0; if "lie" in pc and rig.has_method("lie_share"): pc.lie = rig.lie_share()
+			var inp = _stick(t); rig.tick(1.0 / 60.0, inp, water, t); t += 1.0 / 60.0; if "lie" in pc and rig.has_method("lie_share"): pc.lie = rig.lie_share(); pc.stand = rig.stand_share()
 			pc.yaw = inp.cam_yaw; pc.pitch = inp.cam_pitch - 0.14; pc.tick(1.0 / 60.0, rig.body.motor.swimmer.pos, Vector2.ZERO, 0.0)
 		g._clock = 1.0 / 30.0; rig.draw(1.0)
 		if g.hair != null: us += g.hair.usec; steps += 2

@@ -148,3 +148,10 @@ def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monk
     foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.02 * r, rise=r, flesh=0.45); root = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][n - 1 - int(0.05 * n), 2:42, 0]
     monkeypatch.setattr(NF, 'FOOT_END', 0.04); assert root().min() > 150
     monkeypatch.setattr(NF, 'foot_ends', lambda c, on: c); assert root().min() < 80      # planted: as it was
+
+
+def test_silver_flank_and_cheek_are_one_skin():
+    """a trevally that turned showed a dark blue belly beside a white cheek, with a hard edge at the gill cover (film, 25 Dec): the flank was a whole mirror, the cheek half a one"""
+    from creature_maker import maps
+    f = np.linspace(0, 1, 11); assert np.allclose(maps.silver_share(f), 1 - maps.FACE_DULL * f)      # unsaid: as before
+    assert np.ptp(maps.silver_share(f, 0.5)) < 1e-9 and np.allclose(maps.silver_share(f, 0.3), 0.3)      # a face never holds more than its flank

@@ -40,7 +40,7 @@ func _init(mat: ShaderMaterial = null) -> void:
 ## one polyp, 1 tall: a short finger that swells and closes to a round tip; deep in colour at its foot, pale where the light is
 static func body(sides := 4) -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-	var rings := [[-0.15, 0.34, 0.5, 0.55], [0.72, 0.28, 0.9, 0.90]]      # height, half width, how far the normal looks up, how light
+	var rings := [[-0.15, 0.34, 0.5, 0.38], [0.72, 0.28, 0.9, 0.66]]      # height, half width, how far the normal looks up, how light
 	for r in rings.size():
 		for k in sides:
 			var a := TAU * (k + 0.5 * (r % 2)) / sides; var o := Vector3(cos(a), 0.0, sin(a)); v.append(o * rings[r][1] + Vector3.UP * rings[r][0]); n.append((o + Vector3.UP * rings[r][2]).normalized()); c.append(Color(rings[r][3], rings[r][3], rings[r][3]))
@@ -48,7 +48,7 @@ static func body(sides := 4) -> ArrayMesh:
 				var p: int = (r - 1) * sides; var q := r * sides; var j := (k + 1) % sides
 				if r % 2 == 1: ix.append_array([p + k, p + j, q + k, p + j, q + j, q + k])
 				else: ix.append_array([p + k, q + j, q + k, p + k, p + j, q + j])
-	v.append(Vector3.UP); n.append(Vector3.UP); c.append(Color.WHITE)
+	v.append(Vector3.UP); n.append(Vector3.UP); c.append(Color(0.80, 0.80, 0.80))
 	for k in sides: ix.append_array([(rings.size() - 1) * sides + k, (rings.size() - 1) * sides + (k + 1) % sides, rings.size() * sides])
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m

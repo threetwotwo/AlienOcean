@@ -268,7 +268,7 @@ func _physics_process(_delta: float) -> void:
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.request(_shot_for(girl.mode_name()))
-		cam.lie = girl.lie_share()
+		cam.lie = girl.lie_share(); cam.stand = girl.stand_share()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
 		girl.head_visible = cam.shot != "first_person"
