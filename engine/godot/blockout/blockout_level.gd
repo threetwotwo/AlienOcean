@@ -52,6 +52,9 @@ static func load_record(path: String) -> Dictionary:
 
 ## Record coordinates -> world: east = +x, north = -z, up = +y, the surface at surface_y.
 static func world(p: Array, surface_y: float) -> Vector3: return Vector3(float(p[0]), float(p[2]) + surface_y, -float(p[1]))
+## The frame a level's light is given in: its heights count from the sea's surface, as everywhere in the record. Without the surface's own height a pool of sun ("places") was worked out
+## 2.4 m too deep and fell 1.6 m toward the sun of the thing it was aimed at (26 Dec; test T15)
+static func light_frame(surface_y: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0.0, surface_y, 0.0))
 static func yaw_of(compass_deg: float) -> float: return -deg_to_rad(compass_deg)
 
 ## {spawn: feet, yaw, plugs: [nodes for GameRoot], schools, ground: heightfield params, height: Callable(x, z)}
@@ -89,7 +92,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	for q in rec.get("vessels", []):
 		var n = load("res://adapters/godot/vessel_rig.gd").new(); n.start = Transform3D(Basis(Vector3.UP, yaw_of(float(q.get("yaw", 0.0)))), world(q.at, surface_y)); n.doors = out.plugs.filter(func(d) -> bool: return d is PlaceDoorS); parent.add_child(n); out.plugs.append(n)
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
-		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
+		WorldRoot.set_light(rec, light_frame(surface_y), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var young = null
 	if rec.has("forest") and rec.forest.has("sapling"): young = load("res://blockout/blockout_young.gd").new(); young.setup(rec, out.forest, surface_y); parent.add_child(young); out.plugs.append(young)
 	var bl: Dictionary = rec.get("bed_lux", {})
