@@ -12,8 +12,8 @@ render_mode cull_disabled, depth_draw_opaque;
 // The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
-//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
-//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
+//! fit: tone_spread fin_flank fin_over mirror_neutral scale_mirror mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
+//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen pale_fill
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 // (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
@@ -241,6 +241,10 @@ uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahe
 // chromatophores over it (the back) and from what it reflects, never from the mirror. mirror_neutral: the share by which every
 // silver term's reflectance is its coat colour's luminance (flat) instead of the colour itself. 0 = today's.
 uniform float mirror_neutral = 0.0;
+// scale_mirror (26 Dec): the mirror lies IN the scales. Up close it leans with each one (the near normal map: maker coat/skin.lean and the scales' own relief), so a
+// silver side breaks the water it reflects into a flash here and a dark plate there; on the body's smooth form alone it was one even grey sheet, the blind judges'
+// first fault on every silver fish. 1 = as the scales lie; it goes as the fish grows small (cl_small), where a scale is under a pixel. 0 = the smooth form.
+uniform float scale_mirror = 0.0;
 // mirror_lobe (round A12b, Fable advisor 18 Dec): the silver is a ROUGH mirror. Carangid platelets scatter a few degrees about the
 // vertical and a curved flank turns inside a pixel, so a pixel's mirror holds the MEAN of the water's light over a vertical fan of
 // reflected rays, not the light along the one level ray (mirror_aa / px_small lay the normal level: the level ray is nearly the
@@ -668,12 +672,19 @@ void vertex() {
 // (it comes from all round, so with the relief left to NORMAL_MAP the scales lay flat in the game), and over them lies the slime, a clear wet film
 // that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
 uniform float relief_fill = 0.0;
-const float FILM_TURN = 20.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a lip or a gill cover's edge 50 and more
+const float FILM_TURN = 80.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a forehead 15 to 40 (ESTIMATE), a lip or a gill cover's edge 50 and more (20 until 26 Dec: every rounded forehead was drawn with a lip's bright line)
 const float FILM_LEAN = 0.22;      // how far the scales lean apart, radians
 uniform float mucus = 0.0;
 // (24 Dec) what a wet skin mirrors edge on takes the skin's own hue, by this share: a tenth of the pale sand's light laid over a clownfish's orange turned its cheeks and lips grey seen from the front,
 // where a living one is orange right up to its white ring. White skin mirrors as it did. Near level only (mucus).
 const float EDGE_OWN = 0.85;
+const float HEAD_GLEAM = 0.03;     // how much of the overhead light's picture a bare head's wet skin keeps. At 0.6, then 0.42, all five close fish carried one long white streak down the forehead: glazed plastic
+//   (blind judges, 25 and 26 Dec). Not one of 14 photographed living clownfish and trevallies has it: skin in water is all but index matched (n 1.33 -> ~1.36), its light comes from under the film
+const float HEAD_ROUGH = 0.45;     // ... and the sun's own spot on it is no sharper than this
+const float GLOW_LIT = 1.8;        // how brightly lit a shade side is on the picture (light x exposure) from where on it gets nothing of PIGMENT_GLOW. The calm garden lights a flank with 0.3 to 0.8 and needs it; over open white sand it is 1 to 4 already, and with the same extra light an orange head lost its roundness (26 Dec, close studio, both lights)
+const float FILM_WIDE = 0.004;     // the wet film's broad veil round that light. At 0.012 it lay over the whole forehead and washed an orange head out to peach in the calm garden: chroma 49 there, 75 on the back beside it (26 Dec)
+const float PIGMENT_GLOW = 0.6;    // a pigment's shade side: so much more of the water's light. What little light an orange or a yellow lower half gave back drowned in the water's blue veil: muddy brown (three judges),
+//   where a living one glows orange down to its chin
 const float HEAD_DULL = 0.8;       // how much less of the sun's broad shine (cl_sheen) lies there
 const float GLEAM_OWN = 0.9;      // the same for the soft gleam on the bare head
 uniform float skin_deep = 0.0;     // the coloured layers lie over pale flesh, so where the skin turns away from the eye the look goes through more of them: the colour deepens toward the outline (x (1 / n.v - 1))
@@ -683,6 +694,16 @@ const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own 
 //   out, because it is lit evenly", garden judges, three rounds). So a share of the sand's light stays, and the sea's own blue from the side fills in. Pale skin shows that whole;
 //   a pigment swallows the blue and would only turn muddy (an orange clownfish's chin went brown), so it takes UNDER_PIGMENT of it.
 uniform float under_shade = 0.0;
+// pale_fill: (nemo, 25 Dec) white skin read as white in the shade. Under and beside a fish the light is the water's, and a snapper's cheek painted as light as paint can be stood in it as blue
+//   grey plaster (every blind judge of 25 Dec), where a diver's eye and a film's lamp give pearl. So pale skin takes that light by its strength, in the warm white of the sunlit sand under it
+//   (PALE_HUE, which the garden's grade turns to a neutral white) and PALE_LIFT as strong: ESTIMATES set by eye on the snapper and the sergeant major (the snapper's belly: CIE Lab 62 -3 -5
+//   before, 68 0 -1 after). pale is how near the paint stands to white.
+uniform float pale_fill = 0.0;
+const vec3 PALE_HUE = vec3(1.12, 1.03, 0.66); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
+const vec2 PALE_FROM = vec2(0.5, 3.3);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
+const vec2 PALE_WHITE = vec2(0.25, 2.5);      // ... and by how light it is: grey is as colourless as white, and a snapper's grey mauve snout stood pink as a person's skin, a trevally's dark back washed out (blind judge, 25 Dec)
+const float PALE_PIGMENT = 0.75;      // a pigment's share, on the underside only (at 0.4 a clownfish's lower half stood muddy brown under a line, and a yellow scale in a fin's shade teal beside the white)
+const float PALE_GREY = 0.55;      // a dark grey's, there: two pigments that meet pass through grey (a moon wrasse's red lines on its green), and with none of this light every line on its belly had a black outline (26 Dec)
 // enclosed: (24 Dec) the mouth's lining. Its light comes in by the mouth and goes from wall to wall, so a wall gets what falls on the one across from it as well: the mean of the two
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
@@ -824,6 +845,8 @@ void fragment() {
 	}
 	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus * skin));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
 	if (fin_flesh > 0.0) r = max(r, FLESH_ROUGH * skin);
+	float bare_head = lid_eye.w > 0.0 ? smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / lid_eye.w) : 0.0;
+	r = max(r, HEAD_ROUGH * bare_head * (1.0 - cl_small));
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
 	if (px_aa > 0.0) {
@@ -871,6 +894,7 @@ void fragment() {
 			float k = max(mirror_aa * smoothstep(mirror_aa_px.x, mirror_aa_px.y, length(fwidth(pn))), cl_small);
 			pn = normalize(vec3(pn.x, pn.y * (1.0 - k), pn.z) + vec3(0.0, 1e-4, 0.0));
 		}
+		if (scale_mirror > 0.0) pn = normalize(pn + scale_mirror * (1.0 - cl_small) * (INV_VIEW_MATRIX * vec4(NORMAL - skin_n, 0.0)).xyz);      // (each scale's own lean)
 		if (dot(pn, vw) < 0.0) pn = -pn;   // the inner face (cull disabled)
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
@@ -919,7 +943,6 @@ void fragment() {
 	}
 	// (the wet film's broad light lies on the smooth form, and runs out over the tail's stem: the tail fin's foot has none, and the shine ended on it in an upright line)
 	// (the sun's broad shine lies on the scaled body; the bare head has the film's own soft gleam, and with both a clownfish's whole forehead stood pale where a living one is deep orange)
-	float bare_head = lid_eye.w > 0.0 ? smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / lid_eye.w) : 0.0;
 	cl_n = cl_sheen > 0.0 ? skin_n * max(smoothstep(cl_sheen_end + 0.02, cl_sheen_end + 0.16, cl_pn.w) * (1.0 - HEAD_DULL * bare_head), 1e-3) : NORMAL;
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
@@ -981,8 +1004,10 @@ void fragment() {
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
 			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
-			float pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-4);
-			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
+			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
+			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
+			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, pale_fill * mix(PALE_PIGMENT * under, max(PALE_GREY * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0)), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
+			fl *= 1.0 + PIGMENT_GLOW * clamp(GLOW_LIT - dot(fl, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 0.0, 1.0) * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)
@@ -1035,9 +1060,9 @@ void fragment() {
 		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank;
 		// bare: the head's skin has few scales or none and lies smooth, so it keeps a soft wet gleam)
 		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 2.0)), bare = level * bare_head, cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare)), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
-		vec3 own_hue_ = cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), edge_ = mix(vec3(1.0), own_hue_, EDGE_OWN); vec3 through = (1.0 - level + 0.6 * bare) * mix(vec3(1.0), own_hue_, GLEAM_OWN * bare) * (1.0 - 0.3 * (level - bare));
+		vec3 own_hue_ = cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), edge_ = mix(vec3(1.0), own_hue_, EDGE_OWN); vec3 through = (1.0 - level + HEAD_GLEAM * bare) * mix(vec3(1.0), own_hue_, GLEAM_OWN * bare) * (1.0 - 0.3 * (level - bare));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
-		EMISSION += mu * AO * lit * (0.012 * wide * tint + 1.1 * core * through);
+		EMISSION += mu * AO * lit * (FILM_WIDE * wide * tint + 1.1 * core * through);
 		// the water all round, and the milk of the film seen edge on
 		EMISSION += mu * AO * (0.01 + 0.2 * pow(1.0 - nv, 5.0)) * edge_ * creature_water_env(cl_wpos, reflect(-vw, fn));
 		EMISSION += mu * AO * 0.03 * pow(1.0 - nv, 3.0) * edge_ * lit * vec3(0.85, 0.97, 1.0);

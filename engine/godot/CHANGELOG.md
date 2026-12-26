@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): the garden's speed run counts from the same spot and asks two more questions
+- tools/perf_runner/place_time.gd 0.3.0: she is held at each view (her drift moved the pink ledge by .1 million triangles between runs), and the corals' pick is taken again standing still: after a jump it kept the slack of a very fast eye, up to .6 million triangles too many (ReefCell._process).
+- "suit_room": what her suit's say in her pose (core/m04_body/suit_room.gd) takes, a call on the processor and the frame with and without. "redraw": the single slow frame when the maps of the sea floor and the rock's shade are drawn again, each frame's time and triangles. Both in the Quality run of the calm garden.
+- views_calm_garden.json: her real start as a fifth view, "brief" = speed only, no questions. Triangles are counted in one frame; every second frame draws the sea's mirror too (+.6 to .9 million).
+
 ## 0.6.0-dev (25 Dec 2026, caves and coral trees thread): the deep places look in play as in their pictures
 - Root: tools/blockout/place_keyframe.gd lit every key picture as for an eye 3.4 m down (a fixed -1 m), so the deep water's blue near the eye never showed in a judged picture, but lay whole over the Canyons, the First Cave and the Coral Trees in play. The tool now takes the eye's own height (found by the calm garden's thread, PR 703, same lines).
 - "tint_from" (a level's "water", from PR 703, same lines): how many metres deeper than over the lagoon that blue begins. Canyons with the First Cave 16, Coral Trees 17; every other place 0, as before.

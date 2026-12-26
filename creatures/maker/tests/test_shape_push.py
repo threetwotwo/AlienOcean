@@ -86,3 +86,10 @@ def test_a_band_goes_as_far_up_a_taller_fin():
     rec = lambda h, y: dict(outline=dict(end=100, top=top, bot=bot), skeleton=dict(median=fin(h)), paint=dict(marks=[dict(run_on=True, prepattern=dict(outlines=[[[.5, y], [.5, .9], [.5, -1.2]]]))]))
     R = rec(20, 1.5); S.carry_marks(R, rec(10, 1.5)); o = R['paint']['marks'][0]['prepattern']['outlines'][0]
     assert abs(o[0][1] - 2.0) < 1e-6 and o[1][1] == .9 and o[2][1] == -1.2      # (it stood at the fin's edge, 10 over the back, and stands at it now, 20 over; what lies on the skin or has no fin stays)
+
+
+def test_two_parts_of_one_back_fin_stay_one_edge():
+    R = rec(); M = R['skeleton']['median']; sk = S.edge_of(R['outline']['top']); u = np.linspace(60, 90, 40); v = np.linspace(90.5, 120, 40)
+    M['d1']['edge'] = [[float(a), float(sk(a) + 16)] for a in u]; M['d2']['edge'] = [[float(a), float(sk(a) + 16)] for a in v]
+    S.ride(R, copy.deepcopy(R['outline']), dict(d2=dict(len=1.12))); a, b = np.array(M['d1']['edge']), np.array(M['d2']['edge']); h = lambda E: E[:, 1] - np.array([sk(x) for x in E[:, 0]])
+    assert abs(h(a)[-1] - h(b)[0]) < 0.1 and abs(h(a)[0] - 16) < 0.05 and abs(h(b)[-1] - 16 * 1.12) < 0.05      # planted until 25 Dec: a step of 1.9 where they meet

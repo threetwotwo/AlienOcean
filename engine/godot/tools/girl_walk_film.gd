@@ -44,6 +44,10 @@ func _input_at(s0: float):      # STICK=1 straight on; COURSE=1 stand, walk, tur
 	if _env("COURSE", "") == "1":
 		if s > 3.5 and s < 5.0: yaw += 1.2 / 60.0
 		k.move = Vector2(0, 1.0 if (s > 0.5 and s < 5.0) or (s > 6.3 and s < 9.0) else 0.0); k.thrust = 1.0 if s > 6.3 and s < 9.0 else 0.0
+	elif _env("GO", "") != "":      # GO="0.5:-90,2:90,4:-"  from second 0.5 the stick to compass -90 (0 = away from the camera, turning left), at 4 let go
+		var go := "-"
+		for e in _env("GO", "").split(",", false): if s >= float(e.get_slice(":", 0)): go = e.get_slice(":", 1)
+		if go != "-": k.move = Vector2(-sin(deg_to_rad(float(go))), cos(deg_to_rad(float(go))))
 	elif s > 0.5: k.move = Vector2(0, float(_env("STICK", "1")))
 	k.cam_yaw = yaw
 	return k
@@ -67,7 +71,7 @@ func _aim(_v: String, at: Vector3, _turn: float) -> void:
 		var x := clampf(t * fps, 0, frames - 1.001); o = Vector3(0, 0, 8 + data[0 + 2] + (data[((frames - 1) * bones.size()) * 12 + 2] - data[2]) * x / (frames - 1))
 	if doll != null and _env("FOLLOW", "") == "1":      # she goes where she likes: the camera keeps beside her hips (its own slow follow)
 		var i := mini(int(t * fps), frames - 1) * bones.size() * 12; o = Vector3(data[i], 0, 8 + data[i + 2])
-	elif _env("COURSE", "") != "1": o.x = 0.0
+	elif _env("COURSE", "") != "1" and _env("GO", "") == "": o.x = 0.0
 	if _env("GROUND", "") != "":      # the camera climbs with her, slowly
 		var up := maxf(at.y - BASE, 0.0); high = up if is_nan(high) else lerpf(high, up, 0.12); o.y = BASE + high
 	else: o.y = BASE
