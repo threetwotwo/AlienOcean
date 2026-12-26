@@ -1,0 +1,403 @@
+{
+ "note": "Gary 26 Dec 17:41Z: 'Corals are growing on the sand bed again n they aren't supposed to do?' What the garden's lead gives up goes (17:49Z), the groups it keeps get half-buried ledges of the rock kit, everything else slides onto the stone beside it or leaves. Rock: v8_head_ledge_a2 near her way, b2 under the tiered coral, ridge_a2 on the far banks (rock thread, 27 Dec).",
+ "reefs": [],
+ "keep_n": false,
+ "drop": [
+  [
+   "_",
+   [
+    1.6,
+    -4.9,
+    -9.1
+   ],
+   1.3
+  ],
+  [
+   "_",
+   [
+    -11.6,
+    -20.9,
+    -11.6
+   ],
+   1.9
+  ],
+  [
+   "_",
+   [
+    -37.6,
+    -40.8,
+    -11.2
+   ],
+   1.6
+  ],
+  [
+   "staghorn_a0_gold_v218",
+   [
+    -33.61,
+    -43.17,
+    -11.87
+   ],
+   0.1
+  ],
+  [
+   "thicket_e2_lilac_v224",
+   [
+    -30.44,
+    -42.61,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_e_cream_v214",
+   [
+    -31.86,
+    -44.22,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "thicket_e1_cream_v216",
+   [
+    -32.17,
+    -43.66,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_e2_cream_v216",
+   [
+    -32.97,
+    -43.78,
+    -11.95
+   ],
+   0.1
+  ],
+  [
+   "thicket_d1_cream_v216",
+   [
+    -32.28,
+    -44.01,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_f1_orchid_v241",
+   [
+    -30.17,
+    -43.28,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_o1_v238",
+   [
+    -31.06,
+    -43.18,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w1_v238",
+   [
+    -33.66,
+    -44.42,
+    -11.97
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w1_v238",
+   [
+    -30.64,
+    -43.51,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w2_v238",
+   [
+    -30.39,
+    -43.79,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w3_v238",
+   [
+    -30.52,
+    -43.05,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w4_v238",
+   [
+    -31.05,
+    -43.69,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "thicket_f2_gold_v249",
+   [
+    -31.73,
+    -42.5,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "calm_tubes_1_v125",
+   [
+    -31.03,
+    -42.33,
+    -11.93
+   ],
+   0.1
+  ]
+ ],
+ "ledge": [
+  {
+   "name": "a whips by the boulder (seats by the garden's lead)",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -15.6,
+    -39.6
+   ],
+   "turn": 50,
+   "scale": 0.8,
+   "sink": 0.09,
+   "seats": [
+    [
+     "whip_a_lavender_v258",
+     -15.65,
+     -39.01,
+     -11.696
+    ],
+    [
+     "whip_b_lavender_v258",
+     -15.54,
+     -38.5,
+     -11.668
+    ],
+    [
+     "bush_rose_o4_v238",
+     -16.0,
+     -38.81,
+     -11.746
+    ]
+   ]
+  },
+  {
+   "name": "b first view, left foot, out of stone 9",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -21.9,
+    -31.2
+   ],
+   "turn": -45,
+   "scale": 0.85,
+   "sink": 0.04,
+   "gather": 2.6,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "c red fans",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -33.0,
+    -46.0
+   ],
+   "turn": 237,
+   "scale": 1.05,
+   "sink": 0.09,
+   "gather": 2.6,
+   "reach": 1.2,
+   "fit": 0.2,
+   "turn_by": 0
+  },
+  {
+   "name": "d0 gold pillars and round corals",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -32.2,
+    -43.6
+   ],
+   "turn": 0,
+   "scale": 0.8,
+   "sink": 0.09,
+   "fit": 0.6,
+   "gather": 1.8,
+   "reach": 1.0
+  },
+  {
+   "name": "d amber fan, out of stone 15",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -27.3,
+    -40.6
+   ],
+   "turn": -30,
+   "scale": 1.0,
+   "sink": 0.04,
+   "gather": 2.8,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "d2",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -28.6,
+    -42.3
+   ],
+   "turn": -60,
+   "scale": 0.75,
+   "sink": 0.04,
+   "gather": 2.0,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "d3 behind the amber fan",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -27.0,
+    -38.7
+   ],
+   "turn": 0,
+   "scale": 0.75,
+   "sink": 0.04,
+   "gather": 2.4,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "e tiered coral",
+   "piece": "v8_head_ledge_b2",
+   "at": [
+    -3.9,
+    -31.3
+   ],
+   "turn": 150,
+   "scale": 0.95,
+   "sink": 0.04,
+   "gather": 3,
+   "reach": 2.0,
+   "fit": 0.6
+  },
+  {
+   "name": "f staghorn, tubes, brain, out of stone 25",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -14.4,
+    -27.4
+   ],
+   "turn": -45,
+   "scale": 0.8,
+   "sink": 0.04,
+   "gather": 2.2,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "h gold staghorns out of the slope",
+   "piece": "v8_head_ledge_a2",
+   "at": [
+    -11.4,
+    8.6
+   ],
+   "turn": 0,
+   "scale": 0.75,
+   "sink": 0.04,
+   "gather": 2.4,
+   "reach": 1.2,
+   "fit": 0.6
+  },
+  {
+   "name": "g1 far bank, low ridge",
+   "piece": "v8_head_ridge_a2",
+   "at": [
+    -25.6,
+    -2.5
+   ],
+   "turn": 0,
+   "scale": 1.05,
+   "sink": 0.08,
+   "gather": 6.0,
+   "reach": 1.4,
+   "fit": 1.6
+  },
+  {
+   "name": "g2 far bank, low ridge",
+   "piece": "v8_head_ridge_a2",
+   "at": [
+    16.9,
+    -11
+   ],
+   "turn": 0,
+   "scale": 1.05,
+   "sink": 0.08,
+   "gather": 6.0,
+   "reach": 1.4,
+   "fit": 1.6
+  },
+  {
+   "name": "g3 far bank, low ridge",
+   "piece": "v8_head_ridge_a2",
+   "at": [
+    21.2,
+    -2.2
+   ],
+   "turn": 0,
+   "scale": 1.05,
+   "sink": 0.08,
+   "gather": 6.0,
+   "reach": 1.4,
+   "fit": 1.6
+  },
+  {
+   "name": "g4 far bank, low ridge",
+   "piece": "v8_head_ridge_a2",
+   "at": [
+    25.7,
+    3.4
+   ],
+   "turn": 0,
+   "scale": 1.05,
+   "sink": 0.08,
+   "gather": 6.0,
+   "reach": 1.4,
+   "fit": 1.6
+  },
+  {
+   "name": "g5 far bank, low ridge",
+   "piece": "v8_head_ridge_a2",
+   "at": [
+    18.3,
+    6.2
+   ],
+   "turn": 0,
+   "scale": 1.05,
+   "sink": 0.08,
+   "gather": 6.0,
+   "reach": 1.4,
+   "fit": 1.6
+  }
+ ],
+ "root": {
+  "reach": 0.6,
+  "drop": true
+ }
+}

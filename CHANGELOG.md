@@ -11,6 +11,18 @@ day the milestone was reached.
 - ON LAND: her hips hopped by up to 15 mm where one recorded step takes over from another (`people_walk.gd` _go, both measured at the same moment now) and landings no longer snap the knees.
 - Checks: `test_body_stress.gd` J164 (planted fault stiffswim), `test_suit_room.gd` S5 (planted fault --shake). Measure: `tools/girl_joint_dump.gd`, `tools/girl_light/joints.py`.
 
+## The sunlit plate, right from its shaded side too (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1_mint_v263 (`kit/deep_plates.py` 0.4.0, way "half"), for the plate at (-1.53, 4.02, -8.89) in place of v261, which two blind judges called "mud" from its shaded side. Same two views: sunlit part .56 (v261 .47, v260 .64) with 1 % over .93 (v260 9 %), its shaded lower tier .145 (v261 .108, v260 .177). Placed in no scene.
+
+## Lighter green plates for walls in the shade (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1, b2, b3_mint _v262 (`kit/deep_plates.py` 0.3.0, way "shade"): two blind judges found the wall on the way out "sinks into black" with v260. Two shaded plates there measure 36 % lighter than v260 in the same view, grooves still dark. For seats no pool of sun reaches; v260 stays for the others, v261 for full sun. Placed in no scene.
+
+## A plate for the full pool of sun (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1_mint_v261 (`kit/deep_plates.py` 0.2.0, way "sun"): half as light in the file and greyer than v260, for the plate at (-1.53, 4.02, -8.89), which still glowed neon mint beside the girl. Its sunlit side measures .47 for .64 in the same view (none of it over .93, before 9 %). v260 stays for the plates in shade. Placed in no scene.
+
 ## Atlas swims beside her in the calm garden (26 Dec, companions thread; Gary's yes)
 - What you will see: Atlas, in his newest body, keeps the girl company in the calm garden. When she climbs into the small sub he swims round its hull and flies ahead of it, where she sees him through the dome; when she climbs out he comes back to her side.
 - `sandboxes/calm_garden/profile.json` `"companion": "atlas"`; `companion_flight.gd` 0.3.0: `her.hull` (she sits in a ship), `her.others` (ships that wait), his seat turns with the ship's nose; `atlas_plug.gd` gives every node of group "vessels" its `atlas`.
@@ -24,14 +36,58 @@ day the milestone was reached.
 - FIXED at the root: a film tool's SceneTree._process runs before all nodes, so its camera stood on the last whole step while `view_smoother.gd` drew her between steps. `tools/film_eye.gd` places a film's camera right after the smoother and says where she and the sub are drawn; `tools/ship_look.gd` and `tools/sub_film.gd` use it. Films go at 30 pictures a second, so that every picture holds the same number of steps.
 - Check: `tests/test_view_smooth.gd` V7 (planted fault --early), in `tests/run_game_root.sh`.
 
+## Two corals that shone too much (26 Dec, hero corals thread; asked by the garden's lead)
+
+- Mint plates kf_plate_b1, b2, b3_mint _v260 (`kit/deep_plates.py`, repaints finished plates): deep sea green, dark in the grooves and toward the stem, a narrow pale rim. v225 burnt out to a flat lime sheet in the sun. Same shapes and seats, only the names change.
+- Red tiered table kf_tiers_a_rose_v259 (`kit/hero_tiers.py` 0.2.0, "calmrose"): its rim behind the girl looked like a string of lamps. Turning the skin's edge off, its fuzz down and the paint darker hardly changed it: the sun reaches only the front row of fingers there. The calmer paint AND a seat 40 cm further back, (4.55, 6.47, -7.22) for (4.35, 6.12, -7.22), cure it together.
+- Placed in no scene.
+
+## The flat gold stone at the garden's quiet stretch (26 Dec, rock thread; not in the scene yet, the garden lead joins it)
+- What you will see: in front of the pink cushion and the orange brain coral there is clean sand, no longer a ragged gold patch like spilt paint. The stone behind keeps its form and colour.
+- Cause: the far reef's stone stands there at half size, and a low part of it came through the sand as a sheet 5 cm high (14 cm at most, 1.4 m2), which the ripples cut into rags. `stone_own.py` now measures what shows over the sand in the place and puts thin outliers under it (`sink`), and repeats the source's growth at the place's size (`source`). New piece `v8_head_garden12_own_quiet`, list `stones_garden12.json`; replaces garden11_te in that one place only.
+- Checks: check_head ALL PASS; run_calm_garden G1 to G8, G10 pass on main's scene with the new stone. Mac speed not measured.
+
 ## The small sub becomes a character, and Atlas is its eyes (26 Dec, ships thread; Gary: "The ship is also a main character", "Ship doesn't need an eye", "Atlas is its eyes if you read thalassa")
 - What you will see: the sub in the calm garden sleeps low over the sand, its lamps nearly out and a slow light on its crown. When she comes near it hears her: the ring of the rotor on her side goes up, then the other, the lamps brighten and swing to her, and the heavy body comes round until its nose points at her. It bows once, lifts or lowers its nose to her, and dips its lamps once when she swims off. It has no eye and no face and never speaks: Atlas sees for it, and it turns to whatever he looks at. The lid on its crown is his place to land, a shallow dish with a ring of light. The two lamps have a dark collar, glass that is clearly on or off, and a soft beam in the water. In the cabin a round depth gauge with two needles (her depth, and the ground under her) stands where the right screen was; the dashboard has double ochre stitching, the seats have seams, and what hands touch is worn smooth. Getting in takes one clear way, down beside the hull and up through the ring: 7 to 11 s from 36 places all round.
 - `core/m09_vessel/ship_mind.gd` 0.2.0 (engine-free: what it knows goes in, what it shows comes out), `vessel_rig.gd` _feel(), _shine(), `atlas` (his node or null, read: mind.sees), `look/ship_lamp.gdshader`, `look/ship_beam.gdshader`, `look/sub_dial.gdshader`, `look/cabin_finish.gdshaderinc`; `cockpit.gd` turn_of(); `aboard.gd` reach 5.5 m and three legs to the door. Models have their own folder in the project files, assets/vessel/r6/. Who it is, with sources: project files plans/ships/SHIP_CHARACTER.md. Prior work: Thalassa v20.19 vessel-descriptors.js companionSockets, kora-feed.js. Replaces the right screen and its water-all-round picture, and the camera eye the sub had on its crown.
 - Checks: `tests/test_ship_mind.gd` C1 to C11 with planted faults deaf, stiff, restless, numb; `tests/test_sub_play.gd` (gauge needles, boarding from the edge of its reach); `tests/test_sub_garden.gd` S3 (she sits within 14 s; caught the old way round the hull at 17 s). Look at it: `tools/ship_look.gd` (HOUR for night, ATLAS to stand his body on the lid).
 
+## Sea whips on flat rubble, bent by one current (26 Dec, hero corals thread; the wishes of the judges of rounds 73 and 74)
+
+- kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
+- The foot is flatter and wider, so a seat of v257 has to be set anew. Tried upright at scale 1: a at (-27.5, -40.5, -11.74), b at (-26.6, -40.5, -11.74) show the rubble with its rim in the sand; at -11.95 the sand hid it. Placed in no scene.
+
+## A foot for the bare boulder on her way in (26 Dec, garden picture thread; not in the game yet)
+- What you will see: the boulder with the sea whips no longer stands on the sand like an egg. Low corals of three sizes lie at its foot, a rose cushion with a pink leaf over it, orchid and gold beside it, a violet round coral at the end, and an orange round coral at the shaded end; behind the whips the rock stays dark and bare. At the domes one violet leaf coral stands on its stem in place of two that stood on their edges.
+- Also: on her way out the left wall's bare step has one group with a gold tiered coral as its star (`garden_steps/left_wall_out.json`) in place of two round corals like stuck-on ovals. In the first view a small violet tube sponge with a bush against it joins the orange round coral and the rose shelf to the left wall's foot (`garden_steps/left_wall_foot.json`). And 343 corals on the rocks go 1 to 6 cm deeper into them (`feet_check.py` 0.2.0 `--rock --most .06`; with 15 cm the domes lost height, round 80): on steep rock the lower half of a coral's own stone foot stood out in the open like a brown disc.
+- The loose tubes at the domes are now two tube sponges, each with one knobbly foot (kf_kit_tubes_violet_c and a, reef thread), set by the new `tools/blockout/crust_seats.py` 0.1.0: the foot's ring lies in the rock all round, no neighbour in a mouth. `tube_seats.py` 0.1.0 stays for the older loose tubes. Supersedes the seats of kf_calm_tubes_1 there.
+- Four leaf corals in the shaded wall on her way out wear the lighter paint (kf_plate_b3_mint_v262); the big one near the sand keeps v260, because its right end stands in the sun.
+- Why: two judges looked at the whole garden in eight views (round 79) and both called this view the weakest. Plan `garden_steps/boulder_foot.json`; 2,221 corals in all.
+
+## A gold feather star at the domes and a giant clam half way in (26 Dec, garden picture thread; not in the game yet)
+- What you will see: one gold feather star holds on to the big violet round coral at the domes, right beside her way, and leans in the current; half way in one old giant clam with a violet lip lies at a stone's foot beside the violet round corals. At the domes the coral before the violet round one is pink, and a tube sponge no longer lies on the rock like a broken cup. The ragged gold patch on the sand at the quiet stretch is gone, the leaf corals that burnt out to lime are deep sea green (one in full sun at the domes in a darker paint, v261), and the red table coral at the domes has a calmer paint (40 cm further back it lost its form, round 80).
+- `tools/blockout/feet_check.py` 0.1.0: which corals stand neither in the sand nor on a rock, and seats them (6 of 566, all far from her way).
+- Learnt: a small animal belongs where she swims past within 2 m, before a large smooth coral of the opposite colour (on a flat golden stone the same star read as a scribble). A clam sunk too deep: the sand cuts its lip in two. A coral's "light" number does nothing below .6 (`ReefCell.own_light`).
+
+## Sea whips on her way into the calm garden (26 Dec, garden picture thread)
+- What you will see: a tall bunch of violet sea whips with pale tips and a small one apart bend in the current a hand's breadth from the big bare boulder on her way in, their rubble feet nearly under the sand, one small rose coral between them. One small animal in a view, never a sprinkle.
+- Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,209 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m); a kind may keep its near shapes farther off ("fine", read by `scene_place.gd`), for one whose paint is finer than its coarse triangles.
+- Learnt: bent stems seen along their bend read as straight sticks: turn the bend square to her look, and look at a stem's whole length: against the rock two ran into it and their tips floated. A thin upright needs a dark, even thing behind it to be seen from 9 m. A crusted foot stone reads as a flowerpot, a flat rubble patch as grown. Not in the garden yet: the giant clam (upright on a bare face it reads as a brooch, tipped under a ledge as torn foil) and the feather star.
+
 ## Softer shadows between the corals of the calm garden (26 Dec, water and light thread; Gary's yes 26 Dec 7:08 PM Bangkok)
 - What you will see: under and between sunlit corals the shade is soft and keeps the coral's own colour; the hard, nearly black patches are gone. The sand's shadows are warm brown, not navy.
 - FIXED at the root: a still thing's cast shadow took the whole sun away and left only dim blue light. Water throws part of the sun's beam a few degrees aside on its way down, and that part comes round a branch or a stone; animals' shadows have had it since 14 Dec, corals' and stones' had not. New level number "shade_open" (garden .2, everywhere else 0 = as before) on the sun itself (`WorldRoot.light.shadow_opacity`), so every material takes it. Costs nothing: no new reads. Test T18.
+
+## Sea whips with a deep foot and pale ends (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_whip_a and b _v257, lavender and cream (`kit/hero_species.py`): each rod starts deep in its own colour and its last tenth is pale. Shapes, stone and seats are those of v255, so only the name changes. Seen in the garden from 3 m, placed in no scene.
+
+## Plants that sway keep their fine edges (26 Dec, hero corals thread; found by the garden's lead)
+
+- Swinging sea fans went ragged and pale at the tips. 1c9e70b1 gave them the look back that TAA needs, but it never spoke: WaterSway reads the renderer's TIME once, and begun in the first drawn frame the rounding gave -0.0001, which means "not known". Now it never goes below 0 (`adapters/godot/water_sway.gd`).
+- The same rounding could set the clock up to 0.12 ms ahead. Then the drawn frame counted as the look back too and nothing seemed to move. The look back now begins a millisecond ago (`look/water_sway.gdshaderinc` sway_ago). Grass and soft corals use the same line.
+- `tests/test_sway_clock.gd` (nightly) fails if either comes back. Filmed in the garden before and after, 30 pictures a second, 960 x 540.
+- What stays: TAA itself still softens a thin net that moves about a pixel a frame.
 
 ## A cabin she works with her hands (26 Dec, ships thread; Gary: "One of the core design principles that dictated thalassa design is a diegetic design. Like in firewatch or other games. Tactile.")
 - What you will see: a small console between the sticks with a lamp lever, an orange plunger for the sonar and a charge dial with a needle. Press the key and her hand leaves the stick, presses the plunger or throws the lever, and it happens at her touch; the plunger comes up again as the sonar gathers itself. The sticks lean as she steers. The aiming ring on the glass, the charge bar and the line of key names are gone: the line of light along the dashboard glows orange on the side where rock is close, and the sub shows its controls on its own screen as she sits down. The pad lets her fingers feel the plunger, the lever and a knock.
@@ -68,6 +124,7 @@ day the milestone was reached.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
 - Packs: `acanthurus_triostegus_nemo` r2_dec26 (replaces r1), `sargocentron_spiniferum_nemo`, `paracirrhites_forsteri_nemo`, `rhinecanthus_aculeatus_nemo` r1_dec26 (new). School species `surgeonfish`, `squirrelfish`, `hawkfish`, `triggerfish`.
 - Not in: moorish idol and threadfin butterflyfish ("Not yet, keep working on it"). New floor, Gary 26 Dec: "Raise the bar for fishes, use the latest approved fish as the floor".
+
 ## Elkhorn coral, rough and uneven (26 Dec, hero corals thread; asked by the garden's lead)
 - What you will see: palms with small knobs, notches and broken ends, no two of one width or length, pale tips that fade into a darker body. From 7 m the first ones looked like even blades of a toy.
 - `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.

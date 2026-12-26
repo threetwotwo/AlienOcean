@@ -17,4 +17,6 @@ say("G6", 180 <= C["secs"] <= 360, f"the slow visit takes {C['secs'] / 60:.1f} m
 ok, n = next(k for k in MC if k.startswith("solid")).split()[1::2]; say("G7", int(ok) >= .97 * int(n), f"{ok} of {n} corals stop a hand coming from above")
 st = json.loads(next(k for k in MC if k.startswith("place"))[6:]); want = [len(S["stones"]), sum(len(q["at"]) for q in S["reef"]), sum(len(q["at"]) for q in S["soft"])]; say("G8", [st["stones"], st["corals"], st["soft"]] == want, f"stones, corals and shells, soft corals standing: {st['stones']}, {st['corals']}, {st['soft']} of {want}")
 say("G10", C["place_ms"] < .6, f"the place's own work {C['place_ms']:.2f} ms a tick")
-say("G11", C["atlas_ms"] < .5, f"Atlas beside her {C['atlas_ms']:.2f} ms a tick more, {C['plugs_ms']:.2f} with the place" if C["atlas_ms"] else "no Atlas here"); print("fails:", fails); sys.exit(bool(fails))
+say("G11", C["atlas_ms"] < .5, f"Atlas beside her {C['atlas_ms']:.2f} ms a tick more, {C['plugs_ms']:.2f} with the place" if C["atlas_ms"] else "no Atlas here"); 
+sys.path.insert(0, os.path.join(D, "..", "..", "tools", "blockout")); import rooted; bad, n = rooted.check(S, rooted.g.Sand(D, P["ground"])); say("G12", not bad, f"{n - len(bad)} of {n} corals root on rock; on sand (rooted.py --list): {[(r['file'], r['at']) for r in bad[:5]]}")
+print("fails:", fails); sys.exit(bool(fails))

@@ -39921,6 +39921,636 @@
    "bytes": 13700,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
    "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257.glb",
+   "md5": "31cfab668f77c0249ba70e41de03272e",
+   "bytes": 433596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l1.glb",
+   "md5": "8ead50b09b49f450a2f519c0500f4844",
+   "bytes": 217596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l2.glb",
+   "md5": "2943fc631c0eae6688e4cda781e2bc49",
+   "bytes": 73592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l3.glb",
+   "md5": "63125cf3a05a77683760d11f00ff9b6d",
+   "bytes": 17612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v257_l4.glb",
+   "md5": "a349a74965212d6ea3a56af89c4b461d",
+   "bytes": 12640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257.glb",
+   "md5": "bc6d3705c068353e47a99b0d80eca579",
+   "bytes": 433600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l1.glb",
+   "md5": "250bf5232cedb957587885ffe1d0471f",
+   "bytes": 217604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l2.glb",
+   "md5": "4cba4aee354a0867ab51f874170bf8b3",
+   "bytes": 73596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l3.glb",
+   "md5": "8147dc4eccad7d412eaf7b72f71aefce",
+   "bytes": 17616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v257_l4.glb",
+   "md5": "8f8853e31b46a81e7a7de903ca195624",
+   "bytes": 12648,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257.glb",
+   "md5": "d6f6ef306d2fa208e979f65b4fa081ae",
+   "bytes": 361548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l1.glb",
+   "md5": "c48db2fd15335dcc5f0cf2f595238517",
+   "bytes": 181548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l2.glb",
+   "md5": "4e7469d395ca8dd94179dc064e20c2a7",
+   "bytes": 62784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l3.glb",
+   "md5": "f4ebda1f36d9e7db6d9f5234986c921c",
+   "bytes": 15884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v257_l4.glb",
+   "md5": "a35bc9dd4f1771feedaeffd337eb171d",
+   "bytes": 11332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257.glb",
+   "md5": "8eadab73c6c71d923062c3229b6a0d67",
+   "bytes": 361552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l1.glb",
+   "md5": "19c6dde41e182cb538aa0e9cc1ec4600",
+   "bytes": 181556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l2.glb",
+   "md5": "eca2fd70789cc29d3c62937fdbf00eee",
+   "bytes": 62792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l3.glb",
+   "md5": "b6425a197cb3e1d4a1a992484fda283f",
+   "bytes": 15892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v257_l4.glb",
+   "md5": "13662fb6e5cc614b4d4d9d940f442ebb",
+   "bytes": 11340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v257.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.3.1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v258.glb",
+   "md5": "8cf3cea05d2b24ce4ec590a60572cfab",
+   "bytes": 433596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v258_l1.glb",
+   "md5": "f20fc0522d9d7afb8f7a822c3155a6d2",
+   "bytes": 217600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v258_l2.glb",
+   "md5": "429768f3bb4f803acb5923a2ff0d11b4",
+   "bytes": 73592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v258_l3.glb",
+   "md5": "f5248f91605f1a0e7cc5ebf150212c4b",
+   "bytes": 20496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_cream_v258_l4.glb",
+   "md5": "533786552d957076a063d805ab671818",
+   "bytes": 11756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v258.glb",
+   "md5": "1c18d4e3280303372314e1218ce6e910",
+   "bytes": 433600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v258_l1.glb",
+   "md5": "59d9af8bcfb9ff467c30e205555e96bd",
+   "bytes": 217604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v258_l2.glb",
+   "md5": "96895220eb6562ba0f4372bdb346885a",
+   "bytes": 73600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v258_l3.glb",
+   "md5": "472e206bdc5f93ccca2eacffcb323cde",
+   "bytes": 20500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v258_l4.glb",
+   "md5": "db5cc914a8976ec6d6236cdadf7670d6",
+   "bytes": 11760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v258.glb",
+   "md5": "888c764d59f8183646d150230cd7bcf7",
+   "bytes": 361212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v258_l1.glb",
+   "md5": "56fd5774d8e11b14813c1c5c62d0e26e",
+   "bytes": 181308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v258_l2.glb",
+   "md5": "a20e51bc2420b596ab309c69179f520f",
+   "bytes": 62596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v258_l3.glb",
+   "md5": "f3f30d92b693b0f605aa61296eeafe50",
+   "bytes": 16460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_cream_v258_l4.glb",
+   "md5": "93e7de5fb2182f68c54709847743539d",
+   "bytes": 10660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v258.glb",
+   "md5": "1cc94ff3c26c1c68a92420816fa6a797",
+   "bytes": 361216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v258_l1.glb",
+   "md5": "4db71666f5a7c0dc5d694d93f9a71ed4",
+   "bytes": 181316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v258_l2.glb",
+   "md5": "a14c69a726b97dfa41142ccc38484c36",
+   "bytes": 62600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v258_l3.glb",
+   "md5": "53d9251e6628fc25fd86cb5e07ffbe1f",
+   "bytes": 16468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v258_l4.glb",
+   "md5": "a9c796908df30aebdddf277e6254c9cb",
+   "bytes": 10668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_species.py 0.4.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.glb",
+   "md5": "9943b7df01e93fbb929b91f6425ac458",
+   "bytes": 2162584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259_l1.glb",
+   "md5": "bab426ca8115367612b38474684f7403",
+   "bytes": 633324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259_l2.glb",
+   "md5": "7995c10e0fd14d8cccc9250c92b5861d",
+   "bytes": 150092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259_l3.glb",
+   "md5": "ea09bb97e7fd32e07d60b9399fda37df",
+   "bytes": 40840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259_l4.glb",
+   "md5": "c0b520e50c3cbd3293173ba89fa15e0a",
+   "bytes": 29012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v260.glb",
+   "md5": "52d03276a03736d055952d3511601f73",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v260_l1.glb",
+   "md5": "53be51317b5b887384dd376a3cee7d14",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v260_l2.glb",
+   "md5": "6056965d93ef69335af97ca00f89b02a",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v260_l3.glb",
+   "md5": "dbe37a0d91c0748f5df3f9acb677bcfe",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v260_l4.glb",
+   "md5": "2c4709eb08a83695d012a47e489ec34a",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v260.glb",
+   "md5": "71c5eccc59dbf790bf6505f1fa15e982",
+   "bytes": 1013304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v260_l1.glb",
+   "md5": "967c85e1150479e7772dd77fc16d21e9",
+   "bytes": 253272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v260_l2.glb",
+   "md5": "c5fea643bbd8d54ff1c085aaeb1e33b7",
+   "bytes": 40904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v260_l3.glb",
+   "md5": "b5a15c3d107f996ff73094ed53699d18",
+   "bytes": 15072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v260_l4.glb",
+   "md5": "515289d3154c027af96e28a084972446",
+   "bytes": 6060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v260.glb",
+   "md5": "2590389a4ceccb24604702ec60089e2f",
+   "bytes": 1053924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v260_l1.glb",
+   "md5": "a65fbb4f2a472bec225ed650fbb820a8",
+   "bytes": 253268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v260_l2.glb",
+   "md5": "441e956b0f0bd2df673d18d047d08a95",
+   "bytes": 40900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v260_l3.glb",
+   "md5": "6e55c00e49f1254e14ef1696f9df167c",
+   "bytes": 14976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v260_l4.glb",
+   "md5": "ff64c035b0e012411a890a807dc68cad",
+   "bytes": 6012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v260.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.1.0 on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.glb",
+   "md5": "c7c5688020f5e3af4adb26c027eb1166",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261_l1.glb",
+   "md5": "5f475a8fff42c58902588a1ae131409e",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261_l2.glb",
+   "md5": "27161f8e178466b9e6afd32951275574",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261_l3.glb",
+   "md5": "41f944862c5a44f3d26d21720ef68323",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261_l4.glb",
+   "md5": "9c8f49d0d872c2dbae348ff9b4b85dae",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v261.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262.glb",
+   "md5": "399ae3e7deb736682f1b639d2633b2b6",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l1.glb",
+   "md5": "f7e3c8f778fc4539984ae242a362b532",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l2.glb",
+   "md5": "27621e4ee1ced53cdd3c19a464b696a5",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l3.glb",
+   "md5": "061682796dbfda3cf18c2a69b6cbfe7c",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l4.glb",
+   "md5": "3363982792269663ee153fb6bf290c90",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262.glb",
+   "md5": "f47004ab3fd10a5ae475b5db653d98bf",
+   "bytes": 1013304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l1.glb",
+   "md5": "d23f4acd107283035e77907bd198d64d",
+   "bytes": 253272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l2.glb",
+   "md5": "ef8e63082f945dddb8f38b5b02f0f8a9",
+   "bytes": 40904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l3.glb",
+   "md5": "dd395c16445b62361dd56c6b16e68367",
+   "bytes": 15072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l4.glb",
+   "md5": "e397439c3fc5ac9498a680168b40874f",
+   "bytes": 6060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262.glb",
+   "md5": "d1160030e8bae2afecb5e34494199bfe",
+   "bytes": 1053924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l1.glb",
+   "md5": "96cfe0ab578963017d76d77b7cb63fd4",
+   "bytes": 253268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l2.glb",
+   "md5": "dd7ce4db8a2b067dc8d8ff03ca8dc250",
+   "bytes": 40900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l3.glb",
+   "md5": "0adcaceb8777c0dbd9ea38d8fa1ade1c",
+   "bytes": 14976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l4.glb",
+   "md5": "b5613676ddea1053fd6883ce9be7c165",
+   "bytes": 6012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.glb",
+   "md5": "b39db003851f73a2cb354da9ff4ac693",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l1.glb",
+   "md5": "66f221bc2467a49006a57472454a7de4",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l2.glb",
+   "md5": "7bc9a50c0e868f13fa5a738ae3b93a28",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l3.glb",
+   "md5": "24c37120436ed1b5ccf538542d5d91b5",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263_l4.glb",
+   "md5": "7521918c5c68d17a5d9030766cdca7ef",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v263.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.4.0 (way half) on kf_plate_b1_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden12_own_quiet.glb",
+   "md5": "43068daf0ccfc5f371b8f3ab2a7f358e",
+   "bytes": 1297012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden12_own_quiet.glb",
+   "md5": "43068daf0ccfc5f371b8f3ab2a7f358e",
+   "bytes": 1297012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden12_own_quiet_BC4.png",
+   "md5": "9c045c538a8a336be45597c9a2d2b8fd",
+   "bytes": 3143049,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden12_own_quiet_N4.png",
+   "md5": "e070e0a2fa0463e3db2cbac9a1044c56",
+   "bytes": 6797658,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden12_own_quiet_ORM4.png",
+   "md5": "47587f885a5b7b1099384766ed302fe3",
+   "bytes": 3052821,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   }
  ]
 }
