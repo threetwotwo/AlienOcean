@@ -861,7 +861,7 @@ func _run() -> void:
 		_add("S50", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
 	# S54 (25 Dec): on a breath the lips part in front and their sides stay together (creature_school.gdshader lip_turn). Skin and lining must go by one line: with the skin's left out, the lining alone was drawn up through the lips.
 	if _want("S54"):
-		var got54 := {}; var ok54 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").contains("jaw_pv, g * lip_turn(V.xy, d.x)")
+		var got54 := {}; var ok54 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").contains("jaw_pv, g * lip_turn(V, d.x)")
 		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
 			for m54 in load("res://fish/creature_school_mesh.gd").load_species(id).meshes:
 				var lines := []
@@ -869,6 +869,22 @@ func _run() -> void:
 				for l54 in lines: ok54 = ok54 and l54.z > 0.46 and l54.z > l54.x + 0.02 and l54.distance_to(lines[0]) < 0.02
 				got54[id] = lines[0] if not lines.is_empty() else null; ok54 = ok54 and not lines.is_empty()
 		_add("S54", "a breath parts the lips in front only: skin and lining know the shut mouth's line, and it is the same one", ok54, got54)
+	# S57 (26 Dec, three blind judges on the clownfish: "one straight slit"): a broad flat snout lies equally far forward from side to side, so a breath parts its lips by how far to the SIDE a point lies too.
+	# Counted on the lower lip's front from the corner's height up: how wide a breath opens it, as a share of the mouth's width, with the rule and (planted) without it.
+	if _want("S57"):
+		var src57 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var pair57 := func(n57: String) -> Vector2: var a57 := src57.find("const vec2 %s = vec2(" % n57) + ("const vec2 %s = vec2(" % n57).length(); var t57 := src57.substr(a57, 40).get_slice(")", 0); return Vector2(float(t57.get_slice(",", 0)), float(t57.get_slice(",", 1)))
+		var part57: Vector2 = pair57.call("LIP_PART"); var side57: Vector2 = pair57.call("LIP_SIDE"); var got57 := {}; var ok57 := src57.contains("smoothstep(LIP_PART.x, LIP_PART.y, f) * mid")
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "thalassoma_lunare_nemo"]:
+			var m57: Mesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var w57 := 0.0; var with57 := 0.0; var bare57 := 0.0
+			for k in m57.get_surface_count():
+				var mat57 = m57.surface_get_material(k); var l57 = mat57.get_shader_parameter("lip_line"); if l57 == null or l57.z == 0.0: continue
+				w57 = float(mat57.get_shader_parameter("lip_wide"))
+				for p57 in m57.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+					var f57: float = (p57.x - l57.x) / (l57.z - l57.x); if f57 < 0.0 or absf(p57.y - lerpf(l57.y, l57.w, clampf(f57, 0.0, 1.0))) > 0.006 or absf(p57.z) > w57: continue
+					var go57 := smoothstep(part57.x, part57.y, f57); if go57 > 0.5: bare57 = maxf(bare57, absf(p57.z) / w57)
+					if go57 * (1.0 - smoothstep(side57.x, side57.y, absf(p57.z) / w57)) > 0.5: with57 = maxf(with57, absf(p57.z) / w57)
+			got57[id] = "%.2f (without %.2f)" % [with57, bare57]; ok57 = ok57 and w57 > 0.01 and with57 > 0.1 and with57 < 0.55 and bare57 > 0.6
+		_add("S57", "a breath opens a mouth in its middle half, however broad and flat the snout; without the rule all four open nearly from side to side", ok57, got57)
 	# S52 (25 Dec, two blind judges: "a straight shadow line as if dipped", "dark blocks on the brow"): a school's shadow comes from the light copy (meshes[2]), whose flat faces stand out of the drawn skin
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
