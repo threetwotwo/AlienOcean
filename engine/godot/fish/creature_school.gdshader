@@ -707,6 +707,7 @@ uniform float under_shade = 0.0;
 //   before, 68 0 -1 after). pale is how near the paint stands to white.
 uniform float pale_fill = 0.0;
 const vec3 PALE_HUE = vec3(1.12, 1.03, 0.66); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
+const vec2 IN_OPEN = vec2(0.15, 0.6);       // from what share of the open water's light on white skin and pigments get this help (from | whole). Both make up for a dim blue water with nothing over it; under a roof they were a lamp the fish carried (26 Dec)
 const vec2 PALE_FROM = vec2(0.5, 3.3);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
 const vec2 PALE_WHITE = vec2(0.25, 2.5);      // ... and by how light it is: grey is as colourless as white, and a snapper's grey mauve snout stood pink as a person's skin, a trevally's dark back washed out (blind judge, 25 Dec)
 const float PALE_PIGMENT = 0.75;      // a pigment's share, on the underside only (at 0.4 a clownfish's lower half stood muddy brown under a line, and a yellow scale in a fin's shade teal beside the white)
@@ -1011,10 +1012,11 @@ void fragment() {
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
 			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
+			float in_open = smoothstep(IN_OPEN.x, IN_OPEN.y, dot(creature_share(vec3(0.0, 1.0, 0.0), z) + creature_share(level, z), vec3(0.1063, 0.3576, 0.0361)));
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
-			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, pale_fill * mix(PALE_PIGMENT * under, max(PALE_GREY * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0)), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
-			fl *= 1.0 + PIGMENT_GLOW * clamp(GLOW_LIT - dot(fl, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 0.0, 1.0) * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
+			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, in_open * pale_fill * mix(PALE_PIGMENT * under, max(PALE_GREY * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0)), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
+			fl *= 1.0 + PIGMENT_GLOW * clamp(GLOW_LIT - dot(fl, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 0.0, 1.0) * in_open * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)

@@ -4,6 +4,7 @@
 ##   godot --headless --path . --script res://tools/blockout/shade_place.gd -- res://sandboxes/calm_garden/profile.json res://world_dress/calm_garden_shade.json
 extends "res://tools/blockout/graze_place.gd"
 const STEP := 0.15        # m between places tried
+const BODY := 0.28        # m: so far round it no sun may fall (its snout and its tail, and as much again: a plate as it is drawn is ragged at its rim where the one that stops rays is whole)
 const ROOM := 0.17        # m free round each: half a fish deep and more
 const DARK := 0.22        # the most that may be open, if the file does not say
 const VIEW := 0.85        # rad: so far from straight ahead her camera still shows it
@@ -13,7 +14,7 @@ func _run() -> void:
 	var kp := KitPlay.new(); kp.g = KitPlay.make_game(path); root.add_child(kp)
 	while not kp.g.ready_done: await process_frame
 	for i in 40: await physics_frame
-	var y0 := LagoonWaterField.SURFACE_Y; var space: PhysicsDirectSpaceState3D = kp.g.get_world_3d().direct_space_state; var sun: Vector3 = kp.g.world_root.light.global_basis.z; var c := Vector3(rec.at[0], rec.at[2] + y0, -rec.at[1]); var r := float(rec.r)
+	var y0 := LagoonWaterField.SURFACE_Y; var space: PhysicsDirectSpaceState3D = kp.g.get_world_3d().direct_space_state; var sun: Vector3 = kp.g.world_root._sun_w.normalized(); print("sun as it comes under water %s, the lamp's %s" % [sun, kp.g.world_root.light.global_basis.z]); var c := Vector3(rec.at[0], rec.at[2] + y0, -rec.at[1]); var r := float(rec.r)
 	var small := _small(path.get_base_dir().path_join(level.place)).filter(func(k): return (k[0] as Vector3).distance_to(c) < r + k[1] + 1.0)
 	var ray := PhysicsRayQueryParameters3D.new(); ray.collision_mask = 1; ray.hit_back_faces = true; var free := func(p: Vector3, q: Vector3) -> bool: 
 		ray.from = p; ray.to = q
@@ -28,7 +29,7 @@ func _run() -> void:
 		var p := c + Vector3(i, k, j) * STEP
 		if p.distance_to(c) > r or small.any(func(q): return (q[0] as Vector3).distance_to(p) < q[1] + 0.08): continue
 		room.transform.origin = p
-		if not space.intersect_shape(room, 1).is_empty() or free.call(p, p + Vector3.UP * 2.5) or free.call(p, p + Vector3.DOWN * 4.0) or free.call(p, p + sun * 20.0): continue
+		if not space.intersect_shape(room, 1).is_empty() or free.call(p, p + Vector3.UP * 2.5) or free.call(p, p + Vector3.DOWN * 4.0) or [Vector3.ZERO, Vector3(BODY, 0, 0), Vector3(-BODY, 0, 0), Vector3(0, 0, BODY), Vector3(0, 0, -BODY), Vector3(0, BODY * 0.6, 0)].any(func(o): return free.call(p + o, p + o + sun * 20.0)): continue      # no sun on its snout, tail or back either (26 Dec: one of five hung in a stray beam)
 		tried += 1; var open := 0; var from := Vector3.ZERO
 		for q in RAYS:
 			var y := (q + 0.5) / RAYS; var w := q * 2.399963; var d := Vector3(cos(w) * sqrt(1 - y * y), y, sin(w) * sqrt(1 - y * y))
