@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One good coral shape per kind is enough for a crowd (27 Dec, big corals thread; Gary: "Also wondering if we can use the same approach for corals too")
+- What you will see: nothing yet, an experiment. The calm garden drawn with 12 crowd shapes instead of 52 looked at least as good to two blind judges; the coral files behind it shrink from 125 to 25 MB. It goes into the garden only after Gary has seen it.
+- New `tools/reef/kit/coral_cast.py`: the rock cast's copy test for seven coral kinds laid in seven ways. It sorts, it does not decide.
+
 ## A big folded coral, ready for the lilac hill (27 Dec, big corals thread; Gary: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics")
 - What you will see: nothing yet; the piece is in the store and waits for the garden's scene and Gary's yes. One broad coral of overlapping violet folds with growth ridges, on the side of the lilac hill she passes on her way out, in place of four small corals.
 - New `tools/reef/kit/hero_folds.py` grows the folds on the hill's own measured surface (`kit/grounds/lilac_hill_out.json`), so the piece fits that seat only: `kf_folds_a_mauve_v267`, five levels, at (-4.34, 18.57, -7.2), not turned, not scaled.
