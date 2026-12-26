@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""giant_clam.py 0.2.0 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
+"""giant_clam.py 0.2.1 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
 Built as the animal is: two thick shells that share one wave along their edge, so they would close tooth in gap; every fold of the shell runs from the hinge to the lip and carries the scales of the
 years it grew. The mantle is one soft sheet from lip to lip: it hangs over both edges in ruffles, swells over them, and sinks to a dark slit in the middle with its breathing hole.
 usage: giant_clam.py <out dir> <version> [a_cobalt ...]    (shapes a b c = three old ones of about 60 cm; paints violet, teal: a dark mantle, bright only along the lip. Bright blue all over read as an ornament) -> kf_kit_clam_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
@@ -12,7 +12,7 @@ import coral_kit as K, kit_export as X, solid as SO
 
 SHAPES = {"a": dict(L=.60, H=.300, folds=5, gape=.086, seed=4), "b": dict(L=.55, H=.290, folds=4, gape=.082, seed=9), "c": dict(L=.63, H=.290, folds=6, gape=.106, seed=22)}      # length, height of the lips over the foot, folds of a shell, half the opening in the middle (m)
 PAINT = {"violet": dict(rim="#58b2ee", edge="#5a3a58", body="#38223c", deep="#150b18", spot="#4a9ce0"), "teal": dict(rim="#86e0e0", edge="#1f5a5a", body="#103a3e", deep="#06171a", spot="#62c8d8")}
-SHELL = ("#40323a", "#80695f", "#a8937f"); GROWN = ("#5a5a46", "#95606c")      # in the gaps, on the folds, the new edge; what has grown over it: moss and pink crust, as on the rock
+SHELL = ("#3c3038", "#7a626c", "#a08a90"); GROWN = ("#545a54", "#8c5a6a")      # in the gaps, on the folds, the new edge; what has grown over it: moss and pink crust, as on the rock
 GRID = ((110, 48, 230, 62), (56, 22, 110, 28), (24, 8, 46, 13), (14, 5, 24, 8), (8, 4, 13, 6))      # per level: along and up a shell, along and across the mantle. Laid anew each time, so no fold is lost to a simplifier
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
@@ -44,6 +44,20 @@ def grow(name, way, lv=0):
         at, wide = grow.spots[name]; d, i = cKDTree(at).query(W); b = .0056 * k_ ** .5 * wide[i]; d, b = d.reshape(a.shape), b.reshape(a.shape); c = m(c, k["deep"], .55 * (1 - ss(d, b * 1.2, b * 2.1))); c = m(c, k["spot"], 1 - ss(d, b * .25, b * 1.25))
     else: c = m(c, k["spot"], .12 * ss(a, .6, .8) * (a < .9))
     c = m(c, k["rim"], np.exp(-((a - .890) / .014) ** 2) * .85); c = m(c, k["deep"] * .4, hole); c = m(c, k["edge"], .6 * ring); grid(p, c, True)
+    # closed all round (a colony's shadow is thrown by its far side alone, look/reef_cast.gdshader): each hem to its shell's lip, foot to foot, and the two ends
+    i1, i2 = (np.arange(nq * nv_).reshape(nq, nv_) + k * nq * nv_ for k in (0, 1)); im = np.arange(mq * mt).reshape(mq, mt) + 2 * nq * nv_; W = np.concatenate(P)
+    def strip(a, b):      # two lines of points that run side by side
+        i = j = 0; t = []
+        while i < len(a) - 1 or j < len(b) - 1:
+            if j == len(b) - 1 or (i < len(a) - 1 and (i + 1) / (len(a) - 1) <= (j + 1) / (len(b) - 1)): t.append((a[i], b[j], a[i + 1])); i += 1
+            else: t.append((a[i], b[j], b[j + 1])); j += 1
+        return np.array(t)
+    mid = W.mean(0); close = [strip(i1[:, -1], im[:, -1]), strip(i2[:, -1], im[:, 0]), strip(i1[:, 0], i2[:, 0])]; caps = []
+    for e_ in (0, -1): loop = np.r_[i1[e_], im[e_][::-1], i2[e_][::-1]]; caps.append(W[loop].mean(0)); c_ = len(W) + len(caps) - 1; close.append(np.c_[np.full(len(loop), c_), loop, np.roll(loop, -1)])
+    P.append(np.array(caps)); C.append(np.tile(K.srgb(SHELL[0]), (2, 1))); W = np.concatenate(P); own = {}      # each new face is turned as its neighbours are: an edge is walked once each way
+    [own.__setitem__((a_, b_), 1) for f in F for t in f for a_, b_ in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]
+    for n_, f in enumerate(close): same = sum(((t[a_], t[b_]) in own) - ((t[b_], t[a_]) in own) for t in f for a_, b_ in ((0, 1), (1, 2), (2, 0))); close[n_] = f[:, ::-1] if same > 0 else f
+    F += close
     V = np.concatenate(P); F = np.concatenate(F); N = K.normals(V, F); V[:, 1] -= .45 * H; return V, F, N, np.clip(np.concatenate(C), 0, 1)      # sits nearly half its height in the rock
 
 
