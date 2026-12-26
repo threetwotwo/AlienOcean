@@ -140,6 +140,13 @@ def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_p
         maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
         foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
     assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)
+    # ... nor does a thin line of the coat pale there, blurred with the rays that sink into the foot (a butterflyfish's grey lines broke off at its fin's root, 26 Dec)
+    run[:] = 0; run[:, 80:86] = 1.0; img[..., :3] = 200; img[:, 80:86, :3] = 10; thin = {}
+    for on in (False, True):
+        Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png'); form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 1], **({'FIN_RUN': run} if on else {}))
+        maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
+        thin[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
+    assert thin[True][81:85].max() < 20 and thin[True][60:76].min() > 180 and thin[False][81:85].min() > 60, (thin[True][78:88], thin[False][78:88])
 
 
 def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monkeypatch):

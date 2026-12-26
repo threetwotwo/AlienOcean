@@ -533,12 +533,20 @@ HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a p
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
+OWN_HALF_MIN = 0.007     # ... a triggerfish's bars (0.005) were chewed at their thin ends even when bent by 0.003 (26 Dec)
 
 def half_width(P, on):
     """half the width of a mark (body lengths): how deep its middle lies inside it. The deep tenth of its points stands for the middle; a blotch is held to
     OWN_HALF_MAX, its edge moves no further than a stripe's."""
     from scipy.spatial import cKDTree
     d, _ = cKDTree(P[~on]).query(P[on][::max(1, int(on.sum()) // 5000)]); return float(min(np.percentile(d, 90), OWN_HALF_MAX))
+
+def thinnest(P, G, nb):
+    """half the width of a coat's thinnest mark. The engine bends all of a fish's coat by one share of it (fish/individual.gd), so the thinnest mark sets how far any edge
+    may move: read off the main mark alone, a Picasso triggerfish's broad black blotch let its thin side bars bend by twice their own width, into blobs with holes (26 Dec).
+    A mark thinner than OWN_HALF_MIN is a line of a few texels: bent at all it is chewed, so such a coat keeps its edges (0) and its fish vary in colour alone."""
+    on = [q['core'][:nb] > 0.9 for q in G]; h = min(half_width(P, o) for o in on if o.sum() >= 50 and (~o).any()); return h if h >= OWN_HALF_MIN else 0.0
+
 
 def own_range(col, P, uv, G, nb, xend):
     """what an engine needs to give every fish of a species its own coat from this one map (engine fish/individual.gd): the ground's and the main mark's colour
@@ -552,4 +560,4 @@ def own_range(col, P, uv, G, nb, xend):
     if on.sum() < 50: return out
     lo, hi = np.percentile(P[on, 1], [5, 95]); lo, hi = lo - 0.02 * xend, hi + 0.02 * xend; off &= (P[:, 1] > lo) & (P[:, 1] < hi)       # (the belly under the marks is not their ground)
     if off.sum() < 50: return out
-    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(half_width(P / xend, on), 5))
+    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(thinnest(P / xend, G, nb), 5))

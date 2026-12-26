@@ -126,6 +126,8 @@ def test_a_map_says_what_makes_each_fish_its_own():
     o = skin.own_range(col, P, uv, [dict(core=core, ring=None)], n, 1.2)
     assert np.allclose(o['uv_BL'], [0.72, -0.84], atol=0.01) and np.allclose(o['ground'], gold, atol=0.01) and np.allclose(o['mark'], blue, atol=0.01), o
     assert 0.6 * 0.02 / 1.2 < o['mark_half_BL'] < 1.1 * 0.02 / 1.2, o      # half the stripe's width: how far the engine may move its edges
+    line = (np.abs(P[:, 1] + 0.01) < 0.004).astype(float); assert skin.own_range(col, P, uv, [dict(core=core, ring=None), dict(core=line, ring=None)], n, 1.2)['mark_half_BL'] < 0.5 * o['mark_half_BL']      # a thin line beside it holds every edge back
+    y, x = np.mgrid[-0.03:0.03:0.0005, 0:0.2:0.002]; g = np.c_[x.ravel(), y.ravel(), 0 * x.ravel()]; assert skin.thinnest(g, [dict(core=(np.abs(g[:, 1]) < 0.0025).astype(float))], len(g)) == 0 < skin.thinnest(g, [dict(core=(np.abs(g[:, 1]) < 0.008).astype(float))], len(g))      # ... and a hairline stills them
     assert np.linalg.norm(col[core < 0.5].mean(0) - gold) > 0.2 and 'mark' not in skin.own_range(col, P, uv, None, n, 1.2)
 
 

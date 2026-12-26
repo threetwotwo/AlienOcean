@@ -473,7 +473,9 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             # ridges began at one straight cut on the skin (Gary, 23 Dec: "the root bases of the fins"; the skin sheath that hid it went on 12 Dec)
             if skin_out and not banded:
                 q = np.clip(1 - (((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / RAY_RISE, 0, 1); q = (q * q * (3 - 2 * q))[..., None]; ix = np.ix_(rr, cc)
-                nr_ = max(int(fins[nm]['rays']) - 1, 1); film = gaussian_filter1d(lin[ix], len(cc) / nr_, axis=1, mode='nearest'); lin[ix] = lin[ix] * (1 - q) + film * q
+                nr_ = max(int(fins[nm]['rays']) - 1, 1); run = getattr(form, 'FIN_RUN', None); run = run[ix][..., None] if run is not None and run.shape == (FR, FR) else np.zeros((len(rr), len(cc), 1))
+                # (the rays sink into the foot, a band of the coat does not: blurred with them a butterflyfish's five grey lines paled to tan at the fin's root, a gap in each line, 26 Dec)
+                even = lambda a: gaussian_filter1d(a, len(cc) / nr_, axis=1, mode='nearest'); free_ = even(1 - run); film = np.where(free_ > 0.02, even(lin[ix] * (1 - run)) / np.maximum(free_, 0.02), lin[ix]); lin[ix] = lin[ix] * (1 - q * (1 - run)) + film * q * (1 - run)
                 rgba[np.ix_(rr, cc, [0, 1, 2])] = np.where(lin[ix] <= 0.0031308, 12.92 * lin[ix], 1.055 * np.clip(lin[ix], 0, 1) ** (1 / 2.4) - 0.055)
                 if nrm is not None: n_ = nrm[ix] * (1 - q) + np.array([0.0, 0.0, 1.0]) * q; nrm[ix] = n_ / np.maximum(np.linalg.norm(n_, axis=-1, keepdims=True), 1e-9)
         # the fin's ground along its foot, not the mark that happens to sit on the line (a spot there ran up the stalk as a white wedge)

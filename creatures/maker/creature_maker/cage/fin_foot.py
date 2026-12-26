@@ -199,7 +199,7 @@ def _foot(card, fine, b, joined, pts, form, skin=None):
     i = np.arange(n * k).reshape(n, k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]) * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
     mir = np.array([1.0, 1.0, -1.0]); F1 = [list(map(int, f)) for f in F]; one = len(V)
-    return dict(V=np.vstack([V, V * mir]), N=np.vstack([N, N * mir]), F=F1 + [[j + one for j in f[::-1]] for f in F1], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), rise=way.ravel(), bare=np.clip((T - A['t0'][:, None]) / np.maximum(A['edge'] - A['t0'], 1e-6)[:, None] * 1.3 - 0.3, 0, 1).ravel(), one=one, high=H, wide=W)
+    return dict(V=np.vstack([V, V * mir]), N=np.vstack([N, N * mir]), F=F1 + [[j + one for j in f[::-1]] for f in F1], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), place=V, rise=way.ravel(), bare=np.clip((T - A['t0'][:, None]) / np.maximum(A['edge'] - A['t0'], 1e-6)[:, None] * 1.3 - 0.3, 0, 1).ravel(), one=one, high=H, wide=W)
 
 
 # ---- a side fin's foot. A pectoral or a pelvic is a paddle of rays on a short stalk of muscle (a tenth of the fin), over which the flank's own skin runs up onto the rays. The
