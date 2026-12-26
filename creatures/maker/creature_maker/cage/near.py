@@ -316,7 +316,7 @@ def build(C, V0, form, face):
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):
-        far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; deep = np.minimum(0.5 * cKDTree(V[edge]).query(V[w])[0], UNDER)
+        far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; own = np.setdiff1d(edge, under); deep = np.minimum(0.5 * cKDTree(V[own if len(own) else edge]).query(V[w])[0], UNDER)      # (from the edges that lie open: the body's lip, tucked in under the cover, is itself under the skin. Counted too, it let the cover's lining lie a hair under the cover, and as the throat dropped it came through: a dark speck, snapper, 26 Dec)
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
     VN = vnormals(V, faces); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)

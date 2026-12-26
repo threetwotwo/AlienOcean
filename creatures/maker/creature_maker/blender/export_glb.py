@@ -275,6 +275,7 @@ body.data.materials[0] = body_m
 # the linings are lit as they are seen: with the mouth open to the record's gape (interior.setup)
 from creature_maker import pose as _pose, rig as _rigm
 _rec0 = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))
+_R0 = json.load(open(sys.argv[sys.argv.index('--record') + 1])); _R0 = _R0.get('record', _R0)
 _Vg = _pose.gape_pose(C, np.asarray(V, float), _rec0, _rec0.get('gape_deg', 30.0))     # jaw + throat bar
 _Vf = _rigm.stress_pose(C, _Vg, _rec0, 'flare', _pose.FLARE_REAL) if C['openings'].get('gill_rows') else None      # the covers lifted as a yawn lifts them
 INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg], flare_co=None if _Vf is None else [tuple(B(v)) for v in _Vf])
@@ -393,7 +394,9 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
 if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how far out the iris goes, the skin seen through the clear layer past it
-    def socket_rgb():      # the rim's own coat, linear: the median over its vertices
+    def socket_rgb():      # the rim's own coat, linear: the median over its vertices; or what the record's eye look says (look.socket: a living snapper's eye sits in a dark ring, whatever the coat round it: painted from its yellow cheek the ring was a pale goggle, blind judge 26 Dec)
+        own = ((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}
+        if own.get('socket'): return [round(float(v), 4) for v in __import__("creature_maker.ao_style", fromlist=["srgb_lin"]).srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]
         im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2])
         uv = np.array([t for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]); px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)]
         return [round(float(v), 4) for v in np.median(px, 0) ** 2.2]
