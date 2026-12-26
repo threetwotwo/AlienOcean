@@ -861,6 +861,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 					nw = h.w + clampf((nw - h.w) / hs, minf(h.wr, 0.0) - a_w * hs, maxf(h.wr, 0.0) + a_w * hs) * hs
 				h.wv = (nw - h.w) / hs if absf(nw - r.x) > 1e-9 else r.y
 				nw = clampf(nw, 0.0, 1.0)
+				if g <= 0.0 and nw < 1e-6: nw = 0.0; h.wv = 0.0      # (run out: not a reflex for seconds more at a millionth of a millimetre)
 				h.wr = (nw - h.w) / hs
 				h.w = nw
 			# the target, smoothed (pose kinds: from the shoulder, so a falling body does not leave it behind)

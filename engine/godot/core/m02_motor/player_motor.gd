@@ -79,7 +79,7 @@ func input_from_packet(k) -> Dictionary:
 	var boost: bool = k.thrust > 0.28                        # Thalassa: R2 raw past 0.28 (or the L3 latch)
 	var dive: float = maxf(k.descend_amount, 1.0 if k.descend else 0.0)   # L2 analog dive / crouch
 	var d := {"forward": k.move.y, "right": k.move.x, "up": clampf((1.0 if k.ascend else 0.0) - dive, -1.0, 1.0),
-		"boost": boost, "boost_just_pressed": boost and not _boost_prev, "jump_held": k.ascend or k.jump_pressed,
+		"boost": boost, "boost_amount": k.thrust, "boost_just_pressed": boost and not _boost_prev, "jump_held": k.ascend or k.jump_pressed,
 		"yaw_delta": wrapf(k.cam_yaw - swimmer.target_yaw, -PI, PI), "pitch_delta": k.cam_pitch - swimmer.target_pitch,
 		"smoothing": 0.0}
 	_boost_prev = boost

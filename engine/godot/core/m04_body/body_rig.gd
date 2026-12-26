@@ -750,6 +750,8 @@ static func _ff(fh, x: float, z: float) -> float:
 ## updateSwim. s = the ported SwimmerLocomotion (core/m02_motor/swimmer_locomotion.gd). Returns the pose dictionary.
 func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_hd_dt = dt     # (head upgrade: the head's clocks run on the whole frame)
+	s.land_sprint = PW_SPRINT if people_walk != "" and people_sprint and not thalassa_exact and (pw_w > 0.5 or pj_w > 0.0) else 0.0      # (where the recordings do not carry her, on stairs or up to a ledge, her own run stays a jog)
+	s.jump_ready = PeopleJump.READY_S if people_walk != "" and people_jump and not thalassa_exact else Vector2(0.072, 0.072)
 	s.land_turn = people_walk != "" and turn_to_way and not thalassa_exact
 	if _act_live(s):
 		return _update_act(dt, s, total_time, env, sense)
@@ -6199,6 +6201,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			solve_walk_wade(1e-4, s, total_time, get_floor, get_normal, query, sense, null, env.get("ray"), env.get("point_solid"))
 		var walk := solve_walk_wade(dt, s, total_time, get_floor, get_normal, query, sense, on_shore_footstep, env.get("ray"), env.get("point_solid"))
 		walk = _people_walk(walk, dt, s, get_floor, get_normal, env.get("ray"))
+		walk = _people_jump(walk, dt, s, get_floor)
 		var mp_g := _mp_pitch_of(walk, -(walk.bodyBack as Vector3)) if not thalassa_exact else NAN
 		_mp_goal_v = clampf((mp_g - _mp_goal) / dt, -MP_RATE, MP_RATE) if (is_finite(mp_g) and is_finite(_mp_goal) and dt > 1e-5) else 0.0
 		_mp_goal = mp_g
@@ -7125,6 +7128,14 @@ func _sup_at(sup: Dictionary, x: float, z: float, g_there: float) -> float:
 # for what no recording shows: jumps, crouching, wading deep, stairs and broken ground; each side is drawn by its weight (PW_*).
 const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
 var turn_to_way := true      # with the recorded walk: on her feet she turns to where she goes (off: she goes sideways and backwards by the old rule-made steps)
+const PeopleJump := preload("res://core/m04_body/people_jump.gd")
+var people_jump := true         # with the recorded walk: she jumps as recorded people do (AO_GIRL_JUMP=own: the old rule-made jump)
+var people_sprint := true       # and sprints with recorded runs (AO_GIRL_SPRINT=0: the jog is her fastest)
+const PW_SPRINT := 3.8             # m/s: the recorded sprints are 3.7 to 3.9 on her legs
+var _pj = null
+var pj_w := 0.0                    # the recorded jump's weight in the pose that is drawn
+var pj_out := false
+const PJ_IN := Vector2(0.12, 0.17); const PJ_OUT := 0.20; const PJ_RUN_ON := Vector2(0.12, 0.03)     # s: into it (from a stand, from a run), out of it, and from the landing until she runs on (out of a leap, out of a jump from a stand)
 var people_walk := ""              # which recordings (assets/girl/walk/<name>), "" = none; set by body_lengths.gd for the girl
 var _pw = null
 var pw_mood := "both"             # calm | springy | both: calm, and springy for a while now and then
@@ -7191,6 +7202,7 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var at: Vector3 = own.footCenter
 	var wade_to := 0.45 if pw_w >= 1.0 and not (bool(_pw.con[0]) and bool(_pw.con[1])) else 0.25      # (walking out into the water she hands over with both boots down, not in the middle of a step)
 	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < wade_to and not _mp_on 
+	if pj_w > 0.0 and not pj_out: on = false      # (the recorded jump has her, and hands her back itself)
 	var c: Dictionary = s.config; var vel := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y); var want := Vector3(s.shore_desired_vel_xz.x, 0, s.shore_desired_vel_xz.y)
 	# pushing against something that does not give way is her own too (hands on the wall, short steps on the spot)
 	var held: bool = want.length() > 0.3 and vel.length() < 0.4 * want.length()
@@ -7222,7 +7234,7 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var acc := float(c.get("land_accel", 6.5))
 	var way: Array = PeopleWalk.way_turning(at, s.yaw, s.land_v, vel, want, s.shore_yaw_rate - s.land_rate, 0.135, acc, s.LAND_TURN_HL, s.LAND_TURN_MAX) if s.land_turn and not s.face_view else PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, acc)
 	_pw.springy = _pw_mood(dt, s, at, vel, want, get_floor, ray_)
-	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
+	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal, ray_)
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
 	if pw_w < 1.0: for i in 2: var f0 = world_foot_placer.feet["L" if i == 0 else "R"]; pw_td[i] = f0.td_n; pw_con[i] = not f0.stepping
 	var rec := _pw_pose(own, o)
@@ -7284,7 +7296,38 @@ func _pw_hand_back(own: Dictionary, get_floor) -> Dictionary:
 	pw_back = true
 	return o
 
-func _pw_tell(ground_y: float) -> void:
+## Her recorded jump over whatever else has her: from the button through the crouch, the flight and the landing until she stands or runs on
+func _people_jump(base: Dictionary, dt: float, s, get_floor) -> Dictionary:
+	if people_walk == "" or not people_jump or thalassa_exact: return base
+	if _pj == null: _pj = PeopleJump.new("jumps")
+	var vel := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y); var want := Vector2(s.shore_desired_vel_xz.x, s.shore_desired_vel_xz.y).length()
+	if s.shore_jump_queued and not s.shore_jump_pending_dive and s.wade_blend < 0.25 and _pj.phase != PeopleJump.READY and not (s.act != null and s.act.active()):
+		var l = world_foot_placer.feet["L"]; var r = world_foot_placer.feet["R"]
+		var stands := 0 if (not l.stepping and (r.stepping or float(l.down_t) < float(r.down_t))) or (l.stepping and r.stepping and float(l.t) > float(r.t)) else 1
+		_pj.start(vel.length(), stands, [base.legL.finMat, base.legR.finMat]); pj_out = false; pj_w = minf(pj_w, 0.5)
+	if _pj.phase == PeopleJump.NONE: return base
+	var air: bool = s.shore_is_airborne
+	if _pj.phase == PeopleJump.READY and air: _pj.phase = PeopleJump.AIR; _pj.v0 = maxf(s.shore_jump_vel_y, 0.5); _pj.falls = _pj.v0 / float(s.config.jump_gravity)
+	elif _pj.phase == PeopleJump.AIR and not air: _pj.phase = PeopleJump.DOWN
+	if not bool(s.shore_grounded) or s.shore_dive_arc_timer > 0.0 or s.wade_blend > 0.45: pj_out = true
+	var at: Vector3 = base.footCenter; var off: float = maxf(s.shore_jump_offset + (float(s.shore_floor_y) - at.y if is_finite(s.shore_floor_y) else 0.0), 0.0) if air else 0.0
+	var o: Dictionary = _pj.play(dt, at, off, s.shore_jump_vel_y, float(s.config.jump_gravity), s.shore_jump_anticip_timer if s.shore_jump_queued else 0.0, s.yaw, vel, {"thigh": thigh_len, "shin": shin_len}, get_floor)
+	pj_w = clampf(pj_w + (-dt / PJ_OUT if pj_out else dt / (PJ_IN.y if _pj.run else PJ_IN.x)), 0.0, 1.0)
+	var rec := _pw_pose(base, o)
+	if _pj.phase == PeopleJump.DOWN and not pj_out:
+		_pw_tell(at.y, _pj)
+		if (want > 0.3 or vel.length() > 0.8) and _pj.t_down >= (PJ_RUN_ON.x if _pj.run else PJ_RUN_ON.y) or _pj.over():
+			pj_out = true
+			if _pw_ground(s, at.y, get_floor) and s.shore_crouch_blend < 0.05:      # (the recorded walk takes her on, from the boots as they stand)
+				_pw.take_over([rec.legL.finMat, rec.legR.finMat], _pj.last_, _pj.before, dt); pj_w = 0.0; _pj.phase = PeopleJump.NONE; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; pw_w = 1.0; pw_top = 1.0; pw_ok = 1.0; pw_still = 0.0; pw_new = false; pw_back = false
+				return rec
+	if pj_w <= 0.0: _pj.phase = PeopleJump.NONE; return base
+	if pj_w >= 1.0: return rec
+	var t := smoothstep(0.0, 1.0, pj_w); var mix := blend_chain(base, rec, t); _pw_knees(mix, base, rec, t)
+	for k in base: if not mix.has(k): mix[k] = base[k]
+	return mix
+
+func _pw_tell(ground_y: float, _pw = _pw) -> void:
 	## while the recordings carry her, the rules' own feet are kept where her boots really are: taking over (a jump, a stair) they start from there,
 	## and whoever asks the placer which foot stands (reflexes, sounds, tests) gets the drawn answer
 	for i in 2:
