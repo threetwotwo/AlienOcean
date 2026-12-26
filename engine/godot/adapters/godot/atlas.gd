@@ -59,7 +59,7 @@ func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, fal
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
-	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0]); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1]); r.lids(mind.lids.x, mind.lids.y)
+	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0], mind.laid); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1], mind.laid); r.lids(mind.lids.x, mind.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
 		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))

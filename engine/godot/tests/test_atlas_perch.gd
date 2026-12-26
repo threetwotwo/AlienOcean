@@ -1,5 +1,5 @@
 ## Atlas on a ship's lid (core/m39_companion/atlas_perch.gd): called and sent away again on a standing ship, one at full speed in a bend, one that dives; and with no water over it. No engine world.
-## Run: godot --headless --path . --script res://tests/test_atlas_perch.gd [-- --fault drops|hangs|blind|stiff]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_atlas_perch.gd [-- --fault drops|hangs|blind|stiff|loose]     exit 0 = pass
 ##   drops: he falls the last half metre; hangs: his wings stay down; blind: the ship's motion is not told; stiff: he sits as the flight has him, not as the ship is drawn
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
@@ -19,7 +19,7 @@ class Roof:
 ## speed m/s, bend rad/s, dive m/s: from 3 s on; called at 6 s, sent away at 44 s, 54 s in all
 func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at := INF) -> Dictionary:
 	var f = Flight.new(); var m = Mind.new(); var p = Perch.new(); var dt := 1.0 / hz; var c := Vector3(0, -8, 0); var y := 0.0; var world := Roof.new()
-	var o := {"states": ["away"], "sink": 0.0, "acc": 0.0, "low": INF, "off": 0.0, "wings": INF, "ball": INF, "spin": 0.0, "turned": 0.0, "touch": 0.0, "path": [], "sat": 0.0, "jump": 0.0, "level": 1.0, "look": 0.0, "looks": [], "far": 0.0, "up_at": 0.0}
+	var o := {"states": ["away"], "sink": 0.0, "acc": 0.0, "low": INF, "off": 0.0, "wings": INF, "ball": INF, "spin": 0.0, "turned": 0.0, "touch": 0.0, "path": [], "sat": 0.0, "jump": 0.0, "level": 1.0, "look": 0.0, "looks": [], "laid_t": 0.0, "early": 0.0, "wings_at": [], "far": 0.0, "up_at": 0.0}
 	f.place(f.seat({"pos": c, "yaw": 0.0, "hull": R}, 1.0)); var v0 := Vector3.ZERO; var d0 := Transform3D.IDENTITY; var t_sat := 0.0
 	for i in int(54.0 * hz):
 		var t := i * dt; var k := smoothstep(3.0, 5.5, t); y += bend * k * dt; var v := Vector3(-sin(y), 0, -cos(y)) * speed * k + Vector3.UP * dive * k; c += v * dt
@@ -42,7 +42,11 @@ func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at
 		if p.held:
 			o.sink = maxf(o.sink, -p.rel_v.y); o.low = minf(o.low, over)
 			if over < 0.29: o.wings = minf(o.wings, minf(m.blade[0].x, m.blade[1].x))
+		if p.held and i % maxi(1, hz / 30) == 0: o.wings_at.append([p.state, m.blade[0].x, m.blade[0].y, m.bend[0], m.blade[1].x, m.blade[1].y, m.bend[1], m.laid])
+		if p.state != "sits" and p.held and over > 0.06: o.early = maxf(o.early, m.laid)
 		if p.state == "sits":
+			if fault == "loose": m.tuck = 0.0
+			if m.laid < 1.0 and t_sat > 2.0: o.laid_t += dt
 			if m.sees != null and m.gaze == "find": o.look += dt; o.far = maxf(o.far, f.pos.distance_to(m.sees))
 			if m.gaze == "find" and (o.looks.is_empty() or o.looks[-1][0] != m.turns): o.looks.append([m.turns, 0.0])
 			if m.gaze == "find": o.looks[-1][1] += dt
@@ -68,6 +72,8 @@ func go() -> void:
 		ok("L5 jets off, turns to what lies astern: " + n, o.spin < 0.3 and o.turned > 2.6, "%.1f rad/s, up to %.0f degrees off the nose" % [o.spin, rad_to_deg(o.turned)])
 		ok("L6 no jump: " + n, o.acc < Flight.SHIP_THRUST * 1.6 and o.jump < 0.6, "%.1f m/s2, drawn at most %.2f m/s beside his own pace" % [o.acc, o.jump])
 		ok("L7 only over the lid does he enter the ship's ball: " + n, o.ball == INF, "%.2f m" % o.ball)
+		ok("L12 wings tucked in while he sits, free again before he lifts: " + n, o.laid_t == 0.0 and o.early == 0.0, "%.1f s out of place after the first 2 s, %.0f %% tucked at most in the water" % [o.laid_t, o.early * 100.0])
+		if fault == "": FileAccess.open("user://perch_wings_%s.json" % n.get_slice(" ", 0), FileAccess.WRITE).store_string(JSON.stringify(o.wings_at))      # for tools/atlas/lop_tuck.py: does anything touch on the way
 		var held: Array = o.looks.slice(1, -1).map(func(q): return q[1]); ok("L11 the ship's eyes: " + n, o.look > 0.5 * o.sat and o.far > 8.0 and not held.is_empty() and held.min() > 3.0, "on finds %.0f %% of the time, up to %.0f m away, %.1f s each at least" % [100.0 * o.look / o.sat, o.far, held.min() if not held.is_empty() else 0.0])
 		for hz in [30, 120]: var r := run(hz, q[1], q[2], q[3], fault); ok("L8 the same at %d a second: %s" % [hz, n], r.states == o.states and absf(r.touch - o.touch) < 0.5, "touches %.2f s and %.2f s" % [r.touch - 6.0, o.touch - 6.0])
 	var w := run(60, 0.0, 0.0, 0.0, fault, 18.0); ok("L9 he leaves by himself when the roof comes down to 0.8 m", w.states.slice(0, 4) == ["away", "down", "sits", "up"] and absf(w.up_at - 18.0) < 0.1, "at %.1f s" % w.up_at)

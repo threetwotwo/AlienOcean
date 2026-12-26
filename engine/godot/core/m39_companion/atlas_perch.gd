@@ -34,7 +34,7 @@ func step(dt: float, f, m, pad: Dictionary, world = null, water_top := INF) -> b
 	rel_was = rel; var n := maxi(1, ceili(dt * 120.0 - 1e-6)); var h := dt / n
 	for i in n:
 		var gap := rel.y - FOOT; var want := 0.0
-		if state == "up": want = RISE
+		if state == "up": want = RISE if m.laid == 0.0 or gap > 0.05 else 0.0      # first his wings come up
 		elif state == "down":
 			var ready: bool = m.arms <= 0.0 and minf(m.blade[0].x, m.blade[1].x) >= RAISED and Vector2(rel.x, rel.z).length() < 0.04
 			var left := gap if ready else gap - WINGS - 0.02; want = -clampf(left * EASE + (0.02 if ready else 0.0), 0.0, SINK)
