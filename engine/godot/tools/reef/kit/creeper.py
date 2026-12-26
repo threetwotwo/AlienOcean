@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""creeper.py 0.1.0 (small sea life thread, 27 Dec 2026; the garden's lead: "the seam where rock dips into sand" needs a coral that has grown over the edge): a low coral that creeps down a sloping stone, a crust full of short blunt lobes (as Montipora and Porites grow where the light comes from one side).
+"""creeper.py 0.2.0 (small sea life thread, 27 Dec 2026; the garden's lead: "the seam where rock dips into sand" needs a coral that has grown over the edge): a low coral that creeps down a sloping stone, a crust of low overlapping shelves with ragged edges (as Montipora and Mycedium creep over a slope).
 How it grows: from one old spot in the middle of the slope it spreads from lobe to lobe over the stone, slower where the ground does not suit it and faster down one or two runnels, so its outline is uneven and tongues run toward the sand. The oldest part is the thickest; the edge is a thin young crust with small buds.
-Its frame: y stands square on the slope, +x points downhill. Grown for a slope of 40 degrees (good from 20 to 60): the lobes lean halfway back to the light, and downhill the crust bends up with the ground, as the stone's foot does where it runs into the sand. It goes on 10 cm into the stone, so it closes on uneven rock. Root it on rock at its middle; only a tongue's end may lie on sand.
+Its frame: y stands square on the slope, +x points downhill. Grown for a slope of 40 degrees (good from 20 to 60): downhill the crust bends up with the ground, as the stone's foot does where it runs into the sand. It goes on 10 cm into the stone, so it closes on uneven rock. Root it on rock at its middle; only a tongue's end may lie on sand.
 usage: creeper.py <out dir> <version> [l_rose ...]    (shapes s m l = about 25, 45 and 80 cm; paints rose teal ochre) -> kf_kit_creeper_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first"""
 import heapq, os, sys
 import numpy as np
@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coral_kit as K
 from finger_cushion import write, paint, step
 
-SHAPES = {"s": dict(W=.27, H=.060, r=.0115, seed=35, run=((.02, 1.5),), bend=.05), "m": dict(W=.47, H=.095, r=.0140, seed=31, run=((-.35, 1.9),), bend=.10), "l": dict(W=.82, H=.135, r=.0165, seed=36, run=((-.42, 1.1), (.30, 1.7)), bend=.17)}      # how wide, how high over the stone, a lobe's half width (m); its runnels: where across (in half widths), how strong; from how far downhill the ground bends up (m)
-PAINT = {"rose": ("#5c2440", "#c67f9a", "#f6c6d4"), "teal": ("#143c40", "#3f8a84", "#8fc6b4"), "ochre": ("#6a4218", "#cfa050", "#f4dc9c")}      # gap, lobe, its top
+SHAPES = {"s": dict(W=.27, H=.060, r=.0115, year=.026, lip=.012, seed=35, run=((.02, 1.5),), bend=.05), "m": dict(W=.47, H=.095, r=.0140, year=.034, lip=.016, seed=31, run=((-.35, 1.9),), bend=.10), "l": dict(W=.82, H=.135, r=.0165, year=.052, lip=.025, seed=36, run=((-.42, 1.1), (.30, 1.7)), bend=.17)}      # how wide, how high over the stone, a lobe's half width (m); its runnels: where across (in half widths), how strong; from how far downhill the ground bends up (m)
+PAINT = {"rose": ("#4a2a36", "#ad7787", "#ecc9c6"), "teal": ("#1d3636", "#56807a", "#b3cdb4"), "ochre": ("#54401f", "#b39355", "#ecd9a2")}      # gap, lobe, its top
 TRIS = (20000, 7000, 2400, 800, 240); SLOPE = np.radians(40); LIGHT = np.array([-np.sin(SLOPE), np.cos(SLOPE), 0])
 
 
@@ -44,29 +44,25 @@ def grow(name):
             if j != i and (n := c + np.linalg.norm(P[j] - P[i]) / ease(P[i], P[j])) < cost[j]: cost[j] = n; heapq.heappush(heap, (n, j))
     order = np.argsort(cost); k = next(k for k in range(8, len(P)) if np.ptp(P[order[:k]], 0).max() > W - gap); keep = order[:k]; near_ = cKDTree(P[keep]); shut = np.array([len(near_.query_ball_point(P[i], gap * 1.6)) >= 5 for i in order[k:]]); keep = np.r_[keep, order[k:][shut]]; others = P[order[k:][~shut]]; P, age = P[keep], 1 - cost[keep] / cost[keep].max()      # age: 1 in the middle, 0 at the youngest edge
     swell = field(g, 5, .45 * W)(P); full = np.clip(age ** .55 * (1 + .30 * swell), .14, 1.15); n = len(P)      # two or three broad swellings, not one button
-    # who has grown together: here and there two or three neighbours are one longer lobe
-    one = np.arange(n); [one.__setitem__(slice(None), np.where(one == one[b], one[a], one)) for a, b in cKDTree(P).query_pairs(gap * 1.35) if g.random() < .22 and (one == one[a]).sum() + (one == one[b]).sum() < 4]
-    tall = g.choice([.45, .75, 1., 1.3], n, p=[.22, .28, .3, .2])[one] * g.uniform(.9, 1.1, n)[one] * (.30 + .70 * np.minimum(full, 1))
     S = K.Skin([P[:, 0].min() - gap, -.17, P[:, 1].min() - gap], [P[:, 0].max() + gap, ground(P[:, 0].max(), o) + H + .03, P[:, 1].max() + gap], .0042 if name != "l" else .0046)
-    xx, yy, zz = S.axes([0, 0, 0], S.D.shape); top = yy - ground(xx, o); X2 = xx + .32 * np.clip(top, 0, None); q = np.stack([X2[:, :, :], zz], -1)      # the lobes lean uphill, toward the light: each layer is the one below it, a little further up
-    wx, wz = field(g, 5, 3.2 * gap), field(g, 5, 3.2 * gap); near = np.abs(top) < H + .03; Q = q[near]; Q = Q + .20 * gap * np.c_[wx(Q), wz(Q)]      # no border is straight
-    A_ = np.r_[P, others]; own = np.r_[one, np.full(len(others), -1)]; kk = 9; d, i = cKDTree(A_).query(Q, k=kk); a = i[:, 0]; other = own[i] != own[a][:, None]; far = np.where(other, (d ** 2 - d[:, :1] ** 2) / (2 * np.linalg.norm(A_[i] - A_[a][:, None], axis=2) + 1e-9), 9)
-    away, rim = far.min(1), np.where(own[i] < 0, far, 9).min(1)      # how far it is to the next lobe's border, and to the colony's own
-    full_, tall_, wide_ = (np.r_[x_, np.zeros(len(others))] for x_ in (full, tall, .74 + .30 * tall))
-    mates = np.where(own[i[:, :4]] == own[a][:, None], d[:, :4], 9.); between = -np.log(np.exp(-mates / (.12 * gap)).sum(1) + 1e-30) * .12 * gap      # a lobe is round where it has room and flat-sided only where it leans on another
-    e = np.clip(np.minimum((away - .05 * gap) / (.36 * gap), (.60 * gap * wide_[a] - between) / (.40 * gap)), 0, 1); e = e ** 1.25; cap = np.clip(1 - (1 - e) ** 4, 0, 1) ** .6
-    w = 1 / (d[:, :4] ** 2 + (.35 * gap) ** 2); crust = (np.where(own[i[:, :4]] < 0, full_[a][:, None], full_[i[:, :4]]) * w).sum(1) / w.sum(1); bud = K_buds(g, Q, gap * .42)      # each lobe carries a few low buds
-    lift = .012 + H * .46 * crust + H * .31 * tall_[a] * cap * (1 + .22 * bud * cap); inside = own[a] >= 0; lift = np.where(inside, lift - (.055 + H * .46 * crust) * (1 - np.clip(rim / (.30 * gap), 0, 1)) ** 3, -.10)      # the edge rounds over and goes into the stone
+    xx, yy, zz = S.axes([0, 0, 0], S.D.shape); top = yy - ground(xx, o); q = np.stack([xx, zz], -1)
+    A_ = np.r_[P, others]; own = np.r_[np.ones(len(P), int), np.full(len(others), -1)]; when = cost[np.r_[keep, order[k:][~shut]]]; full_ = np.r_[full, np.zeros(len(others))]; T_ = cKDTree(A_); near = np.abs(top) < H + .03; Q = q[near]
+    f1, f2, f3, wave, bay, thick = field(g, 7, .030), field(g, 7, .016), field(g, 6, .075), field(g, 6, .24), field(g, 7, .10), g.uniform(.45, 1.15, 64)
+    # It grew in seasons: each year's shelf creeps out over the ground from under the older one and lifts its ragged edge to the light. (0.2.0; until then blunt lobes of one size stood all over it. Gary, 26 Dec: "like one of those 3d models of Microscopic cell organisms")
+    def shelf(q):
+        d, i = T_.query(q, k=6); w = 1 / (d ** 2 + (.5 * gap) ** 2); t = (when[np.minimum(i, len(when) - 1)] * w).sum(1) / w.sum(1) / o["year"] + .42 * wave(q) + .20 * bay(q) + .10 * f3(q) + .035 * f1(q) + 8; y = np.floor(t); f = t - y; return f, y.astype(int) % 64, w, i
+    def lift_of(q):
+        f, y, w, i = shelf(q); d = T_.query(q, k=9); a = d[1][:, 0]; far = np.where(own[d[1]] != own[a][:, None], (d[0] ** 2 - d[0][:, :1] ** 2) / (2 * np.linalg.norm(A_[d[1]] - A_[a][:, None], axis=2) + 1e-9), 9).min(1); crust = (full_[i] * w).sum(1) / w.sum(1)
+        up = o["lip"] * thick[y] * (1 + .30 * f3(q)) * np.clip(f / .84, 0, 1) ** 1.5 * (1 - step(.88, 1., f)); h = .012 + H * .42 * crust + up + .0016 * f1(q) + .0013 * f2(q); rim = step(0, .5 * gap, far); return np.where(own[a] > 0, h - (.055 + H * .42 * crust + up) * (1 - rim) ** 3, -.10), f, y      # its edge rounds over and goes into the stone
+    lift = lift_of(Q)[0]
     D = np.where(top > 0, .03, -.03).astype(np.float32); D[near] = (top[near] - lift) * .55; out = cKDTree(P).query(q.reshape(-1, 2))[0].reshape(xx.shape) - gap * 1.12; D = np.maximum(D, out * .8); D = np.maximum(D, -(top + .10)); S.D = ndimage.gaussian_filter(D.astype(np.float32), .8)
     V, F = S.mesh(); V, F = K.biggest(V, F); V, A = K.relax(V, F, 6); N = K.normals(V, F)
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]; N = K.normals(V, F)
-    h = V[:, 1] - ground(V[:, 0], o); open_ = 1 - np.clip(2.4 * (K.deep(S, V, .024) - .40), 0, 1); end = np.clip(open_ * (.35 + .65 * step(-.1, .8, N @ K.unit(LIGHT + [0, 1, 0]))), 0, 1); v = np.clip(.02 + 1.02 * end ** 1.4, 0, 1)
-    # the ground between the lobes is the dark part, however wide and open it lies; a lobe grows lighter to its top (told apart by how open it is alone, broad gaps came out paler than the lobes)
-    b = .004; c = np.floor((V[:, [0, 2]] - V[:, [0, 2]].min(0)) / b).astype(int); G = np.full(c.max(0) + 1, 9.); np.minimum.at(G, tuple(c.T), np.where(h > -.02, h, 9)); T_ = np.where(G > 8, -9, G); wide = int(2.2 * gap / b) | 1
-    low = ndimage.minimum_filter(G, wide); high = ndimage.maximum_filter(T_, wide); low, high = (ndimage.gaussian_filter(np.where(np.abs(m) > 8, 0, m), gap / b * .5)[tuple(c.T)] for m in (low, high))
-    lobe = step(.12, .80, (h - low) / np.maximum(high - low, .008)); v = np.clip((.16 + .84 * lobe) * (.45 + .55 * v) , 0, 1)
-    for _ in range(3): v = .5 * v + .5 * (A @ v)
-    return V, F, N, v * step(-.035, .012, h), end, len(P)
+    q = V[:, [0, 2]]; h = V[:, 1] - ground(V[:, 0], o); _, f, y = lift_of(q); open_ = 1 - np.clip(2.4 * (K.deep(S, V, .024) - .42), 0, 1); lip = np.exp(-((f - .86) / .06) ** 2) * step(-.5, .9, f3(q)); end = np.clip(.25 + .5 * f + .3 * lip, 0, 1)
+    v = np.clip((.10 + .50 * np.clip(f / .5, 0, 1) ** .8 + .34 * lip + .11 * f2(q) + .05 * f1(q)) * (.45 + .55 * open_), 0, 1)      # dark where a shelf comes out from under the older one, pale only here and there along its living edge
+    for _ in range(2): v = .5 * v + .5 * (A @ v)
+    b1, b2 = field(g, 6, .16), field(g, 7, .020); dead = step(.75, 1.05, .8 * b1(q) + .35 * b2(q)) * step(.0, .02, h); v = np.clip(v * (1 + .22 * b1(q)) + .10 * b2(q) * v, 0, 1)      # no two parts have one colour; old parts that turf has taken back
+    return V, F, N, v * step(-.035, .012, h), end, dead, len(P)
 
 
 if __name__ == "__main__":
@@ -74,4 +70,4 @@ if __name__ == "__main__":
     for q in sys.argv[3:] or ["%s_%s" % (s, p) for s in SHAPES for p in PAINT]:
         s, way = q.split("_")
         if s not in done: done[s] = grow(s)
-        V, F, N, v, new, n = done[s]; print(q, n, "lobes,", write(out, "kf_kit_creeper_%s_%s_%s" % (way, s, ver), V, F, N, paint(V, v, PAINT[way]), new, [min(t, int(len(F) * f)) for t, f in zip(TRIS, (.9, .4, .15, .05, .02))], .55, .40), flush=True)
+        V, F, N, v, new, dead, n = done[s]; C = paint(V, v, PAINT[way]); C += .75 * dead[:, None] * (K.srgb("#585240") * (.55 + .8 * v[:, None]) - C); print(q, n, "lobes,", write(out, "kf_kit_creeper_%s_%s_%s" % (way, s, ver), V, F, N, C, new, [min(t, int(len(F) * f)) for t, f in zip(TRIS, (.9, .4, .15, .05, .02))], .55, .40), flush=True)
