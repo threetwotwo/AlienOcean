@@ -1343,10 +1343,14 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		if lean_hold > 0.0: tgt = tgt.lerp(chest0 + cb0 * arm_t[k][0], lean_hold)
 		if o.has("reach"):      # (girl's swim) from a reach ahead to the trail and back a hand goes round her shoulder, by the front, never through it
 			var va: Vector3 = ca.transposed() * (ra * ((a[k].eff as Vector3) - a[k].root)); var vb: Vector3 = cbb.transposed() * ((b[k].eff as Vector3) - b[k].root)
-			var na := va.normalized(); var nb := vb.normalized(); var front := Vector3(-0.5 if k == "armL" else 0.5, 0.0, -1.0) * smoothstep(-0.3, 0.7, -na.dot(nb)) * 4.0 * t * (1.0 - t)
-			tgt = s_ + cb * (na.lerp(nb, t) + front).normalized() * lerpf(va.length(), vb.length(), t)
+			var na := va.normalized(); var nb := vb.normalized(); var fl_ = o.get("floor"); var low := 0.0; var sx := -1.0 if k == "armL" else 1.0
+			if fl_ != null: low = 1.0 - smoothstep(0.55, 0.85, s_.y - float(fl_.call(s_.x, s_.z)))      # (close over the sand: by the side)
+			var mid_ := ((na + nb) * 0.5 + Vector3(0.5 * sx, 0.0, -1.0).lerp(Vector3(sx, 0.0, -0.2), low) * smoothstep(-0.3, 0.7, -na.dot(nb))).normalized()
+			tgt = s_ + cb * (_dir_slerp(na, mid_, t * 2.0) if t < 0.5 else _dir_slerp(mid_, nb, t * 2.0 - 1.0)).normalized() * lerpf(va.length(), vb.length(), t)
 			tgt = tgt.lerp(PeopleSwim.over(tgt, PeopleSwim.HAND_ROOM, o.get("floor")), smoothstep(0.0, 0.3, minf(t, 1.0 - t) * 2.0))      # (and not into the sand on the way)
 		var edir: Vector3 = cb * arm_t[k][1]
+		if o.has("reach"):      # (on that way round the elbow points out and back all along, or it changes sides where the arm is straight)
+			edir = edir.normalized().lerp((cb * Vector3(-0.6 if k == "armL" else 0.6, -0.2, 0.7)).normalized(), smoothstep(0.0, 0.25, minf(t, 1.0 - t)) * 0.85)
 		var ew: float = o.get("elbow_w", 0.0)
 		if ew > 0.0: edir = _dir_slerp(edir.normalized(), o.elbow_dir, ew)     # elbows tucked toward a direction
 		# (r6 elbows; B50a/b/c, B97 lying back on the bunk: the far arm's elbow 162-168 deg off its anatomical side, pointing
@@ -2289,6 +2293,7 @@ const JAW_HINGE := Vector3(0.0, 0.072, 0.0)       # head local: where the jaw tu
 # ============================================================== head upgrade (END)
 
 
+const TOE_SOFT := 0.006; const TOE_RATE := 9.0      # m, rad/s
 func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	var skel := {}
 	var pm: Transform3D = pose.pelvisMat
@@ -2381,6 +2386,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		var fm: Transform3D = lg.finMat
 		var ball: Vector3 = fm * Vector3(0, BALL_Y + fd_ball, SOLE_Z + fd_line)
 		var want_b := 0.0
+		var soft_b := -1.0
 		if get_floor != null and s.ground_walk_blend > 0.5:
 			# the least bend that keeps the toe end (centre and both corners) out of the ground; the planted sole lift
 			# rolls the foot over the ball and leaves the toes to this (it only lifts for toes that a full bend can't clear)
@@ -2399,6 +2405,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 						# stress J7 B37 at 20 Hz, which the walk's sole passes leave to these bent toes)
 						if is_finite(gq) and (absf(gq - g_b) < 0.06 or (foot_measured and gq - q.y < 0.06)) and q.y < gq - 0.001: deep = maxf(deep, gq - q.y)
 					return deep
+				soft_b = -1.0
 				var best := INF      # the shallowest bend, where none clears
 				for i in 21:
 					var th := float(i) * 0.05
@@ -2406,6 +2413,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 					# (25 Dec 2026, B17, B18: standing up out of a swim, a boot hanging point down over the beach had its toe end 3 mm
 					# in; bending it only turns a thick sole's edge down, 27 mm at the last bend tried, and that one was kept)
 					if deep < best - 0.0005: best = deep; want_b = th
+					if soft_b < 0.0 and deep <= TOE_SOFT: soft_b = th
 					if deep <= 0.0: break
 				# (26 Dec, the girl's B2 at 30 Hz, a boot standing on its tip as it leaves the ground: straight and fully bent her toes
 				# were 10 and 14 mm in, half bent 22: letting go they went through the deepest. They keep their bend until the way back is free)
@@ -2413,7 +2421,10 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 				if best > 0.0 and want_b < was and deep_at.call(lerpf(was, want_b, 1.0 - exp(-dt / 0.06))) > float(deep_at.call(was)): want_b = was
 		# bends at once as far as the ground needs (the toes never go into it), relaxes smoothly
 		var k := 1.0 - exp(-dt / 0.06)
-		toe_bend[side] = maxf(want_b, lerpf(toe_bend[side], want_b, k))
+		# (girl shore) a boot that hangs point down meets the ground with its very tip, and to free 2 mm of it the toes had to fold 57 deg in that tick: she lets the tip press in TOE_SOFT and folds at TOE_RATE
+		var now_b := want_b
+		if arm_stroke > 0.0 and want_b > toe_bend[side]: now_b = minf(want_b, maxf(soft_b if soft_b >= 0.0 else want_b, toe_bend[side] + TOE_RATE * dt))
+		toe_bend[side] = maxf(now_b, lerpf(toe_bend[side], want_b, k))
 		# ---- swim mix BEGIN (toes): in the water the toes flex with the ankle's whip (pointing fast, the water bends
 		# them back up; easing back, they curl), lie a little curled in the stream and curl slowly while she hovers;
 		# a critically damped spring carries them, and they keep still near the sand
@@ -4729,7 +4740,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					if not ps_h.is_empty() and absf((ps_h.get("normal", Vector3.UP) as Vector3).y) < 0.75: ps_d = minf(ps_d, float(ps_h.dist))
 				if ps_d < lerpf(PS_ROOM.y, PS_ROOM.x, _as_w) or (_ps_room < 0.9 and _as_w <= 0.0): as_can = false
 				var ps_to := smoothstep(PS_ROOM.x - 0.12, PS_ROOM.x, ps_d) * smoothstep(AS_CLEAR.x - 0.04, AS_CLEAR.x + 0.08, as_clear)
-				_ps_room = move_toward(_ps_room, ps_to, dt / (0.30 if ps_to < _ps_room else 1.2))      # (given up at once, taken back slowly: between rocks the nearest one changes all the time)
+				_ps_room = move_toward(_ps_room, ps_to, dt / (0.42 if ps_to < _ps_room else 1.2))      # (given up at once, taken back slowly: between rocks the nearest one changes all the time)
 			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, spd, dt)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
@@ -8919,7 +8930,9 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 	var arm := func(sh: Vector3, a_s: Dictionary, a_w: Dictionary) -> Dictionary:
 		var tgt: Vector3 = a_s.eff.lerp(a_w.eff, t) + ml_shift
 		var pole: Vector3 = sh + (a_s.mid - a_s.root).lerp(a_w.mid - a_w.root, t)
-		return BM.two_bone(sh, tgt, pole, upper_arm_len, forearm_len, 0.96, 0.06, 138.0)
+		# (girl shore) at its two ends the blend is one pose and must be as straight as it is: held at 0.96 her trailing arms' elbows bent 30 deg in the tick she touched the ground
+		var soft := 4.0 * t * (1.0 - t) if arm_stroke > 0.0 else 1.0
+		return BM.two_bone(sh, tgt, pole, upper_arm_len, forearm_len, lerpf(0.9995, 0.96, soft), 0.06 * soft, 138.0)
 	var arm_l: Dictionary = arm.call(shoulder_l, sp.armL, wp.armL)
 	var arm_r: Dictionary = arm.call(shoulder_r, sp.armR, wp.armR)
 	var pd := -pay
@@ -8958,7 +8971,13 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 		var dfw: Vector3 = l_w.get("finDir", pf)
 		var bopts := {"softReach": 0.992, "softMargin": 0.04, "minFlexDeg": 6.0,
 			"maxFlexDeg": 128.0, "kneeOutBias": 0.08, "groundBlend": tf, "groundFwd": BM.nrm(dfs.lerp(dfw, tf)), "groundUp": Vector3.UP}
-		var solved := BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts)
+		# (girl shore) and her foot is the swimming foot until it is the ground's: the solver's own foot pointed it 23 deg further in that same tick
+		var foot := func(q: Dictionary) -> Dictionary:
+			if arm_stroke <= 0.0 or tf >= 0.6: return q
+			var was := _shin_basis(q.ik) * _shin_basis(l_s.ik).transposed() * (l_s.finMat as Transform3D).basis.orthonormalized()
+			var fb := _bslerp(was, (q.finMat as Transform3D).basis, smoothstep(0.0, 0.6, tf)); q.finMat = Transform3D(fb, (q.finMat as Transform3D).origin); q.finDir = fb.y
+			return q
+		var solved: Dictionary = foot.call(BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts))
 		if on_ground:
 			# FIX (stress J6): the swim foot is pointed, so while blending to standing its toe dug into the ground
 			# (Route A lever 3a, measured foot) the walk pose's own foot, heel up in its toe-off, digs the rigid plate's toe
@@ -9001,7 +9020,7 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 				# from where the leg has it
 				if not lift_far_fault and solved.ik.has("eff") and not bool(solved.ik.get("reached", true)): tgt = solved.ik.eff
 				tgt.y += lift
-				solved = BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts)
+				solved = foot.call(BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts))
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir}
 	var leg_l: Dictionary = leg.call(hip_l, sp.legL, wp.legL, -1.0)
 	var leg_r: Dictionary = leg.call(hip_r, sp.legR, wp.legR, 1.0)
