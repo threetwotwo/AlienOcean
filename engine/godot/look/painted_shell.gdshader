@@ -21,6 +21,8 @@ uniform vec2 band_z = vec2(1.02, 1.34);
 uniform float line_w = 0.032;
 uniform float coat_k = 1.0;          // how much of the sea the lacquer mirrors
 uniform float dust_k = 0.25;         // fine pale dust of the sea on what looks up
+uniform float dry_r = 0.0;            // m from the part's middle inside which no dust falls: a closed cabin
+uniform vec4 collar : source_color = vec4(0.27, 0.33, 0.39, 0.0);      // a > 0: matt paint against glare within that many metres (a * 4) of the part's middle, as on an aircraft before its window
 uniform float lamp_k = 0.0;          // the glow of its lamps and dials, set by the rig
 uniform float water_rim_k = 0.12;
 uniform float rim_k = 0.25;
@@ -41,8 +43,9 @@ void fragment() {
 		base = mix(base, paint_low, past(v_at.z - band_z.x) * past(band_z.y - v_at.z));
 		base = mix(base, paint_line, past(line_w - f)); base = mix(base, paint_low, past(-f));
 	}
+	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open; base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
+	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;

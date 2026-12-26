@@ -21,15 +21,16 @@ def grip(at,s,p):
 def screen(s,p,w=.180,h=.107):
     """the plate a screen shines on, sunk under the hood of the sill (cabin.py dash), square to the driver's eye"""
     at=Vector((cb.SCREEN[0],cb.SCREEN[1]*s,cb.SCREEN[2])); X,Y,Z=[Vector(q) for q in cb.facing(at,cb.EYE)]; M=Matrix((X,Y,Z)).transposed().to_4x4(); M.translation=at; ball('screen',(.010,w,h),p['graph'],M@T(-.002,0,0),e=9)
-CUP=(.905,0.,-.228); CR=.060; HOOK=(.835,.150,.085)      # the floating compass; where the keepsake hangs
+CUP=(.905,0.,-.222); CR=.068; HOOK=(.845,.108,.092)      # the floating compass; where the keepsake hangs
 def compass(p):
     """a ball that floats level and keeps to the north while the sub turns round it: read at the near side, so the letter there is the way ahead"""
-    M=T(*CUP); ball('compass_ball',(CR,CR,CR),p['shell'],M,n=36); torus('compass_line',CR*.985,.0022,p['graph'],M@T(0,0,-.012)@Rt('Y',90),k=6,n=36)
+    import kit; e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_; M=T(*CUP); ball('compass_ball',(CR,CR,CR),p['shell'],M,n=36); torus('compass_line',CR*.985,.0022,p['graph'],M@T(0,0,-.012)@Rt('Y',90),k=6,n=36)
     for i,(t,m) in enumerate((('N','ochre'),('E','graph'),('S','graph'),('W','graph'))):
         f=math.radians(180-90*i); d=Vector((math.cos(f)*.83,math.sin(f)*.83,.56)); letter(t,Vector(CUP),d,.052,p[m])
     for i in range(24):
         f=math.radians(15*i); 
-        if i%6: d=Vector((math.cos(f)*.94,math.sin(f)*.94,.34)); u=d.cross(Vector((0,0,1))).normalized(); o=Vector(CUP)+d*CR; bar([o-Vector((0,0,.006 if i%3 else .011)),o+Vector((0,0,.006 if i%3 else .011))],.0016,p['graph'],n=4,k=2)
+        if i%6: d=Vector((math.cos(f)*.94,math.sin(f)*.94,.34)); u=d.cross(Vector((0,0,1))).normalized(); o=Vector(CUP)+d*CR; bar([o-Vector((0,0,.006 if i%3 else .011)),o+Vector((0,0,.006 if i%3 else .011))],.0020,p['graph'],n=4,k=2)
+    kit.ERR=e_
 def letter(t,o,d,size,m):
     Z=d.normalized(); Y=Vector((0,0,1)); Y=(Y-Z*Y.dot(Z)).normalized(); X=Y.cross(Z); c=bpy.data.curves.new('cl','FONT'); c.body=t; c.size=size; c.offset=.0012; c.align_x='CENTER'; c.align_y='CENTER'; c.resolution_u=2; q=bpy.data.objects.new('cl',c); bpy.context.collection.objects.link(q); bpy.context.view_layer.update()
     me=bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); V=[]
@@ -37,14 +38,10 @@ def letter(t,o,d,size,m):
     mesh('cl',V,[tuple(q.vertices) for q in me.polygons],m)
 def charm(p):
     """what the child found and hung up: a scallop on a thread; it swings with the sub"""
-    h=Vector(HOOK); bar([h,h-Vector((0,0,.050))],.0013,p['ochre'],n=5,k=3); ball('bead',(.0075,.0075,.0065),p['wood'],T(h.x,h.y,h.z-.050),n=14); n=36; R=[]
-    for sg in (0,1):
-        for r in ((0,.2,.45,.7,.9,1.) if sg==0 else (.9,.7,.45,.2,0)):
-            q=[]
-            for f in np.linspace(-1,1,n):
-                a=f*1.22; rib=math.cos(f*7*math.pi); e=r*.044*(1+.035*rib*r-.10*abs(f)**3); q.append((h.x+(-1 if sg==0 else 1)*(.010*math.sqrt(max(1-r*r,0))+.0015*rib*r*(sg==0))+(.0),h.y+math.sin(a)*e,h.z-.060-math.cos(a)*e))
-            R.append(q)
-    V,F=grid(A(R),False); mesh('scallop',V,F,p['shellpink'])
+    import kit; e_=kit.ERR; kit.ERR=0. if e_<.005 else e_*.2; h=Vector(HOOK); bar([h,h-Vector((0,0,.046))],.0013,p['ochre'],n=5,k=3); ball('bead',(.009,.009,.008),p['wood'],T(h.x,h.y,h.z-.048),n=14); R=[]; f=np.linspace(-1,1,29); rib=np.cos(f*7*math.pi)      # seven ribs, a scalloped rim, two small ears at the hinge
+    for r,sg in [(r,-1) for r in (.03,.3,.6,.85,1.)]+[(r,1) for r in (.7,.03)]:
+        a=f*1.15; e=r*.056*(1+.05*rib*r-.12*np.abs(f)**3); w=.013*math.sqrt(max(1-r*r,0))+(.0032*rib*r if sg<0 else 0); R.append(np.stack([h.x+sg*w*np.ones(29),h.y+np.sin(a)*e,h.z-.060-np.cos(a)*e],1))
+    V,F=grid(A(R),False); mesh('scallop',V,F,p['shellpink']); ball('scallop',(.005,.017,.006),p['shellpink'],T(h.x,h.y,h.z-.061),e=3,n=12); kit.ERR=e_
 def parts(f):      # shared parts of the mission kit; they arrive in their own colours
     k=set(bpy.data.objects); f(); 
     for o in bpy.data.objects:
@@ -92,7 +89,7 @@ def build():
     fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     # the cabin: sizes and reasons in cabin.py
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
-    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); torus('compass_cup',.064,.009,p['ti'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); ball('hook',(.006,.006,.005),p['ti'],T(HOOK[0],HOOK[1],HOOK[2]+.003),n=12)
+    form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); torus('compass_cup',.072,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
     q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57)      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):

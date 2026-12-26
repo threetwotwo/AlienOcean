@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, cull_front, shadows_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/water_fill_read.gdshaderinc"
-uniform float sky_k = 0.075; uniform float seat_k = 0.10; uniform float seat_y = -0.42;
+uniform float sky_k = 0.18; uniform float seat_k = 0.10; uniform float seat_y = -0.42;
 varying vec3 at; varying vec3 wpos;
 void vertex() { at = VERTEX; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {

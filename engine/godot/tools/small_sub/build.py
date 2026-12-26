@@ -31,7 +31,7 @@ def collect(ratio):
         if n in ('blade','hub'): c=V.mean(0); node=min(('prop_l','prop_r','fan_l','fan_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
     return P
-CAST=dict(dash=.085,chassis=.48,cover_top=.26,cover_low=.15,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CAST=dict(dash=.115,chassis=.45,cover_top=.26,cover_low=.15,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
@@ -61,7 +61,7 @@ def glb(path,J):
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('eye','iris','pupil','status','glint','lamp','blade','hub','vane','duct','handle','foot','nr','iris')
 FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','compass','cl','bead','scallop','hook','vane')      # too small to be seen from the far model's distance
-for lod,(err,small,cast) in enumerate(((.0036,.45,23600),(.012,.18,9900),(.05,.06,3200))):
+for lod,(err,small,cast) in enumerate(((.0036,.45,22700),(.012,.18,9900),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
     if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}

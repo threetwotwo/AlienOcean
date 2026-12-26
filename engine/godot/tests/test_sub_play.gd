@@ -1,7 +1,7 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -87,6 +87,9 @@ func _after(_n: int) -> void:
 		g.cam.shot = "first_person"
 		for q in [["near one", Vector3(10, -10, -5)], ["far one", Vector3(150, -10, 0)]]: g.actors.add(q[0], "creature", 0.4, {}).moving = false; g.actors.open = true; g.actors.move(q[0], q[1], Vector3.ZERO)
 	if c.kind == "dials" and absf(t - 1.0) < 0.5 * dt: v.cockpit.ping()
+	if not v._ball.is_empty():      # what hangs loose: how far the shell swings, how far the compass strays from north, how far a knock moves the cabin
+		if fault == "stiff": v._charm[0].basis = Basis(); v._ball[0].basis = Basis(); v._jolt = Vector3.ZERO
+		if t > 0.5: st.swing = maxf(st.get("swing", 0.0), (v._charm[0].basis.y).angle_to(Vector3.UP)); st.north = maxf(st.get("north", 0.0), (frame.basis * v._ball[0].basis).get_rotation_quaternion().get_angle()); st.jolt = maxf(st.get("jolt", 0.0), v._jolt.length())
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
 		var h: Dictionary = v._wq.nearest_surface(frame * Vector3(q[0], q[1], q[2]), q[3]); if not h.is_empty(): st.deep = maxf(st.deep, float(q[3]) - (frame * Vector3(q[0], q[1], q[2]) - h.point).dot(h.normal))
@@ -112,6 +115,7 @@ func _judge() -> void:
 			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
 			ok(d.call(0).z < -6.0, "drive: forward"); ok(d.call(2).x > 2.0, "drive: right"); ok(d.call(4).y > 2.0, "drive: up"); ok(d.call(5).y < -1.0, "drive: down")
 			ok(st.top > 4.5 and st.top < 6.0, "drive: cruise is quicker than she swims, and calm (4.5 to 6 m/s)")
+			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.8, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.north < 0.35 and st.jolt < 0.001, "drive: the compass keeps north (off by %.0f degrees at most), nothing jolts without a knock" % rad_to_deg(st.north))
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
 			ok(absf(k.room.ahead - 5.0 - v.sub.pos.z) < 0.25, n + ": room ahead %.2f m" % k.room.ahead); ok(k.room.left == k.ROOM and k.room.above > 4.0, n + ": free water at her left and above")
@@ -131,7 +135,7 @@ func _judge() -> void:
 			ok(out_ < 0.98, n + ": both hands are in the picture (%.0f %%)" % (out_ * 100.0))
 			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_room(v.frame()); k._feel_ring(v.frame())
 			print("   the screens feel the sea in %.3f ms a tick" % ((Time.get_ticks_usec() - t0) / 200.0 / 1000.0))
-		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through")
+		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through"); if st.has("jolt"): ok(st.jolt > 0.002 and st.jolt < 0.017, n + ": the knock goes through the cabin (%.0f mm), not through her eyes" % (st.jolt * 1000.0))
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
 	_next()
 
