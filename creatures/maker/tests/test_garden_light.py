@@ -37,3 +37,10 @@ def test_a_record_of_seen_colours_arrives_as_written(silver):
 def test_a_record_without_the_word_is_developed_as_before():
     a = ao_style.apply_record(_record(silvery=False), ao_style.profile('nemo'))['paint']; b = ao_style.apply_record(_record(silvery=False, as_seen=True), ao_style.profile('nemo'))['paint']
     assert np.linalg.norm(ao_style.lab(np.asarray(a['back'])) - ao_style.lab(np.asarray(b['back']))) > 5
+
+
+@pytest.mark.parametrize('silver', [False, True])
+def test_a_mark_runs_out_as_softly_as_its_record_says(silver):
+    """27 Dec: on a silver fish the style's own width stood over the record's fade_SL, and a trevally's gold sheen lay on its flank as a plate with an edge."""
+    r = _record(as_seen=True, silvery=silver); m = r['paint']['grown'][0]; r['paint']['grown'] = [dict(m, fade_SL=0.06), dict(m, **{'class': 'bars'})]; a, b = ao_style.apply_record(r, ao_style.profile('nemo'))['paint']['grown']
+    assert (a['_soften_SL'], a['_soften_gain']) == (0.06, 1.0) and b['_soften_SL'] < 0.01

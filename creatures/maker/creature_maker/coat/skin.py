@@ -144,6 +144,13 @@ def in_zones(zones, x, hs):
     return w
 
 
+def round_in(Q, k, n, r, turn, texel):
+    """each point's share of a round speck about the middle of its cell (k: which cell, n: points in each, r: each speck's radius, turn: which way it lies), its edge soft by a texel. Whole cells of skin as specks had straight sides and
+    corners, "confetti": a living trevally's are round, some twice the size of others (photos A and B, 27 Dec)."""
+    M = np.stack([np.bincount(k, Q[:, i]) / n for i in range(3)], -1); r = np.minimum(r, 0.8 * np.sqrt(n / np.pi) * texel)      # (no wider than its cell lets it be round)
+    v = Q - M[k]; far = np.linalg.norm(v, axis=1); wave = 1 + 0.10 * np.sin(2 * np.arctan2(v[:, 1], v[:, 0]) + 6.28 * turn[k]) + 0.05 * np.sin(3 * np.arctan2(v[:, 1], v[:, 0]) + 17.0 * turn[k]); return np.clip((r[k] * wave - far) / texel + 0.5, 0, 1)      # (round as grown, not as punched)
+
+
 def flecks(P, along, round_, zone, rec, texel, seed=0):
     """single scales that wear a colour of their own, in ragged groups with bare skin between (record layer `flecks`: {size: a scale, SL; group: [how wide a group is, SL, the share of the skin under
     groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]; bare: the specks lie on skin without scales}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
@@ -155,8 +162,8 @@ def flecks(P, along, round_, zone, rec, texel, seed=0):
     out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
     if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
         for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
-            u, k = np.unique(bare_cells(P[near] + np.array([*d_, 0.0]) * texel, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))
-            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k]
+            Q = P[near] + np.array([*d_, 0.0]) * texel; u, k = np.unique(bare_cells(Q, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
+            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k] * round_in(Q, k, n, c * (0.34 + 0.26 * _toss(u, 41 + seed)), _toss(u, 53 + seed), texel)
         return out
     for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
         x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
@@ -447,10 +454,15 @@ def head_scales(P, at, back, size):
     t = np.argmin(first, 1)[:, None]; return np.clip((np.take_along_axis(du, t, 1)[:, 0] + HEAD_COVER) / (2 * HEAD_COVER), 0, 1) ** 1.6, np.take_along_axis(i, t, 1)[:, 0] + 1.0
 
 
-def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
+BARE_STRAY = 0.10     # DEFAULT: how far a field of bare skin may stray from the coat at its place, as a share of that colour
+
+
+def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH, bare=False):
     """every scale wears ONE colour: that of the coat a step off its own place. A living head is a mosaic of small scales, and where two of its colours meet they meet scale by scale in a ragged line;
     drawn as a soft ramp, texel by texel, the same colours read as an airbrushed ball ("clay", "plastic": nine blind judges, 23 to 26 Dec). ids: the scale at each of a texel's sub-points (cell_ids),
-    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were. -> col"""
+    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were.
+    bare: skin without scales is one hide: its fields stray BARE_STRAY from the coat at most. Where a snapper's pale lips turn to slate within one field's width, whole fields of lip stood in the slate as
+    warts (27 Dec). -> col"""
     from scipy.spatial import cKDTree
     from scipy.special import ndtri
     hard = np.zeros(len(P)) if hard is None else np.clip(np.asarray(hard, float), 0, 1); free = np.nonzero(hard < 0.05)[0]
@@ -461,6 +473,7 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     alone = np.bincount(k[0], minlength=len(u)) == 0; out = np.zeros(np.shape(col)); w = np.zeros(len(P))
     for q in k: ok = ~alone[q]; out[ok] += C[q[ok]]; w += ok
     out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col)
+    if bare: d = out - np.asarray(col, float); far = np.linalg.norm(d, axis=1) / np.maximum(np.linalg.norm(col, axis=1), 1e-6); out = np.asarray(col, float) + d / np.sqrt(1 + (far / BARE_STRAY) ** 2)[:, None]
     # a mark's thin edge and the shade round it hold only part of a texel, and the coat below shows through the rest: there the scale's paint takes the place of the coat below, and the mark keeps all it had. Mixed by
     # `hard` alone it counted twice, a shade of 60 % came out at 36, and the dark line along a snapper's blue broke up into a row of bristles (blind judge 25, 26 Dec)
     below = np.asarray(col, float).copy(); part = np.nonzero((hard >= 0.05) & (hard < 1))[0]

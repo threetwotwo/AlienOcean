@@ -174,6 +174,15 @@ def test_a_fins_sheet_has_one_way_out():
     n = np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)); assert (n[..., 2] < 0).any() and (n[..., 2] > 0).any(); one = N.one_side(n)[..., 2]; assert (one >= 0).all() or (one <= 0).all()
 
 
+def test_a_sickles_edge_runs_in_one_line():
+    # (27 Dec, the bluefin trevally: at a graze a column and the row it meets are one line, the way out of the sheet pointed along the fin there, and web and wave threw the ray tips up and down the margin, "torn")
+    nr, R = 16, 9; M = 2 * nr - 1; u = np.linspace(0, 1, M); t = np.linspace(0, 1, R)[:, None]; tip = np.stack([1.0 - 0.8 * u, -0.30 - 0.02 * u + 0.28 * u ** 0.9, 0 * u], -1); head = np.stack([0.02 * u, -0.12 * u, 0 * u], -1)
+    bow = np.stack([0 * u, 0.22 * (1 - u), 0.02 * (1 - u)], -1); V = head + t[..., None] * (tip - head) + (4 * t * (1 - t))[..., None] * bow
+    f = dict(V=V.reshape(-1, 3), F=[[0, 1, M + 1, M]], UV=np.stack([np.tile(u, R), np.repeat(t.ravel(), M)], -1), T=np.repeat(t.ravel(), M), rays=nr, fan=dict(cols=M, rows=R, rays=nr))
+    r, flat = (N.refine(f, 'pectoral_L', flat=k) for k in (False, True)); e, e0 = (q['V'][(q['rows'] - 1) * q['cols']:q['rows'] * q['cols']] for q in (r, flat)); step = np.abs(np.diff(e[:, 1] - e0[:, 1])).max(); assert step < 0.0015, step
+    assert r['rows'] > N.ROWS and N.refine(card(), 'pectoral_L')['rows'] == N.ROWS          # bent rays take more rows, straight ones do not
+
+
 def test_a_solid_black_fin_stays_black():
     from creature_maker import ao_style as A
     P = dict(A.PROFILES['nemo']); dark = np.array([0.019, 0.017, 0.017]); assert A.lum(A.fin_colour(dark, dict(P, silver=None))) > 0.1 and A.lum(A.fin_colour(dark, dict(P, silver=None), True)) < 0.03

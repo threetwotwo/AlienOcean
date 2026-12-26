@@ -1108,7 +1108,10 @@ def join_median(ms, form):
 
 BARE_STALK = 0.015  # ESTIMATE from photos (SL): the shortest bare stalk between the last ray of a back or belly fin and the tail's root (angelfish, moorish idol: 0.015-0.03)
 POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn with
-RIM_SWAY = 0.12     # ESTIMATE from photos: a rim is this share of its width wider or narrower from one stretch of the fin to the next
+RIM_SWAY = 0.22     # MEASURED on living clownfish (iNaturalist 744599, 376831713, 194085211): the tail's black 0.016 to 0.031 of the length wide on one fin, the side fin's 0.014 to 0.027: a rim is this share of its width wider or narrower from one stretch to the next (0.12: one even ribbon, blind judge 30, 27 Dec)
+RIM_BITE = 0.15     # ESTIMATE from the same: where the black meets the clear film it runs out along single hairs of the fin by up to this share of the clear rim's width
+RIM_FRAY = 0.5, 0.35      # ESTIMATE from the same: over the outer part (this share of its width) the film between the tips runs out to nothing, and over this one the tips thin away: hairs of uneven length, no cut edge round the fish
+RIM_FILM = 0.28     # MEASURED: the game cuts a fin out under an alpha of 0.25 (creature_school_mesh BLEND_CUT): the film inside the fray never thins under this (at 0.22 to 0.33 it was film and holes by turns: 'an even hatched ribbon', two blind judges, 27 Dec)
 RIM_FEATHER = 0.4   # ESTIMATE from photos (three living clownfish): the black of a rim runs down single lines of the fin by up to this share of its width: its inner edge is a feather's, not a cut
 RIM_ENDS = 0.55     # ESTIMATE from the same: at the fin's first and last ray a rim is this share as wide
 CLEAR_RAY = 0.75    # DEFAULT: how much a fine ray hides in a web that was measured clear (record paint.fins.<fin>.ray_film; the web's own share is .film)
@@ -1170,6 +1173,15 @@ def _run_on(rec):
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
             out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on'])))
     return out
+
+
+STANDS = 0.3      # DEFAULT: a fin stands in a band of the coat when it is rooted over this share of its length along the fish
+
+
+def _stands_in(roots, band):
+    """does a fin stand in this band of the coat? roots: where the rays of the fin (and of the one it is joined to) leave the skin. A band runs on up the rays that are rooted in it. The last rays of a clownfish's
+    back fin only lean over the white band of its stalk, and that band's dark line lay scribbled over the fin's clear rim (coat of clown38, 27 Dec)."""
+    r, b = np.asarray(roots, float)[:, 0], np.asarray(band, float)[:, 0]; return bool(min(r.max(), b.max()) - max(r.min(), b.min()) > STANDS * np.ptp(b))
 
 
 def streaks(ph, tv, seed, fine=STREAK[0], long=STREAK[1]):
@@ -1319,6 +1331,7 @@ def build_fins(form, rec, out, tris_left=None):
     for i, k in enumerate(keys):                             # simple shelf grid, 3 columns
         cu, rv = i % 3, i // 3; nrows = (len(keys) + 2) // 3
         RECTS[k] = (0.02 + cu / 3, 0.02 + rv / nrows, (cu + 1) / 3 - 0.02, (rv + 1) / nrows - 0.02)
+    ROOTS = {k.rstrip('0123456789'): np.vstack([np.asarray(fd['V'], float)[np.asarray(fd['UV'], float)[:, 1] < 1e-6][:, :2] for n, fd in fins.items() if n.rstrip('0123456789') == k.rstrip('0123456789')]) for k in fins}      # (where a fin and the one it is joined to leave the skin; read here: below, each fin's UV turns into its place in the atlas)
     FIN_STATS = {}
     FR = ATLAS; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1; shade_ = np.stack([np.zeros((FR, FR)), np.ones((FR, FR)), np.zeros((FR, FR))], -1); run_ = np.zeros((FR, FR))
     LK = rec.get('_look'); LF = LK['fin'] if LK else None      # AO_STYLE candidate fin recipe (ao_style.py); None = today's fins
@@ -1364,7 +1377,7 @@ def build_fins(form, rec, out, tris_left=None):
         hgt = ray * (1 - 0.25 * seg * tv); soft_ = np.clip((ph - (sp - 1)) / 1.5, 0, 1) if sp else np.ones_like(tv); line_ = np.zeros_like(tv); line_[m] = streaks(ph[m], tv[m], 1 + sum(map(ord, key))) * (0.35 + 0.65 * soft_[m]) * np.clip(tv[m] / 0.25, 0, 1)      # (a spiny fin's web is a plain skin)
         # flat rays (style fin.band): where a fin is pigment through and through its soft rays are broad and bright and the skin between them a dark hairline (hairlines); a fin as clear as glass and a
         # spiny one keep their rays as lines on a plain web
-        film_ = (rec['paint'].get('fins_film') or {}).get(key); BAND = (LF or {}).get('band') if not (rec['paint'].get('fins_see') or {}).get(key, True) and (film_ is None or film_ >= 0.6) else None
+        film_ = (rec['paint'].get('fins_film') or {}).get(key); BAND = (LF or {}).get('band') if (film_ >= 0.6 if film_ is not None else not (rec['paint'].get('fins_see') or {}).get(key, True)) else None      # (how much of it is pigment decides, not that light comes through it too: a snapper's fins, 0.8 filled and translucent, stood as dark wires forking over a pale web, a row of Vs: blind judge, 27 Dec)
         flat = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); hair_l = hairlines(ph, tv, (u1 - u0) * FR / (nr - 1)) if BAND else np.zeros_like(tv); flat = flat * bool(BAND) * np.clip((tv - 0.1) / 0.2, 0, 1); wire = ray; hgt = hgt * (1 - flat) + 0.35 * (1 - hair_l) * flat
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         solid_ = ((rec['paint'].get('fins_film') or {}).get(key) or 0) >= ao_style.SOLID
@@ -1391,7 +1404,8 @@ def build_fins(form, rec, out, tris_left=None):
             q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
         shut = 0.0; held = np.zeros_like(tv)      # (held: pigment that closes the web, a soft leading band's, a fleshy pad's)
         ray_c = (rec['paint'].get('fins_ray') or {}).get(key); root_ = (rec['paint'].get('fins_root') or {}).get(key)
-        if ray_c is not None: col = col * (1 - ray[..., None]) + np.array(ray_c) * (1 - 0.5 * rd_ * ray[..., None]) * ray[..., None]
+        if ray_c is not None:      # (a colour deeper than the fin's own is that of its fine lines: on flat rays they are the skin between them. Laid on the rays it left a yellow fin olive with bright scratches, the living one inside out)
+            soft = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); on_ = wire * (1 - soft) + hair_l * soft if BAND and np.mean(ray_c) < np.mean(np.asarray(fin_c).reshape(-1, 3)) else ray; col = col * (1 - on_[..., None]) + np.array(ray_c) * (1 - 0.5 * rd_ * on_[..., None]) * on_[..., None]
         lead = (rec['paint'].get('fins_lead') or {}).get(key) or []
         if lead:                                    # bands along the outermost ray (the tail has two: each lobe's own), side by side from the fin's front edge inward, as wide at its tip as at its root
             UV3, V3 = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at3 = NearestNDInterpolator(UV3, V3[:, :3]); lin3 = LinearNDInterpolator(UV3, V3[:, :3])
@@ -1409,9 +1423,9 @@ def build_fins(form, rec, out, tris_left=None):
             de = np.linalg.norm(q - e_, axis=-1); u_ = ph / max(nr - 1, 1); ends = RIM_ENDS + (1 - RIM_ENDS) * np.clip(np.minimum(u_, 1 - u_) / 0.14, 0, 1) ** 0.7; sway = ends * (1 + RIM_SWAY * np.sin(ph * 1.1 + 0.6) * np.sin(ph * 0.37 + 1))
             hair = np.zeros_like(tv); hair[m] = np.clip(streaks(ph[m], 0 * tv[m], 7 + sum(map(ord, key)), 1.6 * STREAK[0]), 0, 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
             for i_, r_ in enumerate(rims):
-                a0, a_ = a_, a_ + r_['w'] * sway; clear = r_['alpha'] < 0.6; in_ = a_ + (0 if clear else RIM_FEATHER * r_['w'] * hair); s_ = 0.0015 if clear else 0.0015 + 0.12 * r_['w']      # (the black starts at one line and ends in hairs)
+                a0, a_ = a_, a_ + r_['w'] * sway; clear = r_['alpha'] < 0.6; a0 = a0 + (-RIM_BITE * rims[i_ - 1]['w'] * hair if i_ and not clear else 0.0); in_ = a_ + (0 if clear else RIM_FEATHER * r_['w'] * hair); s_ = 0.0015 if clear else 0.0015 + 0.12 * r_['w']      # (the black starts at one line and ends in hairs)
                 k_ = (np.clip((de - a0) / 0.0015 + 0.5, 0, 1) if i_ else 1.0) * np.clip((in_ - de) / s_ + 0.5, 0, 1); k_ = k_ * k_ * (3 - 2 * k_)
-                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) if clear else 1.0; through = r_['alpha'] / 0.35 * COMB[0] + (COMB[1] - COMB[0]) * tips if clear else r_['alpha']
+                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) if clear else 1.0; out_ = de / (r_['w'] * sway) if clear else 1.0; through = max(r_['alpha'] / 0.35 * COMB[0], RIM_FILM) * np.clip(out_ / RIM_FRAY[0], 0, 1) + (COMB[1] - COMB[0]) * tips * np.clip((out_ - RIM_FRAY[1] * (hair - 0.3)) / RIM_FRAY[1], 0, 1) if clear else r_['alpha']
                 col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + through * k_; shut = shut * (1 - k_) + k_
             alpha = alpha * see_rim
         if root_:      # the pad runs out along the rays in tongues, further on some than on others
@@ -1427,7 +1441,7 @@ def build_fins(form, rec, out, tris_left=None):
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         for poly, rgb, rgb_edge, w_, soft_, up_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
-            if not g_.any(): continue
+            if not g_.any() or not (key == 'caudal' or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
             d_[g_] = _poly_sd(O_, q[g_]); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])

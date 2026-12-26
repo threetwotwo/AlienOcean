@@ -96,3 +96,14 @@ def test_a_heart_in_patches_goes_scale_by_scale_and_up_the_back():
     x = np.abs(P[:, 0] - 0.55); assert abs(a[on & (x > 0.08)].mean() - a[on & (x < 0.03)].mean()) < 9                       # and no rim along its sides
     f = L_of(dict(patch=0.05)); assert f[on].std() > 3                                                                    # a fin has no scales: the drift alone
     assert (a[~on] == a[~on][0]).all()
+
+
+def test_a_heart_that_melts_on_the_way_down_makes_no_chequers():
+    # (blind judges 28 and 29, 27 Dec: black and blue plates side by side were a patchwork of tiles; on living sergeant majors the black of the back turns into blue over the flank, one scale like the next)
+    from creature_maker.coat import grown as G, skin as S
+    P, sh = _flank(240); bar = (np.abs(P[:, 0] - 0.55) < 0.1).astype(float); ids = np.floor(P[:, 0] / 0.02) * 1000 + np.floor((P[:, 1] + 1) / 0.02); hs = P[:, 1] / 0.15; blue, black = [40.0, 0, -30], [10.0, 0, 0]
+    def L_of(heart, hs=hs): return S.to_lab(G.paint(np.full((len(P), 3), 0.5), [dict(core=bar, ring=None, cells=[], ringCells=None, cls='bars', ids=[ids, ids], hs=hs)], None, P, [dict(lab=blue, heart=dict(lab=black, **heart), express='hard')]))[:, 0]
+    on = bar > 0.5; u, k = np.unique(ids[on], return_inverse=True); n = np.bincount(k); mean = lambda a: np.bincount(k, a[on]) / n; y, x = mean(P[:, 1]), mean(P[:, 0]); level = np.abs(y) < 0.012
+    a, b = mean(L_of(dict(down=[-0.6, 0.6]))), mean(L_of(dict(patch=0.05, up=0.5))); assert a[y > 0.12].mean() < 14 < 36 < a[y < -0.12].mean()
+    assert a[level].std() < 0.6 * b[level].std() and a[level].std() > 0.5                                                 # scales at one height are near one tone, not one tone
+    f = L_of(dict(down=[-0.6, 0.6]), None); assert abs(f[on].mean() - 25) < 6 and f[on].std() < 0.1                       # a fin has no height on the flank: half way

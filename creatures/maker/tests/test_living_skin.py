@@ -611,6 +611,8 @@ def test_bare_flecks_are_round_on_a_steep_forehead():
         k = skin.flecks(P, P[:, 0], W.ravel(), z, rec, 0.14 / n).reshape(T.shape) > 0.5; o = [q for q in find_objects(label(k)[0]) if q[0].start > 0 and q[1].start > 0 and q[0].stop < n and q[1].stop < n]; assert len(o) > 8
         return float(np.median([(q[1].stop - q[1].start) / (q[0].stop - q[0].start) for q in o]))
     rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
+    k = skin.flecks(np.c_[T.ravel(), W.ravel(), 0 * T.ravel()], T.ravel(), W.ravel(), z, dict(rec, bare=True), 0.14 / n).reshape(T.shape) > 0.5; L = label(k)[0]; full = [float((L[q] == i + 1).mean()) for i, q in enumerate(find_objects(L)) if (L == i + 1).sum() > 40]
+    assert np.median(full) > 0.7 and np.std([np.sqrt((L == i + 1).sum()) for i in range(L.max())]) > 1.5          # a disc fills 0.79 of its box, a cut cell of skin about 0.6; and no two alike in size
 
 
 def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
@@ -629,3 +631,18 @@ def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
     a = run((1, [50, 0, 0], .01), (2, [50, 0, 0], .01)); assert sorted(asked) == [1, 2] and [q['core'][0].round(3) for q in a] == [.1, .2]
     asked.clear(); b = run((1, [80, 9, 9], .01), (2, [20, 0, 0], .02)); assert asked == [2] and [q['core'][0].round(3) for q in b] == [.1, .2]
     asked.clear(); c = run((2, [20, 5, 0], .01)); assert asked == [] and c[0]['ring'][0].round(3) == .2
+
+
+def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
+    """27 Dec: the last rays of a clownfish's back fin lean over the white band of its stalk, whose dark line lay scribbled over the fin's rim."""
+    from creature_maker import fins as F
+    root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
+    assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))
+
+
+def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():
+    """27 Dec: a snapper's pale lips turn to slate within one field of its bare snout, and whole fields of lip stood in the slate as warts. Planted: the same skin as scales, which do meet scale by scale."""
+    from creature_maker.coat import skin
+    r = np.random.default_rng(3); P = np.c_[r.uniform(0, 0.1, 20000), r.uniform(0, 0.1, 20000), np.zeros(20000)]; w = np.clip((P[:, 0] - 0.045) / 0.01, 0, 1)[:, None]; col = np.array([[0.6, 0.45, 0.45]]) * (1 - w) + np.array([[0.05, 0.09, 0.2]]) * w
+    ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; far = lambda b: float(np.percentile(np.linalg.norm(skin.own_paint(col, P, ids, 0.01, bare=b) - col, axis=1) / np.linalg.norm(col, axis=1), 99))
+    assert far(True) < 0.101 and far(False) > 0.4, (far(True), far(False))
