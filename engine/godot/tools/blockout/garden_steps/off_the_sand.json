@@ -1,5 +1,5 @@
 {
- "note": "Gary 26 Dec 17:41Z: 'Corals are growing on the sand bed again n they aren't supposed to do?' What the garden's lead gives up goes (17:49Z), the groups it keeps get half-buried ledges of the rock kit, everything else slides onto the stone beside it or leaves. DRAFT ledges until the rock thread's finished ones are in.",
+ "note": "Gary 26 Dec 17:41Z: 'Corals are growing on the sand bed again n they aren't supposed to do?' What the garden's lead gives up goes (17:49Z), the groups it keeps get half-buried ledges of the rock kit, everything else slides onto the stone beside it or leaves. Ledge = the rock thread's v8_head_ledge_tc; its 4 m shoulder piece (e) and narrow ridge (g) follow.",
  "reefs": [],
  "keep_n": false,
  "drop": [
@@ -52,294 +52,294 @@
  "ledge": [
   {
    "name": "a whips and rose cushion, out of stone 28 (the lead tries its own rock here: then take this line out)",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -16.0,
     -40.0
    ],
    "turn": 0,
-   "scale": 1.1,
-   "sink": 0.1,
+   "scale": 0.75,
+   "sink": 0.04,
    "gather": 2.4,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "b first view, left foot, out of stone 9",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -21.9,
     -31.2
    ],
    "turn": -45,
-   "scale": 1.2,
-   "sink": 0.1,
+   "scale": 0.85,
+   "sink": 0.04,
    "gather": 2.6,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "c red fans",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -33.2,
     -46.6
    ],
    "turn": 165,
-   "scale": 1.35,
-   "sink": 0.06,
+   "scale": 1.0,
+   "sink": 0.04,
    "gather": 2.6,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "d amber fan, out of stone 15",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -27.3,
     -40.6
    ],
    "turn": -30,
-   "scale": 1.2,
-   "sink": 0.1,
+   "scale": 1.0,
+   "sink": 0.04,
    "gather": 2.8,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "d2",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -28.6,
     -42.3
    ],
    "turn": -60,
-   "scale": 1.0,
-   "sink": 0.14,
+   "scale": 0.75,
+   "sink": 0.04,
    "gather": 2.0,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "d3 behind the amber fan",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -27.0,
     -38.7
    ],
    "turn": 0,
-   "scale": 1.0,
-   "sink": 0.12,
+   "scale": 0.75,
+   "sink": 0.04,
    "gather": 2.4,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "e tiered coral",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -3.9,
     -31.3
    ],
    "turn": 150,
-   "scale": 1.35,
-   "sink": 0.12,
+   "scale": 1.15,
+   "sink": 0.04,
    "gather": 3,
    "reach": 2.0,
    "fit": 0.6
   },
   {
    "name": "f staghorn, tubes, brain, out of stone 25",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -14.4,
     -27.4
    ],
    "turn": -45,
-   "scale": 1.0,
-   "sink": 0.12,
+   "scale": 0.8,
+   "sink": 0.04,
    "gather": 2.2,
    "reach": 1.2,
    "fit": 0.6
   },
   {
    "name": "g1 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -24.3,
     -4.6
    ],
    "turn": 5,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g1 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -26,
     1
    ],
    "turn": 0,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g1 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -25.3,
     4.6
    ],
    "turn": -20,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g1 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -25.3,
     -9.2
    ],
    "turn": 15,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g2 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     16.6,
     -9
    ],
    "turn": 180,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g2 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     16.4,
     -12.6
    ],
    "turn": 160,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g3 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     20.6,
     -3.4
    ],
    "turn": 175,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g3 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     20.8,
     0.2
    ],
    "turn": 200,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g4 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     25.6,
     2.2
    ],
    "turn": 180,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g4 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     24.6,
     5.2
    ],
    "turn": 150,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g5 far bank",
-   "piece": "v8_head_ledge_draft_1",
+   "piece": "v8_head_ledge_tc",
    "at": [
     18.3,
     4
    ],
    "turn": 185,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "g5 far bank",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     17.3,
     6.8
    ],
    "turn": 165,
-   "scale": 1.5,
-   "sink": 0.15,
+   "scale": 1.15,
+   "sink": 0.1,
    "gather": 3.0,
    "reach": 1.2,
    "fit": 1.0
   },
   {
    "name": "h gold staghorns out of the slope",
-   "piece": "v8_head_ledge_draft_3",
+   "piece": "v8_head_ledge_tc",
    "at": [
     -11.4,
     8.6
    ],
    "turn": 0,
-   "scale": 0.9,
-   "sink": 0.12,
+   "scale": 0.75,
+   "sink": 0.04,
    "gather": 2.4,
    "reach": 1.2,
    "fit": 0.6
