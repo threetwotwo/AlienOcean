@@ -7,6 +7,13 @@
 - Plan: tools/blockout/garden_steps/way_groups.json, run on the scene after domes_apart.json. Dyed for it: a table coral in soft rose, teal staghorns, thickets, fingers and one teal antler (v249, `dye.py` 0.3.1).
 - LEARNT: she swims the garden at her own height, from behind her: a goal must stand clear of what is behind it in that picture, and pale, for red is brown from 12 m on.
 
+## 0.6.0-dev (26 Dec 2026, speed thread): the calm garden a tenth lighter, its slowest frame a third
+Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning); the slowest frame, when the maps from above are drawn again, 9.4 to 6.5. Same picture. Not timed on the Mac.
+- Stirred light (blockout/blockout_stir.gd): all 2,400 flash slots, 288,000 triangles, went through every picture of a place with it (eye, mirror, maps), at noon too. Now only the slots with a living flash. tests/test_stirred_light.gd, in run_all with a planted fault. Its clock starts again in stillness: the slots keep the moment in half precision, so flashes came half a second off after a quarter of an hour.
+- Stones' sun shadows (world_dress/shadow_copy.gd): the engine's coarser levels also keep the normals right, so the garden's big stones, 4 to 27 m long, cast 18,000 to 60,000 triangles. By the shape alone a third fewer at the same true error, measured against the drawn stones on white ground at four views and two suns (1.6 % of the pixels off by a fifth, before and now). Levels far off likewise. AO_ROCK_SHADOW_SHAPE=0 = as before. Test SC8.
+- Maps from above (SeaFloorMap, RockShade): stones, corals and soft corals have light copies for them, true to a quarter of a texel (AO_MAP_COPIES=0 = as before). The looks close over the ground had drawn the soft corals' finest arms. And a map is never drawn in a frame that also draws the sea's mirror, except after a jump.
+- Hidden corals: a new look after .35 m of her way, not .2.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the garden's hill with the domes without copies side by side (Gary: "Yes, use it and go on")
 - What you will see: the hill keeps its groups, places and colours, but no coral has its double beside it any more; bare dark rock rests between the groups; one tall fan is its high point, with an open antler and a leaning tower against the water.
 - Counted on the hill: 45 of 100 corals had the same mesh within a metre, now 3 (254 corals, now 211). Two blind judges, order swapped, took the new hill in both views on all four questions (less copied, grouping, verticality, white space).
