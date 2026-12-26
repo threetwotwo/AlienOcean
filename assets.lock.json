@@ -31047,55 +31047,6 @@
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
-   "md5": "9ba9558192dfa63c68fd5c8367a1f858",
-   "bytes": 9125492,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
-   "md5": "f78ce15bd1a398f97279c5f02e7f14e3",
-   "bytes": 1965920,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
-   "md5": "2d1dbb7bbc100f80f5059b55f5cd9ff2",
-   "bytes": 484976,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
-   "md5": "5faa7b0021ca11f39cf907f7a244dda7",
-   "bytes": 380852,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
-   "md5": "7922470528e5d738d74035f3341312a1",
-   "bytes": 11089,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
-   "md5": "0c9f622fa24eb381d636777cc6dea8c2",
-   "bytes": 4115,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
-   "md5": "5b0b1017619aafbd1978053bf2b4e3dd",
-   "bytes": 2134,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r13_dec25/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v238.glb",
    "md5": "18d9d1dd3a0b156ab663434204801545",
    "bytes": 866696,
@@ -35954,6 +35905,286 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249.glb",
+   "md5": "40272e323e23bdc3a945f3bef75eed11",
+   "bytes": 673460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249_l1.glb",
+   "md5": "ed747808382dbb14afb2e1e8e20663c3",
+   "bytes": 217560,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249_l2.glb",
+   "md5": "a5e59a1d49f5bc6e2ed8743656a62b9f",
+   "bytes": 73604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249_l3.glb",
+   "md5": "29bb649433ed6d9ae6c57441bf691835",
+   "bytes": 24248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249_l4.glb",
+   "md5": "70e65a31849d9d32aa2c22b78ee3031e",
+   "bytes": 13696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v249.glb",
+   "md5": "4e9baf9bee3036c4bb10a23cc4498159",
+   "bytes": 673372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v249_l1.glb",
+   "md5": "ca6374a3cfb73647a91222313ebec3e5",
+   "bytes": 217556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v249_l2.glb",
+   "md5": "85a88aecf7b91ecf67c37b0de10a3954",
+   "bytes": 73596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v249_l3.glb",
+   "md5": "7869c48005737d99c7d3de7ab9f73614",
+   "bytes": 24244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_lilac_v249_l4.glb",
+   "md5": "55622b097b69ec094cfde26623fcfe90",
+   "bytes": 13692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_bluebell_v249.glb",
+   "md5": "879436f174c7de178db2775eb258658b",
+   "bytes": 668208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_bluebell_v249_l1.glb",
+   "md5": "cf1eda37785c74dc4eca0da272bee183",
+   "bytes": 216984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_bluebell_v249_l2.glb",
+   "md5": "ce6b7d004b45e401b0b90f4290adf65b",
+   "bytes": 73164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_bluebell_v249_l3.glb",
+   "md5": "5a90d2b7949e8c7cf82c033518dfcf87",
+   "bytes": 41532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_bluebell_v249_l4.glb",
+   "md5": "096104a320c2d705f9b97567a8d4d189",
+   "bytes": 22800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_lilac_v249.glb",
+   "md5": "f86a49c35ef27703d959920ab94b9127",
+   "bytes": 668120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_lilac_v249_l1.glb",
+   "md5": "db117a883b47e72efe1210cb53ccba10",
+   "bytes": 216980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_lilac_v249_l2.glb",
+   "md5": "e4cb19c5126ef6b324bb87e330b6d0e2",
+   "bytes": 73160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_lilac_v249_l3.glb",
+   "md5": "e6ec0d7d5918a132b264101b2cc0852a",
+   "bytes": 41524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_lilac_v249_l4.glb",
+   "md5": "e3aab4899d5c6a4ceed4ed9f65319f07",
+   "bytes": 22792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_bluebell_v249.glb",
+   "md5": "b5ecab3193948662714ed759a93982d9",
+   "bytes": 621640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_bluebell_v249_l1.glb",
+   "md5": "38e6251a89c8e47808cbc627e5684bd1",
+   "bytes": 216792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_bluebell_v249_l2.glb",
+   "md5": "2b506151e2d1f039f7217c9893544bf8",
+   "bytes": 73116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_bluebell_v249_l3.glb",
+   "md5": "7e1fc752d32ceba649af213e979d76d0",
+   "bytes": 15244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_bluebell_v249_l4.glb",
+   "md5": "1941a847e1e00e394585f3569d303197",
+   "bytes": 6976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_lilac_v249.glb",
+   "md5": "26926ccccdd753480a81c03277f8a33c",
+   "bytes": 621548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_lilac_v249_l1.glb",
+   "md5": "adab38918f43971957cef4be33bf2a74",
+   "bytes": 216788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_lilac_v249_l2.glb",
+   "md5": "af1d7521c28788b495e630d2b14ca08e",
+   "bytes": 73112,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_lilac_v249_l3.glb",
+   "md5": "cd71037d86b80afb801f1427d38b6501",
+   "bytes": 15236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_lilac_v249_l4.glb",
+   "md5": "0c1a13116cc8cf907bef8c4cef36474d",
+   "bytes": 6968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_bluebell_v249.glb",
+   "md5": "b6778cc8abff6155c0451fb033a599b4",
+   "bytes": 630104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_bluebell_v249_l1.glb",
+   "md5": "f62f6381e42f90c9e3aa659a1e337f1b",
+   "bytes": 217512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_bluebell_v249_l2.glb",
+   "md5": "5c3a6029cfae8d6e3520c3d7be18fe5a",
+   "bytes": 73504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_bluebell_v249_l3.glb",
+   "md5": "01cf1f0298ea869040f3ce22ae5e3a5e",
+   "bytes": 29148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_bluebell_v249_l4.glb",
+   "md5": "0fc69388bb7ddcc10cd29eadc687d9da",
+   "bytes": 16588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_lilac_v249.glb",
+   "md5": "4da9857895bd505309f001402c831a5d",
+   "bytes": 630016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_lilac_v249_l1.glb",
+   "md5": "52db81b6f9e94fe4541bcae1bb53e9f0",
+   "bytes": 217508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_lilac_v249_l2.glb",
+   "md5": "8a93a3218667ff3855c5c8464a24b70e",
+   "bytes": 73500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_lilac_v249_l3.glb",
+   "md5": "02813f82a8cb414a3c903ef61029a2d4",
+   "bytes": 29140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_lilac_v249_l4.glb",
+   "md5": "9fc26888f8167c794f93053e717c7d32",
+   "bytes": 16580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v249.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248.glb",
    "md5": "caf224d9dc4074d459bed51886901890",
    "bytes": 977168,
@@ -36073,55 +36304,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "1efc8f4a68d0b3c073f50451b1b54f17",
-   "bytes": 11769156,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "3c96820b7bbb4a1d3614d20790659606",
-   "bytes": 1868424,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "3fba59fa2f4dac288157867ba7c5e8d6",
-   "bytes": 425540,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "5c5f04e8c03175e7cea3485be26d5421",
-   "bytes": 326976,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "6b8fc32d8be6832bb9e6c2f4c52d59f7",
-   "bytes": 23543,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
-   "md5": "31a66cca1bdf10ceaab29949205e881b",
-   "bytes": 9851,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
-   "md5": "e3b4be9dc120478a0403144d2bb8199e",
-   "bytes": 10413,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r5_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
    "md5": "0db5b205ff31aefcf674b8391aa3e881",
    "bytes": 11391572,
@@ -36217,6 +36399,104 @@
    "md5": "05fdc875fc3708f319800331fece2b71",
    "bytes": 21543,
    "store": "project files assets/creatures/lutjanus_kasmira_nemo/r17_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
+   "md5": "577100ce7c5e0a51e37a062bec41ed0b",
+   "bytes": 11374876,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
+   "md5": "a3373a62d109d7c5a12c88d1af5b1b2f",
+   "bytes": 1880816,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
+   "md5": "e7dd36c587b9db97efcb29f8311e1f5a",
+   "bytes": 480880,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
+   "md5": "7f56130672cf82d7806104b76f702d55",
+   "bytes": 378116,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
+   "md5": "a36adeb760578fb53b8114c7d30be259",
+   "bytes": 10873,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
+   "md5": "6dfd2d44c761eca457dbf7ed9e848f2b",
+   "bytes": 3441,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
+   "md5": "287c40e4fa12a491c825c3988e0ebfaf",
+   "bytes": 2145,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r14_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
+   "md5": "4ccbfdc25cc29b3ff5f7e7221ee5bb00",
+   "bytes": 12310548,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
+   "md5": "159050ad1d4a59201d8f14093c409124",
+   "bytes": 1871512,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
+   "md5": "74e22905d6f6b6e9f8e0efea6d942a60",
+   "bytes": 426168,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
+   "md5": "899b74965d8092c195a862f5f46ea5cd",
+   "bytes": 326884,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
+   "md5": "3377a342fa79229a4d0f23e2817e013e",
+   "bytes": 24328,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
+   "md5": "31a66cca1bdf10ceaab29949205e881b",
+   "bytes": 9851,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
+   "md5": "18620227af0e08ffa87491b60352fcc3",
+   "bytes": 10538,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r6_dec26/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]

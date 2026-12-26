@@ -40,8 +40,8 @@ def edge_of(P):
 
 
 def axis(R):
-    """the body's own axis as y(u): from the mouth's front to the middle of the tail's root"""
-    O = R['outline']; SL = float(O['end']); m = R['mouth']['seam'][0][1]; e = 0.5 * float(edge_of(O['top'])(SL) + edge_of(O['bot'])(SL)); return lambda u: m + (e - m) * np.asarray(u, float) / SL
+    """the body's own axis as y(u): from the mouth's front to the middle of the tail's root. A mouth whose line was set off the axis (living file, mouth.front) says by how much: the axis stays where it was"""
+    O = R['outline']; SL = float(O['end']); m = R['mouth']['seam'][0][1] - float(R['mouth'].get('_off_axis') or 0); e = 0.5 * float(edge_of(O['top'])(SL) + edge_of(O['bot'])(SL)); return lambda u: m + (e - m) * np.asarray(u, float) / SL
 
 
 def fin_heights(m, skin, sgn):

@@ -111,7 +111,9 @@ const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_
 	"cl_sheen": 0.3, "cl_shadow": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
-const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
+const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35, "mark_bias": 0.0}
+##     Its marks are drawn as fine as the pixels hold (mark_bias 0, 26 Dec): the extra mip was taken against the specks that glitter on a mirror; on a convict surgeonfish of
+##     40 px it left two texels from bar to bar, and the bars were gone.
 ##     The sand's warm bounce reaches its pale belly mostly as it is (cl_veil_bounce 0.35): the full veil was made against a mirror belly reading cream, and
 ##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.

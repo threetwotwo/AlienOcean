@@ -1,10 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, hero corals thread): four tall corals of clearly different build, against the copied look
+- `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. In no scene yet. Three round lilac thickets of one build stood 345 times in the garden.
+- 12,000, 6,000 and 2,000 triangles, then 354 to 848 and 126 to 435 (a thicket: 540 and 243). Pictures: plans/calm_garden_level/corals_dec26/upright_*.
+- Placing: .8 to 1.2 times their size; standing up, at most about 15 degrees off, never square to a slope as a round thicket; the worn one on nearly level rock.
+
 ## 0.6.0-dev (26 Dec 2026, hero corals thread): soft polyps instead of grey spikes
 - What you will see: close to a branching coral its polyps are small soft cups in the coral's own colour, some open, some closed, closer together toward the tips. Before, they stood on it as even grey pegs. Now and before: plans/calm_garden_level/corals_dec26/polyps_new_above_old_below.jpg
 - world_dress/polyp_field.gd 0.2.0. Causes: the body was a square peg with a pointed end; it wore the file's raw paint while the arm under it has its deeper living colour; all were alike and evenly sown. 12 triangles each as before, about 25,000 at once in the fullest place (30,000 before).
 - They could come many seconds late after a start: their job was a low-priority one and waited behind the place's building. Now it goes first. A pick takes 68 ms on the worker (36 before, cloud machine), nothing on the main thread.
 - Supersedes: polyps 0.1.0. AO_POLYPS=0 is still none at all.
+## 0.6.0-dev (26 Dec 2026, speed thread): corals behind stones are left out in the calm garden
+- The eye was given every coral in its view, also those a stone hides: a tenth of the coral triangles at the pink ledge, a third at her start. world_dress/reef_cell.gd now looks on a worker thread from the eye to a box round each coral, against the stones (adapters/godot/scene_place.gd hands over a light copy of them that lies inside the drawn ones). Hidden = not given to the eye; its sun shadow, the mirror and the maps keep it. While she swims only the costly corals are asked, once she is still all of them. AO_REEF_BEHIND=0 = as before.
+- Million triangles, all passes, without the mirror: her start 2.92 to 2.66, pink ledge 6.04 to 5.84. Same picture: tests/test_reef_behind.gd (nightly, with a planted fault), 19 places without one pixel changed; with the eye .7 m on from where the job looked, at most 2 of 578,000 pixels in 133 pictures. Loading takes about a second longer on the cloud machine. Not timed on the Mac: place_time.gd asks "behind_stones" there.
 
 ## 0.6.0-dev (26 Dec 2026, speed thread): the garden's speed run counts from the same spot and asks two more questions
 - tools/perf_runner/place_time.gd 0.3.0: she is held at each view (her drift moved the pink ledge by .1 million triangles between runs), and the corals' pick is taken again standing still: after a jump it kept the slack of a very fast eye, up to .6 million triangles too many (ReefCell._process).

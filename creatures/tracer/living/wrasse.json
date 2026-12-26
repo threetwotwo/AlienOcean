@@ -51,12 +51,16 @@
   [0, -0.008], [0.01, -0.0172], [0.02, -0.0244], [0.035, -0.0322], [0.05, -0.039], [0.075, -0.05], [0.1, -0.0595], [0.15, -0.075], [0.2, -0.0865], [0.25, -0.0945], [0.3, -0.1005], [0.4, -0.107], [0.5, -0.108], [0.6, -0.106], [0.7, -0.101], [0.8, -0.09], [0.85, -0.082], [0.9, -0.0755], [0.95, -0.072], [1, -0.075]
  ],
  "top_from": "depth of the body on five side views: 0.23, 0.24, 0.25, 0.30 and 0.31 of the length (the last two big males, their heads turned a little to the eye); 0.27 taken. The specimen was 0.32 deep with a tail stem of 0.195; living stems are 0.12 to 0.18",
+ "nostrils": {"A": [0.042, 0.029], "P": [0.0487, 0.0235]},
+ "nostrils_from": "26 Dec, iNaturalist 9029215 (measured only): two small holes 2.35 and 2.05 of the eye's radii before its middle, a quarter and a half of a radius under it",
+ "cover": {"apex": 0.155},
+ "cover_from": "26 Dec, iNaturalist 292564442 (measured only): the opening's dark edge runs down behind the cheek and is gone at the belly's edge, x 0.15; the specimen's bone put its end at 0.07, under the eye",
  "eye": {
-  "x": 0.098,
-  "y": 0.012,
-  "R": 0.0215
+  "x": 0.092,
+  "y": 0.035,
+  "R": 0.0212
  },
- "eye_from": "73792431 (0.075, 0.012), 156380485 (0.087, -0.005), 302765909 (0.14, 0.025), 188665939 (0.12, -0.003 at the same head length): the living eye stands level with the snout, the specimen's stood at 0.047",
+ "eye_from": "26 Dec: the eye's place in the head's own height, which does not hang on how the fish is pitched: 0.61 to 0.65 on three from the side (iNaturalist 292564442, 9029215, 42079174, measured only), 0.58 head-on; at 0.012 it stood at 0.46, a whole eye too low. The four read before were seen from above or bent, their y read off the mouth: 73792431 (0.075, 0.012), 156380485 (0.087, -0.005), 302765909 (0.14, 0.025), 188665939 (0.12, -0.003 at the same head length): the living eye stands level with the snout, the specimen's stood at 0.047",
  "fins": {
   "d1": {
    "edge": [
