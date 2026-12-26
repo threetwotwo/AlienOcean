@@ -31,7 +31,7 @@
    ],
    "to": 0,
    "clear": 0.6,
-   "sink": 0.07,
+   "sink": 0.11,
    "large": [
     [
      "kf_cushion_a_rose_v248",
@@ -93,7 +93,7 @@
    ],
    "to": 90,
    "r": 1.6,
-   "sink": 0.1,
+   "sink": 0.2,
    "large": [
     [
      "kf_plate_a2_pink_v225",
@@ -107,13 +107,13 @@
    ]
   },
   {
-   "name": "the domes: two violet leaves that stood on their edges",
+   "name": "the domes: one violet leaf on its stem in place of two on their edges",
    "at": [
     4.85,
     1.0
    ],
    "to": 0,
-   "sink": 0.0,
+   "sink": 0.07,
    "large": [
     [
      "kf_plate_a3_violet_v225",
@@ -125,17 +125,7 @@
      250
     ]
    ],
-   "small": [
-    [
-     "kf_plate_a1_violet_v225",
-     0.62,
-     -20,
-     0.62,
-     1.0,
-     0.3,
-     140
-    ]
-   ]
+   "small": []
   },
   {
    "name": "the shaded end, left of the whips",
