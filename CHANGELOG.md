@@ -10,7 +10,7 @@ day the milestone was reached.
 - The foot is flatter and wider, so a seat of v257 is about 10 cm too deep: set the origin 2 to 5 cm above the sand. Placed in no scene.
 
 ## Sea whips on her way into the calm garden (26 Dec, garden picture thread)
-- What you will see: a tall bunch of violet sea whips with pale tips and a small one half behind it bend in the current before the big bare boulder on her way in, on a flat rubble foot with one small rose coral. One small animal in a view, never a sprinkle.
+- What you will see: a tall bunch of violet sea whips with pale tips and a small one apart bend in the current close against the big bare boulder on her way in, their rubble feet nearly under the sand, one small rose coral between them. One small animal in a view, never a sprinkle.
 - Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,209 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m); a kind may keep its near shapes farther off ("fine", read by `scene_place.gd`), for one whose paint is finer than its coarse triangles.
 - Learnt: bent stems seen along their bend read as straight sticks: turn the bend square to her look. A thin upright needs a dark, even thing behind it to be seen from 9 m. A crusted foot stone reads as a flowerpot, a flat rubble patch as grown. Not in the garden yet: the giant clam (upright on a bare face it reads as a brooch, tipped under a ledge as torn foil) and the feather star.
 
