@@ -640,7 +640,7 @@ def adapt(path, style=None):
 
 
 HEAD_SCALES = ('show', 'front', 'size', 'rim')      # record scales.head: how plainly they stand, how many eye diameters before the eye's middle they begin, how long they are (scales of the flank), the bare ring round the eye (eye radii, none to full)
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own', 'lean')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line

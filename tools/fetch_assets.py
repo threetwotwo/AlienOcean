@@ -4,7 +4,7 @@
 Test audit 28 Nov 2026: cloud test runs and shot tools ran without the lagoon pieces, sand textures and fish export (they are
 kept out of git), so the test level fell back to its stand-in floor and pictures showed an empty sea. This puts them in place.
 
-Usage: python3 tools/fetch_assets.py [--root /mnt/project-files] [--check] [--relock PREFIX]
+Usage: python3 tools/fetch_assets.py [--root /mnt/project-files] [--check] [--relock PREFIX] [--only PREFIX]
   --check   only report missing or wrong files (exit 1 if any), copy nothing.
   --relock PREFIX   rewrite md5 and bytes in assets.lock.json for every entry whose path starts with PREFIX from the copy IN
             THE STORE, then exit. Use it after uploading: the project files store re-encodes PNGs on upload (same pixels,
@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--root", default="/mnt/project-files")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--relock", default="")
+    ap.add_argument("--only", default="", help="only the files whose path starts so")
     a = ap.parse_args()
     lock_path = os.path.join(REPO, "assets.lock.json")
     lock = json.load(open(lock_path))
@@ -85,7 +86,7 @@ def main():
         sys.exit(0)
     copied = ok = bad = 0
     packs = {}
-    for f in lock["files"]:
+    for f in [f for f in lock["files"] if f["path"].startswith(a.only)]:
         dst = os.path.join(REPO, f["path"])
         if os.path.exists(dst) and md5(dst) == f["md5"]:
             ok += 1
