@@ -6,24 +6,6 @@
   [
    "_",
    [
-    -34,
-    -43,
-    -12
-   ],
-   1.4
-  ],
-  [
-   "_",
-   [
-    -31.6,
-    -43.6,
-    -12
-   ],
-   1.5
-  ],
-  [
-   "_",
-   [
     1.6,
     -4.9,
     -9.1
@@ -47,22 +29,174 @@
     -11.2
    ],
    1.6
+  ],
+  [
+   "staghorn_a0_gold_v218",
+   [
+    -33.61,
+    -43.17,
+    -11.87
+   ],
+   0.1
+  ],
+  [
+   "thicket_e2_lilac_v224",
+   [
+    -30.44,
+    -42.61,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_e_cream_v214",
+   [
+    -31.86,
+    -44.22,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "thicket_e1_cream_v216",
+   [
+    -32.17,
+    -43.66,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_e2_cream_v216",
+   [
+    -32.97,
+    -43.78,
+    -11.95
+   ],
+   0.1
+  ],
+  [
+   "thicket_d1_cream_v216",
+   [
+    -32.28,
+    -44.01,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "thicket_f1_orchid_v241",
+   [
+    -30.17,
+    -43.28,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_o1_v238",
+   [
+    -31.06,
+    -43.18,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w1_v238",
+   [
+    -33.66,
+    -44.42,
+    -11.97
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w1_v238",
+   [
+    -30.64,
+    -43.51,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w2_v238",
+   [
+    -30.39,
+    -43.79,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w3_v238",
+   [
+    -30.52,
+    -43.05,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "kit_bush_rose_w4_v238",
+   [
+    -31.05,
+    -43.69,
+    -11.89
+   ],
+   0.1
+  ],
+  [
+   "thicket_f2_gold_v249",
+   [
+    -31.73,
+    -42.5,
+    -11.9
+   ],
+   0.1
+  ],
+  [
+   "calm_tubes_1_v125",
+   [
+    -31.03,
+    -42.33,
+    -11.93
+   ],
+   0.1
   ]
  ],
  "ledge": [
   {
-   "name": "a whips and rose cushion, out of stone 28 (the lead tries its own rock here: then take this line out)",
+   "name": "a whips by the boulder (seats by the garden's lead)",
    "piece": "v8_head_ledge_tc",
    "at": [
-    -16.0,
-    -40.0
+    -15.6,
+    -39.6
    ],
-   "turn": 0,
-   "scale": 0.75,
-   "sink": 0.04,
-   "gather": 2.4,
-   "reach": 1.2,
-   "fit": 0.6
+   "turn": 50,
+   "scale": 0.8,
+   "sink": 0.09,
+   "seats": [
+    [
+     "whip_a_lavender_v258",
+     -15.65,
+     -39.01,
+     -11.696
+    ],
+    [
+     "whip_b_lavender_v258",
+     -15.54,
+     -38.5,
+     -11.668
+    ],
+    [
+     "bush_rose_o4_v238",
+     -16.0,
+     -38.81,
+     -11.746
+    ]
+   ]
   },
   {
    "name": "b first view, left foot, out of stone 9",
@@ -82,15 +216,30 @@
    "name": "c red fans",
    "piece": "v8_head_ledge_tc",
    "at": [
-    -33.2,
-    -46.6
+    -33.0,
+    -46.0
    ],
-   "turn": 165,
-   "scale": 1.0,
-   "sink": 0.04,
+   "turn": 237,
+   "scale": 1.05,
+   "sink": 0.13,
    "gather": 2.6,
    "reach": 1.2,
-   "fit": 0.6
+   "fit": 0.2,
+   "turn_by": 0
+  },
+  {
+   "name": "d0 gold pillars and round corals",
+   "piece": "v8_head_ledge_tc",
+   "at": [
+    -32.2,
+    -43.6
+   ],
+   "turn": 0,
+   "scale": 0.8,
+   "sink": 0.09,
+   "fit": 0.6,
+   "gather": 1.8,
+   "reach": 1.0
   },
   {
    "name": "d amber fan, out of stone 15",

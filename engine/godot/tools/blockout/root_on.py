@@ -35,7 +35,7 @@ def fit(s, sand, d, way, loose):
         for m in e["at"] if "/kf_" in e["file"] else ():
             M = np.array(m, float).reshape(3, 4); h = lift.get((os.path.basename(e["file"])[:-4], *M[:, 3].round(2).tolist()))
             if h is None and any(q in e["file"] for q in R.ON_SAND): k = ((((M[:2, 3] - best[1]) @ turned) + half) / c).astype(int); h = top[k[0], k[1]] if ((k >= 0) & (k < n)).all() else -9; h = h if h > .02 else None      # those that live on sand too
-            if h is not None and z0 + h - .03 > M[2, 3]: m[11] = round(z0 + h - .03, 4)
+            if h is not None and z0 + h - .05 > M[2, 3]: m[11] = round(z0 + h - .05, 4)
     held = [id(r) for r, o in zip(rows, best[5]) if o > .4]; loose[:] = [r for r in loose if id(r) not in held]
 
 def root(s, sand, reach=.6, zones=(), drop=False):
