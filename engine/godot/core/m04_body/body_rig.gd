@@ -3826,6 +3826,7 @@ var _br_leg := {-1.0: 0.0, 1.0: 0.0}
 const SW_SAG_W := 48.0                              # rad/s: (motion10 r2) how fast the chain's sag shows as her tone lets go (critically damped: there in 0.1 s. The flow has her let-go legs at once, the stream's hold on the shin within a frame at a cruise, SW_SHIN_LAY; at her tone's own 16 the cruise's upbeat stood on over her knees, J71 st_shin_max +0.1 / +0.2)
 const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) how fast her legs' tone lets go of the kicking line as she stops kicking (critically damped, exact at any step: m02's hold falls in one tick)
 const SW_SHIN_LAY := 0.02                           # m of her travel: the stream lays a let-go shin into its line over this (an e-fold: at 3 m/s within 20 ms, three of them; at rest never, her tone's SW_LETGO_W does)
+const SW_LAY_T := 0.05       # s
 var _sw_lay := 0.0                                  # 0..1: the stream's hold on her let-go shin (SW_SHIN_LAY)
 var _sw_letgo := Vector2(-1.0, 0.0)                 # (swim r9 finish) her legs let go of the kicking line (1) or held in it (0), and its rate (x < 0: not yet taken)
 var _sw_sag := Vector2(-1.0, 0.0)                   # (motion10 r2) how far her tone has let go of her legs for the chain's sag to show (0 held .. 1), and its rate (x < 0: not yet taken)
@@ -4647,7 +4648,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# in the first 20 Hz tick, so the cruise's upbeat stood on. Two clocks: her tone lets go at SW_LETGO_W whatever her
 		# speed, and the flow lays the limp shin by her travel (SW_SHIN_LAY: at 3 m/s within a frame, as sl_w's own note
 		# says; at B44's pace no faster than her tone). The hold is the further on of the two. st_shin_max -0.7 / -0.3
-		if lg_goal >= _sw_lay: _sw_lay += (lg_goal - _sw_lay) * (1.0 - exp(-dt * s.vel.length() / SW_SHIN_LAY))
+		# (the girl, 26 Dec: let go at a sprint her boots dropped 62 mm in that tick, seen as a jerk: her thick trousers and boots take SW_LAY_T s to be laid, however fast she goes)
+		if lg_goal >= _sw_lay: _sw_lay += (lg_goal - _sw_lay) * (1.0 - exp(-dt * minf(s.vel.length() / SW_SHIN_LAY, 1.0 / SW_LAY_T if arm_stroke > 0.0 else INF)))
 		else: _sw_lay = maxf(lg_goal, minf(_sw_lay, _sw_letgo.x))     # (kicking again her tone takes the shin back)
 		# each leg's wave, solved once here: the thigh's and shin's angles off the body axis (+ toward her back), from
 		# the knee's and the ankle's places on the travelling wave (_sw_leg)

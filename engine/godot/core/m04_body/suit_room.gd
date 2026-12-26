@@ -14,7 +14,7 @@ const GIVE_FORE := 0.003
 const GIVE_LEG := [0.016, 0.008, 0.004]          # thighs touch at the top, that is how padded trousers sit
 const STEPS := 9
 const MORE := 1.4                                # each round goes a little farther than it must, or the last mm take for ever
-const CALM := [28.0, 12.0]      # rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
+const CALM := [28.0, 12.0]; const CALM_LAND := [55.0, 14.0]      # rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
 const NONE := 0.0004                             # m: nobody sees less
 const REACH := 0.10                             # m: what is farther apart than this cannot meet in one turn
 const FINGERS := ["index_", "middle_", "ring_", "pinky_", "thumb_"]
@@ -30,7 +30,8 @@ var fld := []                                    # [data, origin, nx, ny, nz] tr
 var spine: Array = []; var sy0 := 0.0; var sdy := 0.02; var sw: Array = []
 var arm := {}; var leg := {}                     # side -> [[bone, place in the bone's frame, radius, padding that may give, part (0 upper, 1 fore)]]
 var usec := 0
-const LEAD := 0.071; const LEAD_MAX := 0.5         # s, rad
+const LEAD_MAX := 0.5                            # rad
+var pace := CALM                                 # CALM, or on land, where her arms swing faster and shorter, CALM_LAND
 var arm_was := {}                                # side -> the turns of her arm, forearm and hand, each in the one before, as posed in the last picture
 var held := {}                                   # side -> [turn of the arm, turn of the forearm against it, the speed of each] as last given, seen from her chest; "head" -> [turn, speed]
 var last := {}                                   # the skeleton as last given
@@ -82,18 +83,18 @@ static func _w_of(q: Quaternion) -> Vector3:
 	var v := Vector3(q.x, q.y, q.z); var l := v.length(); return v * (2.0 * atan2(l, q.w) / l) if l > 1e-6 else Vector3.ZERO
 ## what she gives, x (axis times rad), after what the pose asks, to: critically damped, so the arm has a speed of its own. Asked anew every picture, `to` hops about by some degrees from one to the next,
 ## and followed straight away her hands shook by up to 44 mm to and fro. Seen, 26 Dec 2026: "Do you see the girl jittering around when swimming"
-static func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float) -> Array:
-	var w: float = CALM[0] if (to - x).dot(to) > 0.0 else CALM[1]
+func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float) -> Array:
+	var w: float = pace[0] if (to - x).dot(to) > 0.0 else pace[1]
 	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); return [to + (d + j) * e, (v - j * w) * e]
 static func _cap(q: Quaternion, most: float) -> Quaternion:
 	return _q(_w_of(q).limit_length(most))
 
-## her arm where it will be in LEAD s if it goes on as it goes: room is asked for there, so that an arm that gives way at its own speed has given way in time
+## her arm where it will be in as long as she takes to give way (2 / CALM s) if it goes on as it goes: room is asked for there, so that an arm that gives way at its own speed has given way in time
 func _soon(bones: Dictionary, s: String, dt: float) -> Dictionary:
 	var at: Transform3D = bones["spine_03"]; var to := at; var out := {}; var was: Array = arm_was.get(s, []); var now := []; var i := 0
 	for b in ["upperarm_" + s, "lowerarm_" + s, "hand_" + s]:
 		var x: Transform3D = at.affine_inverse() * (bones[b] as Transform3D); var q := x.basis.get_rotation_quaternion(); now.append(q); var y := x
-		if dt > 1e-4 and was.size() == 3: y.basis = Basis(_q((_w_of(q * (was[i] as Quaternion).inverse()) * (LEAD / dt)).limit_length(LEAD_MAX))) * x.basis
+		if dt > 1e-4 and was.size() == 3: y.basis = Basis(_q((_w_of(q * (was[i] as Quaternion).inverse()) * (2.0 / float(pace[0]) / dt)).limit_length(LEAD_MAX))) * x.basis
 		at = bones[b]; to = to * y; out[b] = to; i += 1
 	arm_was[s] = now; var hand := to * at.affine_inverse()      # (the fingers go with the hand)
 	for q in arm[s]: if not out.has(q[0]): out[q[0]] = hand * (bones[q[0]] as Transform3D)
@@ -103,7 +104,7 @@ func _soon(bones: Dictionary, s: String, dt: float) -> Dictionary:
 ## dt: s since the last picture, 0 = begin anew.
 func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 	if not ok or not bones.has("upperarm_l"): return bones
-	var t0 := Time.get_ticks_usec(); var out := bones.duplicate()
+	var t0 := Time.get_ticks_usec(); var out := bones.duplicate(); pace = [lerpf(CALM[0], CALM_LAND[0], on_land), lerpf(CALM[1], CALM_LAND[1], on_land)]
 	if on_land < 0.5: _legs(out, 1.0 - 2.0 * on_land)
 	# the made pose seen from each spine joint and the head, so that the fields are asked where they were made
 	var back: Array[Transform3D] = []
