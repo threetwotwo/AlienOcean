@@ -10,7 +10,7 @@
 ## A vessel answers: rec (small_sub.json), frame() -> Transform3D, velocity: Vector3, sub (submersible.gd), drive(dt, input), room_below() -> float (m under the door).
 extends RefCounted
 
-const REACH := 4.5            # m from her eye to the door
+const REACH := 5.5            # m from her eye to the door: wherever she is within 4.8 m of the hull, since it turns its nose to her and the door lies behind its middle
 const EYE_UP := 0.62          # seated eye over the seat (body_act SEAT_EYE_UP)
 const EYE_FWD := 0.06
 const UNDER := 0.85           # m: her eye this far under the ring before she goes up (she lies flat there: shallow water leaves 1.5 m under the door)

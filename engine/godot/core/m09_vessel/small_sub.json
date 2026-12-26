@@ -21,6 +21,7 @@
 		"sonar": {"hand": "R", "node": "push", "travel": 0.013, "grip": {"kind": "button", "at": [0, 0.029, 0.004], "axis": [0, 1, 0], "palm": [0, -0.57, -0.82], "r": 0.014, "quick": 1.5}},
 		"lamps": {"hand": "L", "node": "lever", "throw": 0.42, "grip": {"kind": "button", "at": [0, 0.062, 0.015], "axis": [0, 1, 0], "palm": [0, -0.35, -0.94], "r": 0.012, "quick": 1.5}}
 	},
-	"screens": {"at": [[-0.335, 0.0, -0.800], [0.335, 0.0, -0.800]], "size": [0.345, 0.200], "before": 0.016},
+	"worn": [[-0.262, -0.20, -0.62, 0.16], [0.262, -0.20, -0.62, 0.16], [0.0, -0.16, -0.60, 0.12], [0.0, -0.40, 0.33, 0.20], [-0.54, -0.40, 0.42, 0.24], [0.54, -0.40, 0.42, 0.24]],
+	"screens": {"at": [[-0.335, 0.0, -0.800], [0.335, 0.0, -0.800]], "size": [0.345, 0.200], "before": 0.016, "gauge": 0.105},
  "camera": {"dist": 4.35, "dist_speed_add": 0.7, "dist_boost_add": 0.5, "shoulder_x": 0.0, "shoulder_y": 1.22, "look_ahead": 11.0, "ots_fov": 70.0, "ots_fov_speed_add": 5.0, "fp_fov_cap": 84.0, "ots_roll_scale": 0.35, "ots_level_up": 0.85, "carve_lead_scale": 0.05, "head_hide_dist": 0.25}
 }
