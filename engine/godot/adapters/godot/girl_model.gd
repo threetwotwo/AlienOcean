@@ -6,7 +6,8 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
-const SMILE_REST := 0.45      # the sculpted face is still; friendly and calm is about half of her smile
+const SMILE_REST := 0.85      # the sculpted face is still and reads stern from afar; friendly and calm is most of her closed smile ...
+const BROW_REST := 0.40       # ... and brows a little up (26 Dec 2026: with 0.45 and flat brows she had lost her charm)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
@@ -32,6 +33,9 @@ const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 var hands: RefCounted = null
 ## how softly light goes round her skin, face and hands alike (0 = the film model's law; Gary, 26 Dec 2026: "shading seems to hard")
 const SKIN_SOFT := 0.6
+## her baggy suit moves by itself (core/m04_body/suit_cloth.gd, 26 Dec 2026; AO_SUIT_CLOTH=0: stiff)
+const SuitCloth := preload("res://core/m04_body/suit_cloth.gd")
+var cloth: RefCounted = null
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
@@ -49,8 +53,9 @@ func _load() -> bool:
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
+	if OS.get_environment("AO_SUIT_CLOTH") != "0": cloth = SuitCloth.new(bind, rest)
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
-	smile_rest = SMILE_REST; strain_share = STRAIN_SHARE
+	smile_rest = SMILE_REST; brow_rest = BROW_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
@@ -141,7 +146,17 @@ func apply(bones: Dictionary) -> void:
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
+	if cloth != null and cloth.ok: _cloth(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+
+## last of all the cloth: it follows the finished pose and moves nothing but itself
+func _cloth(dt: float) -> void:
+	var m := []; m.resize(cloth.used.size()); var at := {}
+	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
+	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
+	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+func show_cloth() -> void:
+	var s: ShaderMaterial = mats["suit"]; s.set_shader_parameter("cloth_on", 1.0); s.set_shader_parameter("cloth_d", cloth.out); s.set_shader_parameter("cloth_axis", cloth.axis); s.set_shader_parameter("cloth_mid", cloth.mid); s.set_shader_parameter("cloth_fold", cloth.fold); s.set_shader_parameter("cloth_fold2", cloth.fold2)
 
 ## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
 const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
