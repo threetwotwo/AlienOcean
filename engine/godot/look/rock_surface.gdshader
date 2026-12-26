@@ -38,6 +38,7 @@ uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
 uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
+uniform float dust_k = 0.92;       // how closed it is; none where real sand has drifted against the rock (scene_place.gd): a coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
@@ -126,7 +127,7 @@ vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to
 
 float dust(vec3 p, float sand, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there. Next to nothing stays on a wall: at half its height a tall stone stood in a thin white line
 	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
-	return 0.92 * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
+	return dust_k * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
 }
 
 vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the sun sees it

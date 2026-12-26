@@ -45,8 +45,16 @@ norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 class Sand:
-    def __init__(self, box, g): self.h = np.frombuffer(base64.b64decode(open(os.path.join(box, g['file'])).read()), '<i2').reshape(g['ny'], g['nx']) / 100.0; self.o = (g['x0'], g['y0']); self.c = g['cell']
+    """the ground's height as it is seen: the level's map, and over it the sand that has drifted against the rocks (tools/rock_cast/sand_bank.py, a file named *bank* among the ground's "drawn")"""
+    def __init__(self, box, g):
+        self.h = np.frombuffer(base64.b64decode(open(os.path.join(box, g['file'])).read()), '<i2').reshape(g['ny'], g['nx']) / 100.0; self.o = (g['x0'], g['y0']); self.c = g['cell']; self.bank = None
+        for f in g.get('drawn', []):
+            if 'bank' in os.path.basename(f): sys.path.append(os.path.join(HERE, '../rock_cast')); from sand_bank import drawn; P = drawn(f.replace('res:/', GODOT))[0]; self.bank = cKDTree(P[:, :2]), P[:, 2]
     def __call__(self, p):
+        p = np.atleast_2d(p); z = self.bed(p)
+        if self.bank is None: return z
+        d, i = self.bank[0].query(p[:, :2], k=4, distance_upper_bound=.13); w = 1 / np.maximum(d, 1e-4); w[~np.isfinite(d)] = 0; k = w.sum(1) > 0; h = np.r_[self.bank[1], 0]; z[k] = np.maximum(z[k], (w[k] * h[i[k]]).sum(1) / w[k].sum(1)); return z
+    def bed(self, p):
         p = np.atleast_2d(p); u = np.clip((p[:, 0] - self.o[0]) / self.c, 0, self.h.shape[1] - 1.001); v = np.clip((p[:, 1] - self.o[1]) / self.c, 0, self.h.shape[0] - 1.001); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; h = self.h
         return h[j, i] * (1 - a) * (1 - b) + h[j, i + 1] * a * (1 - b) + h[j + 1, i] * (1 - a) * b + h[j + 1, i + 1] * a * b
 

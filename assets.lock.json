@@ -30802,6 +30802,13 @@
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
+   "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
+   "md5": "f15e0f945cabbdec408ffa7f023c3f69",
+   "bytes": 1757544,
+   "store": "project files assets/world/calm_garden_r13/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
+  },
+  {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
    "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
    "bytes": 1776320,

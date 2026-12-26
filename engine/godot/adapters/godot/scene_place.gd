@@ -23,6 +23,7 @@ var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game:
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
+var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
@@ -57,7 +58,7 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
-			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
+			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: drifted = true; mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
 			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
 		i += 1
 
@@ -84,7 +85,7 @@ func _stones(list: Array) -> void:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
+			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.0 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
 

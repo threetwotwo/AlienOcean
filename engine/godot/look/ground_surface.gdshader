@@ -53,6 +53,7 @@ uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 // contact shade (13 Dec, lagoon surfaces, blind A9: rock base meets the sand "in a knife line"): sand skirts carry their occlusion
 // by the rock in UV2.x (1 open .. ~0.6 at the foot, export_pieces skirt); per instance, so only skirts read it (DressCell sets it).
+// UV2.y over 1.5: the ground there is built with ripples as height, so none are drawn (tools/rock_cast/sand_bank.py: a drift that lies half on such ground and half beyond it)
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
 uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
@@ -129,8 +130,8 @@ void fragment() {
 	G.share = 1.0; G.rub = 0.0;   // a piece of plain sand (adapters/godot/ground_split.gd): said here, so that nothing of the rock is in the program
 #endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
-	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = max(water_ripple_off, own_ripples); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
-	if (ripple_rest > 0.0 && fp < 0.08) {   // (past that no ripple is drawn)
+	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; float built = contact_k * step(1.5, UV2.y); G.noRipple = max(max(water_ripple_off, own_ripples), built); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+	if (ripple_rest > 0.0 && built < 0.5 && fp < 0.08) {   // (past that no ripple is drawn)
 		float lie = vn3(Wg, vec3(P.xy / 2.6, 5.3)) + 0.35 * (vn3(Wg, vec3(P.xy / 0.9, 9.1)) - 0.5), turn = 0.6 + 4.0 * (vn3(Wg, vec3(P.xy / 3.4, 2.7)) - 0.5);
 		G.noRipple = max(G.noRipple, ripple_rest * (1.0 - smoothstep(0.36, 0.56, lie)));
 		if (flow_on < 0.5) G.flow = ripple_rest * vec2(cos(2.0 * turn), sin(2.0 * turn));   // each patch takes the nearest of the rule's eight fixed directions
