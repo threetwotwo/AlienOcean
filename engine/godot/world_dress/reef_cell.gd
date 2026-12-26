@@ -828,7 +828,7 @@ func stats() -> Dictionary:
 	var s := {"mmi": 0, "instances": [0, 0, 0, 0, 0], "hard": hard_xf.size() / 13, "soft": soft_xf.size() / 5, "chunks_filled": _next}
 	for i in _rids.size():
 		s.mmi += 1
-		s.instances[int(draw_tier[i])] += (draw_ids[i] as PackedInt32Array).size()
+		s.instances[maxi(draw_tier[i], 0)] += (draw_ids[i] as PackedInt32Array).size()
 	return s
 
 ## OUTLINES (reef life round 4): a colony's room toward a SurfGrow-frame direction d (unit, about in its seat plane) in height band b, metres.

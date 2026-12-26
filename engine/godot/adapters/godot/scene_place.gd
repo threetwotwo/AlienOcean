@@ -17,6 +17,8 @@ const LENS := 0.7536        # tan of half the height of the game's own view (74 
 const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
                             # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
 const SKIN := 2.4           # square metres of skin on a branching coral 1 m wide: one with more (an old bush, all fine arms) keeps its nearer levels longer, by its skin and not by its width, or its arms turn to shards
+const NEAR := "_fine.glb"    # a file beside a coral that carries a finer shape for close by (tools/reef/kit/near_level.py): its level -1, so what counts levels (shadows, the mirror) goes on as without it
+const NEAR_FAR := 1.6        # ... and so many times as far as the rule for the other levels asks: at 2.5 m a finger coral's ends were still hexagons, 15 pixels a side (27 Dec 2026)
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
 var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
@@ -112,14 +114,16 @@ func _reef(list: Array) -> void:
 			if got.drawn.is_empty(): break
 			levels.append(got.drawn[0]); if l == 0: blocks = got.blocks
 		if levels.is_empty(): continue
-		var box: AABB = levels[0][1] * levels[0][0].get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
+		var near := _read(file.trim_suffix(".glb") + NEAR) if FileAccess.file_exists(file.trim_suffix(".glb") + NEAR) else {}; var low := 0
+		var base: Mesh = levels[0][0]; if not near.is_empty(): levels.push_front(near.drawn[0]); low = -1
+		var box: AABB = levels[0][1] * base.get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
-		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
-		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
-		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(_skin(base) / SKIN)) * levels[0][1].basis.x.length()
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
+		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l + low] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
 		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
 		if PolypField.bears(file.get_file()): polyps.append([levels[0][0], levels[0][1], stand, tint])
@@ -131,7 +135,7 @@ func _reef(list: Array) -> void:
 				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
-			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
+			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l + low); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
 			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
 		if not r.solid: continue
