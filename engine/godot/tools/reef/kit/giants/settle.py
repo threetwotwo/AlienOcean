@@ -1,0 +1,47 @@
+"""settle.py 0.1.0 (giant tree thread, 27 Dec 2026): what the years leave on a giant once it stands. It reads the skin of a first, coarse growing and answers with more cords and hollows for the second.
+A giant made only of its big strands looks cast yesterday. Real old corals: limbs that broke and healed to a lipped stub, young shoots where light falls on old wood, and crowds of round young polyp houses where strands meet.
+All of it gathers at joins, shoulders and feet; the big backs stay calm (plans/look/STYLE.md)."""
+import math
+import numpy as np
+from scipy.spatial import cKDTree
+from cords import Cord, ball
+from grow import V, unit, curve, crook, soften, wander, size, R_END
+
+class Skin:
+    """the first skin as a place to settle on: points, outward ways, whose they are, how much they lie in a join (0 a free back .. 1 between strands)"""
+    def __init__(s, P, N, W, tags):
+        s.P, s.N, s.W, s.tag = P, N, W, tags[W]; s.t = cKDTree(P); g = np.random.default_rng(0); q = P + N * .30; d = s.t.query(q, workers=-1)[0]; s.join = np.clip(1 - d / .30, 0, 1)      # 30 cm out from a free back there is only water; in a join there is the next strand
+    def pick(s, w, rng, apart, n):      # n points by weight w, at least `apart` m from each other
+        out = []; p = w / w.sum(); c = rng.choice(len(p), min(n * 40, int((p > 0).sum())), False, p)
+        for i in c:
+            if all(np.linalg.norm(s.P[i] - s.P[j]) > apart for j in out): out.append(i)
+            if len(out) == n: break
+        return out
+
+def buds(T, S, w, families, rng, many=(2, 6), big=(.17, .40)):
+    """living heads that sit on old wood without a stem: the largest in the join, smaller ones round it. (Loose single knobs were tried first: at this size they read as dirt.)"""
+    for i in S.pick(w, rng, 1.6, families):
+        since = len(T.C); j = np.array(S.t.query_ball_point(S.P[i], .85)); j = j[S.N[j] @ S.N[i] > -.2]; k = np.exp(-(np.linalg.norm(S.P[j] - S.P[i], axis=1) / .45) ** 2) * (.3 + S.join[j]); got = []; n = int(rng.integers(*many))
+        for q in rng.choice(len(j), min(len(j), 60), False, k / k.sum()):
+            R = big[0] + (big[1] - big[0]) * rng.power(.8) * (1. if not got else .72)
+            if any(np.linalg.norm(S.P[j[q]] - c) < .95 * (R + r) for c, r in got): continue
+            p, v = S.P[j[q]], S.N[j[q]]; got.append((p, R)); c = p + v * R * .30; T.C.append(ball(c, R * .80, .25, 1)); m = int(rng.integers(8, 14)); e1 = unit(np.cross(v, [.3, .2, .9])); e2 = np.cross(v, e1); a0 = rng.uniform(0, 6.28)
+            for x in range(m): z = 1 - (x + .5) / m * .95; a = 2.39996 * x + a0; o = math.sqrt(1 - z * z); d = v * z + (e1 * math.cos(a) + e2 * math.sin(a)) * o; r = R * rng.uniform(.30, .42); T.C.append(ball(c + d * R * .86, r, .14, 2)); T.ends.append((c + d * (R * .86 + r * .8), r))
+            if len(got) == n: break
+        T.kin(since)
+
+def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
+    """young shoots on old wood, where light falls: each one a small tree of its own kind"""
+    for i in S.pick(w, rng, 1.6, families):
+        since = len(T.C); near = np.array(S.t.query_ball_point(S.P[i], .55)); H = rng.uniform(*tall)
+        for q in rng.choice(near, int(rng.integers(*many)), False):
+            p, n = S.P[q], S.N[q]; h = H * rng.uniform(.45, 1.); t = unit(n * .55 + V(0, 1.0, 0) + rng.normal(0, .22, 3)); a = R_END * rng.uniform(.52, .72) * (h / .8) ** .3; e = p + n * .1 + t * h; X = crook(curve([p - n * a * 1.2, p + n * h * .28, e]), rng, .05, .7); T.cord(X, np.linspace(a * 1.35, a * .85, len(X)), k=.6, tag=1); T.head(X, unit(X[-1] - X[-2]), p, rng.uniform(.38, .55))
+            if h > .5:
+                for _ in range(rng.integers(2, 4)): m = X[int(len(X) * rng.uniform(.4, .75))]; e = m + unit(rng.normal(0, .6, 3) + V(0, .8, 0) + n * .5) * h * .45; Y = curve([m, (m + e) / 2 + n * .05, e], .12); T.cord(Y, a * .75, k=.5, tag=1); T.head(Y, unit(Y[-1] - Y[-2]), p, .36)
+        T.kin(since)
+
+def scar(T, p, n, r, rng, deep=.8):
+    """where a limb broke off long ago: the wood closed over it from all sides to a low collar round a hollow. (Long stubs were tried first: they read as pipes.) -> the hollow"""
+    u = unit(np.cross(n, [.2, .3, .9])); v = np.cross(n, u); a0 = rng.uniform(0, 6.28); w = np.linspace(0, 2 * math.pi, 30); oval = 1 + .22 * np.cos(2 * (w - a0)) + .06 * np.sin(3 * w + a0)
+    for k, (d, up, t) in enumerate(((1.0, .10, .40), (1.45, -.10, .34))): X = p + n * r * up + (u * np.cos(w)[:, None] + v * np.sin(w)[:, None]) * (r * d * oval)[:, None]; T.cord(X, r * t * (1 + .28 * np.sin(w * 2 + a0 + k) * (.7 + .3 * np.sin(w))), k=.9, tag=0)
+    return (p + n * r * .7, p - n * r * deep, r * .66, r * .42, .14)

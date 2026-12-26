@@ -4,10 +4,12 @@ extends SceneTree
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var from := u[0]; var to := u[1]; DirAccess.make_dir_recursive_absolute(to)
+	var parts := {}      # <name>.partNN.raw = the blocks of one large tree
 	for f in DirAccess.get_files_at(from) if not "life_only" in u else PackedStringArray():
 		if not f.ends_with(".raw") or f.begins_with("coral_"): continue
 		var b := FileAccess.open(from.path_join(f), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
+		if b.get_length() - b.get_position() >= nv * 8: arr[Mesh.ARRAY_TEX_UV] = b.get_buffer(nv * 8).to_vector2_array()      # (the giants': polyps, depth)
 		var name_ := f.get_basename()
 		if name_.ends_with("_col"):
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var fs := PackedVector3Array(); fs.resize(ni)
@@ -17,7 +19,11 @@ func _initialize() -> void:
 			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); im.generate_lods(25.0, 60.0, [])
 			var m := im.get_mesh(); var l := []
 			for q in im.get_surface_lod_count(0): l.append(im.get_surface_lod_indices(0, q).size() / 3)
-			ResourceSaver.save(m, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS); print("BAKED ", name_, " ", ni / 3, " levels ", l)
+			print("BAKED ", name_, " ", ni / 3, " levels ", l)
+			if ".part" in name_: parts.get_or_add(name_.get_slice(".part", 0), []).append(m)
+			else: ResourceSaver.save(m, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
+	for k: String in parts: var r := Resource.new(); r.set_meta("parts", parts[k]); print("BAKED ", k, " in ", parts[k].size(), " blocks ", error_string(ResourceSaver.save(r, to.path_join(k + "_parts.res"), ResourceSaver.FLAG_COMPRESS)))
+	if "no_life" in u: quit(); return
 	_life(to.path_join("life.res"), u[2] if u.size() > 2 else "coral_trees")
 	quit()
 

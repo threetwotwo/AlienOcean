@@ -52,7 +52,8 @@ func floor_at(x: float, z: float) -> float:
 func feel_trees(hours: float) -> void:
 	_set = true; var sp := get_world_3d().direct_space_state; var rng := RandomNumberGenerator.new(); rng.seed = 77; var list := []; var crown: float = float(rec.crown_z) + _y0
 	for who in rec.trees:
-		var mi: MeshInstance3D = forest.named[who] if who is String else forest.each[int(who)]; var arr := mi.mesh.surface_get_arrays(0); var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var paint: PackedColorArray = arr[Mesh.ARRAY_COLOR]; var tips := PackedVector3Array()
+		var mi: MeshInstance3D = forest.named[who] if who is String else forest.each[int(who)]; var at := PackedVector3Array(); var paint := PackedColorArray(); var tips := PackedVector3Array()
+		for one in forest.meshes(who): var arr := one.surface_get_arrays(0); at.append_array(arr[Mesh.ARRAY_VERTEX]); paint.append_array(arr[Mesh.ARRAY_COLOR])
 		for i in 6000:
 			if tips.size() >= 70: break
 			var k := rng.randi() % at.size()
