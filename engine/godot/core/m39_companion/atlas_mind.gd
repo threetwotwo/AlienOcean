@@ -18,6 +18,9 @@ const LIDS := {"ease": Vector2(8, 4), "curious": Vector2(3, 4), "happy": Vector2
 const SHUT := Vector2(74, 22); const BLINK := 0.16      # s from open to open
 const SEES := 5.0               # m: a find he turns his eye to
 
+const SEES_SHIP := 14.0         # m: the same from a ship, before it or on its lid: he is its eyes, and his lens zooms
+const HOLDS := 2.4; const HOLDS_SHIP := 4.0      # s he stays on a find; with a ship long enough for her to look at her screen
+
 var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
 var find := {}                  # what he studies
 var gaze := "ahead"; var gaze_t := 3.0; var turns := 0; var seen := {}      # find id -> s since he last looked at it
@@ -76,15 +79,15 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	if state in [GO, OPEN, WORK]: at = find.pos
 	elif state == SHOW: at = her.pos + Vector3.UP * 0.05
 	else:
-		gaze_t -= dt
+		var ship: bool = her.has("hull") or perch == "sits"; gaze_t -= dt
 		if gaze_t <= 0.0:
 			turns += 1
-			if gaze != "ahead": gaze = "ahead"; gaze_t = 2.6 + 1.7 * fposmod(turns * 0.618, 1.0)
+			if gaze != "ahead": gaze = "ahead"; gaze_t = (2.6 + 1.7 * fposmod(turns * 0.618, 1.0)) * (0.4 if ship else 1.0)
 			else:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
-				if turns % 4 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
+				if turns % 8 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < SEES and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = 2.4 if perch != "sits" else 4.0
+						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best: best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on

@@ -16,20 +16,20 @@ class Roof:
 	func nearest_surface(p: Vector3, r: float, _f = null) -> Dictionary: return {"dist": y - p.y, "normal": Vector3.DOWN, "point": Vector3(p.x, y, p.z)} if y - p.y < r else {}
 	func ray(_a: Vector3, _b: Vector3) -> Dictionary: return {}
 
-## speed m/s, bend rad/s, dive m/s: from 3 s on; called at 6 s, sent away at 24 s, 34 s in all
+## speed m/s, bend rad/s, dive m/s: from 3 s on; called at 6 s, sent away at 44 s, 54 s in all
 func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at := INF) -> Dictionary:
 	var f = Flight.new(); var m = Mind.new(); var p = Perch.new(); var dt := 1.0 / hz; var c := Vector3(0, -8, 0); var y := 0.0; var world := Roof.new()
-	var o := {"states": ["away"], "sink": 0.0, "acc": 0.0, "low": INF, "off": 0.0, "wings": INF, "ball": INF, "spin": 0.0, "turned": 0.0, "touch": 0.0, "path": [], "sat": 0.0, "jump": 0.0, "level": 1.0, "up_at": 0.0}
+	var o := {"states": ["away"], "sink": 0.0, "acc": 0.0, "low": INF, "off": 0.0, "wings": INF, "ball": INF, "spin": 0.0, "turned": 0.0, "touch": 0.0, "path": [], "sat": 0.0, "jump": 0.0, "level": 1.0, "look": 0.0, "looks": [], "far": 0.0, "up_at": 0.0}
 	f.place(f.seat({"pos": c, "yaw": 0.0, "hull": R}, 1.0)); var v0 := Vector3.ZERO; var d0 := Transform3D.IDENTITY; var t_sat := 0.0
-	for i in int(34.0 * hz):
+	for i in int(54.0 * hz):
 		var t := i * dt; var k := smoothstep(3.0, 5.5, t); y += bend * k * dt; var v := Vector3(-sin(y), 0, -cos(y)) * speed * k + Vector3.UP * dive * k; c += v * dt
 		var at := Transform3D(Basis(Vector3.UP, y), c) * Transform3D(Basis(), LID); world.y = at.origin.y + 0.8 if t > roof_at else INF
 		var her := {"pos": c, "vel": v, "yaw": y, "look": Vector3(-sin(y), 0, -cos(y)), "busy": true, "hull": R}
-		var finds := [{"id": "fish", "pos": c + Vector3(sin(t * 0.9), 0.35, cos(t * 0.9)) * 4.0, "study": false}, {"id": "astern", "pos": c - Vector3(-sin(y), -0.1, -cos(y)) * 4.5, "study": false}]
+		var finds := [{"id": "fish", "pos": c + Vector3(sin(t * 0.9), 0.35, cos(t * 0.9)) * 4.0, "study": false}, {"id": "astern", "pos": c - Vector3(-sin(y), -0.1, -cos(y)) * 4.5, "study": false}, {"id": "far", "pos": c + Vector3(6.0, 1.0, -10.0), "study": false}]
 		m.step(dt, f, her, finds, world)
 		if fault == "hangs": for q in 2: m.blade[q].x = minf(m.blade[q].x, 20.0)
 		if fault == "hangs" and p.state == "down" and p.held: m.blade[0].x = 90.0; m.blade[1].x = 90.0
-		var pad := {"at": at, "vel": Vector3.ZERO if fault == "blind" else v, "turn": 0.0 if fault == "blind" else bend * k, "wants": t > 6.0 and t < 24.0}
+		var pad := {"at": at, "vel": Vector3.ZERO if fault == "blind" else v, "turn": 0.0 if fault == "blind" else bend * k, "wants": t > 6.0 and t < 44.0}
 		if fault == "drops" and p.held and p.state == "down" and p.height < 0.5: p.rel_v.y = -1.2
 		var mine: bool = p.step(dt, f, m, pad, world)
 		if mine: f.face(dt, her, v, p.share())
@@ -43,6 +43,9 @@ func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at
 			o.sink = maxf(o.sink, -p.rel_v.y); o.low = minf(o.low, over)
 			if over < 0.29: o.wings = minf(o.wings, minf(m.blade[0].x, m.blade[1].x))
 		if p.state == "sits":
+			if m.sees != null and m.gaze == "find": o.look += dt; o.far = maxf(o.far, f.pos.distance_to(m.sees))
+			if m.gaze == "find" and (o.looks.is_empty() or o.looks[-1][0] != m.turns): o.looks.append([m.turns, 0.0])
+			if m.gaze == "find": o.looks[-1][1] += dt
 			t_sat += dt; o.off = maxf(o.off, (drawn * Vector3(0, -Perch.FOOT, 0)).distance_to(dish.origin)); o.level = minf(o.level, drawn.basis.y.normalized().dot(dish.basis.y.normalized())); o.turned = maxf(o.turned, absf(wrapf(f.yaw - y, -PI, PI)))
 			if t_sat > 3.0: o.spin = maxf(o.spin, m.spin)
 		elif not p.held and f.pos.distance_to(c) < R and not (side < 0.9 and over > 0.4): o.ball = minf(o.ball, f.pos.distance_to(c))
@@ -65,7 +68,7 @@ func go() -> void:
 		ok("L5 jets off, turns to what lies astern: " + n, o.spin < 0.3 and o.turned > 2.6, "%.1f rad/s, up to %.0f degrees off the nose" % [o.spin, rad_to_deg(o.turned)])
 		ok("L6 no jump: " + n, o.acc < Flight.SHIP_THRUST * 1.6 and o.jump < 0.6, "%.1f m/s2, drawn at most %.2f m/s beside his own pace" % [o.acc, o.jump])
 		ok("L7 only over the lid does he enter the ship's ball: " + n, o.ball == INF, "%.2f m" % o.ball)
-		var worst := 0.0
+		var held: Array = o.looks.slice(1, -1).map(func(q): return q[1]); ok("L11 the ship's eyes: " + n, o.look > 0.5 * o.sat and o.far > 8.0 and not held.is_empty() and held.min() > 3.0, "on finds %.0f %% of the time, up to %.0f m away, %.1f s each at least" % [100.0 * o.look / o.sat, o.far, held.min() if not held.is_empty() else 0.0])
 		for hz in [30, 120]: var r := run(hz, q[1], q[2], q[3], fault); ok("L8 the same at %d a second: %s" % [hz, n], r.states == o.states and absf(r.touch - o.touch) < 0.5, "touches %.2f s and %.2f s" % [r.touch - 6.0, o.touch - 6.0])
 	var w := run(60, 0.0, 0.0, 0.0, fault, 18.0); ok("L9 he leaves by himself when the roof comes down to 0.8 m", w.states.slice(0, 4) == ["away", "down", "sits", "up"] and absf(w.up_at - 18.0) < 0.1, "at %.1f s" % w.up_at)
 	var u := run(60, 0.0, 0.0, 0.0, fault, 1.0); ok("L9 under such a roof he does not come", u.states == ["away"], str(u.states))
