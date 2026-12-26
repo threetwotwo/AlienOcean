@@ -1,5 +1,5 @@
 {
- "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): sea whips v258, a tall bunch close to the bare boulder (a hand's breadth off: against it two stems ran into the rock and their tips floated) and a small one apart, their rubble feet nearly under the sand (whole it read as a model stand), on her way in, so that their pale tips stand against the dark rock; both bend in one current along the rock, square to her look (toward her they read as straight sticks). One small rose bush at the foot. Not in it: a giant clam half way in (it wants to stand hinge down in a crack, mantle up, a small coral touching it, softer than turquoise) and a feather star.",
+ "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): sea whips v258, a tall bunch close to the bare boulder (a hand's breadth off: against it two stems ran into the rock and their tips floated) and a small one apart, their rubble feet nearly under the sand (whole it read as a model stand), on her way in, so that their pale tips stand against the dark rock; both bend in one current along the rock, square to her look (toward her they read as straight sticks). One small rose bush at the foot. Half way in one old giant clam v257 on the sand at a stone's foot, touching the violet round corals: whole on its collar, square to the sand; sunk deeper the sand cut its lip in two. By hand in soft: a gold feather star on the violet round coral at the domes, .13 m under its top on her side, where she swims past at 1.5 m; on the quiet stretch's flat golden stone it read as a scribble.",
  "reefs": [],
  "keep_n": false,
  "new": [
@@ -24,6 +24,16 @@
     20.0
    ],
    "soft"
+  ],
+  [
+   "kf_kit_clam_violet_a_v257",
+   [
+    0,
+    2.4,
+    5.0,
+    10.0,
+    16.0
+   ]
   ]
  ],
  "group": [
@@ -65,6 +75,27 @@
      1.0,
      0.3,
      40
+    ]
+   ]
+  },
+  {
+   "name": "half way in: an old clam grown in at the stone's foot, beside the violet round corals",
+   "at": [
+    5.0,
+    -5.8
+   ],
+   "to": 270.0,
+   "clear": 0.0,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_kit_clam_violet_a_v257",
+     0.95,
+     0,
+     0,
+     0.95,
+     1.0,
+     -8.0
     ]
    ]
   }
