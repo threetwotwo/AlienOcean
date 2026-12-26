@@ -6,10 +6,11 @@ day the milestone was reached.
 
 ## Three new small species for the calm garden: feather stars, giant clams, mushroom corals (26 Dec, reef thread; Gary: "Feel free to create more species")
 - Not placed yet: nothing in the game changes until the garden's lead sets them in a reef and Gary has seen it.
-- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
-- Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
-- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
-- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, 40 to 52 cm across, three builds of 13 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
+- Giant clam (`tools/reef/kit/giant_clam.py`, three old ones of about 60 cm, brown violet and teal, bright only along the lip, moss on the shell) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, ridged discs of 14 to 34 cm, a brown body with jade or plum ridges): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
+- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to eight discs round one large old one.
+- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v254`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
