@@ -2,6 +2,7 @@
 x sideways, y forward, z up, metres. The shared parts (eye, jet, lamp, joint) come from tools/small_sub/mission_kit.py."""
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "small_sub"))
 from mission_kit import *
+from parts import *
 bpy.utils.expose_bundled_modules(); import openvdb
 VOX = .0024
 def jet(r, at, R, d): thruster(r, at, d, R)
@@ -88,6 +89,5 @@ def jets(r, y1, x=.140, z=-.062, R=.045):
     for s in (-1, 1): jet(r, (s*x, y1-.012, z), R, AIM(s))
 def haunch(d, q, y0, y1, x=.140, z=-.062, R0=.074, R1=.064): return U(.055, d, seg(q, (x-.012, y0, z), (x, y1+.01, z), R0, R1))
 def bore(d, q, y1, x=.140, z=-.062, R=.051): t = np.hypot(q[:,0]-x, q[:,2]-z); d = cut(.012, d, np.maximum(t-.076, q[:,1]-y1)); return cut(.006, d, np.maximum(t-R, q[:,1]-y1-.05))
-def tail(r, y, z=0, R=.020): mesh("tail_ring", turned([(0,.012),(R*1.5,.012),(R*1.55,-.002),(R*1.25,-.010),(R*1.05,-.006)], (0,y,z)), "slate", r, 50); mesh("tail_light", grid(ell(R, R*.75, R, (0,y-.004,z)), 28, 16), "status", r)
 ring = lambda y, *blades, w=.0035: (lambda p: np.max([np.abs(p[:,1]-y)-w]+[.010-b(sym(p) if m else p) for b, m in blades], axis=0))      # a seam round the body that stops at the blades
 AIM = lambda s: (-s*.15, .96, .24)      # the water leaves a little outward and down, under her

@@ -17,15 +17,24 @@ static func surface(n: String, own := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	for q in [c, Color(0.5, 0.5, 1.0)]: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(q); t.append(ImageTexture.create_from_image(im))
 	m.set_shader_parameter("tex_color", t[0]); m.set_shader_parameter("tex_relief", t[1]); return m
 
-## a finished game body carries its paint in its points: the ships' and robots' one painted shell
-static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0); return m
+## a finished game body carries its paint in its points: the ships' and robots' one painted shell (read anew each time, so "reload" also takes a changed shader)
+static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = FileAccess.get_file_as_string("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0); return m
+
+## the painted skin that lies beside a body's file (name_n.png, name_m.png), if there is one
+static func skinned(path: String) -> ShaderMaterial:
+	var m := painted(); var p := path.get_basename()
+	if not FileAccess.file_exists(p + "_n.png"): return m
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im := Image.load_from_file(p + q[1]); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))
+	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("window_k", 1.0); m.set_shader_parameter("sun_k", 5.0)
+	for q in OS.get_environment("SKIN").split(",", false): m.set_shader_parameter(q.get_slice("=", 0), float(q.get_slice("=", 1)))      # e.g. SKIN=window_k=1,sun_k=2
+	return m
 
 static func body(path: String) -> Node3D:
 	var d := GLTFDocument.new(); var s := GLTFState.new()
 	if d.append_from_file(path, s) != OK: push_error("no body at " + path); return null
-	var n: Node3D = d.generate_scene(s)
+	var n: Node3D = d.generate_scene(s); var sk := skinned(path)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, painted() if mi.mesh.surface_get_format(k) & Mesh.ARRAY_FORMAT_COLOR and String(mi.mesh.surface_get_material(k).resource_name) == "shell" else surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
+		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, sk if mi.mesh.surface_get_format(k) & Mesh.ARRAY_FORMAT_COLOR and String(mi.mesh.surface_get_material(k).resource_name) == "shell" else surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
 	return n
 
 func _nums(k: String, i_: int, d: String) -> PackedFloat64Array:

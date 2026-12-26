@@ -57,10 +57,10 @@ def atlas():
         def inlay(a, t, W, w): k = soft(np.clip((t-.44)/.13, 0, 1))*soft(np.clip((.925-t)/.22, 0, 1)); return np.maximum(np.maximum(np.abs(a-W*.17)-W*(.02+.38*k), np.maximum(.455-t, t-.900)*.62), .0045-w)
         def plates(p):      # two pale shells, front and back, on a dark core: the core is seen as a line round the edge, in the window's frame and as a long inlay on each face
             q = m(p); a, b, c, t, W, T = L.own(q); w = window(q); d = cut(.0025, L(q), w-.0062)
-            rim = np.abs(b)-.0024; d = cut(.0030, d, np.maximum(rim, .20-t))                                            # the edge line
-            for lo, hi in ((.100,.128),): d = cut(.0025, d, np.maximum(lo-t, t-hi)*.62)                                  # the cuff at his shoulder
-            d = cut(.0025, d, np.abs(t-.40)*.62-.0016); d = cut(.0030, d, (.940-t)*.62)                                 # the fold, and the soft tip
-            d = cut(.0035, d, inlay(a, t, W, w))
+            rim = np.abs(b)-.0026; d = cut(.0045, d, np.maximum(rim, .20-t))                                            # the edge line
+            for lo, hi in ((.100,.128),): d = cut(.0045, d, np.maximum(lo-t, t-hi)*.62)                                  # the cuff at his shoulder
+            d = cut(.0045, d, np.abs(t-.40)*.62-.0022); d = cut(.0045, d, (.940-t)*.62)                                 # the fold, and the soft tip
+            d = cut(.0050, d, inlay(a, t, W, w))
             return cut(.0030, d, np.linalg.norm(q-PIV, axis=1)-.0412)      # nothing of the blade inside the ball: it would come out below when he lifts it
         LO, HI = ((-.40,-.29,-.25),(-.07,.03,.23)) if s < 0 else ((.07,-.29,-.25),(.40,.03,.23)); vb = 0 if os.environ.get("QUICK") else .0018
         field("blade_shell", plates, "shell", e, LO, HI, vb, 5)
@@ -72,6 +72,7 @@ def atlas():
         for z in (.0480,.0520,.0560): prof += [(.0145,z-.0012),(.0136,z),(.0145,z+.0012)]
         prof += [(.0145,.0590),(.0145,.066),(0,.066)]; mesh("grip", turned(prof, (s*BX,y,tz), (0,0,1), 32), "ochre", e, 50)
         for z, g in ((tz-.0655,1),(tz+.0655,-1)): mesh("foot", turned([(.0225,-.010),(.0225,.0035),(.0205,.0060),(.0170,.0066),(.0165,.0048),(0,.0048)], (s*BX,y,z), (0,0,g), 36), "titanium", e, 50)
+        thumb(e, (s*(BX-.0168), y-.0060, tz+.0655), (-s*.86,-.50,.10))      # on the upper foot, where the thumb of a holding hand lies
         for t in (.535,.612,.690):
             c, nn = L.at(t, .33); nn = nn if nn[1] > 0 else -nn; hydrophone(e, m((c+nn*(L.T[int(t*143)]-.0036))[None])[0], A(s*nn[0],nn[1],nn[2]), .0125)
         number(e, L, s, "01", .735)
