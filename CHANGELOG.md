@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The driver's view of the small sub, and a sub that waits in the calm garden (26 Dec, ships thread; Gary: "Check thalassa and improve upon that")
+- What you will see: from her own eyes in the sub both screens stand whole in the picture, with her arms at the sticks. Left, the sea floor from above, the way she came, the way she is turning, the door to the next place with its distance, and what the sonar (R1, R) finds. Right, how deep, how much water below, how fast, and the free water all round. A fine ring on the glass shows where the nose points and lights up toward what is close. In the calm garden the sub waits by the way out; it stops 10 m before the Canyons door and she swims through.
+- `adapters/godot/cockpit.gd` 0.2.0, `look/sub_sea_map.gdshader`, `look/sub_sight.gdshader`; places name their subs in profile.json `vessels`; `place_door.gd` stays shut for a vessel; the lamps have a switch (D-pad up, L). Seen from her own eyes in a vessel the girl is drawn without her head (`girl_model.gd` headless). Once her new hands are in main (PR 755) they close round the sticks by themselves (`grips` in small_sub.json).
+- Checks: `tests/test_sub_play.gd` 23 cases, `tests/test_sub_garden.gd` S1 to S6, each with planted faults. The waiting sub costs nothing while she is more than 20 m away.
+
 ## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
 
 - What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.

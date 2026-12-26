@@ -18,6 +18,7 @@ const SWING := 1.5            # rad/s: how fast the view comes round behind the 
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
+const ASLEEP := 20.0          # m
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -40,6 +41,7 @@ var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0;
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
 var lamps_on := true
+var _quiet := 0.0            # s it has hung still with nobody near
 var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
@@ -97,6 +99,9 @@ func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos":
 
 func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
+	# it hangs still and she is far: nothing to work out until she comes near
+	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > ASLEEP else 0.0
+	if _quiet > 2.0: _x0 = _x1; return
 	if inp != null and inp.board_pressed:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)

@@ -135,7 +135,7 @@ func _draw_map() -> void:
 		var al := smoothstep(0.0, 0.25, q.age) * (1.0 - smoothstep(SONAR_KEEP - 2.0, SONAR_KEEP, q.age)); var r := clampf(4.0 + q.r * 4.0, 5.0, 12.0); d.draw_circle(p, r + 5.0 + 3.0 * sin(q.age * 5.0), Color(LIFE, 0.22 * al)); d.draw_circle(p, r, Color(LIFE, al))
 	d.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -19), c + Vector2(13, 14), c + Vector2(0, 7), c + Vector2(-13, 14)]), INK)
 	var n := Vector2(sin(v.sub.yaw), -cos(v.sub.yaw)); var at := c + n * (PAGE.y * 0.5 - 28.0)
-	for q in v.doors: if _on_map(Vector2(q.at.x, q.at.z)).direction_to(c).dot(n) < -0.7: at = c + n * 84.0      # north keeps clear of a mark on the rim
+	for q in v.doors: if _on_map(Vector2(q.at.x, q.at.z)).direction_to(c).dot(n) < -0.5: at = c + n * 84.0      # north keeps clear of a mark on the rim
 	d.draw_circle(at, 18.0, Color(BACK, 0.8)); _say("N", at + Vector2(0, 10), 28, INK, 0.5)
 	for q in v.doors: _mark(Vector2(q.at.x, q.at.z), true, box)
 	for a in v.game.actors.near(v.sub.pos, 400.0, ["companion", "vessel"], v.id): _mark(Vector2(a.pos.x, a.pos.z), false, box)
@@ -171,7 +171,7 @@ func _box(c: Color, r: int) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_c
 
 ## the free water round the sub, as a shape: it closes in where something is; the closest thing gets the one number
 func _draw_ring() -> void:
-	var d := _dial; var o := Vector2(PAGE.x - 158.0, PAGE.y * 0.5); var r0 := 44.0; var r1 := 138.0; var k := smoothstep(0.0, 1.0, open); var pts := PackedVector2Array(); var fine := DIRS * 3; var low := 0
+	var d := _dial; var o := Vector2(PAGE.x - 146.0, PAGE.y * 0.5); var r0 := 42.0; var r1 := 128.0; var k := smoothstep(0.0, 1.0, open); var pts := PackedVector2Array(); var fine := DIRS * 3; var low := 0
 	var at := func(i: float) -> float: var a := int(i) % DIRS; var t := i - floorf(i); t = t * t * (3.0 - 2.0 * t); return lerpf(_shown[a], _shown[(a + 1) % DIRS], t)
 	d.draw_circle(o, r1, LINE.lerp(BACK, 0.45))
 	for i in fine: pts.append(o + Vector2.UP.rotated(TAU * i / fine) * lerpf(r0, r1, at.call(i / 3.0) / ROOM * k))

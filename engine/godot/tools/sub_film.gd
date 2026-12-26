@@ -75,5 +75,5 @@ func _process(_d: float) -> bool:
 		turn_ = 1; var q: Vector3 = VIEWS[n]; cam.look_at_from_position(v.frame() * (Vector3(0, -0.05, 0.35) + q), v.frame() * Vector3(0, -0.05, 0.35), Vector3.UP if absf(q.x) + absf(q.z) > 0.1 else Vector3.FORWARD); g.world_root.set_fov(40.0 if n != 6 else 88.0)
 		return false
 	if t >= from_ and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.92); n += 1
-	if t >= to_: print("SUB film ", n, " pictures, seated at %.1f s, " % sat, Time.get_ticks_msec() / 1000, " s"); quit(); return true
+	if t >= to_: v.cockpit._page.get_texture().get_image().save_png(out + "/screens.png"); print("SUB film ", n, " pictures, seated at %.1f s, " % sat, Time.get_ticks_msec() / 1000, " s"); quit(); return true
 	return false
