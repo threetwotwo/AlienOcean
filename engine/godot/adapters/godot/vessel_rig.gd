@@ -7,19 +7,20 @@ class_name VesselRig
 extends Node3D
 
 const Sub := preload("res://core/m09_vessel/submersible.gd")
+const Mind := preload("res://core/m09_vessel/ship_mind.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const RECORD := "res://core/m09_vessel/small_sub.json"
 const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_sub/build.py; without them the grey stand-in is drawn
 const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
-const LAMP_SEEN := 60.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMP_SEEN := 150.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
 const TILT := 0.42           # rad: how far the rotors' rings turn to lift the stern or push it down
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
-const ROCK := 0.045; const ROCK_S := 5.5; const WAIT_LIGHT := 0.3      # m up and down and s of its slow rocking while it waits (it can't rest on the sand: she comes in from below); how much of the lamps stays on
-const ASLEEP := 20.0          # m
+const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
+const QUIET := 35.0            # m: further than this it sleeps and only its light is worked out
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -38,12 +39,15 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _eyes: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _tilt := 0.0; var _side := 0.0; var _gaze := Vector2.ZERO; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
+var _props: Array[Node3D] = []; var _fans: Array[Node3D] = []; var _lift := 0.0; var _spin := [0.0, 0.0]; var _pods: Array[Node3D] = []; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _tilt := 0.0; var _side := 0.0; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
 var lamps_on := true
-var _waits := 1.0            # 1 = it waits for someone: it rocks slowly where it hangs and keeps a small light on
-var _quiet := 0.0            # s it has hung still with nobody near
+var mind = Mind.new()         # who it is: what it looks at, how its light beats, how it holds itself (core/m09_vessel/ship_mind.gd)
+var atlas = null      # his node (adapters/godot/atlas.gd) or null: he is the ship's eyes (Gary, 26 Dec 2026), mind.sees = the point he looks at now
+var _balks := false; var _switch := 1.0
+var _waits := 1.0            # 1 = nobody sits in it: what it feels moves the whole body
+var _owed := 0.0; var _quiet := 0.0            # s it has hung still with nobody near
 var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
@@ -74,6 +78,18 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
+## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, stays level. Same middle and heading as the hull.
+func cabin() -> Transform3D: return Transform3D(Basis(Vector3.UP, sub.yaw), sub.pos)
+var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
+const ROOM := ["room", "flap", "compass", "charm", "lever", "push", "ready", "call", "called", "line", "needle", "deep", "ground", "stick_l", "stick_r"]
+func _level() -> void:
+	var b := body.global_transform.basis.orthonormalized(); var f := -b.z; var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z))
+	for r in _rooms: r.basis = to
+	if cockpit != null and not fault_dial: cockpit.basis = to      # what is lit on her dials rides in the ball too
+var fault_dial := false
+## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
+func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
+func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < 1.12 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()
 func room_below() -> float:
@@ -86,24 +102,30 @@ func drive(dt: float, input: Dictionary) -> void:
 	var w = game.services.water; sub.config.surface_y = w.water_y(sub.pos.x, sub.pos.z, game.clock.t) if w != null and w.level > -999.0 else 1e6
 	if input.is_empty():
 		var need: float = float(rec.door_room) + 0.1 - room_below()
-		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt)}
+		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
-	sub.update(dt, input, _env); _hold_back(); velocity = sub.vel + drift
+	sub.update(dt, input, _env); _balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift
 
 ## a soft stop before a door: the nearer it comes, the slower it may go on toward it; along it and away it stays free
-func _hold_back() -> void:
+func _hold_back() -> bool:
+	var held := false
 	for d in doors:
 		var to: Vector3 = d.at - sub.pos; var far := to.length(); var most := maxf(far - float(d.r) - DOOR_ROOM, 0.0) * 0.7; var toward: float = sub.vel.dot(to / maxf(far, 0.01))
-		if toward > most: sub.vel -= to / maxf(far, 0.01) * (toward - most)
+		if toward > most: sub.vel -= to / maxf(far, 0.01) * (toward - most); held = most < 0.6
+	return held
 
 ## what the prompt offers (field_kit.gd)
-func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": 4.5, "hold": 0.0}
+func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
 func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
 	# it hangs still and she is far: nothing to work out until she comes near
-	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > ASLEEP else 0.0
-	if _quiet > 2.0: _x0 = _x1; _shine(); return
+	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and mind.state == Mind.ASLEEP and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > QUIET else 0.0
+	if _quiet > 2.0:      # asleep and far: ten looks a second are enough for it
+		_x0 = _x1; _owed += dt
+		if _owed >= 0.1: _feel(_owed); _owed = 0.0
+		return
+	_feel(dt + _owed); _owed = 0.0
 	if inp != null and inp.board_pressed:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)
@@ -121,14 +143,14 @@ func plug_tick(dt: float, _services) -> void:
 
 ## Her hands work the sub (Gary, 26 Dec 2026: "diegetic design ... Tactile"): they lie on the sticks, which move as she steers; for the sonar and the lamps a hand leaves its stick, presses the plunger or throws the lever,
 ## and what it does happens at the touch, not at the key. Prior work: Thalassa v20.19 core/ik-rig.js lightButtonTimer (her hand reached for the switch). felt: what the pad should let her fingers feel, taken by field_kit.gd.
-var _held := false; var _on := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var felt := []
+var _held := false; var _on := false; var _busy := {}; var _part := {}; var _stick: Array[Node3D] = []; var _tip := Vector2.ZERO; var _push := 0.0; var _throw := 1.0; var _call := 0.0; var felt := []
 const LATE := 1.4; const TIP := 0.17; const PRESS := 0.16      # s: then it happens even if her hand is still on its way; rad a stick leans; s the hand stays on what it pressed
 func _her(): var b = _girl.mq.skin_body if "mq" in _girl and _girl.mq != null else null; return b if b != null and b.has_method("hold") and b.hands != null and b.hands.ready() else null
 func _stick_grip(k: String) -> Array:      # the record in the stick's own frame, so the hand goes along as it leans
 	var g: Dictionary = rec.grips[k]
 	for s in _stick: if (s.position.x < 0.0) == (k == "L"): var h := g.duplicate(); h.quick = 1.35; h.at = [g.at[0] - s.position.x, g.at[1] - s.position.y, g.at[2] - s.position.z]; return [h, s]
 	return [g, body]
-var _grips := {}
+var _grips := {}; var _deep := Vector2.ZERO      # m: what the gauge shows, her depth and the ground's
 func _grip(want: bool, dt: float) -> void:
 	var her = _her()
 	if want != _held: _held = want; _busy.clear()
@@ -153,16 +175,21 @@ func _grip(want: bool, dt: float) -> void:
 	_tip += (to.limit_length(1.0) * TIP - _tip) * (1.0 - exp(-11.0 * dt))
 	for s in _stick: s.basis = Basis.from_euler(Vector3(-_tip.x, 0, -_tip.y))
 	if _part.has("push"): (_part.push as Node3D).position = _part.push_at + Vector3.DOWN * float(rec.controls.sonar.travel) * _push
+	_call = move_toward(_call, float(_busy.has(rec.controls.call.hand) and _busy[rec.controls.call.hand].what == "call" and float(_busy[rec.controls.call.hand].done) >= 0.0), dt / 0.06)
+	if _part.has("call"): (_part.call as Node3D).position = _part.call_at + Vector3.DOWN * float(rec.controls.call.travel) * _call
 	if _part.has("lever"): (_part.lever as Node3D).basis = Basis(Vector3.RIGHT, -float(rec.controls.lamps.throw) * smoothstep(-1.0, 1.0, _throw) * 2.0 + float(rec.controls.lamps.throw))
 	if _part.has("needle"): (_part.needle as Node3D).basis = Basis(NEEDLE, lerpf(2.094, -2.094, clampf(sub.boost / 100.0, 0.0, 1.0)) + _jolt.x * 9.0)
+	_deep += (Vector2(cockpit.depth, cockpit.depth + cockpit.under) - _deep) * (1.0 - exp(-6.0 * dt))      # needles have weight
+	if _part.has("deep"): (_part.deep as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.x) + _jolt.x * 4.0); (_part.ground as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.y))
 	if mats.has("ready"): (mats.ready as ShaderMaterial).set_shader_parameter("glow", cockpit.glow * (0.9 if ready_ >= 1.0 else 0.0))
+	if mats.has("called"): var sat := _perch() == "sits"; (mats.called as ShaderMaterial).set_shader_parameter("glow", cockpit.glow * (0.0 if not calls else 0.9 if sat else 0.9 * mind.ask))      # blinks while he is on his way, stays on while he sits
 	if mats.has("line"): (mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(0.55, 1.0, cockpit.lit), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring())
 const NEEDLE := Vector3(0, 0.9135, 0.4067)      # the dial's own axis: it leans 24 degrees toward her
 
 ## she wants something done: "sonar" or "lamps". False = that hand is busy, or the thing is not ready
 func reach(what: String) -> bool:
 	var c: Dictionary = rec.controls[what]; var k: String = c.hand
-	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0): return false
+	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0) or (what == "call" and not is_instance_valid(atlas)): return false
 	_busy[k] = {"what": what, "t": 0.0, "done": -1.0}; var her = _her()
 	if her != null and _part.has(c.node): her.hold(k, c.grip, _part[c.node])
 	return true
@@ -170,10 +197,19 @@ func _do(what: String) -> void:
 	match what:
 		"sonar": cockpit.ping(); felt.append(["breach", 1.0])
 		"lamps": lights(); felt.append(["interact", 1.0])
+		"call": calls = not calls; felt.append(["interact", 1.0])
+
+## The dish on the crown is Atlas's place (Gary, 26 Dec 2026: "Atlas is its eyes if you read thalassa"). As in Thalassa he never comes by himself: she calls him with his key on the console, and sends him up again.
+## He flies himself (core/m39_companion, its landing state) and asks for: pad() = where the dish is in this tick and how it moves, wants = he is called; pad_drawn() = the same as it is drawn in this frame.
+var calls := false
+func _dish() -> Vector3: return Vector3(rec.dish[0], rec.dish[1], rec.dish[2])
+func pad() -> Dictionary: return {"at": frame().translated_local(_dish()), "vel": velocity, "turn": sub.yaw_rate, "wants": calls and girl_aboard(), "free": rec.get("dish_free", [])}
+func pad_drawn() -> Transform3D: return body.global_transform.translated_local(_dish())
+func _perch() -> String: return String(atlas.get("perch")) if is_instance_valid(atlas) and atlas.get("perch") != null else "away"
 
 ## her head is held by a neck: it stays behind as the sub starts and nods forward as it stops
 func _sway(dt: float) -> void:
-	var acc := frame().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
+	var acc := cabin().basis.inverse() * ((velocity - _was) / dt); _was = velocity; var to := (-acc * LEAN).limit_length(LEAN_MOST)
 	_lean_v += ((to - _lean) * 90.0 - _lean_v * 19.0) * dt; _lean += _lean_v * dt
 
 ## What hangs loose in the cabin tells how the sub moves: the compass ball stays level and points north, the keepsake is a small pendulum, and a knock goes through cabin and hands, never through her eyes.
@@ -181,7 +217,7 @@ var _ball: Array[Node3D] = []; var _charm: Array[Node3D] = []; var _bob := Vecto
 const GLARE := 1.56; const THREAD := 0.09; const JOLT := 0.55      # m from its hook to its weight; m/s a full knock gives the cabin
 func _loose(dt: float) -> void:
 	if _ball.is_empty() or dt <= 0.0: return
-	var f := frame(); var hook := f * _charm[0].position
+	var f := cabin(); var hook := f * _charm[0].position
 	if hook.distance_to(_hung) > 1.0: _bob = hook + Vector3.DOWN * THREAD; _bob_v = Vector3.ZERO; _hung = hook
 	for i in 2:      # half ticks: its swing takes 0.6 s
 		var h := dt * 0.5; var at := _hung.lerp(hook, 0.5 * (i + 1)); _bob_v += (Vector3.DOWN * 9.8 - (_bob_v - velocity) * 3.2) * h; var to := at + (_bob + _bob_v * h - at).normalized() * THREAD; _bob_v = (to - _bob) / h; _bob = to
@@ -193,46 +229,67 @@ func _loose(dt: float) -> void:
 	if sub.shake > _shook + 0.02 and _held: felt.append(["splash", clampf(sub.shake * 2.0, 0.3, 1.0)])
 	_shook = sub.shake; _jolt_v += (-_jolt * 900.0 - _jolt_v * 14.0) * dt; _jolt = (_jolt + _jolt_v * dt).limit_length(0.016)
 
+## the soft cone each lamp draws in the water: it hangs on the light and turns with it
+var _beam := ShaderMaterial.new()
+const BEAM := 6.5; const BEAM_WIDE := 0.24      # m long; how fast it widens, as a share of the way
+func _cone() -> ArrayMesh:
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := [0.0, 0.03, 0.12, 0.3, 0.6, 1.0]; var n := 24
+	for r: float in rows:
+		for i in n + 1: var a := TAU * i / n; var w := 0.085 + BEAM_WIDE * BEAM * r; s.set_uv(Vector2(float(i) / n, r)); s.set_normal(Vector3(cos(a), sin(a), BEAM_WIDE).normalized()); s.add_vertex(Vector3(cos(a) * w, sin(a) * w, -BEAM * r))
+	for r in rows.size() - 1:
+		for i in n: var k := r * (n + 1) + i; for q in [k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]: s.add_index(q)
+	return s.commit()
+
 func _shine() -> void:
 	var ex := maxf(WorldRoot.live_exposure, 1e-12)
-	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex
+	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
+	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex; l.rotation = Vector3(-0.14 + mind.beam.y, mind.beam.x, 0)
 
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
 ## What moves on the hull shows what the sub is doing: the rotors follow the throttle, the outer one faster in a turn, and their rings tilt to climb, to dive and to raise the nose;
-## the lift fans and the sideways fan run when they push; the eye on the crown looks where she aims; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard; the middle of the sofa folds up over the way in.
+## the lift fans and the sideways fan run when they push; the charge bar shortens as the boost runs dry; the lamps are on while she is aboard; the middle of the sofa folds up over the way in.
 func _life(dt: float) -> void:
 	for k in _props.size():
-		var left := _props[k].position.x < 0.0; var want: float = clampf(sub.throttle.z + (0.4 if left else -0.4) * -sub.yaw_rate, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0)
+		var left := _props[k].position.x < 0.0; var want: float = clampf(sub.throttle.z + (0.4 if left else -0.4) * -sub.yaw_rate, -1.0, 1.0) * PROP_TURN + (0.5 if mind.state != Mind.ASLEEP else 0.0)
 		var i := 0 if left else 1; if k < 2: _spin[i] += (want - _spin[i]) * (1.0 - exp(-3.0 * dt))
 		_props[k].set_meta("a", wrapf(float(_props[k].get_meta("a", 0.0)) - _spin[i] * dt, -PI, PI))
-	_tilt += (clampf(sub.throttle.y * 0.8 - sub.pitch_rate * 0.9, -1.0, 1.0) * TILT - _tilt) * (1.0 - exp(-5.0 * dt)); var ring := Basis(Vector3.RIGHT, _tilt)
-	for q in _pods: q.basis = ring
-	for q in _props: q.basis = ring * Basis(Vector3.BACK, float(q.get_meta("a", 0.0)))
-	_lift += (clampf(sub.throttle.y, -1.0, 1.0) * PROP_TURN + (0.5 if girl_aboard() else 0.0) - _lift) * (1.0 - exp(-3.0 * dt))      # the two fans in the floats lift and lower it
+	_tilt += (clampf(sub.throttle.y * 0.8 - sub.pitch_rate * 0.9, -1.0, 1.0) * TILT - _tilt) * (1.0 - exp(-5.0 * dt)); var ring := [Basis(Vector3.RIGHT, clampf(_tilt + mind.ears.x, -TILT, TILT)), Basis(Vector3.RIGHT, clampf(_tilt + mind.ears.y, -TILT, TILT))]      # left, right
+	for q in _pods: q.basis = ring[int(q.position.x > 0.0)]
+	for q in _props: q.basis = ring[int(q.position.x > 0.0)] * Basis(Vector3.BACK, float(q.get_meta("a", 0.0)))
+	_lift += (clampf(sub.throttle.y, -1.0, 1.0) * PROP_TURN + (0.5 if mind.state != Mind.ASLEEP else 0.0) - _lift) * (1.0 - exp(-3.0 * dt))      # the two fans in the floats lift and lower it
 	_side += (clampf(sub.throttle.x, -1.0, 1.0) * PROP_TURN - _side) * (1.0 - exp(-3.0 * dt))
 	for f in _fans:
 		if String(f.name).begins_with("fan_x"): f.rotation.x = wrapf(f.rotation.x + _side * dt, -PI, PI)
 		else: f.rotation.y = wrapf(f.rotation.y + _lift * dt, -PI, PI)
-	var look := Vector2(clampf(wrapf(sub.aim_yaw - sub.yaw, -PI, PI) * 1.2, -1.0, 1.0), clampf((sub.aim_pitch - sub.pitch) * 1.2, -0.5, 0.35)); _gaze += (look - _gaze) * (1.0 - exp(-6.0 * dt))
-	for e in _eyes: e.basis = Basis(Vector3.UP, _gaze.x) * Basis(Vector3.RIGHT, _gaze.y)
 	var way: bool = act().kind == "aboard" and act().aboard.vessel == self and act().phase != "seated"; _flap = move_toward(_flap, 1.0 if way else 0.0, dt / 1.1)      # the middle of the sofa stands up while someone comes in or goes out
 	for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	for b in _bars: b.scale.x = maxf(sub.boost / 100.0, 0.02)
 	cockpit.step(dt, girl_aboard())
 	var alone: bool = act().kind != "aboard" or act().aboard.vessel != self; _waits = move_toward(_waits, 1.0 if alone else 0.0, dt / (3.0 if alone else 0.6))
-	_lit = move_toward(_lit, (1.0 if girl_aboard() else WAIT_LIGHT) if lamps_on else 0.0, dt / 1.2); _shine()
-	if mats.has("shell"): (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
+
+## What it can know goes to its mind, and what it feels shows on its body: the light in hatch, stern and door ring, the lamps. The rings and the body follow in _life and _rocking.
+func _feel(dt: float) -> void:
+	var a = act(); var sw = _girl.body.motor.swimmer; var in_it := girl_aboard()
+	var near := Vector2.ZERO; var ring_: PackedFloat32Array = cockpit.near_ring() if in_it else PackedFloat32Array()
+	for i in ring_.size(): if ring_[i] > near.x: near = Vector2(ring_[i], -TAU * i / ring_.size())
+	mind.step(dt, {"frame": frame(), "her": sw.pos, "her_vel": sw.vel, "aboard": in_it, "boarding": a.kind == "aboard" and a.aboard.vessel == self and a.phase != "seated", "aim": Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch),
+		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if is_instance_valid(atlas) else null, "guest": 0 if not calls or not in_it else 2 if _perch() == "sits" else 1})
+	if not in_it and a.kind != "aboard": calls = false      # she has left: nobody calls any more
+	_switch = move_toward(_switch, 1.0 if lamps_on else 0.0, dt / 0.4); _lit = mind.lamps * _switch; _shine()
+	if not mats.has("pulse"): return
+	(mats.pulse as ShaderMaterial).set_shader_parameter("glow", 2.6 * mind.beat); (mats.way as ShaderMaterial).set_shader_parameter("lamp_k", 0.8 * mind.door); (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
 func plug_write_actors(services) -> void: services.actors.move(id, frame() * Vector3(0, 0, 0.5), velocity, -frame().basis.z, 1.0)
-func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1)
+func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1); _level()
 func _rocking(x: Transform3D) -> Transform3D:
 	if _jolt.length_squared() > 1e-8: x = x * Transform3D(Basis.from_euler(Vector3(_jolt.z, 0, -_jolt.x) * 0.6), _jolt)
-	var k := smoothstep(0.0, 1.0, _waits); if k <= 0.0 or game == null: return x
-	var a: float = TAU * game.clock.t / ROCK_S; return x * Transform3D(Basis.from_euler(Vector3(0.012 * sin(a * 0.71 + 1.0), 0, 0.016 * sin(a * 0.53)) * k), Vector3(0, ROCK * sin(a) * k, 0))
+	var k := smoothstep(0.0, 1.0, _waits); var p: Vector3 = mind.pose * lerpf(0.4, 1.0, k)
+	if k <= 0.0 and p.length_squared() < 1e-9: return x
+	return x * Transform3D(Basis.from_euler(p + Vector3(0.010 * sin(mind.sway * 0.71 + 1.0), 0, 0.014 * sin(mind.sway * 0.53)) * k), Vector3(0, (mind.heave + ROCK * mind.breath) * k, 0))
 func _process(_d: float) -> void:
 	if not (ViewSmoother.on or _waits > 0.0): return
-	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1)
+	body.global_transform = _rocking(_x0.interpolate_with(_x1, Engine.get_physics_interpolation_fraction()) if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else _x1); _level()
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
 func _exclude(q, on: bool) -> void:
@@ -256,10 +313,11 @@ func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
 	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
+	var level := 1.0
 	if girl_aboard() and act().phase == "seated": 
-		var eye: Vector3 = frame() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes, the cabin turns with the sub
-		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e)
-	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
+		var eye: Vector3 = cabin() * (act().aboard.eye_local() as Vector3 + Vector3(0, 0, EYE_BACK) + _lean); o.fp_pos = eye; o.head_pos = eye      # first person: from the driver's own eyes; the cabin turns with the sub and stays level
+		var e := smoothstep(0.0, 1.0, _eyes_w); o.pitch = _view.y - GAZE * e; o.fov = lerpf(f.get("fov", 74.0), EYE_FOV, e); level = 1.0 - e
+	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll * level, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
 	for k in c: p[k] = lerpf(float(p.get(k, c[k])), float(c[k]), w)
 	o.camera_profile = p
@@ -293,6 +351,16 @@ static func _scene(lod: int) -> Node3D:
 	var d := GLTFDocument.new(); var st := GLTFState.new()
 	return d.generate_scene(st) if d.append_from_file(DIR % lod, st) == OK else null
 
+## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
+const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
+static func _skin(m: ShaderMaterial, lod: int) -> void:
+	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
+	var p := (DIR % lod).get_basename()
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
+		if not ResourceLoader.exists(p + q[1]): return
+		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
+
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
 func _draw_model() -> bool:
 	var first := _scene(0)
@@ -300,32 +368,36 @@ func _draw_model() -> bool:
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
-	for k in ["line", "ready"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k == "ready" else 0.0); mats[k] = lm
+	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
+	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within
-	(mats.hull as ShaderMaterial).set_shader_parameter("collar", Color(Color("26313a"), GLARE / 4.0)); (mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13)      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
+	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
+	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:
 		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
+	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
+	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; l.add_child(c)
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
 		if n == null: return true
-		body.add_child(n)
+		body.add_child(n); var room := Node3D.new(); room.name = "Room"; body.add_child(room); _rooms.append(room)
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for k in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(k, mats[String(mi.mesh.surface_get_material(k).resource_name)])
+				var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, mats[nm + str(lod)] if nm == "hull" and lod > 0 else mats[nm])
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
-			mi.custom_aabb = box[String(mi.name)]
+			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
+			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
 			if String(mi.name).begins_with("prop"): _props.append(mi)
 			if String(mi.name).begins_with("fan"): _fans.append(mi)
 			if String(mi.name).begins_with("pod"): _pods.append(mi)
-			if String(mi.name).begins_with("eye"): _eyes.append(mi)
 			if String(mi.name).begins_with("charge"): _bars.append(mi)
 			if String(mi.name).begins_with("flap"): _flaps.append(mi)
 			if String(mi.name).begins_with("compass"): _ball.append(mi)
 			if String(mi.name).begins_with("charm"): _charm.append(mi)
 			if String(mi.name).begins_with("stick"): _stick.append(mi)
-			if lod == 0 and String(mi.name) in ["push", "lever", "needle"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
+			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

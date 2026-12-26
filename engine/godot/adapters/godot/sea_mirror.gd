@@ -66,7 +66,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 	if fm: _cam.environment = fm._env; _cam.attributes = fm._cams[0].attributes
 	_cam.compositor = Compositor.new(); _cam.compositor.compositor_effects = [_fx]
 	# what moves is in it: the girl, the fish. Not in it: the sea itself, the captures' own passes, her eye's things
-	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) \
+	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (AtlasLens.SUN_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) \
 		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) & ~(1 << (SeaFloorMap.MAP_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
 	_vp.add_child(_cam); add_child(_vp)
 
@@ -116,7 +116,7 @@ func _process(_dt: float) -> void:
 	_cam.global_transform = Transform3D(Basis.looking_at(f, u), p)
 	_cam.keep_aspect = cam.keep_aspect; _cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * WIDER))
 	_fx.level = lvl
-	if _own: for k in ["global_transform", "light_color", "light_energy", "light_intensity_lux", "light_angular_distance", "light_specular", "directional_shadow_pancake_size", "visible"]: _own.set(k, sun.get(k))
+	if _own: for k in ["global_transform", "light_color", "light_energy", "light_intensity_lux", "light_angular_distance", "shadow_opacity", "light_specular", "directional_shadow_pancake_size", "visible"]: _own.set(k, sun.get(k))
 	RenderingServer.global_shader_parameter_set("water_mirror_vp", _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()))
 	RenderingServer.global_shader_parameter_set("water_mirror_eye", p)
 	RenderingServer.global_shader_parameter_set("water_mirror_fp", SAND_FP if LIGHT else 0.0)

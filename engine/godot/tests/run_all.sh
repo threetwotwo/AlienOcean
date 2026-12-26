@@ -47,12 +47,14 @@ echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
 for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
 echo "== M39 companion flight (Atlas beside her; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_companion_flight.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_companion_flight.gd >/dev/null 2>&1 || rc=1
-for f in through jump; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
+for f in through jump asleep ship forgets; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
+"$G" --headless --path . --script res://tests/test_atlas_perch.gd > "$OUT/atlas_perch.txt" 2>&1 || rc=1; grep -E "FAIL|ATLAS PERCH|SCRIPT ERROR" "$OUT/atlas_perch.txt"
+for f in drops hangs blind stiff loose; do "$G" --headless --path . --script res://tests/test_atlas_perch.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS PERCH PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas perch planted fault $f caught"; done
 echo "== Atlas's moving parts (blades and folding arms, against the poses he was designed in)"
 "$G" --headless --path . --script res://tests/test_atlas_rig.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_rig.gd >/dev/null 2>&1 || rc=1
-for f in swing order; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done
+for f in swing order mood tuck; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done
 "$G" --headless --path . --script res://tests/test_atlas_mind.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_mind.gd >/dev/null 2>&1 || rc=1
-for f in stays greedy; do "$G" --headless --path . --script res://tests/test_atlas_mind.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MIND PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas mind planted fault $f caught"; done
+for f in stays greedy deaf; do "$G" --headless --path . --script res://tests/test_atlas_mind.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MIND PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas mind planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
@@ -249,6 +251,9 @@ done
 # (26 Dec 2026) J162, the girl's recorded walk: she turns to where the stick goes; going to the side and back by the old rule-made steps (sideways) must fail
 if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "B5s to" >/dev/null 2>&1; then echo "M04 girl walks every way PASS"; else echo "M04 girl walks every way FAIL"; rc=1; fi
 if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault sideways --only "B5s to" 2>/dev/null | grep -q "^      J162 "; then echo "M04 planted fault sideways caught"; else echo "M04 PLANTED FAULT sideways NOT CAUGHT"; rc=1; fi
+# (26 Dec 2026) J164, her strokes are a whole swimmer's: legs that kick while the hands reach; one held pose must fail
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "B20 " >/dev/null 2>&1; then echo "M04 girl strokes PASS"; else echo "M04 GIRL STROKES FAIL"; rc=1; fi
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault stiffswim --only "B20 " 2>/dev/null | grep -q "^      J164 "; then echo "M04 planted fault stiffswim caught"; else echo "M04 PLANTED FAULT stiffswim NOT CAUGHT"; rc=1; fi
 # (26 Dec 2026) J163, her recorded jumps and her sprint: a crouch before a jump, a wide leap out of a run, a real sprint; the old stiff jump and the jog alone must fail
 for fc in "B7 standing:stiffjump" "B8 running:stiffjump" "B4 sprint:jogonly"; do IFS=: read -r row ff <<< "$fc"
   if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "$row" >/dev/null 2>&1; then echo "M04 girl $row PASS"; else echo "M04 GIRL $row FAIL"; rc=1; fi
@@ -367,6 +372,7 @@ for f in open late; do "$G" --headless --path . --script res://tests/test_girl_h
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_reef_rim test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }

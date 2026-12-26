@@ -62,6 +62,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 	_far = _life.duplicate(); _far.set_shader_parameter("reef_end_m", FAR_END); _far.set_shader_parameter("fluor_k", _own_glow)      # (these wear their own paint, which already is the colour seen)
 	if skin > 0.0:      # "skin": 1 = the picture's corals wear the calm garden's living skin (look/coral_life.gdshaderinc): each colony its own tone, a dark heart, a pale growing edge, relief up close
 		_skin = _far.duplicate(); _skin.set_shader_parameter("life_k", skin); _skin.set_shader_parameter("velvet_k", skin); _skin.set_shader_parameter("life_heart", Vector2(0.10, 0.15)); _skin.set_shader_parameter("life_root", 0.3)      # (their dark hearts are traced, tools/blockout/coral_depth.gd: the skin's own guess on top made the roots black)
+		_skin.set_shader_parameter("life_fuzz", 0.0); _skin.set_shader_parameter("life_glow", 0.0)      # no velvet in here: it darkens the skin to under half and gives the light back only where the sun shines on its hairs. In these caves nothing did, and every coral went dark and blue (26 Dec)
 	for q: Array in rows:
 		if kit.has(q[0]): group.get_or_add("%s|%d|%d" % [q[0], floori(float(q[1][0]) / CHUNK), floori(float(q[1][1]) / CHUNK)], []).append(q)
 	for k: String in group:      # a bed: one kind of coral in one block of water, with one batch for each of its levels

@@ -17,15 +17,28 @@ static func surface(n: String, own := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	for q in [c, Color(0.5, 0.5, 1.0)]: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(q); t.append(ImageTexture.create_from_image(im))
 	m.set_shader_parameter("tex_color", t[0]); m.set_shader_parameter("tex_relief", t[1]); return m
 
-## a finished game body carries its paint in its points: the ships' and robots' one painted shell
-static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); return m
+## a finished game body carries its paint in its points: the ships' and robots' one painted shell (read anew each time, so "reload" also takes a changed shader)
+static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = FileAccess.get_file_as_string("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0); return m
+
+## the painted skin that lies beside a body's file (name_n.png, name_m.png), if there is one
+static func skinned(path: String) -> ShaderMaterial:
+	var m := painted(); var p := path.get_basename()
+	if not FileAccess.file_exists(p + "_n.png"): return m
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im := Image.load_from_file(p + q[1]); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))
+	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("window_k", 1.0); m.set_shader_parameter("sun_k", 5.0); m.set_shader_parameter("shade_k", 0.35)
+	for q in OS.get_environment("SKIN").split(",", false): m.set_shader_parameter(q.get_slice("=", 0), float(q.get_slice("=", 1)))      # e.g. SKIN=window_k=1,sun_k=2
+	return m
 
 static func body(path: String) -> Node3D:
+	if path.begins_with("game:"):      # one of the game's own three Atlas bodies, loaded and painted as the game does it
+		var A := load("res://adapters/godot/atlas.gd"); var f: String = A.FILES % int(path.trim_prefix("game:")); var a: Node3D = (load(f) as PackedScene).instantiate(); var m: ShaderMaterial = A.paint(f.get_basename())
+		for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
+		return a
 	var d := GLTFDocument.new(); var s := GLTFState.new()
 	if d.append_from_file(path, s) != OK: push_error("no body at " + path); return null
-	var n: Node3D = d.generate_scene(s)
+	var n: Node3D = d.generate_scene(s); var sk := skinned(path)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, painted() if mi.mesh.surface_get_format(k) & Mesh.ARRAY_FORMAT_COLOR and String(mi.mesh.surface_get_material(k).resource_name) == "shell" else surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
+		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, sk if mi.mesh.surface_get_format(k) & Mesh.ARRAY_FORMAT_COLOR and String(mi.mesh.surface_get_material(k).resource_name) == "shell" else surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
 	return n
 
 func _nums(k: String, i_: int, d: String) -> PackedFloat64Array:
@@ -61,17 +74,19 @@ func _live_shots() -> bool:
 		kin.clear(); shot = []
 		for p in OS.get_environment("BODIES").split(",", false): var b := body(p); g.add_child(b); kin.append(b)
 		return false
-	# words at the end: "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
+	# words at the end: "solo" (the camera goes round the body itself), "blades=up/back" (degrees), "arms=t" (0 folded, 1 out), "arms=work" (one hand reaches, one holds up)
 	for w in shot:
 		for b in kin:
 			if b.find_child("blade_l", true, false) == null: continue
-			var rig: Rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
+			var rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
 			if w.begins_with("blades="): var q := w.trim_prefix("blades=").split_floats("/"); rig.blades(q[0], q[1])
+			if w.begins_with("mood="): rig.mood(w.trim_prefix("mood="))
 			if w == "arms=work": rig.arms(1.0, Rig.REACH_OUT, Rig.HOLD_UP)
 			elif w.begins_with("arms="): rig.arms(float(w.trim_prefix("arms=")))
 	var c := shot[2].split_floats("/"); var a := shot[3].split_floats("/"); var f := Basis(Vector3.UP, head_); var at: Vector3 = g.girl.centre()
 	for k in kin.size(): kin[k].visible = k == int(shot[1]); kin[k].global_position = at + f * Vector3(a[0], a[1], a[2]); kin[k].global_basis = f * Basis(Vector3.UP, deg_to_rad(float(shot[4]))) * Basis(Vector3.RIGHT, deg_to_rad(float(shot[5])))
 	var q := head_ + deg_to_rad(c[0]); var o := at + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2]); var aim := at + f * Vector3(a[0], a[1], a[2]) * 0.4
+	if "solo" in shot: aim = at + f * Vector3(a[0], a[1], a[2]); o = aim + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2])      # the camera goes round him, not round her
 	g.cam.global_position = o; g.cam.look_at(aim + Vector3(0, 0.04, 0), Vector3.UP); g.cam.fov = c[3]; g.world_root.set_fov(c[3])
 	left = int(shot[6]) if shot.size() > 6 else 4
 	return false

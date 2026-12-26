@@ -6,6 +6,10 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
+const SMILE_REST := 0.45      # the sculpted face is still; friendly and calm is about half of her smile
+const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
+const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
+const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
 const FAR := {"LOD0": 0.0, "LOD1": 4.5, "LOD2": 13.0}
@@ -22,12 +26,14 @@ var hair: Node3D = null
 ## the thick suit's say in her pose: arms, hands and swimming legs keep out of jacket, pack, head and each other (core/m04_body/suit_room.gd, 25 Dec 2026)
 const SuitRoom := preload("res://core/m04_body/suit_room.gd")
 var room: RefCounted = null
+var calm: RefCounted = null      # core/m04_body/calm_limbs.gd (AO_CALM_LIMBS=0: without)
 ## her hands on things: hold("L", record, part), let_go("L") (core/m04_body/arm_hold.gd, 26 Dec 2026)
 const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 var hands: RefCounted = null
 ## how softly light goes round her skin, face and hands alike (0 = the film model's law; Gary, 26 Dec 2026: "shading seems to hard")
 const SKIN_SOFT := 0.6
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
+var rides = null        # the moving room her head is in (Transform3D), or null (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
 
@@ -42,8 +48,10 @@ func _load() -> bool:
 		var f: Dictionary = bind.bones[n]
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
+	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
+	smile_rest = SMILE_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
@@ -123,8 +131,10 @@ func apply(bones: Dictionary) -> void:
 	var t := Time.get_ticks_usec() * 1e-6 if Engine.is_editor_hint() else float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
 	_t_last = t
-	if room != null and room.ok and bones.has("spine_03"):
-		var o: Vector3 = bones["spine_03"].origin; bones = room.clear(bones, on_land, (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0); _chest = o
+	if bones.has("spine_03"):
+		var o: Vector3 = bones["spine_03"].origin; var since := (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0; _chest = o
+		if calm != null: bones = calm.step(bones, on_land, since)
+		if room != null and room.ok: bones = room.clear(bones, on_land, since)
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
@@ -132,7 +142,7 @@ func apply(bones: Dictionary) -> void:
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
-	if hair != null: hair.air = in_air; hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
 
 ## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
 const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
@@ -177,5 +187,8 @@ func _apply_eyes(hd: Transform3D) -> void:
 	for sd in eye_mi:
 		(eye_mi[sd] as MeshInstance3D).transform = hd * (rest["head"] as Transform3D).affine_inverse()
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
+		var e := g.get_euler()
+		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
+		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("lid_up", LID_UP_UV * float(face_now.get("eye_up_" + sd, 0.0)))
 

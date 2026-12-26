@@ -7,5 +7,5 @@ sun((38,12,150),2.6,(1,.95,.86),.15); sun((60,0,-40),.7,(.7,.85,1),.6); sun((150
 c=bpy.data.objects.new("c",bpy.data.cameras.new("c")); S.collection.objects.link(c); S.camera=c; c.data.type="ORTHO"
 WORK=LP.WORK
 for a in sys.argv[3:]:
-    q=a.split(";"); t=float(q[1].strip("w")); LP.arms(t,**(WORK if "w" in q[1] else {})); LP.blades(*map(float,q[2].split(","))); az,el=map(float,q[3].split(",")); a_,e=math.radians(az),math.radians(el); v=Vector((math.sin(a_)*math.cos(e),math.cos(a_)*math.cos(e),math.sin(e))); c.data.ortho_scale=float(q[6]) if len(q)>6 else .95
+    q=a.split(";"); t=float(q[1].strip("w")); LP.arms(t,**(WORK if "w" in q[1] else {})); b_=list(map(float,q[2].split(","))); LP.blades(*b_[:2]); LP.lids(*(b_[2:] or [8,4])); [LP.mood(w[2:]) for w in q[8:] if w.startswith("m=")]; az,el=map(float,q[3].split(",")); a_,e=math.radians(az),math.radians(el); v=Vector((math.sin(a_)*math.cos(e),math.cos(a_)*math.cos(e),math.sin(e))); c.data.ortho_scale=float(q[6]) if len(q)>6 else .95
     tz=float(q[7]) if len(q)>7 else .02; c.location=Vector((0,0,tz))+v*3; c.rotation_euler=(-v).to_track_quat("-Z","Y").to_euler(); S.render.resolution_x=S.render.resolution_y=int(q[4]); lit=q[5]=="lit"; S.cycles.samples=18 if lit else 8; S.cycles.use_denoising=lit; S.render.filepath=f"{O}/{q[0]}.png"; bpy.ops.render.render(write_still=True)

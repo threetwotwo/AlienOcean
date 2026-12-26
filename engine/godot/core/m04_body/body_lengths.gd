@@ -154,4 +154,5 @@ static func apply(rig, thalassa: bool) -> void:
 		rig.people_sprint = OS.get_environment("AO_GIRL_SPRINT") != "0"
 		rig.people_jump = OS.get_environment("AO_GIRL_JUMP") != "own" and PeopleWalk.available("jumps")
 	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
+	if not thalassa and not girl_bind().is_empty() and "people_swim" in rig: rig.people_swim = OS.get_environment("AO_GIRL_SWIM") != "own" and rig.PeopleSwim.available()     # (girl's swim) body_rig _people_swim
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

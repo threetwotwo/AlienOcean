@@ -20,6 +20,9 @@
 ##  J162 her way      with the recorded walk on: on her feet, going WAY_V or more under a held stick, her body faces the way she goes
 ##                   within WAY_ANGLE, or gets there within WAY_S (26 Dec 2026: she went sideways by the old rule-made steps).
 ##                   --fault sideways (she keeps the view's way) FAILS B5s
+##  J164 her stroke  in a "stroke" or "mix" window that a whole swimmer's stroke fills (the girl's, body_rig people_swim; 26 Dec 2026) J164 judges in place of J20 and J60..J63, which ask for a
+##                   finned dolphin kick (they still judge every sprint, the grey body, and her with AO_GIRL_SWIM=own): both knees draw up to PSW_KNEE and stretch out, together; each ankle works
+##                   ANK_RANGE; and she stretches out in turn, legs and arms: while her legs kick straight her hands come forward, never pull. --fault stiffswim (one held pose) FAILS B20
 ##  J163 her jump     with the recorded walk on: before a jump from a stand her pelvis comes down JP_CROUCH or more, in a leap out of a run (JP_RUN)
 ##                   her ankles come JP_WIDE or more apart, and with the button all the way down on open ground she gets to JP_SPRINT within
 ##                   JP_SPRINT_S (26 Dec 2026: every jump was one stiff rule-made pose, her fastest was a jog).
@@ -980,6 +983,7 @@ func _start_next() -> bool:
 	if fault == "airfold": rig.air_fold = false     # planted: the folded leg's room behind her ends with the swing as she runs off an edge (B39 at 120 Hz: knee 23 mm, J154)
 	if fault == "stiffjump": rig.people_jump = false     # planted: every jump the old rule-made pose (J163 on B7, B8)
 	if fault == "jogonly": rig.people_sprint = false     # planted: the jog is her fastest (J163 on B4)
+	if fault == "stiffswim": rig.ps_still = true     # planted: the swimmer's pose stands still while she swims (J164 on B20)
 	if fault == "sideways": rig.turn_to_way = false     # planted: the recorded walk plays only forwards, she goes to the side and back by the old rule-made steps (J162 on B5s)
 	if fault == "landflat": rig.land_settle = false     # planted: a foot landing across a crease lies on the ground under its ankle in one tick (B14 ramp 15 at 120 Hz: knee 25 mm, J160)
 	if fault == "airpivot": rig.air_pivot = false     # (drawn nightly 3) planted: a foot in the air held for its flat spot, the pivot left from the ground on top (the odd body's B39 off the ledge: ankle 59 mm in the take-off tick, calf 53 mm, D1)
@@ -3919,6 +3923,9 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 				var key: String = "run" + sd
 				st[key] = (int(st.get(key, 0)) + 1) if ang > WAVE_SHIN_MAX else 0
 				st.shin_worst = maxi(st.shin_worst, int(st[key]))
+		if not st.has("ps_k"): st.ps_k = []; st.ps_w = []; st.ps_h = []
+		st.ps = float(st.get("ps", 0.0)) + rig.ps_w; st.ps_w.append(rig.ps_w); st.ps_k.append(Vector2(_flex(p.legL.ik.root, p.legL.ik.mid, p.legL.ik.eff), _flex(p.legR.ik.root, p.legR.ik.mid, p.legR.ik.eff)))
+		st.ps_h.append((((p.armL.eff as Vector3) - p.armL.root) + ((p.armR.eff as Vector3) - p.armR.root)).dot(axis) * 0.5)
 		var pv: Vector3 = p.pelvisPos - p.waistPos
 		var ptilt := rad_to_deg(atan2(-pv.dot(back), -pv.dot(axis)))
 		st.pelv = Vector2(minf(st.pelv.x, ptilt), maxf(st.pelv.y, ptilt))
@@ -4058,6 +4065,24 @@ func _mix_end(name: String, st: Dictionary, _fit: Dictionary) -> String:
 	return txt
 # ---------------------------------------------------------------- swim mix (J60..J64) END
 
+## J164 (see the header)
+const PSW_KNEE := Vector2(80.0, 35.0)     # deg: drawn up at least, stretched out at most
+const PSW_APART := 12.0                   # deg between her two knees at any time
+func _stroke_end(name: String, st: Dictionary) -> void:
+	var n: int = (st.ps_k as Array).size(); var lo := INF; var hi := -INF; var apart := 0.0; var ah := 0.0; var kick := 0; var fwd := 0
+	for i in n:
+		var k: Vector2 = st.ps_k[i]; if float(st.ps_w[i]) < 0.98: continue
+		lo = minf(lo, k.x); hi = maxf(hi, k.x); apart = maxf(apart, absf(k.x - k.y))
+		if i == 0 or float(st.ps_w[i - 1]) < 0.98: continue
+		if (k.x - (st.ps_k[i - 1] as Vector2).x) * tick < -150.0: kick += 1; fwd += 1 if float(st.ps_h[i]) > float(st.ps_h[i - 1]) else 0      # her knees stretch: the kick
+	ah = float(fwd) / maxf(1.0, kick)
+	if hi < PSW_KNEE.x or lo > PSW_KNEE.y: _fail("J164", "%s: her knees go %.0f..%.0f deg (at least %.0f, at most %.0f: she does not kick)" % [name, lo, hi, PSW_KNEE.x, PSW_KNEE.y])
+	if apart > PSW_APART: _fail("J164", "%s: her knees are %.0f deg apart (at most %.0f)" % [name, apart, PSW_APART])
+	if kick > 0 and ah < 0.8: _fail("J164", "%s: her hands come forward in %.0f %% of the kick (at least 80)" % [name, ah * 100.0])
+	for sd in ["L", "R"]:
+		var pl := _arr_stats(st.mx["plant" + sd]) if st.has("mx") else Vector4.ZERO
+		if pl.w - pl.z < ANK_RANGE: _fail("J164", "%s: ankle %s works %.0f deg (at least %.0f)" % [name, sd, pl.w - pl.z, ANK_RANGE])
+
 func _wave_end() -> String:
 	if rec.has("dump"):
 		var f := FileAccess.open(OS.get_environment("BS_WAVE_DUMP"), FileAccess.WRITE)
@@ -4069,6 +4094,7 @@ func _wave_end() -> String:
 	var amp_by := {}
 	for name in rec.wave:
 		var st: Dictionary = rec.wave[name]
+		if st.kind in ["stroke", "mix"] and float(st.get("ps", 0.0)) > 0.5 * float((st.ps_k as Array).size()): st.kind = "report"; _stroke_end(name, st)
 		var fit := {}
 		for k in st.y:
 			# (swim mix) a leg's joints against that leg's own kick phase (the right leg runs from just behind the left,

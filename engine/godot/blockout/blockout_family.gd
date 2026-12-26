@@ -95,6 +95,8 @@ func _process(d: float) -> void:
 	draw_ms += (Time.get_ticks_usec() - u) / 1000.0; drawn += 1
 
 ## The one nearest to where she looks; those gone in the tentacles are not to be had.
+## where Atlas looks at their home from close by (adapters/godot/atlas_plug.gd)
+func study_spot() -> Dictionary: return {"pos": family.mid + Vector3.UP * 0.05, "r": family.r_crown}
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(_at) > 9.0: return {}
 	var best = null; var most := -2.0

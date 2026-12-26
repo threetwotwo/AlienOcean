@@ -54,6 +54,9 @@ global uniform float water_sand_deep_pale; // and how pale it is there (a level'
 global uniform float water_sand_deep_red; // x the red of its paint there (a level's "sand_deep_red"; the deep green light is graded back to white and leaves cream sand rosy)
 global uniform float water_sand_deep_m;  // from this many metres down, whole 2 m further (a level's "sand_deep_m")
 global uniform float water_sand_deep_shade;  // x the soft light on it there (a level's "sand_deep_shade", an art lever); 1 = true
+global uniform float water_net_knots;   // ripples of light: how far their weak lines step back behind the bright knots where lines meet (a level's "net_knots", an art lever); 0 = as the waves gather it
+global uniform float water_net_dark;    // x how dark the ground between the lines goes (a level's "net_dark", an art lever); 1 = as much light as the lines took from it
+global uniform float water_net_hue;     // how far red and blue part at a line's edges (a level's "net_hue"): 1 = as water bends them, 0 = white light
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;

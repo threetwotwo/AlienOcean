@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_upright.py 0.1.0 (hero corals thread, 26 Dec 2026): four tall corals of clearly different build. Gary, 26 Dec: "See in which ways you can lessen the copy and paste look. Complexity and grouping and
+"""hero_upright.py 0.2.0 (hero corals thread, 26 Dec 2026): four tall corals of clearly different build. Gary, 26 Dec: "See in which ways you can lessen the copy and paste look. Complexity and grouping and
 verticality etc". Three round thickets of one build made up two thirds of the garden's lilac, so any two neighbours had the same outline whatever their turn and size. Each shape here follows a growth of its own:
   g  antler   few long arms, wide apart, that fork seldom and reach to one side (Acropora on open sand, in still water)      h  tower   one leaning column with side arms all round, long below, short above (Acropora loripes, Seriatopora towers)
   i  shelves  a bare stem that opens into three level shelves of arms grown together, each out to another side (Acropora clathrata)      j  worn   an old crown, one half alive and tall, the other broken off to stubs, with young shoots and the fallen arm at its foot
@@ -14,10 +14,12 @@ from calm_tips import calm
 
 ST = .014      # one step of growth
 UP = np.array([0, 1.0, 0])
-WAYS = {**H.WAYS, "violet": ("#5a3684", "#a27dcc", "#dfc4ee"), "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
+WAYS = {**H.WAYS, "violet": ("#5a3684", "#a27dcc", "#dfc4ee"), "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0"), "teal": ("#236a70", "#3c9f98", "#a4dccb")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
 FAR = {3: (4, .030, 1.0), 4: (3, .055, .88)}      # the two farthest levels: sides of an arm, how far its line may be straightened (m), share of the arms kept
+BUMPS = {"g": .0215}      # metres between the small cups on its arms: at 4 m against open water the smooth antler looked too clean (a judge and the garden's threads, 26 Dec)
 SEED = {"g": 5, "h": 9, "i": 4, "j": 12}
 TRIS = (12000, 6000, 2000, 0, 0)      # of the skin itself; then far()
+FINE = {"g": (24000, 9000, 2400, 0, 0)}      # bumps need them
 
 
 class Colony:
@@ -93,6 +95,23 @@ def worn(c):
     for i, s in ((10, 1), (21, -1), (30, 1)): c.arm(P[i], t * .75 + o * s * .8 + UP * .22, .20 - .03 * (i > 20), .034, .022, lift=.0, par=j, room=0., dead=1.)
 
 
+def bumps(S, SH, RR, gap, g):      # every arm carries small cups all round, larger and closer toward its growing end; the end itself is a cluster of them; a few buds that never became arms stand on the long ones. The lines of the arms stay, so the outline does
+    for s, r in zip(SH, RR):
+        P = s["P"]; n = len(P); L = n * ST
+        if s["dead"] or n < 6: continue
+        y = .10 if s["par"] < 0 else .035
+        while y < L - .004:
+            i = min(int(y / ST), n - 2); t = K.unit(P[i + 1] - P[max(i - 1, 0)]); u = K.unit(np.cross(t, UP) + 1e-6); v = np.cross(t, u); near = np.clip(1 - (L - y) / .30, 0, 1); k = max(int(2 * np.pi * r[i] / gap * (.62 + .25 * near)), 3); a0 = g.uniform(0, 6.28)
+            for j in range(k):
+                if g.random() < .22 - .15 * near: continue
+                a = a0 + 6.28 * j / k + g.uniform(-.35, .35); o = u * np.cos(a) + v * np.sin(a); q = P[i] + t * g.uniform(-.4, .4) * gap; c = g.uniform(.0062, .0090) * (1 + .25 * near); S.cone(q + o * (r[i] - .3 * c), q + o * (r[i] + .42 * c) + t * c * .9, c, c * .82, .0035)
+            y += gap * g.uniform(.80, 1.15) * (1 - .15 * near)
+        t = K.unit(P[-1] - P[-4]); u = K.unit(np.cross(t, UP) + 1e-6); v = np.cross(t, u)
+        for j in range(4): a = 1.57 * j + g.uniform(-.5, .5); o = u * np.cos(a) + v * np.sin(a); c = r[-1] * g.uniform(.40, .58); S.cone(P[-1] + o * r[-1] * .45, P[-1] + o * r[-1] * .62 + t * r[-1] * g.uniform(.15, 1.05), c, c * .85, .005)      # an uneven end
+    for j in [j for j, s in enumerate(SH) if len(s["P"]) * ST > .55 and not s["dead"]][1:4]:      # short side knobs
+        P, r = SH[j]["P"], RR[j]; i = int(len(P) * g.uniform(.30, .62)); t = K.unit(P[i + 1] - P[i - 1]); o = K.unit(np.cross(t, g.normal(size=3))); o = K.unit(o + UP * .3 + t * .4); L = g.uniform(.080, .125); S.cone(P[i] + o * r[i] * .6, P[i] + o * (r[i] + L), .021, .017, .010)
+
+
 GROW = {"g": antler, "h": tower, "i": shelves, "j": worn}
 FOOT = {"g": .150, "h": .165, "i": .160, "j": .27}      # narrow and flat: on a sloping rock a wide one shows its underside like a skirt
 
@@ -108,6 +127,7 @@ def build(shape, way="lilac"):
     for s, r in zip(SH, RR):
         P = s["P"]
         for i in range(len(P) - 1): S.cone(P[i], P[i + 1], r[i], r[i + 1], .013)
+    if shape in BUMPS: bumps(S, SH, RR, BUMPS[shape], np.random.default_rng(SEED[shape] + 70))
     for q, r in zip(SH, RR):      # an arm that broke ends in a rough slanting face, never in a round tip
         if q["dead"]:
             e = q["P"][-1]; t = K.unit(e - q["P"][-3]); n = K.unit(t + .55 * g.normal(size=3)); i0, i1, sl = S.box(e, e, 2.2 * r[-1]); X = S.axes(i0, i1); h = sum((X[k] - e[k]) * n[k] for k in range(3)) + .007 * np.sin(X[0] * 95 + X[1] * 60 + e[0] * 99) * np.cos(X[2] * 80); u = np.sqrt(sum((X[k] - e[k]) ** 2 for k in range(3))) - 1.9 * r[-1]
@@ -147,7 +167,7 @@ def far(V, F, at, lv, shape):      # the coral from its own lines, as much of it
 
 def write(out, name, V, F, N, C, sky, shape):
     T = cKDTree(V); row = []
-    for lv, n in enumerate(TRIS):
+    for lv, n in enumerate(FINE.get(shape, TRIS)):
         at = (1.5, 4, 9, 14, 24)[lv]; nm = name + ("_l%d" % lv if lv else ""); path = os.path.join(out, nm + ".glb")
         if lv < 3: v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=n, agg=5)[:2]; v = v.astype(float)
         else: v, f, m = far(V, F, at, lv, shape)

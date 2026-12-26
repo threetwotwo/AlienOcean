@@ -6,6 +6,7 @@
 ##                     (from behind only high over her pack: height 0.9 or more past 100 degrees)
 ##   TOUR=1            not the whole visit: she starts before the garden, swims in, hangs a moment by the clownfish, and swims out past the corals (about 30 s)
 ##   TOUR=2            the pass test for her look and her motion, through the player's own camera (SIDE=game): hang, start, swim, a sharp right and a sharp left over the open sand, the garden, stop, start, boost (about 22 s)
+##   AT=head           the camera goes round her head (face close up), e.g. AT=head SIDE="0:25/-0.05/0.85"
 ##   SPIN=1            to choose a camera: every saved picture turns 45 degrees round her
 extends "res://tests/test_calm_garden.gd"
 
@@ -42,6 +43,8 @@ func _process(d: float) -> bool:
 	if g != null and g.ready_done and root.size != size_: root.size = size_      # the game's start sets its own window size
 	if g != null and g.ready_done and m.kit != null and not keys.is_empty():
 		var v: Vector3 = g.girl.velocity(); var c: Vector3 = g.girl.centre(); var yaw := atan2(-v.x, -v.z) if Vector2(v.x, v.z).length() > 0.35 else head_
+		if OS.get_environment("AT") == "head" and not g.girl.pose.is_empty():      # close to her face: round her head, not her middle
+			c = (g.girl.pose.headMat as Transform3D).origin
 		if at_ == Vector3.INF: at_ = c; head_ = yaw
 		var k := 1.0 - exp(-d * 2.2); head_ = lerp_angle(head_, yaw, k); at_ = at_.lerp(c, 1.0 - exp(-d * 9.0)) + v * d * 0.0
 		var want: Array = _view(keys[0][1])
