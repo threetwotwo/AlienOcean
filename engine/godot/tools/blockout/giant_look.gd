@@ -1,6 +1,46 @@
 ## The giant corals' workbench (27 Dec 2026): tools/blockout/place_keyframe.gd, kept open. The forest takes 8 minutes to load on a cloud machine, a new skin or a regrown giant only a few seconds: say them in a try (--live).
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
+## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
+## a try's "her": {"at": [x, y, z], "face": [x, y, z], "speed": m/s}: the player's own girl stands (or swims on) there, for the size of things. She stays until a try says "her": null
 extends "res://tools/blockout/place_keyframe.gd"
+
+var _t := 0.0
+var _her = null
+var _film := -1
+
+func _process(dt: float) -> bool:
+	if g != null and g.ready_done and m.kit != null and shot < tries.size():
+		var t: Dictionary = tries[shot]; var warm := int(a["--settle"] if shot == 0 else a["--again"])
+		if t.has("her") and n <= 1: _her = t.her; _t = 0.0
+		if t.has("path"):
+			var ks: Array = t.path.keys; var last: float = ks[-1][0]
+			if n <= 1: _film = -1; t.clock = S.get("clock")
+			if n >= warm - 2 and _film < 0: _film = 0; t.clock = null; DirAccess.make_dir_recursive_absolute("%s/%s" % [a["--out"], t.name]); RenderingServer.frame_post_draw.connect(_frame)
+			t.camera = _on_path(ks, maxf(_film, 0) / float(t.path.get("fps", 30)))
+			if _film >= 0:
+				if _film / float(t.path.get("fps", 30)) < last: n = warm - 3      # (held back until the swim is over)
+				else: RenderingServer.frame_post_draw.disconnect(_frame); n = maxi(n, warm - 1); _film = 1 << 20
+	var over: bool = super._process(dt)
+	if _her != null and n > 0: _t += dt; _stand_her(_her)
+	elif g != null and g.ready_done and n > 0: g.girl.visible = false
+	return over
+
+func _frame() -> void:
+	if _film >= 0 and _film < 1 << 20: root.get_texture().get_image().save_jpg("%s/%s/%04d.jpg" % [a["--out"], tries[shot].name, _film], 0.94); _film += 1
+
+func _on_path(ks: Array, t: float) -> Dictionary:
+	var i := 0
+	while i < ks.size() - 2 and t > float(ks[i + 1][0]): i += 1
+	var k := clampf((t - float(ks[i][0])) / (float(ks[i + 1][0]) - float(ks[i][0])), 0.0, 1.0); var o := []
+	for part in [1, 2]:
+		var v := []
+		for c in 3: v.append(cubic_interpolate_in_time(ks[i][part][c], ks[i + 1][part][c], ks[maxi(i - 1, 0)][part][c], ks[mini(i + 2, ks.size() - 1)][part][c], k, float(ks[i + 1][0]) - float(ks[i][0]), float(ks[maxi(i - 1, 0)][0]) - float(ks[i][0]), float(ks[mini(i + 2, ks.size() - 1)][0]) - float(ks[i][0])))
+		o.append(v)
+	return {"at": o[0], "look": o[1], "wide": lerpf(ks[i][3], ks[i + 1][3], smoothstep(0.0, 1.0, k))}
+
+func _stand_her(q: Dictionary) -> void:
+	var b = g.girl.body; var f := d(q.face); var v: Vector3 = f * float(q.get("speed", 0.0)); var s = b.motor.swimmer; g.girl.visible = true; b.started = false
+	b.global_position = p(q.at) + v * _t; b.velocity = v; s.vel = v; s.yaw = atan2(-f.x, -f.z); s.target_yaw = s.yaw; s.pitch = asin(clampf(f.y, -1.0, 1.0)); s.target_pitch = s.pitch
 
 func _coral(t: Dictionary) -> void:
 	super(t); var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")

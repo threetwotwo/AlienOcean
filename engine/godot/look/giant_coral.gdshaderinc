@@ -11,14 +11,15 @@ varying vec3 v_fr;
 varying vec3 cm_p;            // the coral's own space, metres as drawn
 varying vec3 cm_n;
 varying mat3 cm_m;            // from there to the world
-varying vec4 own_p;           // CUSTOM0: the point in the measure of its own strand: across, across, along (m), and where the strand's lines begin
-uniform float line_k : hint_range(0.0, 3.0) = 1.0;        // the fine lines in which a strand grew, along it: ridges a finger wide, their valleys darker
+varying vec4 own_p;           // CUSTOM0: the point in the measure of its own strand: across, across, along (m), and in one number where the strand's lines begin (whole) and how far from its neighbours (0 to .98 = 16 cm)
+uniform float line_k : hint_range(0.0, 3.0) = 0.75;        // the fine lines in which a strand grew, along it: ridges a finger wide, their valleys darker
 uniform float body_k : hint_range(0.0, 1.5) = 0.56;       // the flesh under the polyps against its paint
 uniform float polyp_m : hint_range(0.01, 0.2) = 0.044;    // from one open polyp to the next, m
 uniform float polyp_pale : hint_range(0.0, 1.0) = 0.50;   // how far their arms go from the coral's paint to its palest
 uniform vec3 pale_c : source_color = vec3(1.0, 0.80, 0.68);
 uniform float velvet_k : hint_range(0.0, 0.5) = 0.10;     // the coat of fine hairs: pale along every outline
 uniform float wart_k : hint_range(0.0, 1.0) = 0.17;       // how high the closed ones stand
+uniform float bead_k : hint_range(0.0, 1.0) = 0.30;       // and the small beads between them, seen from an arm's length
 uniform float swell_k : hint_range(0.0, 1.0) = 0.22;
 uniform float fluor_k : hint_range(0.0, 16.0) = 0.9;      // (as in look/coral_tree.gdshader; half of it: light that comes from everywhere alike made the wood look like plastic up close)
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;
@@ -94,11 +95,15 @@ void fragment() {
 	vec3 flesh = paint * mix(body_k, 1.0, 0.75 * grow) * (1.0 + 0.16 * (sw.x - 0.5)), alb = flesh, pale = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * 0.5 + pale_c * 0.55, polyp_pale);
 	float low = exp(-max(cm_p.y, 0.0) / 2.2), edge = 0.75 * ct_noise(cm_p * 2.6 + 90.0).x + 0.25 * ct_noise(cm_p * 11.0).x, crust = smoothstep(0.80 - 0.22 * low, 0.86 - 0.22 * low, edge) * age_k * old;      // crusts of other life: at the foot, few higher up, with clean lobed edges; no polyp stands there
 	alb = mix(alb, (ct_noise(cm_p * 0.7 + 15.0).x > 0.5 ? vec3(0.36, 0.13, 0.27) : vec3(0.50, 0.20, 0.10)) * (0.7 + 0.6 * fine), 0.6 * crust); many *= 1.0 - crust;
-	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep);
+	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep), bead = (1.0 - smoothstep(0.20, 0.55, px / 0.009)) * (1.0 - crust);
 	if (wart > 0.0) { vec4 c = warts(cm_p, 0.034, mix(0.75, 1.10, smoothstep(0.3, 0.7, fine))); vec3 s = c.yzw - cn * dot(c.yzw, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * wart_k * wart); alb *= 1.0 + wart * (0.44 * c.x - 0.18); }
-	float lines = line_k * old * (1.0 - smoothstep(0.25, 0.9, px / 0.030)) * (1.0 - crust);
+	if (bead > 0.0) {      // the skin itself, an arm's length away: closed polyps like small beads, a dark mouth in each, touching here, worn off there; between them a grain of a few mm
+		vec4 c = warts(cm_p + 3.7, 0.0135, mix(0.35, 1.05, smoothstep(0.30, 0.62, ct_noise(cm_p * 4.1 + 21.0).x))); vec3 s = c.yzw - cn * dot(c.yzw, cn); vec4 gr = ct_noise(cm_p * 170.0); vec3 q = gr.yzw - cn * dot(gr.yzw, cn);
+		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * (s * bead_k + q * 0.16), 0.0)).xyz * bead); alb *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, c.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, c.x) + 0.30 * (gr.x - 0.5));
+	}
+	float lines = line_k * smoothstep(0.02, 0.85, fract(own_p.w)) * mix(0.25, 1.0, smoothstep(0.35, 0.65, ct_noise(cm_p * 0.9 + 55.0).x)) * old * (1.0 - smoothstep(0.25, 0.9, px / 0.030)) * (1.0 - crust);
 	if (lines > 0.0) {      // ridges along the strand, each running out after an arm's length and beginning elsewhere
-		vec3 s = vec3(own_p.xy, own_p.z * 0.10 + own_p.w); float h = ct_noise(s * vec3(15.0, 15.0, 9.0)).x + 0.45 * ct_noise(s * vec3(34.0, 34.0, 16.0) + 5.0).x; h = h / 1.45; h = 1.0 - abs(2.0 * h - 1.0); h = smoothstep(0.35, 1.0, h);
+		vec3 s = vec3(own_p.xy, own_p.z * 0.10 + floor(own_p.w)); float h = ct_noise(s * vec3(15.0, 15.0, 9.0)).x + 0.45 * ct_noise(s * vec3(34.0, 34.0, 16.0) + 5.0).x; h = h / 1.45; h = 1.0 - abs(2.0 * h - 1.0); h = smoothstep(0.35, 1.0, h);
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);
 		n = normalize(n - lines * 0.034 * clamp(sg, vec3(-60.0), vec3(60.0))); float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); alb = mix(alb, l0 * vec3(1.35, 0.62, 1.30) * 0.72, 0.62 * lines * (1.0 - h)); alb = mix(alb, mix(paint, pale, 0.35), 0.22 * lines * h); many = clamp(many * (0.55 + 0.9 * h), 0.0, 0.95);
 	}

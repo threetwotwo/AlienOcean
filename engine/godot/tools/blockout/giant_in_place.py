@@ -15,12 +15,14 @@ D = lambda k: next((v for q, v in dict(htable=.9, hfan=.9, thicket=.9, staghorn=
 # what stood on the old tree goes: every coral within 14 m of her foot, or along the limb, that does not sit on bare sand off her roots
 P = np.array([q[1] for q in f["life"]], float); L = P - [x, y, h0]; E = np.c_[c * L[:, 0] + s * L[:, 1], L[:, 2], s * L[:, 0] - c * L[:, 1]] / s_; mine = (np.hypot(E[:, 0], E[:, 2]) < 11) | ((np.abs(E[:, 0] - 13) < 10) & (np.abs(E[:, 2] - 2.6) < 5)); before = len(P); f["life"] = [q for q, m in zip(f["life"], mine) if not m]
 T = V[F]; C = T.mean(1); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1) + 1e-12; n /= ar[:, None]; keep = (C[:, 1] > -.1) & (C[:, 1] < 9.5); C, n, ar = C[keep], n[keep], ar[keep]; W, N = world(C), turn(n); up = W[:, 2] - sand(W[:, 0], W[:, 1]); ok = up > .04; C, n, ar, W, N, up = C[ok], n[ok], ar[ok], W[ok], N[ok], up[ok]
-rng = np.random.default_rng(8); th = rng.uniform(0, 6.283, 9000); q = rng.uniform(2.5, 12, 9000); G = np.c_[q * np.cos(th), 0 * q, q * np.sin(th)]; GW = world(G); GW[:, 2] = sand(GW[:, 0], GW[:, 1]); foot = cKDTree(W[up < .5][:, :2]).query(GW[:, :2])[0]; k = foot < .55; G[:, 1] = GW[:, 2] - h0; G, GW = G[k], GW[k]      # and the sand in the lap of the roots, a hand's breadth from the wood: no coral stands alone on bare sand
-C = np.r_[C, G]; n = np.r_[n, np.tile([0, 1., 0], (len(G), 1))]; W = np.r_[W, GW]; N = np.r_[N, np.tile([0, 0, 1.], (len(G), 1))]; tree = cKDTree(C); free = np.min([np.linalg.norm(C - np.array(H[k]), axis=1) for k in ("heart", "door_a", "door_b", "chimney")], axis=0); life = []; put = []
+rng = np.random.default_rng(8)      # every coral sits on her wood, none on the sand (Gary, 27 Dec: "Corals are growing on the sand bed again n they aren't supposed to")
+tree = cKDTree(C); free = np.min([np.linalg.norm(C - np.array(H[k]), axis=1) for k in ("heart", "door_a", "door_b", "chimney")], axis=0); life = []; put = []
 def one(i, kind, size, tone=0, light=1.):
+    ball = "moon" in kind or "brain" in kind      # a dome: low on a broad root and sunk into it; on a strand it hung like a ball stuck to the tree
+    if ball and (n[i, 1] < .72 or C[i, 1] > 1.5 or size < .3): return False
     if free[i] < 1.35 + .35 * size or trail.query(W[i][:2])[0] < 1.1 + .5 * size: return False
     if any(np.linalg.norm(C[i] - r) < .40 * (size + b) for r, b in put): return False
-    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - .03 * size * N[i]], [round(float(v), 2) for v in unit(N[i] * [1, 1, .6] + [0, 0, 1.3 if "fan" in kind else .45])], round(size / d, 3), tone, round(light * float(rng.uniform(.88, 1.1)), 2)]); return True
+    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .03) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * [1, 1, .6] + [0, 0, 1.3 if "fan" in kind else .45])], round(size / d, 3), tone, round(light * float(rng.uniform(.88, 1.1)), 2)]); return True
 unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 def family(at, lead, mates, other, big, wide=1.6, many=9, wall=False):
     j = np.array(tree.query_ball_point(at, wide + .8)); 
