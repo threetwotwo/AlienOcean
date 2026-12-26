@@ -46,7 +46,7 @@ const DRAW_BUDGET_MS := 0.25
 ## of those lines = the eye is not given the coral, for as long as she is within HOLD_M of where the job looked from (farther, and all are given until the next job is done). Its sun shadow, the mirror and the maps keep it:
 ## they see it from elsewhere. AO_REEF_BEHIND=0 = all are given, as before.
 const BEHIND_M := 1.0
-const LOOK_M := 0.2        # a new job after this much of her way
+const LOOK_M := 0.35       # a new job after this much of her way
 const LOOK_PARTS := 8     # the job in pieces, so that up to three threads share it: swimming fast, the next answer must be there before she is HOLD_M away
 const DEAR := 300          # while she swims only the corals drawn with this many triangles or more are asked (nine tenths of the gain at the ledge for two fifths of the work); once she is still, all
 const HOLD_M := 0.7       # shorter than BEHIND_M: between the lines looked along a rim can peep out (up to 11 pixels of 578,000 at .98 m, 2 in one picture of 133 at .7; tests/test_reef_behind.gd)
@@ -114,7 +114,8 @@ func _looks(eye: Vector3, v: Array) -> bool:
 	if screen == null or v.size() < 5: return false
 	var new := false
 	if _look_task >= 0 and _task < 0 and WorkerThreadPool.is_group_task_completed(_look_task):
-		WorkerThreadPool.wait_for_group_task_completion(_look_task); _look_task = -1; var got := _look_taken(); new = _hid != got; _hid = got; _hid_eye = _look_eye
+		WorkerThreadPool.wait_for_group_task_completion(_look_task); _look_task = -1; var got := _look_taken(); new = _look_all and _hid != got; _hid = got;      # (swimming, the next pick takes it along, a few cm on)
+		_hid_eye = _look_eye
 	if _task < 0 and not _hid.is_empty() and (eye.distance_to(_hid_eye) > HOLD_M or WorldRoot.sea_air > 0.0 or pick_all or not behind): _hid = PackedByteArray(); new = true      # (from the air light bends down to a coral: a straight line is not its way)
 	if _look_task >= 0 or WorldRoot.sea_air > 0.0 or pick_all or not behind: return new
 	var gone: bool = eye.distance_to(_look_eye) > LOOK_M or v[2].dot(_look_fwd) < cos(deg_to_rad(TURN_DEG * 0.5))
@@ -589,8 +590,14 @@ static func set_mirror(root: Node, on: bool, eye := false) -> void:
 ## 4 M triangles a look in the calm garden, where a texel is 19 cm wide. And they drew only what the eye's pick had kept: the corals behind her were missing in the maps, so what
 ## the water knew of the reef hung on where she had looked. Now the maps have a batch of their own: every colony of the cell, always, at its kind's last level. It never changes, so it
 ## is sent once.
+## That level again without what a texel of the maps cannot show (ShadowCopy.for_maps), at the size of the largest coral that wears it, true to a quarter of a texel
+func _map_mesh(i: int) -> Mesh:
+	var m := draw_mm[i].mesh; var b := draw_src[i]; var n := draw_mm[i].instance_count; if n == 0 or not ScenePlace.MAP_COPIES: return m
+	var w := b.size() / n; var big := 0.0
+	for k in n: big = maxf(big, Vector3(b[k * w], b[k * w + 4], b[k * w + 8]).length())
+	var light := ShadowCopy.for_maps(m, maxf(big, 0.01)); return light if light != null else m
 func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
-	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, own.mesh); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
+	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, _map_mesh(i)); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())
 	rs.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1e4, 0.0)); rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON)
 	_life(q, i); _ma_rids[i] = q; _ma_mm[i] = mm
