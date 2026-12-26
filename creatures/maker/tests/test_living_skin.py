@@ -629,3 +629,10 @@ def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
     a = run((1, [50, 0, 0], .01), (2, [50, 0, 0], .01)); assert sorted(asked) == [1, 2] and [q['core'][0].round(3) for q in a] == [.1, .2]
     asked.clear(); b = run((1, [80, 9, 9], .01), (2, [20, 0, 0], .02)); assert asked == [2] and [q['core'][0].round(3) for q in b] == [.1, .2]
     asked.clear(); c = run((2, [20, 5, 0], .01)); assert asked == [] and c[0]['ring'][0].round(3) == .2
+
+
+def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
+    """27 Dec: the last rays of a clownfish's back fin lean over the white band of its stalk, whose dark line lay scribbled over the fin's rim."""
+    from creature_maker import fins as F
+    root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
+    assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))

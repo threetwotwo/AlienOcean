@@ -155,7 +155,7 @@ def flecks(P, along, round_, zone, rec, texel, seed=0):
     out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
     if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
         for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
-            u, k = np.unique(bare_cells(P[near] + np.array([*d_, 0.0]) * texel, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))
+            u, k = np.unique(bare_cells(P[near] + np.array([*d_, 0.0]) * texel, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
             out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k]
         return out
     for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)

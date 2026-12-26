@@ -1172,6 +1172,15 @@ def _run_on(rec):
     return out
 
 
+STANDS = 0.3      # DEFAULT: a fin stands in a band of the coat when it is rooted over this share of its length along the fish
+
+
+def _stands_in(roots, band):
+    """does a fin stand in this band of the coat? roots: where the rays of the fin (and of the one it is joined to) leave the skin. A band runs on up the rays that are rooted in it. The last rays of a clownfish's
+    back fin only lean over the white band of its stalk, and that band's dark line lay scribbled over the fin's clear rim (coat of clown38, 27 Dec)."""
+    r, b = np.asarray(roots, float)[:, 0], np.asarray(band, float)[:, 0]; return bool(min(r.max(), b.max()) - max(r.min(), b.min()) > STANDS * np.ptp(b))
+
+
 def streaks(ph, tv, seed, fine=STREAK[0], long=STREAK[1]):
     """the fine lines that run up a living fin with its rays, -1 .. 1: every half of a ray and every fold of the thin skin holds its own amount of pigment, for a stretch. ph: place along the
     fin in rays, tv: up the ray. fine: lines from a ray to the next; long: stretches up the ray."""
@@ -1385,6 +1394,7 @@ def build_fins(form, rec, out, tris_left=None):
             thick = rd_ * ray * (1 - flat) + gd_ * tv + LF.get('streak', 0.0) * show_ * line_ * (1 - 0.5 * flat) + ((BAND['deep'] * hair_l - BAND['pale'] * (1 - hair_l)) * show_ * flat if BAND else 0.0); shade_[m] = np.stack([0.6 * thick, lit * (1 - 0.5 * gd_ * tv), np.exp(-((np.abs(fr) - 0.2 - 0.03 * np.sin(tv * 9 + kk * 2.1)) / 0.035) ** 2) * np.clip(1.1 - tv, 0, 1) * np.where(fr * np.where(kk % 2 > 0, 1, -1) > 0, 1.0, 0.45)], -1)[m]      # (the marks painted over the fin later take it too: maps.py)
             thin = np.clip(thin * (1 - 0.35 * line_), 0, 1); col = np.maximum(fin_c, 1e-4) ** (1 + 0.6 * thick - (1 - web_) * thin * (1 - flat))[..., None] * (lit * (1 - 0.5 * gd_ * tv))[..., None]
         else: col = fin_c * (1 - rd_ * ray[..., None]) * (1 - gd_ * tv[..., None])
+        root_row = lambda k_: np.asarray(fins[k_]['V'], float)[np.asarray(fins[k_]['UV'], float)[:, 1] < 1e-6][:, :2]
         rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
         if rims or bands:
             UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
@@ -1427,7 +1437,7 @@ def build_fins(form, rec, out, tris_left=None):
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         for poly, rgb, rgb_edge, w_, soft_, up_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
-            if not g_.any(): continue
+            if not g_.any() or not (key == 'caudal' or _stands_in(np.vstack([root_row(k_) for k_ in fins if k_.rstrip('0123456789') == key.rstrip('0123456789')]), O_)): continue
             d_[g_] = _poly_sd(O_, q[g_]); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])
