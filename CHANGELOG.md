@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her suit is a baggy, padded space suit, and its cloth moves by itself (27 Dec, girl's model thread; Gary: "Maybe keep the suit baggy, but make it absolutely robust and add cloth physics. Lore wise it's a comfortable insulation material", "Like an space suit", "Gotta be somewhat aerodynamically functional too. Trousers area might be too bulky")
+- What you will see: full sleeves and a full jacket in rows of padding, trousers that taper to the boots; the cloth trails, swells and settles as she moves and lies flat against her when she swims fast. Light in her eyes again, gentler brows and a smile that reads from 3 m.
+- SHAPE: `tools/girl_light/baggy.py` (pads between stitched lines, on top of the mended suit of 26 Dec), `low.py` picks the light mesh on that shape (suit 30,000 triangles, jacket 6,000). Assets light_r11.tar supersede light_r10.tar.
+- CLOTH: `core/m04_body/suit_cloth.gd` (240 knots, about 0.5 ms a tick in the cloud; AO_SUIT_CLOTH=0 = stiff) and `look/girl_light.gdshader`. It is the last pass on her pose and never moves her arms. A knot can't leave its slack or sink deeper than the padding; two legs, or a folded elbow or knee, press pads flat.
+- ARMS: `suit_room.gd` lets go of her head once a sleeve has passed it and keeps 6 mm spare beside the trunk; the measured field round her is wider (`room.py`). Deepest press while swimming 28 mm with the thick suit and the old rules, now 0 to 4.
+- FACE AT REST: the catchlight sat under the new head's upper lid (`girl_light_eye.gdshader` glint_up); SMILE_REST 1.35, BROW_REST -0.55 (`girl_model.gd`). The artist's shapes are unchanged.
+- Checks: `tests/test_suit_cloth.gd` (planted fault --fault), `test_suit_room.gd` green with its limits unchanged. Cloth through cloth that shows: swim 1,468 mm a pose (was 1,581).
+
 ## She swims with a human-made stroke, and her hands no longer jitter (26 Dec, girl's body thread; Gary: "Do you see the girl jittering around when swimming", "Use human made animations first, fill in gaps with procedural", "Poses in all conditions too must be robust")
 - What you will see: a calm breaststroke made by an animator, reaching ahead and folding her legs; in every place her hands, feet and hips move without small jerks, and her thick sleeves stay out of her head and suit.
 - STROKE: Quaternius, Universal Animation Library (CC0), laid on her own body by `tools/mocap/people_swim.py` -> `assets/girl/walk/swim.json`, played by `core/m04_body/people_swim.gd`. Glide, sprint, hover, banking and looking stay the rules' work; low over sand or between rocks she glides. AO_GIRL_SWIM=own gives the old stroke.
