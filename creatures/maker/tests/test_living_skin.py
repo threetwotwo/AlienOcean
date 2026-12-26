@@ -1,4 +1,6 @@
 """the living skin (creature_maker/coat/skin.py): no patch of a coat is one flat colour, and none of what makes it alive is noise."""
+import os
+import pytest
 import numpy as np
 from creature_maker import ao_style
 from creature_maker.coat import skin
@@ -597,3 +599,21 @@ def test_flecks_are_whole_scales_in_ragged_groups():
     from scipy.ndimage import uniform_filter
     lumpy = lambda a: float(np.std(uniform_filter(a[:, :int(0.48 / 0.6 * n)], 25))); even = look(P, dict(rec, fill=share, stray=share)); assert lumpy(k) > 1.5 * lumpy(even)
     assert np.abs(look(P * [1, 1, -1], rec) - k).mean() > 0.5 * share
+
+
+def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
+    """coat/grown.grow keeps each layer's pattern by what the solver was told of it: a mark in another colour, or a neighbour that changed, is read back; only the changed layer grows"""
+    import json, shutil, types
+    from creature_maker.coat import grown
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    rec = adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json')); form = Form(rec); P = np.random.default_rng(1).random((40, 3)); asked = []
+    def solver(cmd, **_):
+        i = int(cmd[-1]); L = json.load(open(cmd[-3]))['layers'][i]; asked.append(L['seed']); assert not {'lab', 'ring_lab', 'heart'} & set(L)
+        np.full(2 * len(P), L['seed'] / 10, np.float32).tofile(cmd[-2]); json.dump(dict(layers=[dict(cls='bars', cells=None, ringCells=None, ring=True, ms=1, info=None)], notes=[f"n{L['seed']}"]), open(cmd[-2] + '.json', 'w'))
+        return types.SimpleNamespace(returncode=0, stderr='')
+    monkeypatch.setattr(grown.subprocess, 'run', solver); tri = (np.eye(3), np.array([[0, 1, 2]])); run = lambda *L: grown.grow([dict(seed=s, lab=c, ring_lab=c, heart=dict(lab=c), size_SL=w) for s, c, w in L], *tri, P, form, None, rec, cache=str(tmp_path))
+    a = run((1, [50, 0, 0], .01), (2, [50, 0, 0], .01)); assert sorted(asked) == [1, 2] and [q['core'][0].round(3) for q in a] == [.1, .2]
+    asked.clear(); b = run((1, [80, 9, 9], .01), (2, [20, 0, 0], .02)); assert asked == [2] and [q['core'][0].round(3) for q in b] == [.1, .2]
+    asked.clear(); c = run((2, [20, 5, 0], .01)); assert asked == [] and c[0]['ring'][0].round(3) == .2

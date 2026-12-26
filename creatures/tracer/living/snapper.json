@@ -1,6 +1,6 @@
 {
  "species": "snapper",
- "hand": {"mouth.dark": 0.4, "lips.thick.up": [3.15, 2.3], "lips.thick.lo": [3.7, 2.5], "eye.bulge": 0.04, "skeleton.gills.show": [1.0, 0.3], "paint.eye.iris": "#665b52", "paint.eye.look.iris": "#665b52", "paint.eye.look.iris2": "#6a5a52", "paint.eye.look.silver": 0.8, "paint.eye.look.silverC": "#d9bd8a", "paint.eye.look.socket": "#1d2027", "paint.eye.look.line": 0.45, "paint.eye.look.edge": 0.5, "paint.eye.look.band": [0.95, 0.14, 0.5]},
+ "hand": {"mouth.dark": 0.4, "mouth.maxilla_show": 0.2, "lips.thick.up": [3.15, 2.3], "lips.thick.lo": [3.7, 2.5], "eye.bulge": 0.04, "skeleton.gills.show": [1.0, 0.3], "paint.eye.iris": "#665b52", "paint.eye.look.iris": "#665b52", "paint.eye.look.iris2": "#6a5a52", "paint.eye.look.silver": 0.8, "paint.eye.look.silverC": "#d9bd8a", "paint.eye.look.socket": "#1d2027", "paint.eye.look.line": 0.45, "paint.eye.look.edge": 0.5, "paint.eye.look.band": [0.95, 0.14, 0.5]},
  "hand_from": "26 Dec: living ones side on (kit sn_26 two fish, measured only): silver to pale rose iris, brightest behind and under the pupil, in a dark slate ring; no pale line round the pupil; mouth: art direction, 26 Dec, blind judge: 'long, sour and down-turned': the line 7 % shorter and its corner 0.9 % of the length higher than traced; living ones (iNaturalist 25906811, measured only) run nearly level in front and turn down at the end",
  "latin": "Lutjanus kasmira",
  "use": "measured only: no picture of these goes into the game, the repo or a page",

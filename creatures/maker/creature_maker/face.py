@@ -167,6 +167,11 @@ class Face:
         if len(m): d, _ = tube(P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1], self.M, np.zeros(len(self.M))); k[m] = sstep((d / self.rm - BARE[0]) / (BARE[1] - BARE[0]))
         return k
 
+    def stands(self, ub):
+        """how much of the jaw plate still stands out, and wears the lip's colour, this far along it (0 front, 1 rear end): all of it, or, under a thick skin (record mouth.maxilla_show under 1), less and
+        less toward its end. A bluestripe snapper's runs out into the cheek; left standing, its round end hung under the mouth's corner as a pale lobe and the fish sulked (blind judges, 26 Dec)."""
+        return 1 - (1 - self.show) * sstep((ub - 0.25) / 0.6)
+
     def on_lips(self, P):
         """the skin of the lips themselves, 1 on both rolls and out in the fold behind them (record: a mark's `on`: "lips"). A lip has a colour of its own that ends where the lip ends; laid on by its
         place along and down the body it ran off a small mouth onto the chin, like a bruise, and left half of a big one grey (26 Dec)."""
@@ -174,7 +179,7 @@ class Face:
         if not len(m): return k
         q = P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1]; d = np.minimum(tube(q, self.Cu, self.ru)[0], tube(q, self.Cl, self.rl)[0]) / self.rm; k[m] = 1 - sstep((d - LIPS[0]) / (LIPS[1] - LIPS[0]))
         if self.plate:      # (the upper lip of a perch-like fish is the front of its jaw plate: one colour to the plate's rear end)
-            ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W))
+            ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], self.stands(ub) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W))
         return k
 
     def edge(self, Q, C):
@@ -211,7 +216,7 @@ class Face:
                 if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)
                 R = np.interp(q[:, 0], self.blade[:, 0], self.bladeR); over = sstep(0.5 + (q[:, 1] - np.interp(q[:, 0], self.blade[:, 0], self.blade[:, 1])) / (1.5 * R)) * sstep((BLADE_UNDER - ub) / 0.2)      # 1 on its upper edge, 0 on the lower one and round the end (the upper hind corner stays under the cheek's fold as in living jacks and snappers: left out in the open its step faced up into the light: a shiny knob on a jack, a white sliver on a snapper, 26 Dec)
                 inside = on * sstep((0.5 * PLATE_W - bar) / PLATE_W); g, proud, w, back = UNDER_EYE
-                f = f + inside * (np.minimum(f, b) - f) - inside * PLATE_OUT * (1 - 0.85 * over) + on * sstep(ub / 0.7) * over * (g * np.exp(-(bar / w) ** 2) - proud * sstep(bar / w) * sstep((back - bar) / back))
+                f = f + inside * (np.minimum(f, b) - f) - inside * PLATE_OUT * (1 - 0.85 * over) * self.stands(ub) + on * sstep(ub / 0.7) * over * (g * np.exp(-(bar / w) ** 2) - proud * sstep(bar / w) * sstep((back - bar) / back))
                 dg, ug = tube(q, self.groove, np.zeros(len(self.groove))); lower = 1.0 if jaw is None else 1 - np.maximum(j, 0)
                 f = f + self.plate * lower * (1 - inside / max(self.plate, 1e-6)) * CHIN_GROOVE[0] * np.exp(-(dg / CHIN_GROOVE[1]) ** 2) * (1 - sstep((ug - 0.45) / 0.35))
             out[m] = f

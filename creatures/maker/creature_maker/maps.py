@@ -814,7 +814,9 @@ def bake_body(B, uvr, res, out, fins=None):
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
     if LK and LK.get('skin'):
         SK = skin.of_species(LK['skin'], rec.get('style'), PA.get('silvery'))
-        pure = col; col = skin.living(col, P, hd_s, SK, mark_cover, col_g0)
+        # (a mark is fullest in its middle; a tone the ground runs into, record airbrush or fade_SL, is ground and has no middle: a sergeant major's pearl throat was lit 12 L* over the belly it is one with, 26 Dec)
+        marks_ = [np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for L, g in zip(PA['grown'], G) if not (L.get('airbrush') or L.get('fade_SL'))] if mark_cover is not None else []
+        pure = col; col = skin.living(col, P, hd_s, SK, np.max(marks_, axis=0) if marks_ else None, col_g0)
         E_ = rec['eye']; eye_ = (E_['x'], E_['y'], E_['d'] / 2); feet = np.concatenate([np.asarray(f_['V'], float)[np.asarray(f_['UV'], float)[:, 1] < np.asarray(f_['UV'], float)[:, 1].min() + 0.02] for f_ in fins.values()]) if fins else np.zeros((0, 3))
         T_, blood = skin.thin(P, hs, feet, eye_, rec['gill_u'], float(P[:, 0].min())); yy_, xx_ = np.nonzero(M); e_ = np.array([np.cos(np.linspace(0, 6.283, 9)), np.sin(np.linspace(0, 6.283, 9))]).T * eye_[2] * 1.15 + eye_[:2]
         z_ = lambda q: np.concatenate([np.c_[q, np.full(len(q), s_ * form.sec(np.clip(eye_[0], 0, XEND))[2] * 0.8)] for s_ in (1, -1)]); g_x = np.full(5, rec['gill_u'] + 0.01); c_g, a_g, _ = form.sec(g_x)

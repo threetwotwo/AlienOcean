@@ -18,6 +18,7 @@ day the milestone was reached.
 - Sliver (`face.py` BLADE_UNDER): the jaw plate's upper hind corner slides under the cheek; its step faced up into the light.
 - Eye (`export_glb.py`): record paint.eye.look.socket names the ring an iris sits in; unsaid it is the coat's own colour, as before.
 - Snapper: a more level mouth line, fuller lips; sergeant major: lips fuller and further forward, corners nearer the middle. Values in `creatures/tracer/living/` (`hand`, `mouth.corner`), so every rebuild keeps them.
+- A jaw plate can run out into the cheek (`face.py` stands, record mouth.maxilla_show, snapper 0.2): its round end hung under the mouth's corner as a pale lobe. Its lip colour fades with it.
 - Trevally's half width (record): measured on a living one from straight above; the first photo was 15 degrees off.
 - Check: `tests/test_head_form.py` jaw plate (planted fault: the corner left in the open).
 
