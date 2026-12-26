@@ -12,7 +12,7 @@ var log_: Array = []
 var least := {"her": INF, "rock": INF, "hand": INF, "far": 0.0, "out": 0.0}
 var where := {}
 var cams_: Array = []
-var see := Vector3.INF; var view_: Array = []; var ran := 0.0
+var see := Vector3.INF; var view_: Array = []; var ran := 0.0; var cut_ := false
 
 func _initialize() -> void:
 	tour_ = "1"
@@ -64,7 +64,7 @@ func _process(d: float) -> bool:
 	if a_ != null and not cams_.is_empty() and g.ready_done:
 		var want := ""
 		for q in cams_: if g.clock.t >= q[0]: want = q[1]
-		if OS.get_environment("CYCLE") == "1": want = cams_[int(g.clock.t / 0.5) % cams_.size()][1]; view_ = []; reach_ = 9.0      # to choose a camera: every half second the next one
+		if OS.get_environment("CYCLE") == "1": want = cams_[int((frame + 5) / every) % cams_.size()][1]; view_ = []; cut_ = true;      # to choose a camera: every half second the next one
 		if want != "game" and want != "":
 			var n := Array(want.split_floats("/")); var c: Vector3 = g.girl.centre(); var h: Vector3 = a_.global_position; var aim := c.lerp(h, n[3])
 			if view_.is_empty(): view_ = n.duplicate(); view_.append(head_); see = aim
@@ -72,6 +72,8 @@ func _process(d: float) -> bool:
 			view_[4] = lerp_angle(view_[4], head_, 1.0 - exp(-d * 2.2)); see = see.lerp(aim, 1.0 - exp(-d * 6.0))
 			var a: float = view_[4] + deg_to_rad(view_[0]); var o := see + Vector3(-sin(a) * view_[2], view_[1], -cos(a) * view_[2]); var hit: Dictionary = g.services.world.ray(see, o)
 			var far := see.distance_to(o); var near := see.distance_to(hit.position) * 0.92 if not hit.is_empty() and hit.has("position") else 99.0
-			reach_ = lerpf(reach_, minf(far, near), 1.0 - exp(-d * (9.0 if near < reach_ else 1.5))); o = see + (o - see).normalized() * reach_
+			reach_ = minf(far, near) if cut_ else lerpf(reach_, minf(far, near), 1.0 - exp(-d * (9.0 if near < reach_ else 1.5))); o = see + (o - see).normalized() * reach_
 			g.cam.global_position = o; g.cam.look_at(see, Vector3.UP); g.cam.fov = 48.0; g.world_root.set_fov(48.0)
-	return super._process(d)
+	var r := super._process(d)
+	if cut_ and not root.disable_3d: root.disable_3d = frame % every < every - 3 and frame % every > 0
+	return r
