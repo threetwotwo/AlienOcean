@@ -2423,7 +2423,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		var k := 1.0 - exp(-dt / 0.06)
 		# (girl shore) a boot that hangs point down meets the ground with its very tip, and to free 2 mm of it the toes had to fold 57 deg in that tick: she lets the tip press in TOE_SOFT and folds at TOE_RATE
 		var now_b := want_b
-		if arm_stroke > 0.0 and want_b > toe_bend[side]: now_b = minf(want_b, maxf(soft_b if soft_b >= 0.0 else want_b, toe_bend[side] + TOE_RATE * dt))
+		if arm_stroke > 0.0 and want_b > toe_bend[side]: now_b = minf(want_b, maxf(soft_b, toe_bend[side] + TOE_RATE * dt * (1.0 if soft_b >= 0.0 else 2.0)))
 		toe_bend[side] = maxf(now_b, lerpf(toe_bend[side], want_b, k))
 		# ---- swim mix BEGIN (toes): in the water the toes flex with the ankle's whip (pointing fast, the water bends
 		# them back up; easing back, they curl), lie a little curled in the stream and curl slowly while she hovers;

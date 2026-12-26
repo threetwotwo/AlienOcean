@@ -2,6 +2,7 @@
 
     python3 joints.py a.bin b.bin ...            each file's worst jumps, then the furthest turns of every joint over all files
     python3 joints.py --table out.json *.bin     also writes the furthest turns (for the cloth's pose test)
+    python3 joints.py --rank 40 dir/*.skel.json  the worst jumps over every row of the body tests, worst first (BS_SKEL_DUMP=dir tests/test_body_stress.gd: currents, bumps, rides, seats, stairs, all of them)
 
 Turns are against the parent bone, 0 = the made pose, axes of the made pose (x her right, y up, z her back): what is left once the turn about the bone's own length is taken away, and
 that turn. A jump is a tick's turn that stands out of the ones just before and after it."""
@@ -23,6 +24,32 @@ def load(f):
     a = a[: len(a) // (2 + 12 * k) * (2 + 12 * k)].reshape(-1, 2 + 12 * k).astype(float)
     M = a[:, 2:].reshape(-1, k, 4, 3)
     return h, a[:, 0], {b: ortho(np.swapaxes(M[:, i, :3], 1, 2)) for i, b in enumerate(h["bones"]) if b in UP or b == "pelvis"}
+
+
+def load_row(f):
+    """a body test's own dump: the rig's bones, before the suit's room. Turns are against its first tick, so only jumps are read from it"""
+    d = json.load(open(f))
+    a = np.array(d["rows"], float)
+    M = a[:, 1:].reshape(len(a), -1, 4, 3)
+    h = {"bones": d["bones"], "case": d["case"], "rest": {b: np.concatenate([M[0, i, 1:], M[0, i, :1]]).ravel() for i, b in enumerate(d["bones"])}}
+    return h, a[:, 0], {b: ortho(np.swapaxes(M[:, i, 1:], 1, 2)) for i, b in enumerate(d["bones"]) if b in UP or b == "pelvis"}
+
+
+def rank(files, n):
+    rows = []
+    for f in files:
+        h, t, B = load_row(f)
+        if len(t) < 5:
+            continue
+        dt = float(np.median(np.diff(t)))
+        for b, _, _, J, _ in joints(h, B):
+            d = log(np.swapaxes(J[:-1], 1, 2) @ J[1:])
+            odd = np.degrees(np.linalg.norm(d[1:-1] - (d[:-2] + d[2:]) / 2, axis=1))
+            i = int(np.argmax(odd))
+            rows.append((odd[i], b, t[i + 1], np.degrees(np.linalg.norm(d[i + 1])) / dt, h["case"]))
+    rows.sort(reverse=True)
+    for o, b, at, v, c in rows[:n]:
+        print("%5.1f deg  %-11s %6.2f s  %5d deg/s  %s" % (o, b, at, v, c[:70]))
 
 
 def ortho(B):
@@ -98,4 +125,8 @@ def main(files, table):
 if __name__ == "__main__":
     a = sys.argv[1:]
     t = a.pop(a.index("--table") + 1) if "--table" in a else None
+    if "--rank" in a:
+        n = int(a.pop(a.index("--rank") + 1))
+        rank([q for q in a if q != "--rank"], n)
+        sys.exit()
     main([q for q in a if q != "--table"], t)
