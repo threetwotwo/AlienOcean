@@ -3,6 +3,7 @@
 ##   COURSE=turns  the course of tests/test_suit_room.gd in the water (11 s): full stick, two quick turns, sprint, stop
 ##   COURSE=swim  hang, swim, turn left, turn right, climb, dive, sprint, stop, hang (24 s)   |   land  stand, walk, turn left, turn right, stop, run, stop (14 s)
 ##   COURSE=ways  the stick to one side, to the other, back, forward to one side, stop, back to the other (14 s): she turns to where she goes
+##   COURSE=jumps  sprint, two leaps, stop, two jumps from a stand, jog and leap (13 s)
 ##   OUT=file.bin  EVERY=4 (every n-th step of 1/60 s)
 ## Run: AO_GIRL_BODY=girl COURSE=swim OUT=/tmp/c.bin godot --headless --path . --fixed-fps 60 -s res://tools/girl_clip_dump.gd
 extends SceneTree
@@ -16,7 +17,7 @@ static func _env(k: String, d: String) -> String: return OS.get_environment(k) i
 var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var step := 0; var land := false; var to_ := 24.0; var f: FileAccess; var n := 0; var names: Array = []; var us := 0; var ush := 0; var worst := 0
 
 func _initialize() -> void:
-	land = _env("COURSE", "swim") in ["land", "ways"]; to_ = float(_env("TO", "14" if land else "24")); Engine.physics_ticks_per_second = 60
+	land = _env("COURSE", "swim") in ["land", "ways", "jumps"]; to_ = float(_env("TO", "14" if land else "24")); Engine.physics_ticks_per_second = 60
 	if land:
 		var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, BASE - 0.5, 0); root.add_child(b)
 	rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, BASE + 0.05, 8) if land else Vector3(0, -6, 0), not land)
@@ -32,6 +33,9 @@ func _stick(s: float):
 	elif _env("COURSE", "") == "ways":
 		if s > 0.5 and s < 8.6 or s > 9.4 and s < 12.0:
 			var a := deg_to_rad(-90.0 if s < 2.5 else 90.0 if s < 4.6 else 180.0 if s < 6.4 else 45.0 if s < 8.6 else -135.0); k.move = Vector2(-sin(a), cos(a))
+	elif _env("COURSE", "") == "jumps":
+		if s > 0.5 and s < 5.2 or s > 9.4 and s < 12.0: k.move = Vector2(0, 1); k.thrust = 1.0 if s < 6.0 else 0.4
+		for at in [2.6, 4.1, 6.6, 8.0, 10.8]: if s > at and s < at + 0.03: k.jump_pressed = true
 	elif land:
 		if s > 1.0 and s < 8.0 or s > 9.0 and s < 12.0: k.move = Vector2(0, 1)
 		if s > 3.5 and s < 5.0: yaw += 1.3 * dt

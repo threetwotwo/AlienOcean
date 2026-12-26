@@ -303,3 +303,15 @@ def test_a_record_quiets_its_gill_covers_line_as_well_as_its_cheek_bones(trev):
     assert [two[n]['show'] for n in ('gill cover', 'preopercle')] == [0.4, 0.3] and [one[n]['show'] for n in ('gill cover', 'preopercle')] == [1.0, 1.0]
     M = np.concatenate(two['gill cover']['free']); P = M[len(M) // 3] + np.array([[0.002, 0, 0]]); draw = lambda p: float(np.abs(skin.to_lab(skin.margins(np.full((1, 3), 0.6), P, [p], (0.2, 0.03), {'gap': 1.0})) - skin.to_lab(np.full((1, 3), 0.6))).max())
     assert 0.3 * draw(one['gill cover']) < draw(two['gill cover']) < 0.5 * draw(one['gill cover'])
+
+
+def test_what_a_record_says_of_its_heads_scales_reaches_the_coat(tmp_path):
+    """said and never read: for a day `front`, `show` and `net` stood in the sergeant major's record and changed nothing (26 Dec)"""
+    import json
+    D = json.load(open(TREV)); r = D['record']; f = tmp_path / 'r.json'
+    def read(): f.write_text(json.dumps(D)); return record.adapt(str(f))['scales']
+    r['scales'] = dict(r['scales'], net=0.8, head=dict(show=0.9, front=2.0, size=0.5, rim=[1.1, 1.4], _origin='x')); S = read()
+    assert S['net'] == 0.8 and {k: S['head'][k] for k in ('show', 'front', 'size', 'rim')} == dict(show=0.9, front=2.0, size=0.5, rim=[1.1, 1.4])
+    assert set(S['head']) >= {'cheek', 'opercle', 'nape'}                                      # ... beside where the head is scaled at all
+    r['scales']['head'] = dict(fornt=1)
+    with pytest.raises(ValueError, match='fornt'): read()

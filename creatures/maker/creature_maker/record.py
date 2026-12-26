@@ -502,8 +502,13 @@ def adapt(path, style=None):
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
+    if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
     if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
+    # ... and how those scales are laid (record scales.head: show, front, size, rim; maps.py): what the record leaves out the maker decides
+    hd_ = {k: v for k, v in (get(S, 'head', None, need=False) or {}).items() if not k.startswith('_')}; bad = set(hd_) - set(HEAD_SCALES)
+    if bad: raise ValueError(f'unknown scales.head key(s) {sorted(bad)}; known: {HEAD_SCALES}')
+    out['scales']['head'].update({k: [float(q) for q in v] if isinstance(v, (list, tuple)) else float(v) for k, v in hd_.items()})
     sc_ = get(R, 'skeleton.scutes', None, need=False)      # a jack's row of plates (maps.scutes): from u to u, count of them, h = half the largest one's height (outline units)
     if sc_: out['scales']['scutes'] = dict(s=[float(u) * f for u in sc_['u']], n=int(sc_['count']), high_SL=2 * float(sc_['h']) * f)
     P('scale height (UV)', 'record.scales lateral_series (else lateral_line pored_scales, else scales.rows)')
@@ -581,7 +586,7 @@ def adapt(path, style=None):
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
     out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge
     if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=float(q.get('share', 1.0)))
@@ -631,7 +636,8 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure')
+HEAD_SCALES = ('show', 'front', 'size', 'rim')      # record scales.head: how plainly they stand, how many eye diameters before the eye's middle they begin, how long they are (scales of the flank), the bare ring round the eye (eye radii, none to full)
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure', 'grain', 'own')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line

@@ -6629,6 +6629,7 @@
  },
  "cover_from": "599716479: a short slit before the side fin",
  "hand": {
+  "style.own": 0.15,
   "style.pure": 0.45,
   "style.vessels": 0.2,
   "paint.eye.look": {
