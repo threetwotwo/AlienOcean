@@ -9,6 +9,11 @@ day the milestone was reached.
 - kf_whip_a and b _v258, lavender and cream (`kit/hero_species.py` 0.4.0): the round stone with its cushion and tuft read as a flowerpot. Now a flat patch of old broken coral runs out into the sand, another shape for a and b. The stems leave it over about 25 cm, not from one point, and all bend one way, more toward the tips.
 - The foot is flatter and wider, so a seat of v257 is about 10 cm too deep: set the origin 2 to 5 cm above the sand. Placed in no scene.
 
+## A gold feather star at the domes and a giant clam half way in (26 Dec, garden picture thread; not in the game yet)
+- What you will see: one gold feather star holds on to the big violet round coral at the domes, right beside her way, and leans in the current; half way in one old giant clam with a violet lip lies at a stone's foot beside the violet round corals. At the domes the coral before the violet round one is pink, and a tube sponge no longer lies on the rock like a broken cup.
+- `tools/blockout/feet_check.py` 0.1.0: which corals stand neither in the sand nor on a rock, and seats them (6 of 566, all far from her way).
+- Learnt: a small animal belongs where she swims past within 2 m, before a large smooth coral of the opposite colour (on a flat golden stone the same star read as a scribble). A clam sunk too deep: the sand cuts its lip in two. A coral's "light" number does nothing below .6 (`ReefCell.own_light`).
+
 ## Sea whips on her way into the calm garden (26 Dec, garden picture thread)
 - What you will see: a tall bunch of violet sea whips with pale tips and a small one apart bend in the current a hand's breadth from the big bare boulder on her way in, their rubble feet nearly under the sand, one small rose coral between them. One small animal in a view, never a sprinkle.
 - Plan `tools/blockout/garden_steps/small_animals.json` on the scene of the quiet stretch; 2,209 corals (2,206 before). `garden_step.py` 0.5.2: a group may be "soft" (nothing to bump into) and is refused where somebody lives (the clownfish family .85 m, a "dwell" place its radius + .6 m); a kind may keep its near shapes farther off ("fine", read by `scene_place.gd`), for one whose paint is finer than its coarse triangles.
