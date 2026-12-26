@@ -80,14 +80,30 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0
     a = read(c)
     if ring is None: return a, None
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)
-    from scipy.spatial import cKDTree
-    i = np.where(a > 0.5)[0]; near = np.where((a <= 0.999) & (lowpass(P, u, max(s, line)) > 0.02))[0]; e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); d, j = cKDTree(P[i]).query(P[near], distance_upper_bound=line + max(0.2 * size, 0.6 * e), workers=-1)
-    r = np.zeros(len(P)); on = np.isfinite(d); r[near[on]] = 1 - smooth(line - e / 2, line + e / 2, d[on] - (a[i[j[on]]] - 0.5) * e); r = np.clip(r - a, 0, 1)
-    if soft: v = lowpass(P, a, RING_REACH * line); r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - a)      # (the soft shade is read off the mark's own blur, not off which texel lies nearest: at two texels wide the snapper's came out as dashes, blind judge 26 Dec)
+    # how far a point lies from the mark is read off the mark's own blur, not off which texel of it lies nearest: at two texels wide a snapper's line came out as dashes of ink (blind judges 20 and 22, 26 Dec)
+    from scipy.special import ndtri
+    e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); blur = RING_REACH * line; v = lowpass(P, a, blur); r = (1 - smooth(line - e / 2, line + e / 2, -blur * ndtri(np.clip(v, 1e-4, 1 - 1e-4)))) * (1 - a)
+    if soft: r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - a)      # (a shade that thins out)
     return a, np.clip(r, 0, 1)
 
 
-def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None):
+def plate_share(SID):
+    """how much more or less than its neighbours a scale sends back (-1 .. 1), by its number"""
+    return 2 * np.mod(np.sin(SID * 43.17 + 5.3) * 31415.927, 1.0) - 1
+
+
+BARE_PLATES = 0.35      # ESTIMATE from photos: how far the fields between a naked skin's pores differ in shine, of what scales do
+
+
+def face_plates(cells, n):
+    """the shimmer of a head for shine(bare): its small scales lie each its own way as the flank's do, bare skin between them is quieter. cells: maps' OWN list without the body's scales
+    [(share, where, ids of the scales at each point's sub-points, size, bare)]. A silver head without it was fog (blind judge 23, 26 Dec)."""
+    out = np.zeros(n)
+    for w, on, ids, _, bare in cells: out[on] += w * np.mean([plate_share(S if len(S) == len(on) else S[on]) for S in ids], 0) * (BARE_PLATES if bare else 1.0)
+    return out
+
+
+def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None, bare=None):
     """the reflecting platelets (guanine) in the skin of a fish that is not a silver one, as the share of the light they send back like a mirror: every bony fish has them under its pigment, dense on a
     pale belly and cheek, thin under a yellow back, and a blue stripe is nothing but platelets. No two scales lie alike, so each catches the water's light by its own share: the shimmer without which a
     snapper was painted clay (laid beside iNaturalist 25906811 and 14126203, 25 Dec). K: record paint.ground.shine {back, belly, head (share of it left on the head), uneven}; a mark's own: paint.marks[].shine;
@@ -96,7 +112,8 @@ def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None):
     for L, g in marks:
         c = np.clip(g['core'][:nb], 0, 1); r = 0 if g.get('ring') is None else np.clip(g['ring'][:nb], 0, 1); m = m * (1 - 0.85 * r)      # (a dark line is melanin over the platelets)
         if L.get('shine') is not None: m = m * (1 - c) + float(L['shine']) * c
-    own = 2 * np.mod(np.sin(SID * 43.17 + 5.3) * 31415.927, 1.0) - 1; bare = 0.6 * field(P, 307, 0.09 * size)      # (naked skin: a fine shimmer, no scale's border in it)
+    own = plate_share(SID)
+    if bare is None: bare = 0.6 * field(P, 307, 0.09 * size)      # (naked skin with nothing known on it: a fine shimmer, no scale's border in it. A few waves crossing: over a silver head it lay as a woven cloth, blind judges 22 and 23, 26 Dec)
     return np.clip(m * (1 + float(K.get('uneven', 0.5)) * (scaled * own + (1 - scaled) * bare)), 0, 1)
 
 
@@ -126,7 +143,7 @@ def waver(P, core, ring, amount, step, seed=11):
     for f in (core, ring):
         if f is None: out.append(None); continue
         g = np.array(f, float, copy=True); g[near] = (np.asarray(f, float)[k] * w).sum(1); out.append(g)
-    if out[1] is not None: out[1][near] *= np.clip(0.80 + 0.42 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.35, 1)      # (the line's dark cells stand in the same streaks, here dense, there thin; broken all through it read as burnt dashes)
+    if out[1] is not None: out[1][near] *= np.clip(0.88 + 0.26 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.6, 1)      # (the line's dark cells stand in the same streaks, here dense, there thin; down to a third it read as dashes of ink, blind judges 20 and 22, 26 Dec)
     return tuple(out)
 
 

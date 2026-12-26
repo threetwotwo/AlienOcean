@@ -35,6 +35,10 @@ day the milestone was reached.
 - The skin runs out on to a paired fin no further than 0.45 of its root's width (`maps.SKIN_OUT_LOBE`).
 - `tracer/living/snapper.json`: side fin half closed and pointed, as three swimming ones hold it.
 - No hard line down the middle of a forehead any more, on every close fish: the slopes of the skin's relief ran to 0 at the edge of its map, and both flanks meet at that edge, so the last texel leaned 10 degrees each way where the skin turns under 2 (`maps.slopes`, blind judge, 26 Dec).
+- The same line had a second cause, in the light: the wet skin's shine took a gently rounded forehead for a lip by a tenth of its strength (`fish/creature_school.gdshader` `FILM_TURN`, now by the 4th power). In the game with the next pull request; every close fish.
+- The dark line round a stripe is one line at two texels wide: its distance is read off the mark's own blur (`coat/skin.lace`), and it thins by at most two fifths along its way (`waver`). It came out as dashes of ink.
+- A bare silver head shimmers scale by scale (`coat/skin.face_plates`); it had been a few waves crossing, a woven cloth over cheek and brow.
+- Scales on the midline lie across it: their two halves no longer lean outward like a roof (`maps.py`).
 - A side fin's pad turns into the colour of its fin sooner (`cage/near_fins.py` `LOBE_OWN`): a clear fin ended in a grey stub.
 - `tracer/living/damsel.json`: soft back fin and anal fin pointed, as grown sergeant majors wear them; `snapper.json`: anal fin small and angular; `trevally.json`: side fin rooted right behind the gill cover (it stood 0.02 of the length too far back).
 

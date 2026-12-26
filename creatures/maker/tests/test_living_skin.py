@@ -344,8 +344,8 @@ def test_a_stripes_edges_fray_scale_by_scale_and_its_line_goes_with_them():
     c, r = skin.waver(P, core, ring, 0.0019, 0.0141); up, dn = edge(c)
     assert 0.0004 < up.std() < 0.0020 and abs(np.corrcoef(up, dn)[0, 1]) < 0.9, (up.std(), dn.std())      # both edges move, not as one
     assert abs((up + dn).mean() / (2 * edge(core)[0].mean()) - 1) < 0.08, (up + dn).mean()      # as wide as it was
-    line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.15, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
-    assert (line > 0.3 * line.mean()).mean() > 0.97      # ... and never broken into dashes
+    line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.08, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
+    assert (line > 0.6 * line.mean()).mean() > 0.97      # ... and never broken into dashes (0.3 let them through: blind judges, 26 Dec)
     assert edge(core)[0].std() < 1e-6      # (planted: without it the edge is ruled)
 
 
@@ -543,3 +543,20 @@ def test_skin_runs_on_past_the_edge_of_its_map():
     gx, gy = slopes(H, ok, 10.0)
     assert np.allclose(gx[ok & (x > 0) & (x < 39)], 0.02, atol=1e-6) and np.allclose(gy[1:24], 0.1, atol=1e-6)
     assert np.abs(gy[24]).max() <= 0.1 + 1e-6 and np.abs(np.gradient(H, axis=0)[24] * 10).min() > 3      # (and the old way was a wall)
+
+
+def test_the_line_round_a_stripe_is_one_line_at_two_texels_wide():
+    # 26 Dec, a bluestripe snapper's cheek: a line laid by which texel of the stripe lies nearest jumped with the texels' own rows, dashes of ink along both sides
+    t = 0.0006; y, x = np.mgrid[:70, :300]; P = np.stack([x.ravel() * t, y.ravel() * t + 0.1, np.full(x.size, 0.05)], -1); off = P[:, 1] - 0.121 - 0.0015 * np.sin(P[:, 0] * 30)
+    core = 1 - skin.smooth(0.0039, 0.0051, np.abs(off)); a, r = skin.lace(P, core, np.zeros(len(P)), np.full(len(P), 0.5), np.zeros(len(P)), 0.02, {'lace': [0, 0]}, None, 0.003, 0.4, 0.3, (np.zeros(len(P)),))
+    wide = r.reshape(x.shape)[y[:, 0] > 35].sum(0)[20:-20] * t; assert 0.0015 < wide.mean() < 0.004 and np.abs(np.diff(wide)).max() < 0.12 * wide.mean(), (wide.mean(), np.abs(np.diff(wide)).max())
+
+
+def test_a_bare_silver_head_shimmers_scale_by_scale_and_not_as_a_woven_cloth():
+    # 26 Dec, blind judges 22 and 23 on the sergeant major: "a faint woven grid" over cheek and brow: a few plane waves crossing, a quarter up and down on a mirror
+    x, y = np.meshgrid(np.arange(0, 0.3, 0.0012), np.arange(0, 0.15, 0.0012)); P = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.05)]; n = len(P); one = np.ones(n)
+    ids = (np.floor(P[:, 0] / 0.012) * 100 + np.floor(P[:, 1] / 0.012)); where = np.arange(n)[P[:, 0] < 0.2]
+    b = skin.face_plates([(np.full(len(where), 0.6), where, [ids[where]], 0.012, False)], n); assert np.abs(b[P[:, 0] >= 0.2]).max() == 0 and np.abs(b).max() <= 0.6
+    assert max(b[ids == k].std() for k in np.unique(ids[where])[:60]) < 1e-9 and np.unique(b[where].round(6)).size > 100      # one tone to a scale, no two alike
+    K_ = dict(back=0.5, belly=0.5, uneven=0.5); m = skin.shine(P, K_, one, ids, 0 * one, one, 0.02, bare=b); old = skin.shine(P, K_, one, ids, 0 * one, one, 0.02)
+    peak = lambda v: (lambda F: F.max() / F.sum())(np.abs(np.fft.rfft2((v - v.mean()).reshape(x.shape))) ** 2); assert peak(m) < 0.5 * peak(old), (peak(m), peak(old))      # (planted: the waves' few sharp lines)

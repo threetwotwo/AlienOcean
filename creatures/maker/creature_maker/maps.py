@@ -636,6 +636,7 @@ def bake_body(B, uvr, res, out, fins=None):
                 bs_ = min(BARE_CELL, sp0 * nk['cheek_size']); du, dv = [np.stack(q_, -1)[on_] for q_ in zip(*[texel_grad(P[:, k], M) for k in range(3)])]
                 OWN.append(((left_ * full(per_ * bs_))[on_], on_, [skin.bare_cells(P[on_] + SS_OFF[k % 4] * du + SS_OFF[k // 4] * dv, bs_) for k in far_], bs_, True)); le_[on_] += skin.lean(OWN[-1][2], 0.7 * nk['lean'][0]) * OWN[-1][0][:, None] * sh_      # (less than a scale does: under a chin, lit along the skin, the whole lean was stubble)
                 OWN = [(w_ * sh_, *q_) for w_, *q_ in OWN]
+        le_[:, 1] *= skin.smooth(0.0, 0.7 * sp0, np.abs(P[:, 2]))      # (a scale on the midline lies across it: its two halves, one on each flank's map, cannot each lean outward, a roof's ridge down every forehead and nape)
         NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll_, le_[:, 0], le_[:, 1]], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
     if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
@@ -792,7 +793,7 @@ def bake_body(B, uvr, res, out, fins=None):
     rough0 = PA['rough'] * wb + (PA.get('rough_mirror', PA['rough']) if PA.get('silvery') else PA['rough']) * (1 - wb)
     rough = rough0 + 0.18 * (1 - hh) * (wb if PA.get('silvery') else 1) + 0.1 * PW
     if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
-    if LK and PA.get('shine') and not PA.get('silvery'): metal = np.maximum(metal, skin.shine(P, PA['shine'], wb, SID, sw, skin.smooth(rec['gill_u'] + 0.03, rec['gill_u'] - 0.05, x), sp0, list(zip(PA.get('grown') or [], G)), nb) * (1 - 0.2 * PW))
+    if LK and PA.get('shine') and not PA.get('silvery'): metal = np.maximum(metal, skin.shine(P, PA['shine'], wb, SID, sw, skin.smooth(rec['gill_u'] + 0.03, rec['gill_u'] - 0.05, x), sp0, list(zip(PA.get('grown') or [], G)), nb, bare=skin.face_plates(OWN[1:], len(P)) if len(OWN) > 1 else None) * (1 - 0.2 * PW))
     if LK and rec.get('ao_wet') is not None: rough = rough + VELVET * (1 - rec['ao_wet'])
     if LK and PA.get('silvery'):
         # paint.ground.mirror: how much of its mirror the flank holds. A whole mirror shows whatever stands before it: as a trevally turned, its belly went from sand white to the dark blue of
