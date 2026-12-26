@@ -1,6 +1,7 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
 ## SM1 weight: near model under 65,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
-## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them.
+## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the gyroscope and the wheels behind the sofa included.
+## SM9 the two wheels touch the clear ball, not more than 4 mm in or off, and nothing of what turns with the hull stands in it
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (his lens 167 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
 ## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
@@ -75,5 +76,18 @@ func _initialize() -> void:
 		var near := 9.0
 		for b in rec.hull_balls: near = minf(near, v.distance_to(Vector3(b[0], b[1], b[2])) - b[3])
 		out = maxf(out, near)
+	for k: String in pts:
+		if not (k.begins_with("gyro") or k.begins_with("wheel")): continue
+		for v: Vector3 in pts[k]:
+			var near := 9.0
+			for b in rec.hull_balls: near = minf(near, (v + at[k]).distance_to(Vector3(b[0], b[1], b[2])) - b[3])
+			out = maxf(out, near)
 	ok(out < 0.12, "SM5 the solid balls hold the hull: furthest point outside %.0f mm" % (out * 1000.0))
+	for k in ["wheel_l", "wheel_r"]:
+		var touch := 9.0
+		for v: Vector3 in pts.get(k + "/hull", []): touch = minf(touch, (v + at[k + "/hull"]).length() - 1.15 - (0.03 if fault == "off" else 0.0))
+		ok(absf(touch) < 0.004, "SM9 %s touches the clear ball (%.1f mm)" % [k, touch * 1000.0])
+	var deep := 9.0
+	for v in hull: deep = minf(deep, v.length() - 1.15)
+	ok(deep > 0.004, "SM9 nothing of the hull stands in the ball: nearest %.0f mm" % (deep * 1000.0))
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

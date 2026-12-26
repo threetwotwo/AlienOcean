@@ -9,6 +9,7 @@ extends Node3D
 const Sub := preload("res://core/m09_vessel/submersible.gd")
 const Mind := preload("res://core/m09_vessel/ship_mind.gd")
 const Comes := preload("res://core/m09_vessel/ship_comes.gd")
+const Dock := preload("res://adapters/godot/atlas_dock_rig.gd")      # what holds Atlas on the lid: a turning ring, two rails, two arms (companions thread)
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const RECORD := "res://core/m09_vessel/small_sub.json"
 const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_sub/build.py; without them the grey stand-in is drawn
@@ -72,6 +73,7 @@ func plug_ready(services) -> void:
 		var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = q[3]; c.shape = s; c.position = Vector3(q[0], q[1], q[2]); hull.add_child(c)
 	add_child(hull); body.top_level = true; add_child(body)
 	if not _draw_model(): _draw_grey()
+	elif Dock.there(): _dock = Dock.new(); _dock.ship = self; _dock.position = _dish(); body.add_child(_dock)
 	cockpit = SubCockpit.new(); body.add_child(cockpit); cockpit.setup(self)
 	_wq = WorldQuery.new(get_world_3d(), 1); _wq.exclude.append(hull.get_rid()); _wq.exclude.append(_girl.body.get_rid())
 	_env = {"resolve_collisions": _resolve}
@@ -89,7 +91,7 @@ func _hull_tip() -> Vector2: var e := frame().basis.get_euler(); return Vector2(
 func _hold_level(dt: float) -> void:
 	if sub.pos.distance_to(_held_at) > 2.0: cradle.settle(_hull_tip()); _gained = velocity
 	_held_at = sub.pos; cradle.step(dt, _hull_tip(), Basis(Vector3.UP, -sub.yaw) * (velocity - _gained), 0.0 if mind.state == Mind.ASLEEP else 1.0); _gained = velocity
-var _held_at := Vector3.INF; var _turns := {}      # what turns by the gyroscope: name of the part -> its three weights
+var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # what turns by the gyroscope: name of the part -> its three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
 const ROOM := ["room", "flap", "compass", "charm", "lever", "push", "ready", "call", "called", "line", "needle", "deep", "ground", "stick_l", "stick_r"]
 func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
@@ -141,7 +143,7 @@ func _coming(dt: float) -> void:
 	_was_on = comes.on()
 var _was_on := false
 ## how high things stand there: a ball let down from the water's top, as wide as the spots it feels are apart, for a ray slips between the branches of a coral
-var _drop: PhysicsShapeQueryParameters3D; const DROP := 90.0; const DROP_R := 0.62
+var _drop: PhysicsShapeQueryParameters3D; const DROP := 90.0; const DROP_R := Comes.FEELER
 func _feel_down(x: float, z: float, top: float) -> float:
 	if _drop == null: _drop = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = DROP_R; _drop.shape = s; _drop.collision_mask = 1; _drop.exclude = _wq.exclude
 	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -DROP, 0)

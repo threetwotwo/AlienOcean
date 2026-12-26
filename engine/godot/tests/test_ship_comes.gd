@@ -16,7 +16,7 @@ func _reef(x: float, z: float) -> float:
 func _needles(x: float, z: float) -> float:      # 0.3 m thick, every 4 m, always between the spots a ray tries
 	var q := Vector2(fposmod(x, 5.0) - 3.125, fposmod(z, 5.0) - 3.125); return -7.0 if q.length() < 0.15 and Vector2(x, z).length() > 4.0 and Vector2(x - 2.0, z + 45.0).length() > 5.0 else -11.0
 func _wide(x: float, z: float, top: Callable) -> float:
-	var h := -INF; for a in range(-6, 7): for b in range(-6, 7): if Vector2(a, b).length() < 6.2: h = maxf(h, float(top.call(x + a * 0.1, z + b * 0.1)))
+	var h := -INF; for a in range(-9, 10): for b in range(-9, 10): if Vector2(a, b).length() * 0.1 < Comes.FEELER: h = maxf(h, float(top.call(x + a * 0.1, z + b * 0.1)))
 	return h
 func _ring(x: float, z: float) -> float: var d := Vector2(x, z + 40.0).length(); return -0.3 if d > 7.0 and d < 11.0 else -10.0
 func _shore(_x: float, z: float) -> float: return clampf(-14.0 - z * 0.3, -14.0, 1.0)      # the sea floor rises to a beach 47 m off
@@ -45,7 +45,7 @@ func _go(n: String, top: Callable, at: Vector3, her0: Vector3, path: Callable, m
 	var sees := func(p: Vector3, q: Vector3) -> bool:
 		for i in 12: var m := p.lerp(q, i / 12.0); if top.call(m.x, m.z) > m.y: return false
 		return true
-	var feel := top if fault == "" else _flat
+	var feel := top if fault != "blind" else _flat
 	c.calls(s.pos, her0)
 	while t < most:
 		var her: Vector3 = path.call(her0, t); var was: int = c.asked

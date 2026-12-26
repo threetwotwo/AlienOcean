@@ -7,6 +7,7 @@
 extends RefCounted
 
 const CELL := 1.25            # m
+const FEELER := CELL * 0.7072      # m: radius of the ball it feels with where it matters: half the way between two spots across the corner, so that nothing stands between them
 const WIDE := 2.2             # m from its middle: how far round it the ground must be low enough (half the hull and a hand's breadth)
 const UNDER := 2.15           # m its middle stays over the highest thing below it (the tubes hang 1.6 m down)
 const DOORWAY := 2.85         # m over the ground where it waits: she must get in under it
