@@ -19,6 +19,21 @@ day the milestone was reached.
 - `adapters/godot/cockpit.gd` 0.2.0, `look/sub_sea_map.gdshader`, `look/sub_sight.gdshader`; places name their subs in profile.json `vessels`; `place_door.gd` stays shut for a vessel; the lamps have a switch (D-pad up, L). Seen from her own eyes in a vessel the girl is drawn without her head (`girl_model.gd` headless). Once her new hands are in main (PR 755) they close round the sticks by themselves (`grips` in small_sub.json).
 - Checks: `tests/test_sub_play.gd` 23 cases, `tests/test_sub_garden.gd` S1 to S6, each with planted faults. The waiting sub costs nothing while she is more than 20 m away.
 
+## Ripples of light like a film's (26 Dec, water and light thread; Gary: "Caustics. Can we make it Perrier? Like in subnautica 2", "Prettier", "Tastefully"); his yes to the clip 26 Dec, 6:25 PM Bangkok
+- What you will see: on the garden's sand a connected, slowly drifting web of soft, warm light: faint lines, bright knots where they meet, a thin rainbow at their edges, calm ground between. Before, all lines were thin, white and equally strong, and nearly turned off ("net" -.7).
+- Five new numbers of a level's water, each off by default, so no other place changes (test T17): "net_long" only waves longer than this draw the net (the garden .95 m: whole lines round calm cells that the eye can follow; with every wave a line lived a tenth of a second), "net_soft" x the width of a line's soft edge, "net_knots" weak lines step back and knots roll off softly instead of burning out, "net_dark" x how dark the ground between goes, "net_hue" how far red and blue part at an edge (1 = as water bends them under this sun).
+- `look/sun_screen.glsl` 0.5.0: the hue shares the b channel with the movers' shade (the digits hold the shade, the power of two and the sign the hue), so the picture is no wider and nothing is read twice (`look/sun_screen.gdshaderinc` sun_seen_shade, sun_seen_hue; test N8). Two more reads of the net's map a pixel, only where a level asks.
+- LEARNT, from the game's own trailer: its lines are not sharp and not many. Beauty came from the difference between faint lines and bright knots, and from colour at the edge, not from strength. On sand near white a line has nowhere to go: the ground between must give up what the line gains.
+
+## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.
+- Seen in the garden at its own seat from about 4 m. Placed in no scene by this entry.
+
+## Sea whips on a stone of their own (26 Dec, hero corals thread; asked by the garden's lead)
+- What you will see: the two taller bunches grow out of a low crusted stone, about 45 cm wide, with a salmon cushion and a tuft of mint fingers on it. Alone on bare sand they looked planted (both blind judges).
+- `kf_whip_<a|b>_<lavender|cream>_v255` (pack `kf_whip_v255`) for v253; the smallest bunch keeps v253. The seat is the sand's height: the stone reaches 15 cm up and 10 cm down. `hero_species.py` 0.3.0: `stone`.
+
 ## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
 - What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
@@ -41,10 +56,11 @@ day the milestone was reached.
 
 ## Three new small species for the calm garden: feather stars, giant clams, mushroom corals (26 Dec, reef thread; Gary: "Feel free to create more species")
 - Not placed yet: nothing in the game changes until the garden's lead sets them in a reef and Gary has seen it.
-- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
-- Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
-- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
-- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, 40 to 52 cm across, three builds of 13 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
+- Giant clam (`tools/reef/kit/giant_clam.py`, three old ones of about 60 cm, brown violet and teal, bright only along the lip, moss on the shell) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, ridged discs of 14 to 34 cm, a brown body with jade or plum ridges): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
+- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to eight discs round one large old one.
+- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v254`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
@@ -304,7 +320,6 @@ day the milestone was reached.
 ## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
-
 
 ## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
 - Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
