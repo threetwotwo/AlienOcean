@@ -750,6 +750,7 @@ static func _ff(fh, x: float, z: float) -> float:
 ## updateSwim. s = the ported SwimmerLocomotion (core/m02_motor/swimmer_locomotion.gd). Returns the pose dictionary.
 func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_hd_dt = dt     # (head upgrade: the head's clocks run on the whole frame)
+	s.land_turn = people_walk != "" and turn_to_way and not thalassa_exact
 	if _act_live(s):
 		return _update_act(dt, s, total_time, env, sense)
 	_act = {}
@@ -7123,6 +7124,7 @@ func _sup_at(sup: Dictionary, x: float, z: float, g_there: float) -> float:
 # (-3 .. 35 deg, people -19 .. 25), her knee never straightened (17 deg at least, people 7), her hips did not turn: she walked sitting. The rules stay
 # for what no recording shows: jumps, crouching, wading deep, stairs and broken ground; each side is drawn by its weight (PW_*).
 const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
+var turn_to_way := true      # with the recorded walk: on her feet she turns to where she goes (off: she goes sideways and backwards by the old rule-made steps)
 var people_walk := ""              # which recordings (assets/girl/walk/<name>), "" = none; set by body_lengths.gd for the girl
 var _pw = null
 var pw_mood := "both"             # calm | springy | both: calm, and springy for a while now and then
@@ -7203,6 +7205,7 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	# (a quick turn is no side step: there the stick already asks for forwards and only her way lags behind)
 	var ahead := -Vector3(sin(s.yaw), 0, cos(s.yaw)); var part := 0.95 if pw_side else 0.85
 	pw_side = vel.length() > 0.2 and vel.dot(ahead) < part * vel.length() and (want.length() < 0.2 or want.dot(ahead) < part * want.length())
+	if s.land_turn and not s.face_view: pw_side = false      # (she turns the way she goes: what is sideways is only the turn)
 	if pw_side: on = false; pw_ok = -0.4      # (and not back to and fro while she circles)
 	pw_ok = pw_ok + dt if on and pw_push < 0.35 and _pw_ground(s, at.y, get_floor) else minf(pw_ok, 0.0)
 	if s.act != null and s.act.active(): on = false; pw_ok = -0.4      # (coming to a seat, sitting down and getting up are her own: she places her boots round the thing she sits on)
@@ -7216,7 +7219,8 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	if pw_w <= 0.0: pw_new = true; _pw.reset(-1.0, [(own.legL.finMat as Transform3D), (own.legR.finMat as Transform3D)])
 	if on and not rest or pw_w >= 1.0: pw_top = pw_w      # (going back takes its time also when she had come only part of the way)
 	pw_w = clampf(pw_w + (-dt * maxf(pw_top, 0.05) / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt * maxf(pw_top, 0.05) / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
-	var way: Array = PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, float(c.get("land_accel", 6.5)))
+	var acc := float(c.get("land_accel", 6.5))
+	var way: Array = PeopleWalk.way_turning(at, s.yaw, s.land_v, vel, want, s.shore_yaw_rate - s.land_rate, 0.135, acc, s.LAND_TURN_HL, s.LAND_TURN_MAX) if s.land_turn and not s.face_view else PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, acc)
 	_pw.springy = _pw_mood(dt, s, at, vel, want, get_floor, ray_)
 	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
@@ -7435,7 +7439,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var w_right := Vector3(cos(yaw), 0, -sin(yaw))
 	var body_back := -w_fwd
 	var rb: float = loco.runBlend
-	var look_fwd := BM.fwd(yaw, look_pitch)
+	var look_off := BM.wrap_pi(s.view_yaw() - yaw) if s.land_off != 0.0 else 0.0
+	# her head goes with the view: standing as far as a neck turns, walking a little (people look where they walk), and not over her shoulder
+	if look_off != 0.0: look_off = clampf(look_off, -1.0, 1.0) * lerpf(1.0, 0.4, smoothstep(0.1, 0.7, Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y).length())) * (1.0 - smoothstep(1.9, 2.7, absf(look_off)))
+	var look_fwd := BM.fwd(yaw + look_off, look_pitch)
 	var look_up := BM.nrm(w_right.cross(look_fwd))
 	var des_spd: float = s.shore_desired_vel_xz.length()
 	var walk_ctx := {

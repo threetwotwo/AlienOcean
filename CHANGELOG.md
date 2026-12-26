@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl turns and walks the way you push (26 Dec, girl in the game thread)
+- What you will see: pushed to the side or back, on her feet, she turns there and walks with the recorded person's steps; before, she kept facing the view and shuffled by the old rule-made steps. The camera and the stick keep the view, her head stays partly with it. Standing, she keeps her place while you look round, and comes round once the view has gone half a radian
+- `swimmer_locomotion.gd` `land_turn`, `land_off`, `_land_face`; `people_walk.gd` `way_turning`; `body_rig.gd` `turn_to_way`. Only with the recorded walk: the plain figures move as before to the bit (M02, M03, M04 golden).
+- 100STYLE's own side steps go .43 m/s, hers 1.38: played at her pace they would rush, and they cross her thick boots. So she turns.
+- Tests: new case B5s, new check J162, planted fault `sideways`. The girl at 60: 119 of 122 (B91b, c, d as before). B5s with her body at 20, 30 and 120 pictures a second has one short miss each (a boot turning on its ball slides 49 mm and 31 mm, limit 30; a sole 20 mm under the floor for two ticks).
+- Tools: `girl_walk_film.gd` `GO="0.5:-90,2:90,4:-"`, `girl_clip_dump.gd` `COURSE=ways`.
+- Supersedes: her sideways and backwards steps by the old rules.
+
 ## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
 - Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
 - Drawn frames clean on the measured (B15) and odd body (B37, B39), red every night since 22 Dec. Grey figure 121 of 121 at 20, 30, 60 and 120, measured figure 121 of 121 at 60; the odd body's and the girl's open lists as before.

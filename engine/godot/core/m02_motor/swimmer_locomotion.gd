@@ -89,6 +89,17 @@ var yaw := 0.12
 var pitch := -0.14
 var roll := 0.0
 var target_yaw := 0.12
+# (26 Dec 2026, Gary: "The sideways walk in the aquarium is bad") on her feet the girl turns the way she walks, as people do at a walking pace, instead of
+# stepping sideways and backwards at it with her front to the view. Set by body_rig.gd where recorded people walk; the view keeps its own yaw: view_yaw().
+var land_turn := false
+var face_view := false             # an act (coming to a seat) places her by the view
+var land_off := 0.0                # rad: her body's yaw past the view's
+var land_v := 0.0                  # rad/s
+var land_rate := 0.0; var land_was := 0.0      # rad/s: the part of shore_yaw_rate that is her own turning, not the view's
+var land_stood := false; var land_anchor := 0.0; var land_round := false      # standing: the view she stopped at, and whether she is coming round to a new one
+const LAND_TURN_HL := 0.16         # s: half-life of the turn
+const LAND_TURN_MAX := 6.5         # rad/s: about what people reach turning round in their stride
+const LAND_FREE := 0.5             # rad: standing, the view may go this far round her before her feet follow (her head goes first)
 var target_pitch := -0.14
 var fov := 74.0
 var was_underwater := true
@@ -1364,6 +1375,7 @@ static func right_of(y: float) -> Vector3:
 	return Vector3(cos(y), 0.0, -sin(y))
 
 func set_pose(p: Vector3, y: float, pt: float) -> void:
+	land_off = 0.0; land_v = 0.0; land_stood = false; land_rate = 0.0; land_was = 0.0
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
 	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; _launch_palms = false; att_pivot_w = 0.0
@@ -1373,6 +1385,34 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
 	shore_rise_lag = 0.0; _breach_t = -1.0; _shore_eye_v = 0.0
 	shore_jump_anticip = 0.0; shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_dive_arc_timer = 0.0
+
+## the way the view (and the stick) goes; her body's is yaw
+func view_yaw() -> float: return yaw - land_off
+
+func _land_face(sdt: float, body_was: float, view: float, in_fwd: float, in_right: float) -> void:
+	var goal := view; var go := Vector2(in_right, in_fwd).length() > 0.05
+	var stand := land_turn and shore_grounded and not face_view and not go
+	if land_turn and shore_grounded and not face_view and go:
+		body_was = view + land_off      # (walking she turns with the view as ever; only a new way of the stick is eased)
+		goal = view + atan2(-in_right, in_fwd)
+		if shore_is_airborne: goal = body_was      # (nothing to turn against in the air)
+	elif stand:
+		# standing she stays as she is while you look round; once the view has gone LAND_FREE from where it was, she comes round to it
+		if not land_stood: land_anchor = view; land_round = false
+		if absf(wrapf(view - land_anchor, -PI, PI)) > LAND_FREE and not shore_is_airborne: land_round = true
+		goal = view if land_round else body_was
+		if land_round and absf(wrapf(body_was - view, -PI, PI)) < 0.03 and absf(land_v) < 0.05: land_round = false; land_anchor = view
+	else: body_was = view + land_off      # (swimming she turns with the view: only what the walk had turned her by dies away)
+	land_stood = stand
+	var x := wrapf(body_was - goal, -PI, PI)
+	if absf(x) > 2.4 and x * land_v > 0.4: x -= signf(x) * TAU      # (nearly all the way round: she goes on the way she has begun)
+	var y := 4.0 * LN2 / LAND_TURN_HL; var j := land_v + x * y; var e := exp(-y * sdt); var x1 := (x + j * sdt) * e
+	var d := clampf(x1 - x, -LAND_TURN_MAX * sdt, LAND_TURN_MAX * sdt); land_v = clampf((land_v - j * y * sdt) * e, -LAND_TURN_MAX, LAND_TURN_MAX)
+	if absf(x + d) < 1e-4 and absf(land_v) < 1e-3: d = -x; land_v = 0.0
+	yaw = body_was + d; land_off = yaw - view
+	if absf(land_off) > PI:      # (whole turns are the view's: swimming off, her body comes round the short way)
+		var turns := roundf(land_off / TAU) * TAU
+		target_yaw += turns; land_off -= turns
 
 func apply_look(yaw_delta: float, pitch_delta: float) -> void:
 	target_yaw += yaw_delta
@@ -1421,12 +1461,15 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var prev_yaw_step := yaw
 	apply_look(_in(inp, "yaw_delta"), _in(inp, "pitch_delta"))
 	var smoothing: float = _in(inp, "smoothing", 0.35)
+	var view_was := view_yaw(); var view_now := view_was; var body_was := yaw
 	if smoothing <= 0.01:
 		yaw = target_yaw; pitch = target_pitch
+		view_now = target_yaw
 	else:
 		var lk := exp_k(lerpf(52.0, 14.0, smoothing), sdt)
-		yaw += (target_yaw - yaw) * lk
+		view_now += (target_yaw - view_now) * lk; yaw = view_now
 		pitch += (target_pitch - pitch) * lk
+	if land_off != 0.0 or (land_turn and shore_grounded): _land_face(sdt, body_was, view_now, in_fwd, in_right)
 
 	surface_clock += sdt
 	sprint_burst_cd = maxf(0.0, sprint_burst_cd - sdt)
@@ -1446,6 +1489,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var slope_walkable := shore_floor_normal.y >= 0.56
 	var raw_shore_yaw_rate := clampf(wrapf(yaw - prev_yaw_step, -PI, PI) / sdt, -10.0, 10.0) if sdt > 1e-4 else 0.0
 	shore_yaw_rate = lerpf(shore_yaw_rate, raw_shore_yaw_rate, exp_k(14.0, sdt))
+	if land_turn: land_rate = lerpf(land_rate, clampf(wrapf(land_off - land_was, -PI, PI) / sdt, -10.0, 10.0) if sdt > 1e-4 else 0.0, exp_k(14.0, sdt)); land_was = land_off
 
 	var wants_swim_dive := (in_up < -0.1 and water_depth > 0.52) or (in_fwd > 0.1 and pitch < -0.34 and water_depth > 0.68)
 	var jump_just_pressed := jump_held and not shore_prev_jump_held
@@ -1523,8 +1567,8 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 	surface_tread_blend = lerpf(surface_tread_blend, 0.0, exp_k(8.0, sdt))
 	glide_ratio = lerpf(glide_ratio, 0.0, exp_k(8.0, sdt))
 	dive_momentum = maxf(0.0, dive_momentum - sdt * 2.0)
-	var fwd_h := forward(yaw, 0.0)
-	var right_h := right_of(yaw)
+	var fwd_h := forward(view_yaw(), 0.0)
+	var right_h := right_of(view_yaw())
 	var m := Vector2(fwd_h.x * in_fwd + right_h.x * in_right, fwd_h.z * in_fwd + right_h.z * in_right)
 	var ml := m.length()
 	if ml > 1e-4: m /= ml
@@ -2379,7 +2423,7 @@ func get_idle_heave(total_time: float) -> Vector3:
 
 func get_camera_transform(total_time: float = 0.0, idle_menu: bool = false) -> Dictionary:
 	var p := pos
-	var y := yaw
+	var y := view_yaw()
 	var pt := pitch
 	var r := roll
 	if idle_menu:
