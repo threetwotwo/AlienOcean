@@ -15,7 +15,7 @@ const SLOW := 0.45; const LEAVES := 0.85      # m/s
 const REST := 24.0              # s between two studies
 const ARMS_OUT := 2.2; const ARMS_IN := 1.5; const WORK_S := 3.2; const SHOW_S := 2.6      # s
 const HANG := Vector2(0, 0); const BACK := Vector2(25, 62); const LISTEN := Vector2(70, -8); const CURIOUS := Vector2(38, -4); const SMILE := Vector2(52, 4)
-const TUCK_S := 1.1      # s to fold his wings once he sits on a ship (Gary 26 Dec 17:26Z: "Atlas wings should be tucked in when docked"); the pose itself: atlas_rig.gd TUCK
+const TUCK_S := 0.65      # s to fold his wings once he sits on a ship (Gary 26 Dec 17:26Z: "Atlas wings should be tucked in when docked"); the pose itself: atlas_rig.gd TUCK
 const LIDS := {"ease": Vector2(8, 4), "curious": Vector2(3, 4), "happy": Vector2(22, 26)}      # eyelids: upper down, lower up, degrees (his moods: adapters/godot/atlas_rig.gd MOODS)
 const SHUT := Vector2(74, 22); const BLINK := 0.16      # s from open to open
 const SEES := 5.0               # m: a find he turns his eye to

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas docks fast
+- What you will see (Gary: "Docking should feel more responsive and snappier too for gameplay"; from the moment he is on the ship "About 2 max 3 ok"): called, he comes straight in and brakes late, down 1.7 s after the call beside the ship, 2.5 s from 10 m away. The arms snap shut, he is held .22 s after he touched, and lifted with his wings in after .9 s; turned right round to what he looks at after 1.3 s at worst. Sent away, the arms fly open where he hangs and he is off in half a second. It took about ten seconds before.
+- How: each step no longer waits for the one before (core/m39_companion/atlas_dock.gd); his flight to a lid has its own jets and brakes (companion_flight.gd, CALL_*). Weight stays: he lands at .4 m/s, the rails give 14 mm, arms and ring run past a little.
+- A hull that rolls and dives right over: what stands near the ring's own axis gives it no heading, so it holds instead of whipping round.
+- Checked: L2, L13, L19 to L22 in test_atlas_perch (fault slow), hubs and flanks within 2.5 mm, nothing touches but the pin over a whole landing (tools/atlas_dock/clear.py).
+
 ## 0.6.0-dev (27 Dec 2026, companions thread): a real dock for Atlas
 - What you will see (Gary: "surface should not be just flat. Need a proper functional docking mechanism for atlas body"; "attached like a gimbal system that allows almost for 360 motion"): when he is called two arms swing up out of the lid and a toothed ring turns to meet him. He sets down on two sprung rails, they give; the arms close on his flanks one just after the other, a pin locks, his wings fold, and the arms lift him clear. Then the ring turns him all the way round and the arms' hubs tilt him, 60 degrees down to 30 up. To let him go it all runs backwards.
 - Weight: every motor starts late, the part it moves comes after it, runs past a little and settles (core/m38_mechanism/drive.gd, the glass ball's gyroscope uses the same). While the ship leans he keeps his eye on what he looks at.

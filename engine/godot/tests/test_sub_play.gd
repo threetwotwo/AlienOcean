@@ -207,7 +207,7 @@ func _judge() -> void:
 				return 99.0
 			ok((st.get("way", []) as Array).size() > 0 and st.way[0][1] == "away" and at.call("down", 0.0) > 1.0 and at.call("down", 0.0) < 2.0, n + ": he comes when she calls, not before (%s)" % str(st.get("way", []).map(func(q): return "%.1f %s" % [q[0], q[1]])))
 			ok(at.call("sits", 1.0) < 9.0, n + ": he sits %.1f s after the call" % at.call("sits", 1.0)); ok(st.get("hub", 9.0) < 0.003, n + ": the dock holds him by the flanks, %.1f mm apart at most as drawn (she drove %.1f m/s, turned %.1f rad/s)" % [st.get("hub", 9.0) * 1e3, st.get("fast", 0.0), st.get("bent", 0.0)])
-			ok(st.get("hop", 9.0) < 0.12, n + ": no leap on the way, %.0f mm in one step at most" % (st.get("hop", 9.0) * 1e3)); ok(st.get("blink", 0.0) > 0.9 and st.get("dark", 1.0) < 0.05, n + ": the light on the lid beats while he is on his way")
+			ok(st.get("hop", 9.0) < 0.17, n + ": no leap on the way, %.0f mm in one step at most" % (st.get("hop", 9.0) * 1e3)); ok(st.get("blink", 0.0) > 0.9 and st.get("dark", 1.0) < 0.05, n + ": the light on the lid beats while he is on his way")
 			ok(at.call("up", 24.0) < 2.5 and at.call("away", 24.0) < 7.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 24.0), at.call("away", 24.0)])
 			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
 			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
