@@ -4,7 +4,6 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-
 ## Sea whips with a deep foot and pale ends (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_whip_a and b _v257, lavender and cream (`kit/hero_species.py`): each rod starts deep in its own colour and its last tenth is pale. Shapes, stone and seats are those of v255, so only the name changes. Seen in the garden from 3 m, placed in no scene.
@@ -16,7 +15,6 @@ day the milestone was reached.
 - `tests/test_sway_clock.gd` (nightly) fails if either comes back. Filmed in the garden before and after, 30 pictures a second, 960 x 540.
 - What stays: TAA itself still softens a thin net that moves about a pixel a frame.
 
-
 ## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.
@@ -26,18 +24,12 @@ day the milestone was reached.
 - What you will see: the two taller bunches grow out of a low crusted stone, about 45 cm wide, with a salmon cushion and a tuft of mint fingers on it. Alone on bare sand they looked planted (both blind judges).
 - `kf_whip_<a|b>_<lavender|cream>_v255` (pack `kf_whip_v255`) for v253; the smallest bunch keeps v253. The seat is the sand's height: the stone reaches 15 cm up and 10 cm down. `hero_species.py` 0.3.0: `stone`.
 
-
-## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
-- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
-- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
-- Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
-- LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
-
 ## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
 - What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
 - Packs: `acanthurus_triostegus_nemo` r2_dec26 (replaces r1), `sargocentron_spiniferum_nemo`, `paracirrhites_forsteri_nemo`, `rhinecanthus_aculeatus_nemo` r1_dec26 (new). School species `surgeonfish`, `squirrelfish`, `hawkfish`, `triggerfish`.
 - Not in: moorish idol and threadfin butterflyfish ("Not yet, keep working on it"). New floor, Gary 26 Dec: "Raise the bar for fishes, use the latest approved fish as the floor".
+
 ## Elkhorn coral, rough and uneven (26 Dec, hero corals thread; asked by the garden's lead)
 - What you will see: palms with small knobs, notches and broken ends, no two of one width or length, pale tips that fade into a darker body. From 7 m the first ones looked like even blades of a toy.
 - `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.
@@ -46,10 +38,6 @@ day the milestone was reached.
 ## The sea fans can move (off, AO_REEF_SWAY=1), and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
 - Off in the game until a swinging fan stays sharp (it turned soft while it moved). Once on: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
 - `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=1` = they move. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
-
-## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
-- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
-- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
 - Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
 - LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
 
@@ -323,7 +311,6 @@ day the milestone was reached.
 ## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
-
 
 ## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
 - Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
