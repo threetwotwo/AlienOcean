@@ -15,7 +15,7 @@ A new face or suit from the film model needs steps 1 to 4 again and nothing in t
 6. `hands.py LIGHT_DIR` (6 s), always last and again after every new girl.glb: takes the hands out of her skin and puts good ones in, as parts of their own (`girl_hands_LOD0..2`, one sheet of colour and one of relief). It writes her finger joints and how thick the skin is at each of them into girl_bind.json (`hand`), which `core/m04_body/hand_grip.gd` closes on things.
 
 ## Her hands (26 Dec, Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips")
-- Shape: a sculpted hand (`hand_source.npz`, see assets/girl/light/CREDITS.md) laid over her own joints; tables per finger at the top of hands.py (TURN = which way its nail looks, RAD = how thick, NAIL). Palm lines, folds and nails are painted by hands.py. The bones, their lengths and the cuffs did not change.
+- Shape: MakeHuman's child hand (`hand_child.py` makes `hand_source.npz`; AGE = share of the baby) laid over her own joints; tables at the top of hands.py (RAD = how thick, FAT, NAIL). Palm lines, folds and nails are painted by hands.py. The bones, their lengths and the cuffs did not change.
 - Holding: anything is one record, `girl_model.hold("L", record, part)` and `let_go("L")`. Record: at, axis (little finger to index), palm, r, length, kind bar, stick, pull or button; see the project files, plans/companions/GRIPS.md. The fingers close until their own skin touches, how the hand opens on the way is recorded from 22 people (tools/mocap/people_hands.py).
 - Look: `tools/girl_hold_film.gd` (THING=bar, stick, pull, button or a .glb with its GRIPS file). Quick, without the game: `tools/grip_lab.gd` and `grip_view.py`. Guarded by `tests/test_girl_hands.gd`.
 

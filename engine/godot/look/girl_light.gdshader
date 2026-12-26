@@ -19,6 +19,7 @@ uniform float relief_k = 1.0;
 uniform float cloth_sun = 0.52;                        // so much of the sun a thick bright cloth throws back at once
 uniform float cloth_glow = 0.45;                       // and so much of the rest comes out coloured where it turns away
 uniform vec3 skin_shade = vec3(0.42, 0.325, 0.28);     // skin in shadow: light that came through it, reddish
+uniform float skin_soft = 0.0;                         // 1 = a child's soft skin: light creeps round the form, no hard edge to the shade, and the shade stays warm and light (her hands, 26 Dec 2026)
 uniform float sheen_k = 0.18;
 uniform float water_rim_k = 0.20;
 uniform float rim_k = 0.35;
@@ -63,10 +64,11 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {      // where a side turns from the sun it is dark already: its shadow must not count a second time
 		corr *= water_lit_tint;
 		float at_c = mix(ATTENUATION, 0.55, 1.0 - smoothstep(0.08, 0.50, nl)); float at_s = mix(ATTENUATION, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, nl)));
-		at = mix(vec3(at_c * cloth_sun), mix(skin_shade, vec3(1.0), at_s), skin_v);
+		at = mix(vec3(at_c * cloth_sun), mix(mix(skin_shade, vec3(0.60, 0.50, 0.46), skin_soft), vec3(1.0), at_s), skin_v);
 	}
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun;
-	float ws = clamp((nl + 0.75) / 1.75, 0.0, 1.0); vec3 on_skin = 0.9 * ws * ws * mix(vec3(1.0, 0.86, 0.80), vec3(1.0), ws); float on_cloth = clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0);
+	float ws = clamp((nl + 0.75) / 1.75, 0.0, 1.0); vec3 on_skin = 0.9 * ws * ws * mix(vec3(1.0, 0.86, 0.80), vec3(1.0), ws);
+	if (skin_soft > 0.0) { float w1 = clamp(0.5 + 0.5 * nl, 0.0, 1.0); on_skin = mix(on_skin, 0.80 * vec3(pow(w1, 1.15), pow(w1, 1.32), pow(w1, 1.40)), skin_soft); } float on_cloth = clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0);
 	DIFFUSE_LIGHT += mix(vec3(on_cloth), on_skin, skin_v) * lk * caus;
 	if (LIGHT_IS_DIRECTIONAL) { vec3 dye = ALBEDO / fr; dye = mix(dye, vec3(dot(dye, vec3(0.2126, 0.7152, 0.0722))), 0.30); DIFFUSE_LIGHT += (1.0 - skin_v) * cloth_glow * cloth_sun * dye * mix(0.45, 1.0, ATTENUATION) * (1.0 - ndl) * sun; }
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));

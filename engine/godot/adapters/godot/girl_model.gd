@@ -48,7 +48,7 @@ func _load() -> bool:
 		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0})
 		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0})
 	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
-		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0}); mats["hands_far"] = mats["skin_far"]
+		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": 0.6}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": 0.6})
 		hands = ArmHold.new(bind)
 	mats["film"] = _mat("girl_light_glass", {"only_under": 1.0}); mats["film"].render_priority = 2      # after the underwater view (0) and the marine snow (1)
 	var inst: Node = (load(DIR + "girl.glb") as PackedScene).instantiate()
