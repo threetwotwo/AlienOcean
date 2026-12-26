@@ -1108,7 +1108,10 @@ def join_median(ms, form):
 
 BARE_STALK = 0.015  # ESTIMATE from photos (SL): the shortest bare stalk between the last ray of a back or belly fin and the tail's root (angelfish, moorish idol: 0.015-0.03)
 POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn with
-RIM_SWAY = 0.12     # ESTIMATE from photos: a rim is this share of its width wider or narrower from one stretch of the fin to the next
+RIM_SWAY = 0.22     # MEASURED on living clownfish (iNaturalist 744599, 376831713, 194085211): the tail's black 0.016 to 0.031 of the length wide on one fin, the side fin's 0.014 to 0.027: a rim is this share of its width wider or narrower from one stretch to the next (0.12: one even ribbon, blind judge 30, 27 Dec)
+RIM_BITE = 0.15     # ESTIMATE from the same: where the black meets the clear film it runs out along single hairs of the fin by up to this share of the clear rim's width
+RIM_FRAY = 0.5, 0.35      # ESTIMATE from the same: over the outer part (this share of its width) the film between the tips runs out to nothing, and over this one the tips thin away: hairs of uneven length, no cut edge round the fish
+RIM_FILM = 0.28     # MEASURED: the game cuts a fin out under an alpha of 0.25 (creature_school_mesh BLEND_CUT): the film inside the fray never thins under this (at 0.22 to 0.33 it was film and holes by turns: 'an even hatched ribbon', two blind judges, 27 Dec)
 RIM_FEATHER = 0.4   # ESTIMATE from photos (three living clownfish): the black of a rim runs down single lines of the fin by up to this share of its width: its inner edge is a feather's, not a cut
 RIM_ENDS = 0.55     # ESTIMATE from the same: at the fin's first and last ray a rim is this share as wide
 CLEAR_RAY = 0.75    # DEFAULT: how much a fine ray hides in a web that was measured clear (record paint.fins.<fin>.ray_film; the web's own share is .film)
@@ -1420,9 +1423,9 @@ def build_fins(form, rec, out, tris_left=None):
             de = np.linalg.norm(q - e_, axis=-1); u_ = ph / max(nr - 1, 1); ends = RIM_ENDS + (1 - RIM_ENDS) * np.clip(np.minimum(u_, 1 - u_) / 0.14, 0, 1) ** 0.7; sway = ends * (1 + RIM_SWAY * np.sin(ph * 1.1 + 0.6) * np.sin(ph * 0.37 + 1))
             hair = np.zeros_like(tv); hair[m] = np.clip(streaks(ph[m], 0 * tv[m], 7 + sum(map(ord, key)), 1.6 * STREAK[0]), 0, 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
             for i_, r_ in enumerate(rims):
-                a0, a_ = a_, a_ + r_['w'] * sway; clear = r_['alpha'] < 0.6; in_ = a_ + (0 if clear else RIM_FEATHER * r_['w'] * hair); s_ = 0.0015 if clear else 0.0015 + 0.12 * r_['w']      # (the black starts at one line and ends in hairs)
+                a0, a_ = a_, a_ + r_['w'] * sway; clear = r_['alpha'] < 0.6; a0 = a0 + (-RIM_BITE * rims[i_ - 1]['w'] * hair if i_ and not clear else 0.0); in_ = a_ + (0 if clear else RIM_FEATHER * r_['w'] * hair); s_ = 0.0015 if clear else 0.0015 + 0.12 * r_['w']      # (the black starts at one line and ends in hairs)
                 k_ = (np.clip((de - a0) / 0.0015 + 0.5, 0, 1) if i_ else 1.0) * np.clip((in_ - de) / s_ + 0.5, 0, 1); k_ = k_ * k_ * (3 - 2 * k_)
-                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) if clear else 1.0; through = r_['alpha'] / 0.35 * COMB[0] + (COMB[1] - COMB[0]) * tips if clear else r_['alpha']
+                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) if clear else 1.0; out_ = de / (r_['w'] * sway) if clear else 1.0; through = max(r_['alpha'] / 0.35 * COMB[0], RIM_FILM) * np.clip(out_ / RIM_FRAY[0], 0, 1) + (COMB[1] - COMB[0]) * tips * np.clip((out_ - RIM_FRAY[1] * (hair - 0.3)) / RIM_FRAY[1], 0, 1) if clear else r_['alpha']
                 col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + through * k_; shut = shut * (1 - k_) + k_
             alpha = alpha * see_rim
         if root_:      # the pad runs out along the rays in tongues, further on some than on others
