@@ -23,7 +23,7 @@ class Roof:
 	func nearest_surface(p: Vector3, r: float, _f = null) -> Dictionary: return {"dist": y - p.y, "normal": Vector3.DOWN, "point": Vector3(p.x, y, p.z)} if y - p.y < r else {}
 	func ray(_a: Vector3, _b: Vector3) -> Dictionary: return {}
 
-##   hasty: his wings fold while he is still coming down; slow: the arms move as they did at first; slack: the arms stay short as he is lifted; deaf: the ship's leaning is not told
+##   hasty: his wings fold while he is still coming down; slow: the arms crawl; slack: the arms stay short as he is lifted; deaf: the ship's leaning is not told
 ## speed m/s, bend rad/s, dive m/s: from 3 s on; called at 6 s, sent away at 44 s, 54 s in all
 func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at := INF) -> Dictionary:
 	var f = Flight.new(); var m = Mind.new(); var p = Perch.new(); var dt := 1.0 / hz; var c := Vector3(0, -8, 0); var y := 0.0; var world := Roof.new()
@@ -72,7 +72,7 @@ func run(hz: int, speed: float, bend: float, dive: float, fault: String, roof_at
 			if over < 0.29: o.wings = minf(o.wings, minf(m.blade[0].x, m.blade[1].x))
 		if p.held and i % maxi(1, hz / 30) == 0: o.wings_at.append([p.state, m.blade[0].x, m.blade[0].y, m.bend[0], m.blade[1].x, m.blade[1].y, m.bend[1], m.laid])
 		if p.state == "up" and over > 0.68: o.early = maxf(o.early, m.laid)
-		if fault == "slow": for q in dk.arms: q.speed = 1.2
+		if fault == "slow": for q in dk.arms: q.speed = 0.5
 		if dk.held and o.held_at == 0.0: o.held_at = t
 		if dk.held and dk.lift.x > 0.09 and m.laid >= 1.0 and o.free_at == 0.0: o.free_at = t
 		if o.states.size() > 4 and o.gone_at == 0.0: o.gone_at = t
@@ -100,7 +100,7 @@ func go() -> void:
 		var o := run(60, q[1], q[2], q[3], fault); var n: String = q[0]
 		ok("L1 comes, sits, goes: " + n, o.states == ["away", "down", "sits", "up", "away"] and o.touch < 14.0 and o.sat > 8.0, "%s, sits %.1f s after the call" % [o.states, o.touch - 6.0])
 		ok("L2 brakes late and sets down with weight, not with a crash: " + n, o.sink > 0.15 and o.sink < 0.55 and o.fast_down < 4.5 and o.low > -0.020, "%.1f m/s on the way down, %.2f m/s as he touches, the rails go down %.0f mm" % [o.fast_down, o.sink, -minf(o.low, 0.0) * 1000])
-		ok("L19 answers at once: " + n, o.touch - 6.0 < 2.5 and o.held_at - o.touch < 0.35 and o.free_at - o.touch < 1.4 and o.gone_at - 44.0 < 1.0, "down %.2f s after the call, held %.2f s later, ready to look round %.2f s after he touched; gone %.2f s after he is sent" % [o.touch - 6.0, o.held_at - o.touch, o.free_at - o.touch, o.gone_at - 44.0])
+		ok("L19 answers at once, and can be followed by eye: " + n, o.touch - 6.0 < 2.5 and o.held_at - o.touch > 0.3 and o.held_at - o.touch < 0.6 and o.free_at - o.touch > 1.6 and o.free_at - o.touch < 2.2 and o.gone_at - 44.0 < 1.0, "down %.2f s after the call, held %.2f s later, ready to look round %.2f s after he touched; gone %.2f s after he is sent" % [o.touch - 6.0, o.held_at - o.touch, o.free_at - o.touch, o.gone_at - 44.0])
 		ok("L3 wings up before he is low: " + n, o.wings >= 40.0, "%.0f degrees" % o.wings)
 		ok("L4 the dock's hubs stay in his flanks, both as drawn: " + n, o.hub < 0.0025, "%.1f mm apart at most" % (o.hub * 1000))
 		ok("L13 one after the other: " + n, o.order.slice(0, 4) == ["open", "rails", "shut", "pin"] and o.order.has("wings") and o.order.has("lifted") and o.order.has("let go") and o.bad.is_empty(), "%s %s" % [o.order, o.bad.slice(0, 2)])
@@ -120,7 +120,7 @@ func go() -> void:
 	for q in [["at rest", 0.0], ["at 9 m/s in a bend", 9.0]]:
 		var most := 0.0; var all := []
 		for e in 8: aim = e * PI / 4.0; var z := run(60, q[1], 0.35 if q[1] > 0.0 else 0.0, 0.0, fault); all.append(snappedf(z.ready_at - z.touch, 0.01)); most = maxf(most, z.ready_at - z.touch if z.ready_at > 0.0 else 99.0)
-		aim = NAN; ok("L21 from his first touch until he is held, lifted, wings in and looks where he should, worst of eight headings, %s: under 3 s, aimed at 2" % q[0], most < 2.0, "%.2f s, all %s" % [most, all])
+		aim = NAN; ok("L21 from his first touch until he is held, lifted, wings in and looks where he should, worst of eight headings, %s: most 2.4 s" % q[0], most < 2.4, "%.2f s, all %s" % [most, all])
 	tumble = 0.7; var tu := run(60, 0.0, 0.0, 0.0, fault); tumble = 0.0
 	ok("L22 the hull rolls and dives right over, twice: he stays in his hubs, the ring neither whips nor winds up", tu.hub < 0.0025 and tu.spin_ring < 5.0 and tu.wound < TAU * 8.0, "%.1f mm apart, ring at most %.1f rad/s, %.1f turns in all" % [tu.hub * 1000, tu.spin_ring, tu.wound / TAU])
 	rock = 0.21; var sw := run(60, 0.0, 0.0, 0.0, fault); rock = 0.052

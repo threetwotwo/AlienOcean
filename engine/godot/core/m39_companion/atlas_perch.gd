@@ -8,7 +8,7 @@ const Dock := preload("res://core/m39_companion/atlas_dock.gd"); const REST: flo
 const OVER := 0.70              # m over the dish: here he takes over the ship's motion
 const FOOT := 0.167             # m from his middle to the bottom of his belly, wings raised (measured on the body, tests/test_atlas_perch.gd)
 const WINGS := 0.30; const RAISED := 40.0      # not lower than this (m) before both wings are up this far (degrees): hanging, their tips are the lowest of him
-const SINK := 3.2; const RISE := 2.6; const BRAKE := 9.0; const GAIN := 16.0      # m/s against the ship; m/s2 he counts on to stop; m/s2 he has
+const SINK := 1.9; const RISE := 1.5; const BRAKE := 4.0; const GAIN := 9.0      # m/s against the ship; m/s2 he counts on to stop; m/s2 he has
 const FUNNEL := 1.3; const HOME := 9.0; const HOME_MOST := 26.0      # so many times as high as he is beside the middle, at least; 1/s; m/s2: how fast he comes over it
 const ROOM := 0.90; const ROOM_TO_COME := 1.20      # m of open water over the dish: less, and he leaves; to come down he wants more
 const NEAR := 0.95; const SAME := 6.0      # m, m/s: so close to that place he goes over to the ship's frame, and at no more than this speed against it

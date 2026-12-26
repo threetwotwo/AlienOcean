@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (27 Dec 2026, companions thread): Atlas docks fast
-- What you will see (Gary: "Docking should feel more responsive and snappier too for gameplay"; from the moment he is on the ship "About 2 max 3 ok"): called, he comes straight in and brakes late, down 1.7 s after the call beside the ship, 2.5 s from 10 m away. The arms snap shut, he is held .22 s after he touched, and lifted with his wings in after 1.1 s; turned right round to what he looks at after 1.3 s at worst. Sent away, the arms fly open where he hangs and he is off in half a second. It took about ten seconds before.
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas docks in two seconds
+- What you will see (Gary: "Docking should feel more responsive and snappier too for gameplay"; from the moment he is on the ship "About 2 max 3 ok"; on a first version of 0.9 s "That might be too fast?"): called, he comes straight in and brakes late, down 1.9 s after the call beside the ship, 2.6 s from 10 m away. The arms close at once, he is held .4 s after he touched, then his wings fold while he is lifted and turned: ready after 1.9 s, whichever way he has to turn. Sent away, the arms open where he hangs and he is off in .8 s. It took about ten seconds before.
 - How: each step no longer waits for the one before (core/m39_companion/atlas_dock.gd); his flight to a lid has its own jets and brakes (companion_flight.gd, CALL_*). Weight stays: he lands at .4 m/s, the rails give 14 mm, arms and ring run past a little.
 - A hull that rolls and dives right over: what stands near the ring's own axis gives it no heading, so it holds instead of whipping round.
 - Checked: L2, L13, L19 to L22 in test_atlas_perch (fault slow), hubs and flanks within 2.5 mm, nothing touches but the pin over a whole landing (tools/atlas_dock/clear.py).
