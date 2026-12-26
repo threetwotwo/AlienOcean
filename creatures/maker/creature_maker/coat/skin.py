@@ -316,6 +316,30 @@ def _toss(S, k):
     return np.mod(np.sin(np.asarray(S) * (12.9898 + 0.731 * k) + 1.7 * k) * 43758.5453, 1.0)
 
 
+HEAD_CLOSE = 0.756    # two scales of a head lie at least this far apart (scale lengths): strewn as close as that they stand as densely as the body's rows (one to 0.82 of a scale's square), so both are one size
+HEAD_COVER = 0.78     # the radius of a scale (scale lengths), as in maps.scale_lattice
+
+
+def head_places(P, size, seed=5):
+    """where the scales of a head sit: strewn over the skin one by one, none nearer to another than HEAD_CLOSE, until none finds room. P: points close together on that skin. -> (n, 3)"""
+    from scipy.spatial import cKDTree
+    d = HEAD_CLOSE * size; q = np.floor(P / (0.22 * size)).astype(np.int64); q = P[np.unique(q, axis=0, return_index=True)[1]]
+    q = q[np.argsort(_toss(np.arange(len(q)), seed))]; near = cKDTree(q).query_ball_point(q, d, workers=-1); free = np.ones(len(q), bool); keep = []
+    for i, n in enumerate(near):
+        if free[i]: keep.append(i); free[n] = False
+    return q[keep]
+
+
+def head_scales(P, at, back, size):
+    """the scale on top at each point of a head, from the places of its scales (head_places): the one that begins furthest forward, as in the rows of the body (maps.scale_lattice). back: the way along the skin toward the
+    tail. A head's scales sit in no rows: up to 26 Dec the rows of the body, counted from the ridge, were read on over the head, and where a head grows deeper from step to step every row ran steeply across it: its scales
+    stood as tall thin shingles (sergeant major). -> (h: 0 at a scale's front edge .. 1 at its free edge, its id)"""
+    from scipy.spatial import cKDTree
+    k = min(10, len(at)); d, i = cKDTree(at).query(P, k=k, workers=-1); d, i = d.reshape(len(P), k), i.reshape(len(P), k)
+    du = np.einsum('ijk,ik->ij', P[:, None, :] - at[i], back) / size; first = np.where(d < HEAD_COVER * size, -du, 1e9); first[:, 0] = np.minimum(first[:, 0], 1e8)
+    t = np.argmin(first, 1)[:, None]; return np.clip((np.take_along_axis(du, t, 1)[:, 0] + HEAD_COVER) / (2 * HEAD_COVER), 0, 1) ** 1.6, np.take_along_axis(i, t, 1)[:, 0] + 1.0
+
+
 def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     """every scale wears ONE colour: that of the coat a step off its own place. A living head is a mosaic of small scales, and where two of its colours meet they meet scale by scale in a ragged line;
     drawn as a soft ramp, texel by texel, the same colours read as an airbrushed ball ("clay", "plastic": nine blind judges, 23 to 26 Dec). ids: the scale at each of a texel's sub-points (cell_ids),

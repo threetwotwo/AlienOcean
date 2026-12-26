@@ -421,3 +421,30 @@ def test_a_silver_scale_glints_more_than_a_plain_one_and_nothing_gets_lighter_on
     r = np.random.default_rng(1); P = np.c_[r.uniform(0, 1, 60000), r.uniform(0, 0.3, 60000), np.full(60000, 0.04)]; S = skin.cell_ids([skin.bare_cells(P, 0.006)], P)
     a, b = skin.own_tone(P, S, 0.006, np.full(len(P), 0.6)), skin.own_tone(P, S, 0.006, np.zeros(len(P)))
     assert a.std() > 2 * b.std() > 0.01 and abs(a.mean()) < 0.02 and np.percentile(a, 99) > 2 * np.percentile(b, 99), (a.std(), b.std(), a.mean())
+
+
+def _dome(n=360, long=0.3, deep=0.2):
+    """half a blunt head: it grows deeper from the snout on. -> points, the way back along its skin, the area each point stands for"""
+    u, v = np.meshgrid(np.linspace(0.05, 1, n), np.linspace(-1.3, 1.3, n)); r = deep * np.sqrt(u); P = np.stack([long * u, r * np.sin(v), r * np.cos(v)], -1)
+    a, b = np.gradient(P, axis=1), np.gradient(P, axis=0); N = np.cross(a, b); area = np.linalg.norm(N, axis=-1); N = N / area[..., None]
+    t = np.array([1.0, 0, 0]) - N[..., :1] * N; return P.reshape(-1, 3), (t / np.linalg.norm(t, axis=-1)[..., None]).reshape(-1, 3), area.ravel()
+
+
+def test_a_heads_scales_are_one_size_and_as_long_as_wide_where_the_head_deepens():
+    """read on in the body's rows they were tall thin shingles there (a sergeant major, 26 Dec)"""
+    P, back, area = _dome(); s = 0.02; at = skin.head_places(P, s); h, i = skin.head_scales(P, at, back, s)
+    assert 0.9 < area.sum() / len(at) / (0.82 * s * s) < 1.25                 # as dense as the body's rows
+    front = P[:, 0] < 0.12; tall = []
+    for k in np.unique(i[front]):
+        q = i == k
+        if q.sum() < 60: continue
+        p = P[q] - P[q].mean(0); w = area[q] / area[q].sum(); c = (p * w[:, None]).T @ p; e = np.linalg.eigvalsh(c); tall.append(np.sqrt(e[2] / e[1]))
+    assert len(tall) > 20 and np.median(tall) < 1.7
+
+
+def test_a_heads_scale_lies_over_the_one_behind_it_and_leaves_no_gap():
+    P, back, _ = _dome(); s = 0.02; at = skin.head_places(P, s); h, i = skin.head_scales(P, at, back, s); k = i.astype(int) - 1
+    assert (np.linalg.norm(P - at[k], axis=1) < skin.HEAD_COVER * s).mean() > 0.995
+    du = np.einsum('ij,ij->i', P - at[k], back) / s; assert np.corrcoef(du, h)[0, 1] > 0.9          # low at its front edge, high at its free one
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(at).query(at, k=2); assert d[:, 1].min() >= skin.HEAD_CLOSE * s * 0.999

@@ -569,13 +569,16 @@ def bake_body(B, uvr, res, out, fins=None):
         if nk.get('cheek') and SC['lateral_line'] > 0:
             # the cheek, the cover and the nape are scaled too, with smaller scales that end round the eye and on the bare snout (a bare head on a
             # scaled body read as a rubber mask, 23 Dec)
-            HK = SC.get('head') or {}; rh = float(HK.get('show', rk)); lo_ = -float(HK.get('front', 0.2))      # (record scales.head: how plainly they stand there, unset as plainly as the body's; how many eye diameters before the eye's middle they begin: a sergeant major is scaled to between its nostrils)
-            E_ = rec['eye']; de_ = np.sqrt((x - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2) / (E_['d'] / 2); k_ = nk['cheek_size']; hc = np.zeros(len(x))
+            HK = SC.get('head') or {}; rh = float(HK.get('show', rk)); lo_ = -float(HK.get('front', 0.2))      # (record scales.head: how plainly they stand there, unset as plainly as the body's; how many eye diameters before the eye's middle they begin: a sergeant major is scaled to between its nostrils; size: how long they are, in scales of the flank; rim: the bare ring round the eye, from no scale to full, in eye radii)
+            E_ = rec['eye']; de_ = np.sqrt((x - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2) / (E_['d'] / 2); k_ = float(HK.get('size', nk['cheek_size'])); hc = np.zeros(len(x))
+            on_ = np.nonzero(x < g_ + 0.12)[0]; hs_ = sp0 * k_; du, dv = [np.stack(q_, -1)[on_] for q_ in zip(*[texel_grad(P[:, k], M) for k in range(3)])]
+            ph_ = hs_ / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a head scale
+            back_ = np.array([1.0, 0, 0]) - Nm[M][on_][:, :1] * Nm[M][on_]; back_ /= np.maximum(np.linalg.norm(back_, axis=1), 1e-6)[:, None]; at_ = skin.head_places(P[on_], hs_)      # (their own places, not the body's rows: coat/skin.head_scales)
             for oy in SS_OFF:
-                for ox in SS_OFF: q_ = scale_lattice((la_ + ox * ga[0] + oy * ga[1]) / k_, (lb_ + ox * gb[0] + oy * gb[1]) / k_); hc += q_[0] / len(SS_OFF) ** 2; cheek.append(q_[1])
-            rc = np.mod(np.sin(scale_lattice(la_ / k_, lb_ / k_)[1] * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
-            nc = np.clip((per * k_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sw) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rh
-            wc = wc * skin.smooth(1.3, 1.9, de_) * skin.smooth(E_['x'] + lo_ * E_['d'], E_['x'] + (lo_ + 1.1) * E_['d'], x)
+                for ox in SS_OFF: q_ = skin.head_scales(P[on_] + ox * du + oy * dv, at_, back_, hs_); hc[on_] += q_[0] / len(SS_OFF) ** 2; cheek.append(np.zeros(len(x))); cheek[-1][on_] = q_[1]
+            rc = np.mod(np.sin(cheek[5] * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
+            nc = np.clip((ph_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sw) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rh
+            wc = wc * skin.smooth(*HK.get('rim', (1.3, 1.9)), de_) * skin.smooth(E_['x'] + lo_ * E_['d'], E_['x'] + (lo_ + 1.1) * E_['d'], x)
             wc = wc * skin.bare_rim(P, EDGES, (E_['x'], E_['y']))
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
@@ -591,7 +594,7 @@ def bake_body(B, uvr, res, out, fins=None):
         if nk.get('lean') and SC['lateral_line'] > 0:
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
             le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sw)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sw * fine(per))[:, None]
-            if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (wc / max(rh * nk['cheek'], 1e-6) * fine(per * k_))[:, None]
+            if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
             if nk.get('own'):
                 # ... and its own paint and tone (coat/skin.own_paint): the body's scales, the head's smaller ones, and on bare skin the fields between its pores
                 far_ = (0, 3, 12, 15); full = lambda p_: skin.smooth(NYQ_LO, NYQ_HI, p_); head_ = np.clip(wc / max(rh * nk['cheek'], 1e-6), 0, 1) if cheek else np.zeros(len(x)); left_ = np.clip(1 - sw - head_, 0, 1); on_ = np.nonzero(left_ > 0.01)[0]
