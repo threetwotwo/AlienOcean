@@ -43,6 +43,6 @@ Rock in place lies along the ground, as beds do, only what has fallen lies on an
 ## How the game draws them (`look/rock_surface.gdshader` `use_rc`)
 - `T_<piece>_RC4.png` holds no colour: red = how high on the living skin (seam to crown), green = tone, blue = the share of the quiet kind. The place gives the six shades (`world_dress/dress_cell.gd` COATS; a scene row's `"coat"`: gold, earth, green, rose, violet). One map serves every coat: 3 maps a rock, not 7.
 - Light and growth follow the world's up, not the rock's.
-- A thin line of the sand's own colour lies at the foot, by the slope and curve of the sand under each stone (`scene_place.gd` `_foot`; a flat plane left a white rim in mid air on a hillside), deeper in the hollows.
+- A thin line of the sand's own colour lies at the foot, where the level's own ground meets the stone (`sand_map`, the ground's grid, from `scene_place.gd`), deeper in the hollows, lit by the slope of the sand there. A plane, then a slope and curve fitted to each stone, missed by up to 24 cm under a large bed: a white rim, later a grey plinth.
 - `earth` is the coat of the calm garden's ledges (brown, olive in the hollows). Full green and rose in the sun read as a toy and as meat there.
 - A mirrored rock (one axis times -1) counts as another one for the eye.
