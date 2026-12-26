@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_species.py 0.1.0 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
+"""hero_species.py 0.2.0 (hero corals thread, 26 Dec 2026): large corals of kinds the garden did not have. Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics".
 Chosen by outline: none comes near a thicket, a dome, a plate or a fan. Each is grown by the rule of the real one:
   elkhorn  Acropora palmata: few arms, each widening to a broad palm with a notched edge, all turned to the light
   whip     Junceella, Ellisella: a loose bunch of thin rods that bend one way
@@ -23,13 +23,28 @@ class Form:      # everything a kind is made of: cones (a, b, ra, rb), and the g
         for i in range(len(P) - 1): self.cone(P[i], P[i + 1], r[i], r[i + 1], k)
 
 
+def rough(g, s, *waves):      # an uneven line: smooth noise of the given sizes (m) and heights along the places s, nowhere the same twice
+    out = np.zeros(len(s)); lo, hi = s.min(), s.max()
+    for size, amp in waves: n = max(int((hi - lo) / size) + 2, 4); out += amp * CubicSpline(np.linspace(lo, hi, n), g.uniform(-1, 1, n))(s)
+    return out
+
+
 def vane(f, P, face, w0, w1, t0, t1, lobes, dish=.16, gap=.0055, root=.06, floor=.46, split=None):      # one flat arm as one sheet: rays run out from its narrow root, and each goes on as far as its lobe grew. Fingers set on a plate looked like a hand
-    n = max(int(np.linalg.norm(np.diff(P, axis=0), axis=1).sum() / gap), 8); X_ = np.linspace(0, 1, n); P = CubicSpline(np.linspace(0, 1, len(P)), P)(X_); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]; B = np.cross(D, face); face = unit(face - D.mean(0) * (face @ D.mean(0))); B /= np.linalg.norm(B, axis=1)[:, None]
-    W_ = w0 + (w1 - w0) * np.clip((X_ - root) / (.90 - root), 0, 1) ** 1.1; T_ = t0 + (t1 - t0) * X_ ** .7; m = int(2 * w1 / gap) | 1; U = np.linspace(-1, 1, m); ph = f.g.uniform(0, 6.28, 3); rim = []; Q_, R_ = [], []
-    for u in U:
-        end = max(h * max(1 - (abs(u - c) / w) ** 3.2, 0) ** .5 for c, w, h in lobes); end = np.clip(max(end, floor - .10 * u * u) * (1 + .018 * np.sin(19 * u + ph[0])), 0, 1); end = end if split is None else end - .30 * np.exp(-((u - split) / .10) ** 2); k = max(int(end * (n - 1)), 3)      # one deep split a palm: it parts into two unequal halves, a hand does not
-        x = X_[:k + 1]; Q = P[:k + 1] + B[:k + 1] * (u * (W_[:k + 1] - T_[:k + 1]))[:, None] + face * (dish * u * u * W_[:k + 1] + (.012 * np.sin(3.5 * u + 4 * x + ph[1]) + .002 * np.sin(11 * u + ph[2])) * x)[:, None]; Q_.append(Q); R_.append(T_[:k + 1] * (1 - .20 * u * u)); f.ends.append(Q[-1]); rim.append(Q)
-    f.points.append((np.concatenate(Q_), np.concatenate(R_), .018)); f.sheets.append((rim, T_, face))
+    # 0.2.0: from 7 m the first ones were smooth even blades, a toy (garden's lead). A real palm's rim is where it grows and where it breaks: knobs of 2 to 6 cm, narrow notches, a lobe or two snapped off, sides as uneven as the end, low ribs that run out into the knobs
+    g = np.random.default_rng(int(abs(P[-1][0]) * 1e4) + int(abs(P[-1][2]) * 1e5)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+    n = max(int(L / gap), 8); X_ = np.linspace(0, 1, n); P = CubicSpline(np.linspace(0, 1, len(P)), P)(X_); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]; B = np.cross(D, face); face = unit(face - D.mean(0) * (face @ D.mean(0))); B /= np.linalg.norm(B, axis=1)[:, None]
+    W_ = w0 + (w1 - w0) * np.clip((X_ - root) / (.90 - root), 0, 1) ** 1.1; T_ = t0 + (t1 - t0) * X_ ** .7; m = int(2 * w1 / gap) | 1; U = np.linspace(-1, 1, m); ph = f.g.uniform(0, 6.28, 3); rim = []; Q_, R_ = [], []; at = U * w1
+    end = np.max([h * np.maximum(1 - (np.abs(U - c) / w) ** 2.6, 0) ** .5 for c, w, h in lobes], 0); end = np.maximum(end, floor - .10 * U * U)
+    if split is not None: end = end - .30 * np.exp(-((U - split) / .10) ** 2)
+    end = end + rough(g, at, (.055, .045 / L), (.024, .020 / L)); snapped = np.zeros(m, bool)
+    for c in g.uniform(-.85, .85, int(g.integers(1, 3))): end -= g.uniform(.05, .12) / L * np.exp(-((at - c * w1) / g.uniform(.008, .014)) ** 2)
+    for c, w, h in [q for q in lobes if g.random() < .30][:2]: cut = h - g.uniform(.10, .18) / L; q = (np.abs(U - c) < w * .9) & (end > cut); end[q] = (cut + rough(g, at, (.03, .012 / L)))[q]; snapped |= q      # broken off some time ago: a short uneven edge that no longer grows
+    side_ = [rough(g, X_ * L, (.07, .10), (.03, .05)) for _ in range(2)]; rib = 1 + rough(g, at, (.035, .16)); end = np.clip(end, .1, 1)
+    for i, u in enumerate(U):
+        k = max(int(end[i] * (n - 1)), 3); x = X_[:k + 1]; wide = 1 + side_[int(u > 0)][:k + 1] * abs(u) ** 5 * np.clip((x - root) * 4, 0, 1)
+        Q = P[:k + 1] + B[:k + 1] * (u * (W_[:k + 1] - T_[:k + 1]) * wide)[:, None] + face * (dish * u * u * W_[:k + 1] + (.012 * np.sin(3.5 * u + 4 * x + ph[1]) + .002 * np.sin(11 * u + ph[2])) * x)[:, None]; Q_.append(Q); R_.append(T_[:k + 1] * (1 - .20 * u * u) * (1 + (rib[i] - 1) * x)); rim.append(Q)
+        if not snapped[i]: f.ends.append(Q[-1])
+    f.points.append((np.concatenate(Q_), np.concatenate(R_), .014)); f.sheets.append((rim, T_, face))
 
 
 # an old one and a young one; arms: (the way it goes, from the side the colony leans to, in degrees; where on the trunk it leaves; how far from upright; length; half width of its palm)
@@ -43,7 +58,7 @@ def elkhorn(f, who="a"):      # few arms: each leaves the trunk round, bends up 
     for a, at, e, L, w1, roll in o_["arms"]:
         a = way + np.radians(a); e = np.radians(e); o = side(a); p = np.array([np.interp(at, Y, trunk[:, c]) for c in range(3)]); X_ = np.linspace(0, 1, 16); tw = side(a + 1.57); s_ = g.uniform(-.10, .10); d0 = o * np.sin(e) + UP * np.cos(e)
         P = np.array([p + d0 * L * x + UP * L * (.26 * x ** 2.2) + tw * L * s_ * np.sin(2.6 * x) - o * L * .05 * x ** 3 for x in X_]); mid = unit(P[-1] - P[5]); face = unit(UP * np.sin(e) - o * np.cos(e) * .9 + tw * roll); q = int(g.integers(3, 6)) if w1 > .16 else 3
-        c = np.linspace(-.78, .78, q) + g.uniform(-.07, .07, q); hh = g.uniform(.88, .97, q); hh[int(q / 2 + g.uniform(-.8, .8))] = 1.0; w = 1.06 / q * g.uniform(.80, 1.30, q); r1 = r0 * (.36 + .09 * L); vane(f, P, face, r1, w1, r1 * .92, .0215, list(zip(c, w, hh)), dish=.10, root=.22, floor=.89, split=(c[:-1] + c[1:])[int(g.integers(q - 1))] / 2)
+        c = np.linspace(-.78, .78, q) + g.uniform(-.12, .12, q); hh = g.uniform(.78, .95, q); hh[int(q / 2 + g.uniform(-.8, .8))] = 1.0; w = 1.06 / q * g.uniform(.62, 1.55, q); r1 = r0 * (.36 + .09 * L); vane(f, P, face, r1, w1, r1 * .92, .0215, list(zip(c, w, hh)), dish=.10, root=.22, floor=.80, split=(c[:-1] + c[1:])[int(g.integers(q - 1))] / 2)
 
 
 # a loose bunch: rods, the height of the tallest, how far the bunch leans, the half width of its foot
@@ -71,10 +86,10 @@ def build(kind):
     return V, F, N, S, W, f
 
 
-def paint(V, F, N, S, W, f, way):      # the growing rim is pale, the old middle deep; what sees little open water keeps the heart's colour
-    E = np.array(f.ends); de = cKDTree(E).query(V)[0]; sky = H.open_water(S, V, N); new = np.exp(-(de / .038) ** 1.4) * np.clip(V[:, 1] / .05 - 1, 0, 1)
+def paint(V, F, N, S, W, f, way, kind):      # the growing rim is pale, the old middle deep; what sees little open water keeps the heart's colour
+    E = np.array(f.ends); de = cKDTree(E).query(V)[0]; sky = H.open_water(S, V, N); palm = kind == 'elkhorn'; new = (.72 * np.exp(-(de / .034) ** 1.4) + .28 * np.exp(-de / .09) if palm else np.exp(-(de / .038) ** 1.4)) * np.clip(V[:, 1] / .05 - 1, 0, 1)      # a palm's pale edge fades far into its darker body
     for _ in range(5): sky = .5 * sky + .5 * (W @ sky); new = .5 * new + .5 * (W @ new)
-    heart, live, tip = map(K.srgb, WAYS[way]); far_ = np.clip((de - .08) / .55, 0, 1); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.34 + V[:, 1] / .5, 0, 1) * (1 - .42 * far_); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.5 + sky, 0, 1))[:, None]; C = (C * (1 - t) + tip * t) * (1 + .08 * K.mottle(V))[:, None]
+    heart, live, tip = map(K.srgb, WAYS[way]); far_ = np.clip((de - .08) / .55, 0, 1); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.34 + V[:, 1] / .5, 0, 1) * (1 - (.66 if palm else .42) * far_ ** (.7 if palm else 1)); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.5 + sky, 0, 1))[:, None]; C = (C * (1 - t) + tip * t) * (1 + .08 * K.mottle(V))[:, None]
     old = np.clip((.035 - V[:, 1]) / .06, 0, 1)[:, None]; C = C * (1 - old) + K.srgb("#8f8276") * (.42 + .30 * sky[:, None]) * old; return calm(np.clip(C, 0, 1)), new, sky
 
 
@@ -106,7 +121,7 @@ def write(out, name, V, F, N, C, sky, f, R, tris):
     return "triangles (outline kept) " + ", ".join(row)
 
 
-WAYS = {"honey": ("#a5832f", "#ecd25c", "#fdf5c0"), "lavender": ("#9a83dc", "#d3bcff", "#f8f0ff"), "rose": ("#c06078", "#f5a3b4", "#ffe6e0"), "cream": ("#b59a78", "#f0dcb8", "#fffaf0")}
+WAYS = {"honey": ("#7a5a20", "#d6aa3a", "#fff8da"), "lavender": ("#9a83dc", "#d3bcff", "#f8f0ff"), "rose": ("#c06078", "#f5a3b4", "#ffe6e0"), "cream": ("#b59a78", "#f0dcb8", "#fffaf0")}
 FOOT = dict(elkhorna=.19, elkhornb=.15, elkhornc=.12, whipa=.17, whipb=.15, whipc=.11)
 TRIS = dict(elkhorna=(12000, 6000, 2000), elkhornb=(8000, 4000, 1400), elkhornc=(6000, 3000, 1000), whipa=(9000, 4500, 1800), whipb=(7000, 3500, 1400), whipc=(5000, 2500, 1000))
 
@@ -115,5 +130,5 @@ if __name__ == "__main__":
     grey = "--grey" in sys.argv; av = [a for a in sys.argv[1:] if a != "--grey"]; out, ver = av[:2]; os.makedirs(out, exist_ok=True)
     for q in av[2:]:
         kind, way = q.split("_"); V, F, N, S, W, f = build(kind); name = "kf_%s_%s_%s_%s" % (kind[:-1], kind[-1], way, ver)
-        if not grey: C, new, sky = paint(V, F, N, S, W, f, way); print(q, write(out, name, V, F, N, C, sky, f, FOOT[kind], TRIS[kind]))
+        if not grey: C, new, sky = paint(V, F, N, S, W, f, way, kind[:-1]); print(q, write(out, name, V, F, N, C, sky, f, FOOT[kind], TRIS[kind]))
         np.savez(os.path.join(out, name + ".npz"), V=V.astype("f4"), F=F.astype("i4"), N=N.astype("f4")); print(q, len(F), np.ptp(V, 0).round(2), flush=True)
