@@ -3,7 +3,6 @@
 Chosen by outline: none comes near a thicket, a dome, a plate or a fan. Each is grown by the rule of the real one:
   elkhorn  Acropora palmata: few arms, each widening to a broad palm with a notched edge, all turned to the light
   whip     Junceella, Ellisella: a loose bunch of thin rods that bend one way
-  harp     Ctenocella: a stem that bends level, and rods of even spacing that rise from it, longest in the middle      blade   Millepora platyphylla: standing walls that meet and grow into one another, their upper edge lobed and pale
 usage: hero_species.py <out dir> <version> [elkhorna_honey ...] [--grey]
 """
 import os, sys
@@ -14,7 +13,6 @@ import coral_kit as K, hero_staghorn as H, coral_wear as CW, kit_export as X, he
 from calm_tips import calm
 
 UP = np.array([0, 1.0, 0]); side = HU.side; unit = K.unit
-SEED = {"harp": 2, "blade": 6}
 
 
 class Form:      # everything a kind is made of: cones (a, b, ra, rb), and the growing ends the paint asks for
@@ -36,6 +34,7 @@ def vane(f, P, face, w0, w1, t0, t1, lobes, dish=.16, gap=.0055, root=.06, floor
 
 # an old one and a young one; arms: (the way it goes, from the side the colony leans to, in degrees; where on the trunk it leaves; how far from upright; length; half width of its palm)
 AGE = {"a": dict(seed=3, trunk=(.40, .150), arms=[(6, .40, 68, 1.08, .250, .30), (-66, .72, 50, .76, .205, -.65), (76, .56, 60, .84, .225, .70), (150, .50, 72, .64, .190, -.35), (-142, .90, 38, .60, .180, .60), (30, 1.0, 22, .64, .205, -.55)]),
+       "b": dict(seed=52, trunk=(.20, .092), arms=[(-8, .58, 72, .74, .195, .40), (-104, .66, 58, .44, .150, -.6), (92, .74, 52, .56, .175, .6), (168, .84, 60, .42, .140, .4), (-46, 1.0, 26, .46, .165, -.5)]),
        "c": dict(seed=34, trunk=(.21, .100), arms=[(-12, .50, 64, .58, .155, .45), (112, .70, 56, .46, .135, -.6), (-128, .75, 46, .42, .130, .5), (45, 1.0, 20, .36, .120, -.6)])}
 
 
@@ -48,40 +47,21 @@ def elkhorn(f, who="a"):      # few arms: each leaves the trunk round, bends up 
 
 
 # a loose bunch: rods, the height of the tallest, how far the bunch leans, the half width of its foot
-WHIP = {"a": dict(seed=11, n=8, h=1.85, lean=.30, foot=.13), "b": dict(seed=27, n=6, h=1.45, lean=.42, foot=.11), "c": dict(seed=41, n=5, h=1.0, lean=.24, foot=.08)}
+WHIP = {"a": dict(seed=11, n=9, h=1.85, lean=.30, foot=.13), "b": dict(seed=27, n=8, h=1.45, lean=.42, foot=.11), "c": dict(seed=41, n=6, h=1.0, lean=.24, foot=.08)}
 
 
 def whip(f, who="a"):      # Junceella, Ellisella: rods that never branch above their foot, all bent one way by the same current, no two of one height
     o_ = WHIP[who]; g = f.g; n, H_ = o_["n"], o_["h"]; way = .4; hs = np.r_[1.0, .60 + .33 * g.permutation(np.linspace(0, 1, n - 1))] * H_; R = o_["foot"]; Z = np.linspace(0, 1, 26)
     for i in range(n):
-        a = i * 2.4 + g.uniform(-.3, .3); d = R * .80 * np.sqrt((i + .3) / n); b = side(a) * d; h = hs[i]; w = side(way + g.uniform(-.30, .30)); q = side(way + 1.57); ph = g.uniform(0, 6.28); le = o_["lean"] * g.uniform(.75, 1.30); r = .0165 * (.80 + .20 * h / H_) * g.uniform(.92, 1.08)
-        P = np.array([b + UP * (h * (z - .10 * le * z ** 3) - .05 * (z == 0)) + side(a) * h * .10 * np.sin(1.5 * z) + w * h * le * z ** 2.1 + q * h * .020 * np.sin(4.6 * z + ph) * z + w * h * .014 * np.sin(7 * z + ph) * z for z in Z]); f.line(P, np.interp(Z, [0, .05, .14, .8, 1], [1.7 * r, 1.25 * r, r, .92 * r, .72 * r]), .010); f.ends.append(P[-1])
+        a = i * 2.4 + g.uniform(-.3, .3); d = R * .80 * np.sqrt((i + .3) / n); b = side(a) * d; h = hs[i]; w = side(way + g.uniform(-.45, .45)); q = side(way + 1.57); ph = g.uniform(0, 6.28); le = o_["lean"] * g.uniform(.75, 1.30); r = .0165 * (.80 + .20 * h / H_) * g.uniform(.92, 1.08)
+        P = np.array([b + UP * (h * (z - .10 * le * z ** 3) - .05 * (z == 0)) + side(a) * h * .15 * np.sin(1.5 * z) + w * h * le * z ** 2.1 + q * h * .020 * np.sin(4.6 * z + ph) * z + w * h * .014 * np.sin(7 * z + ph) * z for z in Z]); f.line(P, np.interp(Z, [0, .05, .14, .8, 1], [1.6 * r, 1.15 * r, .95 * r, .95 * r, 1.08 * r]), .010); f.ends.append(P[-1])
 
 
-def harp(f):
-    g = f.g; f.line([[0, -.07, 0], [.01, .10, 0], [0, .24, 0]], [.075, .050, .040]); top = np.array([0, .22, 0])
-    for a, L, hi, gap in ((.35, .62, .92, .062), (.35 + np.pi - .5, .56, .80, .062), (1.9, .40, .66, .064)):      # each arm bends level and carries its row
-        o = side(a); X_ = np.linspace(0, 1, 14); P = np.array([top + o * L * x + UP * (.13 * np.sin(1.9 * x) + .10 * x * x) + side(a + 1.57) * .05 * np.sin(2.4 * x) for x in X_]); f.line(P, np.linspace(.036, .017, 14)); m = int(L / gap)
-        for j in range(m + 1):
-            x = (j + .35) / (m + .35); q = np.array([np.interp(x, X_, P[:, c]) for c in range(3)]); h = hi * (.52 + .48 * np.sin(np.pi * (.22 + .66 * x))) * g.uniform(.93, 1.06); lean = o * (.16 + .20 * x) + side(a + 1.57) * g.uniform(-.05, .05); Z = np.linspace(0, 1, 10); ph = g.uniform(0, 6.28)
-            R = np.array([q + UP * h * z + lean * h * (z - .55 * z * z) + side(a + 1.57) * .012 * np.sin(5 * z + ph) for z in Z]); f.line(R, np.interp(Z, [0, .1, .9, 1], [.018, .0150, .0142, .0135])); f.ends.append(R[-1])
-
-
-def blade(f):
-    g = f.g; f.cone([0, -.08, 0], [0, .05, 0], .30, .22, .06); walls = [(.0, .0, .2, .62, .80), (.10, .20, 1.25, .46, .66), (-.16, -.16, 1.05, .50, .72), (.26, -.10, 2.3, .40, .54), (-.24, .20, 2.7, .42, .50), (.02, -.34, .15, .38, .44), (.36, .22, .5, .30, .36), (-.42, -.04, .3, .30, .34)]      # middle, the way it runs, half length x 2, height
-    for cx, cz, a, L, h in walls:
-        o = side(a); q = side(a + 1.57); n = int(L / .013); bend = g.uniform(-.16, .16); ph = g.uniform(0, 6.28, 4); lean = q * g.uniform(-.12, .12); rim = []
-        for i in range(n + 1):
-            u = 2 * i / n - 1; top = h * (1 - .55 * abs(u) ** 2.4) * (1 + .10 * np.sin(8 * u + ph[0]) + .07 * np.sin(17 * u + ph[1]) + .03 * np.sin(33 * u + ph[3])); c = np.array([cx, -.05, cz]) + o * u * L * .5; P = [c + (o * u * .10 * z + lean * z) * h + q * (bend * u * u * L + .022 * np.sin(5 * u + ph[2] + 2.2 * z)) + UP * (top + .05) * z for z in (0, .35, .7, .93, 1.0)]; rim.append(P)
-            for p, r, ra, rb in zip(P, P[1:], (.040, .028, .021, .017), (.028, .021, .017, .014)): f.cone(p, r, ra, rb, .008)
-        f.sheets.append(rim); f.ends += [P[-1] for P in rim[::3]]
-
-
-AGES = dict(elkhorn=AGE, whip=WHIP); GROW = dict(elkhorn=elkhorn, whip=whip, harp=harp, blade=blade); STEP = dict(elkhorn=.0075, whip=.0055, harp=.0058, blade=.0068)
+AGES = dict(elkhorn=AGE, whip=WHIP); GROW = dict(elkhorn=elkhorn, whip=whip); STEP = dict(elkhorn=.0075, whip=.0055)
 
 
 def build(kind):
-    kind, who = (kind[:-1], kind[-1]) if kind[-1] in "abc" and kind[:-1] in GROW else (kind, "a"); f = Form(AGES[kind][who]["seed"] if kind in AGES else SEED[kind]); GROW[kind](f, *((who,) if kind in AGES else ())); P = np.concatenate([[p for c in f.C for p in c[:2]]] + [q for q, _, _ in f.points]); S = K.Skin(P.min(0) - .08, P.max(0) + .06, STEP[kind])
+    kind, who = kind[:-1], kind[-1]; f = Form(AGES[kind][who]["seed"]); GROW[kind](f, who); P = np.concatenate([[p for c in f.C for p in c[:2]]] + [q for q, _, _ in f.points]); S = K.Skin(P.min(0) - .08, P.max(0) + .06, STEP[kind])
     for a, b, ra, rb, k in f.C: S.cone(a, b, ra, rb, k)
     for Q, t, k in f.points:      # a sheet: every point of space asks how far its nearest place on the sheet is
         i0, i1, sl = S.box(Q.min(0), Q.max(0), .075); X_ = S.axes(i0, i1); q = np.c_[X_[0].ravel(), X_[1].ravel(), X_[2].ravel()]; d, i = cKDTree(Q).query(q, distance_upper_bound=.085, workers=-1); ok = np.isfinite(d); h = np.full(len(q), .09, np.float32); h[ok] = d[ok] - t[i[ok]]; S.join(sl, h.reshape(X_[0].shape), k)
@@ -126,9 +106,9 @@ def write(out, name, V, F, N, C, sky, f, R, tris):
     return "triangles (outline kept) " + ", ".join(row)
 
 
-WAYS = {"honey": ("#a5832f", "#ecd25c", "#fdf5c0"), "lavender": ("#7560b4", "#bfa4f2", "#efe4ff"), "rose": ("#8e3d58", "#e2849c", "#fbd5d4")}
-FOOT = dict(elkhorna=.19, elkhornc=.12, whipa=.17, whipb=.15, whipc=.11)
-TRIS = dict(elkhorna=(12000, 6000, 2000), elkhornc=(6000, 3000, 1000), whipa=(9000, 4500, 1800), whipb=(7000, 3500, 1400), whipc=(5000, 2500, 1000))
+WAYS = {"honey": ("#a5832f", "#ecd25c", "#fdf5c0"), "lavender": ("#9a83dc", "#d3bcff", "#f8f0ff"), "rose": ("#c06078", "#f5a3b4", "#ffe6e0"), "cream": ("#b59a78", "#f0dcb8", "#fffaf0")}
+FOOT = dict(elkhorna=.19, elkhornb=.15, elkhornc=.12, whipa=.17, whipb=.15, whipc=.11)
+TRIS = dict(elkhorna=(12000, 6000, 2000), elkhornb=(8000, 4000, 1400), elkhornc=(6000, 3000, 1000), whipa=(9000, 4500, 1800), whipb=(7000, 3500, 1400), whipc=(5000, 2500, 1000))
 
 
 if __name__ == "__main__":

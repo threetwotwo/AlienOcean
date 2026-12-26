@@ -197,7 +197,7 @@ static func life_of(m: Mesh, name: String) -> Array:
 
 func _life(rid: RID, i: int) -> void:
 	if life == "" or i >= ladder.size() or draw_mm[i].mesh == null: return
-	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0: return      # (shells and broken bits keep their own paint)
+	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0 or name.contains("whip"): return      # (shells and broken bits keep their own paint; a bunch of free rods has no dark heart)
 	var q := life_of(l[l.keys().max()], name); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_mean", q[0]); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_form", q[1])
 
 var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
@@ -451,14 +451,14 @@ func pick_now(eye: Vector3, view := []) -> void:
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
-	if skin == 3.0 and sways and life != "": return _bending(BEND_WHIP if name.contains("whip") else BEND_FAN)
+	if sways and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
 	return _mats[0] if skin == 2.0 else _mats[-1]
 
 ## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
 ## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). AO_REEF_SWAY=0 = still, as before.
 static var sways := OS.get_environment("AO_REEF_SWAY") != "0"
-const BEND_FAN := 0.5       # s: how slowly it comes back to rest: a stiff net nods with the swell
-const BEND_WHIP := 1.3      # a thin rod follows the water further
+const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
+const BEND_WHIP := 0.5      # a thin rod follows the water further
 static var _bend := {}      # stiffness -> material
 static func _bending(tau: float) -> Material:
 	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)

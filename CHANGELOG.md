@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
+- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
+- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
+- Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
+- LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
+
 ## Elkhorn coral, a new large kind for the garden (26 Dec, hero corals thread; placed in no scene yet)
 - Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics". Few arms that leave a short trunk and widen to broad palms with a notched edge, honey yellow. Nothing else in the garden has that outline.
 - `tools/reef/kit/hero_species.py` 0.1.0; pack `kf_elkhorn_v251` (`kf_elkhorn_a_honey_v251` 1.5 m wide, 12,000 triangles near; `kf_elkhorn_c_honey_v251` 0.8 m, 6,000), five levels each.
