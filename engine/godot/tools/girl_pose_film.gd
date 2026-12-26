@@ -6,13 +6,13 @@
 extends SceneTree
 const DEEP := 6.0
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
-var wr: WorldRoot; var cam: Camera3D; var her: Node3D; var shots: PackedStringArray; var rows: Array = []; var names: Array; var n_hair := 0; var i := -1; var wait := 40
+var wr: WorldRoot; var cam: Camera3D; var her: Node3D; var shots: PackedStringArray; var rows: Array = []; var names: Array; var n_hair := 0; var n_cloth := 0; var each_ := 0; var i := -1; var wait := 40
 
 func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "900")), int(_env("HH", "900"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 	shots = _env("SHOTS", "1:150:5:3:spine_01").split(","); DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/pose"))
 	var f := FileAccess.open(_env("DUMP", "/tmp/girl_clip.bin"), FileAccess.READ); var head: Dictionary = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8()); names = head.bones; n_hair = int(head.hair) - 1
-	var each := 1 + 12 * (names.size() + 1 + n_hair)
+	n_cloth = int(head.get("cloth", 0)); each_ = 1 + 12 * (names.size() + 1 + n_hair) + n_cloth; var each := each_
 	while f.get_length() - f.get_position() >= each * 4: rows.append(f.get_buffer(each * 4).to_float32_array())
 	wr = WorldRoot.new(); wr.floor_y = -DEEP; root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
@@ -37,6 +37,11 @@ func _shoot(s: String) -> void:
 	var hs: Skeleton3D = her.hair.skel; var at := 1 + 12 * names.size(); var J: int = her.hair.NJ; hs.global_transform = sk.global_transform * _m(r, at); var back := _m(r, at).affine_inverse()
 	for j in her.hair.n:
 		for k in J: hs.set_bone_global_pose(1 + j * J + k, back * _m(r, at + 12 * (1 + j * J + k)) * Transform3D(Basis(), her.hair.rest[j * (J + 1) + k]))
+	if her.cloth != null and n_cloth == 0: her._cloth(0.0)      # poses without a past: the cloth at rest, but folds and legs press flat
+	for f in [["smile", her.smile_rest], ["brow_raise", her.brow_rest]]:      # her face at rest, as in the game
+		if her.shape.has(f[0]): (her.lods[0] as MeshInstance3D).set_blend_shape_value(her.shape[f[0]], f[1])
+	if n_cloth > 0 and her.cloth != null and _env("STIFF", "") == "":      # her cloth as it lay in that moment
+		her.cloth.set_all([r, each_ - n_cloth]); her.show_cloth()
 	var fw := (p.basis * (her.rest["pelvis"] as Transform3D).basis.inverse()) * Vector3(0, 0, -1); var up := (p.basis * (her.rest["pelvis"] as Transform3D).basis.inverse()) * Vector3.UP
 	var ahead := fw * up.y - up * fw.y; var yaw := atan2(-ahead.x, -ahead.z)      # the way she goes, upright or lying on her front
 	var az := yaw + deg_to_rad(float(q[1])); var el := deg_to_rad(float(q[2])); var to: Vector3 = sk.global_transform * (x[q[4]] as Transform3D).origin
