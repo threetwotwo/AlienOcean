@@ -1,5 +1,7 @@
 {
  "species": "snapper",
+ "hand": {"mouth.dark": 0.4, "lips.thick.up": [3.15, 2.3], "lips.thick.lo": [3.7, 2.5], "eye.bulge": 0.04, "skeleton.gills.show": [1.0, 0.3], "paint.eye.iris": "#665b52", "paint.eye.look.iris": "#665b52", "paint.eye.look.iris2": "#6a5a52", "paint.eye.look.silver": 0.8, "paint.eye.look.silverC": "#d9bd8a", "paint.eye.look.socket": "#1d2027", "paint.eye.look.line": 0.45, "paint.eye.look.edge": 0.5, "paint.eye.look.band": [0.95, 0.14, 0.5]},
+ "hand_from": "26 Dec: living ones side on (kit sn_26 two fish, measured only): silver to pale rose iris, brightest behind and under the pupil, in a dark slate ring; no pale line round the pupil; mouth: art direction, 26 Dec, blind judge: 'long, sour and down-turned': the line 7 % shorter and its corner 0.9 % of the length higher than traced; living ones (iNaturalist 25906811, measured only) run nearly level in front and turn down at the end",
  "latin": "Lutjanus kasmira",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
  "photos": [
@@ -40,7 +42,7 @@
   "pectoral": {"edge": [[0.353, -0.034], [0.44, -0.036], [0.54, -0.062], [0.628, -0.105], [0.56, -0.1], [0.5, -0.093], [0.44, -0.084], [0.395, -0.076], [0.358, -0.068]], "root": [[0.353, -0.034], [0.3555, -0.051], [0.358, -0.068]], "corners": [3], "edge_from": "26 Dec: as three swimming ones hold it (iNaturalist, measured only): half closed, 0.045 to 0.05 of the length wide and drawn out to a point; the mean of nine traces was a spread fan, 0.073 wide"}
  },
  "fins_from": "read again 25 Dec on five living fish straightened to one length (iNaturalist, the five sharpest from the side): nine traces laid over one another had rounded every corner off. The belly fin is a sharp triangle on a narrow root, back and tailward belly fin end in a corner at their longest rays, the tail's tips are sharp, the side fin's root lies under the lowest stripe and is a knob only 0.042 of the length tall (iNaturalist 14126203 and four more; the traces had 0.053)",
- "mouth": {"corner": [0.092, -0.041], "fall": 1.35, "plate": 1.0},
+ "mouth": {"corner": [0.0856, -0.0319], "fall": 1.35, "plate": 1.0},
  "tried": "26 Dec: a blunter snout, the eye at [0.15, 0.0605] and a mouth that starts 0.018 lower, all read off outlines laid over four living ones. Built and judged blind beside this one: this one won all four views (74 against 66). The lower line pinched the mouth in from the front and the snout drooped; its long straight jaw and wide mouth are the snapper",
  "mouth_from": "six fish: the closed line ends at y -0.046 to -0.067 (147415269, 4598859, 1551463), and on two fish close up (25906811 at three quarters, 14126203 from the side) it runs nearly level in front, then down under a blunt blade 0.31 to 0.39 of the eye's width tall that ends below the eye's front edge; the thick lower lip is tucked under it. Set at -0.041, a little higher than any of them (art direction 25 Dec: calm, never sullen, no smile)",
  "nostrils": {

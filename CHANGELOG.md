@@ -17,6 +17,7 @@ day the milestone was reached.
 - Speck (`cage/near.py`): a gill cover's lining is laid as deep as it is far from an OPEN edge. The body's lip, tucked in under the cover since the same day, was counted as one, so the lining lay a hair under the cover and came through as the throat dropped.
 - Sliver (`face.py` BLADE_UNDER): the jaw plate's upper hind corner slides under the cheek; its step faced up into the light.
 - Eye (`export_glb.py`): record paint.eye.look.socket names the ring an iris sits in; unsaid it is the coat's own colour, as before.
+- Snapper: a more level mouth line, fuller lips; sergeant major: lips fuller and further forward, corners nearer the middle. Values in `creatures/tracer/living/` (`hand`, `mouth.corner`), so every rebuild keeps them.
 - Trevally's half width (record): measured on a living one from straight above; the first photo was 15 degrees off.
 - Check: `tests/test_head_form.py` jaw plate (planted fault: the corner left in the open).
 
