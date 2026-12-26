@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Elkhorn coral, rough and uneven (26 Dec, hero corals thread; asked by the garden's lead)
+- What you will see: palms with small knobs, notches and broken ends, no two of one width or length, pale tips that fade into a darker body. From 7 m the first ones looked like even blades of a toy.
+- `kf_elkhorn_<a|b|c>_honey_v254` (pack `kf_elkhorn_v254`), same seats and size as v251, which it replaces once the scene names it. `hero_species.py` 0.2.0: `rough`, `vane`.
+- LEARNT: stumps on the trunk came out as bulbs; the unevenness belongs at the growing edge.
+
 ## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
 - What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
 - `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
