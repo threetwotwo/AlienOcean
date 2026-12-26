@@ -10,6 +10,7 @@
 ##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
 ##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
+##   T15 a pool of sun falls on the thing it is aimed at, in a level and in its key frame
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
@@ -137,6 +138,12 @@ func _gaps() -> void:
 		for t: float in [float(q[3]), float(q[4])]:
 			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; high = maxf(high, gap.call(d.x, -d.y, t - float(g.cloud_t)))
 		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)
+	# T15: a pool of sun falls on the thing it is aimed at
+	var aim := [3.0, -2.0, -8.0]; SunMap.set_level({"places": [{"at": aim}]}, BlockoutLevel.light_frame(LagoonWaterField.SURFACE_Y), self)
+	var a4: Vector4 = SunMap.level.at[0]; var off := Vector3(a4.x, a4.y, a4.z).distance_to(BlockoutLevel.world(aim, LagoonWaterField.SURFACE_Y))
+	var bare := []
+	for f: String in ["res://blockout/blockout_level.gd", "res://tools/blockout/place_keyframe.gd"]: if not FileAccess.get_file_as_string(f).contains("light_frame(") or FileAccess.get_file_as_string(f).contains("Transform3D(), "): bare.append(f)
+	_say("T15 a pool of sun falls %.3f m from the thing it is aimed at, light given without the sea's height in: %s" % [off, bare], off < 0.001 and bare.is_empty()); SunMap.drop_level(self)
 	# T14: the garden's warm places
 	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
 	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e) * (1.0 - shut), open)"))

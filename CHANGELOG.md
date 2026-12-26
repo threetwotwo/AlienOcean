@@ -4,12 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The calm garden's light, next step: a star half way in, sharp glints over it (26 Dec, water and light thread), waiting for the garden lead's verdict and Gary's yes
-- What you will see: half way in the violet mound stands in the sun and she looks at it out of soft shade, over a warm band of sand; above each view's star the water has a few sharp glints, everywhere else it stays one moving skin; wide white patches overhead have small ripples inside.
+## The calm garden's light, next step: one star of light in each view, sharp glints over it (26 Dec, water and light thread), waiting for the garden lead's verdict and Gary's yes
+- What you will see: each view has one coral in the sun and the rest a step back: the violet tower at her start, the large lilac brain coral half way in and at the domes, the teal shelf at the pink ledge. Above the star the water has a few sharp glints, everywhere else it stays one moving skin; wide white patches overhead have small ripples inside.
+- FIXED at the root: a level's pools of sun ("places") were worked out 2.4 m too deep, because the level's light was given without the sea's own height, and fell 1.6 m from what they were aimed at, in the game (`blockout/blockout_level.gd`) and in its key frames (`tools/blockout/place_keyframe.gd`). Now `BlockoutLevel.light_frame`, test T15. The Coral Trees' five pools and the garden's older ones are moved by just as much, so they fall where they fell before.
 - New level water numbers "under_patch" (0 = not; the garden .85: pale patches get a firm, uneven edge) and "under_inside" (0; the garden 1.2: ripples inside wide patches), `look/sea_under.gdshader`: one more texture read a pixel of surface seen from below, only where a level asks. Not timed on the Mac.
 - New "glints" of a level's sun ([[x, y, r]], at most two, `adapters/godot/sun_map.gd`): where on the surface "under_patch" acts. None named = everywhere, which two blind critics read as torn paper (round 61).
-- "sunny" of a place may go below 0: it then holds the drifting shade on itself. The violet tower's pool at her start 3.2 x plain sun (was 2.7); the violet mound's face 2.4 x.
-- Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of 3 x or wider on the mound (burns its orange coral, its pink column and the sand to its right at the domes); a least light for the darkest hollows (5 of 255 at most).
+- "sunny" of a place may go below 0: it then holds the drifting shade on itself, so a neighbour of the star steps back.
+- Tried and left out: a hard, finely laced rim (it flickers, seen on film at 30 pictures a second); a pool of sun on the whole violet mound (burns its column and the sand beside it at the domes); a least light for the darkest hollows (5 of 255 at most).
 - Two spots half way in are no longer named in the profile's "sun_on": they lie in shade on purpose.
 
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
