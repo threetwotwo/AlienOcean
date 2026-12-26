@@ -9,7 +9,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); GODOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../reef_rock'))
 from kin import family
 PIECES = os.path.join(GODOT, 'assets/world/lagoon_keyframe/style_nemo')
-ANY = {'gold', 'green', 'rose', 'violet'}; CALM = {'gold', 'green'}      # a low ledge right under pink corals in a rose coat reads as meat (27 Dec): ledges stay brown or green
+ANY = {'gold', 'green', 'rose', 'violet'}; CALM = {'gold'}      # a low ledge right under pink corals in a rose coat reads as meat (27 Dec): a green one in the sun as a toy block: ledges stay brown
 REACH = 0.35      # m: a coral this near the stone's skin stands on it
 
 
