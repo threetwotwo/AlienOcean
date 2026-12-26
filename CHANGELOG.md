@@ -25,7 +25,6 @@ day the milestone was reached.
 - `look/sun_screen.glsl` 0.5.0: the hue shares the b channel with the movers' shade (the digits hold the shade, the power of two and the sign the hue), so the picture is no wider and nothing is read twice (`look/sun_screen.gdshaderinc` sun_seen_shade, sun_seen_hue; test N8). Two more reads of the net's map a pixel, only where a level asks.
 - LEARNT, from the game's own trailer: its lines are not sharp and not many. Beauty came from the difference between faint lines and bright knots, and from colour at the edge, not from strength. On sand near white a line has nowhere to go: the ground between must give up what the line gains.
 
-
 ## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.
@@ -48,10 +47,6 @@ day the milestone was reached.
 ## The sea fans can move (off, AO_REEF_SWAY=1), and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
 - Off in the game until a swinging fan stays sharp (it turned soft while it moved). Once on: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
 - `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=1` = they move. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
-
-## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
-- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
-- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
 - Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
 - LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
 
@@ -325,7 +320,6 @@ day the milestone was reached.
 ## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
-
 
 ## A foot rolls off the way it landed; no more lower leg snaps (26 Dec, girl in the game thread)
 - Hardly to see in play. A planted foot rolls by its own step's level (`foot_placer.gd` `own_level`), not by the level taken at the other foot's lift-off; a foot in the air is held for the ankle that is drawn (`body_rig.gd` `air_pivot`); a leg folded behind her keeps its room as she runs off an edge (`air_fold`); a boot set down across a slope's crease settles in 0.04 s (`land_settle`); toes keep their bend while the way back is deeper in the ground. Finishes the cure put aside on 22 Dec.
