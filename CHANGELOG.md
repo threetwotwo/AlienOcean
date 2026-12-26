@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## She swims with a human-made stroke, and her hands no longer jitter (26 Dec, girl's body thread; Gary: "Do you see the girl jittering around when swimming", "Use human made animations first, fill in gaps with procedural", "Poses in all conditions too must be robust")
+- What you will see: a calm breaststroke made by an animator, reaching ahead and folding her legs; in every place her hands, feet and hips move without small jerks, and her thick sleeves stay out of her head and suit.
+- STROKE: Quaternius, Universal Animation Library (CC0), laid on her own body by `tools/mocap/people_swim.py` -> `assets/girl/walk/swim.json`, played by `core/m04_body/people_swim.gd`. Glide, sprint, hover, banking and looking stay the rules' work; low over sand or between rocks she glides. AO_GIRL_SWIM=own gives the old stroke.
+- JITTER, fixed at the root: `suit_room.gd` clear() decided anew in every tick how far a sleeve must keep off, so her hands jumped by up to 54 mm. Each turn now keeps its own speed and looks a little ahead: at most 15 mm, and sleeves cut in 3 mm at most (was 65). `calm_limbs.gd` takes over a whole limb after any sudden jump in the water (AO_CALM_LIMBS=0 turns it off).
+- ON LAND: her hips hopped by up to 15 mm where one recorded step takes over from another (`people_walk.gd` _go, both measured at the same moment now) and landings no longer snap the knees.
+- Checks: `test_body_stress.gd` J164 (planted fault stiffswim), `test_suit_room.gd` S5 (planted fault --shake). Measure: `tools/girl_joint_dump.gd`, `tools/girl_light/joints.py`.
+
 ## Atlas swims beside her in the calm garden (26 Dec, companions thread; Gary's yes)
 - What you will see: Atlas, in his newest body, keeps the girl company in the calm garden. When she climbs into the small sub he swims round its hull and flies ahead of it, where she sees him through the dome; when she climbs out he comes back to her side.
 - `sandboxes/calm_garden/profile.json` `"companion": "atlas"`; `companion_flight.gd` 0.3.0: `her.hull` (she sits in a ship), `her.others` (ships that wait), his seat turns with the ship's nose; `atlas_plug.gd` gives every node of group "vessels" its `atlas`.
