@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""nest.py 0.1.0 (reef thread, 26 Dec 2026): places for giant clams and mushroom corals in a picture's scene.
+"""nest.py 0.1.1 (reef thread, 26 Dec 2026): places for giant clams and mushroom corals in a picture's scene.
   clams      in a free pocket of the rock between corals: the flattest open stone that has corals on most sides, sunk a quarter of its height, its long lips turned across the slope
   mushrooms  a family of five to nine on the sand along a stone's foot, thrown together by the waves: largest in the middle, some leaning on a neighbour, thinning out to one side
-usage: nest.py scene.json out.json VERSION [--near x,y,radius] [--clams 1] [--families 2] [--clam_paint cobalt] [--family_paint plum]     run in engine/godot; adds them to "reef" and prints each place
+usage: nest.py scene.json out.json VERSION [--near x,y,radius] [--clams 1] [--families 2] [--clam_paint cobalt] [--family_paint jade: plum ones read as pink pebbles from 6 m]     run in engine/godot; adds them to "reef" and prints each place
 """
 import argparse, json, os, sys
 import numpy as np
@@ -23,11 +23,14 @@ def put(s, file, start, M, p):      # one more colony of a file; a file has one 
 
 
 def main():
-    q = argparse.ArgumentParser(); q.add_argument("scene"); q.add_argument("out"); q.add_argument("version"); q.add_argument("--near"); q.add_argument("--clams", type=int, default=1); q.add_argument("--families", type=int, default=2); q.add_argument("--clam_paint", default="cobalt"); q.add_argument("--family_paint", default="plum"); q.add_argument("--seed", type=int, default=1); o = q.parse_args()
+    q = argparse.ArgumentParser(); q.add_argument("scene"); q.add_argument("out"); q.add_argument("version"); q.add_argument("--near"); q.add_argument("--clams", type=int, default=1); q.add_argument("--families", type=int, default=2); q.add_argument("--clam_paint", default="cobalt"); q.add_argument("--family_paint", default="jade"); q.add_argument("--seed", type=int, default=1); o = q.parse_args()
     s = json.load(open(o.scene)); g = np.random.default_rng(o.seed); near = np.array([float(x) for x in o.near.split(",")]) if o.near else np.array([0, 0, 60.]); inside = lambda P, more=0: np.hypot(P[:, 0] - near[0], P[:, 1] - near[1]) < near[2] + more; mesh, C = {}, []
     for x in s["reef"]:
         if not x["at"]: continue
         f = x["file"].replace(".glb", "_l2.glb"); P = mesh.setdefault(f, points(f if os.path.exists(f) else x["file"]))
+        for m in x["at"]: M = np.array(m).reshape(3, 4); Q = P @ M[:, :3].T + M[:, 3]; C.append(Q[inside(Q, 2)])
+    for x in s["soft"]:      # anemones, soft corals and feather stars need their room as well, with some to sway in
+        P = mesh.setdefault(x["kind"], points("assets/life/soft/%s/soft_LOD2.glb" % x["kind"])) * [1.15, 1.15, 1]
         for m in x["at"]: M = np.array(m).reshape(3, 4); Q = P @ M[:, :3].T + M[:, 3]; C.append(Q[inside(Q, 2)])
     C = np.concatenate(C); T = cKDTree(C); R, N = [], []
     for x in s["stones"]: V, F = stone(x["piece"], x["at"]); n = normals(V, F); k = inside(V, 2); R.append(V[k]); N.append(n[k])
