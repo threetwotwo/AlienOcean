@@ -23,7 +23,7 @@ var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game:
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
-const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h)
+const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h); up to twice as wide on one as big as an island
 var rise := ""                           # beside a drifted sand mesh: how much higher the drawn sand lies than the ground's grid there
 var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
@@ -93,7 +93,7 @@ func _stones(list: Array) -> void:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
+			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(mi.mesh.get_aabb().size.length() * mi.transform.basis.x.length() / 8.0, 1.0, 2.0)); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	_meet(); rocks.free()
 

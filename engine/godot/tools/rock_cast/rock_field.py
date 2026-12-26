@@ -4,7 +4,7 @@
 Two island rocks pushed into each other are a new rock, if no line shows where they meet. A rock that knows how far away the other one's skin is can lean its own light and colour toward it (look/rock_surface.gdshader mate_*, set by adapters/godot/scene_place.gd for stones that touch):
 our own mesh blend (Gary, 27 Dec: "can we use mesh blend"), without a pass over the whole picture. The same block tells corals and small life where rock is.
 
-usage: rock_field.py <piece.glb> ... [--cell 0.25]        writes <piece>.sdf beside it: 8 floats (corner x y z, cell, counts x y z, reach), then bytes x first, y (up), z; 128 = the skin, 255 = `reach` outside, 0 = as far inside. The game's own axes.
+usage: rock_field.py <piece.glb or a grown field.npz> ... [--cell 0.25] [--to folder/name.sdf]        writes <piece>.sdf beside it: 8 floats (corner x y z, cell, counts x y z, reach), then bytes x first, y (up), z; 128 = the skin, 255 = `reach` outside, 0 = as far inside. The game's own axes.
 """
 import argparse, os, sys
 import numpy as np
@@ -34,11 +34,18 @@ def block(P, F, c):
     d = (far(~inn) - far(inn)).astype(np.float32) * f; d -= np.sign(d) * 0.5 * f; return lo + f / 2, (d.reshape(n[0] // 2, 2, n[1] // 2, 2, n[2] // 2, 2).mean((1, 3, 5)))
 
 
+def grown(path, c):      # the same from a field of isle_grow.py, before the piece is finished: a place can be tried with it (isle_build.py)
+    q = np.load(path); h = float(q['h']); k = max(1, round(c / h)); w = int(np.ceil((REACH + h * k) / h)); a = np.pad(q['d'], w, constant_values=-1.0) > 0; d = (far(~a) - far(a)).astype(np.float32) * h; n = np.array(d.shape) // k; d = d[: n[0] * k, : n[1] * k, : n[2] * k].reshape(n[0], k, n[1], k, n[2], k).mean((1, 3, 5)); return q['lo'] + (0.5 * (k - 1) - w) * h, d, h * k
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('glb', nargs='+'); ap.add_argument('--cell', type=float, default=0.25); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('glb', nargs='+'); ap.add_argument('--to'); ap.add_argument('--cell', type=float, default=0.25); a = ap.parse_args()
     for p in a.glb:
-        P, F = read_glb(p)[:2]; lo, d = block(P, F, a.cell); g = d.transpose(0, 2, 1)[:, :, ::-1]; n = g.shape; c = a.cell      # to the game's axes: x, up, -y
-        head = np.array([lo[0], lo[2], -(lo[1] + (d.shape[1] - 1) * c), c, *n, REACH], '<f4'); q = os.path.splitext(p)[0] + '.sdf'; open(q, 'wb').write(head.tobytes() + np.clip(np.round(127.5 + 127.5 * g / REACH), 0, 255).astype(np.uint8).transpose(2, 1, 0).tobytes()); print('%s: %s, %.1f MB, %.0f m3 of rock' % (q, n, g.size / 1e6, (d < 0).sum() * c ** 3))
+        c = a.cell
+        if p.endswith('.npz'): lo, d, c = grown(p, c)
+        else: P, F = read_glb(p)[:2]; lo, d = block(P, F, c)
+        g = d.transpose(0, 2, 1)[:, :, ::-1]; n = g.shape      # to the game's axes: x, up, -y
+        head = np.array([lo[0], lo[2], -(lo[1] + (d.shape[1] - 1) * c), c, *n, REACH], '<f4'); q = a.to or os.path.splitext(p)[0] + '.sdf'; open(q, 'wb').write(head.tobytes() + np.clip(np.round(127.5 + 127.5 * g / REACH), 0, 255).astype(np.uint8).transpose(2, 1, 0).tobytes()); print('%s: %s, %.1f MB, %.0f m3 of rock' % (q, n, g.size / 1e6, (d < 0).sum() * c ** 3))
 
 
 if __name__ == '__main__': main()

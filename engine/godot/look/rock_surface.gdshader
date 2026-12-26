@@ -147,8 +147,8 @@ float dust(vec3 p, float sand, float up, float high) {      // how much of the s
 	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
 	float d = dust_k * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
 	if (blend_h <= 0.0 || p.y - sand > 2.5 * blend_h) return d;
-	float w = blend_h * mix(0.30, 1.5, smoothstep(0.05, 0.85, up)) * mix(1.5, 0.6, high), n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall; its edge wanders by two sizes of patch
-	return max(d, smoothstep(0.30, 0.70, 1.0 - (p.y - sand) / w + 0.9 * (n - 0.5)));
+	float w = blend_h * mix(0.0, 1.5, smoothstep(-0.30, 0.80, up)) * mix(1.5, 0.6, high) + 0.001, n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall, none on what hangs over; its edge wanders by two sizes of patch
+	return smoothstep(0.30, 0.70, 1.0 - (p.y - sand) / w + 1.4 * (n - 0.5)) * smoothstep(-0.35, 0.0, up);      // (nothing at all lies on an underside: the thin dust above drew a pale thread along every overhang)
 }
 
 vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the sun sees it
@@ -201,7 +201,7 @@ void fragment() {
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
-	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c, df); }
+	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (blend_h > 0.0 ? mix(0.55, 1.0, smoothstep(0.0, 2.5 * blend_h, wpos.y - g.x)) : 1.0), df); }      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));

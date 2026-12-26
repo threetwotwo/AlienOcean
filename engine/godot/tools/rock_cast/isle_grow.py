@@ -15,8 +15,9 @@ Other rock of the same size comes out of the same steps, each from something rea
   hollow a great cave whose roof fell in: upright a bowl with one side open, on its side a vault
   relief, master, cleft   how much the height differs from block to block, how many joints stand open and how wide: a forest of towers
   hook   the whole mass lies along a curve: a spur that takes a bay in its arm
+  shell  skins of this thickness (m) have come off its faces in plates, so that none is flat for long; edge = how ragged their edges are
   frail  nothing thinner than this is left (m): it broke off long ago, and what hung on it too
-  heads  no beds at all: old coral heads grown into each other, large ones first, smaller ones on them wherever there was room
+  heads  no beds at all: old coral heads grown into each other, large ones first, smaller ones on them wherever there was room; knob = how wide the youngest heads are (m)
 Same record + seed = same bytes. Metres, Z = across the beds, middle = origin.
 
 usage: isle_grow.py <record.json> <out.npz> [--cell 0.12]
@@ -104,7 +105,8 @@ def cap(p0, p1, p2, S, s):      # deepest inside > 0 any of the passages: S rows
     x, y, z = p0 + 0.9 * vnoise(p0 * 0.16, p1 * 0.16, p2 * 0.16, s) + 0.25 * vnoise(p0 * 0.6, p1 * 0.6, p2 * 0.6, s + 3), p1 + 0.9 * vnoise(p0 * 0.16 + 5, p1 * 0.16, p2 * 0.16, s + 1) + 0.25 * vnoise(p0 * 0.6 + 5, p1 * 0.6, p2 * 0.6, s + 4), p2 + 0.6 * vnoise(p0 * 0.16, p1 * 0.16 + 5, p2 * 0.16, s + 2); b = -9.0
     for i in range(len(S)):
         q = S[i]; ax, ay, az = q[3] - q[0], q[4] - q[1], q[5] - q[2]; l = ax * ax + ay * ay + az * az; t = min(max(((x - q[0]) * ax + (y - q[1]) * ay + (z - q[2]) * az) / l, 0.0), 1.0); w = q[6] * (1 + 0.35 * math.sin(6.3 * t * q[8] + q[9]) + 0.5 * vnoise(p0 * 0.33 + 9 * i, p1 * 0.33, p2 * 0.20, s + 7)); dx, dy, dz = x - q[0] - t * ax, y - q[1] - t * ay, z - q[2] - t * az; f = dz * q[6] / q[7]; b = max(b, min(w - (abs(math.sqrt(dx * dx + dy * dy)) ** 3 + abs(f) ** 3) ** (1 / 3.0), 0.75 * w + dz))      # (a worn passage has a floor and a roof, not the round of a pipe)
-    return b
+    o = vnoise(p0 * 0.30 + 7, p1 * 0.30, p2 * 0.30, s + 8) + 0.45 * vnoise(p0 * 0.95, p1 * 0.95 + 7, p2 * 0.95, s + 9)
+    return b + 0.35 * vnoise(p0 * 0.8, p1 * 0.8, p2 * 0.8 + 7, s + 10) + 0.38 * min(max(math.floor(4.0 * o + 0.4), 0), 2)      # (plates have come off its walls and roof as well)
 
 
 @njit(parallel=True, cache=True, fastmath=True)
@@ -122,8 +124,32 @@ def passages(r, A, B, S):      # each runs from side to side, mostly along a joi
     return np.array(o, float)
 
 
+@njit(cache=True, fastmath=True)
+def shed(x, y, z, s, edge):      # rock loses its skin in plates, one, two or three deep, the edges sharp: how many here (0..3), and how far this place is from having lost one
+    o = vnoise(x * 0.22 + 3, y * 0.22, z * 0.22, s + 11) + 0.45 * vnoise(x * 0.7, y * 0.7 + 3, z * 0.7, s + 12) + edge * vnoise(x * 2.3, y * 2.3 + 3, z * 2.3, s + 13); return min(max(math.floor(5.0 * o + 0.3), 0), 3), o
+
+
 @njit(parallel=True, cache=True, fastmath=True)
-def lumps(n, lo, h, Q, s):      # heads run together where they met, with a seam
+def plates(d, lo, h, shell, s, edge):      # d = metres from the skin
+    for i in prange(d.shape[0]):
+        for j in range(d.shape[1]):
+            for k in range(d.shape[2]):
+                if abs(d[i, j, k]) < 1.15: q = shed(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, s, edge)[0]; d[i, j, k] -= shell * q * (0.7 + 0.6 * _h(int(q), 1, 2, s))
+
+
+@njit(cache=True, fastmath=True)
+def knobs(x, y, z, s):      # young heads that settled on the old ones, one in most cells, each a size of its own: 0..1, 1 = the top of one
+    i, j, k = math.floor(x), math.floor(y), math.floor(z); b = 0.0
+    for a in range(-1, 2):
+        for c in range(-1, 2):
+            for e in range(-1, 2):
+                u, v, w = int(i + a), int(j + c), int(k + e); r = 0.75 * _h(u, v, w, s) ** 1.5
+                if r > 0.2: q = (u + _h(u, v, w, s + 1) - x) ** 2 + (v + _h(u, v, w, s + 2) - y) ** 2 + (w + _h(u, v, w, s + 3) - z) ** 2; b = max(b, math.sqrt(max(r * r - q, 0.0)))
+    return b
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def lumps(n, lo, h, Q, s, knob, shell, edge):      # heads run together where they met, with a seam
     F = np.full((n[0], n[1], n[2]), -3.0, np.float32)
     for i in prange(n[0]):
         for j in range(n[1]):
@@ -134,6 +160,9 @@ def lumps(n, lo, h, Q, s):      # heads run together where they met, with a seam
                     if e > a: b = a; a = e
                     elif e > b: b = e
                 c = 0.5 + 0.5 * vnoise(p0 * 0.25, p1 * 0.25, p2 * 0.25 + 9, s + 6); g = 0.7 * c * math.exp(-(a - b) / 0.45) if b > -2.9 else 0.0; F[i, j, k] = a - (g if a < 1.5 else 0.0) + 0.30 * vnoise(p0 * 0.5, p1 * 0.5, p2 * 0.5, s + 8)
+                if abs(a) < 2.0 and shell > 0:      # where a head lost none of its skins, young heads sit on it
+                    lost, o = shed(p0, p1, p2, s, edge); F[i, j, k] -= shell * lost * (0.7 + 0.6 * _h(int(lost), 1, 2, s))
+                    if knob > 0: F[i, j, k] += knob * knobs(p0 / knob, p1 / knob, p2 / knob, s + 20) * min(max(1.0 - 3.0 * o, 0.0), 1.0)
     return F
 
 
@@ -154,13 +183,19 @@ def grow(r, h=0.12, log=print):
     A, B, C = unit([math.cos(t), math.sin(t), ln]), unit([math.cos(q), math.sin(q), -0.7 * ln]), unit([0.05, -0.04, 1]); ext = S * [1.12, 1.18, 1.0] + 1.2; n = np.ceil(2 * ext / h).astype(np.int64) + 1; lo = -ext; band = 1.2
     fl = []
     for k in range(r.get('faults', 3)): a = rng.uniform(0, 2 * math.pi); f = unit([math.cos(a), math.sin(a), rng.uniform(-0.9, 0.9)]); m = unit(np.cross(f, rng.normal(size=3))) * rng.uniform(0.6, 1.0) * r.get('throw', 1.3); fl.append([*f, rng.uniform(-0.45, 0.45) * S[1], *m])
-    if 'heads' in r: d = lumps(n, lo, h, heads(r, S, rng), r['seed'] + 100)
-    else: d = field(lo, h, n, A, B, C, U, V, W, left, back, gu, gv, jump, bend, r['seed'] + 100, S[2], r.get('rough', 0.55), np.array(fl or np.zeros((0, 7))), r.get('root', 0) if r.get('heart') else 0.0)
+    own = heads(r, S, rng) if 'heads' in r else None
+    while True:      # room enough: a rock that reached the edge of its box was cut there as with a saw
+        if 'heads' in r: d = lumps(n, lo, h, own, r['seed'] + 100, r.get('knob', 0.0), r.get('shell', 0.0), r.get('edge', 0.18))
+        else: d = field(lo, h, n, A, B, C, U, V, W, left, back, gu, gv, jump, bend, r['seed'] + 100, S[2], r.get('rough', 0.55), np.array(fl or np.zeros((0, 7))), r.get('root', 0) if r.get('heart') else 0.0)
+        out = np.array([(d[[2, -3]] > 0).any(), (d[:, [2, -3]] > 0).any(), (d[:, :, [2, -3]] > 0).any()])
+        if not out.any(): break
+        ext = ext + 2.0 * out; n = np.ceil(2 * ext / h).astype(np.int64) + 1; lo = -ext
     if 'tubes' in r or 'hollow' in r: carve(d, lo, h, passages(r, A, B, S), r['seed'] + 60)
     if r.get('frail'):      # what the sea has left thinner than this (m) has broken off long ago: no strands, no needles
         from scipy.ndimage import distance_transform_edt as far, label
         w = 0.5 * r['frail']; core = far(d > 0) * h > w; L, m = label(core); core = L == np.argmax(np.bincount(L.ravel())[1:]) + 1; d = np.minimum(d, (1.8 * w - far(~core) * h).astype(np.float32))      # (and a piece that only a strand held has gone with it)
     d = G.redistance(d, h, band)
+    if r.get('shell') and 'heads' not in r: plates(d, lo, h, r['shell'], r['seed'] + 70, r.get('edge', 0.10)); d = G.redistance(d, h, band)      # (joints and beds alone leave faces as flat as a wall of a house)
     b1, b2 = G.blur(d, max(1, round(0.14 / h))), G.blur(d, max(2, round(0.45 / h)))
     # shells off what sticks out: few as large as a car, many as a hand cart
     e = d - b2; s = np.argwhere(np.abs(d) < 0.6 * h); w = np.clip(e[s[:, 0], s[:, 1], s[:, 2]] - 0.06, 0, None) ** 1.4 + 1e-12; Q = []
