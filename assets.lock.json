@@ -36465,6 +36465,286 @@
    "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251.glb",
+   "md5": "9088f043db58e173d9c5ed01156928f4",
+   "bytes": 849412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l1.glb",
+   "md5": "877700f2bd74f05d4bd3a23c8fc586d0",
+   "bytes": 217508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l2.glb",
+   "md5": "35f95d2907a0077028b3f057b8b40353",
+   "bytes": 73592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l3.glb",
+   "md5": "f0fd07f73739997e9f10936adb4928d8",
+   "bytes": 24532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_a_honey_v251_l4.glb",
+   "md5": "a984a7dddcf762fbe5755268d17b8e3f",
+   "bytes": 10148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251.glb",
+   "md5": "4d84b6d5d7e460fbcbfdaa0d4e96cd52",
+   "bytes": 440788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251_l1.glb",
+   "md5": "bf91d213e37d23f4fdf33e09ecb54dbc",
+   "bytes": 109600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251_l2.glb",
+   "md5": "c62d7252532a611edee4683df1077724",
+   "bytes": 37588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251_l3.glb",
+   "md5": "c7ce80fb7b9dc10a3f6a27846175437d",
+   "bytes": 17236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_c_honey_v251_l4.glb",
+   "md5": "110ae5c0c62c19a8d902f4e74297e86c",
+   "bytes": 7552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_elkhorn_v251.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v252.glb",
+   "md5": "f21b9d87639fa407cd530c90beb598e2",
+   "bytes": 325508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v252_l1.glb",
+   "md5": "ac4ce0b6ee740cefba66504b8ed6284d",
+   "bytes": 163552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v252_l2.glb",
+   "md5": "c01ba9224a92148bd7aa6e9664974606",
+   "bytes": 66348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v252_l3.glb",
+   "md5": "ecdca6de0c7caf11cfd588e29c698fc1",
+   "bytes": 13872,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_lavender_v252_l4.glb",
+   "md5": "24a96e97f6daf298e60e3f65305e8b1d",
+   "bytes": 10232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_rose_v252.glb",
+   "md5": "3fc25c3f393fddb07e9847489e9feb88",
+   "bytes": 325500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_rose_v252_l1.glb",
+   "md5": "98d0429d3130dff44e3095a8dd89dc1b",
+   "bytes": 163544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_rose_v252_l2.glb",
+   "md5": "a9e4ad10a15e6d30c863c4eb101c1662",
+   "bytes": 66340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_rose_v252_l3.glb",
+   "md5": "320297e7202e2a00ddc5dbb33cc958e1",
+   "bytes": 13864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_a_rose_v252_l4.glb",
+   "md5": "7b6354a8e843d5e5670e15aafb7110a1",
+   "bytes": 10224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v252.glb",
+   "md5": "4fde701b3436cbe31a55eb8ab33f7f3e",
+   "bytes": 253312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v252_l1.glb",
+   "md5": "63ac39abe86a3028e9981e85491d5021",
+   "bytes": 127316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v252_l2.glb",
+   "md5": "af04e61df24a9e71f4ca7dd20873b29c",
+   "bytes": 51704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v252_l3.glb",
+   "md5": "f34dd4f2bf59837f764bb8b81b7635d6",
+   "bytes": 11568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_lavender_v252_l4.glb",
+   "md5": "c75be09273766da238f5d3d170c0e6d3",
+   "bytes": 8480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_rose_v252.glb",
+   "md5": "fb71c7b69f9143c166d2ca0fbf7fdb6f",
+   "bytes": 253304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_rose_v252_l1.glb",
+   "md5": "06d54002fe088f3173a404125dd83d81",
+   "bytes": 127308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_rose_v252_l2.glb",
+   "md5": "b0995a19bb30b24588eb10b8f3b6c9e4",
+   "bytes": 51696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_rose_v252_l3.glb",
+   "md5": "e6f7679f543758d8c8d0df4b15dc9e20",
+   "bytes": 11560,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_b_rose_v252_l4.glb",
+   "md5": "ea40ef46e350104fcfcbd852d821c6be",
+   "bytes": 8472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_lavender_v252.glb",
+   "md5": "67acec1f260a53c96f153b6155d17bde",
+   "bytes": 181600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_lavender_v252_l1.glb",
+   "md5": "150600c7fb81af7a4d1acf92d0780a32",
+   "bytes": 91604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_lavender_v252_l2.glb",
+   "md5": "bd89807e0460bef5c6e99502f70ab6ad",
+   "bytes": 37592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_lavender_v252_l3.glb",
+   "md5": "6ce13ac549ce3aca3550d28d2fad6283",
+   "bytes": 8396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_lavender_v252_l4.glb",
+   "md5": "5db131ad1a1857fd643bda43a9d24d40",
+   "bytes": 5652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_rose_v252.glb",
+   "md5": "dc93cd4ea11611fde7614d5636d1826a",
+   "bytes": 181592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_rose_v252_l1.glb",
+   "md5": "1147a4f4d9c032723ef93ed2ce042ceb",
+   "bytes": 91596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_rose_v252_l2.glb",
+   "md5": "4c923b3b6a17039711078c179442a1fb",
+   "bytes": 37584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_rose_v252_l3.glb",
+   "md5": "8a7bedab6be8e6e67b6960ce3a54ad52",
+   "bytes": 8388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_whip_c_rose_v252_l4.glb",
+   "md5": "813804fca27feed27a08b7b5238a0676",
+   "bytes": 5644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_whip_v252.tar",
+   "built_by": "tools/reef/kit/hero_species.py 0.1.0"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248.glb",
    "md5": "caf224d9dc4074d459bed51886901890",
    "bytes": 977168,

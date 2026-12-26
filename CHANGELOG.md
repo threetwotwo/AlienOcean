@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Elkhorn coral, a new large kind for the garden (26 Dec, hero corals thread; placed in no scene yet)
+- Gary, 26 Dec: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics". Few arms that leave a short trunk and widen to broad palms with a notched edge, honey yellow. Nothing else in the garden has that outline.
+- `tools/reef/kit/hero_species.py` 0.1.0; pack `kf_elkhorn_v251` (`kf_elkhorn_a_honey_v251` 1.5 m wide, 12,000 triangles near; `kf_elkhorn_c_honey_v251` 0.8 m, 6,000), five levels each.
+
 ## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.
 - Packs: `amphiprion_ocellaris_nemo` r14_dec26 (replaces r13_dec25), `abudefduf_vaigiensis_nemo` r6_dec26 (r5_dec26).
