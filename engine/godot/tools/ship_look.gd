@@ -69,6 +69,10 @@ func _aim(now: String) -> void:
 		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
+		"q34": cam.look_at_from_position(f * Vector3(-3.1, 1.35, -3.9), f * Vector3(0, 0.02, -0.1)); fov = 46.0      # the whole ship from before and above
+		"rear": cam.look_at_from_position(f * Vector3(2.3, 1.5, 3.9), f * Vector3(0, 0.05, 0.0)); fov = 48.0
+		"below": cam.look_at_from_position(f * Vector3(-2.6, -1.25, -3.6), f * Vector3(0, -0.45, 0.0)); fov = 50.0
+		"skin": cam.look_at_from_position(f * Vector3(-2.35, 0.35, -0.95), f * Vector3(-1.2, -0.35, 0.1)); fov = 46.0      # close to the arm: the paint
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0

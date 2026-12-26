@@ -155,13 +155,13 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
 	var half := 0.0      # out past the hull's side, down beside it, then in under it: one way, kept to, and each leg wants a little more room than it needs, or she swims to and fro at the edge between two
 	for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3]))
-	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.70) else "out"
+	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.36) else "out"
 	if _leg == "in" and _hull_between(e, goal, 0.15): _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "out"
-	if _leg == "out" and absf(e.x) >= half + 0.45: _leg = "down"
-	if _leg == "down" and not _hull_between(e, goal, 0.50): _leg = "in"
+	if _leg == "out" and absf(e.x) >= half + 0.32: _leg = "down"
+	if _leg == "down" and not _hull_between(e, goal, 0.33): _leg = "in"      # (under the battery tubes there is 0.40 m)
 	var to := goal
-	if _leg == "out": to = Vector3(_side * (half + 0.80), e.y, clampf(e.z, -0.6, 1.9))
-	elif _leg == "down": to = Vector3(_side * (half + 0.60), goal.y, goal.z)
+	if _leg == "out": to = Vector3(_side * (half + 0.65), e.y, clampf(e.z, -0.6, 1.9))
+	elif _leg == "down": to = Vector3(_side * (half + 0.42), goal.y, goal.z)
 	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
 	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)

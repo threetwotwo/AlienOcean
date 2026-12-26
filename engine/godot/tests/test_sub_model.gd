@@ -1,5 +1,5 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
-## SM1 weight: near model under 50,000 triangles, each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
+## SM1 weight: near model under 65,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them.
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (his lens 167 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
@@ -30,7 +30,7 @@ func _initialize() -> void:
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
-	ok(tris[0] < 50000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	ok(tris[0] < 65000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
 	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
