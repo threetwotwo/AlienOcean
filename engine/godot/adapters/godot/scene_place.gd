@@ -23,7 +23,7 @@ var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game:
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
-var height := Callable()                 # (x, z) -> the ground's height, for what lies on a stone's foot
+var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
@@ -77,21 +77,14 @@ static func _touch(got: Dictionary) -> Shape3D:
 
 func _stones(list: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
+	var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
 	for s in list:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); add_child(mi, true); if height.is_valid() and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); _foot(mi)
+			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
-
-## The sand under a stone, fitted to 5 x 5 places of its outline: a slope and how it curves, x and z from the stone's own middle (rock_surface.gdshader foot, foot_c). A rock of the cast wears its dust at the line where the two meet
-func _foot(mi: MeshInstance3D) -> void:
-	var b := mi.transform * mi.get_aabb(); var c := b.get_center(); var d := Vector2(b.size.x, b.size.z) * 0.2; var m := d * d * 2.0; var s := 0.0; var t := Vector2.ZERO; var u := Vector3.ZERO      # m = the mean of x * x and z * z over the grid
-	for i in 5:
-		for j in 5: var x := (i - 2) * d.x; var z := (j - 2) * d.y; var h: float = height.call(c.x + x, c.z + z); s += h / 25.0; t += Vector2(x * h / m.x, z * h / m.y) / 25.0; u += Vector3((x * x - m.x) * h / (m.x * m.x * 0.7), x * z * h / (m.x * m.y), (z * z - m.y) * h / (m.y * m.y * 0.7)) / 25.0
-	var e := Vector2(c.x - mi.position.x, c.z - mi.position.z)      # from the outline's middle to the stone's own
-	mi.set_instance_shader_parameter("foot_c", u); mi.set_instance_shader_parameter("foot", Vector4(t.x - 2.0 * u.x * e.x - u.y * e.y, t.y - 2.0 * u.z * e.y - u.y * e.x, s - u.x * m.x - u.z * m.y + u.x * e.x * e.x + u.z * e.y * e.y + u.y * e.x * e.y - t.x * e.x - t.y * e.y, 1.0))
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
