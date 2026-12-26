@@ -150,12 +150,12 @@ TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the 
 # true ones like a double exposure, and thinned away in a milky patch (both blind judges, first fault of four of the five fish).
 LOBE_GROUND = 0.8       # DEFAULT: the ground colour is taken this far round, x reach: past a scale's width, so that a line or a spot is not in it
 LOBE_ARC = (0.6, 0.95)  # ESTIMATE from the photos: over this part of the way up the pad's skin gives way to the rays
-LOBE_OWN = (0.5, 1.0)    # ESTIMATE from photos and from which of our own the judges preferred: ... and over this part of its run the pad turns from the flank's colour into its fin's. Its first half faces forward and is hardly seen from the side: with the colour in by then a wrasse's red base stood on the green flank as a triangle with a seam (blind judge, 27 Dec)
+LOBE_OWN = (0.3, 0.95)   # ESTIMATE from photos and from which of our own the judges preferred: ... and over this part of its run the pad turns from the flank's colour into its fin's. Its first half faces forward and is hardly seen from the side: with the colour in by then a wrasse's red base stood on the green flank as a triangle with a seam (blind judge, 27 Dec)
 LOBE_RAYS = 0.3         # ESTIMATE from living clownfish: this much of the rays' relief is felt through the pad's skin (0.75 for some hours of 27 Dec: ribs on a raised oval, "a grille", and the plain base of the fish before it was preferred)
 LOBE_SCALES = 0.22      # DEFAULT: over this part of its run from the line where it leaves the flank the pad still wears the flank's own scales, thinning out. Smooth from its very edge it was a card laid
                         # on the scales (a snapper seen from a third of its length away, 25 Dec); worn further they stood a second time beside the true ones (both blind judges, 25 Dec)
 LOBE_BLOTCH = 25.0, 45.0      # ESTIMATE from photos (Lab L): ... a pad on skin this much darker than its fin keeps the skin's colour: a damsel's dark spot covers the root of its clear side fin
-LOBE_RAYS_FROM = 0.6, 1.0      # ESTIMATE from the same photos: ... on a side fin's pad only over its last part, before the fin: the base is flesh that melts into the flank, the rays gather at its edge and sink into it. From its very edge on they made a strap of it, cut square; from 0.35 a grille (blind judge, 27 Dec)
+LOBE_RAYS_FROM = 0.5, 1.0      # ESTIMATE from the same photos: ... on a side fin's pad only over its last part, before the fin: the base is flesh that melts into the flank, the rays gather at its edge and sink into it. From its very edge on they made a strap of it, cut square; from 0.35 a grille (blind judge, 27 Dec)
 RAYS_FROM = 0.12, 0.6   # ESTIMATE from photos (living ocellaris clownfish and bluefin trevallies): the fin's own rays, dark and light, show through the skin over their heads from here on, and wholly from here (of the pad's run, or of the way
                         # up another foot). Until 27 Dec one plain colour lay there: a side fin began at a smooth yellow lozenge and a tail at a bare strip with the rays all starting in one line (blind judges 29, three of three)
 RAYS_AT = 2, 7          # DEFAULT: they are read off the fin's map between so many and so many steps past the foot
@@ -346,12 +346,14 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     if fin.get('steep'):      # (... and a foot's front stands up steeply out of the skin: by its height alone it was all yellow a thousandth of the body from its edge, one hard line on a trevally's silver flank, 25 Dec. So the fin's colour also comes in along the skin. Not a tail's foot: its free length runs along the skin already, and the skin it wears is read back again half way, past the same corners: a ladder of yellow bits across the root of a snapper's tail, 25 Dec)
         fv = np.asarray(fin['free'], float)[:n1]; edge = V[:n1][fv <= 1e-6]
         if len(edge):
-            run = cKDTree(edge); along = run.query(Pf[want])[0] / max(float(run.query(V[:n1])[0].max()), 1e-9); lo_, hi_ = LOBE_OWN if fin.get('lobe') else (0.0, FOOT_RUN); r_ = np.clip((along - lo_) / (hi_ - lo_), 0, 1)
+            run = cKDTree(edge); along = run.query(Pf[want])[0] / max(float(run.query(V[:n1])[0].max()), 1e-9); lo_, hi_ = LOBE_OWN if fin.get('lobe') else (0.0, FOOT_RUN)
+            if fin.get('lobe'): climb = np.nan_to_num(_on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1][want])      # (from the flank 0 up to where the rays come out 1. The way to its nearest edge is longest in the pad's middle: the fin's colour stood there as a lens in a ring of the flank's, 27 Dec)
+            r_ = np.clip(((climb if fin.get('lobe') else along) - lo_) / (hi_ - lo_), 0, 1)
             if fin.get('lobe'):      # (a side fin's pad comes into its fin's colour whatever the flank's is: a clownfish's stood on it in the belly's yellow, before an orange fin)
                 q_ = lab_rows(lin(np.clip(np.stack([own, plain]).reshape(-1, 3), 0, 255)))[:, 0].reshape(2, -1); q_ = np.clip((q_[0] - q_[1] - LOBE_BLOTCH[0]) / (LOBE_BLOTCH[1] - LOBE_BLOTCH[0]), 0, 1); pale = np.maximum(pale, 1 - q_); blotch = float(np.median(q_))
             pale = pale * r_ * r_ * (3 - 2 * r_)
     pale = pale[:, None]
-    q_ = along if fin.get('lobe') else np.nan_to_num(_on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1][want]) if fin.get('flesh') else None
+    q_ = climb if fin.get('lobe') else np.nan_to_num(_on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1][want]) if fin.get('flesh') else None
     if q_ is not None: a_, b_ = LOBE_RAYS_FROM if fin.get('lobe') else RAYS_FROM; q_ = np.clip((q_ - a_) / (b_ - a_), 0, 1); own_ray = own * (1 + (ray_ - 1) * (q_ * q_ * (3 - 2 * q_))[:, None])
     else: own_ray = own
     lum = tint @ np.array([0.2126, 0.7152, 0.0722]); tint = tint * (1 - pale) + np.clip(own_ray * np.clip(lum / max(float(np.median(lum)), 1.0), 0.75, 1.15)[:, None], 0, 255) * pale
