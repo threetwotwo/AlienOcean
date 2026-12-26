@@ -1,9 +1,63 @@
 {
- "why": "one small animal in a view, never a sprinkle (rounds 69 and 71): a clam in the bare rock half way in, whips against a bare boulder on her way in. The ledge has the clownfish family, so it gets none (a clam put there stood in their anemone: profile.json family). The feather star comes after it: tools/reef/perch.py scene.json scene.json --near=5.19,1.58,.5 --n 1 --seed 2",
- "reefs": [], "keep_n": false,
- "new": [["kf_kit_clam_teal_a_v255", [0, 2.4, 5, 10, 16]], ["kf_whip_b_lavender_v257", [0, 3.0, 6.0, 11.0, 20.0], "soft"]],
+ "why": "one small animal in a view, never a sprinkle (rounds 69, 71 and 73): two bunches of whips against the bare boulder on her way in (one bunch alone read as tied). The clam waits for a better body (read as a green ribbon from 4 m). The feather star comes after it, under the tip and wine red (on the tip it read as a candle flame): tools/reef/perch.py scene.json scene.json --near=5.19,1.58,.5 --n 1 --below .22 --to=1.3,-1.6 --kind wine_b",
+ "reefs": [],
+ "keep_n": false,
+ "new": [
+  [
+   "kf_whip_b_lavender_v257",
+   [
+    0,
+    3.0,
+    6.0,
+    11.0,
+    20.0
+   ],
+   "soft"
+  ],
+  [
+   "kf_whip_a_lavender_v257",
+   [
+    0,
+    3.0,
+    6.0,
+    11.0,
+    20.0
+   ],
+   "soft"
+  ]
+ ],
  "group": [
-  {"name": "half way in: an old teal clam in the bare rock under the lilac leaves", "at": [5.3, -5.4, -9.22], "to": 215, "clear": 0.3, "sink": 0.08, "large": [["kf_kit_clam_teal_a_v255", 0.7, 0, 0, 0.9, 0.7, 215]]},
-  {"name": "her way in: violet whips at the foot of the bare boulder", "at": [-14.6, -38.4], "to": 200, "clear": 0.3, "sink": 0, "large": [["kf_whip_b_lavender_v257", 1.03, 0, 0, 0.75, 0, 200]]}
+  {
+   "name": "her way in: two bunches of violet whips at the foot of the bare boulder",
+   "at": [
+    -14.62,
+    -38.62
+   ],
+   "to": 215,
+   "clear": 0.3,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_whip_b_lavender_v257",
+     1.03,
+     0,
+     0,
+     0.75,
+     0,
+     200
+    ]
+   ],
+   "small": [
+    [
+     "kf_whip_a_lavender_v257",
+     0.62,
+     0,
+     0.42,
+     0.75,
+     0.1,
+     255
+    ]
+   ]
+  }
  ]
 }
