@@ -37550,6 +37550,111 @@
    "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.2.0 (way sun) on kf_plate_b1_mint_v225"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262.glb",
+   "md5": "399ae3e7deb736682f1b639d2633b2b6",
+   "bytes": 1034532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l1.glb",
+   "md5": "f7e3c8f778fc4539984ae242a362b532",
+   "bytes": 253460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l2.glb",
+   "md5": "27621e4ee1ced53cdd3c19a464b696a5",
+   "bytes": 41044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l3.glb",
+   "md5": "061682796dbfda3cf18c2a69b6cbfe7c",
+   "bytes": 15116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v262_l4.glb",
+   "md5": "3363982792269663ee153fb6bf290c90",
+   "bytes": 6108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262.glb",
+   "md5": "f47004ab3fd10a5ae475b5db653d98bf",
+   "bytes": 1013304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l1.glb",
+   "md5": "d23f4acd107283035e77907bd198d64d",
+   "bytes": 253272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l2.glb",
+   "md5": "ef8e63082f945dddb8f38b5b02f0f8a9",
+   "bytes": 40904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l3.glb",
+   "md5": "dd395c16445b62361dd56c6b16e68367",
+   "bytes": 15072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b2_mint_v262_l4.glb",
+   "md5": "e397439c3fc5ac9498a680168b40874f",
+   "bytes": 6060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262.glb",
+   "md5": "d1160030e8bae2afecb5e34494199bfe",
+   "bytes": 1053924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l1.glb",
+   "md5": "96cfe0ab578963017d76d77b7cb63fd4",
+   "bytes": 253268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l2.glb",
+   "md5": "dd7ce4db8a2b067dc8d8ff03ca8dc250",
+   "bytes": 40900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l3.glb",
+   "md5": "0adcaceb8777c0dbd9ea38d8fa1ade1c",
+   "bytes": 14976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b3_mint_v262_l4.glb",
+   "md5": "b5613676ddea1053fd6883ce9be7c165",
+   "bytes": 6012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plates_b_v262.tar",
+   "built_by": "engine/godot/tools/reef/kit/deep_plates.py 0.3.0 (way shade) on kf_plate_b1..b3_mint_v225"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v249.glb",
    "md5": "aa68e858579542d6da7d420b10f0b8cd",
    "bytes": 672204,

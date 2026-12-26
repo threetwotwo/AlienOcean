@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lighter green plates for walls in the shade (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_plate_b1, b2, b3_mint _v262 (`kit/deep_plates.py` 0.3.0, way "shade"): two blind judges found the wall on the way out "sinks into black" with v260. Two shaded plates there measure 36 % lighter than v260 in the same view, grooves still dark. For seats no pool of sun reaches; v260 stays for the others, v261 for full sun. Placed in no scene.
+
 ## A plate for the full pool of sun (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_plate_b1_mint_v261 (`kit/deep_plates.py` 0.2.0, way "sun"): half as light in the file and greyer than v260, for the plate at (-1.53, 4.02, -8.89), which still glowed neon mint beside the girl. Its sunlit side measures .47 for .64 in the same view (none of it over .93, before 9 %). v260 stays for the plates in shade. Placed in no scene.
