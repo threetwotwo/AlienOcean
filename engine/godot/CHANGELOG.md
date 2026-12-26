@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): Atlas's shadow for nearly nothing; what the seventh Mac session asks
+- What you will see: Atlas's shadow on the sand is clearer and as soft as the girl's and the ship's (it was a paler smear). He looks the same.
+- Cause: he was never told to the maps as a thing that moves. So his finest body, 92,000 triangles, was drawn again into the sun's shadow map (136,000 a frame beside the ship), and the maps of the sea floor and of the rock's shade could catch him standing.
+- Repair: adapters/godot/atlas.gd: his lightest body, seen by the movers' shade map and the mirror alone, throws his shadow; the finer ones are for eyes. AO_ATLAS_MOVER=0 = his drawn body throws it into the movers' map.
+- tools/perf_runner: garden_now, garden_fast, garden_parts, garden_old, garden_net, garden_card, garden_next, garden_sway, swim_lagoon; place_time.gd 0.4.0 takes out what lives in the garden one by one, says what each thinks a tick, and looks through her glass.
+- Checked: counts beside the ship 136,000 to 0 shadow triangles; his close picture before and after; test_atlas_rig, test_atlas_mind, test_companion_flight pass. Not timed on the Mac.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): only the sand in view, and no sea spray for an eye under water
 - What you will see: nothing different. Beside the garden's domes .1 million triangles a frame less from the sand, .37 through the glass at full zoom, and .11 less everywhere under water from the spray. Not timed on the Mac.
 - Cause: the garden's near sand is one mesh of 381,000 triangles, given whole wherever she looks; the spray's sprites were folded away by their shader only after all their corners had been worked through.

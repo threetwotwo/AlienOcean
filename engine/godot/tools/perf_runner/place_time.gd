@@ -70,7 +70,7 @@ func _run() -> void:
 	for n: String in LIFE:
 		var those: Array = get_nodes_in_group("vessels") if n == "small_sub" else root.find_children(LIFE[n], "Node", true, false)
 		if not those.is_empty(): ask[n] = [_life.bind(those, false), _life.bind(those, true)]
-	if g.girl.body != null: ask["her drawing"] = fx.call(g.girl.body, "visible", false, true)
+	if g.girl.mq != null: ask["her drawing"] = fx.call(g.girl.mq, "visible", false, true)
 	if place: ask["glass_cut"] = [_pick.bind(place.cell, false), _pick.bind(place.cell, true)]
 	if place and place.cell.screen: ask["behind_stones"] = [func(): ReefCell.behind = false, func(): ReefCell.behind = true; place.cell._look_eye = Vector3(1e9, 1e9, 1e9)]      # "without" = the corals behind the stones given too: it saves less than nothing
 	if place:
