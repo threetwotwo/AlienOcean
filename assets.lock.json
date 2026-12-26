@@ -38677,216 +38677,6 @@
    "built_by": "broad.py + out_age.py, own_shapes/bushes (reef thread, 26 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v257.glb",
-   "md5": "5a1162f5a420e0a1b871ec8f8a277844",
-   "bytes": 1579580,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v257_l1.glb",
-   "md5": "ebb021cfc5c178f2e19174fd883ea9e5",
-   "bytes": 399528,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v257_l2.glb",
-   "md5": "f851b6d3bd6af9bc4eb043d6d62362c5",
-   "bytes": 67272,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v257_l3.glb",
-   "md5": "f246d664798933e6155ac4145e478861",
-   "bytes": 25604,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v257_l4.glb",
-   "md5": "8f1c2e5676dd845864cfa8a22986227d",
-   "bytes": 11996,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v257.glb",
-   "md5": "723116cbc56ca38dc5a82377a3db853e",
-   "bytes": 1579676,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v257_l1.glb",
-   "md5": "99ee3f3aba1211cd16e53c1a863d0dcc",
-   "bytes": 399528,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v257_l2.glb",
-   "md5": "d3777348c68e63c48a40a5fd24f494e1",
-   "bytes": 68508,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v257_l3.glb",
-   "md5": "14c58569e546555265e914d026ff58d7",
-   "bytes": 24820,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v257_l4.glb",
-   "md5": "74cc17237cb5f09eb453df60e0f26161",
-   "bytes": 11996,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v257.glb",
-   "md5": "0c0c751e5550f32a1ba377b7bf45f360",
-   "bytes": 1579684,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v257_l1.glb",
-   "md5": "51d1a7bc1dc5514416f2f94bb1db39ef",
-   "bytes": 399528,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v257_l2.glb",
-   "md5": "bb0ac913eb810effd85a83e9fef52fb2",
-   "bytes": 67272,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v257_l3.glb",
-   "md5": "1a980151bbdfb1efb5ce5e1531d2eec8",
-   "bytes": 25604,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v257_l4.glb",
-   "md5": "4cad6c553301414a5219dd5b61a060bc",
-   "bytes": 11992,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v257.glb",
-   "md5": "bf3bf8dba4200bf1a153c0f27cf76ff8",
-   "bytes": 1579560,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v257_l1.glb",
-   "md5": "7e6c8b75b8ee5d2d5a7443e0bd7265cc",
-   "bytes": 399524,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v257_l2.glb",
-   "md5": "8d49fa8e95f8a12df755544e1f591e68",
-   "bytes": 67268,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v257_l3.glb",
-   "md5": "20b6277089dbf97e677dc3f7cb377ee3",
-   "bytes": 25600,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v257_l4.glb",
-   "md5": "c5343e2cfef971d76eb81d32c46ac4da",
-   "bytes": 11988,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v257.glb",
-   "md5": "63f55991bea6a47b4a179e3509d45712",
-   "bytes": 1579656,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v257_l1.glb",
-   "md5": "3f8bbe9af103c4e212132d10fb1489d4",
-   "bytes": 399524,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v257_l2.glb",
-   "md5": "b5f0c383b0f6640943818d4b5dfe38a2",
-   "bytes": 68500,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v257_l3.glb",
-   "md5": "ae6e7506c766f3155cbb2319f2c3bf70",
-   "bytes": 24812,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v257_l4.glb",
-   "md5": "3a77f02c3704001de759c2c13e3b21fe",
-   "bytes": 11988,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v257.glb",
-   "md5": "1fa5747a9e8832a8d011b2f289238557",
-   "bytes": 1579664,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v257_l1.glb",
-   "md5": "7080e4b84f0ad5cb419e672ca737b835",
-   "bytes": 399524,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v257_l2.glb",
-   "md5": "70c02615dc9eac17d73815cde003501d",
-   "bytes": 67268,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v257_l3.glb",
-   "md5": "8b4f65891c6a7ced4a2c66b5a83539af",
-   "bytes": 25600,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v257_l4.glb",
-   "md5": "a07f7907c2914ed3c7a98ba12555417d",
-   "bytes": 11984,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v257.tar",
-   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.4.0 (reef thread, 26 Dec 2026)"
-  },
-  {
    "path": "engine/godot/assets/life/soft/feather_star_gold_a/soft.glb",
    "md5": "10e4aa3914b66e129ea906bdc7d7ec01",
    "bytes": 2229740,
@@ -39053,6 +38843,216 @@
    "bytes": 3513600,
    "store": "project files assets/life/soft/feather_star_wine_c/soft_v5_dec26/",
    "built_by": "creatures/soft/feather_star.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258.glb",
+   "md5": "e3be475daf5a0fa871aff3e7390fc724",
+   "bytes": 2361624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258_l1.glb",
+   "md5": "6a5aa8f504d4f4709eaf5bc31f350d88",
+   "bytes": 564128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258_l2.glb",
+   "md5": "eddcd8d0aa6397d9468c310fc94a830d",
+   "bytes": 83800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258_l3.glb",
+   "md5": "6d117b3eacbd79e202ef0a04c5041b65",
+   "bytes": 31440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258_l4.glb",
+   "md5": "b82eee622d031c6281435173d485efed",
+   "bytes": 13708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v258.glb",
+   "md5": "2b689d5e1fd85f96b3be3ce18f2879b4",
+   "bytes": 2361524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v258_l1.glb",
+   "md5": "9f6e819dccb48144866a861abd51f639",
+   "bytes": 564128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v258_l2.glb",
+   "md5": "052f1723a122d43d86ccfb1ba8d7791a",
+   "bytes": 85208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v258_l3.glb",
+   "md5": "599f5f77a7ed03453709675ec31f4bfa",
+   "bytes": 30544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v258_l4.glb",
+   "md5": "01a8bd64702af0c1d160df8a140a3953",
+   "bytes": 13708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v258.glb",
+   "md5": "fb4fc32f40324a701093bcd07d1a2210",
+   "bytes": 2361576,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v258_l1.glb",
+   "md5": "7522cd6fe1b3255cf843604b5f86bf85",
+   "bytes": 564128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v258_l2.glb",
+   "md5": "8756faadcc8413599237dc9da1842d6f",
+   "bytes": 83800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v258_l3.glb",
+   "md5": "746d5bd579b30ad4cc6022b50802a9dd",
+   "bytes": 31436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v258_l4.glb",
+   "md5": "8788dec54dc74634933e82f9d47651db",
+   "bytes": 13708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v258.glb",
+   "md5": "ec974a77d1048573e744a42a04f5628f",
+   "bytes": 2361604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v258_l1.glb",
+   "md5": "47f450cfc92789f351e2c4dbcb8b97fa",
+   "bytes": 564124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v258_l2.glb",
+   "md5": "99fe8ca07940ee80cb0f86b36f6631bd",
+   "bytes": 83792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v258_l3.glb",
+   "md5": "1e8dff83e15366ba8f49e54c3327f2d1",
+   "bytes": 31432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v258_l4.glb",
+   "md5": "ec9e7b9f8a00198a9495ed594219777b",
+   "bytes": 13704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v258.glb",
+   "md5": "45e3ae1d9f89d256aae9a3dd799dbe09",
+   "bytes": 2361504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v258_l1.glb",
+   "md5": "8734961d5b92db6f2beb4f8827d06ace",
+   "bytes": 564124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v258_l2.glb",
+   "md5": "dce373a511055105e4f232bdb39fee75",
+   "bytes": 85200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v258_l3.glb",
+   "md5": "b9178ff7d96e319e96b5582088c1ecca",
+   "bytes": 30536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v258_l4.glb",
+   "md5": "f8f96d11624962a635c98a7da6f31c94",
+   "bytes": 13704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v258.glb",
+   "md5": "3b777f522e8b01befa815ee163b02ef6",
+   "bytes": 2361556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v258_l1.glb",
+   "md5": "673388b1a282aebb768efbde5656f38e",
+   "bytes": 564120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v258_l2.glb",
+   "md5": "9508bd6adc08ea0dcd2560bf714a6c6d",
+   "bytes": 83792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v258_l3.glb",
+   "md5": "332b6a3687fa20697ac85c765d510ec8",
+   "bytes": 31432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v258_l4.glb",
+   "md5": "c0bec826bda1beba6183daa996d1a034",
+   "bytes": 13700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
+   "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
   }
  ]
 }
