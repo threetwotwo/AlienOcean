@@ -4,10 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Clean chins, no white patch on bare brows (26 Dec, close fish thread; the fish shader, shows on every close fish)
+- What you will see: the outline of a close fish's chin and lips is one smooth line, where it had small saw teeth; an orange brow in full sun stays orange.
+- Cause of the saw teeth: a point's share in each bone of the head is stored as a byte, and rounded bytes can add up to 256 of 255. `creature_school.gdshader` `head_pose` and `fan_pose` held what is left of the skin at 0 there, so such a point was drawn 1/255 too far from the fish's middle, 0.002 of its length beside its neighbours. What is left may now be less than nothing, and the sum comes out right.
+- Cause of the white patch: the sun's own spot and its broad shine on bare skin. A clownfish's brow painted black still stood at 0.15 of white. `HEAD_ROUGH` 0.65 (was 0.45), `HEAD_DULL` 0.93 (was 0.8).
+
 ## The clownfish's head, measured again (26 Dec, close fish thread; maker and living data, no pack uses it yet)
 - Gary, on the newest clownfish: "the face could use reworking before merging", "The overall shape". Beside ten living ones its forehead stood 0.016 to 0.02 of the length too high, its chin too weak, and its upper lip spanned 0.65 of the pupils' spacing (living 0.8 to 1.15).
 - `creatures/tracer/living/clownfish.json`: the head's outline from four living fish on one grid; a broad muzzle; a snout that is narrower above than at the mouth, so both eyes look past it.
 - Records may say how high the soft ring of skin stands round the eye: `skeleton.eye.rim`, `rim_low` (`form._orbit`); not stated, every fish keeps what it had.
+- Its eyes face forward as living ones do: the record asked for 36 degrees and the maker gave 18, for want of room for the ball. Living data may now give that room (`eye.bulge`, `eye.groove`). Lips fuller and rolled out, the mouth's corner a little higher.
+- The brow wears the back's own deep orange (`paint.ground.face` 0.95, was 0.2): a lighter orange came out peach in the garden's sun.
 
 ## Four new close fish: bluefin trevally, sergeant major, moon wrasse, bluestripe snapper (26 Dec, close fish thread; Gary's yes, "All but the clownfish")
 - What you will see: the trevally has a grown fish's slim body, black specks and see-through blue fins; the sergeant major's bars run straight and are toothed by its own scales, over white that is white; the moon wrasse wears its red lines over its whole side; the snapper's scales run on over its belly. The plastic streak on their foreheads is gone, and silver sides flash scale by scale. Today's clownfish keeps its shape and paint; the new light on its skin is the shader's and reaches it too.

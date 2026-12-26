@@ -9,8 +9,10 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   x along the body from the front of the mouth (0) to the middle of the tail's root (1), y up from that line, both in shares of the standard length
   top, bot       [[x, y], ...]      the body's own edge WITHOUT fins (a folded back fin lies on it, about 1 % SL): a smooth curve runs through these few points
                                     (an edge or an eye that is not named was right on the specimen and stays)
-  eye            {x, y, R, fwd, pupil, rim, rim_low}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
+  eye            {x, y, R, fwd, pupil, rim, rim_low, bulge, groove}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
                                     rim, rim_low (optional) = how high the soft ring of skin stands round it (x its radius), and the share of that under it
+                                    bulge, groove (optional) = how far the ball may stand out past the skin and sink under it (x its radius): an eye that faces forward (fwd) needs
+                                    both, its front edge sunk, its hind edge out; without them the maker turned a clownfish's eyes back from 36 degrees to 18
                                     pupil (optional) = its radius, share of the visible eye's
   nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
@@ -138,6 +140,8 @@ def apply(D, LV):
     if e and e.get('fwd') is not None: E['aim'] = dict(E.get('aim') or {}, fwd=float(e['fwd']))
     for k in ('rim', 'rim_low'):
         if e and e.get(k) is not None: E[k] = float(e[k])
+    for k in ('bulge', 'groove'):
+        if e and e.get(k) is not None: R.setdefault('eye', {})[k] = float(e[k]); R['eye'][f'_origin_{k}'] = LV.get('eye_from', src)
     if e and e.get('pupil'): E['pupil'] = float(e['pupil']); E['_origin_pupil'] = src
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
     if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
