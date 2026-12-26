@@ -698,7 +698,7 @@ uniform float skin_deep = 0.0;     // the coloured layers lie over pale flesh, s
 // pigment_full: a fish's red, yellow and brown cells draw together or spread out, and spread they cover the pale skin and the white scales under them. A record's coat is painted from photographs taken
 //   by flash; a squirrelfish that rests under its ledge by day wears its red spread. The paint is looked through this many times more (0 = as painted): white stays white, rose turns to deep red. ESTIMATE
 uniform float pigment_full = 0.0;
-const float PIGMENT_KEEP = 0.65;      // how much of the paint's own lightness stays: spread cells deepen a colour more than they darken it (with none of it a back went black in the shade)
+const float PIGMENT_KEEP = 0.3;      // how much of the paint's own lightness stays: spread cells deepen a colour more than they darken it (with none of it a back went black in the shade)
 const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own turn of hue (all of it: an orange clownfish went red, with a violet edge where the water lies on it)
 // under_shade: (nemo, 24 Dec) the light on the underside of a fish seen close. The fill's light from below is the open, sunlit sand's whole; a body has its own shade and its own
 //   round of water under it. With all of it the belly (the palest skin there is, 0.85 of the light) stood as bright as the sunlit flank, and a round fish read as a flat card ("cut

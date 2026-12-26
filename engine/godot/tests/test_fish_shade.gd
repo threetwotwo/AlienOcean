@@ -5,6 +5,7 @@
 ##   S2 the body beside it has its sun, slab or no slab
 ##   S3 a level that lets scattered sun into its shadows ("shade_open"; all of it here) lets it reach the fish too
 ##   S4 with the light shafts switched off, and after she has swum 30 m away and back, there is still no sun under the slab (the rock's picture follows her)
+## (cl_shadow 0.25 as every school fish wears it: the received shadow alone takes a quarter of the sun)
 ## --fault takes the picture of the rock away: S1 must fail
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --resolution 320x180 --fixed-fps 15 -s res://tests/test_fish_shade.gd [-- --fault]
 extends SceneTree
@@ -18,7 +19,7 @@ func _initialize() -> void:
 	slab = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(3.0, 0.3, 5.0); slab.mesh = b; slab.material_override = _stone(); slab.position = Vector3(-2.0, -5.4, -6.0); root.add_child(slab)
 	for x: float in [-2.0, 2.0]:
 		var f := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.4; s.height = 0.8; f.mesh = s; f.position = Vector3(x, -7.0, -6.0)
-		var m := ShaderMaterial.new(); m.shader = load("res://fish/giant.gdshader"); f.material_override = m; root.add_child(f); SeaFloorMap.mark_mover(f)
+		var m := ShaderMaterial.new(); m.shader = load("res://fish/giant.gdshader"); m.set_shader_parameter("cl_shadow", 0.25); f.material_override = m; root.add_child(f); SeaFloorMap.mark_mover(f)
 	cam.position = Vector3(0, -7.0, 0); wr.apply(cam.position.y)
 
 func _stone() -> ShaderMaterial:
@@ -38,7 +39,7 @@ func _say(id: String, ok: bool, what: String) -> void: print("[%s] %s %s" % ["PA
 
 func _process(_dt: float) -> bool:
 	n += 1; wr.apply(cam.position.y)
-	if "--fault" in OS.get_cmdline_user_args(): RenderingServer.global_shader_parameter_set(&"god_rock_o", Vector4.ZERO)
+	if "--fault" in OS.get_cmdline_user_args(): WorldRoot.ROCK_SHADE = 0.0
 	if n > WAIT - 16 and cam.position.x == 0.0:
 		var b := _bodies(); for i in 2: most[i] = maxf(most[i], b[i])
 	if n < WAIT: return false

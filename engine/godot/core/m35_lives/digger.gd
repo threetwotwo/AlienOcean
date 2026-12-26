@@ -147,9 +147,9 @@ func _swim(f: One, dt: float, until: float) -> void:
 			else: face = o.normalized().rotated(Vector3.UP, side * PI * 0.5)
 			goal.y = maxf(goal.y, float(floor_y.call(goal.x, goal.z)) + 0.3)
 		State.FLEE:
-			hurry = f.quiet < 2.5; v = 2.2 if hurry else 0.8; goal = hole.door if f.pos.distance_to(hole.door) > 0.22 and f.pos.distance_to(hole.p) > (hole.door as Vector3).distance_to(hole.p) else hole.p; f.body.gap = 0.05
+			hurry = f.quiet < 3.5; v = 2.2 if hurry else 0.8; goal = hole.door if f.pos.distance_to(hole.door) > 0.22 and f.pos.distance_to(hole.p) > (hole.door as Vector3).distance_to(hole.p) else hole.p; f.body.gap = 0.05
 			if goal == hole.p: fl = _none; hurry = false; v = 0.35      # in softly: at full speed it struck the wall
-			elif f.pos.distance_to(goal) < 0.5: hurry = false; v = 0.8
+			elif f.pos.distance_to(goal) < 1.0: hurry = false; v = clampf(f.pos.distance_to(goal) * 2.0, 0.4, 2.2)      # it brakes on its way in: from half a metre on it shot past the back of its hole and swung there for two seconds
 			if goal != hole.p and not way.call(f.pos, goal): goal = hole.door + hole.out * 0.5 + Vector3.UP * 0.7      # something stands between: over it, and in from the front
 		State.HOLE: goal = hole.p; face = hole.out; v = 0.2; fl = _none; f.body.gap = 0.0
 		State.PEEP: goal = (hole.p as Vector3).lerp(hole.door, 0.55) + wob * 0.4; face = hole.out; v = 0.15; fl = _none; f.body.gap = 0.0
