@@ -1,0 +1,44 @@
+# rock_cast: a small cast of rocks that grounds a place and leads her through it
+
+Gary, 26 Dec 2026: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point." and "Elden ring and maybe Skyrim uses the same rock over and over again but players do not notice it because it gets rotated and scaled in different ways. Evaluate how we can utilize this. Experiment."
+
+Not a rock for every place but a few excellent ones, made to be seen from every side, and rules for laying them. `../reef_rock` keeps the big named stones (the arch, a garden's own hill); this folder fills what lies between them.
+
+## What the experiment said (27 Dec; pictures and answers: project files `plans/rock/rock_cast_dec27/test/`)
+Two judges who knew nothing of the question looked for matching pairs among 12 stones, really 4 rocks three times each (guessing finds 2.2 of 12):
+
+| laid as | pairs found |
+|---|---|
+| straight copies | 12 and 12 |
+| turned on the spot, upright | 8 and 12 |
+| turned upright and scaled | 6 and 12 |
+| any side up | 4 and 3 |
+| any side up, scaled, sunk in the sand | 3 and 3 |
+
+- Turning a rock about its upright axis, as our garden did, hides nothing: its top line and its beds stay level and known. **Any side up is the whole trick**, scale adds little.
+- In a scene one rock goes unseen up to about 12 times in one view; at 24 people begin to sense it. After that a second rock buys more than more turning.
+- A rock that may lie on any side needs three things a normal one does not: worth looking at from below too, no colour and no light painted into its maps (what grows must be on top whichever side that is), and no beds that would have to lie level.
+
+## The cast (`cast.json`)
+| piece | use |
+|---|---|
+| `v8_head_cast_one` | the loose rock, 3.2 x 2.5 x 2.0 m, any side up, .3 to 1.3 of its size, up to 12 in one view |
+| `v8_head_cast_fin` | the mark: a tall leaning stone, 3.9 m; it stands, turned as you like, 1.3 to 1.9 of its size |
+| `v8_head_ledge_a2`, `_b2` | rock in place: broken beds that crop out of the sand (.4 m out). They carry a group of corals, so that none has to grow on bare sand |
+| `v8_head_ridge_a2` | a long low back for afar |
+
+Rock in place is laid as beds lie: all of one place dip the same way (within 12 degrees), only what has fallen lies on any side.
+
+## Tools
+- `cast_grow.py`: the loose rock. A block is cut out by joints, then loses its corners in broken steps (never one smooth cut: that reads as a machined face), then wears. No side is its top.
+- `ledge_grow.py`: rock in place. Two or three beds, each with its own broken outline, the upper ones smaller; gaps where a joint opened, a slab that slid off, crumbs, a foot that runs out flat and uneven.
+- `cast.py <piece> <out>`: record -> finished piece. `../reef_rock/install.py cast.json <out>`: into the store and the lock file.
+- `rock_way.py <place.json> <level> <pieces> <out.json>`: lays the cast along a way so that it leads. Its words (mark, bank, ridge, gate, rest) and pass numbers stand at its top; it looks for the places itself and says which number is missed.
+- `yard.py`: clay pictures of any arrangement, seconds each. `alike.py`: a machine's eye for copies, to sort arrangements before a person or a judge looks.
+
+## How the game draws them (`look/rock_surface.gdshader` `use_rc`)
+- `T_<piece>_RC4.png` holds no colour: red = how high on the living skin (seam to crown), green = tone, blue = the share of the quiet kind. The place gives the six shades (`world_dress/dress_cell.gd` COATS; a scene row's `"coat"`: gold, earth, green, rose, violet). One map serves every coat: 3 maps a rock, not 7.
+- Light and growth follow the world's up, not the rock's.
+- A thin line of the sand's own colour lies at the foot, by the plane of the sand under each stone (`scene_place.gd` `_foot`), deeper in the hollows.
+- `earth` is the coat of the calm garden's ledges (brown, olive in the hollows). Full green and rose in the sun read as a toy and as meat there.
+- A mirrored rock (one axis times -1) counts as another one for the eye.
