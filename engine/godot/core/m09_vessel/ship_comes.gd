@@ -106,6 +106,7 @@ func _search(w: Dictionary) -> void:
 			var l2 := _floor(q, w); if l2 + UNDER > highest and q.distance_squared_to(_start) > 5: continue
 			var g2 := g + Vector2(s).length() * CELL * (1.0 + 0.5 * smoothstep(3.0, 0.0, highest - l2 - UNDER)) + 1.2 * maxf(0.0, l2 - low)      # up costs a little, and close under the surface too: it is a sea boat, not a duck
 			if g2 < float(_best.get(q, INF)) - 1e-4: _best[q] = g2; _from[q] = c; _push(g2 + maxf(0.0, Vector2(at.x - her.x, at.z - her.z).length() - FAR), q)
+const HEAVES := 0.08      # rad of nose up for each m/s it rises
 const STEPS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 
 func _done(c: Vector2i, rest: Vector3, w: Dictionary) -> void:
@@ -164,7 +165,7 @@ func _hands(dt: float, w: Dictionary) -> Dictionary:
 	if her_d < CLEAR and dir.dot(Vector2(w.her.x, w.her.z) - flat) > 0.0: want = 0.0      # she has swum before it
 	var f := Vector2(-sin(w.yaw), -cos(w.yaw)); var ahead := Vector2(vel.x, vel.z).dot(f)
 	var gently := lerpf(0.35, 1.0, smoothstep(6.0, 12.0, her_d))      # beside her it sinks slowly too
-	var pitch := clampf(atan2(climb, 5.0) * smoothstep(0.6, 2.0, ahead), -TIP, TIP)
+	var pitch := clampf(lerpf(HEAVES * vel.y, atan2(climb, 5.0), smoothstep(0.6, 2.0, ahead)), -TIP, TIP)      # it lifts its nose as it rises on the spot: a body that heaves itself up, not a lift
 	var got := left < 0.35 and absf(climb) < 0.4
 	if got:
 		if whole and Vector2(w.her.x, w.her.z).distance_to(flat) > FAR + 0.8: _look(pos, w.her); state = "looks"      # she has drifted on meanwhile
