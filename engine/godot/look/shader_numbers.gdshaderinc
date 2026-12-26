@@ -58,6 +58,8 @@ global uniform float water_net_knots;   // ripples of light: how far their weak 
 global uniform float water_net_dark;    // x how dark the ground between the lines goes (a level's "net_dark", an art lever); 1 = as much light as the lines took from it
 global uniform float water_net_hue;     // how far red and blue part at a line's edges (a level's "net_hue"): 1 = as water bends them, 0 = white light
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
+global uniform float water_sand_seam;   // how dark the sand goes where something stands on it, in the sun too (a level's "sand_seam"); 0 = only its shade does
+global uniform float reef_gap_dark;   // the same between and under corals and in the rock's cracks (a level's "gap_dark")
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
 global uniform float water_zref;

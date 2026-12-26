@@ -91,3 +91,10 @@ vec3 ao_own(float a, vec3 c, float living) {
 	vec3 fall = mix(vec3(1.0, 1.25, 0.6), 1.6 - 0.9 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living);
 	return own * pow(vec3(clamp(a, 0.02, 1.0)), fall * reef_shade_deep);
 }
+// The sun in a closed-in spot. The screen's shade dims the soft light alone, and the sun is most of what lies on this reef: sunlit sand met a coral's foot in a knife line ("set down, not grown", four
+// critics, 26 Dec), and a gap between two corals stayed as light as its rim. Under water a good part of the sun comes scattered from all round it, and in so far as a spot is closed in it gets less of
+// that, too. a: the screen's shade there (1 = open), from: where it is darkest | where it begins, k: how much of the sun it takes (0 = true to a sun of one point), c: the paint. living 1: a paint's strongest colour
+// goes last, so the gap sinks into the paint's own deep colour; 0 (sand): a warm brown. It knows all that stands there, animals too, and reads nothing new
+vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
+	return pow(vec3(1.0 - k * (1.0 - smoothstep(from.x, from.y, a))), mix(vec3(0.9, 1.15, 1.1), 1.6 - 0.8 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living));
+}

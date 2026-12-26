@@ -16,6 +16,7 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
+varying vec3 v_gap;   // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
 varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
@@ -159,6 +160,7 @@ void fragment() {
 		v_fr = w_fill_here(wpos, wn, z, up);
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), wide_k > 0.5 ? ao_reef(aob, v_fr, z, up) : aob);      // (a wall's painted openness and the light grid's count the same rock: the darker stands, never both)
 		v_fr *= ao_own(AO, ALBEDO, 0.0);
+		v_gap = reef_gap_dark > 0.0 ? sun_in(screen_ao(SCREEN_UV), vec2(0.25, 0.9), reef_gap_dark, ALBEDO, 1.0) : vec3(1.0);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up) * aob;
@@ -176,6 +178,7 @@ void light() {
 	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
+	if (LIGHT_IS_DIRECTIONAL && water_fill_ao > 0.5) sun_k *= v_gap;
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
