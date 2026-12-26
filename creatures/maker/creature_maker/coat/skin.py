@@ -356,6 +356,12 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
 
 
+def own_share(w, two_toned=None):
+    """how far a scale takes its one paint (own_paint, w): not where the body's scales are of two tones by their record (pale_edge, two_toned: how much of the skin is scaled there): each has its paint already, red in its
+    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec)."""
+    return w if two_toned is None else w * (1 - np.clip(two_toned, 0, 1))
+
+
 def own_tone(P, ids, size, mirror, seed=0, silvery=False, light=None):
     """... and its own lightness, and one in some faces the light: they stand together in drifting swarms, as the plates under them do (share of the colour, mean about 0). mirror: how much silver the coat holds (0..1); light: how light
     the coat is (0..1): on a pale belly there is little room above it, and a glint as strong as on the back was a grain of salt."""
