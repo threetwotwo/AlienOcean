@@ -20,5 +20,5 @@
 "family": {"at": [-0.76, -0.1], "z": -8.61, "stone": 0.39, "eggs_deg": 100, "eggs_out": 0.36, "eggs_down": 0.085, "eggs_up": 1.5, "flow_deg": 120, "seed": 3, "size": 1.0},
 "graze": {"species": "surgeonfish", "label": "Convict surgeonfish", "count": 14, "seed": 4, "file": "res://world_dress/calm_garden_graze.json", "cross": {"at": [-15.6, -33.6, -9.0], "ends": [2, 4], "ahead": 2}, "params": {"first": 2, "len": 0.2}},
 "dwell": [{"mind": "shade", "species": "squirrelfish", "label": "Sabre squirrelfish", "count": 5, "seed": 2, "file": "res://world_dress/calm_garden_shade.json"},
- {"mind": "digger", "species": "triggerfish", "label": "Picasso triggerfish", "seed": 3, "file": "res://world_dress/calm_garden_digger.json"}]
+ {"mind": "digger", "grain": [0.88, 1.06, 1.04], "species": "triggerfish", "label": "Picasso triggerfish", "seed": 3, "file": "res://world_dress/calm_garden_digger.json"}]
 }

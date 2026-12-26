@@ -1,5 +1,5 @@
 ## Blockout dwell 0.1.0 (blockout kit, ecosystem thread, 26 Dec 2026): a few of the game's own fish (FishSchool) that keep to one place all day. A GameRoot plug, and things she can film.
-## Record "dwell": [{mind: "shade" | "digger", species, label, count, seed, file: its places, baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
+## Record "dwell": [{mind: "shade" | "digger", species, label, count, seed, file: its places, grain: the colour of its sand beside the mean floor (digger), baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
 ##   shade    core/m35_lives/shade.gd: large eyes that hang under a roof by day
 ##   digger   core/m35_lives/digger.gd: one fish that works a patch of sand and has a hole in it
 extends Node3D
@@ -10,7 +10,7 @@ const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
 const FAR_LEN := 100.0                  # farther off than so many of its lengths it is seven pixels of a screen 1920 wide: not drawn, and it waits
-const SILT_DIM := 0.3                   # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
+const SILT_DIM := 0.12                  # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
 const JET_S := 0.25                     # s: how long a jet of water takes
 var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
@@ -34,8 +34,8 @@ static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 
 func _make_silt() -> void:                    # a jet of water lifts a handful of sand
-	silt = Silt.new(); silt.life = 4.5; silt.k = 0.003; silt.s0 = 0.085; silt.every = 0.06
-	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 0.42); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
+	silt = Silt.new(); silt.life = 5.0; silt.k = 0.0035; silt.s0 = 0.085; silt.every = 0.06
+	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 0.7); var g: Array = rec.get("grain", [1.0, 1.0, 1.0]); sm.set_shader_parameter("grain", Vector3(g[0], g[1], g[2])); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
