@@ -31,7 +31,7 @@ def corals(s):
     for e in s["reef"]:
         if "/kf_" in e["file"] and e["at"] and not any(w in e["file"] for w in ON_SAND): yield e
 
-def tops(s, sand, up=.015):      # where rock stands over the sand, seen from above
+def tops(s, sand, up=.05):      # where rock stands over the sand clearly enough to be seen as rock (its lowest centimetres wear dust), from above
     o = []; r = np.random.default_rng(0)
     for q in s["stones"]:
         m = np.array(q["at"]).reshape(3, 4); V, F = g.read_glb(os.path.join(g.PIECES, q["piece"] + ".glb"))[:2]; T = (V.astype(float) @ m[:, :3].T + m[:, 3])[np.array(F).reshape(-1, 3)]; c = T.mean(1); T = T[c[:, 2] < sand(c) + 1.2]

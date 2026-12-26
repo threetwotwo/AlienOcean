@@ -36,7 +36,7 @@ uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic
 uniform float use_rc = 0.0;
 instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);   // the sand it stands in, as a plane: height = x * foot.x + z * foot.y + foot.z; w = 1 where it is known (scene_place.gd)
 uniform vec3 dust_c : source_color = vec3(0.855, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
-uniform float dust_h = 0.05;      // m over the sand that wear its dust, more on what faces up and in its hollows
+uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
