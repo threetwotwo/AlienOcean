@@ -815,45 +815,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "0afd9a23d1710448a5998c553b86fe92",
-   "bytes": 560096,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "7eb22878fa2d0b3586c7ecf5f97d6c59",
+   "bytes": 556943,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "ad126eaae6977b0abc55e79ddc709c16",
-   "bytes": 561418,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "0ff271724943a9547f8f07ae10c07449",
+   "bytes": 557692,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "44d8e89940b0bd7f0b8e468514fc8095",
-   "bytes": 557088,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "85a7703ab9b9a4dbf7aacd707a2316b1",
+   "bytes": 553846,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "42821ef107d803e330000b3124834ba6",
-   "bytes": 475231,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "c62f6f0330577dad06dc2c35e2931709",
+   "bytes": 479170,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "c0394ec20d8139bc894b1407f17c38c6",
-   "bytes": 473110,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "1b856f3b864ab02883dfa8b01616b13c",
+   "bytes": 476508,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "09ba1860bed8a91d5f56d369997187c2",
-   "bytes": 472993,
-   "store": "project files plans/look_refs/fsr2_628/",
-   "built_by": "LC1 render of main 3f6b8873 with FSR 2 and SMAA, the smoothing Gary picked on 24 Dec (PR 617). Against the last refs (FSR 1 and TAA) only edges differ: 1 to 10 of 480 blocks, worst 6.2, limit 3, at the swimmer's hands and feet; the water is the same. AO_UPSCALER=fsr on that build still matches the last refs (worst 1.9). Before/after in the store"
+   "md5": "06405902466877ae82a2965b3456248d",
+   "bytes": 477982,
+   "store": "project files plans/look_refs/girl_live_740/",
+   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
