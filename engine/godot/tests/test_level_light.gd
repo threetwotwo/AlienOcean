@@ -15,6 +15,7 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
+##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
 extends SceneTree
 
@@ -66,6 +67,9 @@ func _bounce(level: Node) -> void:
 		WorldRoot.drop_level_water(level); return got
 	var rips := [rip_of.call({"net_knots": 0.2, "net_dark": 0.8, "net_hue": 0.9}), rip_of.call({"neutral": 20.0})]
 	_say("T17 the ripples' bright knots, light ground and coloured edges reach the place that asks: %s, no other: %s" % rips, rips == [[0.2, 0.8, 0.9], [0.0, 1.0, 0.0]] and FileAccess.get_file_as_string("res://adapters/godot/caustics_map.gd").contains('of_level("net_long", 0.0)'))
+	var open_: Array[float] = []
+	for w: Dictionary in [{"shade_open": 0.2}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); open_.append(snappedf(1.0 - wr.light.shadow_opacity, 0.001)); WorldRoot.drop_level_water(level); wr.apply(-1.0)
+	_say("T18 scattered sun in the shadows of the place that asks: %s, in another's none: %s" % open_, open_ == [0.2, 0.0])
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
