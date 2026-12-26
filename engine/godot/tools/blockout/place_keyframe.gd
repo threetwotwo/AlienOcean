@@ -96,7 +96,7 @@ func _light(t: Dictionary) -> void:
 	var both := {}
 	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(m.g.kit_level.get(k, {}), true); both[k].merge(t.get(k, {}), true)      # the light's file, over it the level's own, over it the try's
 	both.rooms = own.get("rooms", []).duplicate(true); for q: Dictionary in both.rooms: q.water.merge(t.get("water", {}), true)      # what a try says counts in every room
-	WorldRoot.set_light(both, Transform3D(), m)
+	WorldRoot.set_light(both, BlockoutLevel.light_frame(LagoonWaterField.SURFACE_Y), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours
 	g.world_root.apply(_eye_y())      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
 	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
