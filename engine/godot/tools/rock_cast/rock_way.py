@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rock_way.py 0.3.0 (rock cast, 27 Dec 2026): lays the cast along a way, so that rock leads her from one place to the next.
+"""rock_way.py 0.4.0 (rock cast, 27 Dec 2026): lays the cast along a way, so that rock leads her from one place to the next.
 
 Gary, 26 Dec: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point."
 What leads a swimmer is not an arrow but a next thing to swim to (plans/open_world_map/WHITE_SPACE.md: empty but aimed). So a way is written as a sentence of five words:
@@ -8,13 +8,14 @@ What leads a swimmer is not an arrow but a next thing to swim to (plans/open_wor
   RIDGE  a long low back far off to the side, running with the way: the lines meet where she is going.
   GATE   two landmarks at the end, one each side. What lies between them is the next place.
   REST   everything else: bare sand. At least half the way.
-All rock of one place dips the same way, as beds do; only what has fallen lies on any side. One rock serves many times, and the guard holds two copies in one view at least 60 degrees apart AS SHE SEES THEM (the bearing between them counts as a turn too) and never quite a half turn. The mirrored rock counts as another one.
+Rock that is still in place lies along the ground, as beds do; only what has fallen lies on any side. One rock serves many times, and the guard holds two copies in one view at least 60 degrees apart AS SHE SEES THEM (the bearing between them counts as a turn too) and never quite a half turn. The mirrored rock counts as another one.
 
 usage: rock_way.py <place.json> <level folder (profile.json, ground.b64)> <pieces folder> <out.json> [--seed 1]
   place.json: {"way": name in the profile's "ways", or [[x, y, z, free, free], ...], "dip": bearing the beds rise toward (deg), "coat", "marks": [m along the way, ...] (left out: looked for), "sides": [1 = left, -1, ...] (left out: the outside of the bend), "banks", "ridges": [[m along, side, out], ...] more of them, "gate": true}
 Writes {"stones": rows for the level's scene.json, "check": the numbers}. The numbers it must meet stand in PASS below; it says so when one is missed.
 """
 import argparse, json, math, os, sys
+import numba
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from finish_head import read_glb
@@ -26,7 +27,8 @@ KINDS = [[(FIN, 1.0, 0, 0, 0.25, 0.32), (FIN, 0.62, 0.16, 0.24, -0.35, 0.34)],  
          [(FIN, 1.0, 0, 0, -0.5, 0.34), (LOOSE[1], 0.52, -0.16, 0.30, None, 0.46), (LOOSE[0], 0.36, 0.26, 0.26, None, 0.48)],            # a blade out of a boulder heap
          [(FIN, 0.96, 0.10, 0.26, 0.5, 0.34), (LOOSE[1], 0.62, 0, -0.14, None, 0.46)],                                                   # a heap with its crest at one end
          [(LOOSE[0], 0.72, 0, 0, None, 0.46), (LOOSE[1], 0.52, -0.22, 0.40, None, 0.46), (LOOSE[0], 0.34, 0.40, -0.30, None, 0.46)]]      # a broad worn hump: for a door, it is too low to be swum to from afar
-PASS = {'next landmark in her picture, share of the way': (0.95, 1), 'open water or far ground behind its top': (0.90, 1), 'two copies in one view, least turn apart (deg)': (60, 1), 'nearest to a half turn (deg)': (10, 1), 'bare way (no rock but broken pieces within 8 m)': (0.45, 1), 'longest busy stretch (s)': (10, -1), 'rock to the middle of the way (m)': (1.6, 1), 'two landmarks, how alike their outlines': (0.78, -1)}
+PASS = {'next landmark in her picture, share of the way': (0.95, 1), 'open water or far ground behind its top': (0.90, 1), 'two copies in one view, least turn apart (deg)': (60, 1), 'nearest to a half turn (deg)': (10, 1), 'bare way (no rock but broken pieces within 8 m)': (0.45, 1), 'longest busy stretch (s)': (10, -1), 'rock to the middle of the way (m)': (1.6, 1), 'hangs free below, the worst landmark, seen from above': (0.03, -1), 'two landmarks, how alike their outlines': (0.78, -1)}
+FREE = 0.05, 0.12      # the share of one stone that may hang free, a leaning tall one: with open water under its lower side a stone on a hillside floats
 BED, RUBBLE = 0.38, 7      # how far a landmark's middle lies behind the place where the ground carries it, in shares of its height; broken pieces round it
 WIDEST = 1.15      # no piece of a landmark is longer than this share of its height, lying down or not: a block that lies flat grew into a hill
 LEAN = math.pi / 2      # the fin's own frame leans to -y: turned by this it leans ahead
@@ -50,8 +52,31 @@ class Way:
 class Cast:
     def __init__(s, folder): s.d = folder; s.m = {}
     def V(s, n):
-        if n not in s.m: s.m[n] = read_glb(os.path.join(s.d, n + '.glb'))[0].astype(float)[::7]
-        return s.m[n]
+        if n not in s.m: v, f = read_glb(os.path.join(s.d, n + '.glb'))[:2]; s.m[n] = v.astype(float)[::7], v.astype(float), f
+        return s.m[n][0]
+    def shell(s, n): s.V(n); return s.m[n][1:]
+
+
+@numba.njit(cache=True)
+def lay_down(P, F, x0, y0, c, lo, hi):      # the lowest and the highest rock over every cell of the ground
+    for t in range(len(F)):
+        a, b, d = P[F[t, 0]], P[F[t, 1]], P[F[t, 2]]; det = (b[1] - d[1]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[1] - d[1])
+        if abs(det) < 1e-12: continue
+        for i in range(max(int((min(a[0], b[0], d[0]) - x0) / c), 0), min(int((max(a[0], b[0], d[0]) - x0) / c) + 2, lo.shape[1])):
+            for j in range(max(int((min(a[1], b[1], d[1]) - y0) / c), 0), min(int((max(a[1], b[1], d[1]) - y0) / c) + 2, lo.shape[0])):
+                x, y = x0 + i * c, y0 + j * c; u = ((b[1] - d[1]) * (x - d[0]) + (d[0] - b[0]) * (y - d[1])) / det; v = ((d[1] - a[1]) * (x - d[0]) + (a[0] - d[0]) * (y - d[1])) / det
+                if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6: z = u * a[2] + v * b[2] + (1 - u - v) * d[2]; lo[j, i] = min(lo[j, i], z); hi[j, i] = max(hi[j, i], z)
+
+
+def over(sand, shells, c=0.1):
+    """Rock over the sand, cell by cell: how high its underside and its top lie over the ground there."""
+    a = np.min([P[:, :2].min(0) for P, _ in shells], 0) - c; n = ((np.max([P[:, :2].max(0) for P, _ in shells], 0) - a) / c).astype(int) + 2; lo, hi = np.full((n[1], n[0]), 99.0), np.full((n[1], n[0]), -99.0)
+    for P, F in shells: lay_down(P, F, a[0], a[1], c, lo, hi)
+    k = hi > -99; y, x = np.nonzero(k); g = sand(a[0] + x * c, a[1] + y * c); return lo[k] - g, hi[k] - g
+def hangs(lo, hi): v = hi > 0.02; return float((lo[v] > 0.05).mean()) if v.any() else 0.0      # the share of a rock, seen from above, with open water between it and the sand
+def settle(sand, shell, M, at, most, deepest):
+    """Lets a stone down until no more than `most` of it hangs free, by `deepest` at the most."""
+    lo, hi = over(sand, [(shell[0] @ M.T + at, shell[1])]); D = np.arange(0, deepest + 0.01, 0.05); k = [hangs(lo - d, hi - d) for d in D]; return D[next((i for i, v in enumerate(k) if v <= most), int(np.argmin(k)))]
 
 
 def seat(sand, V, at, line, spare):
@@ -67,25 +92,27 @@ def lay(way, sand, cast, q, seed):
     rng = np.random.default_rng(seed); S = []; coat = q.get('coat', 'earth'); dip = math.radians(q.get('dip', 0)); side = 0
     h = lambda x, y: float(sand(np.array(x), np.array(y)))
     def put(piece, xy, R, scale, sink, role, loose, flip=False):
-        M = R @ np.diag([-1 if flip else 1, 1, 1]) * scale; V = cast.V(piece) @ M.T; low, top = V[:, 2].min(), V[:, 2].max(); z = seat(sand, V, xy, low + sink * (top - low), 0.03) if loose else rim(sand, cast.V(piece), V, xy) - sink; S.append(dict(piece=piece, M=M, R=R, at=np.array([*xy, z]), role=role, loose=loose, flip=flip, r=float(np.abs(V[:, :2]).max()), top=z + top, low=z + low, coat=coat)); return S[-1]
+        M = R @ np.diag([-1 if flip else 1, 1, 1]) * scale; V = cast.V(piece) @ M.T; low, top = V[:, 2].min(), V[:, 2].max(); z = seat(sand, V, xy, low + sink * (top - low), 0.03) if loose else rim(sand, cast.V(piece), V, xy) - sink
+        if role != 'fallen': z -= settle(sand, cast.shell(piece), M, np.array([*xy, z]), FREE[piece == FIN], 0.3 * (top - low))
+        S.append(dict(piece=piece, M=M, R=R, at=np.array([*xy, z]), role=role, loose=loose, flip=flip, r=float(np.abs(V[:, :2]).max()), top=z + top, low=z + low, coat=coat)); return S[-1]
     def off(m, sd, out): p, d = way.at(m), way.dir(m); return p[:2] + out * sd * np.array([-d[1], d[0]])
     def stand(m, sd, tall):
         """How far out a tall rock stands: the first place from the way's edge where it rises over her own height, so that she sees it against the water. That is the shoulder of a valley, where rock crops out of the sand in the sea too; the floor stays bare."""
         p = way.at(m); O = np.arange(max(3.6, 0.72 * p[3]) + 0.9, 14.6, 0.5); T = np.array([h(*off(m, sd, o)) + tall - p[2] for o in O]); k = np.argmax(T > 1.3) if (T > 1.3).any() else int(T.argmax()); return O[k], T[k]
-    def in_place(piece, m, sd, out, role, scale, sink, far=5.0):      # rock that still lies where it grew: along the way within a hand, its beds rising as all beds of the place do, on the evenest ground near by, and tilted with it (12 degrees at most): on a slope or in a trough one edge hangs free and the other drowns
+    def in_place(piece, m, sd, out, role, scale, sink, far=5.0):      # rock that still lies where it grew: along the way within a hand, its beds rising as all beds of the place do, on the evenest ground near by, lying along it: a hillside of rock is the upper face of its beds. Tilted by 12 degrees at most, as they were first, their lower edges hung a metre over the sand
         r = 0.42 * cast.V(piece)[:, :2].max() * 2 * scale; g = np.array([(x * r, y * r) for x in (-1, -.5, 0, .5, 1) for y in (-1, -.5, 0, .5, 1) if x * x + y * y < 1.3]); best = None
         for dm in np.arange(-far, far + 0.1, 1.0):
             for do in np.arange(-0.3 * far, 0.8 * far + 0.1, 0.5):
-                c = off(min(max(m + dm, 1), way.len - 1), sd, out + do); z = sand(*(c + g).T); k, res, *_ = np.linalg.lstsq(np.c_[g, np.ones(len(g))], z, rcond=None); cost = np.abs(z - np.c_[g, np.ones(len(g))] @ k).max() + 0.6 * max(math.hypot(k[0], k[1]) - 0.12, 0) + 0.008 * (abs(dm) + 2 * abs(do))
+                c = off(min(max(m + dm, 1), way.len - 1), sd, out + do); z = sand(*(c + g).T); k, res, *_ = np.linalg.lstsq(np.c_[g, np.ones(len(g))], z, rcond=None); cost = np.abs(z - np.c_[g, np.ones(len(g))] @ k).max() + 0.6 * max(math.hypot(k[0], k[1]) - 0.35, 0) + 0.008 * (abs(dm) + 2 * abs(do))
                 if best is None or cost < best[0]: best = (cost, m + dm, c, k)
-        _, m, c, k = best; d = way.dir(m); y = math.atan2(d[1], d[0]) + sd * math.pi / 2 + rng.uniform(-0.2, 0.2); t = min(math.hypot(k[0], k[1]), 0.21); u = np.array([-k[0], -k[1], 0]) * (t / max(math.hypot(k[0], k[1]), 1e-6)) + [0, 0, 1]; u /= np.linalg.norm(u); v = np.array([0, 0, 1.0]); w = np.cross(v, u); K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); T = np.eye(3) + K + K @ K / (1 + v @ u)
+        _, m, c, k = best; d = way.dir(m); y = math.atan2(d[1], d[0]) + sd * math.pi / 2 + rng.uniform(-0.2, 0.2); t = min(math.hypot(k[0], k[1]), 0.7); u = np.array([-k[0], -k[1], 0]) * (t / max(math.hypot(k[0], k[1]), 1e-6)) + [0, 0, 1]; u /= np.linalg.norm(u); v = np.array([0, 0, 1.0]); w = np.cross(v, u); K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); T = np.eye(3) + K + K @ K / (1 + v @ u)
         return put(piece, c, T @ Rz(y + (math.pi if math.cos(y - dip) < 0 else 0)), scale, sink, role, False)
     def outcrop(m, sd, high, kind, role, flip):
         """A landmark, built as the sea makes one: beds of rock come out of the sand (two ledges, one on the other, tilted with the ground), what was hard is left standing on them, and what broke off lies round about, smaller the farther off.
         So no tall stone meets the sand, and out of the same few pieces every place gets an outline of its own. One tall stone alone, turned about its upright axis, is found again at once (blind looks at the first pictures, 27 Dec: "the same leaning spire recurs", then, with one block beside each, "the same recipe repeats"). What leans, leans the way she should go."""
         go = way.dir(min(m + 6, way.len)); yaw = math.atan2(go[1], go[0]); u = np.array([math.cos(yaw), math.sin(yaw)]); side = -sd * np.array([-u[1], u[0]]); c, k = math.cos(0.16), math.sin(0.16); out = stand(m, sd, high)[0] + BED * high
-        n0 = len(S); lower = in_place(LEDGES[1], m, sd, out, 'bed', 0.29 * high * rng.uniform(0.95, 1.08), 0.06, 2.0); up = lower['R'][:, 2]; w = 0.27 * high * rng.uniform(0.9, 1.1); T = lower['R'] @ Rz(rng.uniform(1.0, 2.2)); at = lower['at'] + 0.10 * high * np.array([*(rng.uniform(-1, 1) * u - side), 0]); V = cast.V(LEDGES[0]) @ T.T * w
-        S.append(dict(piece=LEDGES[0], M=T * w, R=T, at=at + up * 0.07 * high, role='bed', loose=False, flip=False, r=float(np.abs(V[:, :2]).max()), top=float(at[2] + 0.07 * high + V[:, 2].max()), low=float(at[2]), coat=coat)); first = None
+        n0 = len(S); lower = in_place(LEDGES[1], m, sd, out, 'bed', 0.29 * high * rng.uniform(0.95, 1.08), 0.06, 2.0); up = lower['R'][:, 2]; w = 0.27 * high * rng.uniform(0.9, 1.1); T = lower['R'] @ Rz(rng.uniform(1.0, 2.2)); at = lower['at'] + 0.10 * high * np.array([*(rng.uniform(-1, 1) * u - side), 0]); V = cast.V(LEDGES[0]) @ T.T * w; at = at + up * 0.07 * high; at[2] -= settle(sand, cast.shell(LEDGES[0]), T * w, at, FREE[0], 0.12 * high)
+        S.append(dict(piece=LEDGES[0], M=T * w, R=T, at=at, role='bed', loose=False, flip=False, r=float(np.abs(V[:, :2]).max()), top=float(at[2] + V[:, 2].max()), low=float(at[2]), coat=coat)); first = None
         for piece, part, ahead, near, turn, sink in kind:
             R = any_side(rng) if turn is None else Rz(yaw) @ np.array([[c, 0, k], [0, 1, 0], [-k, 0, c]]) @ Rz(LEAN + turn + rng.uniform(-0.2, 0.2)); xy = lower['at'][:2] + high * (ahead * u + near * side); sc = min(part * high / np.ptp((cast.V(piece) @ R.T)[:, 2]) / (1 - sink), WIDEST * high / np.ptp(cast.V(piece), axis=0).max()); f = put(piece, xy, R, sc, sink, 'mate' if first else role, True, flip)
             if piece == FIN: S.pop(); f = put(piece, xy, R, sc * min(max(part * high / (f['top'] - h(*xy)), 1.0), 1.4), sink, f['role'], True, flip)      # on a hillside it goes in deeper: grown so that it stands as high as asked
@@ -149,14 +176,14 @@ def check(way, S, marks, sand, cast):
         near = min(near, min(np.linalg.norm(s['at'][:2] - p[:2]) - 0.8 * s['r'] if s['top'] > p[2] - 0.9 else 9 for s in S))
     run = b = 0
     for x in busy: b = b + 1 if x else 0; run = max(run, b)
-    T = turns(way, S) or {0: (180, 90)}; lo, half = min(v[0] for v in T.values()), 180 - max(v[1] for v in T.values()); n = len(step); return dict(zip(PASS, (view / n, against / max(view, 1), lo, half, bare / n, run / SPEED, near, outlines(way, S, cast))))
+    T = turns(way, S) or {0: (180, 90)}; lo, half = min(v[0] for v in T.values()), 180 - max(v[1] for v in T.values()); n = len(step); return dict(zip(PASS, (view / n, against / max(view, 1), lo, half, bare / n, run / SPEED, near, max(hangs(*over(sand, [(cast.shell(s['piece'])[0] @ s['M'].T + s['at'], cast.shell(s['piece'])[1]) for s in S if s.get('of') == o])) for o in {s['of'] for s in S if 'of' in s}), outlines(way, S, cast))))
 
 
 def one(way, sand, cast, q, seed):
     rng = np.random.default_rng(seed + 900); S, marks = lay(way, sand, cast, q, seed)
     def again(i):      # another side up, or the mirrored rock; its foot keeps its place
         s = dict(S[i]); sc = np.linalg.norm(s['M'][:, 0]); up = s['role'] in ('mark', 'gate') or s['piece'] == FIN; s['flip'] = rng.random() < 0.5; s['R'] = Rz(rng.uniform(-0.5, 0.5)) @ s['R'] if up else any_side(rng)      # a tall one keeps its lean
-        s['M'] = s['R'] @ np.diag([-1 if s['flip'] else 1, 1, 1]) * sc; z = cast.V(s['piece']) @ s['M'].T; s['at'] = np.array([*s['at'][:2], seat(sand, z, s['at'], z[:, 2].min() + s.get('sink', 0.3) * np.ptp(z[:, 2]), 0.03)]); s['top'], s['low'] = s['at'][2] + z[:, 2].max(), s['at'][2] + z[:, 2].min(); return s
+        s['M'] = s['R'] @ np.diag([-1 if s['flip'] else 1, 1, 1]) * sc; z = cast.V(s['piece']) @ s['M'].T; s['at'] = np.array([*s['at'][:2], seat(sand, z, s['at'], z[:, 2].min() + s.get('sink', 0.3) * np.ptp(z[:, 2]), 0.03)]); s['at'][2] -= settle(sand, cast.shell(s['piece']), s['M'], s['at'], FREE[s['piece'] == FIN], 0.3 * np.ptp(z[:, 2])) if s['role'] != 'fallen' else 0; s['top'], s['low'] = s['at'][2] + z[:, 2].max(), s['at'][2] + z[:, 2].min(); return s
     F = fault(turns(way, S)); k = 0
     while F and k < 60:      # the guard: one of the worst pair is laid again, and stays so if that helps
         i = max(F, key=F.get)[rng.integers(2)]; old, S[i] = S[i], again(i); G = fault(turns(way, S)); k += 1

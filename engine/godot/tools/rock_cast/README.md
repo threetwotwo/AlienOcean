@@ -29,13 +29,14 @@ Two judges who knew nothing of the question looked for matching pairs among 12 s
 | `v8_head_ledge_a2`, `_b2` | rock in place: broken beds that crop out of the sand (.4 m out). They carry a group of corals, so that none has to grow on bare sand |
 | `v8_head_ridge_a2` | a long low back for afar |
 
-Rock in place is laid as beds lie: all of one place dip the same way (within 12 degrees), only what has fallen lies on any side.
+Rock in place lies along the ground, as beds do, only what has fallen lies on any side. Laid flatter than the hillside (12 degrees at most, the first rule) a quarter of every landmark hung over the sand; `hangs()` measures it and is a pass number now (at most 3 % of a landmark, seen from above).
 
 ## Tools
 - `cast_grow.py`: the loose rock. A block is cut out by joints, then loses its corners in broken steps (never one smooth cut: that reads as a machined face), then wears. No side is its top.
 - `ledge_grow.py`: rock in place. Two or three beds, each with its own broken outline, the upper ones smaller; gaps where a joint opened, a slab that slid off, crumbs, a foot that runs out flat and uneven.
 - `cast.py <piece> <out>`: record -> finished piece. `../reef_rock/install.py cast.json <out>`: into the store and the lock file.
 - `rock_way.py <place.json> <level> <pieces> <out.json>`: lays the cast along a way so that it leads. Its words (mark = landmark, bank, ridge, gate, rest) and pass numbers stand at its top; it looks for the places itself and says which number is missed.
+- `way_clay.py <laid.json> <level> <pieces> <sheet.jpg>`: every landmark in clay on its real ground, in three seconds. Look here before the game.
 - `way_film.gd`: she swims a level's way through the game's own input and camera; with `--hide` the same swim without the rocks. `ways/`: what was asked of `rock_way.py` in each place.
 - `yard.py`: clay pictures of any arrangement, seconds each. `alike.py`: a machine's eye for copies, to sort arrangements before a person or a judge looks.
 
