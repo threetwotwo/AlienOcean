@@ -212,7 +212,7 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(lab_to_lin(L['ring_lab']) if L.get('ring_lab') else cells_rgb(g['ringCells']), float)[None, :] * a      # (ring_lab: the line's colour as read on a living fish)
         if g['cells'] or L.get('lab'):
             a = np.clip(g['core'], 0, 1)[:, None]
-            if g.get('own_rgb') is not None: col = col * (1 - a) + g['own_rgb'] * a      # (record living: a colour at every point, coat/pigment.lay)
+            if g.get('own_rgb') is not None: col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P, g['own_rgb']) if L.get('heart') and P is not None else g['own_rgb']) * a      # (record living: a colour at every point, coat/pigment.lay)
             elif L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
                 col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
             else:
@@ -220,13 +220,13 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
     return col
 
 
-def hearted(L, g, m, P):
+def hearted(L, g, m, P, own=None):
     """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
     magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
     from scipy.spatial import cKDTree
     from ..record import lab_to_lin
     on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
-    if not on.any() or on.all(): return out
+    if not on.any() or on.all(): return out if own is None else own
     d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
     if L['heart'].get('run'):      # it holds along the fish up to here and has given way to the mark's own colour there (SL: a moon wrasse's bands are violet pink round the eye and coral where they end on the gill cover)
         s0, s1 = L['heart']['run']; q = np.clip((P[on][:, 0] - s0) / (s1 - s0), 0, 1); w = w * (1 - q * q * (3 - 2 * q))
@@ -234,7 +234,11 @@ def hearted(L, g, m, P):
         from .skin import grid_noise
         q = P[on]; k = float(L['heart']['streak']); w = w * np.clip(0.55 + 0.75 * grid_noise(23)(q[:, 0] / k + np.where(q[:, 2] >= 0, 0.0, 53.0), q[:, 1] / (3 * k)), 0, 1)
     w = w[:, None]
-    out[on] = out[on] * (1 - w) + np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :] * w; return out
+    heart = np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :]
+    if own is not None:      # (record living: each cell keeps the tone it has beside its neighbours, in the heart's colour as in the mark's own: `own`, a colour at every point)
+        from .skin import to_lab, to_rgb
+        t = to_lab(own[on]) - to_lab(np.asarray(m, float).reshape(1, 3)) + to_lab(heart); t[:, 0] = np.clip(t[:, 0], 2, 100); heart = to_rgb(t); out = own.copy()
+    out[on] = out[on] * (1 - w) + heart * w; return out
 
 
 def pigment_filter(pg, m):
