@@ -25,6 +25,16 @@ day the milestone was reached.
 - `look/sun_screen.glsl` 0.5.0: the hue shares the b channel with the movers' shade (the digits hold the shade, the power of two and the sign the hue), so the picture is no wider and nothing is read twice (`look/sun_screen.gdshaderinc` sun_seen_shade, sun_seen_hue; test N8). Two more reads of the net's map a pixel, only where a level asks.
 - LEARNT, from the game's own trailer: its lines are not sharp and not many. Beauty came from the difference between faint lines and bright knots, and from colour at the edge, not from strength. On sand near white a line has nowhere to go: the ground between must give up what the line gains.
 
+
+## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
+
+- kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.
+- Seen in the garden at its own seat from about 4 m. Placed in no scene by this entry.
+
+## Sea whips on a stone of their own (26 Dec, hero corals thread; asked by the garden's lead)
+- What you will see: the two taller bunches grow out of a low crusted stone, about 45 cm wide, with a salmon cushion and a tuft of mint fingers on it. Alone on bare sand they looked planted (both blind judges).
+- `kf_whip_<a|b>_<lavender|cream>_v255` (pack `kf_whip_v255`) for v253; the smallest bunch keeps v253. The seat is the sand's height: the stone reaches 15 cm up and 10 cm down. `hero_species.py` 0.3.0: `stone`.
+
 ## Four fish Gary said yes to: a new convict surgeonfish, a squirrelfish, a freckled hawkfish, a Picasso triggerfish (26 Dec, fish maker thread)
 - What you will see: the convict surgeonfish that grazes the lagoon and the calm garden has thin sharp bars, lemon back, white belly and a clear pale eye; its small copy, drawn beyond arm's length, holds the same sharp bars (128 texels long before, 450 now). The other three are ready for places to cast; no place holds them yet.
 - Each was read by hand off one sharp flat photo of a living fish (measured only) and finished by hand words that every rebuild keeps (`creatures/tracer/living/`). Records: project files, `plans/species_system/draft/records_from_photos/*_26dec.json`.
@@ -38,6 +48,10 @@ day the milestone was reached.
 ## The sea fans can move (off, AO_REEF_SWAY=1), and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
 - Off in the game until a swinging fan stays sharp (it turned soft while it moved). Once on: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
 - `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=1` = they move. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
+
+## The sea fans move, and sea whips, a second new kind (26 Dec, hero corals thread; whips placed in no scene yet)
+- What you will see: the calm garden's sea fans nod slowly with the swell. All 149 stood still until now: only fans placed by `DressCell` had joined the water's current, those of the reef cell had not.
+- `world_dress/reef_cell.gd`: fans and whips have a material of their own stiffness (`BEND_FAN` 0.4 s, `BEND_WHIP` 0.5 s) that joins `WaterSway`; the height of a colony goes with its draw (`_rise`). Their shadows bend with them. `AO_REEF_SWAY=0` = still. Only where the reef wears its living skin (the garden), so the lagoon is as it was.
 - Sea whips: a loose bunch of 6 to 9 thin rods, 1.0, 1.4 and 1.9 m tall, lilac or cream; `kf_whip_<a|b|c>_<lavender|cream>_v253`, pack `kf_whip_v253`, no solid blocks (swim through). `kf_elkhorn_b_honey_v251`: a third elkhorn.
 - LEARNT: a thin bunch must not take the reef's dark heart (`_life`), or it turns to dark blades of grass. A blade coral was tried in five outlines and dropped: closed it is a cake, open it is the elkhorn again.
 
@@ -47,10 +61,11 @@ day the milestone was reached.
 
 ## Three new small species for the calm garden: feather stars, giant clams, mushroom corals (26 Dec, reef thread; Gary: "Feel free to create more species")
 - Not placed yet: nothing in the game changes until the garden's lead sets them in a reef and Gary has seen it.
-- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, three builds of 12 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
-- Giant clam (`tools/reef/kit/giant_clam.py`, three ages, cobalt and teal) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, three discs, jade and plum): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
-- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to nine discs.
-- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v252`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Feather star (`creatures/soft/feather_star.py`, six kinds in `SoftLife`: gold and wine red, 40 to 52 cm across, three builds of 13 to 22 arms): soft life, so its arms move with the water and fold when touched. `look/soft_life.gdshader` 0.6.0: a side branch of an arm says which way it faces (UV.y over 5).
+- Giant clam (`tools/reef/kit/giant_clam.py`, three old ones of about 60 cm, brown violet and teal, bright only along the lip, moss on the shell) and mushroom coral (`tools/reef/kit/mushroom_coral.py`, ridged discs of 14 to 34 cm, a brown body with jade or plum ridges): true shapes at five levels, each laid anew, so no fold and no rib is lost to a simplifier.
+- Places: `tools/reef/perch.py` finds the highest free tips for the stars, `tools/reef/nest.py` a free pocket in the rock for a clam and the sand along a stone's foot for families of five to eight discs round one large old one.
+- Broad bush (`kf_kit_bush_<teal|rose>_b1..b3_v254`, after Pocillopora): low and wide, few thick blades with a notched crest; `tools/reef/mix_in.py` gives a share of a hill's bushes this form. One bush was counted thirty times on the first hill. Round thick arms were tried first and read as fingers.
+- Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
