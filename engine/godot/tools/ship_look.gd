@@ -71,9 +71,11 @@ func _aim(now: String) -> void:
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"gyro": cam.look_at_from_position(f * Vector3(-0.60, 0.62, 2.75), f * Vector3(0, -0.11, 1.43)); fov = 24.0      # what holds the ball level, from behind the sofa; it tips with the hull
+		"upright": var c := f * Vector3(0, -0.11, 1.43); var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-0.72, 0.86, 1.42), c + y * Vector3(0, 0.03, -0.10)); fov = 32.0      # the same, but the camera stays level: the gyroscope stands still and the ship tips round it
 		"roller": cam.look_at_from_position(f * Vector3(-0.10, 0.62, 2.30), f * Vector3(-0.70, -0.04, 1.20)); fov = 25.0      # the left one of the two wheels that turn the ball
 		"dock": cam.look_at_from_position(f * Vector3(-1.30, 1.98, 1.55), f * Vector3(0, 1.50, 0)); fov = 34.0      # what holds Atlas, from behind and above
-		"follow": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.1, 1.7, 5.0), c + y * Vector3(0, 0.25, 0.1)); fov = 40.0      # behind it, level however the hull tips
+		"arms": cam.look_at_from_position(f * Vector3(1.02, 1.80, -1.05), f * Vector3(0, 1.53, 0)); fov = 30.0      # the same from before him, close: his face, and the two arms that hold him
+		"follow": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.1, 1.7, 5.0), c + y * Vector3(0, 0.25, 0.1)); fov = 46.0      # behind it, level however the hull tips
 		"q34": cam.look_at_from_position(f * Vector3(-3.1, 1.35, -3.9), f * Vector3(0, 0.02, -0.1)); fov = 46.0      # the whole ship from before and above
 		"rear": cam.look_at_from_position(f * Vector3(2.3, 1.5, 3.9), f * Vector3(0, 0.05, 0.0)); fov = 48.0
 		"below": cam.look_at_from_position(f * Vector3(-2.6, -1.25, -3.6), f * Vector3(0, -0.45, 0.0)); fov = 50.0
