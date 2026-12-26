@@ -96,8 +96,32 @@ def clear(s, sand, reach=.9, most=.3):
         e["at"][r["i"]] = np.round(best.ravel(), 4).tolist(); C.append(best[:, 3]); W.append(w); far.append(np.linalg.norm(best[:, 3] - M[:, 3]))
     print("CLEAR %d corals looked as if they stood on sand: %d slid up their stone (%.2f m in the middle, %.2f at most), %d found no place" % (len(rows), len(far), np.median(far or [0]), max(far or [0]), len(left))); return left
 
+def animals(s, sand, reach=1.2, most=.35):
+    """large sea anemones that sit on bare sand go onto the nearest rock where at most 30 % of what is under them is bare. -> how many found no place (lay a ledge under those); s is changed in place"""
+    top = R.tops(s, sand); F, N = faces(s, sand); T = cKDTree(F); C, W = [], []; left = 0
+    for e in R.corals(s):
+        w = g.size(e["file"])[0]
+        for m in e["at"]: m = np.array(m, float).reshape(3, 4); C.append(m[:, 3]); W.append(w * np.linalg.norm(m[:, 0]))
+    for e in s.get("soft", []):
+        if "anemone" in e["kind"]:
+            for m in e["at"]: m = np.array(m).reshape(3, 4); C.append(m[:, 3]); W.append(.8 * np.linalg.norm(m[:, 0]))
+    C, W = np.array(C), np.array(W)
+    for e, i, c, k, b in R.animals(s, sand, most, top=top):
+        me = np.linalg.norm(C - c, axis=1); near = (me < 2 * reach + 2) & (me > 1e-3); A, B = C[near], .33 * (.8 * k + W[near]); j = np.array(T.query_ball_point(c, max(reach, .5 * k)), int); best = None
+        if len(j):
+            room = np.array([(np.linalg.norm(A - p, axis=1) / B).min() for p in F[j]]); own = min(.7, (np.linalg.norm(A - c, axis=1) / B).min()); cost = np.linalg.norm(F[j] - c, axis=1) + np.clip(1 - room, 0, 1) + .6 * np.clip(.75 - N[j][:, 2], 0, 1); tried = np.zeros((0, 3))
+            for q in j[np.argsort(cost)]:
+                r = room[np.flatnonzero(j == q)[0]]
+                if r < own - .05 or N[q][2] < .35 or (len(tried) and np.linalg.norm(tried - F[q], axis=1).min() < .08): continue
+                if len(tried) > 120: break
+                tried = np.r_[tried, F[q][None]]
+                if R.under(F[q], k, top) < .3: best = q; break
+        if best is None: left += 1; continue
+        M = np.array(e["at"][i], float).reshape(3, 4); u = g.norm(.7 * N[best] + .4 * np.array([0, 0, 1.])); y = g.norm(M[:, 1] - u * (M[:, 1] @ u)); C[me.argmin()] = F[best]; e["at"][i] = np.c_[np.cross(y, u) * k, y * k, u * k, F[best] - u * .05 * k].round(5).ravel().tolist()
+    return left
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("scene"); a.add_argument("--out", required=True); a.add_argument("--reach", type=float, default=.6); a.add_argument("--zones", type=json.loads, default=[]); a.add_argument("--drop", action="store_true"); a.add_argument("--clear", type=float); a = a.parse_args(); s = json.load(open(a.scene))
-    box = os.path.join(R.GODOT, "sandboxes", "calm_garden"); sand = g.Sand(box, json.load(open(os.path.join(box, "profile.json")))["ground"]); left = root(s, sand, a.reach, a.zones, a.drop); left += clear(s, sand, a.clear) if a.clear else []; json.dump(s, open(a.out, "w"), separators=(",", ":")); json.dump(left, open(a.out.replace(".json", "_left.json"), "w"))
+    box = os.path.join(R.GODOT, "sandboxes", "calm_garden"); sand = g.Sand(box, json.load(open(os.path.join(box, "profile.json")))["ground"]); left = root(s, sand, a.reach, a.zones, a.drop); left += clear(s, sand, a.clear) if a.clear else []; animals(s, sand) if a.clear else None; json.dump(s, open(a.out, "w"), separators=(",", ":")); json.dump(left, open(a.out.replace(".json", "_left.json"), "w"))
 
 if __name__ == "__main__": main()
