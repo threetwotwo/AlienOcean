@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish faces, second round on three mouths (26 Dec, faces thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: no dark speck under a snapper's gill cover as it breathes, no white sliver behind its jaw, a silver-rose iris in a dark ring instead of a brown goggle; a bluefin trevally whose snout is a rounded wedge from the front, not a box.
+- Speck (`cage/near.py`): a gill cover's lining is laid as deep as it is far from an OPEN edge. The body's lip, tucked in under the cover since the same day, was counted as one, so the lining lay a hair under the cover and came through as the throat dropped.
+- Sliver (`face.py` BLADE_UNDER): the jaw plate's upper hind corner slides under the cheek; its step faced up into the light.
+- Eye (`export_glb.py`): record paint.eye.look.socket names the ring an iris sits in; unsaid it is the coat's own colour, as before.
+- Trevally's half width (record): measured on a living one from straight above; the first photo was 15 degrees off.
+- Check: `tests/test_head_form.py` jaw plate (planted fault: the corner left in the open).
+
 ## A cabin she works with her hands (26 Dec, ships thread; Gary: "One of the core design principles that dictated thalassa design is a diegetic design. Like in firewatch or other games. Tactile.")
 - What you will see: a small console between the sticks with a lamp lever, an orange plunger for the sonar and a charge dial with a needle. Press the key and her hand leaves the stick, presses the plunger or throws the lever, and it happens at her touch; the plunger comes up again as the sonar gathers itself. The sticks lean as she steers. The aiming ring on the glass, the charge bar and the line of key names are gone: the line of light along the dashboard glows orange on the side where rock is close, and the sub shows its controls on its own screen as she sits down. The pad lets her fingers feel the plunger, the lever and a knock.
 - `vessel_rig.gd` reach(), `core/m09_vessel/small_sub.json` controls, `look/sub_line.gdshader`, `tools/small_sub` console(), lever(), push(), dial(); `arm_hold.gd` takes `quick` in a grip record. Prior work: Thalassa core/ik-rig.js (her hand reached for the light switch) and its switch strip.

@@ -1,6 +1,6 @@
 {
  "species": "damsel",
- "hand": {"mouth.pout": 0.5, "mouth.soft": 0.8, "mouth.dark": 0.5, "lips.thick.lo": [2.3, 1.5]},
+ "hand": {"mouth.pout": 0.8, "mouth.soft": 0.8, "mouth.dark": 0.5, "mouth.maxilla_show": 0.25, "lips.thick.up": [2.5, 1.7], "lips.thick.lo": [2.5, 1.6]},
  "hand_from": "26 Dec, eight living ones from the side: small thick lips that stand off the snout as a little beak",
  "latin": "Abudefduf vaigiensis",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
@@ -14,7 +14,7 @@
   {"id": "iNaturalist 175093683", "license": "cc-by", "view": "above"}
  ],
  "top": [[0, 0.017], [0.01, 0.034], [0.02, 0.047], [0.035, 0.064], [0.05, 0.079], [0.075, 0.109], [0.1, 0.138], [0.15, 0.187], [0.2, 0.227], [0.25, 0.256], [0.3, 0.279], [0.35, 0.297], [0.42, 0.308], [0.5, 0.306], [0.6, 0.285], [0.7, 0.252], [0.8, 0.2], [0.85, 0.157], [0.9, 0.108], [0.95, 0.082], [1, 0.075]],
- "bot": [[0, -0.009], [0.01, -0.024], [0.02, -0.038], [0.05, -0.066], [0.1, -0.105], [0.2, -0.16], [0.3, -0.195], [0.4, -0.214], [0.5, -0.222], [0.6, -0.222], [0.7, -0.21], [0.8, -0.166], [0.88, -0.114], [0.94, -0.089], [1, -0.082]],
+ "bot": [[0, -0.009], [0.01, -0.026], [0.02, -0.0415], [0.035, -0.0575], [0.05, -0.0705], [0.075, -0.09], [0.1, -0.107], [0.2, -0.16], [0.3, -0.195], [0.4, -0.214], [0.5, -0.222], [0.6, -0.222], [0.7, -0.21], [0.8, -0.166], [0.88, -0.114], [0.94, -0.089], [1, -0.082]],
  "top_from": "120274840 and 261785248, the mean of the two: 0.50 to 0.52 of the length deep. The specimen was 0.55 deep, its snout as tall at the lips (0.047) as a living one is 0.02 behind them",
  "eye": {"x": 0.122, "y": 0.046, "R": 0.039},
  "eye_from": "26 Dec, five fish from the side, read off the mouth's front and the middle of the tail's root (iNaturalist, measured only): x 0.10 to 0.16, y 0.03 to 0.07, R 0.034 to 0.048; it stood at 0.10, 0.022, down beside the mouth",
@@ -25,8 +25,8 @@
   "caudal": {"edge": [[0.968, 0.093], [1.0, 0.097], [1.045, 0.108], [1.09, 0.128], [1.14, 0.153], [1.215, 0.19], [1.28, 0.212], [1.318, 0.214], [1.322, 0.2], [1.3, 0.162], [1.25, 0.1], [1.205, 0.052], [1.172, 0.005], [1.2, -0.045], [1.245, -0.1], [1.295, -0.162], [1.318, -0.2], [1.312, -0.212], [1.27, -0.206], [1.21, -0.183], [1.15, -0.148], [1.09, -0.11], [1.04, -0.093], [1.0, -0.087], [0.968, -0.088]]},
   "pelvic": {"edge": [[0.36, -0.205], [0.405, -0.27], [0.46, -0.325], [0.53, -0.365], [0.59, -0.388], [0.64, -0.398], [0.6, -0.345], [0.565, -0.29], [0.52, -0.245], [0.46, -0.222]], "corners": [5], "root": [[0.36, -0.205], [0.41, -0.218], [0.46, -0.222]]}
  },
- "mouth": {"corner": [0.052, -0.033], "lip_up": [0.016, 0.011]},
- "mouth_from": "side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave. The corner is taken at 0.052, -0.033, inside that spread: of six ends tried there the skin behind it folds least (clean to 25 degrees of gape)",
+ "mouth": {"corner": [0.036, -0.0225], "lip_up": [0.0172, 0.0117]},
+ "mouth_from": "26 Dec, second reading (two more side views, da_57 and da_3 of the kit, and the blind judge's fault: a long, sulky slit): the closed lips are 0.6 to 0.7 of the eye's radius long, not 1.3; the long line read before was the crease behind them. Before: side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave. The corner is taken at 0.052, -0.033, inside that spread: of six ends tried there the skin behind it folds least (clean to 25 degrees of gape)",
  "teeth": {"crown": "incisor", "n": 24, "len": 0.17, "wid": 0.75},
  "teeth_from": "one row of small, close, flat teeth with square ends, as damselfishes of this genus have; their shape after FAO Western Central Pacific guide, Pomacentridae Fig. 4b (incisiform, uniserial). Number and height are ESTIMATES: not counted on a specimen",
  "width": [[0, 0], [0.05, 0.06], [0.1, 0.13], [0.2, 0.24], [0.35, 0.29], [0.6, 0.25], [0.8, 0.14], [1, 0]],

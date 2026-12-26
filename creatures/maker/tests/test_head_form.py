@@ -349,3 +349,18 @@ def test_a_record_says_how_high_the_ring_of_skin_round_its_eye_stands(tmp_path):
         return [float(f.z_on(np.array([f.ex]), np.array([f.eyy + s * m]))[0]) for s in (1, -1)] + [f.er]
     a, b, c = ring(), ring(rim=F.ORBIT_TISSUE, rim_low=F.UNDER_EYE[1]), ring(rim=0.12, rim_low=0.8); assert np.allclose(a, b)
     over, under = (c[0] - a[0]) / a[2], (c[1] - a[1]) / a[2]; assert over > 0.03 and under > 0.03, (over, under)      # planted: the constants alone, 0.05 over the eye and a quarter of it under
+
+
+def test_a_jaw_plates_hind_corner_lies_under_the_cheek(tmp_path):
+    """26 Dec: the upper hind corner of a snapper's jaw plate stood out of the cheek, and its step, turned up to the light, was a white sliver behind the mouth (on a jack, a shiny knob). How far the plate stands
+    out higher up its blunt end than past it, body lengths (planted: its upper edge left in the open there, BLADE_UNDER 1.02)."""
+    import json
+    from creature_maker import face
+    raw = json.load(open(TREV)); R = raw.get('record', raw); R['mouth']['plate'] = 1.0; R['mouth'].pop('plate_end', None); (tmp_path / 'r.json').write_text(json.dumps(raw)); body = F.Form(record.adapt(str(tmp_path / 'r.json')))
+    def step():
+        f = face.Face(body); b, r = f.blade[-1], float(f.bladeR[-1]) * np.linspace(0.7, 1.3, 25); a = np.radians(np.linspace(20, 70, 11))[:, None]; x, y = b[0] + np.cos(a) * r, b[1] + np.sin(a) * r
+        Q = np.c_[x.ravel(), y.ravel(), 0.8 * body.HW(x.ravel())]; d = (body.sd_body(Q) - f.sd(Q)).reshape(x.shape); return float((d[:, :5].mean(1) - d[:, -5:].mean(1)).max())
+    now, was = step(), face.BLADE_UNDER; face.BLADE_UNDER = 1.02
+    try: old = step()
+    finally: face.BLADE_UNDER = was
+    assert now < 0.0015 and old > 0.0025, (now, old)
