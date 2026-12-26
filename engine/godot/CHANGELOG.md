@@ -1,12 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge, her first view and the bank half way in without copies
-- What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet; on the teal bank half way in the big round cushion stays and the small bushes round it differ.
+## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
+- What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
 - Corals with their double within a metre: about half before, 3 % at the ledge, 1 % in her first view. 2,260 corals in the garden (2,307 before this step).
 - Two blind judges, order swapped, took the new in both views; their shared wishes (elkhorn on the shoulder, a clean outline there) are in.
-- Plans, run in this order after way_groups.json: tools/blockout/garden_steps/ledge_apart.json, start_apart.json, mid_apart.json. `garden_step.py` 0.5.1: "soft" for a new coral she may swim through; "hidden" takes corals out as the very last step; "tidy" drops files no coral uses any more, so the game does not load them.
+- Plans, run in this order after way_groups.json: tools/blockout/garden_steps/ledge_apart.json, start_apart.json. `garden_step.py` 0.5.1: "soft" for a new coral she may swim through; "hidden" takes corals out as the very last step; "tidy" drops files no coral uses any more, so the game does not load them.
 - New in the garden: the elkhorn coral (big corals thread, kf_elkhorn_a_v251), rose thickets dyed gold (v249).
-- LEARNT: young forms scaled up three times become pale stubs, so a pool of small corals must not hold them; at a bank that already has good round cushions, change only the doubles.
+- LEARNT: young forms scaled up three times become pale stubs, so a pool of small corals must not hold them.
 
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): her way into the garden, no longer bare
 - What you will see from behind her: small groups of clearly different corals at the first hill's foot, on its face and at its end, with open sand between them; far ahead on the sand a great pink table coral in its own pool of sun, as a goal to swim to; a teal antler against open water on the hill's shoulder. The teal top of the hill has five kinds of coral, before two.
