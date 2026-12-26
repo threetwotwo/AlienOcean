@@ -13,13 +13,13 @@ def test_record_takes_the_living_shape():
     for k in ('top', 'bot'):
         for x, y in LV[k][1:]: assert abs((edge_of(R['outline'][k])(x * SL) - ax(x * SL)) / SL - y) < 0.0015, (k, x)
     e = R['skeleton']['eye']; assert abs(e['u'] / SL - LV['eye']['x']) < 1e-3 and abs(e['R'] / SL - LV['eye']['R']) < 1e-3 and e['orbitR'] > e['R']
-    top = np.array(R['skeleton']['median']['caudal']['edge'], float); assert abs(np.ptp(top[:, 1]) / SL - (.262 + .272)) < 0.01
+    top = np.array(R['skeleton']['median']['caudal']['edge'], float); assert abs(np.ptp(top[:, 1]) / SL - np.ptp(np.array(LV['fins']['caudal']['edge'])[:, 1])) < 0.01
 
 
 def test_what_is_not_named_rides_on_the_body():
     D0 = json.loads(json.dumps(D)); R0 = D0['record']; M = R0['skeleton']['median']
     for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)): u = np.linspace(*M[k]['u'], 9); M[k]['edge'] = np.c_[u, edge_of(R0['outline'][side])(u) + sg * np.sin(np.linspace(0, np.pi, 9)) * 12].tolist()
-    R = living.apply(D0, dict(LV, fins={}))['record']
+    R = living.apply(D0, dict({k: v for k, v in LV.items() if k != 'mouth'}, fins={}))['record']
     for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)):
         h = lambda Q: np.array([sg * (y - edge_of(Q['outline'][side])(u)) for u, y in Q['skeleton']['median'][k]['edge']]); assert np.abs(h(R) - h(R0)).max() < 0.03
     assert [p[0] for p in R['mouth']['seam']] == [p[0] for p in R0['mouth']['seam']]
@@ -61,7 +61,7 @@ def test_the_mouth_ends_where_the_living_ones_do():
     # (24 Dec, Gary: "Do you see there are issues with clown fish mouth": half as wide as a living one's and curled up at its ends)
     import pytest
     R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03]))
-    R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(R0); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
+    R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(D['record']); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
     assert abs(s[0, 0] - R0['mouth']['seam'][0][0]) < 0.01 and abs(s[0, 1] - ax(0)) < 0.01 and (np.diff(s[:, 0]) > 0).all() and (np.diff(s[:, 1], 2) * np.sign(s[-1, 1] - s[0, 1]) > -0.01).all()      # flat in front, turning evenly to its end
     assert R['skeleton']['jawJoint'] == R0['skeleton']['jawJoint']
     low = lambda Q: [p for k in ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow') for p in (Q['jaw'].get(k) or [])]; a, b = low(R0), low(R); assert len(a) == len(b) and all(q == p for p, q in zip(a, b) if p[0] >= J) and any(q != p for p, q in zip(a, b))      # its bones go along, up to the joint
@@ -102,3 +102,37 @@ def test_the_first_and_last_ray_end_where_they_do_on_the_living():
 def test_the_lower_half_of_the_section_may_be_measured_too():
     O = living.apply(D, dict(LV, round_low=[[0, 2.2], [0.2, 3.0]]))['record']['outline']; SL = O['end']; assert [0.2 * SL, 3.0] == [round(O['nLo'][1][0], 6), O['nLo'][1][1]] or abs(O['nLo'][1][0] - 0.2 * SL) < 0.01
     assert all(b[0] > a[0] for a, b in zip(O['nLo'], O['nLo'][1:]))
+
+
+def test_a_finishers_hand_is_laid_over_every_rebuild():
+    n = len(D['record']['outline']['hw']) - 1; H = {'style.shape.cheek': 0.2, f'outline.hw.{n}.1': 1.25}; LH = dict(LV, hand=H, cover=dict(rear=[[0.4, 0.07], [0.36, -0.06], [0.3, -0.2]], step=0.001))
+    a, b = (living.apply(D, q)['record'] for q in (LH, LV)); SL = a['outline']['end']; assert a['style']['shape']['cheek'] == 0.2 and a['outline']['hw'][n][1] == 1.25 and a['_hand']['laid'] == H
+    assert abs(a['gill']['u'] - 0.4 * SL) < 0.02 and abs(a['skeleton']['gills']['step'] - 0.001 * SL) < 1e-3 and '_hand' not in b and len(b['skeleton']['gills']['opercle']['margin']) == len(D['record']['skeleton']['gills']['opercle']['margin'])
+
+
+def test_a_mouth_falls_evenly_to_its_corner():
+    """seen from the side a living mouth's line is nearly straight: half way back it has fallen about half (0.35 to 0.5), not a quarter and then a plunge (25 Dec: a clownfish that sulked)"""
+    assert 0.35 < 0.5 ** living.FALL <= 0.5
+
+
+def test_the_mouths_line_starts_where_the_living_file_says():
+    # (26 Dec: with the line at the snout's very tip a snapper and a trevally wore a duck's bill)
+    at = {}
+    for f in (0.0, -0.012): R = living.apply(D, dict(LV, fins={}, mouth=dict(corner=[0.086, -0.025], fall=1.2, front=f, lip_low=[0.02, 0.014])))['record']; at[f] = R['mouth']['seam']
+    SL = R['outline']['end']; assert abs((at[-0.012][0][1] - at[0.0][0][1]) / SL + 0.012) < 1e-4 and at[-0.012][-1] == at[0.0][-1] and all(a[1] >= b[1] for a, b in zip(at[-0.012], at[-0.012][1:]))
+    again = living.apply(living.apply(D, dict(LV, fins={})), dict(LV, fins={}))['record']; once = living.apply(D, dict(LV, fins={}))['record']     # laid on twice it stays where it was
+    assert np.allclose(again['mouth']['seam'], once['mouth']['seam'], atol=0.02) and abs(again['skeleton']['eye']['y'] - once['skeleton']['eye']['y']) < 0.02
+    assert R['lips']['thick']['lo'] == [round(0.02 * SL, 3), round(0.014 * SL, 3)]
+
+
+def test_a_faces_marks_go_with_its_eye():
+    # (26 Dec: a moon wrasse's bands all run to its eye; the eye went up a whole eye, the bands stayed)
+    marks = [dict(prepattern=dict(outlines=[[[0.098, -0.08], [0.098, 1.0], [0.098, -1.0], [0.05, 0.2], [0.4, 0.1], [0.0, 0.1]]])), dict(name='spots, nothing laid by hand')]
+    R = dict(paint=dict(marks=marks)); living.marks_with_eye(R, 0.098, -0.08, 0.092, 0.24); o = R['paint']['marks'][0]['prepattern']['outlines'][0]
+    assert np.allclose(o[0], [0.092, 0.24], atol=1e-3) and o[1][1] == 1.0 and o[2][1] == -1.0 and 0.2 < o[3][1] < 1 and o[4:] == [[0.4, 0.1], [0.0, 0.1]]
+
+
+def test_the_gill_opening_ends_where_the_throat_holds_it():
+    R0 = living.apply(D, dict(LV, fins={}))['record']; SL = R0['outline']['end']; I0 = R0['skeleton']['gills']['interopercle']; at = round(max(p[0] for p in I0) / SL - 0.03, 4)
+    I = living.apply(D, dict(LV, fins={}, cover=dict(apex=at)))['record']['skeleton']['gills']['interopercle']; x = [p[0] for p in I]
+    assert abs(min(x) / SL - at) < 1e-3 and abs(max(x) - max(p[0] for p in I0)) < 0.02 and [p[1:] for p in I] == [p[1:] for p in I0]

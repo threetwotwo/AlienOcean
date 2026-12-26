@@ -40,7 +40,8 @@ func _live() -> Array:
 	for n in g.level.plugs: if n.get("groups") is Array: for q in n.groups: l.append([q.mid, "far fish"])
 	for s in g.school_nodes: l.append([s.sim.centroid() if s.sim != null and s.sim.has_method("centroid") else s.home, "school"])
 	return l
-func _before(m_: float) -> Vector3: return _mid() + (w(STAND[0], STAND[1], STAND[2]) - _mid()).normalized() * m_
+## She comes to them by STAND; once her camera is up she stays on the side where she is (drawn back to STAND from the far side she swam round and round over them and never had one still in the picture).
+func _before(m_: float) -> Vector3: return _mid() + ((g.girl.eye_point() if i < plan.size() and plan[i][0] == "watch" else w(STAND[0], STAND[1], STAND[2])) - _mid()).normalized() * m_
 
 ## Every coral and stone that should be solid: a line from above to its middle meets something before it gets there. -> [solid, asked]
 func _solid() -> Array:
@@ -51,6 +52,7 @@ func _solid() -> Array:
 		n += 1; ok += int(not space.intersect_ray(q).is_empty())
 	return [ok, n]
 var solid := []
+var corals := PackedVector3Array()
 
 ## [m to the nearest coral, m to the nearest animal]
 func _row() -> Array:
@@ -58,7 +60,15 @@ func _row() -> Array:
 		solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
 		for q in g.level.plugs: if q.has_signal("passed"): q.passed.connect(func(to: String) -> void: marks.append([snappedf(g.clock.t, 0.1), "through the door to " + to]))
 	var p: Vector3 = g.girl.centre(); var c := 1e9; var a := 1e9
-	for s: Vector3 in g.level.place.cell.seat: c = minf(c, s.distance_squared_to(p))
+	if corals.is_empty():      # rubble and shells in the sand are no coral she comes to: they're told by the name of their file
+		var seats: Array = g.level.place.cell.seat; var k := 0
+		for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/scene.json")).reef:
+			var bits: bool = String(r.file).get_file().begins_with("seam_") or String(r.file).get_file().begins_with("debris_")
+			for m in r.at:
+				if not bits: corals.append(seats[k])
+				k += 1
+		assert(k == seats.size())
+	for s: Vector3 in corals: c = minf(c, s.distance_squared_to(p))
 	for q in _live(): a = minf(a, p.distance_to(q[0]))
 	return [snappedf(sqrt(c), 0.1), snappedf(a, 0.1)]
 

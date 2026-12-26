@@ -410,7 +410,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		exertion += (eff - exertion) * BM.expk(1.0 / (2.5 if eff > exertion else 9.0), sdt)
 		goal_freq = maxf(goal_freq, 0.21 + 0.26 * exertion)
 		goal_amp = maxf(goal_amp, 1.0 + 0.45 * exertion)
-		goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt)
+		goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
 	var prev_phase := breath_phase
 	var breath_freq: float = breath_freq_spring.step(goal_freq, 1.1, sdt)
 	var breath_amp: float = breath_amp_spring.step(goal_amp, 1.1, sdt)
@@ -953,7 +953,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 ## step frequency), so strokes and steps fall on the same part of every breath. Frequency only (the phase stays
 ## continuous, the frequency spring smooths it); held within -15 % / +18 % of what effort asks, the ratio N kept
 ## with hysteresis so it never flips back and forth. The rig locks the stroke phase to the breath (body_rig).
-func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: float) -> float:
+func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: float, ahead := 0.0) -> float:
 	var want_w := _cl(w_in, 0.0, 1.0) if cad_hz > 0.05 else 0.0
 	_lock_w += (want_w - _lock_w) * BM.expk(1.0 / 0.8, dt)
 	if cad_hz <= 0.05 or goal <= 0.0:
@@ -963,7 +963,8 @@ func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: f
 	var ratio := cad_hz / maxf(goal_n, 0.05)
 	if _lock_n <= 0 or absf(ratio - float(_lock_n)) > 0.62:
 		_lock_n = clampi(roundi(ratio), 1, 12)
-	var locked := _cl(cad_hz / float(_lock_n), goal * 0.85, goal * 1.18)
+	# (ahead, on land where she walks as recorded people do: the first seconds of a run, the number belongs to where the effort takes the breath, so the breath may already go half way there)
+	var locked := _cl(cad_hz / float(_lock_n), goal * 0.85, maxf(goal, lerpf(goal, goal_n, ahead)) * 1.18)
 	return lerpf(goal, locked, _lock_w)
 
 ## the breath is turning: near the top of the inhale or the start of the next (where breath_inflection fires)

@@ -46,9 +46,9 @@
   },
   {
    "name": "behind the left reef, over the open sand",
-   "species": "abudefduf_vaigiensis",
-   "n": 180,
-   "body_m": 0.19,
+   "species": "lutjanus_kasmira",
+   "n": 110,
+   "body_m": 0.29,
    "long": 7,
    "wide": 1.2,
    "speed": 0.45,
@@ -106,32 +106,75 @@
     [
      5.2,
      18.8,
-     -8.6
+     -7.8
     ],
     [
      9,
      18.3,
-     -9.0
+     -8.2
     ],
     [
      13.4,
      18.6,
-     -8.8
+     -8.0
     ],
     [
      15.4,
      21.6,
-     -8.2
+     -7.4
     ],
     [
      11.6,
      23.6,
-     -8.1
+     -7.3
     ],
     [
      6.6,
      22.4,
-     -8.4
+     -7.6
+    ]
+   ]
+  },
+  {
+   "name": "at her start, in the open water between the great fan and the violet reef",
+   "species": "lutjanus_kasmira",
+   "n": 90,
+   "body_m": 0.27,
+   "long": 3.6,
+   "wide": 0.8,
+   "speed": 0.35,
+   "seed": 31,
+   "start": 0.1,
+   "way": [
+    [
+     -24.11,
+     -40.74,
+     -5.43
+    ],
+    [
+     -25.61,
+     -41.41,
+     -5.03
+    ],
+    [
+     -26.44,
+     -43.56,
+     -4.83
+    ],
+    [
+     -25.79,
+     -45.06,
+     -5.13
+    ],
+    [
+     -24.29,
+     -44.39,
+     -5.43
+    ],
+    [
+     -23.46,
+     -42.24,
+     -5.63
     ]
    ]
   }

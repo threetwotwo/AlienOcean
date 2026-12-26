@@ -153,7 +153,7 @@ void fragment() {
 	}
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(water_under_lp, water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
@@ -212,7 +212,9 @@ void fragment() {
 	}
 	tok = 1.0 - obj;
 	// the sky along the refracted ray, x n^2 (v92 SkyFree 1: the sky's own brightness); 0.4.0: or what stands there
-	acc += tr * mix(sky_dome_nits(sea_gdt(Tn)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
+	// (with "under_pale" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole; 2.2 times as bright, as that rim was: the glints live by it)
+	vec3 Ts = water_under_pale > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), clamp(water_under_pale, 0.0, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
+	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * (1.0 + 1.2 * clamp(water_under_pale, 0.0, 1.0)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
@@ -226,6 +228,7 @@ void fragment() {
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
@@ -424,6 +427,23 @@ void fragment() {
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {
 		col = max(col * way_t + way_l, vec3(0.0));
+		// ART (25 Dec, critics: "like cut paper", then "rough water"): a window of clear sky is many times brighter than the water round it and so strong a blue that the film clips it to
+		// one flat colour with a cut edge. An eye down there sees pale daylight, softly. "under_soft": the share of the contrast against the level water that is taken out, more the
+		// lower the look, with a shoulder so that nothing clips; "under_pale": how far the bright turns to pale turquoise, by its own brightness, so no edge of its own is drawn
+		if (water_under_soft + water_under_pale > 0.0) {
+			const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+			float b = max(dot(glow0(v_sun0, v_sky0, normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 400.0) * water_exposure * way_t + way_l, LW), 1e-6), l = max(dot(col, LW), 1e-6);
+			float x = (l / b - 1.0) * (1.0 - water_under_soft) * mix(1.0, smoothstep(0.1, 0.8, I.z), min(2.0 * water_under_soft, 1.0));
+			// "under_crisp": a wide rim ("under_edge") gives many ripples, but each one blurred, "smeared streaks" to three rounds of critics; here its slope is made steep again, about the middle of the rim, so the many stay and each has a form
+			x = mix(x, x > 0.0 ? x * mix(2.4, smoothstep(0.35, 1.5, x) * 1.1, smoothstep(0.2, 0.45, I.z)) : x * 1.6, water_under_crisp);   // (low over the horizon there are no windows, only faint ripples: those are made plainer, not taken away)
+			if (x > 5.0) x = 5.0 + (x - 5.0) / (1.0 + 0.28 * (x - 5.0));   // the shoulder: at most 8.6, under the film's white
+			// a wide window straight above is no flat white sheet: the waves tilt it, lighter and darker. After the shoulder, or that presses it flat again (round 56: 207 to 209 of 255 all over)
+			if (x > 0.0) x *= 1.0 + water_under_crisp * clamp(3.5 * dot(S.xy, vec2(0.7)), -0.8, 1.1);
+			// "under_band": looking level, no wave tips far enough to open a window, so the surface far off is one flat teal (critics, twice). ART: those that tip toward the eye, and so
+			// come nearest to a window, catch some of its pale light: a broken band that follows the drawn waves
+			if (water_under_band > 0.0) x += water_under_band * pow(clamp(-dot(I.xy, S.xy) / 0.2, 0.0, 1.0), 1.5) * smoothstep(0.22, 0.36, I.z) * (1.0 - smoothstep(0.38, 0.52, I.z));
+			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
+		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play

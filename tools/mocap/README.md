@@ -15,9 +15,12 @@ Portable (numpy only, no project names). Used by the girl's body work to calibra
   `python3 swim.py --rig dir/B101_60.json:9:17` / `--ref 126_06.bvh` (prone clips on a support: shapes only, no water timing).
   The rig's gate is `engine/godot/tests/check_swim_calib.py` (J71).
 - `fetch_cmu.py`: downloads the clip set (walks, runs, moves, prone swim strokes).
+- `people_walk.py`: recorded walks, runs, turns and stops of real people laid on the finished girl, written as tables to `engine/godot/assets/girl/walk/`;
+  `core/m04_body/people_walk.gd` plays them. Films: `engine/godot/tools/girl_walk_film.gd`. AO_GIRL_WALK=own shows her old walk made of rules,
+  calm or springy one mood only; without it she is calm, and springy now and then (`body_rig.gd` `_pw_mood`).
 - `selftest.py <walk.bvh>`: a real walk measures as a walk; planted faults (frozen arms, arms a third of a cycle late) are caught.
 
 Licences: CMU Graphics Lab Motion Capture Database, free for research and commercial use. Credit: "The data used in this
 project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." BVH conversion by
-Bruce Hahne (cgspeed), no added restrictions. 100STYLE (CC BY 4.0) may be added later. Refused: LAFAN1 (CC BY-NC-ND),
+Bruce Hahne (cgspeed), no added restrictions. 100STYLE (CC BY 4.0) is in the girl's walk, credit: `engine/godot/assets/girl/walk/CREDITS.md`. Refused: LAFAN1 (CC BY-NC-ND),
 Bandai Namco dataset (CC BY-NC 4.0): non-commercial.

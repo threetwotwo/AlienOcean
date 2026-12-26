@@ -87,6 +87,9 @@ RING_HOLD = 7.0              # DEFAULT (deg): a head whose skin ring lies furthe
                              # back to it: 1 deg inside the line's leave-one-out error (8.0, checks.EA1_TOL)
 SWELL_SLOPE = 0.75           # DEFAULT: where the swelling stands high (the brow of a high eye) it runs out further, no steeper than this
                              # (rise over run), as far as the scans' band lets the skin ring fill (RING_HOLD) and never past SWELL_MAX
+UNDER_EYE = (0.25, 0.25)     # DEFAULT: under the eye the swelling runs out this much gentler, and the roll round it is this share of its height: the skin below an eye lies flush on the cheek
+                             # (living snappers, iNaturalist 25906811, 14126203). As steep and as high there as over the eye, the eye stood on a mound whose underside fell into shade
+                             # with a hard edge: "a dirty smudge", "a button in a machined ring" (blind judge, 25 Dec)
 SWELL_MAX = 3.0              # DEFAULT (x eye radius): HP-HEAD-ORBIT-1 read the scan skin profile to 2.0 R; the ring ends at 2.4
 ORBIT_TISSUE = 0.05          # DEFAULT (x eye radius): the soft tissue over the orbit's bony margin: a low roll of skin round the eye, this high over
                              # the swelling, its crest on the margin (the record's orbit radius), run out to nothing at the eye's edge and as far
@@ -603,7 +606,7 @@ class Form:
         bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(pre_line, float); tg = np.gradient(pp, axis=0)
         nn = np.c_[-tg[:, 1], tg[:, 0]] / (np.linalg.norm(tg, axis=1, keepdims=True) + 1e-12)
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
-        pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
+        pre_u = side(pp + bev * nn); show = float(np.clip((CV.get('show') or (1.0, 1.0))[1], 0, 1)); tuck = min(1.0, PLATE_TUCK * PREOP_STEP) * show          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
             xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = low_end(pre_line)
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
@@ -614,8 +617,10 @@ class Form:
         else:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
+        if out and out[-1]['name'] == 'gill cover': out[-1]['show'] = float(np.clip((CV.get('show') or (1.0, 1.0))[0], 0, 1))      # (... and the cover's own: on a clownfish swimming free hardly a line runs down its white band, 26 Dec)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
-        plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
+        plate('preopercle', step * PREOP_STEP * max(show, 0.04), [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
+        if out and out[-1]['name'] == 'preopercle': out[-1]['show'] = show      # (record skeleton.gills.show: a triggerfish's or an idol's lies hidden under a thick skin; its low limb ran along the cheek as a second mouth, 25 Dec)
         if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
             # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is
             # step + what the cover has at the nearest stretch of the margin (stand: the cover's thickness along the margin; plates),
@@ -655,7 +660,7 @@ class Form:
                     tail_l, tail_u = side(np.c_[xs + 0.004, ylo]), side(np.c_[xs, yup])
                     mx_src += '; runs on behind the corner to the end of record jaw.maxilla (a blade MAXILLA_END_H of its height at its end)'
         lo_all = np.r_[lower, tail_l]; up_all = np.r_[upper, tail_u]
-        plate('maxilla', step * MAXILLA_STEP, [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
+        plate('maxilla', step * MAXILLA_STEP * MO.get('maxilla_show', 1.0), [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
         # lower jaw: each ramus lies between the dentary line (outer, seen from the side) and the mandible's lower edge
         # (inner, seen from below); the two meet at the chin, so from below they read as a V with the throat skin between
         JW = rec.get('jaw') or {}; dn, lo = JW.get('dentary'), JW.get('low'); tip = self.ml[np.argmin(self.ml[:, 0])]
@@ -1096,7 +1101,7 @@ class Form:
 
         def build(tau, slope=SWELL_SLOPE):
             """the head turned by tau, the eye's plane on it, the swelling to that plane; returns the built skin ring."""
-            self._orb = dict(tau=tau, D=None, past=past, roll=ORBIT_TISSUE * er, far=HOLD_REACH if tau else 0.0)
+            self._orb = dict(tau=tau, D=None, past=past, roll=self.EY.get('rim', ORBIT_TISSUE) * er, far=HOLD_REACH if tau else 0.0)
             I['up_h'], I['fwd_h'], _, _ = self.skin_ring()                           # the head as held, before the swelling
             up = a['up'] if a.get('up') is not None else float(np.clip(I['up_h'] - AIM_BELOW_SKIN, *AIM_UP))
             fwd = a['fwd'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
@@ -1139,7 +1144,7 @@ class Form:
             # each spoke's run: SWELL_REACH, or longer where the swelling is high, so it is no steeper than `slope` (a smoothstep's
             # steepest slope is 1.5 x rise / run)
             # (taken smoothly between its two limits: a run with a corner in it round the rim is a crease along that spoke)
-            L = np.hypot(1.5 * D / er / slope, SWELL_REACH - 1); L = L / (1 + (L / (SWELL_MAX - 1)) ** 6) ** (1 / 6)
+            L = np.hypot(1.5 * D / er / (slope * self.under_eye(np.sin(np.r_[ph, ph[0]]), UNDER_EYE[0])), SWELL_REACH - 1); L = L / (1 + (L / (SWELL_MAX - 1)) ** 6) ** (1 / 6)
             self._orb.update(n=n, zd=zd, D=D, L=L, far=max(self._orb['far'], 1 + float(L.max())))
             I.update(up=up, fwd=fwd, lam=lam, z1=z1, t=t, zd=zd)
             return self.skin_ring()[0]
@@ -1163,8 +1168,8 @@ class Form:
                 if abs(r1_ - goal) < 0.02 or abs(r1_ - r0_) < 1e-9: break
                 t0_, r0_, t1_ = t1_, r1_, t1_ + (goal - r1_) * (t1_ - t0_) / (r1_ - r0_)
             tau = float(t1_); ring = build(tau, slope)
-        # the soft tissue's roll: ORBIT_TISSUE high, or as high as the loft's rays carry it on this head (roll_room)
-        room = self.roll_room(); self._orb['roll'] = float(min(ORBIT_TISSUE * er, room))
+        # the soft tissue's roll: as high as the record says (skeleton.eye.rim) or ORBIT_TISSUE, or as high as the loft's rays carry it on this head (roll_room)
+        room = self.roll_room(); self._orb['roll'] = float(min(EY.get('rim', ORBIT_TISSUE) * er, room))
         fwd1 = self.skin_ring()[1]; rim = self.z_on(qx, qy)
         return dict(roll_R=round(self._orb['roll'] / er, 4), roll_room_R=round(float(min(room / er, 9.999)), 4), roll_at_R=round(self.orbit_margin(), 3),
                     aim_up_deg=round(I['up'], 1), aim_fwd_deg=round(I['fwd'], 1), bare_skin_up_deg=round(up0, 1), bare_skin_fwd_deg=round(fwd0, 1),
@@ -1179,6 +1184,11 @@ class Form:
         radius), never nearer the eye's middle than ORBIT_NEAR, and no further than half-way to where the swelling has run out (the
         roll on it ends inside the swelling)."""
         return float(np.clip(float(self.EY.get('orbit') or 0.0) / self.er, ORBIT_NEAR, 1 + 0.5 * (SWELL_REACH - 1)))
+
+    @staticmethod
+    def under_eye(up, share):
+        """1 over the eye, `share` under it, evenly between. up: the sine of the way out from the eye's middle."""
+        t = np.clip((np.asarray(up, float) + 0.6) / 1.0, 0, 1); return share + (1 - share) * t * t * (3 - 2 * t)
 
     def orbit_roll(self, rho):
         """the soft tissue roll's height at rho eye radii from the eye's middle, 0..1: nothing at the rim, 1 on the orbit's margin,
@@ -1547,7 +1557,7 @@ class Form:
         # the soft tissue over the orbit's margin (ORBIT_TISSUE): a roll ON the swelling, nothing at the rim (the skin still leaves
         # the eye's plane there with the plane's own slope), highest on the margin, nothing again as far outside it. It ends with
         # the swelling at the upper jaw and under the roof's edge, and may show on the bulge in the top view by its own height
-        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * s_ * edge
+        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * self.under_eye(dy / er / np.maximum(rho, 1e-6), self.EY.get('rim_low', UNDER_EYE[1])) * s_ * edge
         kk[near] = np.maximum(z, HOLD_K[0] * z0) / z0; k[m] = kk
         return k
 

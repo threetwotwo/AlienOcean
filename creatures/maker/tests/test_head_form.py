@@ -161,7 +161,7 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     one); a record that says nothing keeps the style's. Planted: the pale ring."""
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
-    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    ST = dict(ao_style.PROFILES['nemo']['eye'], uneven=0.0); x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
     draw = lambda **lk: M.styled_iris(col, dict(iris=[0.66, 0.31, 0.06], look=dict(iris2='#d9a441', **lk)), uv, x, y, s, ST)
     old, own = draw(inner=0.06, bright=1.0, strands=1.0), draw(inner=0.06, ring=0.55, bright=0.55, strands=1.0); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
     assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
@@ -173,3 +173,166 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     # an iris measured dark stays dark where its look says nothing, and grey-brown, not the silver's beige (snapper, 25 Dec). Planted: every iris at the style's light and lean
     snap = lambda k: (monkeypatch.setattr(M, 'IRIS_MID', k), M.styled_iris(col, dict(iris=[0.306, 0.278, 0.298], look=dict(iris2='#40313b', silverC='#c9a640')), uv, x, y, s, ST)[mid].mean(0))[1]
     dark, beige = snap(M.IRIS_MID), snap(1e-3); assert dark @ L < 0.6 * (beige @ L) and dark[2] / dark[0] > 1.5 * beige[2] / beige[0], (dark, beige)
+
+
+def test_a_living_iris_is_not_one_even_ring():
+    """the gold is widest and brightest under the pupil and thin over it, the iris glows beside it and is dark over the top (four living snappers, 25 Dec: one even ring read as a
+    button); an iris the record draws whole, a clownfish's, stays as it is"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda u, **lk: M.styled_iris(col, dict(iris=[0.36, 0.235, 0.165], look=dict(silverC='#c9a640', **lk)), uv, x, y, s, dict(ST, uneven=u)) @ L
+    k = (s - 0.6) / 0.37; up = y / np.maximum(s, 1e-6); over, under = up > 0.7, up < -0.7; gold, mid = (k > 0.02) & (k < 0.12), (k > 0.5) & (k < 0.8)
+    a, b = draw(1.0), draw(0.0); r = lambda P, m: P[m & over].mean() / P[m & under].mean()
+    assert r(a, gold) < 0.6 * r(b, gold) and r(a, mid) < 0.75 * r(b, mid), (r(a, gold), r(b, gold), r(a, mid), r(b, mid))
+    near, far = (k > 0.2) & (k < 0.35) & under, (k > 0.6) & (k < 0.75) & under; assert a[near].mean() / a[far].mean() > 1.3 * b[near].mean() / b[far].mean()
+    own = dict(bright=0.62, ring=0.8, inner=0.06); assert np.allclose(draw(1.0, **own), draw(0.0, **own))
+
+
+def test_a_jaw_bone_under_thick_skin_hardly_shows():
+    """record mouth.maxilla_show 0.3 (a clownfish): the upper jaw bone's edge and the gum fold round the corner stand at under half of a bare bone's height, and the front of the lips stays; every fish's
+    bar runs smooth, no corner sharper than 12 degrees between its steps (25 Dec: a hook at the mouth's corner that sulked, a kink in the glint)"""
+    import os
+    from creature_maker.face import Face, tube
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']
+    def face(show): mo['maxilla_show'] = show; return Face(F)
+    bare, thick = face(1.0), face(0.3); d = np.diff(bare.mx, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); assert np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))).max() < 12
+    c = bare.mx[-5:-1, :2]; x = np.r_[c[:, 0], c[:, 0]]; y = np.r_[c[:, 1], c[:, 1] + 0.03]; P = np.stack([x, y, F.z_on(x, y)], -1); rise = lambda f: (lambda h: h[:4] - h[4:])(-f.sd(P)); a, b = rise(bare), rise(thick)
+    assert np.all(a > 0.0015) and np.all(b < 0.5 * a), (a, b)
+    tip = bare.M[2:5]; assert np.abs(bare.sd(tip) - thick.sd(tip)).max() < 0.0012
+
+
+def test_a_silver_iris_shows_the_sheet_under_its_stain():
+    """the engine lights a sheet of silver under the iris (25 Dec): as much of it as the record's mirror share says, tinted by its silver but never dyed; an iris in the face's own colour (a clownfish) has none"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; f = lambda **lk: M.foil(dict(silver=0.42, look=lk), ST); snap = f(silver=0.6, silverC='#c9a640')
+    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.1, snap
+    assert f(silver=0.2)[3] < 0.35 and f(ring=0.8, silver=0.6)[3] == 0.0 and f(ring=0.8, foil=0.5)[3] == 0.5 and max(f(silver=2.0)) <= 0.9
+
+
+def test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip():
+    """record mouth.plate (a perch-like fish, 25 Dec: two lips that thinned to points read as tusks): the blade is a third of the eye's width tall at its end and stands out over the skin round it and
+    over the lower lip, which stays thick to the corner; the lower jaw's own skin carries none of it, so it stays behind when the mouth opens"""
+    import os
+    from creature_maker.face import Face, PLATE_OUT
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']; bare = Face(F); mo['plate'] = 1.0; f = Face(F)
+    bare.show = 0.0; c, r = f.blade[-1, :2], f.bladeR[-1]; assert 0.28 < r / F.er < 0.42 and f.rl[12] > 1.25 * bare.rl[12] and abs(f.rl[0] / bare.rl[0] - 1) < 0.05
+    on = lambda x, y: np.stack([x, y, F.z_on(x, y)], -1); e = f.blade[-1, :2] - f.blade[-8, :2]; e /= np.linalg.norm(e); n = np.array([-e[1], e[0]]); mid = f.blade[-12, :2] - 0.6 * f.bladeR[-12] * n
+    inside = on(np.array([mid[0]]), np.array([mid[1]])); round_ = np.array([mid + n * (r + 0.006), c + e * (r + 0.006)]); round_ = on(round_[:, 0], round_[:, 1])
+    h = lambda G, P, **k: -G.sd(P, **k); rise = lambda P: h(f, P) - h(bare, P); assert rise(inside)[0] > 0.5 * PLATE_OUT and np.abs(rise(round_)).max() < 0.2 * PLATE_OUT, (rise(inside), rise(round_))      # (against the same face without it or the old thin bar: the cheek swells there too)
+    under = f.M[13:16] + [0, 0.001, 0]; low = f.sd(under, jaw=-np.ones(3)) - f.sd(under, jaw=np.ones(3)); assert low.min() > 0.4 * PLATE_OUT, low
+
+
+def test_soft_lips_are_full_in_the_middle_and_grow_into_the_cheek(tmp_path):
+    """record mouth.soft (living clownfish head-on, 26 Dec): the lips stand further out over the slit than before, sink under the skin toward the corner, and the mouth's shade fades there; unsaid, nothing changes."""
+    import copy
+    import json
+    import os
+    from creature_maker.face import Face
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); E = copy.deepcopy(D); E['record']['mouth']['soft'] = 0.8
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); a, b = (Face(Form(adapt(put(n, R)))) for n, R in (('a.json', D), ('b.json', E)))
+    ra, rb = a.ru, b.ru; proud = lambda f: np.einsum('ij,ij->i', f.Cu - f.M, f.N) + f.ru
+    assert (proud(b) - proud(a))[1] > 0.08 * ra[1] and (proud(b) - proud(a))[20] < -0.2 * ra[20] and rb[20] < 0.75 * ra[20]
+    q = b.quiet(b.M); assert q[1] > 0.99 and q[20] < 0.45 and b.quiet(b.M + [0.2, 0, 0]).min() > 0.99 and (a.quiet(a.M) == 1).all()
+
+
+def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
+    """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
+    corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""
+    import copy
+    import json
+    import os
+    from creature_maker.face import Face, PLATE_OUT
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); D['record']['mouth']['plate'] = 1.0; E = copy.deepcopy(D); E['record']['mouth']['plate_end'] = 0.55
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); F0, F1 = Form(adapt(put('a.json', D))), Form(adapt(put('b.json', E))); knob, f = Face(F0), Face(F1); assert knob.cut is None and f.bladeR[-1] > 1.4 * knob.bladeR[-1] and f.bladeR[-1] > 1.3 * f.bladeR[30]
+    c, e, r = f.cut; n = np.array([-e[1], e[0]]); bare = copy.copy(f); bare.plate = 0.0
+    at = lambda along, across: (lambda q: np.stack([q[:, 0], q[:, 1], F1.z_on(q[:, 0], q[:, 1])], -1))(c[:2] + along * r * e[:2] + np.asarray(across)[:, None] * r * n); far = lambda P: -(f.bar(P))
+    assert far(at(-0.5, [-0.6, 0.0, 0.6])).min() > 0 and far(at(0.35, [-0.6, 0.0, 0.6])).max() < 0, (far(at(-0.5, [-0.6, 0.0, 0.6])), far(at(0.35, [-0.6, 0.0, 0.6])))
+    assert -knob.bar(np.r_[[knob.blade[-1] + 0.5 * knob.bladeR[-1] * e]])[0] > 0      # (a round end reaches on)
+
+
+def test_an_iris_may_be_built_in_rings():
+    """look.band = [where, half width, how dark]: a jack's iris has a brown band between two golds; look.line narrows the bright line at the pupil; unsaid, nothing changes"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.45, iris_edge=0.92); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda **lk: M.styled_iris(col, dict(iris=[0.525, 0.396, 0.169], look=dict(strands=0.0, edge=1.0, **lk)), uv, x, y, s, dict(ST, uneven=0.0)) @ L
+    k = (s - 0.45) / 0.47; at = lambda P, c: P[np.abs(k - c) < 0.03].mean(); a, b = draw(), draw(band=[0.48, 0.18, 0.75])
+    assert at(b, 0.48) < 0.35 * at(a, 0.48) and at(b, 0.9) > 0.9 * at(a, 0.9) and at(b, 0.02) > 0.95 * at(a, 0.02), [at(b, c) / at(a, c) for c in (0.02, 0.48, 0.9)]
+    assert at(draw(line=0.45), 0.12) < 0.9 * at(a, 0.12) and np.allclose(draw(line=1.0), a)
+
+
+
+def test_the_coats_dark_bar_may_run_on_over_the_iris():
+    """look.bar = [degrees over the snout, half width in eye radii, how dark]: a convict surgeonfish's iris shines before and behind its bar and is dark over and under the pupil; unsaid, nothing changes"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.45, iris_edge=0.92); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda **lk: M.styled_iris(col, dict(iris=[0.525, 0.396, 0.169], look=dict(strands=0.0, edge=1.0, **lk)), uv, x, y, s, dict(ST, uneven=0.0)) @ L
+    a, b = draw(), draw(bar=[90, 0.4, 0.8]); at = lambda P, u, v: P[np.hypot(x - u, y - v) < 0.05].mean()
+    assert all(at(b, 0, v) < 0.3 * at(a, 0, v) for v in (-0.75, 0.75)) and all(at(b, u, 0) > 0.98 * at(a, u, 0) for u in (-0.75, 0.75))
+
+def test_a_pupil_may_run_out_in_a_point():
+    """look.point = [share, degrees over the snout]: the pupil's edge lies further out there and nowhere else; none given = the old round edge."""
+    from creature_maker.eye_look import maps as M
+    a = np.radians([15.0, 195.0, 105.0]); k = M.pointed(np.cos(a), np.sin(a), [0.12, 15])
+    assert abs(k[0] - 1.12) < 1e-9 and np.abs(k[1:] - 1).max() < 0.002, k
+    assert M.pointed(np.cos(a), np.sin(a), None) == 1.0
+
+
+def test_a_nostril_with_no_room_for_a_hole_is_a_slit():
+    """a cell too low for a round nostril takes a slit along it (NOSTRIL_SLIT), one too small for that still none."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import small
+    from creature_maker.mesh import SKIN_TAGS
+
+    def lay(h):
+        m = NS(verts=[[0, 0, 0.01], [0.012, 0, 0.01], [0.012, h, 0.01], [0, h, 0.01]], faces=[[0, 1, 2, 3]], ftag=[list(SKIN_TAGS)[0]], vuv=[[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]])
+        m.add_v = lambda p, u, v: (m.verts.append(list(p)), m.vuv.append([u, v]), len(m.verts) - 1)[2]
+        m.add_face = lambda f, t: (m.faces.append(list(f)), m.ftag.append(t))
+        B = NS(form=NS(z_on=lambda x, y: 0.01), mesh=m, rec=dict(nostrils=[dict(x=0.006, y=h / 2, r=0.0036, depth=0.0015)]), sharp=[], sink={}, rolls=lambda: [], junctions=lambda: [], commissures=[], eye=dict(rims=[], tucks=[]), mouth=NS(MROWS=[]))
+        small.build_nostrils(B); return next(n for n in B.nostrils if n['side'] > 0)
+    hole, slit, none = lay(0.0105), lay(0.0062), lay(0.003)
+    assert hole['laid'] and abs(hole['r_slit'][0] - hole['r_slit'][1]) < 1e-9
+    assert slit['laid'] and slit['r_slit'][0] < 0.75 * slit['r_slit'][1] and not none['laid'], (slit['r_slit'], none)
+
+
+def test_a_record_quiets_its_gill_covers_line_as_well_as_its_cheek_bones(trev):
+    """record skeleton.gills.show [cover, preopercle] reaches both plates the coat draws (coat/skin.margins); unsaid, both stand whole. Up to 26 Dec only the second did: a clownfish's cover cut a groove down its white band."""
+    from creature_maker.coat import skin
+    r = copy.deepcopy(trev); r['cover']['show'] = [0.4, 0.3]; one, two = ({p['name']: p for p in F.Form(q)._plates(q)} for q in (trev, r))
+    assert [two[n]['show'] for n in ('gill cover', 'preopercle')] == [0.4, 0.3] and [one[n]['show'] for n in ('gill cover', 'preopercle')] == [1.0, 1.0]
+    M = np.concatenate(two['gill cover']['free']); P = M[len(M) // 3] + np.array([[0.002, 0, 0]]); draw = lambda p: float(np.abs(skin.to_lab(skin.margins(np.full((1, 3), 0.6), P, [p], (0.2, 0.03), {'gap': 1.0})) - skin.to_lab(np.full((1, 3), 0.6))).max())
+    assert 0.3 * draw(one['gill cover']) < draw(two['gill cover']) < 0.5 * draw(one['gill cover'])
+
+
+def test_what_a_record_says_of_its_heads_scales_reaches_the_coat(tmp_path):
+    """said and never read: for a day `front`, `show` and `net` stood in the sergeant major's record and changed nothing (26 Dec)"""
+    import json
+    D = json.load(open(TREV)); r = D['record']; f = tmp_path / 'r.json'
+    def read(): f.write_text(json.dumps(D)); return record.adapt(str(f))['scales']
+    r['scales'] = dict(r['scales'], net=0.8, head=dict(show=0.9, front=2.0, size=0.5, rim=[1.1, 1.4], _origin='x')); S = read()
+    assert S['net'] == 0.8 and {k: S['head'][k] for k in ('show', 'front', 'size', 'rim')} == dict(show=0.9, front=2.0, size=0.5, rim=[1.1, 1.4])
+    assert set(S['head']) >= {'cheek', 'opercle', 'nape'}                                      # ... beside where the head is scaled at all
+    r['scales']['head'] = dict(fornt=1)
+    with pytest.raises(ValueError, match='fornt'): read()
+
+
+def test_a_record_says_how_high_the_ring_of_skin_round_its_eye_stands(tmp_path):
+    """skeleton.eye.rim (x eye radius) and rim_low (its share under the eye): a clownfish's eyes stand in soft raised rings, most of all where it is seen head-on. Not stated: every fish's own as before."""
+    import json
+    D = json.load(open(TREV)); p = str(tmp_path / 'r.json')
+    def ring(**k):
+        r = copy.deepcopy(D); r['record']['skeleton']['eye'].update(k); json.dump(r, open(p, 'w')); f = F.Form(record.adapt(p)); m = f.orbit_margin() * f.er
+        return [float(f.z_on(np.array([f.ex]), np.array([f.eyy + s * m]))[0]) for s in (1, -1)] + [f.er]
+    a, b, c = ring(), ring(rim=F.ORBIT_TISSUE, rim_low=F.UNDER_EYE[1]), ring(rim=0.12, rim_low=0.8); assert np.allclose(a, b)
+    over, under = (c[0] - a[0]) / a[2], (c[1] - a[1]) / a[2]; assert over > 0.03 and under > 0.03, (over, under)      # planted: the constants alone, 0.05 over the eye and a quarter of it under

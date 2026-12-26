@@ -23,6 +23,7 @@ import numpy as np
 KEYS = ('top', 'bot', 'width', 'eye', 'fins')
 FIN_KEYS = ('len', 'fan', 'sweep')
 LIMIT = dict(top=0.06, bot=0.06, width=0.08, eye=0.10, len=0.15, fan=0.15, sweep=0.15)      # how far a push may go from the living fish (share)
+FINS_MEET, MEET_EASE = 0.012, 0.4      # DEFAULTS: back fins whose traced edges come this near (SL) are two parts of one; each goes over to the push they share over this much of its length
 STATIONS = 160        # DEFAULT: outline points a pushed edge is written at
 ROOT_EASE = 0.9       # DEFAULT: a side fin's or a tail's spread reaches its full push this share of the fin's length from the root, so the root keeps the body's height
 r2 = lambda v: round(float(v), 2)
@@ -39,8 +40,8 @@ def edge_of(P):
 
 
 def axis(R):
-    """the body's own axis as y(u): from the mouth's front to the middle of the tail's root"""
-    O = R['outline']; SL = float(O['end']); m = R['mouth']['seam'][0][1]; e = 0.5 * float(edge_of(O['top'])(SL) + edge_of(O['bot'])(SL)); return lambda u: m + (e - m) * np.asarray(u, float) / SL
+    """the body's own axis as y(u): from the mouth's front to the middle of the tail's root. A mouth whose line was set off the axis (living file, mouth.front) says by how much: the axis stays where it was"""
+    O = R['outline']; SL = float(O['end']); m = R['mouth']['seam'][0][1] - float(R['mouth'].get('_off_axis') or 0); e = 0.5 * float(edge_of(O['top'])(SL) + edge_of(O['bot'])(SL)); return lambda u: m + (e - m) * np.asarray(u, float) / SL
 
 
 def fin_heights(m, skin, sgn):
@@ -86,11 +87,16 @@ def ride(R, old, F={}, skip=()):
     """every fin (but skip) goes with the skin it stands on, from the outline `old` to the record's own, and grows by F = {fin: {len, fan, sweep}}"""
     from . import reseat as RS
     O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; skin0, skin = ({k: edge_of(q[k]) for k in ('top', 'bot')} for q in (old, O))
+    push = lambda k: np.array([float(F.get(k, {}).get('len', 1)), float(F.get(k, {}).get('sweep', 0))]); E1, E2 = (np.asarray((M.get(k) or {}).get('edge') or [[np.inf] * 2], float) for k in ('d1', 'd2'))
+    meet = {'d1': (E1[-1, 0], 0.5 * (push('d1') + push('d2'))), 'd2': (E2[0, 0], 0.5 * (push('d1') + push('d2')))} if np.isfinite(E1[-1, 0] + E2[0, 0]) and np.linalg.norm(E1[-1] - E2[0]) < FINS_MEET * SL else {}
     for k, side, sgn in (('d1', 'top', 1), ('d2', 'top', 1), ('d', 'top', 1), ('an', 'bot', -1)):
         if k not in M or k in skip: continue
-        q = F.get(k, {}); l, sw = float(q.get('len', 1)), float(q.get('sweep', 0))
+        l, sw = push(k)
         if M[k].get('edge'):
-            H = fin_heights(M[k], skin0[side], sgn); u, h = H[:, 0] + np.maximum(H[:, 1], 0) * sw, H[:, 1] * np.where(H[:, 1] > 0, l, 1); M[k]['edge'] = [[r2(a), r2(skin[side](a) + sgn * b)] for a, b in zip(u, h)]
+            H = fin_heights(M[k], skin0[side], sgn); lu, su = np.full(len(H), l), np.full(len(H), sw)
+            if k in meet:      # (two parts of one fin are pushed alike where they meet, each by its own share from there on: apart, a sergeant major's soft part stood a step over its spines)
+                w = np.clip(1 - np.abs(H[:, 0] - meet[k][0]) / (MEET_EASE * np.ptp(H[:, 0])), 0, 1); w = w * w * (3 - 2 * w); lu, su = lu + (meet[k][1][0] - l) * w, su + (meet[k][1][1] - sw) * w
+            u, h = H[:, 0] + np.maximum(H[:, 1], 0) * su, H[:, 1] * np.where(H[:, 1] > 0, lu, 1); M[k]['edge'] = [[r2(a), r2(skin[side](a) + sgn * b)] for a, b in zip(u, h)]
         M[k]['h'] = [round(v * l, 2) for v in M[k]['h']]
     C = M['caudal']; q = F.get('caudal', {})
     if C.get('edge') and 'caudal' not in skip:
@@ -126,6 +132,7 @@ def carry_marks(R, was):
         return max([reach(fin_heights(M[k], edge_of(Q['outline'][s]), g), u) for k, s, g in (('d1', 'top', 1), ('d2', 'top', 1), ('d', 'top', 1), ('an', 'bot', -1)) if (g > 0) == up and (M.get(k) or {}).get('edge')] or [0])
     for m in (R.get('paint') or {}).get('marks') or []:
         if not (isinstance(m, dict) and m.get('run_on')): continue
+        (m.get('prepattern') or {}).pop('places', None)          # (seen on the fish as it was: the heights go with its new shape)
         for o in (m.get('prepattern') or {}).get('outlines') or []:
             for p in o:
                 over = abs(p[1]) - 1

@@ -335,10 +335,12 @@ func _made_node(path: String) -> Node3D:
 		mi.layers = L_MADE; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.lod_bias = 1000.0
 	return n
 
-## A grown rock's paint is a map beside its file, not in it (DressCell.SKIN; a new skin leaves the .glb as it is): the made side wears that map.
+## A grown rock's paint is a map beside its file, not in it (DressCell.LIVING or SKIN; a new skin leaves the .glb as it is): the made side wears that map.
 static func _wear_coat(mi: MeshInstance3D, path: String) -> void:
-	var f := path.get_base_dir().trim_suffix("/baked").path_join("baked").path_join("T_%s_BC%s.png" % [path.get_file().get_basename(), DressCell.SKIN])
-	if not FileAccess.file_exists(f): return
+	var d := path.get_base_dir().trim_suffix("/baked").path_join("baked"); var f := ""
+	for q in [DressCell.LIVING, DressCell.SKIN]:
+		if f == "" and FileAccess.file_exists(d.path_join("T_%s_BC%s.png" % [path.get_file().get_basename(), q])): f = d.path_join("T_%s_BC%s.png" % [path.get_file().get_basename(), q])
+	if f == "": return
 	var m := StandardMaterial3D.new(); var im := Image.load_from_file(f); im.generate_mipmaps(); m.albedo_texture = ImageTexture.create_from_image(im)
 	for si in mi.mesh.get_surface_count(): mi.mesh.surface_set_material(si, m)
 
@@ -458,7 +460,7 @@ func _isolate_reef(s: Dictionary, eye: Vector3) -> Callable:
 	var fake := Camera3D.new(); sv.add_child(fake); fake.fov = GAME_FOV; fake.global_transform = cam.global_transform
 	var own: ShaderMaterial = ReefCell._mats[0]
 	var pm := paint(own) as ShaderMaterial
-	for m in [own, pm]: m.set_shader_parameter("morph_eye", eye)
+	for m in ReefCell._mats + [pm]: m.set_shader_parameter("morph_eye", eye)
 	var view := ReefCell.view_of(fake, 60.0); fake.free()
 	rc.pick_now(rc.global_transform.affine_inverse() * eye, view)
 	var o: Vector3 = (s.reef.xf_local as Transform3D).origin
@@ -480,8 +482,7 @@ func _isolate_reef(s: Dictionary, eye: Vector3) -> Callable:
 	return func():
 		for i in rc._rids.size():
 			RenderingServer.instance_set_layer_mask(rc._rids[i], 1)
-			RenderingServer.instance_geometry_set_material_override(rc._rids[i], own.get_rid())
-		rc._apply()
+		rc.set_override(Callable()); rc._apply()
 
 ## ---- one paint for every light. A surface has one colour: the sun and the fill (sky, bounce: all that lights the shade) must fall on the
 ## same one. Each ground material is lit by the sun alone, then by the fill alone, beside the same shape in white under the same water; what is left

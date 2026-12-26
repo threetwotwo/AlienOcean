@@ -26,6 +26,9 @@ uniform sampler2D bake_n : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D bake_orm : hint_default_white, filter_linear_mipmap, repeat_disable;   // R = AO (0.5 m), G = roughness
 uniform float ao_albedo_k = 0.0;    // 0 = AO only in the fill (today); style nemo 0.85
 uniform float ao_albedo_pow = 1.6;
+uniform float paint_k = 1.0;        // the stone's own paint, 1 = as painted. Less = the bare stone steps back and what grows on it shines (in the film stills bare rock has a sixteenth of the light of the corals on it)
+uniform float paint_deep = 1.0;     // more than 1 = the darker, the fuller its colour: a pink stone goes to wine, a green one to moss, never to brown
+uniform float paint_floor = 0.0;    // no part of the stone is painted darker than this (its strongest channel, linear): a hollow in the shade keeps its colour and never goes black
 uniform float use_bake_bc = 0.0;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -52,6 +55,8 @@ uniform float wide_tile = 5.0;
 uniform float wide_top_tile = 2.2;
 uniform float wide_bump = 1.0;
 uniform float wide_top_own = 0.0;   // 1 = the tops wear the same tile as the sides (a level's "ledges": "other"): its paint in full and its relief too. Without it every ledge lay smooth and smeared under the light (25 Dec)
+uniform float wide_one = 4.0;   // how surely one of the tile's three directions wins on a slope: at 4 two lie over each other half transparent over most slopes, and every pit has a slanted ghost (streaks: every blind judge, 25 Dec); at 16 only along a narrow border ("ledges": "other": "one")
+uniform float wide_top_soft = 1.0;   // how many times wider the tops read their tile: at 1 as sharp as the sides; more = calmer tops ("ledges": "other": "top_soft")
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
 uniform float normal_k = 1.0;     // baked form normal strength (1 = as baked)
@@ -125,16 +130,18 @@ void fragment() {
 	}
 	vec3 wn = wnorm; float wide_ao = 1.0;
 	if (wide_k > 0.0) {
-		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile;
-		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / T, gy.zy / T) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / T, gy.xy / T) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / P, gy.xz / P) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
-		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / T, gy.zy / T).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / T, gy.xy / T).xy * 2.0 - 1.0;
-		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / P, gy.xz / P).xy * 2.0 - 1.0 : vec2(0.0);
+		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
+		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / S, gy.zy / S) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / S, gy.xy / S) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / F, gy.xz / F) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
+		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / S, gy.zy / S).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / S, gy.xy / S).xy * 2.0 - 1.0;
+		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / F, gy.xz / F).xy * 2.0 - 1.0 : vec2(0.0);
 		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y))); alb *= c.rgb * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
+	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
+	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf);
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));
@@ -151,7 +158,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), wide_k > 0.5 ? ao_reef(aob, v_fr, z, up) : aob);      // (a wall's painted openness and the light grid's count the same rock: the darker stands, never both)
-		v_fr *= ao_own(AO, ALBEDO);
+		v_fr *= ao_own(AO, ALBEDO, 0.0);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up) * aob;

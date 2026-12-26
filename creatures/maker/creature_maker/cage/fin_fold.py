@@ -20,6 +20,8 @@ STACK = 0.12                # DEFAULT: ... and stays this share of the space bet
 SPREAD = 2.0                # DEFAULT: a folding web is nowhere pulled wider than this x how it stands (it hangs slack between the rays, and the first ones stay up over a rising nape)
 TAIL_END = 0.003            # DEFAULT (SL): a tail's middle rays come out of the stalk this far in front of its end
 TAIL_IN = 0.55              # ESTIMATE from photos of bursting fish: a closing tail's rays draw in to this share of their spread
+SEAM = 0.65                 # DEFAULT, ESTIMATE from photos (moon wrasses, bluestripe snappers, sergeant majors at a cruise: one unbroken edge, sinking toward the front): over this share of its base the
+                            # spiny part goes over to the soft part's drive. Over the last web alone a wrasse's long even back fin jumped to twice its height at one ray (25 Dec)
 CHANNEL = {'dorsal1': 0, 'dorsal': 1, 'dorsal2': 1, 'anal': 2, 'caudal': 3}
 
 
@@ -39,7 +41,7 @@ def _median(f, form):
             Q = _turned(P, at[c], -sg * a)
             if (sg * (Q[:, 1] - line(np.minimum(Q[:, 0], form.XEND))) < CLEAR).any(): break
             room[c] = a
-    ph = np.arange(M) / q; soft = np.clip(ph - (sp - 1), 0, 1) if sp else np.ones(M); turn = gaussian_filter1d(np.minimum(room, TURN_MAX), q, mode='nearest') * (1 - (1 - SOFT) * soft)
+    ph = np.arange(M) / q; soft = np.clip(ph - (sp - 1), 0, 1) if sp else np.ones(M); turn = gaussian_filter1d(np.minimum(room, TURN_MAX), q, mode='nearest') * (1 - (1 - SOFT) * soft) * float(1.0 if f['median'].get('fold') is None else f['median']['fold'])      # (fold: a fin that always stands. A moorish idol's banner, laid down and raised like a snapper's back fin, snapped upright in every turn, 25 Dec)
     return dict(hinge=np.repeat(at[None], R, 0).reshape(-1, 2), turn=(turn[None] * held(T, b['t0'][None])).ravel(), full=turn, t0=np.asarray(b['t0'], float), way=-sg, room=[float(np.degrees(turn.min())), float(np.degrees(turn.max()))])
 
 
@@ -93,7 +95,7 @@ def at_points(d, S, T):
 
 def folds(C, form):
     """every fin that folds. A spiny and a soft back fin on one line share the ray they meet at: there both turn alike (`seam`: x of its hinge and how far ahead of it
-    the spiny part's web goes over to the soft part's drive)."""
+    the spiny part goes over to the soft part's drive)."""
     out = {}; F = C['fins']; grid = lambda k: _grid(F[k])
     for k, f in F.items():
         d = _tail(f, form) if k == 'caudal' else _median(f, form) if k in CHANNEL and f.get('median') else None
@@ -106,7 +108,7 @@ def folds(C, form):
     if a:
         A, joined = a['hinge'][:len(a['full'])], False
         if b and abs(A[-1, 0] - b['hinge'][0, 0]) < fin_foot.JOIN:
-            joined = True; nr = F['dorsal1']['rays']; gap = A[-1, 0] - np.interp(nr - 2, np.linspace(0, nr - 1, len(A)), A[:, 0]); w = fin_foot.ease(1 - (A[-1, 0] - A[:, 0]) / gap)
+            joined = True; nr = F['dorsal1']['rays']; gap = max(A[-1, 0] - np.interp(nr - 2, np.linspace(0, nr - 1, len(A)), A[:, 0]), SEAM * (A[-1, 0] - A[0, 0])); w = fin_foot.ease(1 - (A[-1, 0] - A[:, 0]) / gap)
             a['full'] = a['full'] * (1 - w) + b['full'][0] * w; a['hinge'] = np.tile(A + w[:, None] * (b['hinge'][0] - A[-1]), (grid('dorsal1')[2].shape[0], 1)); a['seam'] = [float(b['hinge'][0, 0]), float(gap)]
         stack('dorsal1', joined)
     return out

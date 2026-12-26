@@ -19,6 +19,12 @@ global uniform float water_under_lp;   // the shortest reach of water the unders
 global uniform float water_unified;   // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_style;   // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
 global uniform float water_under_facets;
+global uniform float water_under_pale;   // how far the window of sky overhead turns pale (a level's "under_pale", an art lever, 0 = true)
+global uniform float water_under_foam;   // how much of the sea's foam shows from below (a level's "under_foam"; 1 = all of it, as before)
+global uniform float water_under_soft;   // how much of the surface's contrast from below is taken out (a level's "under_soft", an art lever; 0 = true)
+global uniform float water_under_band;   // the pale, broken band of surface far off (a level's "under_band", an art lever); 0 = none
+global uniform float water_under_crisp;  // how far the soft rim of each bright ripple overhead is drawn together to an edge (a level's "under_crisp", an art lever; 0 = true)
+global uniform float water_under_long;   // the shortest wave the surface is drawn with from below, m (a level's "under_long"; 0 = all)
 global uniform float water_under_hue;   // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
 global uniform float water_under_calm;
 global uniform float water_under_sand;   // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
@@ -36,12 +42,18 @@ global uniform float water_floor_y;
 global uniform float water_neutral_z;
 global uniform float water_fill_ao;   // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
 global uniform float water_glow_ms;   // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
+global uniform float water_sand_pale;   // the share of the floor's own colour taken out of its paint (a level's "sand_pale"); 0 = as painted
+global uniform float water_sand_red;    // x the red of the floor's own paint (a level's "sand_red"); 1 = as painted
+global uniform float water_sand_far;    // how fast the floor's red goes with the way to the eye, /m past 10 m (a level's "sand_far"); 0 = with everything else
+global uniform float water_red_to;      // how far off things still have the red that the eye gives them back, m (a level's "red_to"); 0 = all the way
+global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
 global uniform float water_zref;
 global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
+global uniform float reef_shade_deep;   // how much faster than its openness the water's light falls off in a closed-in spot (look/reef_light ao_own); 0 = true
 global uniform vec4 water_bathy;
 global uniform vec4 water_depth_rect;
 #endif

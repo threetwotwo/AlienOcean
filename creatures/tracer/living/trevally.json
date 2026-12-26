@@ -12,44 +12,22 @@
   {"id": "iNaturalist 392970861", "license": "cc-by-nc", "view": "side"},
   {"id": "iNaturalist 2955905", "license": "cc-by-nc", "view": "side"},
   {"id": "iNaturalist 411314727", "license": "cc-by-nc", "view": "side"},
-  {"id": "iNaturalist 106809610", "license": "cc-by-nc", "view": "front"}
+  {"id": "iNaturalist 106809610", "license": "cc-by-nc", "view": "front"},
+  {"id": "iNaturalist 307755714", "license": "cc-by-nc", "view": "side, adult"},
+  {"id": "iNaturalist 21662572", "license": "cc-by", "view": "side, adult"},
+  {"id": "iNaturalist 410672894", "license": "cc-by", "view": "side, adult"}
  ],
- "top": [[0, 0.008], [0.012, 0.04], [0.05, 0.096], [0.1, 0.15], [0.2, 0.209], [0.3, 0.234], [0.4, 0.241], [0.5, 0.241], [0.57, 0.237], [0.65, 0.21], [0.75, 0.165], [0.85, 0.101], [0.92, 0.047], [0.97, 0.024], [1, 0.026]],
- "bot": [[0, 0.008], [0.012, -0.03], [0.05, -0.062], [0.1, -0.082], [0.2, -0.103], [0.3, -0.121], [0.4, -0.136], [0.5, -0.149], [0.58, -0.16], [0.65, -0.155], [0.75, -0.126], [0.85, -0.078], [0.92, -0.038], [0.97, -0.022], [1, -0.026]],
- "eye": {"x": 0.098, "y": 0.058, "R": 0.024, "fwd": 26},
+ "top": [[0, 0.008], [0.012, 0.036], [0.05, 0.098], [0.1, 0.143], [0.15, 0.176], [0.2, 0.199], [0.3, 0.226], [0.4, 0.234], [0.5, 0.233], [0.57, 0.225], [0.65, 0.198], [0.75, 0.145], [0.85, 0.083], [0.92, 0.04], [0.97, 0.023], [1, 0.024]],
+ "bot": [[0, 0.002], [0.012, -0.024], [0.05, -0.043], [0.1, -0.054], [0.15, -0.062], [0.2, -0.068], [0.3, -0.078], [0.4, -0.087], [0.5, -0.096], [0.58, -0.1], [0.65, -0.087], [0.75, -0.063], [0.85, -0.036], [0.92, -0.022], [0.97, -0.019], [1, -0.023]],
+ "eye": {"x": 0.115, "y": 0.0575, "R": 0.0242, "fwd": 26},
  "width": [[0, 0.05], [0.3, 0.08], [0.7, 0.04], [1, 0]],
  "width_from": "ESTIMATE: one adult head-on (inat front photo) is 0.38 as wide as deep, the record was 0.37 of a shallower body",
- "fins": {
-  "d1": {
-   "edge": [[0.375, 0], [0.402, 0.017], [0.445, 0.027], [0.495, 0.02], [0.548, 0]]
-  },
-  "d2": {
-   "edge": [[0.585, 0], [0.65, 0.082], [0.72, 0.156], [0.79, 0.206], [0.755, 0.156], [0.728, 0.096], [0.735, 0.043], [0.79, 0.024], [0.86, 0.018], [0.91, 0.014], [0.935, 0]],
-   "corners": [3]
-  },
-  "an": {
-   "edge": [[0.59, 0], [0.65, 0.05], [0.72, 0.108], [0.785, 0.15], [0.752, 0.1], [0.732, 0.053], [0.748, 0.024], [0.8, 0.017], [0.87, 0.014], [0.915, 0.011], [0.935, 0]],
-   "corners": [3]
-  },
-  "caudal": {
-   "edge": [[0.975, 0.025], [1.0, 0.04], [1.05, 0.092], [1.11, 0.17], [1.185, 0.262], [1.15, 0.165], [1.112, 0.075], [1.097, 0.0], [1.11, -0.08], [1.14, -0.17], [1.17, -0.272], [1.1, -0.175], [1.05, -0.095], [1.0, -0.042], [0.975, -0.024]],
-   "corners": [4, 10]
-  },
-  "pelvic": {
-   "edge": [[0.345, -0.128], [0.375, -0.156], [0.425, -0.196], [0.434, -0.167], [0.42, -0.139]],
-   "root": [[0.345, -0.128], [0.38, -0.133], [0.42, -0.139]],
-   "corners": [2]
-  },
-  "pectoral": {
-   "edge": [[0.285, -0.008], [0.36, 0.014], [0.46, 0.018], [0.56, 0.0], [0.64, -0.04], [0.545, -0.022], [0.445, -0.026], [0.355, -0.05], [0.292, -0.052]],
-   "root": [[0.285, -0.008], [0.287, -0.03], [0.292, -0.052]],
-   "corners": [4]
-  }
- },
- "eye_from": "aim: two fish head-on in one photo (iNaturalist 106809610): the eye's ring 0.48 to 0.58 as wide as tall, 29 to 35 degrees; kept at 26, the edge of what the scans' eyes do",
- "nostrils": {
-  "A": [0.043, 0.0475],
-  "P": [0.048, 0.0505]
- },
- "nostrils_from": "one fish close up (iNaturalist 245320625, CC BY): the pair lies side by side, nearly half way from the eye to the snout's tip and a little below the eye's middle"
+ "fins": {"d1": {"edge": [[0.375, 0], [0.402, 0.017], [0.445, 0.027], [0.495, 0.02], [0.548, 0]]}, "d2": {"edge": [[0.585, 0.0], [0.65, 0.0656], [0.72, 0.1248], [0.79, 0.1648], [0.755, 0.1248], [0.728, 0.0768], [0.735, 0.0344], [0.79, 0.0192], [0.86, 0.0144], [0.91, 0.0112], [0.935, 0.0]], "corners": [3], "edge_from": "26 Dec: the raised sickle stands 0.15 of the length over the back (iNaturalist 21662572), 0.17 at most taken; it was 0.21"}, "an": {"edge": [[0.59, 0], [0.65, 0.05], [0.72, 0.108], [0.785, 0.15], [0.752, 0.1], [0.732, 0.053], [0.748, 0.024], [0.8, 0.017], [0.87, 0.014], [0.915, 0.011], [0.935, 0]], "corners": [3]}, "caudal": {"edge": [[0.975, 0.025], [1.0, 0.0363], [1.05, 0.0753], [1.11, 0.1338], [1.185, 0.2028], [1.15, 0.13], [1.112, 0.0625], [1.097, 0.0], [1.11, -0.0663], [1.14, -0.1338], [1.17, -0.2103], [1.1, -0.1375], [1.05, -0.0775], [1.0, -0.0378], [0.975, -0.024]], "corners": [4, 10], "edge_from": "26 Dec: the same four adults: the open tail is 0.37 to 0.40 of the length from tip to tip; the mean with young fish and wide spread tails gave 0.53"}, "pelvic": {"edge": [[0.345, -0.128], [0.375, -0.156], [0.425, -0.196], [0.434, -0.167], [0.42, -0.139]], "root": [[0.345, -0.128], [0.38, -0.133], [0.42, -0.139]], "corners": [2]}, "pectoral": {"edge": [[0.285, -0.008], [0.36, 0.014], [0.46, 0.018], [0.56, 0.0], [0.64, -0.04], [0.545, -0.022], [0.445, -0.026], [0.355, -0.05], [0.292, -0.052]], "root": [[0.285, -0.008], [0.287, -0.03], [0.292, -0.052]], "corners": [4]}},
+ "eye_from": "x: 26 Dec, the outline laid over three grown ones from the side (iNaturalist 307755714, 20915360, 106477328, measured only): 0.097 to 0.157, it stood at 0.098; aim: two fish head-on in one photo (iNaturalist 106809610): the eye's ring 0.48 to 0.58 as wide as tall, 29 to 35 degrees; kept at 26, the edge of what the scans' eyes do",
+ "mouth": {"corner": [0.086, -0.025], "front": -0.006, "fall": 1.2, "roll": [0.0013, 0.0012], "lip_up": [0.017, 0.013], "lip_low": [0.0199, 0.0141]},
+ "mouth_from": "26 Dec, the same three and 136780823: the line starts 0 to 0.016 under the snout's tip and ends at x 0.054 to 0.09, y -0.02 to -0.03; the specimen's had never been read (record mouth.read: no closed mouth measured) and stood 0.012 over it",
+ "nostrils": {"A": [0.043, 0.0475], "P": [0.048, 0.0505]},
+ "nostrils_from": "one fish close up (iNaturalist 245320625, CC BY): the pair lies side by side, nearly half way from the eye to the snout's tip and a little below the eye's middle",
+ "swim": {"like": "Caranx_hippos"},
+ "top_from": "four ADULTS from the side, spotted and blue finned (iNaturalist 307755714, 20915360, 21662572, 410672894): 0.32 to 0.35 of the length deep, within 0.015 of each other everywhere. Up to 26 Dec young fish were in the mean (silver, unspotted, with a clear yellow side fin and a round belly, 0.42 deep), so a grown fish's coat lay on a young one's body, 0.40 deep, its belly 40 % too low"
 }

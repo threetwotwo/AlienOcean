@@ -1,0 +1,15 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_graze",
+ "base": "res://sandboxes/calm_garden/profile.json",
+ "note": "The calm garden with her start beside its small school of convict surgeonfish (core/m35_lives/graze.gd). The school itself is in the garden's own profile.",
+ "spawn": {
+  "at": [
+   -19.0,
+   -46.5,
+   -7.3
+  ],
+  "yaw": 45
+ }
+}

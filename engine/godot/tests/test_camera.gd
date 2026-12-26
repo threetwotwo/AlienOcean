@@ -74,6 +74,12 @@ func _initialize() -> void:
 	_case("C3 over her back, looking around under the roof", "overhang", {"start": Vector3(0, 0.05, 0), "lie": 1.0}, 12.0,
 		func(tt): return [Packet.new(), Vector2(0.8, 1.0 * sin(tt * 0.8)), "swim"])
 	_case("CM camera monkey over her back, seed 2100", "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5, "lie": 1.0}, monkey_secs, _monkey(2100))
+	# the girl on her feet (camera_rig OVER_PACK)
+	_case("C3 over her pack, look 360 deg standing against a wall", "wall", {"start": Vector3(0.6, 0.05, 0), "stand": 1.0}, 20.0,
+		func(tt): return [Packet.new(), Vector2(1.2, 0.6 * sin(tt)), "explore"])
+	_case("C3 over her pack, looking around under a roof", "overhang", {"start": Vector3(0, 0.05, 0), "stand": 1.0}, 20.0,
+		func(tt): return [Packet.new(), Vector2(0.8, 1.2 * sin(tt * 0.8)), "explore"])
+	_case("CM camera monkey over her pack, seed 2200", "shore", {"start": Vector3(0, 1.05, 4), "stand": 1.0}, monkey_secs, _monkey(2200))
 	for m in monkey_runs:
 		_case("CM camera monkey seed %d (%ds)" % [2000 + m, int(monkey_secs)], "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5 if m % 2 else 0.0}, monkey_secs, _monkey(2000 + m))
 
@@ -134,7 +140,7 @@ func _physics_process(dt: float) -> bool:
 	if inp[2] != rec.last_shot:
 		cam.request(inp[2]); rec.blends += 1; rec.last_shot = inp[2]
 	k.cam_yaw = cam.yaw; k.cam_pitch = cam.pitch
-	cam.lie = float(cur.p.get("lie", 0.0))
+	cam.lie = float(cur.p.get("lie", 0.0)); cam.stand = float(cur.p.get("stand", 0.0))
 	body.tick(dt, k, env, t)
 	t += dt
 	var eye := _eye()

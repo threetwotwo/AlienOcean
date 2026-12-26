@@ -64,6 +64,8 @@ func tick(dt: float, inp, water, t: float) -> void:
 func draw(alpha := 1.0) -> void:
 	if mq == null or pose.is_empty(): return
 	mq.set_alpha(alpha)
+	if mq.skin_body != null and "on_land" in mq.skin_body: mq.skin_body.on_land = clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)      # (suit_room.gd) feet that stand stay where they stand
+	if mq.skin_body != null and "in_air" in mq.skin_body: mq.skin_body.in_air = smoothstep(0.0, 0.12, (pose.headMat as Transform3D).origin.y - float(body.motor.swimmer.config.get("surface_y", 0.0))) if float(body.motor.swimmer.config.get("surface_y", 0.0)) > -900.0 else 1.0
 	mq.apply(pose, head_visible)
 
 func _capsule_from_pose() -> void:
@@ -100,6 +102,11 @@ func lie_share() -> float:
 	var s = body.motor.swimmer; var line: Vector3 = ((pose.chestMat as Transform3D).origin - (pose.pelvisMat as Transform3D).origin).normalized()
 	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
 	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
+
+## How far she is on her feet, 0..1 (the camera looks over her pack then); 0 for the grey swimmer.
+func stand_share() -> float:
+	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return 0.0
+	return smoothstep(0.3, 1.0, clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))
 
 ## A sound she may turn to (the brain's hearing organ): kind, where, how loud (0.1..1; >= 0.78 interrupts what she
 ## watches), how long it rings (s).

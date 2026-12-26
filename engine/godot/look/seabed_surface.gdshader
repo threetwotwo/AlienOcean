@@ -6,7 +6,7 @@
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
 // What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
 // "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
-//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k
+//! fit: hide_k sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k velvet_k coral_macro_k skin_k skin_slime
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -44,6 +44,8 @@ varying vec3 wnorm;
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
 // last 20 % they sink into the sand about their own base (the mesh origin rests on the floor), so a tile coming in never pops. 0 = off.
 uniform float fade_r = 0.0;
+uniform vec2 foot_paint = vec2(1.0);   // how a coral's stony foot (vertex alpha 0) is painted: x times its paint to the power y, the same as the bare stone it stands on (rock_surface paint_k, paint_deep; a level's "stones")
+uniform float fade_own = 0.0;      // 1 = COLOR.a says what share of fade_r a piece keeps (world_dress/polyp_field.gd: some go before the others)
 // Streamed ground (core/m12_streaming/terrain_mesher.gd, CDLOD): each vertex carries its nearest coarser-tier vertex (CUSTOM0 =
 // its world y + normal, CUSTOM1 = paint; x z = own x z snapped to morph_step); over morph_band (m from morph_eye, flat distance) the vertex slides onto it and the mesh becomes the coarse mesh, so
 // where two tiers meet they draw the same ground. morph_eye is the streamer's eye, set per frame on the material (not the pass's
@@ -69,16 +71,24 @@ uniform float fluor_night = 0.0;      // the same pigments under the glow of the
 //    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
 //  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
 #include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
+#include "res://look/coral_own.gdshaderinc"      // each coral a little bent and stretched on its own (0 = not)
 #include "res://look/coral_macro.gdshaderinc"
 varying float v_turn;      // how much a wet skin turns inside this pixel
 #include "res://look/coral_skin.gdshaderinc"      // stone, flesh, fan, sponge: how a coral answers light
 #include "res://look/coral_tones.gdshaderinc"
+uniform float velvet_k = 0.0;      // 1 = this place's corals wear a soft rim of light (look/coral_skin.gdshaderinc velvet_rim)
+varying float v_velvet;
+varying vec3 skin_f;     // the paint of its fuzz
+varying float v_tip;      // the living end of an arm (look/coral_life.gdshaderinc)
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
+#include "res://look/hide_skin.gdshaderinc"       // a big shark's skin (off unless hide_k); its place on the straight body travels in CUSTOM0
+#include "res://look/coral_life.gdshaderinc"      // each colony its own tone, one coat from heart to edge, calm from afar, relief up close (off unless life_k)
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 void vertex() {
 	v_tone = reef_tier >= 0 ? INSTANCE_CUSTOM.zw : vec2(0.0);
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (reef_tier >= 0) {
+		if (own_k > 0.0) coral_own(VERTEX, NORMAL, MODEL_MATRIX, INSTANCE_CUSTOM.x);
 		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
 	} else
 	if (morph_band.y > 0.0) {
@@ -94,10 +104,12 @@ void vertex() {
 	}
 	if (fade_r > 0.0) {
 		float d = distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz);
-		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
+		VERTEX *= 1.0 - smoothstep(0.8, 1.0, d / (fade_r * mix(1.0, max(COLOR.a, 0.05), fade_own)));
 	}
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
-	if (UV.x > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
+	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; float lf_r; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, lf_r, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_w.x = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_w.y = lf_e; life_w.z = lf_r; life_p = lf_p; NORMAL = lf_n; }
+	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
+	if (hide_k > 0.0) { cm_p = CUSTOM0.xyz * length(MODEL_MATRIX[0].xyz); cm_n = vec3(CUSTOM0.w); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (sway_tau > 0.0) {
@@ -114,29 +126,41 @@ void fragment() {
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
-	ALBEDO = coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
+	vec3 own_p = COLOR.rgb;
+	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+	ALBEDO = coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
+	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? own_p : ALBEDO, lf_o ? v_tone.y : 1.0);
+		v_tip = coral_life_tip(COLOR.rgb); vec3 lf_g = coral_life_rich(); ALBEDO = mix(ALBEDO, lf_g * min(1.15 * max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.64), 0.65 * v_tip); }
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
+	if (hide_k > 0.0) { vec3 hd_c = ALBEDO, hd_n = NORMAL; hide_skin(cm_p, cm_n.x, VERTEX, 0.5 * length(fwidth(cm_p)), hd_c, hd_n); ALBEDO = hd_c; NORMAL = hd_n; }
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2));
-	if (UV.x > 0.0) {
+	if (UV.x > 0.0 && coral_macro_k > 0.0) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
+	if (life_k > 0.0) {
+		vec3 lf_n = NORMAL, lf_a = ALBEDO; coral_life_relief(2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
+		NORMAL = lf_n; ALBEDO = lf_a;
+	}
+	float s_ao = screen_ao(SCREEN_UV);
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
-	ROUGHNESS = roughness_base; float s_ao = screen_ao(SCREEN_UV);
+	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0);
+	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_velvet = coral_fuzz(dot(NORMAL, VIEW)) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_velvet) * mix(0.55, 1.0, s_ao); }
+	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, wnorm, z, up);
 		AO = ao_reef(min(AO, s_ao), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
-		v_fr *= ao_own(AO, ALBEDO);
+		v_fr *= ao_own(AO, ALBEDO, reef_tier >= 0 ? 1.0 : 0.0);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up);   // nits; Godot applies the exposure
@@ -145,8 +169,11 @@ void fragment() {
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
 	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
 	EMISSION += nemo_b * s_ao;
+	vec3 fill_side = w_fill_at(z, 0.5);
+	if (fuzz) EMISSION += v_velvet * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * fill_side;
+	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_velvet : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
 	v_turn = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_turn);
-	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * w_fill_at(z, 0.5) * s_ao;
+	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * fill_side * s_ao;
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
@@ -160,7 +187,11 @@ void light() {
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
+	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_velvet * skin_f * sunny * clamp(1.35 * ndl_r + 0.12, 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
+	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
 	if (sheet_k > 0.0 && v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows

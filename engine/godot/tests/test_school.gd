@@ -395,6 +395,14 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S55 (26 Dec, two blind judges: "the eyes stare without looking at anything"): over a minute a calm fish's glances lie ahead of and below the middle of its eye, and still roam. Planted: middling glances are caught
+	if _want("S55"):
+		var Hm55 := preload("res://fish/head_motion.gd"); var sw55: Dictionary = preload("res://fish/creature_school_mesh.gd").load_species("caranx_melampygus_nemo").get("swim", {}); var h55 := Hm55.new(sw55, 4); var sum55 := Vector2.ZERO; var lo55 := 9.0; var hi55 := -9.0; var c55 := 0
+		h55.hold_acts()
+		for f in 3600:
+			for i in 4: h55.gaze_step(i, 1.0 / 60.0); var g55: Color = h55.gaze(i); sum55 += Vector2(g55.r, g55.g); lo55 = minf(lo55, g55.r); hi55 = maxf(hi55, g55.r); c55 += 1
+		sum55 /= c55; var rests := func(v: Vector2) -> bool: return v.x > 0.25 and v.x < 0.6 and v.y < -0.08 and v.y > -0.4
+		_add("S55", "a calm fish looks a little ahead and down, and its eyes still roam; planted: glances round the middle are caught", rests.call(sum55) and hi55 - lo55 > 0.5 and not rests.call(sum55 - Hm55.GAZE_REST), {"mean": sum55, "roam": [lo55, hi55]})
 	# S35 (22 Dec, "a fish that looks at her"): eyes follow what look() gives them. Ahead: both; at one side: that side's eye alone; let go: small
 	# glances. The shipped fish's eye material slides its pupil, no other material does. Planted: an aim that is never taken stays off the target
 	if _want("S35"):
@@ -443,7 +451,7 @@ func _run() -> void:
 			w51.advance(1.0 / 60.0); p51.advance(1.0 / 60.0); var c51 := w51.fins(1, 1.1, 0.0); top51 = maxf(top51, c51.r); low51 = minf(low51, c51.r); apart51 = maxf(apart51, absf(c51.r - c51.g)); var k51 := w51.curl(1).x; tip51 = maxf(tip51, absf(k51))
 			if signf(k51) != signf(was51) and f > 0: turns51 += 1
 			was51 = k51; var q51 := H51.bent(c51.r, k51); var by51 := floorf(q51 / 16.0); apart51 = maxf(apart51, 0.0 if absf(q51 - 16.0 * by51 - c51.r) < 1e-3 and absf(0.01 * by51 - 1.28 - k51) < 0.006 else 9.0); plain51 = maxf(plain51, p51.fins(1, 2.0, 0.0).r)
-		var node51 := FileAccess.get_file_as_string("res://adapters/godot/school_node.gd"); var own51 := node51.count("head.fins(i, look_v[i]") == 2 and node51.count("head.fins(i, look_u[i]") == 0
+		var node51 := FileAccess.get_file_as_string("res://adapters/godot/school_node.gd"); var own51 := node51.count("head.fins(i, look_v[i]") == 1 and node51.count("head.put_shadow(") == 1 and node51.count("head.fins(i, look_u[i]") == 0      # (once: the shadow takes the eye's numbers)
 		_add("S51", "rowing: the school gives a fish's own speed, a rower strokes with both side fins at a cruise, tips behind, body almost still; at speed the tail takes over; others only flick", own51 and top51 > 3.2 and low51 < 1.4 and apart51 < 0.05 and tip51 > 0.5 and turns51 >= 5 and w51.wave_left(1.1) < 0.25 and w51.wave_left(4.2) > 0.99 and w51.fins(1, 4.2, 0.0).r < 0.1 and plain51 <= 1.0 and p51.wave_left(0.3) == 1.0,
 			{"stroke": [snappedf(low51, 0.01), snappedf(top51, 0.01)], "left_right": snappedf(apart51, 0.001), "tip": snappedf(tip51, 0.01), "half_strokes_2s": turns51, "body_left": snappedf(w51.wave_left(1.1), 0.01), "own_speed": own51})
 	# S39 (23 Dec, Gary "gives each fish a unique slightly different look/personality"): in a school every fish carries its own number to the picture whatever order
@@ -502,14 +510,17 @@ func _run() -> void:
 			for c in col: a += int(c.r > 0.97); b += int(c.r < 0.905)
 			return [snappedf(float(a) / maxi(col.size(), 1), 0.001), snappedf(float(b) / maxi(col.size(), 1), 0.001)]
 		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
-		var lit43 := func(m, near: bool) -> bool:
-			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (m.get_shader_parameter("mucus") == M43._NEAR.mucus and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
+		var lit43 := func(m, near: bool, wet := 1.0) -> bool:      # (wet: the film on this species' own body, its record says how much: a living snapper's skin is half as wet as a wrasse's, 25 Dec)
+			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (wet > 0.0 and m.get_shader_parameter("mucus") == wet and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
 		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo"]:
 			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
+			var wet43 := 0.0
+			for k in ms[3].get_surface_count():
+				var m = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null and m.get_shader_parameter("mucus") != null: wet43 = maxf(wet43, m.get_shader_parameter("mucus"))
 			for li in [0, 3]:
 				for k in ms[li].get_surface_count():
 					var m = ms[li].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
-					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
+					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3, wet43) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
 		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
 		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
 	# S46 (24 Dec): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. Every light value the near body and its fins disagree on is either one
@@ -519,7 +530,7 @@ func _run() -> void:
 	if _want("S46"):
 		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
 		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
-		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec"]      # (both roughnesses end at FLESH_ROUGH on a foot)
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror"]      # (both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
 		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
 		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
 			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
@@ -788,17 +799,31 @@ func _run() -> void:
 		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; the eye leads, then lid, brow, jaw, gill cover, all half way within 0.8 s; every domed eye has its lids; planted lost tilt, moodless brow and a face that moves all at once caught",
 			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.4 and faces.rival.y < 0.7 and faces["yield"].y < -0.3 and faces["yield"].y > -0.7 and faces.rest.x > 0.25 and faces.rest.x < 0.6 and faces.fright.x < -0.1 and absf(faces[""].y) < 0.01 and in_turn46 and at_once46 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
 			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "half_way_s": turn46, "planted_half_way_s": flat46, "eyes": set46})
+	# S53 (25 Dec): what a fish caught it chews: after the bite its jaw opens three times more, each less than the last, the throat pumps after it, and nothing jumps. Planted: a yawn is not chewed
+	if _want("S53"):
+		var HM53 := load("res://fish/head_motion.gd"); var ck53 := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "throat": [[0.3, 1.4, 1.55, 3.2, 1.0]]}; var got53 := {}
+		for act in ["feed", "yawn"]:
+			var h = HM53.new({"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck53, "yawn": ck53, "startle": ck53}}}, 1); h.hold_acts(); h.play(0, act)
+			while h.doing(0) != "": h.advance(1.0 / 60.0)
+			var tops := []; var was: Color = h.now(0); var up := false; var jump := 0.0
+			for f in 80:
+				h.advance(1.0 / 60.0); var c: Color = h.now(0); jump = maxf(jump, maxf(absf(c.r - was.r), absf(c.g - was.g)))
+				if c.r < was.r and up and was.r > 0.03 and h._chew[0] < INF: tops.append(snappedf(was.r, 0.001))
+				up = c.r > was.r; was = c
+			got53[act] = {"tops": tops, "jump": snappedf(jump, 0.001)}
+		var t53: Array = got53.feed.tops
+		_add("S53", "a catch is chewed: three openings after the bite, each less than the last, no step over 0.1 a frame; a yawn is not", t53.size() == 3 and t53[0] > t53[1] and t53[1] > t53[2] and got53.feed.jump < 0.1 and got53.yawn.tops.is_empty(), got53)
 	# S48 (24 Dec, Gary "one of the few ways fish can emote"): a mood shows at the mouth's corners (acting.gd CORNER, creature_school_mesh.mouth_weights). Content lifts them, a warning draws them down, a
-	# calm fish keeps its own mouth, a wide open one hardly shows it; the number rides on the fish's own number and never turns it into another fish; and the two lips go together: points of the skin
+	# calm fish keeps its resting mouth (CORNER_REST, 26 Dec), a wide open one hardly shows it; the number rides on the fish's own number and never turns it into another fish; and the two lips go together: points of the skin
 	# that lie against each other go the same way. Planted: the corner bone's own weights, on which the lower lip left the upper behind (a clownfish drawn down gaped at both ends).
 	if _want("S48"):
 		var HM5 := load("res://fish/head_motion.gd"); var ck5 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var ex5 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck5, "threat": ck5, "yawn": ck5, "startle": ck5}, "reach_deg": {"skull": 10.0}}}
 		var bend48 := {}; var step48 := 0.0; var home48 := true
 		for why in ["her", "rival", "yield", "clean", "rest", ""]:
 			var h = HM5.new(ex5, 1); h.hold_acts(); if why != "": h.show(0, why, 1.0, Vector3(0.5, 0, 1))
-			var was48: float = h.corner(0); var far48 := 0.0
-			for f in 60 * 20: h.advance(1.0 / 60.0); var c48: float = h.corner(0); step48 = maxf(step48, absf(c48 - was48)); was48 = c48; far48 = c48 if absf(c48) > absf(far48) else far48
-			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48) < 0.01
+			var was48: float = h.corner(0); var far48 := was48
+			for f in 60 * 20: h.advance(1.0 / 60.0); var c48: float = h.corner(0); step48 = maxf(step48, absf(c48 - was48)); was48 = c48; far48 = c48 if absf(c48 - HM5.CORNER_REST) > absf(far48 - HM5.CORNER_REST) else far48
+			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48 - HM5.CORNER_REST) < 0.08
 		var pack48 := 0.0; var same48 := true
 		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
 		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}
@@ -811,9 +836,19 @@ func _run() -> void:
 			var e48: Vector4 = m48.surface_get_material(body48).get_shader_parameter("lid_eye"); rim48[id] = 0.0
 			for k in v48.size(): if Vector2(v48[k].x - e48.x, v48[k].y - e48.y).length() < 1.05 * e48.w: rim48[id] = maxf(rim48[id], w48[4 * k + 3] / 255.0)
 			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < 0.0015: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
-		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm leaves them; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
-			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and bend48[""] == 0.0 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
+		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm holds them where a calm mouth rests; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
+			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and absf(bend48[""] - HM5.CORNER_REST) < 0.08 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
 			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
+	# S56 (26 Dec, "every mouth is a sealed, drooping fold, so every fish looks glum", blind judge on all five): between breaths a calm mouth stands a crack open, each fish its own crack, and a
+	# breath still opens it much wider; the gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5). Planted: a breath without the rest shuts it whole.
+	if _want("S56"):
+		var HM6 := load("res://fish/head_motion.gd"); var c56 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var h = HM6.new({"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": c56, "threat": c56, "yawn": c56, "startle": c56}, "reach_deg": {"skull": 10.0}}}, 8)
+		var lo56 := []; var hi56 := []; var shut56 := INF; var cov56 := 0.0; lo56.resize(8); lo56.fill(INF); hi56.resize(8); hi56.fill(0.0); h.hold_acts()
+		for f in 60 * 6:
+			h.advance(1.0 / 60.0)
+			for i in 8: var c: Color = h.now(i); lo56[i] = minf(lo56[i], c.r); hi56[i] = maxf(hi56[i], c.r); cov56 = maxf(cov56, c.b); shut56 = minf(shut56, HM6.BREATH_JAW * pow(maxf(sin(TAU * h._br[i]), 0.0), 2.0))
+		_add("S56", "a calm mouth never shuts whole: a crack of 0.03 .. 0.1 between breaths, no two of eight fish alike, a breath opens it at least twice as wide; its covers stay under 0.5; planted: the breath alone shuts it",
+			lo56.min() > 0.03 and lo56.max() < 0.1 and lo56.max() - lo56.min() > 0.02 and range(8).all(func(i): return hi56[i] > 2.0 * lo56[i]) and cov56 > 0.3 and cov56 < 0.5 and shut56 < 0.001, {"rest": lo56, "breath": hi56, "covers": cov56, "planted": shut56})
 	# S50 (24 Dec): the mouth's lining is lit as the inside of a mouth (creature_school.gdshader enclosed), the skin round it as skin. Lit as open skin an open mouth's floor stood in clear blue.
 	if _want("S50"):
 		var CS := load("res://fish/creature_school_mesh.gd"); var in49 := {}; var ok49 := true
@@ -824,11 +859,37 @@ func _run() -> void:
 				if m49.surface_get_material(k).get_shader_parameter("lid_eye") != null: skin49 = on49[-1]
 			in49[id] = on49; ok49 = ok49 and on49.count(1.0) == 1 and skin49 == 0.0
 		_add("S50", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
+	# S54 (25 Dec): on a breath the lips part in front and their sides stay together (creature_school.gdshader lip_turn). Skin and lining must go by one line: with the skin's left out, the lining alone was drawn up through the lips.
+	if _want("S54"):
+		var got54 := {}; var ok54 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").contains("jaw_pv, g * lip_turn(V, d.x)")
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			for m54 in load("res://fish/creature_school_mesh.gd").load_species(id).meshes:
+				var lines := []
+				for k in m54.get_surface_count(): var l54 = m54.surface_get_material(k).get_shader_parameter("lip_line"); if l54 != null: lines.append(l54)
+				for l54 in lines: ok54 = ok54 and l54.z > 0.46 and l54.z > l54.x + 0.02 and l54.distance_to(lines[0]) < 0.02
+				got54[id] = lines[0] if not lines.is_empty() else null; ok54 = ok54 and not lines.is_empty()
+		_add("S54", "a breath parts the lips in front only: skin and lining know the shut mouth's line, and it is the same one", ok54, got54)
+	# S57 (26 Dec, three blind judges on the clownfish: "one straight slit"): a broad flat snout lies equally far forward from side to side, so a breath parts its lips by how far to the SIDE a point lies too.
+	# Counted on the lower lip's front from the corner's height up: how wide a breath opens it, as a share of the mouth's width, with the rule and (planted) without it.
+	if _want("S57"):
+		var src57 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var pair57 := func(n57: String) -> Vector2: var a57 := src57.find("const vec2 %s = vec2(" % n57) + ("const vec2 %s = vec2(" % n57).length(); var t57 := src57.substr(a57, 40).get_slice(")", 0); return Vector2(float(t57.get_slice(",", 0)), float(t57.get_slice(",", 1)))
+		var part57: Vector2 = pair57.call("LIP_PART"); var side57: Vector2 = pair57.call("LIP_SIDE"); var got57 := {}; var ok57 := src57.contains("smoothstep(LIP_PART.x, LIP_PART.y, f) * mid")
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "thalassoma_lunare_nemo"]:
+			var m57: Mesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var w57 := 0.0; var with57 := 0.0; var bare57 := 0.0
+			for k in m57.get_surface_count():
+				var mat57 = m57.surface_get_material(k); var l57 = mat57.get_shader_parameter("lip_line"); if l57 == null or l57.z == 0.0: continue
+				w57 = float(mat57.get_shader_parameter("lip_wide"))
+				for p57 in m57.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+					var f57: float = (p57.x - l57.x) / (l57.z - l57.x); if f57 < 0.0 or absf(p57.y - lerpf(l57.y, l57.w, clampf(f57, 0.0, 1.0))) > 0.006 or absf(p57.z) > w57: continue
+					var go57 := smoothstep(part57.x, part57.y, f57); if go57 > 0.5: bare57 = maxf(bare57, absf(p57.z) / w57)
+					if go57 * (1.0 - smoothstep(side57.x, side57.y, absf(p57.z) / w57)) > 0.5: with57 = maxf(with57, absf(p57.z) / w57)
+			got57[id] = "%.2f (without %.2f)" % [with57, bare57]; ok57 = ok57 and w57 > 0.01 and with57 > 0.1 and with57 < 0.55 and bare57 > 0.6
+		_add("S57", "a breath opens a mouth in its middle half, however broad and flat the snout; without the rule all four open nearly from side to side", ok57, got57)
 	# S52 (25 Dec, two blind judges: "a straight shadow line as if dipped", "dark blocks on the brow"): a school's shadow comes from the light copy (meshes[2]), whose flat faces stand out of the drawn skin
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
 		var src52 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var at52 := src52.find("const float SHADE_IN = "); var in52 := float(src52.substr(at52 + 23, 8)) if at52 >= 0 else 0.0
-		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;")
+		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;")      # (a fin is one sheet with one normal: drawn in along it, it stood before its own face wherever the sun came from the other side)
 		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
 			for m in [ms52[-1], ms52[2]]:

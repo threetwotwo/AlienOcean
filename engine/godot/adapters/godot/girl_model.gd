@@ -1,8 +1,7 @@
 ## M04 Body, Godot adapter: the finished girl made light for the game (25 Dec 2026). The same skeleton, bind and face shapes as
 ## body_model.gd, with her own suit, skin, hair, eyes and glass (assets/girl/light, built by game/low.py, bake.py, rig.py of the girl's
-## builder). Switch: AO_GIRL_BODY=girl (mannequin.gd). On top of the rig's bones this file moves what hangs on her:
-##  - the skirt: twelve panels hinged at the belt; a thigh that comes up carries the panels over it outwards (no cloth sim)
-##  - the curl on her crown (three joints) and the bob (eight round her head): they lag behind the head in the water
+## builder; her hair by locks.py). Switch: AO_GIRL_BODY=girl (mannequin.gd). On top of the rig's bones this file moves what hangs on her:
+##  - her hair: some sixty real locks that move in the water, a rig of their own on the head bone (girl_hair.gd)
 ##  - the eyes: the ball stays in the head, its iris is turned by the shader (look/girl_light_eye.gdshader)
 extends "res://adapters/godot/body_model.gd"
 
@@ -10,27 +9,22 @@ const DIR := "res://assets/girl/light/"
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
 const FAR := {"LOD0": 0.0, "LOD1": 4.5, "LOD2": 13.0}
-const HAIR_END := 30.0
-## the skirt over a thigh: the thigh's thickness with its trouser leg at the hip and at the knee (m), and the cloth's own
-const THIGH_R := [0.092, 0.074]
-const SKIRT_LEN := 0.30
-const SKIRT_MAX := 1.75     # rad: a little past level
-## hair in water: how far it leans for 1 m/s of water past it (rad), its own swing (rad/s) and damping
-const CURL_LEAN := 0.42; const CURL_W := 5.5; const CURL_Z := 0.62
-const BOB_LEAN := 0.16; const BOB_W := 6.5; const BOB_Z := 0.75
 
 var mats := {}              # name -> ShaderMaterial
 var eye_mi := {}            # side -> MeshInstance3D (hung on the head)
 var eye_rest := {}          # side -> [centre, basis] in the mesh's own (rest) space
-var skirt: Array = []       # [bone, rest]
-var skirt_a := PackedFloat32Array()
-var curl: Array = []
-var bob: Array = []
-var lean := {}              # bone -> [angle vector, its speed] (head frame)
-var _head_last := Vector3.INF
 var _t_last := -1.0
-var _v := Vector3.ZERO
+var _chest := Vector3.INF
 var gear := {}
+## her hair: real locks that move in the water (adapters/godot/girl_hair.gd, 25 Dec 2026).
+const Hair := preload("res://adapters/godot/girl_hair.gd")
+var hair: Node3D = null
+## the thick suit's say in her pose: arms, hands and swimming legs keep out of jacket, pack, head and each other (core/m04_body/suit_room.gd, 25 Dec 2026)
+const SuitRoom := preload("res://core/m04_body/suit_room.gd")
+var room: RefCounted = null
+var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
+var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
+var _clock := 0.0
 
 static func girl_available() -> bool:
 	return ResourceLoader.exists(DIR + "girl.glb") and FileAccess.file_exists(DIR + "girl_bind.json")
@@ -42,16 +36,15 @@ func _load() -> bool:
 	for n in bind.bones:
 		var f: Dictionary = bind.bones[n]
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
-	for n in bind.skirt + bind.curl + bind.bob + bind.twist.bones: idx[n] = skel.add_bone(n)
+	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
+	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
-	skirt = bind.skirt; curl = bind.curl; bob = bind.bob; skirt_a.resize(skirt.size())
-	for b in curl + bob: lean[b] = [Vector3.ZERO, Vector3.ZERO]
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
 		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0})
 		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0})
-	mats["locks"] = _mat("girl_light_hair", {}); mats["hair"] = _mat("girl_light_hair", {"under": 1.0}); mats["film"] = _mat("girl_light_glass", {})
+	mats["film"] = _mat("girl_light_glass", {"only_under": 1.0}); mats["film"].render_priority = 2      # after the underwater view (0) and the marine snow (1)
 	var inst: Node = (load(DIR + "girl.glb") as PackedScene).instantiate()
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
@@ -75,7 +68,7 @@ func _load() -> bool:
 		m.skin = sk
 		skel.add_child(m); m.skeleton = m.get_path_to(skel)
 		m.extra_cull_margin = 0.8      # lying flat she reaches out of the standing box
-		var part := nm.get_slice("_", 1)      # suit, skin, locks, hair, film
+		var part := nm.get_slice("_", 1)      # suit, skin, film
 		m.material_override = mats[part]
 		var lod := nm.get_slice("_", 2) if nm.contains("LOD") else ""
 		if part in ["suit", "skin"]:
@@ -86,14 +79,12 @@ func _load() -> bool:
 				lods.push_front(m)
 				for k in (m.mesh as ArrayMesh).get_blend_shape_count(): shape[String((m.mesh as ArrayMesh).get_blend_shape_name(k))] = k
 			else: lods.append(m)
-		elif part == "locks":
-			if lod == "LOD1": m.visibility_range_begin = FAR.LOD1; m.visibility_range_end = HAIR_END
-			else: m.visibility_range_end = FAR.LOD1
 		elif part == "film":
 			m.visibility_range_end = FAR.LOD2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gear[nm] = m
 	_one_box(gear)
 	inst.free()
+	if Hair.available(): hair = Hair.new(); skel.add_child(hair); hair.load_from(rest["head"]); mats["hair"] = hair.mat
 	return not lods.is_empty() and eye_mi.size() == 2
 
 ## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
@@ -121,50 +112,33 @@ func apply(bones: Dictionary) -> void:
 	# the skeleton goes where she is: a mesh with face shapes is culled, and its far version chosen, by the box it was made in, not by its bones,
 	# so with the skeleton left at the world's origin her face went when she had swum a few metres
 	if bones.has("pelvis"): skel.global_transform = Transform3D(Basis(), (bones["pelvis"] as Transform3D).origin - (rest["pelvis"] as Transform3D).origin)
-	super.apply(bones)
-	if not loaded: return
 	var t := Time.get_ticks_usec() * 1e-6 if Engine.is_editor_hint() else float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
 	_t_last = t
-	_apply_skirt(dt)
+	if room != null and room.ok and bones.has("spine_03"):
+		var o: Vector3 = bones["spine_03"].origin; bones = room.clear(bones, on_land, (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0); _chest = o
+	super.apply(bones)
+	if not loaded: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
-	_apply_hair(hd, dt)
+	if hair != null: hair.air = in_air; hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+
+func _process(d: float) -> void: _clock += d      # the picture's own time, so the hair is as smooth as the picture
+
+## what no lock may go through: her neck, the collar round it, her shoulders, back, the top of her pack and her sleeves, as capsules in the world [from, to, radius]
+func _solids() -> Array:
+	var g := skel.global_transform; var at := func(b: String, r: Vector3) -> Vector3: return g * (_pose(b) * ((rest[b] as Transform3D).affine_inverse() * r))
+	var out := [[at.call("neck_upper", Vector3(0, 1.225, -0.004)), at.call("head", Vector3(0, 1.330, 0.000)), 0.060], [at.call("neck_lower", Vector3(0, 1.185, 0.0)), at.call("neck_lower", Vector3(0, 1.232, 0.0)), 0.089],
+		[at.call("spine_03", Vector3(-0.130, 1.150, 0.0)), at.call("spine_03", Vector3(0.130, 1.150, 0.0)), 0.077], [at.call("spine_03", Vector3(-0.080, 1.065, 0.044)), at.call("spine_03", Vector3(0.080, 1.065, 0.044)), 0.088],
+		[at.call("spine_02", Vector3(-0.045, 0.885, 0.108)), at.call("spine_02", Vector3(0.045, 0.885, 0.108)), 0.096]]
+	for s in ["_l", "_r"]:      # her sleeves
+		var a: Vector3 = g * _pose("upperarm" + s).origin; var e: Vector3 = g * _pose("lowerarm" + s).origin; var h: Vector3 = g * _pose("hand" + s).origin
+		out.append([a.lerp(e, 0.15), e, 0.066]); out.append([e, e.lerp(h, 0.9), 0.052])
+	return out
 
 func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))
-
-## each panel stands out just as far as the thigh under it needs; its neighbours follow half way, so the cloth stays one round
-func _apply_skirt(dt: float) -> void:
-	var pv := _pose("pelvis") ; var s1 := _pose("spine_01")
-	var rp: Transform3D = pv * (rest["pelvis"] as Transform3D).affine_inverse(); var rs: Transform3D = s1 * (rest["spine_01"] as Transform3D).affine_inverse()
-	var base := Transform3D(Basis(rp.basis.get_rotation_quaternion().slerp(rs.basis.get_rotation_quaternion(), 0.45)), Vector3.ZERO)      # as the belt's own weights (WAIST in rig.py)
-	var n := skirt.size(); var want := PackedFloat32Array(); want.resize(n); var fr: Array = []
-	for i in n:
-		var r: Transform3D = rest[skirt[i]]
-		var o := (rp * r.origin) * 0.55 + (rs * r.origin) * 0.45
-		fr.append(Transform3D(base.basis * r.basis, o))
-	for sd in ["l", "r"]:
-		var a := _pose("thigh_" + sd).origin; var b := _pose("calf_" + sd).origin
-		for i in n:
-			var f: Transform3D = fr[i]; var fi := f.affine_inverse(); var pa := fi * a; var pb := fi * b
-			for k in 9:
-				var u := float(k) / 8.0; var p := pa.lerp(pb, u); var r := lerpf(THIGH_R[0], THIGH_R[1], u)
-				if absf(p.x) >= r: continue
-				var h := sqrt(r * r - p.x * p.x); var z := p.z; var d := Vector2(z, p.y).length()      # panel plane: z out, -y down
-				if d < h * 1.02 or d > SKIRT_LEN + 0.05: continue
-				var ang := atan2(z, -p.y) + asin(clampf(h / d, 0.0, 1.0))      # the panel touches the round of the thigh
-				if z > -0.10: want[i] = maxf(want[i], ang)
-	var rest_ang := 0.23      # how far the skirt already flares as made (its hem lies 7 cm outside the belt over 30 cm)
-	for i in n: want[i] = clampf(want[i] - rest_ang, 0.0, SKIRT_MAX)
-	var sm := want.duplicate()
-	for i in n: sm[i] = maxf(want[i], 0.5 * maxf(want[(i + 1) % n], want[(i + n - 1) % n]))
-	for i in n:
-		var c := 1.0 if dt <= 0.0 else 1.0 - exp(-dt * (26.0 if sm[i] > skirt_a[i] else 7.0))      # pushed out at once, sinks back slowly in water
-		skirt_a[i] += (sm[i] - skirt_a[i]) * c
-		var f: Transform3D = fr[i]
-		_put(skirt[i], Transform3D(f.basis * Basis(Vector3.RIGHT, -skirt_a[i]), f.origin))
 
 func _apply_eyes(hd: Transform3D) -> void:
 	for sd in eye_mi:
@@ -172,36 +146,3 @@ func _apply_eyes(hd: Transform3D) -> void:
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
 
-func _apply_hair(hd: Transform3D, dt: float) -> void:
-	var hr: Transform3D = rest["head"]; var g := skel.global_transform; var pw := g * (hd * Vector3(0, 0.15, 0))
-	var v := Vector3.ZERO
-	if dt > 1e-4 and _head_last != Vector3.INF:
-		v = (pw - _head_last) / dt
-		if v.length() > 12.0: v = Vector3.ZERO      # she was put somewhere else
-		_v = _v.lerp(v, 1.0 - exp(-dt * 14.0))
-	_head_last = pw
-	var hv := (g.basis * hd.basis).inverse() * _v      # her head through the water, in her head's frame
-	var drag := hv * (hv.length() / (0.6 + hv.length())) if hv.length() > 1e-4 else Vector3.ZERO
-	var par := hd
-	var pr := hr
-	for i in curl.size():
-		var b: String = curl[i]; var r: Transform3D = rest[b]
-		_spring(b, Vector3.UP.cross(-drag) * CURL_LEAN * (0.7 + 0.5 * i), CURL_W, CURL_Z, dt, 0.55)
-		var x := par * (pr.affine_inverse() * r); x.basis = hd.basis * _turn(lean[b][0]) * (hd.basis.inverse() * x.basis)
-		_put(b, x); par = x; pr = r
-	for b in bob:
-		var r: Transform3D = rest[b]; var out := (hr.basis.inverse() * r.basis.z).normalized()
-		var w := Vector3.DOWN.cross(-drag) * BOB_LEAN
-		var ax := Vector3.DOWN.cross(out).normalized(); var open := w.dot(ax)
-		w -= ax * minf(open, 0.0) * 0.75      # inwards lies her neck: hair is pressed on it, not through it
-		_spring(b, w, BOB_W, BOB_Z, dt, 0.42)
-		var x := hd * (hr.affine_inverse() * r); x.basis = hd.basis * _turn(lean[b][0]) * (hr.basis.inverse() * r.basis)
-		_put(b, x)
-
-static func _turn(w: Vector3) -> Basis: return Basis(w.normalized(), w.length()) if w.length() > 1e-5 else Basis()
-func _spring(b: String, to: Vector3, w: float, z: float, dt: float, most: float) -> void:
-	if to.length() > most: to = to.normalized() * most
-	var s: Array = lean[b]; var left := dt
-	while left > 1e-6:
-		var h := minf(left, 1.0 / 60.0); left -= h
-		s[1] += ((to - s[0]) * w * w - s[1] * 2.0 * z * w) * h; s[0] += s[1] * h
