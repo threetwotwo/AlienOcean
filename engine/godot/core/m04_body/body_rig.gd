@@ -7217,6 +7217,7 @@ var pw_in_s := 0.25
 var pw_top := 1.0
 var pw_new := false; var pw_in := [Vector3.ZERO, Vector3.ZERO]      # what a boot was off the recording's in the tick she came to it
 var pw_drawn := [Vector3.ZERO, Vector3.ZERO]
+var pw_fin := []; var pw_fin1 := []      # her boots as drawn in the last tick and the one before
 var pw_side := false
 var pw_vel := Vector3.ZERO
 var pw_steps := 0
@@ -7286,7 +7287,12 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var rest: bool = pw_still > PW_STILL or (still and pw_w <= 0.0)
 	if pw_w <= 0.0 and (rest or not on): return own
 	if pw_w <= 0.0: pw_in_s = lerpf(PW_IN, PW_IN_ON, smoothstep(0.3, 0.9, vel.length()))      # (from a stand the first step is theirs; already on her way she goes over to them more slowly)
-	if pw_w <= 0.0: pw_new = true; _pw.reset(-1.0, [(own.legL.finMat as Transform3D), (own.legR.finMat as Transform3D)])
+	if pw_w <= 0.0: pw_new = true; pw_fin = [own.legL.finMat, own.legR.finMat]; _pw.reset(-1.0, pw_fin)
+	elif on and not rest and pw_back and pw_w < 0.5 and pw_fin.size() == 2 and pw_fin1.size() == 2:
+		# taken back while she was still going over to her own rules (at a wall, the stick let go): from her boots as they are drawn, going on as they went, not from where the recording left them
+		pw_new = true
+		for i in 2: var f1: Transform3D = pw_fin[i]; f1.origin += f1.origin - (pw_fin1[i] as Transform3D).origin; pw_fin[i] = f1
+		_pw.reset(-1.0, pw_fin)
 	if on and not rest or pw_w >= 1.0: pw_top = pw_w      # (going back takes its time also when she had come only part of the way)
 	pw_w = clampf(pw_w + (-dt * maxf(pw_top, 0.05) / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt * maxf(pw_top, 0.05) / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
 	var acc := float(c.get("land_accel", 6.5))
@@ -7296,12 +7302,12 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
 	if pw_w < 1.0: for i in 2: var f0 = world_foot_placer.feet["L" if i == 0 else "R"]; pw_td[i] = f0.td_n; pw_con[i] = not f0.stepping
 	var rec := _pw_pose(own, o, dt)
-	if pw_w >= 1.0: _pw_tell(at.y); pw_back = false; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; return rec
+	if pw_w >= 1.0: _pw_tell(at.y); pw_back = false; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; pw_fin1 = pw_fin; pw_fin = [rec.legL.finMat, rec.legR.finMat]; return rec
 	# coming to the recordings they already have her boots where they stand: the boots are theirs from the first tick, the body follows
 	var t := smoothstep(0.0, 1.0, pw_w); var mix := blend_chain(own, rec, t, _pw_take_up(own, rec, t, get_floor) if on and not rest else _pw_hand_back(own, get_floor))
 	if on and not rest: pw_back = false
 	_pw_knees(mix, own, rec, t)
-	pw_drawn = [mix.legL.ik.eff, mix.legR.ik.eff]
+	pw_drawn = [mix.legL.ik.eff, mix.legR.ik.eff]; pw_fin1 = pw_fin; pw_fin = [mix.legL.finMat, mix.legR.finMat]
 	for k in own: if not mix.has(k): mix[k] = own[k]
 	return mix
 
@@ -7310,7 +7316,7 @@ func _pw_take_up(own: Dictionary, rec: Dictionary, t: float, get_floor) -> Dicti
 	var o := {"feet": [], "feet_w": [1.0, 1.0]}
 	for i in 2:
 		var k := "legL" if i == 0 else "legR"; var a: Vector3 = rec[k].ik.eff
-		if pw_new: pw_in[i] = (own[k].ik.eff as Vector3) - a
+		if pw_new: pw_in[i] = ((pw_fin[i] as Transform3D).origin - a) / maxf(1.0 - t, 0.1)
 		var off: Vector3 = pw_in[i]
 		if _pw.con[i] and _pw.lock[i] != null and not pw_new:      # it has come down: it stands where it is drawn
 			var here := Vector3(off.x, 0, off.z) * (1.0 - t); _pw.lock[i] = (_pw.lock[i] as Vector3) + here; a += here; off = Vector3(0, off.y, 0); pw_in[i] = off
