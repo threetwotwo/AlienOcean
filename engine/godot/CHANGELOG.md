@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): the garden without copies side by side, on the hill with the domes; six groups on her bare way in
+- What you will see: the hill keeps its groups, places and colours, but no coral has its double beside it any more; bare dark rock rests between the groups; one tall fan is its high point, with an open antler and a leaning tower against the water. On her way in, bare until now, six small groups of different shapes with open sand between them.
+- Counted on the hill: 51 of 100 corals had the same mesh within a metre, now 3. Two blind judges, order swapped, took the new hill in both views on all four questions (less copied, grouping, verticality, white space).
+- No more to draw than before: 2,311 corals (2,330), at the domes 5.5 million triangles (5.9).
+- `tools/blockout/garden_step.py` 0.5.0: "apart" (another real shape of the same colour for every small coral, small groups with a leader, rest between them, open forms stand up toward the light) and "group" (one large, some middle, some small, by hand of the plan). Plans: garden_steps/domes_apart.json, then garden_steps/way_groups.json.
+- New `tools/blockout/garden_look.py` 0.1.0: any view of a garden in ten seconds without the game, to try an arrangement before it is drawn; `--who` tells which corals stand at a place of a picture.
+- `tools/reef/kit/dye.py` 0.3.1 takes the bodies seen from close by along. Six staghorns in bluebell and orchid (v249), dyed from the gold and rose ones.
+- LEARNT: half of all copies came from kinds with three shapes standing four to a metre: let every form of a colour stand in for another, and count again.
+
 ## 0.6.0-dev (26 Dec 2026, hero corals thread): four tall corals of clearly different build, against the copied look
 - `kf_thicket_<g|h|i|j>_<lilac|bluebell>_v249`: an open antler (1.3 m), a leaning tower with two heads (1.4 m), level shelves on a stem (.9 m high, 1.4 m wide), an old crown half broken off with its fallen arm (1.1 m). tools/reef/kit/hero_upright.py 0.1.0. In no scene yet. Three round lilac thickets of one build stood 345 times in the garden.
 - 12,000, 6,000 and 2,000 triangles, then 354 to 848 and 126 to 435 (a thicket: 540 and 243). Pictures: plans/calm_garden_level/corals_dec26/upright_*.
