@@ -17,6 +17,13 @@ const KINDS := {
 	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
+	# feather stars (creatures/soft/feather_star.py): all arms stay at every level, only their side branches grow fewer and wider; it is no wall at all
+	"feather_star_gold_a": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_b": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_gold_c": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_a": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_b": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
+	"feather_star_wine_c": {"close": 1.1, "lod": [2.4, 5.0], "share": [1.0, 1.0], "size": [1.0, 1.0], "tau": 0.7, "reach": 0.16, "core": [0.0, 0.0], "far": 30.0, "wet": 0.10},
 }
 const CLOSE_S := 0.28        # s: how quickly it folds in when touched
 const OPEN_S := 2.6          # and how slowly it opens

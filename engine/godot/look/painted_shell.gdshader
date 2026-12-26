@@ -21,11 +21,14 @@ uniform vec2 band_z = vec2(1.02, 1.34);
 uniform float line_w = 0.032;
 uniform float coat_k = 1.0;          // how much of the sea the lacquer mirrors
 uniform float dust_k = 0.25;         // fine pale dust of the sea on what looks up
+uniform float dry_r = 0.0;            // m from the part's middle inside which no dust falls: a closed cabin
+uniform vec4 collar : source_color = vec4(0.27, 0.33, 0.39, 0.0);      // a > 0: matt paint against glare within that many metres (a * 4) of the part's middle, as on an aircraft before its window
 uniform float lamp_k = 0.0;          // the glow of its lamps and dials, set by the rig
 uniform float water_rim_k = 0.12;
 uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
+uniform float turn_k = 0.0;          // 1: a side that turns from the sun is dark already, its own shadow does not count again, as on the girl's suit; round bodies need it, or the light ends in rags
 varying vec3 v_fr;
 varying vec3 wpos;
 varying vec3 v_at;
@@ -41,8 +44,9 @@ void fragment() {
 		base = mix(base, paint_low, past(v_at.z - band_z.x) * past(band_z.y - v_at.z));
 		base = mix(base, paint_line, past(line_w - f)); base = mix(base, paint_low, past(-f));
 	}
+	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open; base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
+	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
@@ -63,7 +67,8 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION;
+	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
