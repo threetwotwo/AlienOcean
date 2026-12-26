@@ -80,16 +80,17 @@ func _stones(list: Array) -> void:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
 		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
-			mi.name = String(s.piece); add_child(mi, true); if height.is_valid() and skin != null and skin.get_shader_parameter("use_rc") == 1.0: mi.set_instance_shader_parameter("foot", _foot(mi))
+			mi.name = String(s.piece); add_child(mi, true); if height.is_valid() and skin != null and skin.get_shader_parameter("use_rc") == 1.0: var f := _foot(mi); mi.set_instance_shader_parameter("foot", f[0]); mi.set_instance_shader_parameter("foot2", f[1])
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
 	rocks.free()
 
-## The sand under a stone as a plane (height = x * a + z * b + c), fitted to 5 x 5 places of its outline: a rock of the cast wears its dust at the line where the two meet
-func _foot(mi: MeshInstance3D) -> Vector4:
-	var b := mi.transform * mi.get_aabb(); var c := b.get_center(); var s := Vector3.ZERO; var q := Vector2.ZERO
+## The sand under a stone as a bowl (a square curve in x and z round its middle), fitted to 5 x 5 places of its outline: a rock of the cast wears its dust at the line where the two meet. Fits the garden's dunes to 1 or 2 cm, a plane was up to 16 cm off
+func _foot(mi: MeshInstance3D) -> Array:
+	var b := mi.transform * mi.get_aabb(); var c := b.get_center(); var r := Vector2(b.size.x, b.size.z) * 0.4; var h0 := 0.0; var a := Vector2.ZERO; var e := 0.0; var k := Vector2.ZERO
 	for i in 5:
-		for j in 5: var x := (i - 2) * 0.2 * b.size.x; var z := (j - 2) * 0.2 * b.size.z; var h: float = height.call(c.x + x, c.z + z); s += Vector3(x * h, z * h, h); q += Vector2(x * x, z * z)
-	var k := Vector2(s.x / maxf(q.x, 1e-4), s.y / maxf(q.y, 1e-4)); return Vector4(k.x, k.y, s.z / 25.0 - k.x * c.x - k.y * c.z, 1.0)
+		for j in 5:      # u, v = -1 .. 1; on this grid 1, u, v, u v, u u - .5, v v - .5 stand square to each other, so each share is a plain sum
+			var u := (i - 2) * 0.5; var v := (j - 2) * 0.5; var h: float = height.call(c.x + u * r.x, c.z + v * r.y); h0 += h / 25.0; a += Vector2(u, v) * h / 12.5; e += u * v * h / 6.25; k += Vector2(u * u - 0.5, v * v - 0.5) * h / 4.375
+	return [Vector4(c.x, c.z, h0 - 0.5 * (k.x + k.y), a.x / r.x), Vector4(a.y / r.y, k.x / (r.x * r.x), e / (r.x * r.y), k.y / (r.y * r.y))]
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
