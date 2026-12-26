@@ -85,6 +85,7 @@ func _run() -> void:
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
+		if view[0] == "life_school": _to_school()
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
 		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; hold = false; if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
@@ -128,6 +129,17 @@ func _run() -> void:
 	var at: Node = root.find_child("AtlasPlug", true, false)
 	if at != null and at.ticks > 0: rows.append({"view": "atlas_thinks", "ms_a_tick": at.used_us / 1000.0 / at.ticks, "ticks": at.ticks}); _save(); print("PLACE atlas thinks %.2f ms a tick (%d ticks)" % [rows[-1].ms_a_tick, at.ticks])
 	print("PLACE done"); quit()
+
+## To where the grazing school is now, 3 m from its middle on a side with open water between
+func _to_school() -> void:
+	var q: Node = root.find_child("Graze", true, false)
+	if q == null or q.graze.fish.is_empty(): return
+	var mid := Vector3.ZERO; for f in q.graze.fish: mid += f.pos / q.graze.fish.size()
+	for up: float in [0.5, 1.2]:
+		for k in 12:
+			var p := mid + Vector3(cos(k * TAU / 12.0) * 3.0, up, sin(k * TAU / 12.0) * 3.0)
+			if q.graze.clear.call(p, mid + Vector3.UP * 0.3) and q.graze.clear.call(p, p - Vector3.UP * 0.8): at_ = p; to_ = mid; return
+	print("PLACE life_school: no open side, so from where the list says")
 
 ## Something alive taken out of the running game and put back: neither drawn nor thinking
 var _all := []
