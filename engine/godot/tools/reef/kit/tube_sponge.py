@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026; the garden's lead: a tube sponge "grown as one body"): tube sponges (Aplysina) of five to seven tubes that stand in one knobbly crust.
+"""tube_sponge.py 0.2.0 (reef thread, then small sea life thread, 26 Dec 2026; the garden's lead: a tube sponge "grown as one body"): tube sponges (Aplysina) of five to seven tubes that stand in one knobbly crust.
 Built as the animal is: it first creeps over the stone as a crust, then sends up its chimneys, the oldest the tallest; they shoulder each other aside, so all lean out and bend up again, and every mouth looks a little outward.
-The crust flares over the stone and goes on 22 cm below its own middle, so it may be sunk up to 15 cm and still closes on a rounded stone, where the older tubes (coral_kit.py tubes: a slim foot, made for flat ground) went into the slope one by one and looked cut off.
+0.2.0: the crust is a skin 3 to 4 cm thick in the tubes' own colour with an uneven edge. The first one was a hump of 9 cm with a round outline and a brown foot: two blind judges saw a mushroom and a brown disc.
+The crust goes on 22 cm below its own middle, so it closes on a rounded or sloping stone, where the older tubes (coral_kit.py tubes: a slim foot, made for flat ground) went into the slope one by one and looked cut off.
 usage: tube_sponge.py <out dir> <version> [a_violet ...]    (shapes a b c; paints violet, gold) -> kf_kit_tubes_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
 """
 import os, sys
 import numpy as np
+from scipy import ndimage
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coral_kit as K, kit_export as X, solid as SO
 
 SHAPES = {"a": dict(tall=(.90, .62, .52, .43, .37, .33), R=.066, lean=.30, seed=5), "b": dict(tall=(.84, .70, .45, .38, .31), R=.071, lean=.38, seed=14), "c": dict(tall=(.88, .58, .54, .44, .40, .35, .30), R=.060, lean=.34, seed=23)}      # each tube's length (m), the leader first; its half width; how far the outer ones lean (rad)
-PAINT = {"violet": dict(foot=(.17, .07, .34), body=(.50, .27, .72), lip=(.90, .78, .84), hole=(.05, .02, .10)), "gold": dict(foot=(.34, .12, .015), body=(.74, .47, .12), lip=(.99, .87, .55), hole=(.09, .03, .01))}      # linear
+PAINT = {"violet": dict(foot=(.26, .12, .44), body=(.50, .27, .72), lip=(.90, .78, .84), hole=(.05, .02, .10)), "gold": dict(foot=(.52, .29, .055), body=(.74, .47, .12), lip=(.99, .87, .55), hole=(.09, .03, .01))}      # linear
 GRID = ((32, 36, 6, 7), (16, 15, 4, 4), (9, 7, 2, 2), (6, 4, 1, 1), (5, 2, 1, 1)); CRUST = ((96, 22), (48, 12), (22, 6), (12, 4), (8, 3))      # per level: round a tube, up it, over its lip, down inside; round the crust, across it
 DEEP = .22      # m the crust reaches below its middle
+ROUND = .80      # m, how round a stone the crust lies on without a gap: flatter ones only take in its edge
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 
@@ -53,11 +56,13 @@ def grow(name, way, lv=0):
         P = O[:, None] + D[:, None] * (Up[:, None] + ask)[..., None] + rr[..., None] * (np.cos(A)[..., None] * U[:, None] + np.sin(A)[..., None] * Q[:, None])
         h = t_ * L; c = m(np.broadcast_to(k["foot"], P.shape), k["body"], ss(h + .03 * np.sin(2 * A + ph[1]), .00, .24 + .30 * L) * np.ones_like(A)); c = m(c, .55 * k["body"] + .45 * k["lip"], ss(t_, .50, 1.0) * np.ones_like(A) * (.65 + .35 * L / .9)); c = c * ((1 + 2.2 * lump + 2.6 * ribs) * (.92 + .16 * (tone - .8) / .4))[..., None]
         z = np.r_[np.zeros(no - 1), .55, np.sin(np.clip(lip, 0, np.pi * .62)) * .5 + .5, 1 - ss(inn, .0, .34)][:, None] * np.ones_like(A); c = m(c, k["lip"], z * np.where(Z[:, None] > 0, .8, 1)); c = m(c, k["hole"], (Z[:, None] > 0) * ss(np.r_[np.zeros(no + nl), inn][:, None], .0, .22) * np.ones_like(A)); closed(P, c)
-    # the crust: knobs of all sizes round the tubes' feet, flaring down over the stone
-    n, mm = CRUST[lv]; A, T = np.meshgrid(np.arange(n) / n * 2 * np.pi, np.linspace(0, 1, mm + 1)[1:], indexing="ij"); dirs = np.stack([np.cos(A), np.sin(A)], -1); hull = np.max([(at[i] - mid) @ dirs[:, 0].T + rad[i] * 1.25 for i in range(len(rad))], 0); q1 = g.uniform(0, 6.28, 4); hull = hull * (1 + .10 * np.sin(2 * A[:, 0] + q1[0]) + .08 * np.sin(3 * A[:, 0] + q1[1]) + .06 * np.sin(5 * A[:, 0] + q1[2])) + .050
-    kt = [0, .35, .60, .82, .93, 1.]; rr = np.interp(T, kt, [0, .55, .95, 1.28, 1.36, .5]) * hull[:, None]; y = np.interp(T, kt, [.085, .078, .030, -.09, -DEEP, -DEEP - .02]); W = np.stack([rr * np.cos(A) + mid[0], y, rr * np.sin(A) + mid[1]], -1)
-    a, d = g.uniform(0, 6.28, 90), np.sqrt(g.uniform(.05, 1.9, 90)); hh = np.interp(a, np.r_[A[:, 0], 6.2832], np.r_[hull, hull[0]]) * d; pts = np.stack([hh * np.cos(a) + mid[0], np.interp(d, [0, .55, .95, 1.28, 1.36], [.085, .078, .030, -.09, -DEEP]), hh * np.sin(a) + mid[1]], -1); size = g.uniform(.030, .062, 90); dd, ii = cKDTree(pts).query(W.reshape(-1, 3), k=3); dome = np.sqrt(np.clip(1 - (dd / size[ii]) ** 2, 0, 1)) * size[ii]; dome = dome.max(1).reshape(A.shape) * (T < .95)
-    flat = np.stack([np.cos(A) * .5, np.full(A.shape, .85), np.sin(A) * .5], -1); P = W + flat * (dome * .75)[..., None]; near = np.min([np.hypot(P[..., 0] - q[0], P[..., 2] - q[1]) / r for q, r in zip(at, rad)], 0); lit = dome / .062; c = m(np.broadcast_to(k["foot"] * .75, P.shape), k["body"], .10 + .75 * lit) * (.55 + .45 * ss(near, .9, 1.9))[..., None] * (.55 + .45 * ss(P[..., 1], -.16, .0))[..., None]; closed(np.swapaxes(P, 0, 1), np.swapaxes(c, 0, 1))
+    # the crust: a skin 3 to 4 cm thick that hugs the tubes' feet and runs out over the stone in uneven lobes; it falls away as a rounded stone does (ROUND) and its edge rounds over and goes straight down into the rock
+    n, mm = CRUST[lv]; A, T = np.meshgrid(np.arange(n) / n * 2 * np.pi, np.linspace(0, 1, mm + 1)[1:], indexing="ij"); a_ = np.arange(192) / 192 * 2 * np.pi; d_ = np.stack([np.cos(a_), np.sin(a_)], -1); q1 = g.uniform(0, 6.28, 6)
+    c_, s_ = (at - mid) @ d_.T, np.abs((at - mid)[:, :1] * d_[:, 1] - (at - mid)[:, 1:] * d_[:, 0]); R1 = rad[:, None] * 1.75; hull = np.max(np.where(s_ < R1, c_ + np.sqrt(np.clip(R1 ** 2 - s_ ** 2, 0, None)), 0), 0); hull = ndimage.gaussian_filter1d(np.maximum(hull, .6 * hull.mean()), 5, mode="wrap")
+    hull *= 1.03 + .11 * np.sin(2 * a_ + q1[0]) + .10 * np.sin(3 * a_ + q1[1]) + .08 * np.sin(5 * a_ + q1[2]) + .05 * np.sin(9 * a_ + q1[3]) + .035 * np.sin(14 * a_ + q1[4]); hull = np.interp(A[:, 0], np.r_[a_, 6.2832], np.r_[hull, hull[0]])
+    kt = [0, .30, .60, .78, .86, .92, 1.]; rr = np.interp(T, kt, [0, .45, .84, .985, 1.02, 1.0, .75]) * hull[:, None]; y = np.interp(T, kt, [.036, .036, .033, .020, -.004, -.05, -DEEP]) - rr ** 2 / (2 * ROUND); W = np.stack([rr * np.cos(A) + mid[0], y, rr * np.sin(A) + mid[1]], -1)
+    a, d = g.uniform(0, 6.28, 150), np.sqrt(g.uniform(.03, 1.0, 150)); hh = np.interp(a, np.r_[A[:, 0], 6.2832], np.r_[hull, hull[0]]) * d; pts = np.stack([hh * np.cos(a) + mid[0], .034 - hh ** 2 / (2 * ROUND), hh * np.sin(a) + mid[1]], -1); size = g.uniform(.016, .036, 150); dd, ii = cKDTree(pts).query(W.reshape(-1, 3), k=3); dome = np.sqrt(np.clip(1 - (dd / size[ii]) ** 2, 0, 1)) * size[ii]; dome = dome.max(1).reshape(A.shape) * (T < .9)
+    flat = np.stack([np.cos(A) * .3, np.full(A.shape, .95), np.sin(A) * .3], -1); P = W + flat * (dome * .55)[..., None]; near = np.min([np.hypot(P[..., 0] - q[0], P[..., 2] - q[1]) / r for q, r in zip(at, rad)], 0); c = m(np.broadcast_to(k["foot"], P.shape), k["body"], .42 + .58 * dome / .036) * (.62 + .38 * ss(near, .9, 1.7))[..., None] * (.70 + .30 * (1 - ss(T, .80, .97)))[..., None]; closed(np.swapaxes(P, 0, 1), np.swapaxes(c, 0, 1))
     V = np.concatenate(V); F = np.concatenate(F); return V, F, K.normals(V, F), np.clip(np.concatenate(C), 0, 1)
 
 
