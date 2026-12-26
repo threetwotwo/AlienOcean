@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): the glass she films through no longer draws what lies beside the picture
+- What you will see: nothing different. Filming at full zoom beside the domes' tiered coral, where people stop for the squirrelfish, takes 5.9 million triangles a frame instead of 7.8 (mark: 6), at half zoom 5.5 instead of 6.1, without the glass .2 less. Not timed on the Mac.
+- Cause: through the glass the picture narrows to 32 degrees and the corals in it are drawn finer, as they should. But the eye was still given every coral within 12 degrees round the picture, judged by a ball far larger than the coral, and all of them threw their shadow, also where nobody looks.
+- Repair (world_dress/reef_cell.gd `_set_aside`): the eye's own batches get the corals whose box can show, with a margin that narrows with the lens (she turns slower by as much); the sun's get those whose shadow can fall into the picture or into what the water mirrors. The mirror keeps every coral. AO_REEF_EYE_TIGHT=0 = as before.
+- Checked (tests/test_reef_aside.gd, new): 138 pictures from 14 places in the garden, straight on, turned as far as she may before the next pick, and in the mirror: not one pixel differs; the fault is caught. The job takes about 1.3 ms more on a helper thread, in the cloud.
+- Still over the mark at full zoom: 6.7 at the ledge and at the domes seen from her way, 6.1 at the arrival. Next: the whole sand floor (381,000 triangles) is drawn wherever she looks, and the sea's spray while she is under water.
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): wide thin corals throw a clean shadow close by (two garden threads)
 - What you will see: under the green leaf corals on the way out the shadow on the sand has the leaf's own wavy rim instead of steps of about 5 cm; under the pink tiered coral at the domes the spots of sun that fall through its blades are smaller and no longer torn.
 - Cause: every coral close by threw the shadow of its level 2, which keeps 1,100 of a plate's 24,000 triangles. In a bush that is hidden; a plate throws its outline alone. The tiered coral has real gaps between its blades, and the coarse copy tore them wider.
