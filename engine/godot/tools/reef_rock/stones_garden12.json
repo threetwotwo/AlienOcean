@@ -1,0 +1,3 @@
+[
+ {"item": 0, "piece": "v8_head_garden12_own_quiet", "at": [-15.892, -24.075], "field": "WORK/v8_head_garden11_te_79.npz", "source": "WORK/v8_head_garden11_te_79.json", "sink": 0.2, "seed": 79, "cell": 0.024, "tris": 26000, "res": 2048, "grow": ["stone_own.py", "own_quiet"], "rec_keys": {"solid_tris": 8600, "one": "gold"}, "from": "v8_head_garden11_te"}
+]

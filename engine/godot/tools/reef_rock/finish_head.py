@@ -117,7 +117,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     lo = np.asarray(g['lo']) + [b.start * h for b in box]; g = {k: np.asarray(v)[box] if np.shape(v) == s.shape else v for k, v in g.items()}; del s
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
-    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, max(0.22, 4 * h))   # the living cover has a body: the stone's outline is cushions too
+    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)))   # the living cover has a body: the stone's outline is cushions too
     own_tone = None
     if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
@@ -159,7 +159,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     at_ = lambda q, P, S, up: K.coat(P, seed, up, G.sample(sky, q), np.clip(G.sample(young, q), 0, 1), G.sample(cvf, q), G.sample(own, q), S, margins(P, seed + 50), pal, rec.get('film', 0.7), 0.11 * G.sample(wide, q) / bw, np.clip(G.sample(crk, q), 0, 1))
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
     turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
-    liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
+    liv = cover.Field(cover.one(np.array(rec['corals'], float), rec.get('one')), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
     size = rec['old'].get('size', 1.0) if 'old' in rec else 1.0; form_ = [np.clip(-G.blur(d, max(1, int(round(r * size / h)))) / (r * size), -0.6, 0.6) for r in (0.07, 0.16)] if 'old' in rec else None   # how far a place stands out of its surroundings, a hand and a foot wide
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
