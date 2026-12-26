@@ -1,6 +1,6 @@
 ## Sub film 0.1.0 (thread "Design and build the ships", 25 Dec 2026): the girl boards the small sub from below, drives a round and climbs out, through the game's own
-## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=side|under|cabin|seats a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
-## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames) SEAT=0|1|2 she sits there from the start. Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
+## input and camera, over plain sand (three minutes on the cloud; the light over the stand-in floor is too bright, judge movement only). CAM=game the player's own camera, CAM=first from her eyes, CAM=side|under|cabin|seats a camera beside the sub, CAM=cut all in one take, CAM=turn its eight views.
+## OUT=dir W=1280 HH=720 FROM=0 TO=24 (s) EVERY=2 (frames) ROCKS=1 stones to steer by, SEAT=0|1|2 she sits there from the start. Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/sub xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/sub_film.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var frame := 0; var n := 0; var t := 0.0; var cam: Camera3D = null; var sat := -1.0; var placed := false
@@ -28,7 +28,12 @@ func _inp(_t: float):
 func _physics_process(dt: float) -> bool:
 	if g.ready_done and not placed:
 		placed = true; g.lagoon.find_child("StandInFloor", true, false).position.y = -DEEP; g.world_root.floor_y = -DEEP; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, -0.6, 0)); g.add_child(v); g.register_plug(v)
+		if _env("ROCKS", "") != "":      # stones to steer by, felt and drawn
+			for q in [[-9, -13, 4.5, 3.4], [-4, -22, 3.0, 5.5], [8, -17, 3.6, 2.6], [15, -28, 6.0, 5.0], [-17, -30, 6.5, 6.4], [4.2, -6.5, 1.5, 1.7], [22, -12, 4.0, 3.0], [-20, -8, 3.5, 2.2]]:
+				var b := StaticBody3D.new(); var sh := CollisionShape3D.new(); var sp := SphereMesh.new(); sp.radius = q[2]; sp.height = q[2] * 2.0; sh.shape = sp.create_convex_shape(); b.add_child(sh); var mi := MeshInstance3D.new(); mi.mesh = sp; var mt := ShaderMaterial.new(); mt.shader = load("res://look/painted_shell.gdshader"); mt.set_shader_parameter("plain", Color("8d8573")); mi.material_override = mt; b.add_child(mi)
+				g.add_child(b); b.global_position = AT + Vector3(q[0], -DEEP, q[1]); sh.scale = Vector3(1, q[3] / q[2], 1); mi.scale = sh.scale
 		if _env("SEAT", "") != "": var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
+		if view == "first": g.cam.request("first_person"); view = "game"
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
 	t += dt
 	return false
