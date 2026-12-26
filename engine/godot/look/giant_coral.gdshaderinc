@@ -131,7 +131,7 @@ void fragment() {
 #ifdef POLYPS
 		float shine = night_light(wpos, smoothstep(0.20, 0.42, dot(v_paint, vec3(0.3, 0.5, 0.2))), 0.9) * (0.08 + 2.6 * v_arm.x * v_arm.x);
 #else
-		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.30, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen * step(0.02, many)) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
+		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.30, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen) * mix((0.22 + 0.78 * smoothstep(-0.5, 0.9, wnorm.y)) * (0.40 + 1.0 * smoothstep(0.35, 0.68, ct_noise(cm_p * 7.0).x)), 1.0, seen) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // from afar a head glows on its upper side and in grains, else it is a flat white cut-out, like snow; up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
 #endif
 		float own_k = 1.0 - 0.9 * clamp(1.6 * shine, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey
 		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, 0.80, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;

@@ -57,7 +57,7 @@ def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thic
                 t = unit(t - v * (t @ v) + np.cross(v, t) * bend[m]); p = q + t * st
                 if m in forks and (L - m * st) > 2.2: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.65, 1.), depth + 1))
             if len(X) < 8: continue      # (stopped at a door at once)
-            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = rng.random() < (.65 if depth else .35); k = np.maximum(r * (1.12 - .42 * u ** 1.2) * (1. if tips else np.interp(u, [.5, 1], [1, .4])), .06) * (1 + .12 * wander(len(X), rng, .8, st))
+            X = np.array(X); u = np.linspace(0, 1, len(X)); tips = rng.random() < (.65 if depth else .35); k = np.maximum(r * (1.12 - .42 * u ** 1.2) * (1. if tips else np.interp(u, [.45, .9, 1], [1, .42, .3])), .06) * (1 + .12 * wander(len(X), rng, .8, st))
             for _ in range(3): X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
             if not depth: X[0] -= [0, .25, 0]
             if tips: X = np.vstack([X, X[-1] + (v * .7 + V(0, .5, 0) + t * .4) * rng.uniform(.10, .26)]); k = np.r_[k, k[-1]]
