@@ -39053,6 +39053,216 @@
    "bytes": 13700,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v258.tar",
    "built_by": "engine/godot/tools/reef/kit/giant_clam.py 0.5.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_a_v259.glb",
+   "md5": "07a32cfa6665e6d28d0cfad5a13fdb19",
+   "bytes": 650420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_a_v259_l1.glb",
+   "md5": "345b703ccc0cc3da89cbceeced1d9409",
+   "bytes": 157528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_a_v259_l2.glb",
+   "md5": "483b8fd9e789702a15bffdc76cfbbc85",
+   "bytes": 42276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_a_v259_l3.glb",
+   "md5": "b8b55500ada856b005e75938e2094a03",
+   "bytes": 16400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_a_v259_l4.glb",
+   "md5": "2795e0db0113b91e8b0311f889ef105f",
+   "bytes": 9676,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_b_v259.glb",
+   "md5": "17b3a31c27f5edb71f602fa994a1a679",
+   "bytes": 562404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_b_v259_l1.glb",
+   "md5": "688c07647e6d1bcde3d924e1c1223353",
+   "bytes": 136864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_b_v259_l2.glb",
+   "md5": "dd4f2182018fcb804c84e4567d113a5b",
+   "bytes": 36664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_b_v259_l3.glb",
+   "md5": "d1ef6e4aa18f4f9baee964839f93b082",
+   "bytes": 14320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_b_v259_l4.glb",
+   "md5": "ff83d22b13bf3fa1cc7b9d91378ff6cf",
+   "bytes": 8492,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_c_v259.glb",
+   "md5": "7fa58ed2487ce4d5150d42465d6f0211",
+   "bytes": 738012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_c_v259_l1.glb",
+   "md5": "ee205772e4e7aebabd7c51baf4c55d19",
+   "bytes": 178208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_c_v259_l2.glb",
+   "md5": "2b3c66f55694fdfdf3aec5971ae252a2",
+   "bytes": 47888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_c_v259_l3.glb",
+   "md5": "2c85a8146897a3c3de76e309e40b82cb",
+   "bytes": 18480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_gold_c_v259_l4.glb",
+   "md5": "cfa24ba6dc0f1125f37393f7403ceedc",
+   "bytes": 10864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_a_v259.glb",
+   "md5": "0fe34129c06197c30d6eaaa80da1ec93",
+   "bytes": 650432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_a_v259_l1.glb",
+   "md5": "74dacfa38158e41782a0c473a6b5bb23",
+   "bytes": 157532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_a_v259_l2.glb",
+   "md5": "ea5aafaa660dc610f4ac9bdb735eed45",
+   "bytes": 42280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_a_v259_l3.glb",
+   "md5": "d26b306e2a4f2d31196a78c1afb372d5",
+   "bytes": 16404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_a_v259_l4.glb",
+   "md5": "21934fe48952446601822c76dceaa601",
+   "bytes": 9680,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_b_v259.glb",
+   "md5": "42cb389bea6cc2324b9ce3228d5dfb0b",
+   "bytes": 562416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_b_v259_l1.glb",
+   "md5": "a7a20e486a6662cf9e8776d73d5421b4",
+   "bytes": 136868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_b_v259_l2.glb",
+   "md5": "362442b4d50acbfba7f5346b1b35a00c",
+   "bytes": 36668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_b_v259_l3.glb",
+   "md5": "fd248d0e9bc49355afeb6b834d662ddf",
+   "bytes": 14324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_b_v259_l4.glb",
+   "md5": "83cc929252932b21ac3652b2314e32ff",
+   "bytes": 8496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_c_v259.glb",
+   "md5": "cdfb331bc616d1661dcec74f271b77e5",
+   "bytes": 738024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_c_v259_l1.glb",
+   "md5": "4e0e669d0660f6ce0f51bf4b7e45efeb",
+   "bytes": 178212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_c_v259_l2.glb",
+   "md5": "28519632c18d3af5ef4cab7862d358de",
+   "bytes": 47892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_c_v259_l3.glb",
+   "md5": "b27a2987e85f6a8abe216c082a7e32da",
+   "bytes": 18484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tubes_violet_c_v259_l4.glb",
+   "md5": "487fbe8d62eb84278e861e6859ea60ed",
+   "bytes": 10868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/tube_sponges_v259.tar",
+   "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
   }
  ]
 }
