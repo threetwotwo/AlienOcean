@@ -18,7 +18,7 @@ static func surface(n: String, own := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	m.set_shader_parameter("tex_color", t[0]); m.set_shader_parameter("tex_relief", t[1]); return m
 
 ## a finished game body carries its paint in its points: the ships' and robots' one painted shell
-static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); return m
+static func painted() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0); return m
 
 static func body(path: String) -> Node3D:
 	var d := GLTFDocument.new(); var s := GLTFState.new()

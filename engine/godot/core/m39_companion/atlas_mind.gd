@@ -108,4 +108,4 @@ func _blades(dt: float, f, v: float) -> void:
 		var g := goal + Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
 		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s))
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
-		blade[i] = Vector2(clampf(blade[i].x, -3.0, 88.0), clampf(blade[i].y, -12.0, 70.0))
+		blade[i] = Vector2(clampf(blade[i].x, -3.0, 82.0), clampf(blade[i].y, -12.0, 70.0))

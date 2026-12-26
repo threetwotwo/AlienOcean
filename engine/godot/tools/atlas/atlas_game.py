@@ -28,7 +28,7 @@ for s in "lr": ORG["prop_"+s] = np.vstack([wv(o) for o in OBJ if NODE[o.name] ==
 AX = {}
 for s in "lr":      # the jets lean, so each prop turns round its own axis
     q = -1 if s == "l" else 1; u = np.array([-q*.15, .96, .24]); AX["prop_"+s] = u/np.linalg.norm(u)
-BIG = ("shell","frame","blade_shell","blade_frame","upper","lining"); GLOW = ("status","lamp","shine"); TINY = ("glint","foot","vane","pull","laser","laser_dot","ear_rubber","iris","pupil","eye_bed","lamp_house","joint","pad","wrist","blade","hub","duct_in","drawer_frame","tail_ring")
+BIG = ("shell","frame","belly","lid","blade_shell","blade_frame","blade_tip","upper","lining"); GLOW = ("status","lamp","shine"); TINY = ("glint","foot","vane","pull","laser","laser_dot","ear_rubber","iris","pupil","eye_bed","lamp_house","joint","pad","wrist","blade","hub","duct_in","drawer_frame","tail_ring")
 def thin(o, tris):
     n = len(o.data.polygons) and sum(len(p.vertices)-2 for p in o.data.polygons); me = o.data.copy()
     if n > tris:
@@ -81,10 +81,10 @@ def glb(path, J):
     j = json.dumps(dict(asset=dict(version="2.0", generator="atlas_game.py"), scene=0, scenes=[dict(nodes=[0])], nodes=nodes, meshes=meshes, materials=[dict(name="shell")], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(B))])).encode(); j += b" "*(-len(j) % 4); B += b"\0"*(-len(B) % 4)
     open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 28+len(j)+len(B))+struct.pack("<II", len(j), 0x4E4F534A)+j+struct.pack("<II", len(B), 0x004E4942)+B)
 #            shell frame blade_shell blade_frame other tiny rays
-for lod, (a, b, c, d, e, f, rays) in enumerate(((5200,900,2300,240,220,70,36),(1700,300,480,80,64,18,24),(600,100,170,24,18,0,16))):
+for lod, (a, b, c, d, e, f, rays) in enumerate(((9000,1500,3800,900,220,70,36),(2400,420,800,180,64,18,24),(760,120,220,50,18,0,16))):
     P = {}
     for o in OBJ:
-        n = base(o); t = dict(shell=a, frame=b, blade_shell=c, blade_frame=d, lining=int(b*.4), sleeve=e*2, upper=e*4, link=max(f//2,10), pad=max(f//4,6), joint=max(f//2,10) if lod else 44).get(n, f if n.split("_")[0]+"" in ("iris",) or n in TINY else e)
+        n = base(o); t = dict(shell=a, frame=b, belly=a//6, lid=a//12, lid_seal=a//40, blade_shell=c, blade_frame=d, blade_tip=c//20, num=[400,120,0][lod], bolt=[24,0,0][lod], lip=[320,90,30][lod], collar=[420,110,30][lod], lining=int(b*.4), sleeve=e*2, upper=e*4, link=max(f//2,10), pad=max(f//4,6), joint=max(f//2,10) if lod else 44).get(n, f if n.split("_")[0]+"" in ("iris",) or n in TINY else e)
         if n == "eye_rim" or n == "status" or n == "duct": t = int(t*(2.2 if lod == 0 else 1.6))
         if t: P.setdefault(NODE[o.name], []).append(part(o, t))
     if any(k not in P for k in ORG): 
