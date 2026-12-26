@@ -81,6 +81,8 @@ suite reef_behind_1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15
 suite reef_aside_0 $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_aside.gd -- --part=0/2
 suite reef_aside_1 $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_aside.gd -- --part=1/2
 suite reef_aside_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_reef_aside.gd -- --fault '--only=up, domes'"
+suite sand_tiles $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_sand_tiles.gd
+suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_sand_tiles.gd -- --fault"
 # corals are not shaded by their own light copies (Gary 26 Dec: dark slits on a pink thicket), and the check catches the way it was
 suite reef_cast $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd
 suite reef_cast_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd -- --fault --levels=0,2 --only=kf_thicket_f3"

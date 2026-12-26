@@ -1,5 +1,30 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas thinks three times faster close to thick coral
+- Nothing to see: he keeps the same distances. Where she rests deep among the corals by the grazers' stone his thinking cost up to .65 ms a tick in the cloud, seven times as much as in open water.
+- Cause: pinned between corals he can't reach his place beside her, so he asked for rock 1.3 m round himself in every tick, and up to six more times for a way out. Such a question costs by the coral its ball touches.
+- Repair (core/m39_companion/companion_flight.gd): the rock that was nearest a moment ago is still there, so a ball that just holds it finds the nearest one now; a place asked for a centimetre away is not asked again.
+- Measured (tools/atlas_cost.gd, 54 places there): worst .65 to .22 ms, mean .21 to .11. Test P7 in test_companion_flight (fault forgets).
+- His body is made while the garden loads. It was made in his first tick, a stop of about a fifth of a second as she starts (found by the speed thread; adapters/godot/atlas_plug.gd).
+
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas tucks his wings in on the ship
+- What you will see (Gary: "Atlas wings should be tucked in when docked"): he lands with his wings raised, and about a second after he sits they fold down along his flanks like a resting bird's. Before he leaves they come up first. While he sits only his eye and eyelids speak.
+- Room he needs, from the middle of the dish: 30.5 cm to each side, 37 cm behind (that is also his circle when he turns), 15 cm up; the wings end 7.8 cm above his belly.
+- Checked with the fine body over the whole way there and back, on a standing, a cruising and a diving ship: no part touches another (tools/atlas/lop_tuck.py). Tests: L12 in test_atlas_perch (fault loose), the tucked pose in test_atlas_rig (fault tuck).
+
+## 0.6.0-dev (27 Dec 2026, speed thread): Atlas's shadow for nearly nothing; what the seventh Mac session asks
+- What you will see: Atlas's shadow on the sand is clearer and as soft as the girl's and the ship's (it was a paler smear). He looks the same.
+- Cause: he was never told to the maps as a thing that moves. So his finest body, 92,000 triangles, was drawn again into the sun's shadow map (136,000 a frame beside the ship), and the maps of the sea floor and of the rock's shade could catch him standing.
+- Repair: adapters/godot/atlas.gd: his lightest body, seen by the movers' shade map and the mirror alone, throws his shadow; the finer ones are for eyes. AO_ATLAS_MOVER=0 = his drawn body throws it into the movers' map.
+- tools/perf_runner: garden_now, garden_fast, garden_parts, garden_old, garden_net, garden_card, garden_next, garden_sway, swim_lagoon; place_time.gd 0.4.0 takes out what lives in the garden one by one, says what each thinks a tick, and looks through her glass.
+- Checked: counts beside the ship 136,000 to 0 shadow triangles; his close picture before and after; test_atlas_rig, test_atlas_mind, test_companion_flight pass. Not timed on the Mac.
+
+## 0.6.0-dev (27 Dec 2026, speed thread): only the sand in view, and no sea spray for an eye under water
+- What you will see: nothing different. Beside the garden's domes .1 million triangles a frame less from the sand, .37 through the glass at full zoom, and .11 less everywhere under water from the spray. Not timed on the Mac.
+- Cause: the garden's near sand is one mesh of 381,000 triangles, given whole wherever she looks; the spray's sprites were folded away by their shader only after all their corners had been worked through.
+- Repair: adapters/godot/sand_tiles.gd cuts the sand into 72 pieces with as many triangles each, for the eye alone (the mirror, the maps and a far eye keep the whole mesh with its far levels; AO_SAND_TILES=0 = the whole one for all); adapters/godot/sea_spray.gd hides the spray once the eye is deeper than any trough.
+- Checked (tests/test_sand_tiles.gd, new): shape, normals and coordinates of the sand from 16 eyes, in its box and up to 2.5 m over it: at most one level of 255 apart; the fault is caught.
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): the glass she films through no longer draws what lies beside the picture
 - What you will see: nothing different. Filming at full zoom beside the domes' tiered coral, where people stop for the squirrelfish, takes 5.9 million triangles a frame instead of 7.8 (mark: 6), at half zoom 5.5 instead of 6.1, without the glass .2 less. Not timed on the Mac.
 - Cause: through the glass the picture narrows to 32 degrees and the corals in it are drawn finer, as they should. But the eye was still given every coral within 12 degrees round the picture, judged by a ball far larger than the coral, and all of them threw their shadow, also where nobody looks.
