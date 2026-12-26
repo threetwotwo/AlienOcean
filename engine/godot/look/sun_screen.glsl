@@ -19,6 +19,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 caus_k;       // water_caus_k
 	vec4 sun_org;      // water_sun_org
 	vec4 shade_o; vec4 shade_t; vec4 shade_a;
+	vec4 net;          // x = water_net_hue: how far red and blue part (1 = as water bends them)
 	vec4 misc;         // x = time, s (only the random turn of mover_shade's search goes by it: the net lies ready in its map), y = water_style, z = metres a pixel covers 1 m away, w = sea_view
 } P;
 #define PI 3.14159265
@@ -36,8 +37,20 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define sea_view (P.misc.w)
 #define TIME (P.misc.x)
 #define CAUS_DEEP
+#define water_net_knots 0.0
+#define water_net_dark 1.0
 //@SUN
 
+// the net where red light lands and where blue does: water bends blue more (n 1.331 at 650 nm, 1.341 at 450 nm), so under a slanting sun each line's red lies further out than its blue. Half the way between them, m
+const float PART = 0.5 * 0.010 / 1.336;      // x tan (1 + tan^2) of the sun's slant under water x depth
+float net_hue(vec3 wpos, float depth, float pixel_m) {
+	float tile = water_caus_k.x;
+	if (tile <= 1.5 || depth < CAUS_DEEP_FROM.x) return 0.0;
+	vec2 t = water_sun_w.xz / max(water_sun_w.y, 0.2), d = t * (1.0 + dot(t, t)) * PART * P.net.x * depth;
+	vec2 e = wpos.xz + t * depth, X = vec2(e.x, -e.y); d.y = -d.y;
+	float r = caus_deep_net(X + d, depth, pixel_m), b = caus_deep_net(X - d, depth, pixel_m);
+	return smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth) * (r - b) / max(r + b, 0.05);
+}
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = textureSize(depth_tex, 0);      // (the mirror's picture fills only a corner of dst)
 	if (any(greaterThanEqual(q, sz))) return;
@@ -49,5 +62,10 @@ void main() {
 	float dist = length(wpos - P.inv_view[3].xyz), depth = water_y - wpos.y;
 	float net = caustic_net(wpos, depth, water_sun_w, dist * P.misc.z, TIME);
 	float places = sun_places(wpos.xz + water_sun_w.xz * (max(depth, 0.0) / max(water_sun_w.y, 0.2)));
-	imageStore(dst, q, vec4(net, places, mover_shade(wpos, TIME), dist));
+	float shade = mover_shade(wpos, TIME);
+	if (P.net.x > 0.0) {      // (look/sun_screen.gdshaderinc sun_seen_shade, sun_seen_hue)
+		float h = net_hue(wpos, depth, dist * P.misc.z);
+		shade = (1.005 + 0.99 * clamp(shade, 0.0, 1.0)) * exp2(min(floor(abs(h) * 40.0 + 0.5), 28.0) - 14.0) * (h < 0.0 ? -1.0 : 1.0);
+	}
+	imageStore(dst, q, vec4(net, places, shade, dist));
 }
