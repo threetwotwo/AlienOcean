@@ -80,6 +80,7 @@ func _process(_d: float) -> bool:
 		return false
 	if rig.pose.is_empty(): return false
 	rig.draw(1.0)
+	RenderingServer.render_loop_enabled = t > from_ - 0.3 and (every < 4 or posmod(-frame, every) <= 2)      # only the pictures round a saved one are drawn
 	if frame > 0 and frame % every == 0 and t >= from_: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_env("OUT", "/tmp/girl"), n], 0.93); n += 1
 	frame += 1
 	var c := rig.centre()

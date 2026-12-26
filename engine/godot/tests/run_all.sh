@@ -249,6 +249,9 @@ done
 # (26 Dec 2026) J162, the girl's recorded walk: she turns to where the stick goes; going to the side and back by the old rule-made steps (sideways) must fail
 if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "B5s to" >/dev/null 2>&1; then echo "M04 girl walks every way PASS"; else echo "M04 girl walks every way FAIL"; rc=1; fi
 if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault sideways --only "B5s to" 2>/dev/null | grep -q "^      J162 "; then echo "M04 planted fault sideways caught"; else echo "M04 PLANTED FAULT sideways NOT CAUGHT"; rc=1; fi
+# (26 Dec 2026) J164, her strokes are a whole swimmer's: legs that kick while the hands reach; one held pose must fail
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "B20 " >/dev/null 2>&1; then echo "M04 girl strokes PASS"; else echo "M04 GIRL STROKES FAIL"; rc=1; fi
+if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault stiffswim --only "B20 " 2>/dev/null | grep -q "^      J164 "; then echo "M04 planted fault stiffswim caught"; else echo "M04 PLANTED FAULT stiffswim NOT CAUGHT"; rc=1; fi
 # (26 Dec 2026) J163, her recorded jumps and her sprint: a crouch before a jump, a wide leap out of a run, a real sprint; the old stiff jump and the jog alone must fail
 for fc in "B7 standing:stiffjump" "B8 running:stiffjump" "B4 sprint:jogonly"; do IFS=: read -r row ff <<< "$fc"
   if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --only "$row" >/dev/null 2>&1; then echo "M04 girl $row PASS"; else echo "M04 GIRL $row FAIL"; rc=1; fi

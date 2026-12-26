@@ -1284,10 +1284,12 @@ static func _bslerp(a: Basis, b: Basis, t: float) -> Basis:
 ## targets), feet_w [l, r] (foot frame weights), lean (rad: trunk hinged forward over the hips), knee_dir / knee_w
 ## (world direction the knees are turned toward, and how far), elbow_dir / elbow_w (the same for the elbows), legs_local (free legs: ankles blended in the pelvis's
 ## frame), hands_local (free hands, a ride: each hand's frame blended against its forearm; a hand that lies on a
-## surface, the bunk, keeps the world's), mode.
+## surface, the bunk, keeps the world's), mode, reach (Vector4: arm and leg, soft_reach and soft_margin of two_bone; a blend
+## that comes and goes over poses with straight limbs needs them as straight, or its first tick bends them all at once).
 func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Dictionary:
 	var t := clampf(t_raw, 0.0, 1.0)
 	var ra: Basis = o.get("rot_a", Basis())
+	var rch: Vector4 = o.get("reach", Vector4(0.985, 0.04, 0.992, 0.04))     # how straight arms and legs may get, and how softly (two_bone)
 	var pa: Vector3 = a.pelvisPos
 	var pelvis: Vector3 = a.pelvisPos.lerp(b.pelvisPos, t)
 	var waist: Vector3 = pelvis + _dir_slerp(ra * (a.waistPos - a.pelvisPos), b.waistPos - b.pelvisPos, t)
@@ -1339,6 +1341,11 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		var s_: Vector3 = sh["shoulderL" if k == "armL" else "shoulderR"]
 		var tgt: Vector3 = chest + cb * arm_t[k][0]
 		if lean_hold > 0.0: tgt = tgt.lerp(chest0 + cb0 * arm_t[k][0], lean_hold)
+		if o.has("reach"):      # (girl's swim) from a reach ahead to the trail and back a hand goes round her shoulder, by the front, never through it
+			var va: Vector3 = ca.transposed() * (ra * ((a[k].eff as Vector3) - a[k].root)); var vb: Vector3 = cbb.transposed() * ((b[k].eff as Vector3) - b[k].root)
+			var na := va.normalized(); var nb := vb.normalized(); var front := Vector3(-0.5 if k == "armL" else 0.5, 0.0, -1.0) * smoothstep(-0.3, 0.7, -na.dot(nb)) * 4.0 * t * (1.0 - t)
+			tgt = s_ + cb * (na.lerp(nb, t) + front).normalized() * lerpf(va.length(), vb.length(), t)
+			tgt = tgt.lerp(PeopleSwim.over(tgt, PeopleSwim.HAND_ROOM, o.get("floor")), smoothstep(0.0, 0.3, minf(t, 1.0 - t) * 2.0))      # (and not into the sand on the way)
 		var edir: Vector3 = cb * arm_t[k][1]
 		var ew: float = o.get("elbow_w", 0.0)
 		if ew > 0.0: edir = _dir_slerp(edir.normalized(), o.elbow_dir, ew)     # elbows tucked toward a direction
@@ -1350,7 +1357,7 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		# where the chain solves the arm (BM.anat_pole: a tuck the arm allows is left as it is)
 		var sgn_a := -1.0 if k == "armL" else 1.0
 		var e_pole := BM.anat_pole(s_, tgt, s_ + edir, cb.x * sgn_a, cb.y, -cb.x.cross(cb.y))
-		var ik := BM.two_bone(s_, tgt, e_pole, upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
+		var ik := BM.two_bone(s_, tgt, e_pole, upper_arm_len, forearm_len, rch.x, rch.y, 142.0)
 		arms[k] = ik
 		var hk := "handLMat" if k == "armL" else "handRMat"
 		var hbas := _bslerp(ra * a[hk].basis.orthonormalized(), b[hk].basis.orthonormalized(), t)
@@ -1394,7 +1401,8 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		var kdir: Vector3 = pb * _dir_slerp(qa, qb, t)
 		var kw: float = o.get("knee_w", 0.0)
 		if kw > 0.0: kdir = _dir_slerp(kdir.normalized(), o.knee_dir, kw)     # a knee raised over a lifted foot
-		var ik := BM.two_bone(hip, tgt, hip + kdir, thigh_len, shin_len, 0.992, 0.04, 132.0)
+		if o.has("reach"): kdir = kdir.normalized() - pb.z.normalized() * 0.25     # (legs this straight have no side of their own to bend to: a knee bends to the front)
+		var ik := BM.two_bone(hip, tgt, hip + kdir, thigh_len, shin_len, rch.z, rch.w, 132.0)
 		var fb := _bslerp(a[k].finMat.basis.orthonormalized(), b[k].finMat.basis.orthonormalized(), fws[i])
 		if o.get("legs_local", false) and not thalassa_exact:
 			# ROOT (drawn frames, every ride's latch and release, B51a-h B52 B53 B54 B96: the foot turned 80-115 deg and its
@@ -3191,6 +3199,31 @@ var arm_stroke := 0.0                              # 0 none .. 1 (the body's own
 var _as_w := 0.0                                   # 0..1: the strokes' share of the arms
 var _as_u := 0.0                                   # 0..1: where in the stroke
 var _as_n := 0                                     # strokes since she began (their small differences)
+const PeopleSwim := preload("res://core/m04_body/people_swim.gd")
+var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
+var _ps = null
+var ps_still := false                              # tests (J164): the stroke held in one pose
+var ps_w := 0.0                                    # 0..1: the swimmer's share of her pose
+
+## the swimmer's stroke laid over her own swim: her place, the way her body lies and her look stay her own
+func _people_swim(own: Dictionary, right: Vector3, axis: Vector3, get_floor, dt: float) -> Dictionary:
+	_ps_ahead = axis; _ps_mid = ((own.pelvisPos as Vector3) + own.chestPos) * 0.5
+	ps_w = smoothstep(0.0, 1.0, _as_w) * arm_stroke * (1.0 - _ps_busy) * smoothstep(0.0, 1.0, _ps_room) if people_swim else 0.0
+	if ps_w <= 0.001:
+		if _ps != null: _ps.lift.clear()
+		return own
+	if _ps == null: _ps = PeopleSwim.new()
+	var y := axis.normalized(); var x := (right - y * right.dot(y)).normalized()
+	var rec: Dictionary = _ps.pose(own, _ps.turns("stroke", 0.5 if ps_still else _as_u), Basis(x, y, x.cross(y)), self, get_floor, dt)
+	var mix := blend_chain(own, rec, ps_w, {"legs_local": true, "hands_local": true, "reach": Vector4(0.9995, 0.0, 0.9995, 0.0), "floor": get_floor}); var out := own.duplicate()
+	for k in mix: if k != "mode": out[k] = mix[k]
+	return out
+const PS_ROOM := Vector2(0.50, 0.62)               # m from her middle to a wall: nearer than this she leaves off stroking, further than this she begins
+const PS_AHEAD: Array[float] = [0.0, 0.28, 0.55]     # s: this far along her way; 0: where her hands reach
+var _ps_room := 1.0                                # 0..1: how much of the stroke the rocks leave room for
+var _ps_ahead := Vector3.ZERO
+var _ps_mid := Vector3.INF                         # her middle, last tick
+var _ps_busy := 0.0                                # her hands or the surface want her: the stroke gives way
 
 ## one step of the stroke's clock: 'want' she is swimming gently now, 'ready' her arms lie in the trail
 func _as_step(want: bool, ready: bool, spd: float, dt: float) -> void:
@@ -4688,6 +4721,15 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
 			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
 			var as_can: bool = sf_passive < 0.5 and not s.sprinting and spd < lerpf(AS_FAST.x, AS_FAST.y, _as_w) and spd > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
+			if people_swim and query != null and (as_can or _as_w > 0.0):      # (girl's swim) knees and elbows go wide: between rocks she glides
+				var ps_c: Vector3 = _ps_mid if _ps_mid.distance_to(s.pos) < 1.2 else (s.pos as Vector3)
+				var ps_d := PS_ROOM.y
+				for ahead: float in PS_AHEAD:
+					var ps_h: Dictionary = query.call(ps_c + ((s.vel as Vector3) * ahead if ahead > 0.0 else _ps_ahead * 0.35), PS_ROOM.y, null)
+					if not ps_h.is_empty() and absf((ps_h.get("normal", Vector3.UP) as Vector3).y) < 0.75: ps_d = minf(ps_d, float(ps_h.dist))
+				if ps_d < lerpf(PS_ROOM.y, PS_ROOM.x, _as_w) or (_ps_room < 0.9 and _as_w <= 0.0): as_can = false
+				var ps_to := smoothstep(PS_ROOM.x - 0.12, PS_ROOM.x, ps_d) * smoothstep(AS_CLEAR.x - 0.04, AS_CLEAR.x + 0.08, as_clear)
+				_ps_room = move_toward(_ps_room, ps_to, dt / (0.30 if ps_to < _ps_room else 1.2))      # (given up at once, taken back slowly: between rocks the nearest one changes all the time)
 			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, spd, dt)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
@@ -5212,6 +5254,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		if _as_w > 0.0:
 			as_w = smoothstep(0.0, 1.0, _as_w) * arm_stroke * (1.0 - cur_brace) * (1.0 - bp) * (1.0 - tread) \
 				* (1.0 - (clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0))
+			_ps_busy = maxf(_ps_busy if side > 0 else 0.0, 1.0 - as_w / maxf(1e-4, smoothstep(0.0, 1.0, _as_w) * arm_stroke))
+			if people_swim: as_w = 0.0     # (girl's swim) her own arms stay in the trail under the swimmer's: that is where a stroke comes from and goes back to
 			var as_u := _as_u - 0.006 * (1.0 + side)     # (the right hand a hair behind the left)
 			var as_l := upper_arm_len + forearm_len
 			var as_p := (_as_at(AS_WRIST, as_u) as Vector3).limit_length(AS_REACH) * as_l
@@ -6188,6 +6232,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		"bodyPitch": body_pitch, "swimBlend": swim_blend, "reverseBlend": reverse_blend, "braceL": brace_l, "braceR": brace_r,
 		"impactEnergy": impact_energy, "lightButtonReach": bp,
 	}
+	if arm_stroke > 0.0 and not thalassa_exact: swim_pose = _people_swim(swim_pose, body_right, body_axis_y, get_floor, dt)
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
 	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in
