@@ -100,8 +100,10 @@ def test_a_fins_own_rays_and_colour_run_down_over_its_foot():
     fm[0][..., :3] = np.array([230.0, 110, 40]) * stripes; fin['UV'] = fin['UV'] * (1, 0.5); foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(0.5 * t * n)
     for lobe in (True, False):
         m = NF.root_skin(dict(foot, lobe=lobe), skin, fm, sm)[0][0]; rays = lambda t: float(m[row(t), col, 0].std() / m[row(t), col, 0].mean())
-        assert rays(0.05) < 0.04 and rays(0.8) > 0.55 * rays(0.98) > 0.04 and rays(0.6) > 0.02, [rays(t) for t in (0.05, 0.6, 0.8, 0.98)]
-        if lobe: assert m[row(0.8), col, 1].mean() < 110 < 130 < m[row(0.05), col, 1].mean()      # the flank's yellow at its edge, the fin's orange before the rays
+        if not lobe: assert rays(0.05) < 0.04 and rays(0.8) > 0.55 * rays(0.98) > 0.04 and rays(0.6) > 0.02, [rays(t) for t in (0.05, 0.6, 0.8, 0.98)]
+        else:      # a side fin's pad is flesh: the rays sink into it from its far end, none over its front (a grille), and it wears the flank's colour in the half that is seen first, the fin's before the rays (a red base with a seam on a wrasse's green flank)
+            assert max(rays(0.05), rays(0.5)) < 0.04 and rays(0.92) > 0.5 * rays(0.98) > 0.02, [rays(t) for t in (0.05, 0.5, 0.92, 0.98)]
+            green = [m[row(t), col, 1].mean() for t in (0.05, 0.4, 0.75, 0.95)]; assert min(green[:2]) > 130 > 115 > green[3] and green[1] > green[2] > green[3], green
     dark = [np.full((n, n, 3), 40.0), sm[1], sm[2]]; m = NF.root_skin(dict(foot, lobe=True), skin, [np.where(np.arange(4) < 3, 230.0, fm[0]), *fm[1:]], dark)[0][0]; assert m[row(0.4), col, :3].max() < 60      # a damsel's dark spot stays whole
 
 

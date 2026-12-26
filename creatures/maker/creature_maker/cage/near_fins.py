@@ -150,12 +150,12 @@ TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the 
 # true ones like a double exposure, and thinned away in a milky patch (both blind judges, first fault of four of the five fish).
 LOBE_GROUND = 0.8       # DEFAULT: the ground colour is taken this far round, x reach: past a scale's width, so that a line or a spot is not in it
 LOBE_ARC = (0.6, 0.95)  # ESTIMATE from the photos: over this part of the way up the pad's skin gives way to the rays
-LOBE_OWN = (0.1, 0.9)   # ESTIMATE from photos (a trevally's yellow and a snapper's reach almost to the fold): ... and over this part of its run a pale pad turns into the colour of its fin
-LOBE_RAYS = 0.75        # ESTIMATE from living clownfish: this much of the rays' relief is felt through the pad's skin (0.3 until 27 Dec: a smooth lozenge)
+LOBE_OWN = (0.5, 1.0)    # ESTIMATE from photos and from which of our own the judges preferred: ... and over this part of its run the pad turns from the flank's colour into its fin's. Its first half faces forward and is hardly seen from the side: with the colour in by then a wrasse's red base stood on the green flank as a triangle with a seam (blind judge, 27 Dec)
+LOBE_RAYS = 0.3         # ESTIMATE from living clownfish: this much of the rays' relief is felt through the pad's skin (0.75 for some hours of 27 Dec: ribs on a raised oval, "a grille", and the plain base of the fish before it was preferred)
 LOBE_SCALES = 0.22      # DEFAULT: over this part of its run from the line where it leaves the flank the pad still wears the flank's own scales, thinning out. Smooth from its very edge it was a card laid
                         # on the scales (a snapper seen from a third of its length away, 25 Dec); worn further they stood a second time beside the true ones (both blind judges, 25 Dec)
 LOBE_BLOTCH = 25.0, 45.0      # ESTIMATE from photos (Lab L): ... a pad on skin this much darker than its fin keeps the skin's colour: a damsel's dark spot covers the root of its clear side fin
-LOBE_RAYS_FROM = 0.35, 1.0      # ESTIMATE from the same photos: ... on a side fin's pad, whose front stands up steeply: from its very edge on they made a strap of it, cut square
+LOBE_RAYS_FROM = 0.6, 1.0      # ESTIMATE from the same photos: ... on a side fin's pad only over its last part, before the fin: the base is flesh that melts into the flank, the rays gather at its edge and sink into it. From its very edge on they made a strap of it, cut square; from 0.35 a grille (blind judge, 27 Dec)
 RAYS_FROM = 0.12, 0.6   # ESTIMATE from photos (living ocellaris clownfish and bluefin trevallies): the fin's own rays, dark and light, show through the skin over their heads from here on, and wholly from here (of the pad's run, or of the way
                         # up another foot). Until 27 Dec one plain colour lay there: a side fin began at a smooth yellow lozenge and a tail at a bare strip with the rays all starting in one line (blind judges 29, three of three)
 RAYS_AT = 2, 7          # DEFAULT: they are read off the fin's map between so many and so many steps past the foot
