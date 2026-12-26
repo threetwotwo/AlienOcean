@@ -37,7 +37,7 @@ uniform float use_rc = 0.0;
 // the sand it stands in, as a bowl round the stone's middle (foot.xy = x, z): height = foot.z + a x + b z + d x x + e x z + f z z with a = foot.w, (b, d, e, f) = foot2 (scene_place.gd _foot; 0 = not known). A flat plane was up to 16 cm off on a dune: whole low slabs lay "under the sand" and went pale, 27 Dec
 instance uniform vec4 foot = vec4(0.0, 0.0, 0.0, 0.0);
 instance uniform vec4 foot2 = vec4(0.0, 0.0, 0.0, 0.0);
-uniform vec3 dust_c : source_color = vec3(0.855, 0.877, 0.713);      // measured: with this it comes out as the sand beside it does
+uniform vec3 dust_c : source_color = vec3(0.83, 0.89, 0.745);      // measured: with this it comes out as the sand beside it does, between sun and shade
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
