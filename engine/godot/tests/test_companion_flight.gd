@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -27,6 +27,7 @@ func swims() -> Dictionary:
 		"sprint and stop": [20.0, func(t): var u := clampf(t - 4.0, 0, 6); return [Vector3(0, -4, -(u - sin(u * PI / 3.0) * 3.0 / PI) * 3.4), false]],
 		"turns back": [24.0, func(t): return [Vector3(0.6 * sin(t * 0.52), -4, -6 * sin(t * 0.26)), false]],
 		"films": [16.0, func(t): return [Vector3(0, -4, -1.2 * minf(t, 6.0)), t > 6.0]],
+		"turns on the spot": [16.0, func(t): var u := 2.6 * clampf(fmod(t, 5.0) - 2.0, 0.0, 1.2); return [Vector3(0.75 * sin(u) + 0.0, -4, 0.75 * cos(u)), false, true]],      # her body turns, her middle swings at 2 m/s, her speed says nothing
 		"passage": [22.0, func(t): return [Vector3(0, -4, 6 - 1.0 * t), false]]}
 
 func run(k: String, hz: int, fault: String) -> Dictionary:
@@ -39,6 +40,8 @@ func run(k: String, hz: int, fault: String) -> Dictionary:
 		if Vector2(v.x, v.z).length() > 0.2: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 1.0 - exp(-dt * 3.0))
 		var fw := Vector3(-sin(yaw), 0, -cos(yaw)); cam = p - fw * 2.6 + Vector3.UP * 0.7
 		var her := {"pos": p, "vel": v, "yaw": yaw, "look": fw, "cam": cam, "busy": a[1]}
+		if a.size() > 2: her.move = v if v.length() < 3.0 else Vector3.ZERO; her.vel = v * 0.1; her.yaw = 0.0; her.look = Vector3.FORWARD; her.cam = null; cam = p + Vector3(0, 0.7, 2.6)
+		if fault == "asleep": her.erase("move")
 		var there: Vector3 = f.pos
 		if fault == "through": f.pos = p - fw * 0.9 + Vector3.UP * 0.25; f.vel = v
 		else: f.step(dt, her, rock)
@@ -57,13 +60,48 @@ func run(k: String, hz: int, fault: String) -> Dictionary:
 static func _off(p: Vector3, at: Array) -> float:
 	var v: Vector3 = at[1] / 30.0; var u := clampf((p - at[0]).dot(v) / maxf(v.length_squared(), 1e-9), -1.0, 1.0); return p.distance_to(at[0] + v * u)
 
+## A ship: she swims past it as it waits, climbs in at 10 s, drives off (5.6 m/s, two bends), stops at 30 s, climbs out at 34 s and swims away. He never enters its ball, and while it drives he is before it.
+func ship(hz: int, fault: String) -> Dictionary:
+	var f = Flight.new(); var dt := 1.0 / hz; const R := 2.45; var c := Vector3(0, -6, -12); var y := 0.0; var spd := 0.0; var her := Vector3(1.0, -5.6, 0); var o := {"min": INF, "front": 0, "n": 0, "far": 0.0, "acc": 0.0, "her": INF}; var v0 := Vector3.ZERO
+	f.place(f.seat({"pos": her, "yaw": 0.0}, 1.0))
+	for i in int(44.0 * hz):
+		var t := i * dt; var aboard := t >= 10.0 and t < 34.0; var c0 := c; var h0 := her
+		if aboard: y += (0.7 if t > 16.0 and t < 18.0 else (-0.8 if t > 22.0 and t < 25.0 else 0.0)) * dt; spd = move_toward(spd, 5.6 if t > 13.0 and t < 30.0 else 0.0, 3.0 * dt); c += Vector3(-sin(y), 0, -cos(y)) * spd * dt; her = c + Vector3(0, -1.5, 0)
+		elif t < 10.0: her = her.move_toward(c + Vector3(0, -1.5, 0), 1.2 * dt)
+		else: her += Vector3(cos(y), 0.1, -sin(y)) * 1.0 * dt
+		var fw := Vector3(-sin(y), 0, -cos(y)); var r := {"pos": c, "vel": (c - c0) / dt, "yaw": y, "look": fw, "busy": true, "hull": R} if aboard else {"pos": her, "vel": (her - h0) / dt, "yaw": 0.0 if t < 10.0 else y - PI / 2, "look": Vector3.FORWARD, "others": [{"pos": c, "vel": Vector3.ZERO, "r": R}]}
+		if fault == "ship": r.erase("others"); if aboard: r = {"pos": her, "vel": (c - c0) / dt, "yaw": y, "look": fw}
+		f.step(dt, r); var d: Vector3 = f.pos - c; o.min = minf(o.min, d.length()); o.acc = maxf(o.acc, (f.vel - v0).length() / dt); v0 = f.vel
+		if not aboard: o.her = minf(o.her, f.pos.distance_to(her))
+		if t > 15.0 and t < 33.0: o.n += 1; o.front += int(d.normalized().dot(fw) > 0.707); o.far = maxf(o.far, d.length())
+	return o
+
+## Her real turns on the spot beside the clownfish: her middle swings at him at up to 2 m/s. He makes room in time, also when he hangs at work right where she comes round (at_work).
+func turns(hz: int, fault: String, at_work := false) -> Array:
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/atlas_her_turns.json")); var P: Array = D.her.map(func(q): return Vector3(q[0], q[1], q[2]))
+	var f = Flight.new(); f.pos = Vector3(D.at[0], D.at[1], D.at[2])
+	if at_work: f.pos = Vector3(-1.3, -4.9, 0.4); f.errand = f.pos
+	var dt := 1.0 / hz; var yaw := 0.0; var mv := Vector3.ZERO; var last: Vector3 = P[1]; var least := INF; var acc := 0.0; var v0 := Vector3.ZERO; var n := hz / 10
+	for i in range(1, P.size() - 2):
+		for k in n:
+			var p: Vector3 = P[i].cubic_interpolate(P[i + 1], P[i - 1], P[i + 2], float(k) / n); mv = mv.lerp((p - last) / dt, 1.0 - exp(-dt / 0.06)); last = p; var v := mv.limit_length(D.her[i][3])
+			if Vector2(v.x, v.z).length() > 0.3: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 1.0 - exp(-dt * 3.0))
+			var her := {"pos": p, "vel": v, "move": mv, "yaw": yaw, "look": Vector3(-sin(yaw), 0, -cos(yaw)), "cam": null}
+			if fault == "asleep": her.move = Vector3.ZERO
+			f.step(dt, her); least = minf(least, f.pos.distance_to(p)); acc = maxf(acc, (f.vel - v0).length() / dt); v0 = f.vel
+	return [least, acc]
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
+	for hz in [30, 60, 120]:
+		var w := turns(hz, fault); ok("P6 her real turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
+		w = turns(hz, fault, true); ok("P6 at work where she turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
+		var q := ship(hz, fault); ok("P5 a ship, %d a second: never in its ball, within 45 degrees of straight ahead as it drives" % hz, q.min > 2.45 + 0.30 and q.front > 0.95 * q.n and q.far < 6.5 and q.acc < Flight.SHIP_THRUST * 1.6 and q.her > 0.45, "closest %.2f m to its middle, in the driver's sight %.0f %%, farthest %.1f m, %.1f m/s2, her %.2f m" % [q.min, 100.0 * q.front / q.n, q.far, q.acc, q.her])
 	for k in swims():
 		var o := run(k, 60, fault); var share: float = float(o.near) / o.n
 		ok("P1 beside her: " + k, share >= 0.9 and o.max < 4.5, "%.0f %% of the time, %.2f to %.2f m" % [share * 100, o.min, o.max])
 		ok("P2 never before the camera: " + k, o.block == 0 and o.front == 0, "%d ticks, %d in front while she films" % [o.block, o.front])
-		ok("P3 never touches: " + k, o.min > 0.45 and o.rock > Flight.RADIUS - 0.01, "her %.2f m, rock %.2f m" % [o.min, o.rock])
+		ok("P3 never touches: " + k, o.min > (0.70 if k == "turns on the spot" else 0.45) and o.rock > Flight.RADIUS - 0.01, "her %.2f m, rock %.2f m" % [o.min, o.rock])
 		ok("P4 no jump in speed: " + k, o.acc < Flight.THRUST * 1.6, "%.1f m/s2" % o.acc)
 		var worst := 0.0
 		for hz in [30, 120]:

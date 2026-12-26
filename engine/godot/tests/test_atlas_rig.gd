@@ -1,5 +1,5 @@
 ## Atlas's moving parts in the game against the poses he was designed and checked in (tools/atlas/lop_pose.py; no two parts cross there).
-## Run: godot --headless --path . --script res://tests/test_atlas_rig.gd [-- --fault swing|order]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_atlas_rig.gd [-- --fault swing|order|mood]     exit 0 = pass
 extends SceneTree
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 var bad := 0
@@ -18,11 +18,14 @@ func _initialize() -> void:
 	for n: String in g.rest: part[n] = Node3D.new(); part[n].name = n
 	for n: String in g.rest:
 		var up: String = g.parent[n]; (part[up] if up != "" else root).add_child(part[n]); part[n].transform = (tf(g.rest[up]).affine_inverse() if up != "" else Transform3D()) * tf(g.rest[n])
+	for n: String in g.axis: part[n].set_meta("extras", {"axis": g.axis[n]})
 	var rig = Rig.new(root); var worst := 0.0; var who := ""; var turn := 0.0
 	for p in g.poses:
-		var l: Dictionary = Rig.REACH_OUT.duplicate() if p.work else {}; var r: Dictionary = Rig.HOLD_UP.duplicate() if p.work else {}
+		p.merge({"work": false}); var l: Dictionary = Rig.REACH_OUT.duplicate() if p.work else {}; var r: Dictionary = Rig.HOLD_UP.duplicate() if p.work else {}
 		if fault == "swing": l["swing"] = 20.0
-		rig.blades(p.blades[0], p.blades[1]); rig.arms(minf(p.t + (0.1 if fault == "order" else 0.0), 1.0), l, r)
+		if p.has("mood"): rig.mood(p.mood if fault != "mood" else "ease")
+		else: rig.lids(0.0); rig.blades(p.blades[0], p.blades[1])
+		rig.arms(minf(p.t + (0.1 if fault == "order" else 0.0), 1.0), l, r)
 		for n: String in p.at:
 			var a := world(part[n]); var b := tf(p.at[n]); var d := a.origin.distance_to(b.origin)
 			if d > worst: worst = d; who = "%s at %.2f" % [n, p.t]
