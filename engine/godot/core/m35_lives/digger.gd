@@ -13,7 +13,7 @@ const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
 enum State {ROAM, BLOW, PEER, PICK, WATCH, FLEE, HOLE, PEEP, ROUND}
 const DOING := ["looking over its ground", "blowing the sand away", "looking at what lies there", "picking something out of the sand", "keeping an eye on you", "off to its hole", "in its hole", "looking out of its hole", "going round its ground"]
-const DEF := {"fid_m": 1.9, "calm_v": 2.3, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 11.0, "len": 0.30, "round_m": 8.5, "keep_m": 2.7, "give_m": 3.0, "round_v": 0.46, "round_a": 1.15, "round_b": 0.32, "round_y": 1.15, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
+const DEF := {"fid_m": 1.9, "calm_v": 2.3, "still_k": 0.4, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 35.0, "notice_m": 3.6, "trust_loss": 0.5, "sees_m": 15.0, "len": 0.30, "round_m": 14.0, "keep_m": 1.6, "side_m": 1.8, "give_m": 3.0, "round_v": 0.46, "round_a": 1.4, "round_b": 0.32, "round_y": 1.9, "cruise": 0.42, "work_v": 0.18, "blows": [2, 4], "picks": [1, 4], "again_s": 150.0, "over": 0.35, "tip": -0.95, "hole_s": 9.0}
 const MOUTH := 0.46
 
 class One:
@@ -28,7 +28,7 @@ var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
 var way := func(_a: Vector3, _b: Vector3) -> bool: return true        # does its body fit through from here to there
 var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var solids: Array = []
-var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _shy := 0.0; var _ease := 0.0; var _round_c := Vector3.ZERO; var _round_x := Vector3.RIGHT; var _round_u := 0.0; var _round_ease := 0.0; var _mid := Vector3.ZERO
+var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _her_dir := Vector3.ZERO; var _still := 0.0; var _shy := 0.0; var _ease := 0.0; var _round_c := Vector3.ZERO; var _round_x := Vector3.RIGHT; var _round_u := 0.0; var _round_ease := 0.0; var _mid := Vector3.ZERO
 
 func setup(places: Array, hole_: Dictionary, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; hole = hole_; var g := Nature.group(seed_, 1, p.get("named", {}))
@@ -61,7 +61,7 @@ func _aside(f: One) -> Vector3:
 static func _flat(o: Vector3) -> Vector3: o.y = 0.0; return o.normalized() if o.length() > 0.02 else Vector3.RIGHT
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
-	t += dt; _n += 1; feels.clear(); _her = her; _her_v = her_v; _still = _still + dt if her_v < 0.3 else 0.0; var f: One = fish[0]; _shy = maxf(_shy - dt, 0.0); f.t += dt; f.quiet += dt; f.far = f.pos.distance_to(her)
+	t += dt; _n += 1; feels.clear(); var gone := her - _her; gone.y = 0.0; _her_dir = (_her_dir + gone * 3.0).limit_length(1.0) if gone.length() < 0.5 else Vector3.ZERO; _her = her; _her_v = her_v; _still = _still + dt if her_v < 0.3 else 0.0; var f: One = fish[0]; _shy = maxf(_shy - dt, 0.0); f.t += dt; f.quiet += dt; f.far = f.pos.distance_to(her)
 	if _n % 8 == 0: f.sees = f.far < float(p.sees_m) and clear.call(f.pos, her)
 	trust = Wariness.company(trust, f.far, her_v, 0.0, dt, p) if f.sees and f.far < float(p.notice_m) else maxf(trust - dt / 400.0, 0.0)
 	var n := 1 if f.far < 9.0 else 4
@@ -112,9 +112,13 @@ func _mind(f: One, dt: float) -> void:
 
 ## A long loop over its ground, across the way she comes; without her, across the way it looks. It starts at the end that lies nearer.
 func _round(f: One) -> void:
-	var o := _flat(_her - _mid) if f.sees else Vector3(-f.dir.z, 0, f.dir.x); var near := maxf(_flat_d(_her, _mid) - reach() * 1.5, -0.6) if f.sees else 0.0
-	_round_c = _mid + o * minf(near, 0.2); _round_x = Vector3(-o.z, 0, o.x); if (f.pos - _round_c).dot(_round_x) < 0.0: _round_x = -_round_x
+	var o := _flat(_her - _mid) if f.sees else Vector3(-f.dir.z, 0, f.dir.x)
+	_round_c = _beside() if f.sees else _mid; _round_x = Vector3(-o.z, 0, o.x); if (f.pos - _round_c).dot(_round_x) < 0.0: _round_x = -_round_x
 	_round_u = 0.0; _round_ease = 55.0; _to(f, State.ROUND)
+## Where the round lies: beside the line she swims, on the side where its ground is, never on it (there her own body hid the fish from her picture); no farther from its ground than give_m
+func _beside() -> Vector3:
+	var o := _her_dir.normalized() if _her_dir.length() > 0.3 else _flat(_mid - _her); var to := _mid - _her; to.y = 0.0; var x := Vector3(-o.z, 0, o.x); var s := to.dot(x)
+	var c := _her + o * to.dot(o) + x * (1.0 if s >= 0.0 else -1.0) * maxf(absf(s), float(p.side_m)); c.y = _mid.y; return _mid + (c - _mid).limit_length(float(p.give_m))
 static func _flat_d(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 func _round_at(u: float) -> Vector3: var q := _round_c + _round_x * cos(u) * float(p.round_a) + _round_x.cross(Vector3.UP) * sin(u) * float(p.round_b); q.y = float(floor_y.call(q.x, q.z)) + float(p.round_y) * smoothstep(0.0, 0.9, u) * smoothstep(TAU + 0.3, TAU - 0.8, u) + float(p.over) * 0.5; return q
 
@@ -134,6 +138,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 				_round_u += 0.06
 			v = float(p.round_v)
 			if f.sees:                             # she comes on: the whole round gives way before her, as far as its ground goes, and then lets her by
+				if f.far > float(p.keep_m) * 1.5: _round_c += (_beside() - _round_c).limit_length(0.5 * dt)      # her line bends: the round moves over with it
 				var need := float(p.keep_m) - _flat_d(_round_c, _her); var off := _round_c - _her; off.y = 0.0
 				if need > 0.0 and _flat_d(_round_c, _mid) < float(p.give_m): var m := minf(need, minf(_her_v, 1.0) * dt * 1.1); _round_c += _flat(off) * m; v += 0.8 * m / dt
 		State.BLOW, State.PICK:                    # on its head, the snout over the place

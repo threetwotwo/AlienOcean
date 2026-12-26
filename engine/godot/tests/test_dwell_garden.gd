@@ -39,7 +39,9 @@ func _row() -> Array:
 		var q: Dictionary = got.get_or_add(n.rec.mind, {"s": 0.0, "near": 1e9, "far": 0.0, "rock": 0, "n": 0, "fright": 0, "px": 0.0, "fish": 0.0, "see": 0.0}); var big := false; var see := 0; var most := 0.0
 		for f in n.mind.fish:
 			q.near = minf(q.near, f.pos.distance_to(g.girl.eye_point())); q.n += 1; var in_ := _inside(f.pos); q.rock += int(in_); if in_: print("  in rock at %s, %s, at %.1f s" % [f.pos, n.mind.State.find_key(f.state), t])
-			if cam.is_position_behind(f.pos): continue
+			if cam.is_position_behind(f.pos) or _behind_her(cam.global_position, f.pos):
+				if n.rec.mind == "digger" and f.pos.distance_to(g.girl.eye_point()) < 9.0 and int(t * 2.0) != int((t - d) * 2.0): log_.append("%.1f s: digger hidden at %s, %.1f m" % [t, (cam.unproject_position(f.pos) / size).snappedf(0.01), f.pos.distance_to(g.girl.eye_point())])
+				continue
 			var at := cam.unproject_position(f.pos); var h: Vector3 = f.face * f.len * 0.5; if not Rect2(Vector2.ZERO, size).has_point(at) or not (g.services.world.ray(cam.global_position, f.pos + Vector3.UP * 0.25 * f.len).is_empty() and g.services.world.ray(cam.global_position, f.pos - Vector3.UP * 0.25 * f.len).is_empty()): continue      # back and belly
 			var px := cam.unproject_position(f.pos + h).distance_to(cam.unproject_position(f.pos - h)) * 1920.0 / size.x; see += 1; most = maxf(most, px)
 			if px >= NEED[n.rec.mind][0]: big = true
@@ -48,8 +50,15 @@ func _row() -> Array:
 		if t > 0.0 and most >= 40.0: q.see = maxf(q.see, see)
 		if most >= FISH[0]: q.fish += d
 		q.px = maxf(q.px, most)
-		if see > 0 and q.near < 9.0 and int(t * 2.0) != int((t - d) * 2.0): log_.append("%.1f s: %s, she at %.1f %.1f, %d in view, %.0f px, %.1f m; %s" % [t, n.rec.mind, g.girl.centre().x, -g.girl.centre().z, see, most, n.mind.fish.map(func(f): return f.pos.distance_to(g.girl.eye_point())).min(), n.mind.State.find_key(n.mind.fish[0].state)])
+		if see > 0 and q.near < 9.0 and int(t * 2.0) != int((t - d) * 2.0): log_.append("%.1f s: %s, she at %.1f %.1f, %d in view, %.0f px, %.1f m, at %s; %s" % [t, n.rec.mind, g.girl.centre().x, -g.girl.centre().z, see, most, n.mind.fish.map(func(f): return f.pos.distance_to(g.girl.eye_point())).min(), (cam.unproject_position(n.mind.fish[0].pos) / size).snappedf(0.01), n.mind.State.find_key(n.mind.fish[0].state)])
 	return r
+## Does her own body stand before it (she swims in the middle of her picture; a fish straight ahead of her on the sand is behind her head: seen in the film of 26 Dec, not by the rays)
+func _behind_her(eye: Vector3, p: Vector3) -> bool:
+	var top: Vector3 = g.girl.eye_point() + Vector3.UP * 0.12; var low: Vector3 = g.girl.centre() - Vector3.UP * 0.35; var d := (p - eye).normalized()
+	for i in 7:
+		var b := top.lerp(low, i / 6.0) - eye
+		if b.length() < p.distance_to(eye) and (b - d * b.dot(d)).length() < 0.24: return true
+	return false
 var _shape: PhysicsShapeQueryParameters3D
 func _inside(p: Vector3) -> bool:
 	if _shape == null: var b := SphereShape3D.new(); b.radius = 0.04; _shape = PhysicsShapeQueryParameters3D.new(); _shape.shape = b; _shape.collision_mask = 1
