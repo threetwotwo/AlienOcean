@@ -325,3 +325,14 @@ def test_what_a_record_says_of_its_heads_scales_reaches_the_coat(tmp_path):
     assert set(S['head']) >= {'cheek', 'opercle', 'nape'}                                      # ... beside where the head is scaled at all
     r['scales']['head'] = dict(fornt=1)
     with pytest.raises(ValueError, match='fornt'): read()
+
+
+def test_a_record_says_how_high_the_ring_of_skin_round_its_eye_stands(tmp_path):
+    """skeleton.eye.rim (x eye radius) and rim_low (its share under the eye): a clownfish's eyes stand in soft raised rings, most of all where it is seen head-on. Not stated: every fish's own as before."""
+    import json
+    D = json.load(open(TREV)); p = str(tmp_path / 'r.json')
+    def ring(**k):
+        r = copy.deepcopy(D); r['record']['skeleton']['eye'].update(k); json.dump(r, open(p, 'w')); f = F.Form(record.adapt(p)); m = f.orbit_margin() * f.er
+        return [float(f.z_on(np.array([f.ex]), np.array([f.eyy + s * m]))[0]) for s in (1, -1)] + [f.er]
+    a, b, c = ring(), ring(rim=F.ORBIT_TISSUE, rim_low=F.UNDER_EYE[1]), ring(rim=0.12, rim_low=0.8); assert np.allclose(a, b)
+    over, under = (c[0] - a[0]) / a[2], (c[1] - a[1]) / a[2]; assert over > 0.03 and under > 0.03, (over, under)      # planted: the constants alone, 0.05 over the eye and a quarter of it under

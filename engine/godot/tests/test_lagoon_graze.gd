@@ -67,6 +67,6 @@ func _camera(d: float) -> void:
 	for f in g.fish: if f.patch == at: c += f.pos; k += 1
 	if arg("--cam", "") == "go": c = Vector3.ZERO; k = 0; for f in g.fish: c += f.pos; k += 1
 	c /= maxi(k, 1); var how := arg("--cam", "near"); var dist: float = {"near": 1.1, "wide": 2.6, "top": 1.6, "go": 2.3}[how]; var az := deg_to_rad(float(arg("--az", "200"))); var up: float = {"near": 0.12, "wide": 0.10, "top": 0.2, "go": 0.15}[how]
-	if a.has("--from"): var l: PackedStringArray = a["--from"].split(";"); var e: PackedFloat64Array = l[mini(due, l.size() - 1)].split_floats(","); lens.fov = 60.0; gm.world_root.set_fov(60.0); lens.look_at_from_position(Vector3(e[0], e[2], -e[1]), c, Vector3.UP); return
+	if a.has("--from"): var l: PackedStringArray = a["--from"].split(";"); var e: PackedFloat64Array = l[mini(due, l.size() - 1)].split_floats(","); lens.fov = 60.0; gm.world_root.set_fov(60.0); lens.look_at_from_position(Vector3(e[0], e[2] + LagoonWaterField.SURFACE_Y, -e[1]), c, Vector3.UP); return
 	var want := c + Vector3(sin(az), 0, cos(az)) * dist + Vector3.UP * up; want.y = clampf(want.y, plug.net.y(want.x, want.z) + 0.2, LagoonWaterField.SURFACE_Y - 0.28); var s := 1.0 if lp == Vector3.INF else 1.0 - exp(-0.9 * d)
 	lp = want if lp == Vector3.INF else lp.lerp(want, s); la = c if la == Vector3.INF else la.lerp(c, s); lens.fov = 50.0; gm.world_root.set_fov(50.0); lens.look_at_from_position(lp, la + Vector3.DOWN * 0.05, Vector3.UP)

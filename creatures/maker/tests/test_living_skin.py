@@ -423,6 +423,13 @@ def test_a_silver_scale_glints_more_than_a_plain_one_and_nothing_gets_lighter_on
     assert a.std() > 2 * b.std() > 0.01 and abs(a.mean()) < 0.02 and np.percentile(a, 99) > 2 * np.percentile(b, 99), (a.std(), b.std(), a.mean())
 
 
+def test_bare_skin_is_one_hide_without_glints():
+    """lips and snouts with a scale's own strays of light on them looked crusted with salt (two blind judges, 26 Dec)"""
+    r = np.random.default_rng(1); P = np.c_[r.uniform(0, 1, 60000), r.uniform(0, 0.3, 60000), np.full(60000, 0.04)]; S = skin.cell_ids([skin.bare_cells(P, 0.006)], P); m = np.full(len(P), 0.6)
+    a, b = skin.own_tone(P, S, 0.006, m), skin.own_tone(P, S, 0.006, m, bare=True)
+    assert 0 < b.std() < 0.4 * a.std() and abs(b.mean()) < 0.01 and np.percentile(b, 99.5) < 0.3 * np.percentile(a, 99.5), (a.std(), b.std(), b.mean())
+
+
 def _dome(n=360, long=0.3, deep=0.2):
     """half a blunt head: it grows deeper from the snout on. -> points, the way back along its skin, the area each point stands for"""
     u, v = np.meshgrid(np.linspace(0.05, 1, n), np.linspace(-1.3, 1.3, n)); r = deep * np.sqrt(u); P = np.stack([long * u, r * np.sin(v), r * np.cos(v)], -1)
