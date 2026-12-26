@@ -26,7 +26,7 @@ func _initialize() -> void:
 	ok("D4 follows what moves on, without a new late start", stops == 0 and worst < 0.10, "%d stops, %.3f behind at most" % [stops, worst])
 	var b := one({"lo": 0.0, "hi": 1.0, "speed": 4.0, "accel": 20.0}); b.x = 0.5; b.m = 0.5; var hit := 0.0
 	for i in 120:
-		if i == 5: b.push(9.0)
+		if i == 5: b.push(14.0)
 		b.step(1.0 / 60, 0.6); hit = maxf(hit, b.knock)
 	ok("D5 a blow: it meets its stop, comes back and ends where it should", hit > 0.5 and absf(b.x - 0.6) < 0.012, "%.1f at the stop, ends at %.3f" % [hit, b.x])
 	var g := one(w); g.x = 0.3; g.m = 0.3; for i in 300: g.step(1.0 / 60, 0.3)

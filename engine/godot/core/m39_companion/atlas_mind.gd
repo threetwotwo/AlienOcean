@@ -34,6 +34,7 @@ var blade := [Vector2.ZERO, Vector2.ZERO]; var blade_v := [Vector2.ZERO, Vector2
 var eye := Vector2.ZERO         # yaw, pitch of the eye in its socket (rad)
 var feels := "ease"; var lids := Vector2(8, 4); var bend := [0.0, 0.0]; var blink := 3.0      # what he shows; eyelids; the wings' second joints, + = tip outward; s to the next blink
 var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_perch.gd sets it): no studies, wings up, and once he sits he turns all the way round
+var gripped := false            # the dock's arms are on him (atlas_perch.gd): his wings may fold
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
 var spin := 0.0                 # rad/s of his props
@@ -116,7 +117,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
 	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
 		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" and pass_t >= PASS_S else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
-		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -0.7 * flat, 0.7 * flat), -cos(c) * flat)
+		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -(0.7 if perch != "sits" else 1.7) * flat, 0.7 * flat), -cos(c) * flat)
 	else: f.look_at = at
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
@@ -155,7 +156,7 @@ func _blades(dt: float, f, v: float) -> void:
 	if state in [GO, OPEN, WORK] or perch != "away" or pass_t < PASS_S: goal = LISTEN
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
-	tuck = clampf(tuck + (dt if perch == "sits" else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
+	tuck = clampf(tuck + (dt if gripped else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
 	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0

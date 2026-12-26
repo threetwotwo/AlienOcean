@@ -34330,6 +34330,34 @@
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
+   "path": "engine/godot/assets/atlas/atlas_lugs.glb",
+   "md5": "f4f8da7a2b5943c7011fe6f5f7a90fc3",
+   "bytes": 42844,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_0.glb",
+   "md5": "de567af82da6b29f9114ec8eec617236",
+   "bytes": 735348,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_1.glb",
+   "md5": "da0d7ebe095d66571c05ac1bc6607e36",
+   "bytes": 327772,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_2.glb",
+   "md5": "a906e0e6bfbcd57cbc5f6718ce0e4073",
+   "bytes": 75532,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
    "md5": "2469872946a19ab779a7fe16d13cce02",
    "bytes": 12279844,

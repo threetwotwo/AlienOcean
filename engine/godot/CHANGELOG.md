@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, companions thread): a real dock for Atlas
+- What you will see (Gary: "surface should not be just flat. Need a proper functional docking mechanism for atlas body"; "attached like a gimbal system that allows almost for 360 motion"): when he is called two arms swing up out of the lid and a toothed ring turns to meet him. He sets down on two sprung rails, they give; the arms close on his flanks one just after the other, a pin locks, his wings fold, and the arms lift him clear. Then the ring turns him all the way round and the arms' hubs tilt him, 60 degrees down to 30 up. To let him go it all runs backwards.
+- Weight: every motor starts late, the part it moves comes after it, runs past a little and settles (core/m38_mechanism/drive.gd, the glass ball's gyroscope uses the same). While the ship leans he keeps his eye on what he looks at.
+- Order of steps: core/m39_companion/atlas_dock.gd; where he is: atlas_perch.gd; model in three weights (13,260, 5,438 and 1,090 triangles) and the sockets in his flanks: tools/atlas_dock; drawn by adapters/godot/atlas_dock_rig.gd. The ship hangs that on its hull (ships thread).
+- Checked: L4 and L13 to L18 in test_atlas_perch (faults hasty, slack, deaf), test_drive; over a whole landing no part of him touches the dock but the pin (tools/atlas_dock/clear.py).
+
 ## 0.6.0-dev (27 Dec 2026, companions thread): Atlas can pass her call on to the ship
 - Nothing to see yet: when the ships thread's call of the ship is in, he turns to where the ship is, wings up, and winks twice at it, slowly; the ship wakes at the second wink (atlas.pass_on(point), 1.4 s).
 - A ship that comes to her by itself at 4 m/s: he makes room for it and stays with her (P5 in test_companion_flight). Test M9 in test_atlas_mind (fault mute).
