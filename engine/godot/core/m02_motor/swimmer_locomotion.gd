@@ -146,6 +146,12 @@ var shore_jump_queued := false
 var shore_jump_pending_dive := false
 var shore_jump_anticip_timer := 0.0
 var shore_jump_anticip := 0.0
+var jump_ready := Vector2(0.072, 0.072)      # s from the button to leaving the ground, from a stand and in a run (the body's recorded jumps ask for their own: people_jump.gd)
+var shore_jump_ready := 0.072
+var land_sprint := 0.0             # m/s: how fast she runs with the button all the way down (0: the jog is her fastest); set by a body that has recorded sprints
+var land_sprint_w := 0.0
+const SPRINT_LOOK := 0.7           # s ahead she looks for the water's edge
+const SPRINT_S := 0.6              # s from the jog to the sprint
 var shore_jump_count := 0
 var shore_just_landed := false
 var shore_landing_impact := 0.0
@@ -1375,7 +1381,7 @@ static func right_of(y: float) -> Vector3:
 	return Vector3(cos(y), 0.0, -sin(y))
 
 func set_pose(p: Vector3, y: float, pt: float) -> void:
-	land_off = 0.0; land_v = 0.0; land_stood = false; land_rate = 0.0; land_was = 0.0
+	land_off = 0.0; land_v = 0.0; land_sprint_w = 0.0; land_stood = false; land_rate = 0.0; land_was = 0.0
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
 	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; _launch_palms = false; att_pivot_w = 0.0
@@ -1577,7 +1583,15 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 	shore_crouch_blend = lerpf(shore_crouch_blend, 1.0 if want_crouch else 0.0, exp_k(10.5, sdt))
 	if shore_crouch_blend < 0.004: shore_crouch_blend = 0.0
 	var depth_speed_scale: float = lerpf(1.0, c.wade_min_speed_scale, smoothstep01(0.06, 0.98, water_depth))
-	var base_spd: float = (c.crouch_speed if want_crouch else (c.jog_speed if in_boost else c.walk_speed)) * depth_speed_scale
+	# (girl's sprint, 26 Dec) the button half down she jogs, all the way down she works up from the jog to a sprint; wading and in the air she does not
+	if land_sprint > 0.0:
+		# (out to the sea she eases back to the jog before her boots are in it)
+		var to := pos + Vector3(shore_vel_xz.x, 0.0, shore_vel_xz.y) * SPRINT_LOOK; var there := _floor_y(env, to.x, to.z) if env.has("floor_height") else raw_floor_y
+		var dry: bool = water_depth < 0.02 and not (c.has_surface and is_finite(there) and there < surf_y - 0.02)
+		var push := smoothstep01(0.55, 0.95, _in(inp, "boost_amount", 1.0 if in_boost else 0.0)) if in_boost and dry and not want_crouch and ml > 0.7 and shore_vel_xz.length() > 0.8 * c.jog_speed else 0.0
+		land_sprint_w = clampf(land_sprint_w + (sdt / SPRINT_S if push > land_sprint_w else -sdt / 0.3), 0.0, maxf(push, land_sprint_w - sdt / 0.3)) if not shore_is_airborne else land_sprint_w
+	else: land_sprint_w = 0.0
+	var base_spd: float = (c.crouch_speed if want_crouch else (lerpf(c.jog_speed, maxf(land_sprint, c.jog_speed), land_sprint_w * (1.0 - wade_blend)) if in_boost else c.walk_speed)) * depth_speed_scale
 	var target_spd := base_spd * clampf(ml, 0.0, 1.0) if ml > 0.05 else 0.0
 	if not c.thalassa_exact and not shore_is_airborne and target_spd > 0.05:
 		# FIX (body stress B37 stairs): legs climb at a limited rate. Thalassa walked a flight at flat-ground speed
@@ -1626,10 +1640,11 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 		var diving_into_sea := in_boost and in_fwd > 0.1 and (water_depth > 0.22 or (is_finite(ahead_floor) and ahead_floor < surf_y - 0.55))
 		shore_jump_queued = true
 		shore_jump_pending_dive = diving_into_sea
-		shore_jump_anticip_timer = 0.042 if diving_into_sea else 0.072
+		shore_jump_ready = jump_ready.y if shore_vel_xz.length() > 0.7 else jump_ready.x
+		shore_jump_anticip_timer = 0.042 if diving_into_sea else shore_jump_ready
 	if shore_jump_queued:
 		shore_jump_anticip_timer -= sdt
-		var dur_ant := 0.042 if shore_jump_pending_dive else 0.072
+		var dur_ant := 0.042 if shore_jump_pending_dive else shore_jump_ready
 		shore_jump_anticip = sin(clampf(1.0 - shore_jump_anticip_timer / dur_ant, 0.0, 1.0) * PI)
 		if shore_jump_anticip_timer <= 0.0:
 			shore_jump_queued = false; shore_jump_anticip = 0.0; shore_jump_count += 1; shore_is_airborne = true

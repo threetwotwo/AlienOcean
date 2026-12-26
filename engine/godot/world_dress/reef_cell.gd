@@ -41,6 +41,89 @@ const FILLING := &"solid_filling"   # the group of what is still putting its col
 var ladder: Array[Dictionary] = []                   # per entry: detail level -> mesh of its kind, for meshes with no file of their own (else found by name: _other)
 var lens := 0.0                                      # tan of half the picture's height for which draw_win was set by eye (a key picture's lens): the windows then follow the camera's own lens, so a coral is as fine as it is wide on the screen. 0 = SHADE_K alone
 const DRAW_BUDGET_MS := 0.25
+## Corals behind a stone (26 Dec 2026): at the calm garden's ledge a tenth of the coral triangles in view lay behind its stones, at her start a third, all worked through by the GPU for nothing. A place hands over its
+## stones (`screen`) and a box round each coral (`corners`, 8 a coral, all alike = never asked). A job of its own on a worker looks from the eye to each box, and again from an eye moved BEHIND_M to each side and aslant: stone on every one
+## of those lines = the eye is not given the coral, for as long as she is within HOLD_M of where the job looked from (farther, and all are given until the next job is done). Its sun shadow, the mirror and the maps keep it:
+## they see it from elsewhere. AO_REEF_BEHIND=0 = all are given, as before.
+const BEHIND_M := 1.0
+const LOOK_M := 0.2        # a new job after this much of her way
+const LOOK_PARTS := 8     # the job in pieces, so that up to three threads share it: swimming fast, the next answer must be there before she is HOLD_M away
+const DEAR := 300          # while she swims only the corals drawn with this many triangles or more are asked (nine tenths of the gain at the ledge for two fifths of the work); once she is still, all
+const HOLD_M := 0.7       # shorter than BEHIND_M: between the lines looked along a rim can peep out (up to 11 pixels of 578,000 at .98 m, 2 in one picture of 133 at .7; tests/test_reef_behind.gd)
+var screen: TriangleMesh = null
+var corners := PackedVector3Array()
+static var behind := OS.get_environment("AO_REEF_BEHIND") != "0"
+var _alone := PackedByteArray()                      # per entry: only the eye sees its batch (its shadow and the mirror's picture come from copies), so rows may be left out
+var _hid := PackedByteArray()                        # per colony: 1 = behind a stone. The picks read it, so it is only changed while none runs
+var _eye_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows the eye was given
+var _look_task := -1; var _look_parts := []; var _look_us := []; var _look_eye := Vector3(1e9, 1e9, 1e9); var _look_fwd := Vector3.ZERO; var _hid_eye := Vector3(1e9, 1e9, 1e9)
+var _look_all := false; var _still_eye := Vector3(1e9, 1e9, 1e9); var _dear := PackedFloat32Array()      # per colony: the distance (squared) within which it is drawn with DEAR triangles or more; empty = to be worked out again
+var behind_ms := 0.0      # what the last job took on all its threads together (checks)
+
+## Is coral i behind the stones for an eye anywhere within HOLD_M of this one?
+func _is_behind(i: int, eye: Vector3, right: Vector3, up: Vector3) -> bool:
+	var a := i * 8; var lo := corners[a]; var hi := corners[a + 7]; if lo == hi: return false
+	var mid := (lo + hi) * 0.5; if mid.distance_to(eye) < 2.0 * BEHIND_M + lo.distance_to(hi) * 0.5: return false
+	for k in [7, 3, 6, 2, 5, 1, 4, 0]: if screen.intersect_segment(eye, corners[a + k]).is_empty(): return false      # (the upper ones first: they are seen most often)
+	if screen.intersect_segment(eye, mid).is_empty() or screen.intersect_segment(eye, (corners[a + 2] + corners[a + 7]) * 0.5).is_empty(): return false
+	for way: Vector3 in [up, right, -right, -up, (up + right) * 0.7071, (up - right) * 0.7071, (right - up) * 0.7071, (-up - right) * 0.7071]:      # the box's outermost corner to each side, from an eye gone that way and the other
+		var c := lo; var most := -1e9
+		for k in 8: var o := (corners[a + k] - mid).dot(way); if o > most: most = o; c = corners[a + k]
+		if screen.intersect_segment(eye - way * BEHIND_M, c).is_empty() or screen.intersect_segment(eye + way * BEHIND_M, c).is_empty(): return false
+		if way.dot(up) < 0.5: continue
+		for q: Vector3 in [(corners[a + 2] + corners[a + 7]) * 0.5, (corners[a + 2] + corners[a + 3]) * 0.5, (corners[a + 6] + corners[a + 7]) * 0.5, (corners[a + 2] + corners[a + 6]) * 0.5, (corners[a + 3] + corners[a + 7]) * 0.5]:      # its top between the corners: over a dip in the stone's rim that is what comes up first
+			if screen.intersect_segment(eye + way * BEHIND_M, q).is_empty(): return false
+	return true
+
+func _may_show(i: int, eye: Vector3, view: Array) -> bool:      # the picks' own frustum (_pick)
+	var v := seat[i] - eye; var z := v.dot(view[2]); var g := 2.4 * radius[i]; var th: float = view[3]; var tv: float = view[4]
+	return z > -g and absf(v.dot(view[0])) <= th * maxf(z, 0.0) + g * sqrt(1.0 + th * th) and absf(v.dot(view[1])) <= tv * maxf(z, 0.0) + g * sqrt(1.0 + tv * tv)
+
+func _look_part(k: int, eye: Vector3, view: Array, near: PackedFloat32Array) -> void:      # worker thread: every LOOK_PARTS-th colony. Reads only what never changes, writes its own part
+	var t0 := Time.get_ticks_usec(); var out := PackedInt32Array()
+	for i in range(k, seat.size(), LOOK_PARTS): if corners[i * 8] != corners[i * 8 + 7] and (near.is_empty() or seat[i].distance_squared_to(eye) < near[i]) and _may_show(i, eye, view) and _is_behind(i, eye, view[0], view[1]): out.append(i)
+	_look_parts[k] = out; _look_us[k] = Time.get_ticks_usec() - t0
+
+func _look_taken() -> PackedByteArray:
+	var out := PackedByteArray(); out.resize(seat.size()); behind_ms = 0.0
+	for k in LOOK_PARTS:
+		behind_ms += _look_us[k] / 1000.0
+		for i: int in _look_parts[k]: out[i] = 1
+	return out
+
+## The whole look at once, on this thread (checks)
+func look_behind(eye: Vector3, view: Array) -> PackedByteArray:
+	for k in LOOK_PARTS: _look_part(k, eye, view, PackedFloat32Array())
+	return _look_taken()
+
+func _dear_within() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(seat.size())
+	for m in draw_mm.size():
+		if draw_mm[m].mesh == null or _tris(draw_mm[m].mesh) < DEAR: continue
+		var far: float = _win[m].y if m < _win.size() else draw_win[m].y
+		for i in draw_ids[m]: out[i] = maxf(out[i], pow(minf(far * radius[i], END), 2.0))
+	return out
+
+static func _tris(m: Mesh) -> int:
+	var n := 0
+	for s in m.get_surface_count(): n += (m as ArrayMesh).surface_get_array_index_len(s) / 3
+	return n
+
+## Main thread, each frame: starts the job when she has moved or turned, takes its answer over between two picks. true = the corals to give have changed
+func _looks(eye: Vector3, v: Array) -> bool:
+	if screen == null or v.size() < 5: return false
+	var new := false
+	if _look_task >= 0 and _task < 0 and WorkerThreadPool.is_group_task_completed(_look_task):
+		WorkerThreadPool.wait_for_group_task_completion(_look_task); _look_task = -1; var got := _look_taken(); new = _hid != got; _hid = got; _hid_eye = _look_eye
+	if _task < 0 and not _hid.is_empty() and (eye.distance_to(_hid_eye) > HOLD_M or WorldRoot.sea_air > 0.0 or pick_all or not behind): _hid = PackedByteArray(); new = true      # (from the air light bends down to a coral: a straight line is not its way)
+	if _look_task >= 0 or WorldRoot.sea_air > 0.0 or pick_all or not behind: return new
+	var gone: bool = eye.distance_to(_look_eye) > LOOK_M or v[2].dot(_look_fwd) < cos(deg_to_rad(TURN_DEG * 0.5))
+	if gone or not _look_all and eye.distance_to(_still_eye) < 0.005:
+		_look_all = not gone; _look_eye = eye; _look_fwd = v[2]; if _dear.is_empty(): _dear = _dear_within()
+		_look_task = WorkerThreadPool.add_group_task(_look_part.bind(eye, v, PackedFloat32Array() if _look_all else _dear), LOOK_PARTS, 3, false, "reef behind stones")
+	_still_eye = eye
+	return new
+
 const END := 80.0
 const PICK_MARGIN := 0.5                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
 const MOVE_M := 0.35
@@ -129,7 +212,7 @@ var _rows: Array[PackedInt32Array] = []            # worker only: per entry the 
 var _task := -1                                    # the picking job (WorkerThreadPool)
 var _fresh := []                                   # the picking job's own result; _apply takes it over on the main thread once the job is done (make_draws reads _picked while a job runs: a rare crash of one draw, 22 Dec)
 var _fresh_new := PackedInt32Array()               # ... and which entries it changed
-var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb, rows]
+var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb, rows, the shadow's batches, [buffer, count, aabb] for the eye]
 var picks := 0                                     # pick jobs applied (checks)
 var pick_all := false                              # planted fault (tests/test_reef_cell.gd --fault no_pick): give the GPU every instance
 
@@ -165,11 +248,14 @@ func _ready() -> void:
 	_shade_init()
 	var v0 := _view()
 	_set_fpx(v0)
+	_look_parts.resize(LOOK_PARTS); _look_us.resize(LOOK_PARTS); _alone.resize(draw_mm.size() if screen != null and behind else 0)
+	for i in _alone.size(): _alone[i] = 1 if draw_mm[i].mesh != null and (_light_copy(i) != null or not _casts(i)) else 0
 	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
 	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), true, "reef pick")   # drawn when it is done (no main-thread spike)
 
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	if _look_task >= 0: WorkerThreadPool.wait_for_group_task_completion(_look_task); _look_task = -1
 	for i in _rids.size():
 		if _rids[i].is_valid(): RenderingServer.free_rid(_rids[i])
 		_rids[i] = RID()
@@ -242,7 +328,7 @@ func _set_fpx(view: Array) -> bool:
 	if view.size() < 6 or _tsq.size() != draw_mm.size(): return false
 	var fpx: float = view[5]
 	if _fpx > 0.0 and absf(fpx / _fpx - 1.0) < 0.05 and _detail == detail: return false
-	_fpx = fpx; _detail = detail
+	_fpx = fpx; _detail = detail; _dear = PackedFloat32Array()
 	for m in draw_mm.size():
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
 		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
@@ -310,7 +396,7 @@ func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:     
 func _pick_fine(eye: Vector3, slack: float) -> void:
 	var nm := draw_mm.size()
 	var first := _rows.size() != nm
-	if first: _rows.resize(nm)
+	if first: _rows.resize(nm); _eye_rows.resize(nm)
 	var out := _fresh.duplicate() if _fresh.size() == nm else []; out.resize(nm)
 	var changed := PackedInt32Array()
 	for m in nm:
@@ -322,9 +408,13 @@ func _pick_fine(eye: Vector3, slack: float) -> void:
 				var i := ids[j]; var r := radius[i]; var l := seat[i].distance_to(eye)
 				if l >= minf(win.x * r, END) - slack and l < minf(win.y * r, END) + slack: near.append(j)
 			keep = near
-		if not first and keep == _rows[m]: continue
-		_rows[m] = keep; changed.append(m)
-		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, keep, eye, all) if _casts(m) else [])
+		var seen := keep
+		if not _hid.is_empty() and m < _alone.size() and _alone[m] == 1:
+			seen = PackedInt32Array()
+			for j in keep: if _hid[ids[j]] == 0: seen.append(j)
+		if not first and keep == _rows[m] and seen == _eye_rows[m]: continue
+		_rows[m] = keep; _eye_rows[m] = seen; changed.append(m)
+		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, keep, eye, all) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen))
 		out[m] = all
 	_fresh = out; _fresh_new = changed
 
@@ -455,7 +545,8 @@ func _mirror_copy(i: int) -> MultiMesh:
 	for to in range(mini(draw_tier[i] + MIRROR_DOWN, LAST_TIER), draw_tier[i], -1):      # (a kit with fewer levels: its coarsest)
 		var at := _other(i, to)
 		if at != null: return _as(mm, at)
-	return null
+	return _as(mm, mm.mesh) if m_alone(i) else null      # (the coarsest level is the mirror's own too: a batch of the same, so that the eye's may leave out what is behind a stone)
+func m_alone(i: int) -> bool: return i < _alone.size() and _alone[i] == 1
 
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _layers(i: int) -> void:      # who sees the entry, who its copies
@@ -498,10 +589,11 @@ func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
 	if not _rids[i].is_valid(): return
-	if int(res[1]) > 0: _send(mm, res[0])
-	mm.visible_instance_count = int(res[1])
-	mm.custom_aabb = res[2]
-	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
+	var own: Array = res[5]      # what the eye is given: the rows without those behind a stone
+	if int(own[1]) > 0: _send(mm, own[0])
+	mm.visible_instance_count = int(own[1])
+	mm.custom_aabb = own[2]
+	RenderingServer.instance_set_visible(_rids[i], int(own[1]) > 0)
 	for b in BANDS:
 		if not _sh_rids[i * BANDS + b].is_valid(): break
 		var c: MultiMesh = _sh_mm[i * BANDS + b]; var part: Array = res[4][b]
@@ -555,6 +647,7 @@ func _process(dt: float) -> void:
 	var eye := _eye()
 	var slack := clampf(eye.distance_to(_seen_eye) / maxf(dt, 1e-3) * FINE_LAG, FINE_SLACK, PICK_MARGIN - FINE_M) + FINE_M
 	_seen_eye = eye
+	var new := _looks(eye, _view() if screen != null else [])
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
 	elif _task < 0:
@@ -564,7 +657,7 @@ func _process(dt: float) -> void:
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
 			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
-		elif fine_pick and eye.distance_to(_fine_eye) > FINE_M:
+		elif new or fine_pick and eye.distance_to(_fine_eye) > FINE_M:
 			_fine_eye = eye
 			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
@@ -574,7 +667,7 @@ func _process(dt: float) -> void:
 ## taken at this eye/view (so _process would not start another). Shot tools and checks wait on it (a shot taken before it showed
 ## different colonies on the same build: 45% of pixels changed between two runs of one Arch camera, 12 Dec).
 func idle() -> bool:
-	if _task >= 0 or _made < _rids.size() or picks == 0: return false
+	if _task >= 0 or _look_task >= 0 or _made < _rids.size() or picks == 0: return false
 	var v := _view()
 	var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 	if v.size() >= 6 and _fpx > 0.0 and absf(float(v[5]) / _fpx - 1.0) >= 0.05: return false

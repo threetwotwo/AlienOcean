@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): corals behind stones are left out in the calm garden
+- The eye was given every coral in its view, also those a stone hides: a tenth of the coral triangles at the pink ledge, a third at her start. world_dress/reef_cell.gd now looks on a worker thread from the eye to a box round each coral, against the stones (adapters/godot/scene_place.gd hands over a light copy of them that lies inside the drawn ones). Hidden = not given to the eye; its sun shadow, the mirror and the maps keep it. While she swims only the costly corals are asked, once she is still all of them. AO_REEF_BEHIND=0 = as before.
+- Million triangles, all passes, without the mirror: her start 2.92 to 2.66, pink ledge 6.04 to 5.84. Same picture: tests/test_reef_behind.gd (nightly, with a planted fault), 19 places without one pixel changed; with the eye .7 m on from where the job looked, at most 2 of 578,000 pixels in 133 pictures. Loading takes about a second longer on the cloud machine. Not timed on the Mac: place_time.gd asks "behind_stones" there.
+
 ## 0.6.0-dev (26 Dec 2026, speed thread): the garden's speed run counts from the same spot and asks two more questions
 - tools/perf_runner/place_time.gd 0.3.0: she is held at each view (her drift moved the pink ledge by .1 million triangles between runs), and the corals' pick is taken again standing still: after a jump it kept the slack of a very fast eye, up to .6 million triangles too many (ReefCell._process).
 - "suit_room": what her suit's say in her pose (core/m04_body/suit_room.gd) takes, a call on the processor and the frame with and without. "redraw": the single slow frame when the maps of the sea floor and the rock's shade are drawn again, each frame's time and triangles. Both in the Quality run of the calm garden.
