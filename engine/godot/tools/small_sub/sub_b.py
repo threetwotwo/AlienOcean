@@ -4,7 +4,6 @@ import kit, mission_kit as mk, chassis as ch, cabin as cb
 P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db')
 def pal():
     q=P0; return dict(shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.5,.2),shellpink=mat('m_pink',q['pink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
-pal_={}
 def V3(M,v): return M@Vector(v)
 def bar(P,r,m,**k): return tube('bar',P,r,m,**k)
 def person(M,h,m):
@@ -73,21 +72,10 @@ def parts(f):      # shared parts of the mission kit; they arrive in their own c
         if o not in k: OUT.append(o)
 def thr(at,d,R): parts(lambda: mk.thruster(None,at,d,R))
 def lam(at,d,R): parts(lambda: mk.lamp(None,at,d,R))
-def eye(at,R,rot): parts(lambda: mk.eye(None,at,R,tuple(math.radians(q) for q in rot)))
 def han(a,b,out,r=.018): parts(lambda: mk.handle(None,a,b,out,r))
 def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
 FIELDS={**ch.FORMS,**cb.FORMS}
-EYE=(0.,1.380+ch.UP,-.580); EYE_R=.138      # the eye's middle in the game's axes, for build.py; it stands free on a turntable over the crown's front, so it can look all round, back over the hatch too
-def neck(p):      # the turntable under the eye
-    e=kit.ERR; kit.ERR=.0016 if e<.005 else e; lathe('neck',[(1.126,.072),(1.136,.090),(1.160,.090),(1.170,.078),(1.208,.052)],p['ti'],T(-EYE[2],0,ch.UP)@Rt('Y',-90),n=36,k=9,smooth=False); kit.ERR=e
-def watcher():
-    """the eye: housing and rim of the mission's shared eye, over them one hollow plate on which look/ship_eye.gdshader draws iris, pupil and the ring of light, so that they can move"""
-    k=len(OUT); eye((-EYE[2],0,EYE[1]),EYE_R,(0,0,-90)); gone=[o for o in OUT[k:] if o.name.split('.')[0].rsplit('_',1)[0] in('iris','eye') and 'bed' in o.name or o.name.startswith(('iris','pupil','status'))]
-    for o in gone: OUT.remove(o); bpy.data.objects.remove(o)
-    for o in OUT[k:]:
-        if o.name.startswith('eye_rim'): o.data.materials[0]=pal_['graph']      # dark, so that the ring of light stands out by day
-    lathe('eyeface',[(.030*EYE_R,1.02*EYE_R),(-.040*EYE_R,.80*EYE_R),(-.10*EYE_R,.45*EYE_R),(-.12*EYE_R,.001)],pal_['stat'],T(-EYE[2],0,EYE[1]),n=36,k=6)
 def form(name,m): V,F=(ch if name in ch.FORMS else cb).build(name); return mesh(name,V,F,m)
 def number(txt,at,d,size,m,form='cover_top',up=(0,0,1)):
     """raised figures that lie on the form: written on a plane before it, then every point goes along d until it touches"""
@@ -102,18 +90,17 @@ def rotor(p,s):
     torus('ring_mark',.340,.010,p['ochre'],J@T(-r*.545,0,0),k=8,n=60)
 def build():
     """03 "Crown": two arms grown from one heavy body hold the clear ball, two ribs rise from its shoulders and meet over her; the back stays open"""
-    p=pal(); pal_.update(p); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),k=120)
+    p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),k=120)
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     cut(w,way(.47,z1=-.44)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
     torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
-    # the crown: lid, its ochre rim, a beacon ring that tells where the sub is
-    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
-    bar([(.36,0,1.095+ch.UP),(.47,0,1.10+ch.UP),(.555,0,1.125+ch.UP),(-EYE[2],0,1.150+ch.UP)],[.072,.070,.070],p['slate'],k=14); neck(p); node('eye',watcher)
+    # the crown: a flat lid where Atlas can land (the ship has no eye of its own, Gary 26 Dec 2026), its ochre rim, a beacon ring that tells where the sub is
+    U=Rt('Y',-90)@T(ch.UP,0,0); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.219,.19),(1.213,.152),(1.193,.122),(1.181,.065),(1.179,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.170,.017,p['stat'],U@T(1.222,0,0),k=12,n=64)      # the dish holds his round belly, the ring of light round it is what he sits on
     for s in (-1,1):
         node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
         for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=10,k=4)      # guard over the lift fan
         for z in (-.52,-.42,-.32): bar([(-1.12,1.38*s,z),(-.92,1.555*s,z),(-.66,1.695*s,z),(-.32,1.76*s,z)],.014,p['ti'],n=10,k=16)      # slats before the water's way in
-        J=T(ch.LAMP[0],ch.LAMP[1]*s,ch.LAMP[2]); lathe('nose_rim',[(-.05,.128),(.0,.132),(.035,.125),(.045,.108),(.03,.098),(-.02,.095)],p['ti'],J,n=44,k=24); lathe('nose_lamp',[(-.01,.097),(.015,.09),(.035,.05),(.04,.001)],p['lamp'],J,n=36,k=14)
+        J=T(ch.LAMP[0],ch.LAMP[1]*s,ch.LAMP[2]); lathe('nose_rim',[(-.05,.128),(.0,.135),(.052,.133),(.074,.122),(.072,.109),(.04,.102),(.0,.099)],p['graph'],J,n=44,k=24); lathe('nose_lamp',[(.004,.101),(.018,.086),(.031,.048),(.036,.001)],p['lamp'],J,n=36,k=14)      # a deep dark collar: it frames the light and keeps it out of her eyes
         A,B=[ch.RIB[k]*(1+.75*ch.RIB_R[k]/np.linalg.norm(ch.RIB[k])) for k in (20,36)]; O=(A+B)/np.linalg.norm(A+B)*.105; han((A[0],A[1]*s,A[2]),(B[0],B[1]*s,B[2]),(O[0],O[1]*s,O[2]),.015)      # to hold on to outside: 30 mm thick, room behind it for a gloved hand
         number('03',(.88,2.5*s,-.10),(0,-s,-.20),.20,p['slate'])
     # charge: a bar of light between the rotors, in sight of who follows; it shortens as the boost runs dry (node charge, scaled along x)

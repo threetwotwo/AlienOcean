@@ -15,7 +15,7 @@ func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; DirAccess.make_dir_recursive_absolute(out)
 	if _env("PLACE", "") != "":      # a real place with a sub of its own
 		g = preload("res://adapters/godot/kit_play.gd").make_game(_env("PLACE", "")); g.input_source = _inp; root.add_child(g); return
-	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = AT + Vector3(1.4, -1.6, 3.4); g.spawn_swim = true; g.start_hour = 11.0; g.schools = []; g.tide_on = false; root.add_child(g)
+	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = AT + Vector3(1.4, -1.6, 3.4); g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false; root.add_child(g)
 
 func _inp(_t: float):
 	var k = Packet.new(); var a = g.girl.body.motor.act
@@ -57,9 +57,9 @@ func _sit() -> void:
 	if _env("SEAT", "") == "": return
 	var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = int(_env("SEAT", "0")); ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
 
-const EYES := {"front": Vector3(1.7, 0.9, -5.6), "back": Vector3(0.9, 0.7, 6.8), "eye": Vector3(0.45, 1.75, -1.9), "side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3), "seats": Vector3(1.75, 0.75, -1.35)}
+const EYES := {"front": Vector3(1.7, 0.9, -5.6), "back": Vector3(0.9, 0.7, 6.8), "crown": Vector3(1.5, 2.15, -2.1), "side": Vector3(3.9, 0.5, -2.4), "under": Vector3(2.6, -1.5, 3.0), "cabin": Vector3(-0.9, 0.35, -2.3), "seats": Vector3(1.75, 0.75, -1.35)}
 func _beside(f: Transform3D, eye: String) -> void:
-	cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * (EYES[eye] as Vector3), f * (Vector3(0, 1.4, -0.5) if eye == "eye" else Vector3(0, -0.5 if eye == "under" else -0.1, 0.2))); g.world_root.set_fov(50.0)
+	cam.look_at_from_position(f.origin + Basis(Vector3.UP, v.sub.yaw) * (EYES[eye] as Vector3), f * (Vector3(0, 1.15, -0.1) if eye == "crown" else Vector3(0, -0.5 if eye == "under" else -0.1, 0.2))); g.world_root.set_fov(50.0)
 
 func _process(_d: float) -> bool:
 	frame += 1

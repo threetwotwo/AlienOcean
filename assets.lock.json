@@ -34499,23 +34499,23 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "68722a03f840e7206df1284676e1e813",
-   "bytes": 1614380,
-   "store": "project files assets/vessel/r5/",
+   "md5": "42ce84be15c78d0f9aad2a345afed7cb",
+   "bytes": 1564628,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "626dcf981710af42074dc39d10d5955b",
-   "bytes": 684164,
-   "store": "project files assets/vessel/r5/",
+   "md5": "e91f8fef31e3672e431cf80364ae34d5",
+   "bytes": 665088,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "a237d19a5da769e51bcae98953d79b50",
-   "bytes": 236776,
-   "store": "project files assets/vessel/r5/",
+   "md5": "2c3628e906979d7da355d9491f21cdf6",
+   "bytes": 230488,
+   "store": "project files assets/vessel/r6/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
