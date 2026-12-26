@@ -5,6 +5,7 @@ const Dock := preload("res://core/m39_companion/atlas_dock.gd")
 const FILES := "res://assets/atlas/dock_%d.glb"
 const FAR := [0.0, 5.0, 12.0]; const FADE := 1.15      # m, as Atlas's own
 const PIN_LOW := 0.034;
+const BRIGHT := 2.6             # out in the sun a light needs this much, as the ship's own outside lights (vessel_rig.gd, pulse)
 var beat := 0.0; var _rest := Dock.new()
 var ship: Node = null; var dock: Dock = null      # dock: set by hand for pictures and tests
 var lods: Array = []; var on := 0; var glow := ShaderMaterial.new(); var paint := ShaderMaterial.new()
@@ -31,14 +32,14 @@ func _process(_dt: float) -> void:
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 	var k: Dock = dock
 	if k == null and is_instance_valid(ship) and is_instance_valid(ship.get("atlas")) and ship.atlas.get("ship") == ship: k = ship.atlas.seat_.dock
-	beat = 0.35 * float(ship.mind.beat) if is_instance_valid(ship) and ship.get("mind") != null and ship.mind.get("beat") != null else 0.0
+	beat = 0.5 * float(ship.mind.beat) if is_instance_valid(ship) and ship.get("mind") != null and ship.mind.get("beat") != null else 0.0
 	if k == null: k = _rest      # nobody comes: folded, and the ring carries the ship's heartbeat, seen from afar
 	var part := Engine.get_physics_interpolation_fraction(); var a: Array = k.was; var b := k.pose(); var p := []
 	for i in b.size(): p.append(lerpf(a[i], b[i], part))
 	show_pose(p)
 
 func show_pose(p: Array) -> void:
-	glow.set_shader_parameter("glow", maxf(p[9], beat))
+	glow.set_shader_parameter("glow", BRIGHT * maxf(p[9], beat))
 	_put("dock_ring", Vector3.ZERO, Basis(Vector3.UP, p[0])); _put("dock_wheel", Vector3.ZERO, Basis(Vector3.UP, p[1])); _put("dock_rails", Vector3(0, -p[4], 0)); _put("dock_pin", Vector3(0, -PIN_LOW * (1.0 - p[8]), 0))
 	for i in 2:
 		var s := "_l" if i == 0 else "_r"
