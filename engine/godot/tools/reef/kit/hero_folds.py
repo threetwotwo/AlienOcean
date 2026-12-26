@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_folds.py 0.1.0 (big corals thread, 27 Dec 2026): one broad, calm coral that lies over a steep rock in overlapping folds, 2 to 3 m wide: the big simple mass a hill of small bushes lacks.
+"""hero_folds.py 0.2.0 (big corals thread, 27 Dec 2026): one broad, calm coral that lies over a steep rock in overlapping folds, 2 to 3 m wide: the big simple mass a hill of small bushes lacks.
 Built the way sheet corals of half shade build on walls (Agaricia, Leptoseris): a thin living crust follows the rock; from it one sheet after the other grows outward and DOWN, held at its upper edge only, its
 face to the light. The farther a sheet has grown the more it lifts off the rock and waves, so its lower rim stands free over the next one, with a dark gap under it: tiles on a roof.
 It grows on the REAL rock of its seat (a height map of the stone, taken with --ground), so its edge lies on the stone and no foot shows. A piece therefore belongs to one seat, stands in the scene's own
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # each fold: where it is held (right, up on the wall, m), half width, how far it reaches, the way it grows (degrees from straight down, + = to the right), how far its rim lifts off the rock (m)
 SHAPES = {"a": dict(seed=5, folds=[(-.20, .38, .84, .88, 4, .30), (-.60, .80, .52, .50, -18, .25), (.34, .66, .50, .54, 24, .25), (.68, .10, .52, .72, 20, .25), (-.98, -.04, .36, .48, -28, .20), (.16, -.36, .58, .50, 8, .20), (.66, -.66, .30, .30, 18, .14)])}
-WAYS = {"mauve": ("#4a3152", "#a27ba6", "#cfaed0")}
+WAYS = {"mauve": ("#3b2744", "#7d5b86", "#b091b4")}
 H_, CRUST, DEEP = .009, .022, .10
 LEVELS = ((0.0, 24000), (5.0, 16000), (10.0, 5200), (18.0, 1600), (30.0, 520))
 SKY = [(np.sqrt(1 - z * z) * np.cos(2.399963 * k), np.sqrt(1 - z * z) * np.sin(2.399963 * k), z) for k in range(40) for z in [1 - 1.25 * (k + .5) / 40]]
@@ -56,7 +56,9 @@ def build(shape, way, ground):
     ed = (1.0 + .05 * np.sin(9 * a + 2) * np.sin(8 * b) + .03 * np.sin(23 * a) * np.sin(21 * b + 1) - .10 - reach) * .45; k = np.clip(ed / .12, 0, 1); soft = G(a, b, "near") * k + ndimage.gaussian_filter(rock, 1.5) * (1 - k)      # the crust: under all of them, its edge runs thin on the stone
     thick = CRUST * np.clip(ed / .10, 0, 1) ** .5; S.D = np.maximum((Y - (soft + thick - .012)[:, None, :]) / slope(soft), -ed[:, None, :] * .8).astype(np.float32)
     for f in F_:
-        h, t, e, u = f(a, b); yr = .0025 * np.sin(2 * np.pi * u * 8) * np.clip(u * 3 - .6, 0, 1); d = np.hypot(np.maximum(t - e, 0)[:, None, :], (Y - (h + yr)[:, None, :]) / slope(h)) - t[:, None, :]; S.join(np.s_[:, :, :], d.astype(np.float32), .022)
+        h, t, e, u = f(a, b)      # year after year of growth: low broken ridges across the way it grew
+        bend = 7.5 * u ** 1.4 + .6 * np.sin(5 * a + 3 * b) + .3 * np.sin(13 * a - 9 * b); yr = (.011 * np.abs(np.sin(np.pi * bend)) ** .7 - .007 + .004 * np.sin(38 * a + 4 * np.sin(11 * b)) * np.sin(34 * b)) * np.clip(u * 3 - .5, 0, 1)
+        d = np.hypot(np.maximum(t - e, 0)[:, None, :], (Y - (h + yr)[:, None, :]) / slope(h)) - t[:, None, :]; S.join(np.s_[:, :, :], d.astype(np.float32), .022)
     S.D = np.maximum(S.D, (rock - DEEP)[:, None, :] - Y).astype(np.float32); V, F = S.mesh(); V, F = K.biggest(V, F); V, Wm = K.relax(V, F, 5); N = K.normals(V, F)
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]; N = K.normals(V, F)
     M = np.stack(G.axes); at, hs = V[:, [0, 2]].T, []
@@ -69,7 +71,10 @@ def build(shape, way, ground):
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky)
     new = np.clip((out_ - .93 - .03 * CW.noise(V, .30, g, 1)) / .07, 0, 1) * face; band = np.exp(-((out_ - .72) / .05) ** 2) + .6 * np.exp(-((out_ - .48) / .05) ** 2)
     for _ in range(3): new = .5 * new + .5 * (Wm @ new)
-    a = np.clip((.10 + .95 * np.clip((sky - .12) / .62, 0, 1)) * (.40 + .60 * face) * (.62 + .38 * np.clip(out_ * 1.2, 0, 1)) + .05 * band * face + .09 * CW.noise(V, .40, g, 2), 0, 1)[:, None]
+    L_ = V.copy()
+    for _ in range(40): L_ = .5 * L_ + .5 * (Wm @ L_)
+    high = ((V - L_) * N).sum(1)      # stands over its surroundings (+) or lies in a groove between two ridges (-)
+    a = np.clip((.10 + .95 * np.clip((sky - .12) / .62, 0, 1)) * (.40 + .60 * face) * (.62 + .38 * np.clip(out_ * 1.2, 0, 1)) + .05 * band * face + 9.0 * np.clip(high, -.02, .012) * on + .09 * CW.noise(V, .40, g, 2), 0, 1)[:, None]
     heart, live, tip = map(K.srgb, WAYS[way]); C = heart * (1 - a) * (.45 + .55 * a) + live * a; q = (.75 * new * (.4 + .6 * np.clip(sky * 1.4, 0, 1)))[:, None]; C = C * (1 - q) + tip * q
     build.info = dict(folds=len(fs), size=np.ptp(V, axis=0).round(2).tolist()); return V @ M, F[:, ::-1], N @ M, C, a[:, 0]      # (the wall's own frame is a mirrored one)
 
