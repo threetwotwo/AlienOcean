@@ -36,6 +36,7 @@ var _vp_h: SubViewport
 var _cams := []
 var _env: Environment
 var frozen := false            # no more captures (tools/perf_runner/teleport_stress.gd isolates the hang with it)
+var _hurry := false            # after a jump: draw at once, also in the frames that draw the mirror
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
 ## the lagoon's shape for the reef light (22 Dec): a third camera looks up and down from every layer of light points, one look a frame, and
 ## adapters/godot/reef_shape.gd makes the solid stretches of every column of them. The looks come first and the light and tops last, so that
@@ -182,7 +183,8 @@ func follow(eye: Vector3) -> void:
 		if shape and centre != _shaped:
 			for k in shape.looks(): looks.append(k)
 			looks.append("took"); _shaped = centre
-		_todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+		_hurry = jump; _todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+	if not _hurry and SeaMirror.due() and (_todo[0] is int or _todo[0] in ["draw", "tops"]): return      # a picture of the reef from above beside the mirror's in one frame was the slowest frame of a swim (26 Dec 2026)
 	while true:   # (what needs no frame of its own runs with the step before it)
 		_step(_todo.pop_front())
 		if _todo.is_empty() or not (_todo[0] is String and _todo[0] in ["show", "ready"]): return
@@ -205,6 +207,9 @@ func _step(st) -> void:
 		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
 		version += 1; org_now = centre; light_of = _light_drawn
 		_floor_mean(); _ask_tops()
+
+## a new map is being drawn, and nobody jumped
+func drawing() -> bool: return not _todo.is_empty() and not _hurry
 
 ## the maps of the old place are being overwritten (light and tops drawn, not yet "ready"): the reef light waits these frames
 func changing() -> bool: return not _todo.is_empty() and _todo.find("draw") < 0
