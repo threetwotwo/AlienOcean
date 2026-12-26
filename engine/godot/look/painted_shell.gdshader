@@ -34,6 +34,7 @@ uniform sampler2D tex_skin : filter_linear_mipmap_anisotropic, hint_default_whit
 uniform sampler2D tex_mark : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform float window_k = 0.0;        // how clearly lacquer and metal mirror the sky's bright round window overhead (a diver sees the whole sky in it, 97 degrees wide)
 uniform float sun_k = 1.0;           // strength of the sun's own glint
+uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
 varying vec3 v_fr;
 varying float v_metal;
 varying vec3 wpos;
@@ -82,7 +83,7 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION;
+	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
 	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));

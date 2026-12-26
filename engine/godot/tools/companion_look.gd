@@ -25,7 +25,7 @@ static func skinned(path: String) -> ShaderMaterial:
 	var m := painted(); var p := path.get_basename()
 	if not FileAccess.file_exists(p + "_n.png"): return m
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im := Image.load_from_file(p + q[1]); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))
-	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("window_k", 1.0); m.set_shader_parameter("sun_k", 5.0)
+	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("window_k", 1.0); m.set_shader_parameter("sun_k", 5.0); m.set_shader_parameter("shade_k", 0.35)
 	for q in OS.get_environment("SKIN").split(",", false): m.set_shader_parameter(q.get_slice("=", 0), float(q.get_slice("=", 1)))      # e.g. SKIN=window_k=1,sun_k=2
 	return m
 
@@ -74,8 +74,9 @@ func _live_shots() -> bool:
 	for w in shot:
 		for b in kin:
 			if b.find_child("blade_l", true, false) == null: continue
-			var rig: Rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
+			var rig = b.get_meta("rig") if b.has_meta("rig") else Rig.new(b); b.set_meta("rig", rig)
 			if w.begins_with("blades="): var q := w.trim_prefix("blades=").split_floats("/"); rig.blades(q[0], q[1])
+			if w.begins_with("mood="): rig.mood(w.trim_prefix("mood="))
 			if w == "arms=work": rig.arms(1.0, Rig.REACH_OUT, Rig.HOLD_UP)
 			elif w.begins_with("arms="): rig.arms(float(w.trim_prefix("arms=")))
 	var c := shot[2].split_floats("/"); var a := shot[3].split_floats("/"); var f := Basis(Vector3.UP, head_); var at: Vector3 = g.girl.centre()

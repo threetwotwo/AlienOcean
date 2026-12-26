@@ -53,7 +53,7 @@ def marks(P, N, name):
         s = np.sign(x); side = (np.abs(N[:,0]) > .35)
         k = side & (np.abs(y) < .09) & (np.abs(z) < .09)
         u, v = y[k]*s[k], z[k]
-        dark[k] = np.maximum(stencil("ATLAS", .0165)(u-.004*s[k], v+.008), stencil("SURVEY 01", .0068)(u-.004*s[k], v+.0245))
+        dark[k] = stencil("ATLAS", .0125)(u-.016*s[k], v-.0235)
     if name == "belly": k = z < -.10; dark[k] = stencil("PULL", .0066)(-x[k], y[k]+.1035)
     return och, dark
 def bake(J, objs, G, FRAME, path, size=2048):

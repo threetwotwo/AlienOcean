@@ -71,3 +71,21 @@ def thumb(parent, at, d, R=.0070):
     """a button where the thumb of a holding hand lies: a dark cup, a soft key, a ring of light. d = the way it looks"""
     T = lambda p: turned([(a*R, b*R) for a, b in p], at, d, 28)
     mesh("thumb_cup", T([(0,-.7),(1.30,-.7),(1.38,.0),(1.30,.22),(1.14,.26),(1.04,.10)]), "titanium", parent, 50); mesh("status", T(hoop(.96, .085, .12, 9)), "status", parent); mesh("thumb_key", T([(0,-.3),(.84,-.3),(.86,.16),(.74,.34),(.45,.30),(0,.24)]), "graphite", parent)
+
+def sect_ring(L, t0, t1, e, n=48):
+    """a clamp round a blade's arm: it follows the arm's own oval, with a softened edge"""
+    V = []; prof = [(0,.2),(0,.8),(.18,1.),(.82,1.),(1.,.8),(1.,.2)]
+    for a, h in prof:
+        i = (t0+(t1-t0)*a)*(L.N-1); k = int(i); f = i-k; g = lambda X: X[k]*(1-f)+X[min(k+1, L.N-1)]*f; W, T = g(L.W)+e*h-.0004, g(L.T)+e*h-.0004
+        V += [tuple(g(L.C)+g(L.w)*W*math.cos(2*math.pi*j/n)+g(L.n)*T*math.sin(2*math.pi*j/n)) for j in range(n)]
+    return V, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(len(prof)-1) for i in range(n)]
+def ball(parent, P, ax, R=.0400):
+    """a shoulder ball turned on a lathe: two grooves and between them the marks of its angle"""
+    a = np.linspace(0, math.pi, 97); g = lambda c, w: np.exp(-((np.degrees(a)-c)/w)**2); r = R*(1-.034*g(66, 1.5)-.034*g(80, 1.5)); mesh("shoulder", turned([(max(r[i]*math.sin(a[i]), 0), r[i]*math.cos(a[i])) for i in range(97)], P, ax, 56), "graphite", parent, 60)
+    q = Vector((0,1,0)).rotation_difference(Vector(ax).normalized())
+    for k in range(36):
+        f = 2*math.pi*k/36; lo, hi = (69.5, 77) if k % 3 == 0 else (72, 77); w = .0011 if k % 3 == 0 else .0007; V = []
+        for d in (lo, (lo+hi)/2, hi):
+            t = math.radians(d); m = Vector((math.sin(t)*math.cos(f), math.cos(t), math.sin(t)*math.sin(f))); c = Vector((-math.sin(f), 0, math.cos(f)))
+            for s in (-1, 1): V.append(tuple(q @ (m*(R+.00025)+c*s*w)+Vector(P)))
+        mesh("mark", (V, [(0,1,3,2),(2,3,5,4)]), "shell_low", parent)

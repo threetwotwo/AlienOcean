@@ -13,14 +13,28 @@ var folded := true      # the arms are in their slots: only the upper arms are d
 
 func _init(root: Node3D) -> void:
 	for n: Node3D in root.find_children("*", "Node3D", true, false): node[String(n.name)] = n; rest[String(n.name)] = n.transform
-	arms(0.0)
+	for s in ["l", "r"]:
+		if node.has("ear_" + s) and node["ear_" + s].has_meta("extras"): var x: Array = node["ear_" + s].get_meta("extras").axis; ear[s] = Vector3(x[0], x[1], x[2]).normalized()
+	arms(0.0); mood("ease")
 
 static func ease_(t: float, a: float, b: float) -> float: return smoothstep(a, b, t)
 func _put(n: String, b: Basis, at := Vector3.ZERO) -> void:
 	if node.has(n): node[n].transform = Transform3D(rest[n].basis * b, rest[n].origin + at)      # at: in the frame of the part it hangs on
 
 func blades(up: float, back: float) -> void: blade("l", up, back); blade("r", up, back)
-func blade(s: String, up: float, back: float) -> void: _put("blade_" + s, Basis(Vector3.BACK, deg_to_rad(up * (-1.0 if s == "l" else 1.0))) * Basis(Vector3.RIGHT, deg_to_rad(-back)))
+## bend: the second joint, half way along a wing; + swings its tip outward
+var ear := {}
+func blade(s: String, up: float, back: float, bend := 0.0) -> void:
+	if node.has("ear_" + s) and ear.has(s): _put("ear_" + s, Basis(ear[s], deg_to_rad(bend)))
+	_put("blade_" + s, Basis(Vector3.BACK, deg_to_rad(up * (-1.0 if s == "l" else 1.0))) * Basis(Vector3.RIGHT, deg_to_rad(-back)))
+## his eyelids, degrees. up: the upper one comes down from under his brow (0 wide open, 8 at ease, 62 nearly asleep); low: the lower one lifts (26 = a smiling cheek); roll: both lean (a question)
+func lids(up: float, low := 0.0, roll := 0.0) -> void:
+	var r := Basis(Vector3.BACK, deg_to_rad(-roll)); _put("lid_u", r * Basis(Vector3.RIGHT, deg_to_rad(-up))); _put("lid_l", r * Basis(Vector3.RIGHT, deg_to_rad(low)))
+## what he feels, told by eyelids and wings together (Gary 26 Dec 12:43Z: "We are also using the wings as means to emote"): eyelids (up, low, roll), left wing, right wing (up, back, bend). Same numbers as tools/atlas/lop_pose.py
+const MOODS := {"ease": [Vector3(8, 4, 0), Vector3.ZERO, Vector3.ZERO], "curious": [Vector3(12, 4, 0), Vector3(10, 0, 0), Vector3(70, -8, 8)], "happy": [Vector3(22, 26, 0), Vector3(52, 4, -30), Vector3(52, 4, -30)],
+	"sad": [Vector3(40, 0, 0), Vector3(16, 22, -18), Vector3(16, 22, -18)], "alarmed": [Vector3.ZERO, Vector3(72, -8, 24), Vector3(72, -8, 24)], "sleepy": [Vector3(50, 8, 0), Vector3(0, 30, 0), Vector3(0, 30, 0)]}
+func mood(m: String, k := 1.0) -> void:
+	var q: Array = MOODS[m]; lids(q[0].x * k, q[0].y * k, q[0].z * k); blade("l", q[1].x * k, q[1].y * k, q[1].z * k); blade("r", q[2].x * k, q[2].y * k, q[2].z * k)
 ## the eye in its socket, a prop round its axis (local z)
 func turn(n: String, b: Basis) -> void: _put(n, b)
 
@@ -31,6 +45,9 @@ func arms(t: float, left := {}, right := {}) -> void:
 		if node.has("fore_" + s): node["fore_" + s].visible = not folded
 		_put("arm_" + s, Basis(Vector3.RIGHT, deg_to_rad(-(DEEP * a + (p.swing - DEEP) * c))))
 		_put("fore_" + s, Basis(Vector3.RIGHT, deg_to_rad(-p.fold * b)) * Basis(Vector3.UP, deg_to_rad(q * p.yaw * d)))
+		if node.has("ram_" + s):      # the push rod: its eye sits on the forearm's knuckle, off the pin; the ram looks at it
+			var o: Vector3 = rest["ram_" + s].origin; var from: Vector3 = rest["rod_" + s].origin; var pin: Vector3 = rest["fore_" + s].origin; var to := pin + Basis(Vector3.RIGHT, deg_to_rad(-p.fold * b)) * (from - pin)
+			var turn_ := Basis(Vector3.RIGHT, atan2(to.y - o.y, o.z - to.z) - atan2(from.y - o.y, o.z - from.z)); _put("ram_" + s, turn_); _put("rod_" + s, turn_, to - from)
 		_put("tele_" + s, Basis(), Vector3(0, 0, p.reach * d))
 		_put("wrist_" + s, Basis(Vector3.RIGHT, deg_to_rad(p.nod * d)) * Basis(Vector3.BACK, deg_to_rad(-p.turn * d)))
 		for k in 3:
