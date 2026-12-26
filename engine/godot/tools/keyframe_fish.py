@@ -113,12 +113,12 @@ def act(f,parts,jaw,cover,corner):     # the head's bones turned at rest, before
             for j,(T,o,mv) in M.items():
                 q=(W*(J==j)).sum(1); rest-=q; Q+=q[:,None]*((P-o)@T.T+o+mv); R+=q[:,None]*(N@T.T)
             Q+=rest[:,None]*P; R+=rest[:,None]*N; parts[n][k]=(x[0],Q,R/np.linalg.norm(R,axis=1,keepdims=True))+tuple(x[3:])
-OWN=float(sys.argv[7]) if len(sys.argv)>7 else 0.; GOLD=.6180339887
+OWN=float(sys.argv[7]) if len(sys.argv)>7 else 0.; GOLD=.6180339887; TURN=.09     # (the tail's root stands up to this share of the length off the line of the snout: a gentle turn)
 def swim(k,L,nose,s):     # the k-th fish's own moment: a point of the fish at rest (L long, its nose at x = nose, s = +1 looking along +x) is moved sideways with the body's wave, sections staying square to it; quiet from the nose to the gills, a twentieth of the length at the tail, on top of the picture's
-    ph=2*np.pi*((k*GOLD+.25)%1); a=OWN*(.75+.5*((k*GOLD*GOLD+.4)%1))
+    ph=2*np.pi*((k*GOLD+.25)%1); a=OWN*(.75+.5*((k*GOLD*GOLD+.4)%1)); b=OWN*TURN*(2*((k*.7548777+.1)%1)-1)     # (b: how far it is turning, left or right: seven fish bent alike read as one fish set down seven times, Gary, 26 Dec: 'the copy and paste look')
     def g(q):
-        q=np.asarray(q,float); t=np.clip(s*(nose-q[:,0])/L,0,1.1); h=a*(.008+.05*t**2); w=2*np.pi*t/1.05-ph; d=-s*(a*.1*t*np.sin(w)+h*np.cos(w)*2*np.pi/1.05); c=1/np.sqrt(1+d*d)     # (h, w: the wave's height and its way along the body; d its slope)
-        o=np.array(q); o[:,0]=q[:,0]-q[:,2]*d*c; o[:,2]=L*h*np.sin(w)+q[:,2]*c; return o
+        q=np.asarray(q,float); r=s*(nose-q[:,0])/L; t=np.clip(r,0,1.1); h=a*(.008+.05*t**2); w=2*np.pi*t/1.05-ph; d=-s*(a*.1*t*np.sin(w)+h*np.cos(w)*2*np.pi/1.05+2*b*t); c=1/np.sqrt(1+d*d)     # (h, w: the wave's height and its way along the body; d its slope)
+        o=np.array(q); o[:,0]=q[:,0]-q[:,2]*d*c; o[:,2]=L*(h*np.sin(w)+b*t*t)-s*d*L*np.maximum(r-t,0)+q[:,2]*c; return o     # (behind the tail's root the fin runs on the way the root points: held level there it stood hooked)
     return g
 sc=json.load(open(PK+'scene.json')); groups={}
 for p in sc['pieces']:
@@ -153,6 +153,8 @@ for (g,_),ps in groups.items():
     for i_ in range(count):
         mine=OWN and not (g=='hero' and i_==0); b_=swim(kth,np.ptp(x_),*((x_.max(),1) if ahead else (x_.min(),-1))) if mine else None; kth+=1      # (the big fish in front keeps the picture's pose)
         M={n:(lambda q,m=m,b=b_: m(b(q))) if mine else m for n,m in maps.items()}
+        if mine and 'fin_caudal' in M:     # the tail fin stands past the end of what the pose's map was read from: sent through it at the side it hooked at its tips. It keeps the pose as it is and goes along with its root
+            c_=near_body(src['fin_caudal' if 'fin_caudal' in src else 'finnear_caudal'][0][1]).mean(0,keepdims=True); M['fin_caudal']=lambda q,m=maps['fin_caudal'],b=b_,J=slope(f,c_)[0]: m(q)+(b(q)-q)@J.T
         for n,p in base.items():
             if n.startswith('eye_cornea') and not MID: skip.append(p['piece']); continue
             pr=[x for x in inner] if n=='teeth' else [x for x in src[BODY] if x[0]==BODY] if n in('body','body_near') else src[n if n in src else n.replace('fin_','finnear_') if n.startswith('fin_') else n.replace('eye_iris','eye_dome')+'_near']
