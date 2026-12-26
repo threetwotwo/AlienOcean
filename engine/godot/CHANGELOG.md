@@ -2,7 +2,7 @@
 
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the garden's hill with the domes without copies side by side (Gary: "Yes, use it and go on")
 - What you will see: the hill keeps its groups, places and colours, but no coral has its double beside it any more; bare dark rock rests between the groups; one tall fan is its high point, with an open antler and a leaning tower against the water.
-- Counted on the hill: 51 of 100 corals had the same mesh within a metre, now 3. Two blind judges, order swapped, took the new hill in both views on all four questions (less copied, grouping, verticality, white space).
+- Counted on the hill: 45 of 100 corals had the same mesh within a metre, now 3 (254 corals, now 211). Two blind judges, order swapped, took the new hill in both views on all four questions (less copied, grouping, verticality, white space).
 - No more to draw than before: 2,285 corals (2,330), at the domes 5.5 million triangles (5.9).
 - `tools/blockout/garden_step.py` 0.5.0: "apart" (another real shape of the same colour for every small coral, small groups with a leader, rest between them, open forms stand up toward the light) and "group" (one large, some middle, some small, by hand of the plan). Plan: garden_steps/domes_apart.json, run on the scene of PR 714.
 - New `tools/blockout/garden_look.py` 0.1.0: any view of a garden in ten seconds without the game, to try an arrangement before it is drawn; `--who` tells which corals stand at a place of a picture.
