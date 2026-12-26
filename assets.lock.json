@@ -36185,6 +36185,286 @@
    "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_gold_v250.glb",
+   "md5": "ccf92104868844760ff86395340cdb16",
+   "bytes": 673340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_gold_v250_l1.glb",
+   "md5": "115ec1dc1df128e2ae0afc58cad46fa1",
+   "bytes": 217552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_gold_v250_l2.glb",
+   "md5": "2da8eae7031f50385ecd56a28a4d7f92",
+   "bytes": 73596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_gold_v250_l3.glb",
+   "md5": "705bf3ea190ba8c1e402fccf90fac22e",
+   "bytes": 24240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_gold_v250_l4.glb",
+   "md5": "99ca24199c04e54bbaa0b503b5eb6169",
+   "bytes": 13688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250.glb",
+   "md5": "569f4a8985c5e77986203df208534d98",
+   "bytes": 673400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250_l1.glb",
+   "md5": "a1c2c829abc060bef479adb8c417719f",
+   "bytes": 217556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250_l2.glb",
+   "md5": "ed0ecea978fe3ac739d82728ce5181e8",
+   "bytes": 73600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250_l3.glb",
+   "md5": "7aa600234a72c9eec2039c64fc930314",
+   "bytes": 24244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250_l4.glb",
+   "md5": "a899c3f778ca888ceab810826f743ffd",
+   "bytes": 13692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_gold_v250.glb",
+   "md5": "8ff6c8626ab307d6f7b9686871d8f6df",
+   "bytes": 668088,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_gold_v250_l1.glb",
+   "md5": "273e42d59fbc2eaa09ef3c169407dd48",
+   "bytes": 216976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_gold_v250_l2.glb",
+   "md5": "a683be9f8bd6b81449a63933df2e13bb",
+   "bytes": 73156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_gold_v250_l3.glb",
+   "md5": "3a1c615aea5f8e718e603ba4d2e4b720",
+   "bytes": 41524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_gold_v250_l4.glb",
+   "md5": "45aa5ac92bcc4b9853f0966f622a5fd6",
+   "bytes": 22792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_violet_v250.glb",
+   "md5": "06ace7f1e05cc18dd188cab2ae58966a",
+   "bytes": 668148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_violet_v250_l1.glb",
+   "md5": "2cda16187e752593b72cc96dcf3136e4",
+   "bytes": 216980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_violet_v250_l2.glb",
+   "md5": "81edaa72a673f2eda24bfe0dfedffcf2",
+   "bytes": 73160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_violet_v250_l3.glb",
+   "md5": "72785ac947c8488a0b3a6b3ffe8ab610",
+   "bytes": 41528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_h_violet_v250_l4.glb",
+   "md5": "e3ab98f5b34144d9ad57c2324f9029a1",
+   "bytes": 22796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_gold_v250.glb",
+   "md5": "55ff64b94df0be1a13c04625b986d140",
+   "bytes": 621520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_gold_v250_l1.glb",
+   "md5": "9f692a024c78da3c8b08a64b2b7d45a1",
+   "bytes": 216784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_gold_v250_l2.glb",
+   "md5": "77be3eb062e08354e0e0fb50a6f17825",
+   "bytes": 73108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_gold_v250_l3.glb",
+   "md5": "8ef84a064bd94ff682c09a57ae2590c8",
+   "bytes": 15236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_gold_v250_l4.glb",
+   "md5": "c95cab0c1855850abc504c73d234ced2",
+   "bytes": 6968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_violet_v250.glb",
+   "md5": "baec90de5690d1b6f6e1ca7ee64c18ce",
+   "bytes": 621580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_violet_v250_l1.glb",
+   "md5": "daea03941708713caad488f1107af601",
+   "bytes": 216788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_violet_v250_l2.glb",
+   "md5": "065af87b9740dca8d1db456a949ed34b",
+   "bytes": 73112,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_violet_v250_l3.glb",
+   "md5": "9cb6b7ebe72f074817fde46a94273cba",
+   "bytes": 15240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_i_violet_v250_l4.glb",
+   "md5": "76b99d6fa9e85b7e6b09d7d8a1122f66",
+   "bytes": 6972,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_gold_v250.glb",
+   "md5": "fbd684c1c516a2ccd5f2e873ce34b7d7",
+   "bytes": 629984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_gold_v250_l1.glb",
+   "md5": "ad619d717e588e8deaf33c0fb7798db3",
+   "bytes": 217504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_gold_v250_l2.glb",
+   "md5": "5459a0ece0a5c32028ca752b6ef3f80e",
+   "bytes": 73496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_gold_v250_l3.glb",
+   "md5": "143fe64544e8791b817825430232ad5d",
+   "bytes": 29140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_gold_v250_l4.glb",
+   "md5": "65bd660196da6c0102790cf5b4284bdb",
+   "bytes": 16580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_violet_v250.glb",
+   "md5": "986ed15cc27320e4b973cb6e6d0d1b8c",
+   "bytes": 630044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_violet_v250_l1.glb",
+   "md5": "b6e46fd5dbde941a4712b27b7b8bda75",
+   "bytes": 217508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_violet_v250_l2.glb",
+   "md5": "210982d49ad66f67e68da487a98cf954",
+   "bytes": 73500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_violet_v250_l3.glb",
+   "md5": "fbd07dd550cbc5e4c4819329f20ed4c6",
+   "bytes": 29144,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_j_violet_v250_l4.glb",
+   "md5": "a018d703980d16a284cca94f09d1ee85",
+   "bytes": 16584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_upright_v250.tar",
+   "built_by": "tools/reef/kit/hero_upright.py 0.1.0 (hero corals, 26 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248.glb",
    "md5": "caf224d9dc4074d459bed51886901890",
    "bytes": 977168,
