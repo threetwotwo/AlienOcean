@@ -9097,6 +9097,7 @@
  },
  "cover_from": "photo 6973141: one faint line up to the side fin",
  "hand": {
+  "style.own": 0.15,
   "style.cream": 0.0,
   "skeleton.median.d2.baseBand": {
    "w": 0.55

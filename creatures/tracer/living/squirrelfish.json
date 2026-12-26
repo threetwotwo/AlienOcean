@@ -1464,6 +1464,7 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
+  "style.own": 0.15,
   "style.pure": 0.3,
   "paint.eye.look": {
    "bright": 0.25,
