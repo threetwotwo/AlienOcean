@@ -13,7 +13,7 @@ const INK := Color("dff6f3"); const SOFT := Color("7fb6bd"); const LINE := Color
 var v = null
 var room := {"ahead": ROOM, "behind": ROOM, "left": ROOM, "right": ROOM, "above": ROOM, "below": ROOM}      # m of free water beyond the hull
 var depth := 0.0; var under := 60.0; var glow := 0.0
-var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i := 0; var _n := 0
+var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i := 0; var _n := 0; var _down := PhysicsRayQueryParameters3D.new()
 var _page: SubViewport; var _map: ColorRect; var _dial: Control; var _mats: Array[ShaderMaterial] = []
 
 func setup(rig) -> void:
@@ -43,11 +43,12 @@ func step(dt: float, on: bool) -> void:
 ## one cell after the other, the whole map in 1.4 s; a cell belongs to the piece of ground nearest to the sub among those that share it
 func _feel_floor(at: Vector3) -> void:
 	var c := SPAN / CELLS; var ox := floori(at.x / c); var oz := floori(at.z / c); var half := CELLS / 2
+	var sp: PhysicsDirectSpaceState3D = v.get_world_3d().direct_space_state; _down.collision_mask = 1; _down.hit_from_inside = true; _down.exclude = v._wq.exclude
 	for k in RAYS:
 		var a := _i % CELLS; var b := _i / CELLS; _i = (_i + 1) % (CELLS * CELLS)
 		var x := ox + posmod(a - ox + half, CELLS) - half; var z := oz + posmod(b - oz + half, CELLS) - half
-		var h: Dictionary = v._wq.ray_down((x + 0.5) * c, (z + 0.5) * c, at.y + 3.0, 70.0)      # from just over the hull, so a cave's roof does not hide its floor
-		if h.is_empty(): h = v._wq.ray_down((x + 0.5) * c, (z + 0.5) * c, at.y + 25.0, 95.0)      # it began inside a tall rock
+		var at_ := Vector3((x + 0.5) * c, at.y + 3.0, (z + 0.5) * c); _down.from = at_; _down.to = at_ + Vector3.DOWN * 70.0; var h := sp.intersect_ray(_down)      # from just over the hull, so a cave's roof does not hide its floor
+		if h.is_empty() or (h.normal as Vector3).length_squared() < 0.25: _down.from = at_ + Vector3.UP * 25.0; h = sp.intersect_ray(_down)      # it began inside a rock taller than that: feel for its top
 		_h[b * CELLS + a] = (h.position as Vector3).y if not h.is_empty() else -1000.0
 
 const SIDES := {"ahead": [Vector3(0, -0.4, -1.95), Vector3.FORWARD], "behind": [Vector3(0, -0.5, 1.85), Vector3.BACK], "left": [Vector3(-1.9, -0.5, 0.2), Vector3.LEFT], "right": [Vector3(1.9, -0.5, 0.2), Vector3.RIGHT], "above": [Vector3(0, 1.4, 0), Vector3.UP], "below": [Vector3(0, -1.55, 0), Vector3.DOWN]}
