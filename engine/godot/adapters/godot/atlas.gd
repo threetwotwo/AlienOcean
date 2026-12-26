@@ -26,6 +26,22 @@ func _ready() -> void:
 		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 		lods.append([n, Rig.new(n)])
+	_as_mover()
+
+## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
+## His lightest body throws it and stands in the mirror; the finer ones are for eyes. Until 27 Dec 2026 his finest was drawn again into each cascade of the sun's shadow map: 136,000 triangles a frame beside the ship.
+const MAPS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
+const OWN := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+var stand: Array = []              # [root, rig] of the body the maps see
+func _as_mover() -> void:
+	if MoverShade.ON and MOVER: stand = [lods[-1][0].duplicate()]; add_child(stand[0]); stand[0].visible = true; stand.append(Rig.new(stand[0])); layered(true)
+	SeaFloorMap.mark_mover(self)
+
+static var MOVER := OS.get_environment("AO_ATLAS_MOVER") != "0"      # 0 = his drawn body throws his shadow itself
+func layered(yes: bool) -> void:
+	stand[0].visible = yes
+	for q in lods + [stand]:
+		for mi: MeshInstance3D in q[0].find_children("*", "MeshInstance3D", true, false): mi.layers = MAPS if q == stand else OWN if yes else 1 << (SeaFloorMap.MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## his paint: the shared painted shell, and on the two nearer bodies the skin made from the fine one (tools/atlas/skin.py)
 static func paint(p: String) -> ShaderMaterial:
@@ -53,6 +69,7 @@ func _process(dt: float) -> void:
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 	pose(lods[on][1])
+	if not stand.is_empty(): pose(stand[1])
 
 ## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
 func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
