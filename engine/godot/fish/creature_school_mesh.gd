@@ -689,7 +689,8 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
 	var ms = swim.get("rig", {}).get("median_sway")
 	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125))); sm.set_shader_parameter("fin_back_reach", float(ms.get("reach", 1.0)))
-	for k in look: sm.set_shader_parameter(k, look[k])
+	for k in look:
+		if k != "pigment_full" or mname.begins_with("body") or mname.begins_with("fins"): sm.set_shader_parameter(k, look[k])      # (the eye keeps its paint)
 	return sm
 
 ## An export's swim at one speed, rows of [station, half swing, lag in turns], as the shader's curve (creature_school.gdshader lateral): the 18 points of an even cubic B-spline that runs
