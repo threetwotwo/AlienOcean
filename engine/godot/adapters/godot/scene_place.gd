@@ -85,7 +85,8 @@ func _stones(list: Array) -> void:
 	var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
 	for s in list:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
-		for q in seen[s.piece].drawn:
+		var near := String(s.get("near", ""))      # the same stone, finer where she swims past it here (tools/reef_rock/near_stones.py)
+		for q in (_read(near, true).drawn if near != "" and FileAccess.file_exists(near) else seen[s.piece].drawn):
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.0 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
