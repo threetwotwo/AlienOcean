@@ -1,4 +1,4 @@
-## Atlas in the game 0.1.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
+## Atlas in the game 0.2.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
 ## Not placed by any place yet: Gary sees him first. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
 extends Node3D
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
@@ -6,6 +6,7 @@ const Mind := preload("res://core/m39_companion/atlas_mind.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
+const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
 
 var flight := Flight.new(); var mind := Mind.new()
@@ -16,11 +17,19 @@ var was := Transform3D.IDENTITY; var now_ := Transform3D.IDENTITY
 func _init() -> void: name = "Atlas"; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
 
 func _ready() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0)
 	for i in 3:
+		var m := paint((FILES % i).get_basename())
 		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 		lods.append([n, Rig.new(n)])
+
+## his paint: the shared painted shell, and on the two nearer bodies the skin made from the fine one (tools/atlas/skin.py)
+static func paint(p: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader")
+	for q: String in SHINE: m.set_shader_parameter(q, SHINE[q])
+	if not ResourceLoader.exists(p + "_n.png"): return m
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+	m.set_shader_parameter("baked", 1.0); return m
 
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
@@ -40,7 +49,7 @@ func _process(dt: float) -> void:
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
-	r.blade("l", mind.blade[0].x, mind.blade[0].y); r.blade("r", mind.blade[1].x, mind.blade[1].y)
+	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0]); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1]); r.lids(mind.lids.x, mind.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
 		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))
