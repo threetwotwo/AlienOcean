@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""deep_plates.py 0.3.0 (hero corals thread, 26 Dec 2026): finished ribbed plates (hero_plate.py) in a deeper paint, all levels, same shapes. The mint ones were pale all over, so in the sun they burnt out to one
+"""deep_plates.py 0.4.0 (hero corals thread, 26 Dec 2026): finished ribbed plates (hero_plate.py) in a deeper paint, all levels, same shapes. The mint ones were pale all over, so in the sun they burnt out to one
 flat lime sheet without a rib to be seen (two blind critics and the garden's lead). A scene cannot darken them (ReefCell.own_light stops at .6), and the coat of fuzz only gives way where the paint in its light lies
 well under .4 (coral_life coral_fuzz_paint), so most of the plate has to be dark in the file.
 Old paint tells where a place lies: grooves dark, ribs lighter, this year's rim lightest. Here those three part further, the rim gets narrower, and the plate deepens toward its stem. Dead patches stay grey, only darker.
@@ -11,11 +11,12 @@ from dye import Glb, srgb
 #              groove     rib        old rim    this year's rim
 WAYS = {"sea": ("#0f4540", "#2c8074", "#5fae98", "#b4dcc4"),
         "shade": ("#15524b", "#5cae9f", "#88c6b2", "#b4dcc4"),    # for walls no sun reaches: there "sea" sank into black. Ribs more than twice as light in the file, for about a third on the screen; the rim is the same
+        "half": ("#11423b", "#2d6e65", "#549485", "#99beac"),     # between "sea" and "sun", for a plate seen from its sunny AND its shaded side ("sun" read as mud from the shade)
         "sun": ("#113734", "#2f5e59", "#4e7f77", "#86a99c")}     # for a plate that lies in the full pool of sun: half as light, greyer (there "sea" still glowed neon mint)
 
 def deep(V, C, way):
     top = C.max(1); alive = np.clip((1 - C.min(1) / np.maximum(top, 1e-4) - .22) / .14, 0, 1)[:, None]; T = np.array([srgb(h) for h in WAYS[way]]); x = [.30, .47, .60, .76]
-    new = np.stack([np.interp(top, x, T[:, k]) for k in range(3)], 1); r = np.hypot(V[:, 0], V[:, 2]); q = np.clip((r - .08) / .34, 0, 1); low = .70 if way == "shade" else .52; stem = (low + (1 - low) * q * q * (3 - 2 * q))[:, None]
+    new = np.stack([np.interp(top, x, T[:, k]) for k in range(3)], 1); r = np.hypot(V[:, 0], V[:, 2]); q = np.clip((r - .08) / .34, 0, 1); low = {"shade": .70, "half": .68}.get(way, .52); stem = (low + (1 - low) * q * q * (3 - 2 * q))[:, None]
     return (new * alive + C * [.52, .60, .56] * (1 - alive)) * stem
 
 if __name__ == "__main__":
