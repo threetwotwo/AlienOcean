@@ -20,6 +20,13 @@ Two judges who knew nothing of the question looked for matching pairs among 12 s
 - LANDMARKS. A tall marker cannot lie on any side, so one stone set up five times is found again at once (a fresh judge, first pictures in the game: "the same leaning spire recurs"; outlines .92 to .94 alike). One block set beside each did not help: "the same recipe repeats", "the rocks look dropped onto the sand". So a landmark is built as the sea makes one: two ledges come out of the sand, what was hard is left standing on them (two or three pieces run into each other, five kinds: blades, a worn hump, a row of teeth, a blade in a heap, a heap with a crest), and broken pieces lie round about. Outlines .5 to .78 alike, as strangers are. `rock_way.py` outcrop() and KINDS build them, its pass numbers measure it.
 - A rock that may lie on any side needs three things a normal one does not: worth looking at from below too, no colour and no light painted into its maps (what grows must be on top whichever side that is), and no beds that would have to lie level.
 
+## The island rock (27 Dec)
+Gary: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried." and, on its clay pictures, "Keep experimenting with the shapes, to find ideal ones to use as building blocks for world building."
+A boulder shows itself whole, so its copies are found. A rock 30 to 45 m long with deep relief on every side never does: it lies mostly in the sand, and every turn, tilt and depth uncovers another part. The boulders below are its small companions.
+- `isle_grow.py <record> <out.npz>`: grows one (beds, joints, what the sea takes, clefts, faults, wear). Other records grow other kinds of rock: plates, passages, a bowl, towers, a spur, old coral heads.
+- `isle_jobs.py <field.npz> ...`: what a world can be built from it. Buries it many ways and counts seven jobs (wall, gate, peak, shelf, roof, lane, bay), and how soon its outlines are known again.
+- `isle_lay.py <piece> <level> <out.json>`: buries it along a way, each time another part, and says which pass number is missed. Then `way_clay.py`, then `sand_bank.py --only <piece>`.
+
 ## The cast (`cast.json`)
 | piece | use |
 |---|---|
