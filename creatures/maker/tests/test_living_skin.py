@@ -459,3 +459,25 @@ def test_a_heads_scale_lies_over_the_one_behind_it_and_leaves_no_gap():
 
 def test_scales_of_two_tones_are_not_repainted_in_one():
     w = np.array([1., 1., .5]); assert np.allclose(skin.own_share(w), w) and np.allclose(skin.own_share(w, np.array([1., 0., .5])), [0, 1, .25])
+
+
+def test_scaled_skin_begins_scale_by_scale():
+    """coat/skin.whole_scales: where the scaled skin begins a scale is there or it is not, whole, and about as much skin is scaled as the soft share asks for; away from the edge nothing changes."""
+    from creature_maker.coat import skin
+    rng = np.random.default_rng(3); P = np.c_[rng.uniform(0, 0.2, 40000), rng.uniform(-0.05, 0.05, 40000), np.full(40000, 0.03)]; P[::2, 2] *= -1
+    w = np.clip((P[:, 0] - 0.07) / 0.06, 0, 1); w = w * w * (3 - 2 * w); size = 0.01; ids = [np.floor((P[:, 0] + d) / size) * 100 + np.floor((P[:, 1] + 0.05) / size) for d in np.linspace(-0.0004, 0.0004, 16)]
+    o = skin.whole_scales(w, ids, P); edge = (w > 0.01) & (w < 0.99)
+    assert np.array_equal(o[~edge & ((w <= 0.004) | (w >= 0.996))], w[~edge & ((w <= 0.004) | (w >= 0.996))])
+    assert ((o[edge] < 0.01) | (o[edge] > 0.99)).mean() > 0.85 and abs(o[edge].mean() - w[edge].mean()) < 0.06, (o[edge].mean(), w[edge].mean())
+    core = skin.cell_ids(ids, P)[8]; same = [np.ptp(o[(core == c) & edge & (np.abs(np.mod(P[:, 0] / size, 1) - 0.5) < 0.4)]) for c in np.unique(core[edge]) if ((core == c) & edge).sum() > 20 and ((core == c) & ((w <= 0.004) | (w >= 0.996))).sum() == 0]
+    assert len(same) > 40 and np.max(same) < 1e-9 and 0.2 < np.mean([(o[core == c].mean() > 0.5) for c in np.unique(core[edge])]) < 0.8
+    assert np.array_equal(skin.whole_scales(np.ones(5), [np.zeros(5)], P[:5]), np.ones(5))
+
+
+def test_no_speck_stands_on_the_gill_covers_free_edge():
+    """maps.whole_off: a speck that reaches the rim is left out whole, soft edge and all; the others stay as they are."""
+    from creature_maker.maps import whole_off
+    n = 120; y, x = np.mgrid[:n, :n]; M = np.ones((n, n), bool); M[:3] = False; spot = lambda cx, cy, r: np.clip((r + 1.5 - np.hypot(x - cx, y - cy)) / 3, 0, 1)
+    A, B = spot(60, 40, 6), spot(30, 80, 6); core = np.maximum(A, B)[M]; rim = (np.abs(x - 66) < 3)[M]
+    o = np.zeros((n, n)); o[M] = whole_off(core, M, rim)
+    assert (o * (A > 0)).max() == 0 and np.allclose(o * (B > 0), B * (B > 0)) and np.array_equal(whole_off(core, M, np.zeros(M.sum(), bool)), core)

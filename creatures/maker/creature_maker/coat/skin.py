@@ -303,6 +303,22 @@ def cell_ids(ids, P):
 OWN_FINE = 0.006      # ... scales up to this long (SL) stray that far; longer ones less, by the root of their length: a small scale is a grain of light, a big one that stood out was a chip of plaster (sergeant major, 26 Dec)
 
 
+WHOLE_AT = 0.25, 0.75      # DEFAULT: a scale at the edge of the scaled skin is there when that much of it would show (its own share between the two, so the edge steps in and out by a scale or two)
+
+
+def whole_scales(w, ids, P):
+    """how much of the scaled skin stands at each point, scale by scale: at the edge of the scaled skin a scale is there or it is not. w: the soft share, ids: the scale each
+    sub-point lies on. (Faded in over four scales, a moon wrasse's nape dissolved into an airbrushed blur between a bare head and a scaled body: a painted mask, blind judge, 26 Dec.)"""
+    w = np.asarray(w, float); on = np.nonzero((w > 0.004) & (w < 0.996))[0]; out = w.copy()
+    if not len(on): return out
+    S = cell_ids([np.asarray(i)[on] for i in ids], P[on]); u, k = np.unique(S[len(S) // 2], return_inverse=True)
+    share = np.bincount(k, w[on]) / np.bincount(k); there = share > WHOLE_AT[0] + (WHOLE_AT[1] - WHOLE_AT[0]) * np.mod(np.sin(u * 12.9898 + 4.1) * 43758.5453, 1.0)
+    m = np.zeros(len(on))
+    for q in S: j = np.clip(np.searchsorted(u, q), 0, len(u) - 1); m += np.where(u[j] == q, there[j], w[on] > 0.5) / len(S)
+    out[on] = m
+    return out
+
+
 def bare_cells(P, size, seed=17):
     """the cell a point lies in: skin that wears no scales is a mosaic too, of small round fields between its pores, laid without rows. (nearest of points strewn one to a box of `size`, read in space)"""
     from scipy.spatial import cKDTree
@@ -428,6 +444,16 @@ def bare_rim(P, plates, eye):
     real = {p['name'] for p in plates if p.get('out') is not None}
     for name, on, o, r, a in _edges(P, plates, eye, 2 * max(BARE_OF.values())):
         w = BARE_OF[name]; k[on] = np.minimum(k[on], 1 - a * np.where(o > 0, 1 - smooth(*TUCKED, r) if name in real else 1 - smooth(0.1 * w, 0.4 * w, r), 1 - smooth(0.75 * w, 1.25 * w, r)))
+    return k
+
+
+FREE_RIM = 0.0045      # DEFAULT (SL): the strip of the cover along its free edge that is fold and membrane, and turns into view as it lifts
+
+
+def free_rim(P, plates, eye):
+    """the points on the gill cover's own free edge, where the mesh has one (real_edges)"""
+    k = np.zeros(len(P), bool)
+    for name, on, o, r, a in _edges(P, [p for p in plates if p['name'] == 'gill cover' and p.get('out') is not None], eye, FREE_RIM): k[on] |= o <= 0
     return k
 
 

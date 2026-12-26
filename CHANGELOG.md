@@ -4,10 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Specks no longer line up along a gill cover (26 Dec, close fish thread; maker and living data, no pack uses it yet)
-- What you will see once a species is packed again: a bluefin trevally's black specks lie over the edge of its gill cover as they fall. In a trial they stood along it in a row, long and narrow, like the teeth of a comb.
-- Cause: a gill slit is open in the mesh, and a grown pattern lines its marks up along an open edge. The strip of cover along that edge was also drawn back to the body's lip for the flattening, so it got a third of the texels round it. `uv.slits_shut`: for the flattening and the grown marks the body's lip, hidden under the cover, comes to the cover's edge instead.
-- `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64); it goes to Gary next.
+## Specks no longer stand along a gill cover, and scales begin one by one (26 Dec, close fish thread; maker and living data, no pack uses it yet)
+- What you will see once a species is packed again: no row of long black dashes along a bluefin trevally's gill cover, like the teeth of a comb; behind a bare head the scales begin sharply, each one there or not, where they faded in like airbrush over four rows.
+- Two causes of the comb. A gill slit is open in the mesh, and a grown pattern lines its marks up along an open edge; the strip of cover along it had also been drawn back to the body's lip for the flattening and got about a third of the texels. `uv.slits_shut`: the body's lip, hidden under the cover, comes to the cover's edge instead. And the cover's fold turns into view as it lifts, wearing the edge's own colour drawn out: a speck that reaches the free edge (`coat/skin.free_rim`) is now left out whole (`maps.whole_off`).
+- `coat/skin.whole_scales`: up close (near skin only) the soft share of scaled skin is decided scale by scale. Named by a blind judge on the moon wrasse: "the nape dissolves in an airbrushed blur between the smooth head and the scales".
+- `creatures/tracer/living/snapper.json`: this morning's blunter snout and lower mouth are taken back. Built and judged blind beside the game's snapper they lost all four views (66 against 74 of 100). The moon wrasse's new face won all four (75 against 64).
 
 ## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.

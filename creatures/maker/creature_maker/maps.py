@@ -259,6 +259,16 @@ def crest_whole(core, M, side=None):
     return np.clip(core * gain[lb[M]], 0, 1)
 
 
+def whole_off(core, M, at):
+    """grown marks that reach into `at` (texels of M) are left out, each one whole. The free edge of a gill cover is a thin clear skin, and what stands on it is drawn out: as the cover lifts,
+    its fold and the first of its lining turn into view wearing the edge's own colour, and a trevally's speck there became a long black dash, a few of them the teeth of a comb (26 Dec)."""
+    from scipy import ndimage as _nd
+    I = np.zeros(M.shape); I[M] = core; lb, n = _nd.label(I > 0.15); hit = np.unique(lb[M][np.asarray(at, bool)]); hit = hit[hit > 0]
+    if not len(hit): return core
+    gone = np.isin(lb, hit); gone |= _nd.binary_dilation(gone, iterations=6) & (lb == 0)      # (with its soft edge)
+    return np.where(gone[M], 0.0, core)
+
+
 def raster(faces, fuv, V, VN, res):
     """rasterise cage triangles in UV space -> per-texel position, normal, tangent frame, face id."""
     Pm = np.full((res, res, 3), np.nan); Nm = np.zeros((res, res, 3)); Tm = np.zeros((res, res, 3)); Fm = -np.ones((res, res), int)
@@ -565,6 +575,7 @@ def bake_body(B, uvr, res, out, fins=None):
         # the scales' own relief, the pigment in their pockets, a little of its own tone to every scale, the lateral line
         nk = LK['near_skin']; NS = np.zeros((res, res, 4)); r_ = np.mod(np.sin(SID * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
         ll_ = ll * np.clip(rk, 0.2, 1)      # (a skin whose scales do not show has no furrow down its side either)
+        sn = np.where(x < 0.9 * XEND, skin.whole_scales(sw, SIDS, P), sw); amp0 = sn * nyq * rk      # (up close a scale is there or it is not; at the stalk's end the tail's root takes them over)
         relief, tone = h0 * amp0 * 0.55 + ll_ * 0.5, (nk['pocket'] * (h0 - HBAR) + nk['tone'] * 2 * r_) * amp0
         cheek = []      # (OWN: where on the skin which scales lie: their share, their ids, their length)
         if nk.get('cheek') and SC['lateral_line'] > 0:
@@ -578,14 +589,14 @@ def bake_body(B, uvr, res, out, fins=None):
             for oy in SS_OFF:
                 for ox in SS_OFF: q_ = skin.head_scales(P[on_] + ox * du + oy * dv, at_, back_, hs_); hc[on_] += q_[0] / len(SS_OFF) ** 2; cheek.append(np.zeros(len(x))); cheek[-1][on_] = q_[1]
             rc = np.mod(np.sin(cheek[5] * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
-            nc = np.clip((ph_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sw) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rh
+            nc = np.clip((ph_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sn) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rh
             wc = wc * skin.smooth(*HK.get('rim', (1.3, 1.9)), de_) * skin.smooth(E_['x'] + lo_ * E_['d'], E_['x'] + (lo_ + 1.1) * E_['d'], x)
             wc = wc * skin.bare_rim(P, EDGES, (E_['x'], E_['y']))
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
         size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
-        bare_ = np.clip(1 - sw - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
+        bare_ = np.clip(1 - sn - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
         gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * float((rec.get('style') or {}).get('grain', 1.0)) * 0.55 * bare_ * gr      # (record.style grain, a share: a clownfish under its thick slime is smooth as velvet)
         if SC.get('scutes'):
             sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)
@@ -594,12 +605,12 @@ def bake_body(B, uvr, res, out, fins=None):
         le_ = np.zeros((len(x), 2))
         if nk.get('lean') and SC['lateral_line'] > 0:
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
-            le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sw)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sw * fine(per))[:, None]
+            le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
             if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
             if nk.get('own'):
                 # ... and its own paint and tone (coat/skin.own_paint): the body's scales, the head's smaller ones, and on bare skin the fields between its pores
-                far_ = (0, 3, 12, 15); full = lambda p_: skin.smooth(NYQ_LO, NYQ_HI, p_); head_ = np.clip(wc / max(rh * nk['cheek'], 1e-6), 0, 1) if cheek else np.zeros(len(x)); left_ = np.clip(1 - sw - head_, 0, 1); on_ = np.nonzero(left_ > 0.01)[0]
-                OWN.append((sw * full(per), np.arange(len(x)), [SIDS[k] for k in far_], sp0, False))
+                far_ = (0, 3, 12, 15); full = lambda p_: skin.smooth(NYQ_LO, NYQ_HI, p_); head_ = np.clip(wc / max(rh * nk['cheek'], 1e-6), 0, 1) if cheek else np.zeros(len(x)); left_ = np.clip(1 - sn - head_, 0, 1); on_ = np.nonzero(left_ > 0.01)[0]
+                OWN.append((sn * full(per), np.arange(len(x)), [SIDS[k] for k in far_], sp0, False))
                 if cheek: OWN.append((head_, np.arange(len(x)), [cheek[k] for k in far_], sp0 * k_, False))
                 sh_ = float((rec.get('style') or {}).get('own', 1.0))      # (record.style own, a share: a wrasse's head is wet leather, a clownfish's slime velvet; the grains lie under it)
                 bs_ = min(BARE_CELL, sp0 * nk['cheek_size']); du, dv = [np.stack(q_, -1)[on_] for q_ in zip(*[texel_grad(P[:, k], M) for k in range(3)])]
@@ -693,6 +704,9 @@ def bake_body(B, uvr, res, out, fins=None):
         for li, (L, g) in enumerate(zip(PA['grown'], G)):
             if L.get('level') == 'crest' and g['cls'] in ('spots',):
                 g['core'] = np.r_[crest_whole(g['core'][:nb], M, P[:, 1] - form.sec(np.clip(P[:, 0], 0, XEND))[0]), g['core'][nb:]]
+        rim_ = skin.free_rim(P, EDGES, (rec['eye']['x'], rec['eye']['y']))
+        for L, g in zip(PA['grown'], G):
+            if g['cls'] in ('spots',) and rim_.any(): g['core'] = np.r_[whole_off(g['core'][:nb], M, rim_), g['core'][nb:]]
         for li, (L, g) in enumerate(zip(PA['grown'], G)):
             if L.get('seat') == 'scale':
                 c0 = g['core'][:nb].copy(); c1, inf = seat_scales(c0, SID, SIDS, sw, float(L.get('tone_sd', 0.15)), int(L.get('seed', 7)))
