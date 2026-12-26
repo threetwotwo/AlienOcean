@@ -204,7 +204,7 @@ void fragment() {
 		v_fr = w_fill_here(wpos, nf, z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		v_fr *= ao_own(AO, ALBEDO, 0.0);
-		v_fr *= mix(vec3(1.0), vec3(0.64, 1.02, 1.22), water_sand_cool) * water_sand_shade;   // ART: warmth belongs to sand in the sun; in shade cream without it read as mud (critics, 25 Dec), film stills have it blue-grey
+		v_fr *= mix(vec3(1.0), vec3(0.64, 1.02, 1.22), water_sand_cool) * mix(1.0, water_sand_deep_shade, deep);   // ART: warmth belongs to sand in the sun; in shade cream without it read as mud (critics, 25 Dec), film stills have it blue-grey
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * ao_f * w_fill_at(z, up);   // nits; Godot applies the exposure

@@ -53,7 +53,7 @@ global uniform float water_sand_deep;    // the floor's paint x k where it lies 
 global uniform float water_sand_deep_pale; // and how pale it is there (a level's "sand_deep_pale")
 global uniform float water_sand_deep_red; // x the red of its paint there (a level's "sand_deep_red"; the deep green light is graded back to white and leaves cream sand rosy)
 global uniform float water_sand_deep_m;  // from this many metres down, whole 2 m further (a level's "sand_deep_m")
-global uniform float water_sand_shade;  // x the soft light on the floor only (a level's "sand_shade", an art lever); 1 = true
+global uniform float water_sand_deep_shade;  // x the soft light on it there (a level's "sand_deep_shade", an art lever); 1 = true
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
