@@ -420,7 +420,7 @@ func _draw_model() -> bool:
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "glass": film.call(0.9, 0.5, 2.6), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
-	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within; (mats.glass as ShaderMaterial).set_shader_parameter("tracks", 0.10)      # worn dull where the two wheels run
+	var within := ShaderMaterial.new(); within.shader = load("res://look/sub_glass_within.gdshader"); within.render_priority = 2; (mats.glass as ShaderMaterial).next_pass = within; (mats.glass as ShaderMaterial).set_shader_parameter("tracks", 0.35)      # worn dull where the two wheels run
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:

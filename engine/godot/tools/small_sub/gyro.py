@@ -35,7 +35,7 @@ def mount(p,a,e,s=1):
     for y in (-1,1):
         tube('gw_cheek',[(0,.052*y,0),(.070,.053*y,-.058),(H[0],.052*y,H[2])],[.034,.022,.030],p['slate'],J,n=10,k=12,flat=.42); tube('gw_cheek',[(0,.052*y,0),(.085,.053*y,.026),(A_.x,.050*y,A_.z)],[.034,.021,.022],p['slate'],J,n=10,k=12,flat=.42); lathe('gw_cap',[(.042,.028),(.064,.028),(.069,.023),(.069,.001)],p['ti'],J@Rt('Z',90*y),n=20,smooth=False)
     lathe('gw_hinge',[(-.078,.001),(-.078,.024),(.078,.024),(.078,.001)],p['ti'],J@T(*H)@Rt('Z',90),n=18,smooth=False)
-    spun('gw_motor',[(.062,.040),(.070,.058),(.142,.058),(.152,.048),(.156,.001)],p['slate'],J@Rt('Z',90*s),n=22,smooth=False); spun('gw_band',[(.098,.0585),(.098,.061),(.114,.061),(.114,.0585)],p['ochre'],J@Rt('Z',90*s),n=22,smooth=False)
+    fine(.0009,lambda: (spun('gw_motor',[(.062,.040),(.066,.055),(.071,.058),(.136,.058),(.147,.053),(.152,.044),(.153,.024),(.158,.021),(.160,.001)],p['slate'],J@Rt('Z',90*s),n=24,smooth=False), spun('gw_band',[(.098,.0580),(.099,.0610),(.113,.0610),(.114,.0580)],p['ochre'],J@Rt('Z',90*s),n=24,smooth=False)))
     tube('gw_rod',[A_,(A_+B_)/2,B_],.012,p['ti'],J,n=10,k=6); coil(A_+d*.13,A_+d*.86,.027,5.,.0056,p['ochre'],J)
     for k in (.11,.88): lathe('gw_cup',[(-.004,.001),(-.004,.033),(.004,.033),(.004,.001)],p['slate'],J@Matrix.Translation(A_+d*k)@Rt('Y',up),n=18,smooth=False)
     tube('gw_bridge',[(A_.x,-.054,A_.z),tuple(A_),(A_.x,.054,A_.z)],.0165,p['ti'],J,n=10,k=5); return J
@@ -53,10 +53,14 @@ def well(p):
     spun('gy_ring',[(zt-.050,c+.018),(zt+.010,c+.056),(zt+.020,c+.055),(zt+.026,c+.046),(zt+.028,c+.008),(zt+.034,c-.002),(zt+.026,c-.008),(zt-.02,c-.010)],p['ti'],J,n=48)
     rb=GR-.014; lathe('gy_bowl',[(zt+.022,c-.009)]+[(-rb*math.cos(a),max(rb*math.sin(a),.001)) for a in np.linspace(math.acos(-(zt+.004)/rb),0,8)],p['graph'],J,n=40,smooth=False)      # inside the seat that chassis.py cuts, so nothing of the deck comes through
     for i in range(8): a=math.radians(45*i+22.5); gear.bolt(M@Vector(((c+.031)*math.cos(a),(c+.031)*math.sin(a),zt+.0265)),M.to_3x3()@Vector((0,0,1)),p['ti'],.0095)
-    w=GR+.040
+    w=GR+.040; I=M.inverted()
     for s in (-1,1):
-        P=[(-.185,w*s,zt+.004),(-.172,w*s,.03),(-.09,(w-.012)*s,GR-.045),(.0,(w-.014)*s,GR-.010),(.09,(w-.012)*s,GR-.045),(.172,w*s,.03),(.185,w*s,zt+.004)]; tube('gy_bar',P,.0150,p['ti'],M,n=10,k=44); g=cr(P,45)[13:32]; tube('gy_grip',[tuple(q) for q in g],.0186,p['graph'],M,n=10,k=19)
-        for x in (-.185,.185): lathe('gy_root',[(-.004,.032),(.008,.031),(.012,.024),(.018,.016)],p['ti'],M@T(x,w*s,zt)@Rt('Y',-90),n=16,smooth=False)
+        F=[]      # each foot stands on the deck where the deck really is, square to it
+        for x in (-.185,.185):
+            q=M@Vector((x,w*s,.05)); g=Vector(ch.onto('cover_top',[tuple(q)],(0,0,-1.),0.)[0]); u=Vector(ch.onto('cover_top',[(g.x+.02,g.y,g.z+.05)],(0,0,-1.),0.)[0])-g; v=Vector(ch.onto('cover_top',[(g.x,g.y+.02,g.z+.05)],(0,0,-1.),0.)[0])-g; F.append((I@g,(I.to_3x3()@u.cross(v)).normalized()))
+        (f0,n0),(f1,n1)=F; P=[f0,f0+n0*.045,(-.09,(w-.012)*s,GR-.045),(.0,(w-.014)*s,GR-.010),(.09,(w-.012)*s,GR-.045),f1+n1*.045,f1]; fine(.0017,lambda: tube('gy_bar',P,.0150,p['ti'],M,n=12,k=44)); g=[Vector(q) for q in cr([tuple(q) for q in P],45)[13:32]]; fine(.0017,lambda: tube('gy_grip',[tuple(q) for q in g],.0190,p['graph'],M,n=12,k=19))
+        for a_,b_ in ((g[0],g[1]),(g[-1],g[-2])): lathe('gy_bead',[(-.007,.0145),(-.007,.0195),(-.003,.0225),(.003,.0225),(.007,.0190)],p['graph'],M@gear.at(a_,b_-a_),n=14,smooth=False)      # the rubber ends in a bead, not in a cut
+        for f_,n_ in F: lathe('gy_root',[(-.006,.036),(.006,.034),(.010,.029),(.013,.020),(.022,.0165)],p['ti'],M@gear.at(f_,n_),n=18,smooth=False)
     for x in (-1,1): lathe('gy_pin',[(.186,.020),(.214,.020),(.220,.027),(GR-.012,.027)],p['ti'],T(*AT)@(Rt('Z',180) if x<0 else Matrix()),n=16,smooth=False)      # what the outer ring hangs in: fore and aft
 def edge(): a=ch.onto('cover_top',[(AT[0]-.235,0.,.3),(AT[0]+.235,0.,.3)],(0,0,-1.),0.); return a[0][2],a[1][2]      # the deck behind and before the seat
 def tilt(): a,b=edge(); return -math.degrees(math.atan2(b-a,.47))
@@ -77,10 +81,10 @@ def rotor(p):      # the weight: a thick rim on a thin web, as a flywheel is
         for s in (-1,1): ball('gy_spot',(.0040,.0135,.0135),p['ochre'],J@Rt('X',72*i)@T(.0350*s,0,R-.024),e=2.4,n=8)
 def hull(p):      # what stands still
     fine(.0020,lambda: well(p)); [(mount(p,a,e,1 if a>=0 else -1),stand(p,a,e)) for a,e in WAY]
-def glass_ball(): fine(.0030,lambda: ball('gy_glass',(GR-.010,)*3,glass(),T(*AT),n=40))
+def glass_ball(): fine(.0020,lambda: ball('gy_glass',(GR-.010,)*3,glass(),T(*AT),n=40))
 def moving(p,node):
     [node(k,lambda g=g: fine(.0014,lambda: g(p))) for k,g in (('gyro_o',outer),('gyro_i',inner),('gyro_w',rotor))]
-    for (a,e),n in zip(WAY,('wheel_l','wheel_r')): node(n,lambda: fine(.0019,lambda: wheel(p,a,e)))
+    for (a,e),n in zip(WAY,('wheel_l','wheel_r')): node(n,lambda: fine(.0016,lambda: wheel(p,a,e)))
 def lid(p):
     """the lid with the bore for Atlas's dock (the robots thread builds it): bore .212, floor 1.210 to 1.180 over the ball's middle with a hole of .055 for the disc that turns with him, a flat seat to .245 at 1.320"""
     U=Rt('Y',-90); spun('hatch_lid',[(1.190,.285),(1.275,.281),(1.306,.266),(1.318,.252),(1.320,.247)],p['shell'],U,n=48,smooth=False); spun('dock_seat',[(1.320,.247),(1.320,.215),(1.317,.212),(1.210,.212),(1.210,.055),(1.182,.055),(1.182,.200),(1.190,.285)],p['slate'],U,n=48,smooth=False); torus('hatch',.312,.016,p['ti'],U@T(1.302,0,0),k=10,n=72)

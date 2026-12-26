@@ -9,7 +9,7 @@ def bolt(p,d,m,r=.011):
     lathe('bolt',[(-.002,r*1.5),(.0035,r*1.45),(.0045,r),(.0115,r*.92),(.0115,.0001)],m,at(p,d),n=6,smooth=False)
 def bearing(p,mats):
     """what the ball turns on: a hard ball in a cup, free to roll every way, pressed against the glass"""
-    p=Vector(p); d=p.normalized(); M=at(d*ch.R,d); lathe('cup',[(.016,.026),(.013,.036),(.018,.050),(.034,.054),(.085,.054),(.100,.046)],mats['graph'],M,n=20,k=12); lathe('cup_ring',[(.0145,.037),(.0125,.043),(.017,.0505)],mats['ti'],M,n=20,k=5); ball('roller',(.026,.026,.026),mats['ti'],M@T(.026,0,0),n=16)
+    p=Vector(p); d=p.normalized(); M=at(d*ch.R,d); lathe('cup',[(.016,.026),(.013,.036),(.018,.050),(.034,.054),(.082,.054),(.093,.050),(.099,.040),(.101,.016),(.107,.013),(.108,.001)],mats['graph'],M,n=20,k=16); lathe('cup_ring',[(.0145,.037),(.0125,.043),(.017,.0505)],mats['ti'],M,n=20,k=5); ball('roller',(.026,.026,.026),mats['ti'],M@T(.026,0,0),n=16)
 def bearings(mats):      # in the collar all round and in the crown: from every side something holds it
     f=[12,62,101,127,162]; e=math.radians(-11)
     for a in f:
