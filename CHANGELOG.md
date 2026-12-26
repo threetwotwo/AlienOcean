@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Plants that sway keep their fine edges (26 Dec, hero corals thread; found by the garden's lead)
+
+- Swinging sea fans went ragged and pale at the tips. 1c9e70b1 gave them the look back that TAA needs, but it never spoke: WaterSway reads the renderer's TIME once, and begun in the first drawn frame the rounding gave -0.0001, which means "not known". Now it never goes below 0 (`adapters/godot/water_sway.gd`).
+- The same rounding could set the clock up to 0.12 ms ahead. Then the drawn frame counted as the look back too and nothing seemed to move. The look back now begins a millisecond ago (`look/water_sway.gdshaderinc` sway_ago). Grass and soft corals use the same line.
+- `tests/test_sway_clock.gd` (nightly) fails if either comes back. Filmed in the garden before and after, 30 pictures a second, 960 x 540.
+- What stays: TAA itself still softens a thin net that moves about a pixel a frame.
+
 ## The open antler coral, rougher close by (26 Dec, hero corals thread; asked by the garden's lead)
 
 - kf_thicket_g_teal_v256 and kf_thicket_g_lilac_v256 (`kit/hero_upright.py` 0.2.0): small cups along every arm, denser toward the ends, uneven ends and three short side knobs. Outline and seat are those of v249, so only the name changes. The teal is deeper, since the old one went white in the sun. 24,000 triangles near, 9,000 at the first step.

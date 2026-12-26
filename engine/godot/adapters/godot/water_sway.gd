@@ -38,7 +38,8 @@ func _read_time() -> void:
 	var img := _probe.get_texture().get_image()
 	var c := img.get_pixel(0, 0) if img != null and not img.is_empty() else Color(0, 0, 0, 0)
 	if c.a < 0.99: return               # not drawn yet
-	drawn_at = (c.r8 + 256.0 * c.g8 + 65536.0 * c.b8) / 4096.0 - _step   # _tick() adds this frame's own step when the next one begins
+	drawn_at = maxf((c.r8 + 256.0 * c.g8 + 65536.0 * c.b8) / 4096.0 - _step, 0.0)   # _tick() adds this frame's own step when the next one begins. Never below 0: read in the very
+	# first drawn frame, the rounding gave -0.0001, which means "not known", and for that whole session no plant looked back (26 Dec 2026, tests/test_sway_clock.gd)
 	RenderingServer.frame_post_draw.disconnect(_read_time)
 	_probe.queue_free(); _probe = null
 
