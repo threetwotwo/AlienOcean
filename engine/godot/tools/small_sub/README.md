@@ -1,8 +1,12 @@
 # The small sub's model (thread "Design and build the ships", 25 Dec 2026)
-Unit 03, the clear ball between two floats: equipment of the corporation's mission (look: project files `plans/companions/MISSION_LOOK.md`, section Vessels; design picture `plans/ships/small_sub_mission_designs.jpg`).
+Unit 03, "Crown": two arms of one heavy body hold the clear ball, two ribs rise from its shoulders and meet over her, the back stays open. Equipment of the corporation's mission (look: project files `plans/companions/MISSION_LOOK.md`, section Vessels; silhouette Gary picked: `plans/ships/small_sub_silhouettes_2.jpg`; blueprint: `plans/handover/ships.md` links it).
+- `chassis.py`: the big forms as distance fields: one dark casting that carries everything and the pale covers over it, joined by `blend.py` with real fillets. Change the shape here. A form is worked out once (about a minute) and kept in the temp folder until one of these two files changes. Edges need a rounding of at least 1.3 grid steps, or they come out as saw teeth.
 - `kit.py`: rounded machine parts from a few numbers (loft, lathe, tube, ring, ball); `ERR` = how far a lighter model may leave the fine form, in metres.
 - `mission_kit.py`: the shared parts of the whole mission (thruster, lamp, eye, handle), a copy of `plans/companions/src/mission_kit.py`. Change a part there first, then copy it here, so that robots and vessels keep one set.
-- `sub_b.py`: this sub. `skin()` cuts a hull plate from the hull's own body; the way in is one round trunk, and everything in its path is cut by the same cylinder. Change the sub here.
-- `build.py OUT_DIR [0|1|2]`: the three game weights as .glb, about 15 seconds each. Copy them to `assets/vessel/`, then renew their lines in `assets.lock.json`.
-- `look/painted_shell.gdshader` paints it; the rig is `adapters/godot/vessel_rig.gd`; sizes, seats, door and solid balls are in `core/m09_vessel/small_sub.json`. `tests/test_sub_model.gd` checks that the model agrees with them.
+- `sub_b.py`: everything that hangs on the chassis: ball, way in, rotors in their tilting rings, lift fans, sideways fan, lamps, eye, charge light, seats, sticks.
+- `build.py OUT_DIR [0|1|2]`: the three game weights as .glb, under a minute each; run the three side by side. What the covers hide is not drawn, and thinned forms keep the light of the fine ones. Copy them to `assets/vessel/`, then renew their lines in `assets.lock.json`.
+- Parts that move in the game (`adapters/godot/vessel_rig.gd`, `_life`): `pod_*` rings tilt to climb, dive and raise the nose; `prop_*`, `fan_*` turn with the thrust; `eye` looks where she aims; `charge` shortens as the boost runs dry.
+- `look/painted_shell.gdshader` paints it; sizes, seats, door, lamps and solid balls are in `core/m09_vessel/small_sub.json`. `tests/test_sub_model.gd` checks that the model agrees with them.
 - Look at it: `tools/sub_film.gd` with `CAM=turn` (eight views), `side`, `under`, `cabin`, `game`. It needs a real Vulkan driver (cloud: `apt-get install mesa-vulkan-drivers`); line 2 of the log must say Vulkan. With "OpenGL" in the log everything is far too bright.
+
+`cabin.py` = everything a person touches (driver's seat, the curved sofa for two, its middle that folds up over the way in), each size written beside the body it comes from. Hand places: project files plans/companions/GRIPS.md.
