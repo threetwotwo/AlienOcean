@@ -1,5 +1,5 @@
 ## Shade place 0.1.0 (26 Dec 2026): where fish that shun the light can hang by day in a kit level: under a roof, free water round them, little of the open water's light. For blockout/blockout_dwell.gd (mind "shade").
-## The file holds {"at": [x, y, z over the sea], "r": m, "dark": the most of the open water a place may see (0.22), "way": [[x, y, z], [x, y, z]] a stretch of her way (places that stand in her camera's picture for a metre of it are the front of the room, where they hang while nothing worries them)}; this fills in "spots": [x, y, z (engine metres), how much of the upper half of the water is open there 0 .. 1, x and z of the way the light comes from, 1 = the front of the room].
+## The file holds {"at": [x, y, z over the sea], "r": m, "dark": the most of the open water a place may see (0.22), "seen": 1.0, "way": [[x, y, z], [x, y, z]] a stretch of her way (places that stand in her camera's picture for "seen" metres of it are the front of the room, where they hang while nothing worries them)}; this fills in "spots": [x, y, z (engine metres), how much of the upper half of the water is open there 0 .. 1, x and z of the way the light comes from, 1 = the front of the room].
 ## Most small corals are drawn only and stop no ray: their places come from scene.json, their sizes from their models. Run again when stones or corals move:
 ##   godot --headless --path . --script res://tools/blockout/shade_place.gd -- res://sandboxes/calm_garden/profile.json res://world_dress/calm_garden_shade.json
 extends "res://tools/blockout/graze_place.gd"
@@ -19,7 +19,7 @@ func _run() -> void:
 		ray.from = p; ray.to = q
 		if not space.intersect_ray(ray).is_empty(): return false
 		ray.from = q; ray.to = p; return space.intersect_ray(ray).is_empty()      # both ways: from inside a stone, a hollow shell, a ray leaves unhindered
-	var dark := float(rec.get("dark", DARK)); var eyes := []
+	var dark := float(rec.get("dark", DARK)); var eyes := []; var seen := int(rec.get("seen", 1.0) * 4.0)
 	if rec.has("way"):
 		var w: Array = rec.way.map(func(q): return Vector3(q[0], q[2] + y0, -q[1])); var on: Vector3 = (w[1] - w[0]).normalized(); for i in int(w[0].distance_to(w[1]) / 0.25): eyes.append(w[0] + on * (i * 0.25 - 1.9) + Vector3.UP * 0.5)
 		eyes.append(on)
@@ -34,7 +34,7 @@ func _run() -> void:
 			var y := (q + 0.5) / RAYS; var w := q * 2.399963; var d := Vector3(cos(w) * sqrt(1 - y * y), y, sin(w) * sqrt(1 - y * y))
 			if free.call(p, p + d * 14.0): open += 1; from += d
 		if open == 0 or float(open) / RAYS > dark: continue      # (closed all round: a hole in the stone nobody can look into)
-		var front := int(eyes.is_empty() or eyes.slice(0, -1).filter(func(e): return e.distance_to(p) < 7.0 and (eyes[-1] as Vector3).angle_to(p - e) < VIEW and free.call(e, p)).size() >= 4)
+		var front := int(eyes.is_empty() or eyes.slice(0, -1).filter(func(e): return e.distance_to(p) < 7.0 and (eyes[-1] as Vector3).angle_to(p - e) < VIEW and free.call(e, p + Vector3.UP * 0.08) and free.call(e, p - Vector3.UP * 0.08)).size() >= seen)      # (its back and its belly: a fish half behind the edge of the roof is not seen)
 		from.y = 0.0; from = from.normalized(); got.append([snappedf(p.x, .01), snappedf(p.y, .01), snappedf(p.z, .01), snappedf(float(open) / RAYS, .01), snappedf(from.x, .01), snappedf(from.z, .01), front])
 	# only those that hang together: a fish must be able to swim from one to the next
 	got.sort_custom(func(u, v): return Vector3(u[0], u[1], u[2]).distance_to(c) < Vector3(v[0], v[1], v[2]).distance_to(c)); var joined := got.slice(0, 1); var rest := got.slice(1); var more := true

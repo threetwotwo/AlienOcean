@@ -7,7 +7,7 @@ func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/p
 var got := {}; var last := -1.0; var log_ := []
 func _initialize() -> void:
 	super._initialize(); plan = [["mark", "start"]] + _way("in", {"slow": 0.3, "rushed": 2.0}.get(_arg("--who", "calm"), 0.6), 1, 7) + [["end"]]
-	if _arg("--stop", "") == "shade": plan = [["mark", "start"]] + _way("in", 1.0, 1, 4) + _way("in", 0.4, 4, 5) + [["go", w(0.6, 3.9, -7.3), 0.3, 1.0], ["mark", "comes nearer"], ["come", 2.0, 0.15, 7.0], ["mark", "looks through her glass"], ["peek", 2.0, 9.0], ["mark", "over"], ["end"]]
+	if _arg("--stop", "") == "shade": plan = [["mark", "start"]] + _way("in", 1.0, 1, 4) + _way("in", 0.4, 4, 5) + [["go", w(0.85, 4.7, -7.35), 0.3, 0.7], ["mark", "comes nearer"], ["come", 2.0, 0.15, 4.0], ["mark", "looks through her glass"], ["peek", 2.0, 9.0], ["mark", "over"], ["end"]]
 	if _arg("--stop", "") == "digger": plan = [["mark", "start"]] + _way("in", 1.0, 1, 2) + [["go", w(-11.5, -30.0, -9.7), 0.5, 1.2], ["mark", "comes nearer"], ["come", 3.0, 0.25, 12.0], ["mark", "looks through her glass"], ["peek", 2.6, 12.0], ["mark", "over"], ["end"]]
 
 ## come: toward the nearest of them to so many metres, softly, and hang there; peek: the same with her glass up
@@ -36,15 +36,16 @@ func _row() -> Array:
 	var r := super._row(); var cam: Camera3D = g.cam; var t: float = g.clock.t; var d := t - last if last >= 0.0 else 0.0; last = t; var size := root.get_visible_rect().size
 	for n in g.level.plugs:
 		if not is_instance_valid(n) or n.get("mind") == null: continue
-		var q: Dictionary = got.get_or_add(n.rec.mind, {"s": 0.0, "near": 1e9, "far": 0.0, "rock": 0, "n": 0, "fright": 0, "px": 0.0, "fish": 0.0}); var big := false; var see := 0; var most := 0.0
+		var q: Dictionary = got.get_or_add(n.rec.mind, {"s": 0.0, "near": 1e9, "far": 0.0, "rock": 0, "n": 0, "fright": 0, "px": 0.0, "fish": 0.0, "see": 0.0}); var big := false; var see := 0; var most := 0.0
 		for f in n.mind.fish:
 			q.near = minf(q.near, f.pos.distance_to(g.girl.eye_point())); q.n += 1; var in_ := _inside(f.pos); q.rock += int(in_); if in_: print("  in rock at %s, %s, at %.1f s" % [f.pos, n.mind.State.find_key(f.state), t])
 			if cam.is_position_behind(f.pos): continue
-			var at := cam.unproject_position(f.pos); var h: Vector3 = f.face * f.len * 0.5; if not Rect2(Vector2.ZERO, size).has_point(at) or not g.services.world.ray(cam.global_position, f.pos).is_empty(): continue
+			var at := cam.unproject_position(f.pos); var h: Vector3 = f.face * f.len * 0.5; if not Rect2(Vector2.ZERO, size).has_point(at) or not (g.services.world.ray(cam.global_position, f.pos + Vector3.UP * 0.25 * f.len).is_empty() and g.services.world.ray(cam.global_position, f.pos - Vector3.UP * 0.25 * f.len).is_empty()): continue      # back and belly
 			var px := cam.unproject_position(f.pos + h).distance_to(cam.unproject_position(f.pos - h)) * 1920.0 / size.x; see += 1; most = maxf(most, px)
 			if px >= NEED[n.rec.mind][0]: big = true
 			if px >= 40.0: q.far = maxf(q.far, f.pos.distance_to(g.girl.eye_point()))
 		if big: q.s += d
+		if t > 0.0 and most >= 40.0: q.see = maxf(q.see, see)
 		if most >= FISH[0]: q.fish += d
 		q.px = maxf(q.px, most)
 		if see > 0 and q.near < 9.0 and int(t * 2.0) != int((t - d) * 2.0): log_.append("%.1f s: %s, she at %.1f %.1f, %d in view, %.0f px, %.1f m; %s" % [t, n.rec.mind, g.girl.centre().x, -g.girl.centre().z, see, most, n.mind.fish.map(func(f): return f.pos.distance_to(g.girl.eye_point())).min(), n.mind.State.find_key(n.mind.fish[0].state)])
@@ -63,5 +64,5 @@ func _finish() -> void:
 		for n in g.level.plugs: if is_instance_valid(n) and n.get("mind") != null and n.rec.mind == k: fled = n.mind.events.filter(func(e): return e[2] == "flee").size()
 		var body: bool = not g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null and n.rec.mind == k)[0].school.asset.is_empty(); if not body: print("  its real body is not here (godot --headless --import): drawn as a stand-in")
 		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (k != "shade" or q.far < 7.0))
-		print("%s D10 %s %s: %d px or more in view for %.1f s, plainly a fish for %.1f s, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.fish, q.px, q.far, q.near, fled, q.rock, q.n])
+		print("%s D10 %s %s: %d px or more in view for %.1f s, plainly a fish for %.1f s, at most %d of them at once, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.fish, q.see, q.px, q.far, q.near, fled, q.rock, q.n])
 	print("both a tick %.3f ms; one by one %s, the longest %s" % [ms, g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null).map(func(n): return snappedf(n.tick_ms / maxf(tick_n, 1), .001)), g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("mind") != null).map(func(n): return snappedf(n.worst_ms, .01))])
