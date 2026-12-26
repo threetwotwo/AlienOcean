@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, garden picture thread): the quiet stretch before half way in, without copies
+- What you will see: between the pink table coral and the reef half way in, three stones that differ: a red fan over golden shelves, a tall gold tower beside a pink plate with a teal leaf coral at its foot, an open lilac antler on the violet stone. The row of nine equal salmon balls on the sand is gone; the sand between stays open.
+- Copies in what she sees there: up to 49 % before, under 10 now (new tool `tools/blockout/copies_seen.py`: counts them every 3 m along her way, so the next reef is chosen by number). 2,206 corals in the garden (2,228), 14.0 % with their double within a metre (16.9).
+- Two blind judges, order swapped, took it in both views (12.5 v 10.5 and 13 v 10 of 20). Mended after it by their shared wishes: no pillars that echo the tan ones, no third fan on a third stone, nothing loose on the sand, the tower on the stone instead of beside it.
+- Plan: tools/blockout/garden_steps/quiet_stretch.json, after lilac_hill_mend.json. The teal antler half way in wears its rough make (v256) at its own paint.
+- LEARNT: the same tall form in two colours still reads as a copy; a small coral alone on the sand beside a stone reads as dropped, close against the stone and part sunk it reads as grown.
+
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): half way in and the lilac hill on her way out without copies
 - What you will see: on her way out a hill with a peak off its middle, two lower steps beside it and dark rock between its groups, where one lilac bush stood more than a hundred times; half way in an open teal antler against the water; at the ledge the elkhorn coral with rough, uneven palms and low neighbours at its foot.
 - Two blind judges, order swapped, took the new in both places (lilac hill 13 v 8.5 of 20, half way in 14 v 12.5); the peak off the middle, no loose pieces at the foot and a deeper teal are their wishes, done after it. Corals with their double within a metre in the whole garden: 34 % this morning, 18.7 before this step, 16.9 now. 2,228 corals (2,260 before).
