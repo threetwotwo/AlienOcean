@@ -33,10 +33,18 @@ func _tick(dt: float, services) -> void:
 		while _game != null and _game.get("girl") == null: _game = _game.get_parent()
 		if _game == null: return
 	if atlas == null: yaw = _game.girl.body.motor.swimmer.yaw; atlas = Atlas.new(); add_child(atlas); atlas.start(_her(dt))
-	var her := _her(dt); ticks += 1
+	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad)
+
+## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
+func _pad() -> Dictionary:
+	var a = _game.girl.body.motor.act; var s = a.aboard.vessel if a.kind == "aboard" else null
+	if s != null and s.has_method("pad") and (atlas.perch == "away" or not is_instance_valid(atlas.ship)): atlas.ship = s
+	if not is_instance_valid(atlas.ship): atlas.ship = null; return {}
+	if s != atlas.ship and atlas.perch == "away": return {}
+	var p: Dictionary = atlas.ship.pad().duplicate(); p.wants = p.get("wants", false) and s == atlas.ship and a.phase != "leave"; return p
 
 func _look_round(her: Dictionary) -> void:
 	finds = []; var eye: Vector3 = atlas.flight.pos; var f: Vector3 = her.vel.normalized() if her.vel.length() > 0.3 else her.look
