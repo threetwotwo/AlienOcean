@@ -6,8 +6,8 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
-const SMILE_REST := 0.95      # the sculpted face is still and reads stern from afar; friendly and calm is nearly all of her closed smile ...
-const BROW_REST := -0.50      # ... and the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
+const SMILE_REST := 1.35      # the sculpted face is still and reads stern from afar: a closed smile a third over the shape's own full one is what reads as friendly from 3 m ...
+const BROW_REST := -0.55      # ... with the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
