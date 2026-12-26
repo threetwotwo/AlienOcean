@@ -139,6 +139,7 @@ uniform float px_small = 0.0;
 uniform vec2 px_small_len = vec2(240.0, 80.0);
 uniform float px_small_bias = 1.0;
 uniform float mark_bias = -1.0;      // the colour map's own bias on a small fish (its marks), in place of tex_bias and px_small_bias; -1 = theirs
+uniform float fin_grain = 8.0;       // how much finer than its finest way asks a cut-out fin's map may be read (its rays run up the map); 1 = as every other map
 uniform float px_small_rough = 0.6;
 uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
 varying vec4 cl_pn;                      // (w of this, of cl_wn and of cl_side: the point on the fish at rest, body lengths)
@@ -786,7 +787,13 @@ void fragment() {
 			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 0.8, eye_foil.rgb * eye_foil.rgb, clamp(0.35 + 0.9 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.4 * run, 0.0, 1.0)) * (0.60 + 0.24 * run + 0.12 * lap);      // (its tint squared: the light goes through the stain on its way in and out again) a breath of silver at the pupil, its own tint further out, laid in brighter and darker streaks (one even cream in the garden's light: blind judge, 25 Dec)
 		}
 	}
-	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
+	float soft_by = mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small;
+	if (use_albedo_tex > 0.5 && alpha_mode == 1 && fin_grain > 1.0) {
+		// a fin's map is far finer up its rays than across them (a short spiny fin: 16 lines a pixel up, 1 across). Read as soft as its finest way asks, the gaps between free spines closed and
+		// the next fin's paint came in at the margin (butterflyfish, 26 Dec). It is read as soft as the way across asks, at most fin_grain finer than the other way (the same one read of the map)
+		vec2 sz = vec2(textureSize(albedo_tex, 0)), gx = dFdx(uv) * sz, gy = dFdy(uv) * sz; float across = length(vec2(gx.x, gy.x)), up_ = length(vec2(gx.y, gy.y)), most = max(across, up_);
+		col *= textureLod(albedo_tex, uv, max(log2(max(max(min(across, up_), most / mix(fin_grain, 1.0, cl_small)), 1e-4)), 0.0) + soft_by);
+	} else if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, soft_by);
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);
