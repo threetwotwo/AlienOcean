@@ -9,7 +9,10 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   x along the body from the front of the mouth (0) to the middle of the tail's root (1), y up from that line, both in shares of the standard length
   top, bot       [[x, y], ...]      the body's own edge WITHOUT fins (a folded back fin lies on it, about 1 % SL): a smooth curve runs through these few points
                                     (an edge or an eye that is not named was right on the specimen and stays)
-  eye            {x, y, R, fwd, pupil}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
+  eye            {x, y, R, fwd, pupil, rim, rim_low, bulge, groove}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
+                                    rim, rim_low (optional) = how high the soft ring of skin stands round it (x its radius), and the share of that under it
+                                    bulge, groove (optional) = how far the ball may stand out past the skin and sink under it (x its radius): an eye that faces forward (fwd) needs
+                                    both, its front edge sunk, its hind edge out; without them the maker turned a clownfish's eyes back from 36 degrees to 18
                                     pupil (optional) = its radius, share of the visible eye's
   nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
@@ -21,14 +24,17 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
                                     the last one ends (an open fan, a round tail)
-  mouth          {corner: [x, y], lip_up: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
+  mouth          {corner: [x, y], front, lip_up, lip_low: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
-                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own);
+                                    front: how far over (-: under) the frame's origin the line starts, where the outline was laid by the snout's tip and not by the lips: a living snapper's and a
+                                    trevally's upper jaw stands blunt over the line, and with the line at the very tip both had a duck's bill (26 Dec)
+                                    lip_up, lip_low: how tall the upper and the lower lip stand off the line, at the tip and at the corner (not given: the record's own);
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
                                     fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
-  cover          {rear, step}       the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
-                                    stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all)
+  cover          {rear, apex, step} the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
+                                    stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all); apex = x where the two gill openings end under the throat: far
+                                    forward where the covers' skins are free (snapper), near their lower corner where they have grown to the throat (wrasses: a black slit ran along under the cheek)
   hand           {path: value}      THE PLACE FOR HAND FINISHING: numbers of the record set by whoever finishes this fish, dotted path from the record's top ("skeleton.gills.step", "style.pure",
                                     "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
@@ -79,13 +85,13 @@ def band(o, top, bot, n=12, past=1.3):
     return [[round(float(v), 4) for v in p] for p in np.r_[side(o['front']), side(o['rear'])[::-1]]]
 
 
-def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL):
+def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL, front=0.0):
     """the mouth's corner where living fish have it (in: shares of the length; up: apply's own frame). The lips and jaws are drawn from the mouth line, as far off it as the specimen (R0) has them:
     carried by their share of the head's height instead (reseat) they came out in waves where a living snout is a fraction as tall as the dead one's (sergeant major, 24 Dec: a notched lip and a
     curled bar over it). An upper line the specimen has UNDER its own mouth line is a misread one: it is drawn over the living lip (lip_up, or the record's).
-    The line's front is the frame's own origin (top of this file). Carried by the new outline instead (reseat), a sergeant major's slid 0.018 of the length down to the living snout's
+    The line's front is the frame's own origin (top of this file), or `front` over it. Carried by the new outline instead (reseat), a sergeant major's slid 0.018 of the length down to the living snout's
     very underside: a square upper lip over a pointed lower one (24 Dec)."""
-    m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; ty = up([[0, 0]])[0][1]; dt = ty - tip[1]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
+    m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; ty = up([[0, front]])[0][1]; dt = ty - tip[1]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
     if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
     w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** fall
     th = [v * SL for v in lip_up] if lip_up else R['lips']['thick']['up']; U = lambda x: float(np.interp(x, [tip[0], x1], th)); move = lambda x: x + (x1 - x0) * w(x)
@@ -101,6 +107,20 @@ def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL):
     for part, was, keys in ((R['jaw'], R0['jaw'], dict(maxilla=0.75, premax=0.5, dentary=None, articular=None, mandibleLow=None, innerTop=None)), (R.get('lips') or {}, R0.get('lips') or {}, dict(upEdge=1.0))):
         for k, over in keys.items():
             if part.get(k): part[k] = line(part[k], was[k], over)
+
+
+def marks_with_eye(R, x0, h0, x1, h1, front=0.02, rear=0.26):
+    """the marks of a face that were laid round its eye go with it when it moves: from (x0, h0) to (x1, h1), x in shares of the length, h in the marks' own height (-1 belly edge, 1 back edge). All of the
+    way at the eye, none at the snout's tip, at the gill opening (rear) or at the body's own edges. A moon wrasse's bands all run to its eye: an eye moved alone left them pointing at bare cheek."""
+    along = lambda s: np.interp(s, [0.0, front, x0, x0 + 0.03, rear], [0.0, 0.6, 1.0, 1.0, 0.0])
+    def go(p):
+        s, h = float(p[0]), float(p[1])
+        if not 0 < s < rear: return p
+        k = along(s); up = np.interp(h, [-1, h0, 1], [-1, h1, 1]) - h if -1 < h < 1 else 0.0; side = np.interp(s, [0.0, x0, rear], [0.0, x1, rear]) - s
+        return [round(s + float(side) * max(0.0, 1 - abs(h - h0)), 4), round(h + float(k * up), 4)] + list(p[2:])
+    for m in R['paint'].get('marks', []):
+        q = m.get('prepattern') or {}
+        if q.get('outlines'): q['outlines'] = [[go(p) for p in o] for o in q['outlines']]
 
 
 def by_hand(R, H):
@@ -135,6 +155,10 @@ def apply(D, LV):
     E, e = sk['eye'], LV.get('eye'); slide = None
     if e: new = dict(u=r2(e['x'] * SL), R=round(e['R'] * SL, 3)); new['orbitR'] = round(new['R'] * float(E.get('orbitR', E['R'] / 0.8)) / float(E['R']), 3); slide = RS.round_eye(R, new)
     if e and e.get('fwd') is not None: E['aim'] = dict(E.get('aim') or {}, fwd=float(e['fwd']))
+    for k in ('rim', 'rim_low'):
+        if e and e.get(k) is not None: E[k] = float(e[k])
+    for k in ('bulge', 'groove'):
+        if e and e.get(k) is not None: R.setdefault('eye', {})[k] = float(e[k]); R['eye'][f'_origin_{k}'] = LV.get('eye_from', src)
     if e and e.get('pupil'): E['pupil'] = float(e['pupil']); E['_origin_pupil'] = src
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
     if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
@@ -151,7 +175,7 @@ def apply(D, LV):
             if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
-    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL)); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL), LV['mouth'].get('front', 0.0)); R['mouth'].update(_origin_living=LV.get('mouth_from', src), _off_axis=round(float(LV['mouth'].get('front', 0.0)) * SL, 3))
     for k in ('maxilla_show', 'plate'):
         if (LV.get('mouth') or {}).get(k) is not None: R['mouth'][k] = float(LV['mouth'][k])
     if (LV.get('mouth') or {}).get('roll'):
@@ -162,6 +186,7 @@ def apply(D, LV):
             for q in J.get('rows') or []: q.update(LV['teeth'])
         R['teeth']['_origin_living'] = LV.get('teeth_from', src)
     if (LV.get('mouth') or {}).get('lip_up'): R['lips']['thick']['up'] = [round(v * SL, 3) for v in LV['mouth']['lip_up']]; R['lips']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('lip_low'): R['lips']['thick']['lo'] = [round(v * SL, 3) for v in LV['mouth']['lip_low']]
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
     for k, f in LV['fins'].items():
@@ -187,6 +212,8 @@ def apply(D, LV):
     if LV.get('cover'):
         G = sk['gills']; C = LV['cover']
         if C.get('rear'): P = up(C['rear']); G['opercle']['margin'] = P; G['subopercle'] = []; R['gill'].update(u=max(q[0] for q in P), y0=P[-1][1], y1=P[0][1]); G['_origin_living'] = LV.get('cover_from', src)
+        if C.get('apex') is not None and G.get('interopercle'):     # the bone under the cheek ends there: its points drawn together towards its rear end
+            I = G['interopercle']; a, b = min(q[0] for q in I), max(q[0] for q in I); t = min(C['apex'] * SL, b); G['interopercle'] = [[r2(t + (q[0] - a) * (b - t) / (b - a))] + q[1:] for q in I]; G['_origin_apex'] = LV.get('cover_from', src)
         if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
     if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(laid=LV['hand'], why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D

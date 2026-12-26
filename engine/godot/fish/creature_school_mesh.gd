@@ -111,7 +111,9 @@ const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_
 	"cl_sheen": 0.3, "cl_shadow": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
-const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
+const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35, "mark_bias": 0.0}
+##     Its marks are drawn as fine as the pixels hold (mark_bias 0, 26 Dec): the extra mip was taken against the specks that glitter on a mirror; on a convict surgeonfish of
+##     40 px it left two texels from bar to bar, and the bars were gone.
 ##     The sand's warm bounce reaches its pale belly mostly as it is (cl_veil_bounce 0.35): the full veil was made against a mirror belly reading cream, and
 ##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
@@ -199,7 +201,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var corner := mouth_corner(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -229,7 +231,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
-			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
+			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
@@ -314,6 +316,13 @@ static func mouth_corner(gs: Array, bl: float) -> Vector2:
 		if g.c1.size() < 4 * g.v.size(): continue
 		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
 	return s / n if n > 0 else Vector2.ZERO
+## How far to the side those corners lie (body lengths). 0 = no jaw.
+static func mouth_wide(gs: Array, bl: float) -> float:
+	var s := 0.0; var n := 0
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= 230: s += absf(g.v[k].z) / bl; n += 1
+	return s / n if n > 0 else 0.0
 ## Where the mouth begins in front (x, y, the school's frame): the top of the skin that the jaw holds, in the first tenth of the mouth. ZERO = no jaw.
 static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
 	var best := Vector2(0.0, -INF); var l := 0.5 - corner.x

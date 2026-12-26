@@ -598,11 +598,11 @@ def bake_body(B, uvr, res, out, fins=None):
             if nk.get('own'):
                 # ... and its own paint and tone (coat/skin.own_paint): the body's scales, the head's smaller ones, and on bare skin the fields between its pores
                 far_ = (0, 3, 12, 15); full = lambda p_: skin.smooth(NYQ_LO, NYQ_HI, p_); head_ = np.clip(wc / max(rh * nk['cheek'], 1e-6), 0, 1) if cheek else np.zeros(len(x)); left_ = np.clip(1 - sw - head_, 0, 1); on_ = np.nonzero(left_ > 0.01)[0]
-                OWN.append((sw * full(per), np.arange(len(x)), [SIDS[k] for k in far_], sp0))
-                if cheek: OWN.append((head_, np.arange(len(x)), [cheek[k] for k in far_], sp0 * k_))
+                OWN.append((sw * full(per), np.arange(len(x)), [SIDS[k] for k in far_], sp0, False))
+                if cheek: OWN.append((head_, np.arange(len(x)), [cheek[k] for k in far_], sp0 * k_, False))
                 sh_ = float((rec.get('style') or {}).get('own', 1.0))      # (record.style own, a share: a wrasse's head is wet leather, a clownfish's slime velvet; the grains lie under it)
                 bs_ = min(BARE_CELL, sp0 * nk['cheek_size']); du, dv = [np.stack(q_, -1)[on_] for q_ in zip(*[texel_grad(P[:, k], M) for k in range(3)])]
-                OWN.append(((left_ * full(per_ * bs_))[on_], on_, [skin.bare_cells(P[on_] + SS_OFF[k % 4] * du + SS_OFF[k // 4] * dv, bs_) for k in far_], bs_)); le_[on_] += skin.lean(OWN[-1][2], 0.7 * nk['lean'][0]) * OWN[-1][0][:, None] * sh_      # (less than a scale does: under a chin, lit along the skin, the whole lean was stubble)
+                OWN.append(((left_ * full(per_ * bs_))[on_], on_, [skin.bare_cells(P[on_] + SS_OFF[k % 4] * du + SS_OFF[k // 4] * dv, bs_) for k in far_], bs_, True)); le_[on_] += skin.lean(OWN[-1][2], 0.7 * nk['lean'][0]) * OWN[-1][0][:, None] * sh_      # (less than a scale does: under a chin, lit along the skin, the whole lean was stubble)
                 OWN = [(w_ * sh_, *q_) for w_, *q_ in OWN]
         NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll_, le_[:, 0], le_[:, 1]], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
     if LK: ll = ll * LK['relief']
@@ -771,7 +771,7 @@ def bake_body(B, uvr, res, out, fins=None):
         if LK.get('near_skin') and OWN:      # up close every scale wears one colour (coat/skin.own_paint); the school's copy stays smooth, its scales are under a pixel
             hard = np.max([np.zeros(len(P))] + [np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for L, g in zip(PA['grown'], G) if not (L.get('airbrush') or L.get('fade_SL'))], axis=0) if PA.get('grown') else None
             own_c = col.copy()
-            for i_, (w_, on_, ids_, size_) in enumerate(OWN): own_c[on_] += skin.own_share(w_, sw[on_] if PALE else None)[:, None] * (skin.own_paint(col[on_], P[on_], skin.cell_ids(ids_, P[on_]), size_, seed=i_, hard=None if hard is None else hard[on_]) - col[on_])
+            for i_, (w_, on_, ids_, size_, bare_) in enumerate(OWN): own_c[on_] += skin.own_share(w_, sw[on_] if PALE else None)[:, None] * (skin.own_paint(col[on_], P[on_], skin.cell_ids(ids_, P[on_]), size_, seed=i_, hard=None if hard is None else hard[on_]) - col[on_])
         own_c, col = [skin.margins(c_, P, EDGES, eye_, SK) for c_ in (own_c, col)]; np.save(os.path.join(out, 'skin_vein.npy'), VE.astype(np.float32))
         if fins:      # the fins are the same skin: the back fin takes the back's deep end of the pigment, the anal fin the belly's
             Q_, (r_, c_i) = fin_points(fins, out)[2:]; at_ = os.path.join(out, 'fin_base.png'); fb = np.asarray(Image.open(at_).convert('RGBA'), float)[::-1] / 255.0
@@ -784,8 +784,8 @@ def bake_body(B, uvr, res, out, fins=None):
         own_c = lay(own_c)
         col, metal, rough = lay(col), lay(metal), lay(rough)
     if LK and LK.get('near_skin'):
-        at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal)[:, None]
-        for i_, (w_, on_, ids_, size_) in enumerate(OWN): q_[on_, 1] += w_ * skin.own_tone(P[on_], skin.cell_ids(ids_, P[on_]), size_, metal[on_], seed=i_, silvery=bool(PA.get('silvery')), light=(own_c[on_] @ np.array([0.2126, 0.7152, 0.0722])))
+        at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal, float((rec.get('style') or {}).get('lean', 1.0)))[:, None]
+        for i_, (w_, on_, ids_, size_, bare_) in enumerate(OWN): q_[on_, 1] += w_ * skin.own_tone(P[on_], skin.cell_ids(ids_, P[on_]), size_, metal[on_], seed=i_, silvery=bool(PA.get('silvery')), bare=bare_, light=(own_c[on_] @ np.array([0.2126, 0.7152, 0.0722])))
         NS[M] = lay(q_) if lay else q_; np.save(at_, NS.astype(np.float32))
     own = (own_c if LK and LK.get('near_skin') else col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)

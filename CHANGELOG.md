@@ -4,6 +4,42 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A breath opens a fish's mouth in its middle (26 Dec, fish faces thread)
+
+- What you will see: when a fish breathes, its lips part as a short soft lens in the middle, as living clownfish hold them, and their sides stay together. Until now a broad flat snout opened from side to side as one straight slit.
+- `creature_school.gdshader` `lip_turn` counts how far to the side a point lies (`LIP_SIDE`, `lip_wide`), not only how far back. Test S57, with the old rule as planted fault. Holds for every fish with a jaw; a wide gape opens as before.
+- For the clownfish's next pack: teeth less than half as long, and the iris in the face's own orange (`work_dec25_faces/clownfish_round10_block.json`).
+
+## The clownfish's new face, and a sergeant major with a scaled one (26 Dec, close fish thread; Gary's yes, "Both")
+- What you will see: a clownfish with a lower forehead, a brow that sits between two raised eye sockets, eyes that look at you, fuller lips, and a face as deep orange as its body; a sergeant major whose face wears real scales. On all five close fish: smooth chins and lips, no white streak on the forehead.
+- Packs: `amphiprion_ocellaris_nemo` r14_dec26 (replaces r13_dec25), `abudefduf_vaigiensis_nemo` r6_dec26 (r5_dec26).
+- They use the rules of "The clownfish's head, measured again" (clownfish) and "Every scale wears one colour" (both).
+- Judged blind: the clownfish picked in 4 of 4 views beside the one Gary had seen (66 against 50 of 100), the sergeant major in 2 of 2 beside the game's (66 against 54). Named on the clownfish: eyes still larger than a living one's, a mouth that is one straight slit.
+
+## Clean chins, no white patch on bare brows (26 Dec, close fish thread; the fish shader, shows on every close fish)
+- What you will see: the outline of a close fish's chin and lips is one smooth line, where it had small saw teeth; an orange brow in full sun stays orange.
+- Cause of the saw teeth: a point's share in each bone of the head is stored as a byte, and rounded bytes can add up to 256 of 255. `creature_school.gdshader` `head_pose` and `fan_pose` held what is left of the skin at 0 there, so such a point was drawn 1/255 too far from the fish's middle, 0.002 of its length beside its neighbours. What is left may now be less than nothing, and the sum comes out right.
+- Cause of the white patch: the sun's own spot and its broad shine on bare skin. A clownfish's brow painted black still stood at 0.15 of white. `HEAD_ROUGH` 0.65 (was 0.45), `HEAD_DULL` 0.93 (was 0.8).
+
+## Three more faces, measured again (26 Dec, close fish thread; maker and living data, no pack uses it yet)
+- The four other close fish laid over living ones from the side, outline, eye and mouth. The sergeant major fits. The moon wrasse's eye stood at 0.46 of its head's height (living 0.58 to 0.65); the snapper's eye 0.011 of the length too low; the mouth's line of snapper and trevally began at the snout's very tip, a duck's bill; the trevally's had never been read.
+- Living files may say where the mouth's line starts (`mouth.front`), how tall the lower lip is (`mouth.lip_low`) and where the gill openings end under the throat (`cover.apex`; the wrasse's ran on under its cheek as a black slit). `living.marks_with_eye`: a face's painted marks go with its eye.
+
+## The clownfish's head, measured again (26 Dec, close fish thread; maker and living data)
+- Gary, on the newest clownfish: "the face could use reworking before merging", "The overall shape". Beside ten living ones its forehead stood 0.016 to 0.02 of the length too high, its chin too weak, and its upper lip spanned 0.65 of the pupils' spacing (living 0.8 to 1.15).
+- `creatures/tracer/living/clownfish.json`: the head's outline from four living fish on one grid; a broad muzzle; a snout that is narrower above than at the mouth, so both eyes look past it.
+- Records may say how high the soft ring of skin stands round the eye: `skeleton.eye.rim`, `rim_low` (`form._orbit`); not stated, every fish keeps what it had.
+- Its eyes face forward as living ones do: the record asked for 36 degrees and the maker gave 18, for want of room for the ball. Living data may now give that room (`eye.bulge`, `eye.groove`). Lips fuller and rolled out.
+- After a first blind judging (better from the side and three quarters, a frog's mouth head on): the mouth's line is 0.62 of the white ring wide in the game's picture (it was 0.70; living ones 0.53 to 0.59), the eyes stand inside the ring's outline, the cheeks under them are fuller.
+- Bare skin is one smooth hide again: the small fields it is laid in stray a third as far in lightness as scales do, and none of them glints (`coat/skin.own_tone` bare). Judges saw salt on a trevally's lips, mould on a snapper's snout, flakes on a clownfish's chin. Scaled faces (sergeant major) keep all of it.
+- The brow wears the back's own deep orange (`paint.ground.face` 0.95, was 0.2): a lighter orange came out peach in the garden's sun.
+
+## The surgeonfish cross her way into the garden (26 Dec, ecosystem thread; asked for by the garden's thread)
+- What you will see: as she swims into the calm garden for the first time, fourteen striped fish stream over the open sand in front of her, from the stones on her right to the foot of the hill on her left, and come down there to graze. Rush in, and they turn back.
+- `core/m35_lives/graze.gd` 0.4.0, record key "graze" `cross`: a level names one place on her way; her first calm coming sets the moment, her pace theirs. Numbers and why 2 m/s sees less than 1 m/s: `sandboxes/grey_graze/PASS.md` G11, `tests/test_graze_cross.gd`.
+- Fish with a pigment coat keep their stripes and spots at a distance (`_PIGMENT` `mark_bias` 0, was 1): the softer drawing was made against glittering specks on silver fish and wiped out a surgeonfish's thin bars.
+- `tests/test_lagoon_graze.gd --from` looked from 2.4 m too low (levels count from the water's surface).
+
 ## The girl sprints and jumps like a person (26 Dec, girl in the game thread; Gary: "Sprinting and jumping would be good too")
 - What you will see: with the run button all the way down she works up from a jog to a real sprint, 3.8 m/s instead of 2.45 (half way down is still the jog). Before a jump from a stand she crouches and springs, and gives in her knees when she lands; out of a run she leaps off one foot and runs on. Before, every jump was one stiff pose with the arms held out.
 - Real people's recordings (CMU mocap, free for games; assets/girl/walk/CREDITS.md): three faster runs in people.walk, three jumps in the new jumps.walk, played by core/m04_body/people_jump.gd to the motor's own clock and height. How high and far she jumps is as before. She eases back to a jog before the water, and jogs on stairs and up to ledges, where the recordings do not carry her.
@@ -87,6 +123,7 @@ day the milestone was reached.
 - Tests: new case B5s, new check J162, planted fault `sideways`. The girl at 60: 119 of 122 (B91b, c, d as before). B5s with her body at 20, 30 and 120 pictures a second has one short miss each (a boot turning on its ball slides 49 mm and 31 mm, limit 30; a sole 20 mm under the floor for two ticks).
 - Tools: `girl_walk_film.gd` `GO="0.5:-90,2:90,4:-"`, `girl_clip_dump.gd` `COURSE=ways`.
 - Supersedes: her sideways and backwards steps by the old rules.
+
 ## Lighter shelf and cushion corals (25 Dec evening, hero corals thread)
 - `kf_shelf_a_<teal|rose>_v248` and `kf_cushion_<a_rose|b_salmon>_v248`: the finest level has 24,000 triangles instead of 46,000 (the pink ledge stands at its drawing limit), all other levels as in v247. They replace those four of v247; shelf b stays v247. `hero_shelf.py` and `hero_cushion.py` 0.2.1.
 
@@ -124,6 +161,7 @@ day the milestone was reached.
 - `tools/coherence_shots.gd`: the planted fault for the coral paint knows the shader's new line again (proof: healthy lagoon 1.52, fault 63.3, limit 3.0).
 - Joined: finer stones (garden10, and garden11 with a grown foot, rock thread), softer edges and a brighter middle (light thread 14:10, cloud_edge, tint_from), table coral and velvet only on the sunny side (hero corals thread), ripples half way in (floor thread).
 - 32 stones (25 before), 7,213 corals and shells (7,213).
+
 ## Great smooth boulder corals, ready to place (25 Dec, hero corals thread)
 - What you will see once they are placed: broad calm masses about 2.5 m wide between the crowds of small finger corals (two blind judges: "too many small equal finger corals").
 - `tools/reef/kit/hero_boulder.py` 0.1.0 grows `kf_boulder_a_violet_v243`, `kf_boulder_b_mint_v243`, `kf_boulder_c_ochre_v243` (massive Porites: lobes of many sizes, two or three hills, star cups 15 mm wide; 40,000 triangles near, four far levels from 6, 12, 20 and 32 m). They replace domes of 0.55 m stood at 2 to 4 times their size, whose cups grow into rings as wide as a hand. No scene names them yet.
@@ -184,6 +222,7 @@ day the milestone was reached.
 - Drawn frames clean on the measured (B15) and odd body (B37, B39), red every night since 22 Dec. Grey figure 121 of 121 at 20, 30, 60 and 120, measured figure 121 of 121 at 60; the odd body's and the girl's open lists as before.
 - Tests: 13 planted faults no longer met a case that shows them; they are planted beside `lvlglobal` now (`--fault x+lvlglobal`), which alone passes there. New faults lvlglobal, airpivot, airfold, landflat.
 - Still open: the girl at 30 pictures a second on the stairs and ramps (B37 68 mm for two ticks, B14); random walk seed 2002, legs 24 mm into each other for a tick, limit 20 (on main before this too).
+
 ## The school out of the floor map: new reference picture (26 Dec, fish faces thread)
 
 - Nightly aaa5bee9, LC1 `school_above_f0060`: the picture is right, the reference was not. From 23 to 25 Dec the sea floor map's cameras saw the school's coarse copy (it stands on the soft shadows' layer) and stamped every fish into the bare floor, which stained the sand round them. The speed work of 25 Dec (264673d, 041fc28) took that layer from them. Reference renewed from main 0375ca3; test C8 in `test_school_maps.gd` keeps the fish out.
@@ -218,6 +257,7 @@ day the milestone was reached.
 - One table for both moods (`assets/girl/walk/people.*`, replaces `calm.*`); the calm walk's choices are the same to the bit. `body_rig.gd` `_pw_mood` says when; `AO_GIRL_WALK=calm|springy|own` for films and tests.
 - A boot that steps home after a stop keeps off the other by the thickness of her trousers.
 - Body tests at 60 ticks: the girl 116 of 121 as before; with springy forced wherever there is room 112 (also B12 30 cm, B40, B62, B81, each by a hair or by its own nature: springy arms swing wider than the calm posture asked there).
+
 ## Fish that look where they swim (26 Dec, fish faces thread)
 - What you will see: a calm fish holds its eyes a little ahead and down and glances about from there; before, its pupils stood in the middle and stared at nothing (two blind judges). The light in each eye is a ragged piece of the water's surface, another shape on every fish and species.
 - Game: `head_motion.gd` `GAZE_REST` (test S55), `creature_school.gdshader` `eye_window`. Close pictures from the side (`fish_close.gd`) show it too: they had the fish look at the viewer. Moods and targets move the eyes as before.

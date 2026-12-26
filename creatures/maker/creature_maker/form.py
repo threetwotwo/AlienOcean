@@ -1101,7 +1101,7 @@ class Form:
 
         def build(tau, slope=SWELL_SLOPE):
             """the head turned by tau, the eye's plane on it, the swelling to that plane; returns the built skin ring."""
-            self._orb = dict(tau=tau, D=None, past=past, roll=ORBIT_TISSUE * er, far=HOLD_REACH if tau else 0.0)
+            self._orb = dict(tau=tau, D=None, past=past, roll=self.EY.get('rim', ORBIT_TISSUE) * er, far=HOLD_REACH if tau else 0.0)
             I['up_h'], I['fwd_h'], _, _ = self.skin_ring()                           # the head as held, before the swelling
             up = a['up'] if a.get('up') is not None else float(np.clip(I['up_h'] - AIM_BELOW_SKIN, *AIM_UP))
             fwd = a['fwd'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
@@ -1168,8 +1168,8 @@ class Form:
                 if abs(r1_ - goal) < 0.02 or abs(r1_ - r0_) < 1e-9: break
                 t0_, r0_, t1_ = t1_, r1_, t1_ + (goal - r1_) * (t1_ - t0_) / (r1_ - r0_)
             tau = float(t1_); ring = build(tau, slope)
-        # the soft tissue's roll: ORBIT_TISSUE high, or as high as the loft's rays carry it on this head (roll_room)
-        room = self.roll_room(); self._orb['roll'] = float(min(ORBIT_TISSUE * er, room))
+        # the soft tissue's roll: as high as the record says (skeleton.eye.rim) or ORBIT_TISSUE, or as high as the loft's rays carry it on this head (roll_room)
+        room = self.roll_room(); self._orb['roll'] = float(min(EY.get('rim', ORBIT_TISSUE) * er, room))
         fwd1 = self.skin_ring()[1]; rim = self.z_on(qx, qy)
         return dict(roll_R=round(self._orb['roll'] / er, 4), roll_room_R=round(float(min(room / er, 9.999)), 4), roll_at_R=round(self.orbit_margin(), 3),
                     aim_up_deg=round(I['up'], 1), aim_fwd_deg=round(I['fwd'], 1), bare_skin_up_deg=round(up0, 1), bare_skin_fwd_deg=round(fwd0, 1),
@@ -1557,7 +1557,7 @@ class Form:
         # the soft tissue over the orbit's margin (ORBIT_TISSUE): a roll ON the swelling, nothing at the rim (the skin still leaves
         # the eye's plane there with the plane's own slope), highest on the margin, nothing again as far outside it. It ends with
         # the swelling at the upper jaw and under the roof's edge, and may show on the bulge in the top view by its own height
-        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * self.under_eye(dy / er / np.maximum(rho, 1e-6), UNDER_EYE[1]) * s_ * edge
+        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * self.under_eye(dy / er / np.maximum(rho, 1e-6), self.EY.get('rim_low', UNDER_EYE[1])) * s_ * edge
         kk[near] = np.maximum(z, HOLD_K[0] * z0) / z0; k[m] = kk
         return k
 
