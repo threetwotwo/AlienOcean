@@ -47,7 +47,7 @@ var lamps_on := true
 var mind = Mind.new()         # who it is: what it looks at, how its light beats, how it holds itself (core/m09_vessel/ship_mind.gd)
 var _others := []; var _seen := true; var _tick := 0; var _balks := false; var _switch := 1.0
 var _waits := 1.0            # 1 = nobody sits in it: what it feels moves the whole body
-var _quiet := 0.0            # s it has hung still with nobody near
+var _owed := 0.0; var _quiet := 0.0            # s it has hung still with nobody near
 var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
@@ -109,8 +109,11 @@ func plug_tick(dt: float, _services) -> void:
 	var a = act(); var inp = game.last_inp
 	# it hangs still and she is far: nothing to work out until she comes near
 	_quiet = _quiet + dt if a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and mind.state == Mind.ASLEEP and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > QUIET else 0.0
-	_feel(dt)
-	if _quiet > 2.0: _x0 = _x1; return
+	if _quiet > 2.0:      # asleep and far: ten looks a second are enough for it
+		_x0 = _x1; _owed += dt
+		if _owed >= 0.1: _feel(_owed); _owed = 0.0
+		return
+	_feel(dt + _owed); _owed = 0.0
 	if inp != null and inp.board_pressed:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)
@@ -232,7 +235,7 @@ func _life(dt: float) -> void:
 ## What it can know goes to its mind, and what it feels shows on its body: the eye on the crown, the light in hatch, stern and door ring, the lamps. The rings and the body follow in _life and _rocking.
 func _feel(dt: float) -> void:
 	var a = act(); var sw = _girl.body.motor.swimmer; var f := frame(); _tick += 1; var in_it := girl_aboard(); var eye: Vector3 = _eyes[0].position if not _eyes.is_empty() else Vector3(0, 1.4, -0.56)
-	if _tick % 15 == 0:
+	if _tick % 15 == 0 or (_quiet > 2.0 and _tick % 3 == 0):
 		_others = []; if mind.state != Mind.ASLEEP: for o in game.services.actors.near(sub.pos, AWARE, HEEDS, id): _others.append({"id": o.id, "pos": o.pos})
 		if mind.state == Mind.ASLEEP and sw.pos.distance_to(sub.pos) < Mind.NOTICE: var q := PhysicsRayQueryParameters3D.create(f * eye, sw.pos, 1, _wq.exclude); _seen = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 	var near := Vector2.ZERO; var ring_: PackedFloat32Array = cockpit.near_ring() if in_it else PackedFloat32Array()

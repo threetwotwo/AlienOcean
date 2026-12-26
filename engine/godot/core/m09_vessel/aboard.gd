@@ -30,6 +30,8 @@ var look_pitch := 0.0
 var _pts := PackedVector3Array()
 var _len := 1.0
 var _stuck := 0.0
+var _leg := ""               # the way to the door: "out" past the hull's side, "down" beside it, "in" under it
+var _side := 1.0
 var _best := INF
 var _yaw0 := 0.0
 var _att0 := 0.0
@@ -78,7 +80,7 @@ static func why_not(v, s) -> String:
 func begin(v, s, seat_i := 0) -> bool:
 	refused = why_not(v, s)
 	if refused != "": return false
-	vessel = v; seat = seat_i; want_out = false; _stuck = 0.0; _best = INF; _go("to_door")
+	vessel = v; seat = seat_i; want_out = false; _stuck = 0.0; _best = INF; _leg = ""; _go("to_door")
 	return true
 
 ## A curve through the points, even speed along it (Catmull-Rom, measured in 24 steps a piece).
@@ -149,12 +151,15 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 	if vessel.velocity.length() < 1.6 and vessel.room_below() < float(vessel.rec.door_room) and phase_t > 6.0: refused = "no room under the sub"; phase = ""; return
 	if d < 0.45 and e.y < door().y - 0.42:
 		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
+	var half := 0.0      # out past the hull's side, down beside it, then in under it: one way, kept to, and each leg wants a little more room than it needs, or she swims to and fro at the edge between two
+	for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3]))
+	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.70) else "out"
+	if _leg == "in" and _hull_between(e, goal, 0.15): _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "out"
+	if _leg == "out" and absf(e.x) >= half + 0.45: _leg = "down"
+	if _leg == "down" and not _hull_between(e, goal, 0.50): _leg = "in"
 	var to := goal
-	if _hull_between(e, goal):      # first out past its side, then down beside it
-		var half := 0.0
-		for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3]))
-		var side := 1.0 if e.x >= 0.0 else -1.0
-		to = Vector3(side * (half + 0.80), e.y, clampf(e.z, -0.6, 1.9)) if absf(e.x) < half + 0.45 else Vector3(side * (half + 0.60), goal.y, goal.z)
+	if _leg == "out": to = Vector3(_side * (half + 0.80), e.y, clampf(e.z, -0.6, 1.9))
+	elif _leg == "down": to = Vector3(_side * (half + 0.60), goal.y, goal.z)
 	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
 	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)
@@ -163,8 +168,8 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 	else: _stuck += dt
 	if _stuck > 7.0: refused = "could not reach the door"; phase = ""
 
-func _hull_between(a: Vector3, b: Vector3) -> bool:
+func _hull_between(a: Vector3, b: Vector3, room := 0.42) -> bool:
 	for q in vessel.rec.hull_balls:
 		var c := _v(q)
-		if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < float(q[3]) + 0.42: return true
+		if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < float(q[3]) + room: return true
 	return false
