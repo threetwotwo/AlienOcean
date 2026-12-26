@@ -9,7 +9,9 @@
 instance uniform float skin_kind = 0.0;
 uniform float skin_k : hint_range(0.0, 2.0) = 1.0;      // how strong the wet and felt parts are
 
-bool skin_is(float k) { return abs(skin_kind - k) < 0.5; }
+uniform float skin_slime = 1.0;      // 0 = a program for corals without slime (kind 2 is never drawn with it): 400 of a hard coral's 11,400 instructions were the highlight of a film it does not wear (world_dress/reef_cell.gd)
+
+bool skin_is(float k) { return !(k == 2.0 && skin_slime == 0.0) && abs(skin_kind - k) < 0.5; }
 
 // The share of the sun this skin takes at n.l = nl; `today` = the style's own law
 float skin_nl(float nl, float today) {

@@ -16,7 +16,7 @@ layout(push_constant, std430) uniform PC_ {
 	vec4 org;      // centre x, z, size m, mode
 	vec4 sun;      // SunMap.org: centre x, z, size m, base (0 = none)
 	vec4 wave;     // xy = the patches of layers 1 and 2, m, z = 1: there is a sea, w = 1: there is a net
-	vec4 far;      // x = how far a ray moves for a slope of 1 on its way to the floor, m, y = the share of the small waves (the net holds them in shallow water), zw = 2: where the picture's first texel lies in `patches`
+	vec4 far;      // x = 2: over how many metres the sun map is spread for the beams (a level's "beam_soft", 0 = not); 3: how far a ray moves for a slope of 1 on its way to the floor, m, y = the share of the small waves (the net holds them in shallow water), zw = 2: where the picture's first texel lies in `patches`
 } C;
 const float TILE = 2.56, CELL = 7.0;      // look/caustic_waves CAUS_TILE, look/caustics CAUS_TB_CELL
 float patch_w(vec2 x, float v) {          // caus_tb_w: the three turned copies of the tile, laid over each other in patches of 7 m
@@ -56,7 +56,14 @@ void main() {
 		c.b = 1.0;
 		if (C.sun.w > 0.0) {
 			vec2 s = (e - C.sun.xy) / C.sun.z + 0.5, r = min(s, 1.0 - s);
-			c.b = mix(1.0, textureLod(sun_map, s, 0.0).r / C.sun.w, smoothstep(0.0, 0.1, min(r.x, r.y)));
+			float lit_here = textureLod(sun_map, s, 0.0).r;
+			// "beam_soft": water scatters a beam on by a few degrees, so a wide one seen along its side has no wall. Two rings of four round the middle: a bell C.far.x m wide
+			if (C.far.x > 0.0) {
+				vec2 a = vec2(C.far.x / C.sun.z, 0.0), d = 0.38 * a.xx;
+				lit_here = 0.2 * lit_here + 0.13 * (textureLod(sun_map, s + d, 0.0).r + textureLod(sun_map, s - d, 0.0).r + textureLod(sun_map, s + vec2(d.x, -d.y), 0.0).r + textureLod(sun_map, s + vec2(-d.x, d.y), 0.0).r)
+					+ 0.07 * (textureLod(sun_map, s + a.xy, 0.0).r + textureLod(sun_map, s - a.xy, 0.0).r + textureLod(sun_map, s + a.yx, 0.0).r + textureLod(sun_map, s - a.yx, 0.0).r);
+			}
+			c.b = mix(1.0, lit_here / C.sun.w, smoothstep(0.0, 0.1, min(r.x, r.y)));
 		}
 		if (C.wave.z > 0.0) { int n = q.y * sz.x + q.x; c.a = float((lit[n] & 0xffffu) + (q.x > 0 ? lit[n - 1] >> 16 : 0u)) / ONE; }
 	}

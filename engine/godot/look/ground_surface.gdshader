@@ -68,6 +68,7 @@ uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
 uniform float slope_k = 1.0;             // the same gain, for one ground: a floor built with ripples brings its own (LayeredFloor, floor.json sand_slope)
 uniform float own_ripples = 0.0;         // 1 = this ground is built with ripples as height, so the drawn ones stay off: they ran along the camera's view, across the built ones (floor.json own_ripples)
+uniform float ripple_rest = 0.0;         // 1 = the drawn ripples stand in patches of 2 to 3 m that turn a little from one to the next, fork where they meet and fade into flat calm sand; 0 = one even field (the lagoon)
 #include "res://look/shader_numbers.gdshaderinc"
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
 varying float glint_w;
@@ -129,6 +130,11 @@ void fragment() {
 #endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = max(water_ripple_off, own_ripples); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+	if (ripple_rest > 0.0 && fp < 0.08) {   // (past that no ripple is drawn)
+		float lie = vn3(Wg, vec3(P.xy / 2.6, 5.3)) + 0.35 * (vn3(Wg, vec3(P.xy / 0.9, 9.1)) - 0.5), turn = 0.6 + 4.0 * (vn3(Wg, vec3(P.xy / 3.4, 2.7)) - 0.5);
+		G.noRipple = max(G.noRipple, ripple_rest * (1.0 - smoothstep(0.36, 0.56, lie)));
+		if (flow_on < 0.5) G.flow = ripple_rest * vec2(cos(2.0 * turn), sin(2.0 * turn));   // each patch takes the nearest of the rule's eight fixed directions
+	}
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0 || far_look) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
@@ -189,6 +195,7 @@ void fragment() {
 	if (water_sand_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
 		ALBEDO *= mix(water_sand_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
 	if (water_sand_pale > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), water_sand_pale);
+	ALBEDO.r *= water_sand_red * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, nf, z, up);

@@ -30742,308 +30742,308 @@
    "path": "engine/godot/assets/world/calm_garden/anemone_1.glb",
    "md5": "88f52c316ed56e823c6006ce420d7f4e",
    "bytes": 729256,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_broken_1.glb",
    "md5": "91a4f901f5487be671b2ebd20c64a98d",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_0.glb",
    "md5": "527750ecac29388ac46ec123db90e76f",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_1.glb",
    "md5": "fbbc96f2dd77b0f975ed5656120cf75d",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cone_fresh_0.glb",
    "md5": "e0f5a1d7436c76fb6ca9d6bd2b258466",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_broken_0.glb",
    "md5": "0f0c2e12b385dd91ccde8f0657efabde",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_fresh_0.glb",
    "md5": "7e9f3a37ac216f8d4082b82f3a23e2db",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_thicket_broken_0.glb",
    "md5": "131f1e9dea45c3950718404ed4363eb1",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_top_shell_fresh_0.glb",
    "md5": "946e8b348ea3c5884d541fcdc4c5e308",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "e04a85aa18304b44fb78a77378817ad5",
-   "bytes": 1779576,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
+   "bytes": 1776320,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
-   "md5": "a7fbb5e23ccd7844ef87c6e138e5d3cd",
-   "bytes": 8791628,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "247fe8dfc1b3aa3d3344efe40a3e5c59",
+   "bytes": 9923036,
+   "store": "project files assets/world/calm_garden_r12/calm_garden_ground.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
-   "md5": "1ce6d9050ab2d57b8037f97ba56d1e81",
+   "md5": "411164a9a8ae9d81fa5d960065d87916",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l1.glb",
-   "md5": "03161652d09e655bd5262e43e11bc6f3",
+   "md5": "3924fa5c33533ae68c7776ed46a7591a",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l2.glb",
-   "md5": "58f2e9b34e88e068caa8207ce1786e7a",
-   "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "f318b7133dde56c4015bf2dd428dac65",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1.glb",
-   "md5": "7a60a76dfec0ebf9081be4e74857cf2b",
+   "md5": "e5f38cf6c1aec3027b1489d57219ae61",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l1.glb",
-   "md5": "f39dce915dc896d899025e8cc9ca8283",
+   "md5": "1d3f39924f6c711c028db3bd0d886c63",
    "bytes": 6416,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l2.glb",
-   "md5": "0d89a7e8e2c11b35271bb3ca1530098a",
+   "md5": "3e7b433fe058022aa264376692322b3a",
    "bytes": 2508,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0.glb",
-   "md5": "329643a6a144ed19236287952a80739e",
+   "md5": "0e4d3f3fc9ce09eb8ad1f2c7ebdff701",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l1.glb",
-   "md5": "e4f743216410ea78fcb31ef7db5d3eae",
+   "md5": "af2bf1c5e7a626d2fb055be8cf628c58",
    "bytes": 6300,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l2.glb",
-   "md5": "e4f743216410ea78fcb31ef7db5d3eae",
+   "md5": "af2bf1c5e7a626d2fb055be8cf628c58",
    "bytes": 6300,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0.glb",
-   "md5": "b06a9010729495d59cef93bee5366c09",
+   "md5": "5d95397a822eacb950e11b03215674a0",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l1.glb",
-   "md5": "d31b35a74dfe6442544ef4cd63dd12b8",
+   "md5": "772173d8df325368b59b153cb334cac8",
    "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l2.glb",
-   "md5": "cd062d641b340da1eb5cf1bd226b51e3",
+   "md5": "378709dcde692080bc50ba7838652076",
    "bytes": 2564,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0.glb",
-   "md5": "8f008e8b9f7f032749681bb7c0dc26ed",
+   "md5": "a7f41a1a89ef86b89ba50ef8df4c910b",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l1.glb",
-   "md5": "93d43db9325bd4e87595560165034eff",
+   "md5": "22500febe93fc5be60d238423020fe13",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l2.glb",
-   "md5": "d7e30f8cf28bba4da06162adb61d6949",
+   "md5": "95e96625d23d743384dc4fd81e652e3e",
    "bytes": 2564,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0.glb",
-   "md5": "b5f91e77985da7ee2de492e98dfe7b35",
+   "md5": "bb6a796a31eb8ff106f62a49e37186c5",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l1.glb",
-   "md5": "b4b26c1655e68e89950f2c2be862a410",
+   "md5": "f9a2cbc6b6f6bb27509ebd979c1d5b00",
    "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l2.glb",
-   "md5": "b1261a7ca1f7977781a9f0569a5d67dd",
-   "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "68eb8b2b411256566c2bd1d5a08e9b0f",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1.glb",
-   "md5": "7a9deb02ae7f70ef24f1949fcaf7095b",
-   "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "fb351e28be52df5d90f7c031f44ee925",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l1.glb",
-   "md5": "f1003fde283b2aa8004efb350c7a348c",
-   "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "9be25c42d32143e56f6f1ac0166eb57d",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l2.glb",
-   "md5": "cf1673018831899a269dd9dfa9bee104",
+   "md5": "448035c2fd21e73ebf1ba60cef270a90",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0.glb",
-   "md5": "fd4b0fdb7f26ae8ed5ef8a573c5a3323",
+   "md5": "67f2d2da0c239465b5eea517a245e31f",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l1.glb",
-   "md5": "a06fcb611e8a5cf8b66b273bca5d1554",
+   "md5": "04084eacaaa660bd1cb8de9b537c63e2",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l2.glb",
-   "md5": "638978306891370574c42f25ac193ddf",
-   "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "060f0b3b6cd43e114c0664265324517a",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0.glb",
-   "md5": "d58a5cad138346a47e21ab349664ed24",
-   "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "c8c681126268d44ed50449a54d302bb8",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l1.glb",
-   "md5": "c4676955fa2bf0b3532be194cea4733c",
-   "bytes": 6468,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "ccc7c46237f55ff9b1a266a0d4173aad",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l2.glb",
-   "md5": "8a6c2fb3facf37b013891d0d279e5453",
+   "md5": "7b278f3285cc61192a55456bf0e21df0",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1.glb",
-   "md5": "09e141048c15adc0e59d514d9a5cbb41",
+   "md5": "7d7a388fa6b568dd8670895988bc39e6",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l1.glb",
-   "md5": "ece5355d9f613ac000bbc0eec60e569b",
-   "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "md5": "b867c7d14ff475132805b94ff6d34cba",
+   "bytes": 6468,
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l2.glb",
-   "md5": "5fd7e974e83df8232950adaf01a799fe",
+   "md5": "b24270407f2a6b9940f6be7c04c1fb60",
    "bytes": 2564,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0.glb",
-   "md5": "fb195b723f9e3174006a9ac8fe8ac31f",
+   "md5": "7ab533f2a838d2a08f6519f3a5e7d7ef",
    "bytes": 24676,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l1.glb",
-   "md5": "ab80eb40a60203baa365e6a5640476f5",
+   "md5": "32d6a41f9d54294fd3bfd818e64ba056",
    "bytes": 6472,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l2.glb",
-   "md5": "587027c9dc0e028adaf1f0b7f8cfa1a6",
+   "md5": "3c7c2c73d99da199da013c61724d9803",
    "bytes": 2560,
-   "store": "project files assets/world/calm_garden_r9/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
@@ -34566,6 +34566,1658 @@
    "bytes": 21008,
    "store": "project files assets/creatures/lutjanus_kasmira_nemo/r16_dec25/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
+   "md5": "549df0dbdbd523020f6a551c999a9571",
+   "bytes": 2162584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l1.glb",
+   "md5": "1fea414ead00dbdf23dc2bb682cf2385",
+   "bytes": 633324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l2.glb",
+   "md5": "e47fcecf406e0e7b2084675d7e68c2b1",
+   "bytes": 150092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l3.glb",
+   "md5": "4aca7ea6c42d434a96b99d87af89185b",
+   "bytes": 40840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242_l4.glb",
+   "md5": "48091ed0b5c32149cd7ea20a5948f735",
+   "bytes": 29012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_tiers_v242.tar",
+   "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l3.glb",
+   "md5": "4ececce18bdc0b7d1cf2c3ccccb7ca8d",
+   "bytes": 27280,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241_l2.glb",
+   "md5": "b73f4787f3967adf2925c21c9bd57396",
+   "bytes": 71956,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v241.glb",
+   "md5": "c01d0c3852d69bb5908c8d99a010af3c",
+   "bytes": 2407472,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241_l1.glb",
+   "md5": "aea0a67aea689cbf4b3f38e3812b35f1",
+   "bytes": 182864,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241_l2.glb",
+   "md5": "19f7dfad984d08fbd258e24290aa0606",
+   "bytes": 87568,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241_l4.glb",
+   "md5": "24ce02acaed1780daa0587998cb0e3ee",
+   "bytes": 13344,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v241_l2.glb",
+   "md5": "c3827b2670e8d6093faf645ed94bbaff",
+   "bytes": 662588,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241_l3.glb",
+   "md5": "f8f067e9905dcdcad06435d628f5a185",
+   "bytes": 27276,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l1.glb",
+   "md5": "14fb96f76c90a8c16cc69d707889b360",
+   "bytes": 197384,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v241_l3.glb",
+   "md5": "07eb4bc855a22b135b39710c32bca7b2",
+   "bytes": 161504,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l2.glb",
+   "md5": "ca34ee9c0bfd81d9bb8097e11952929a",
+   "bytes": 78348,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241.glb",
+   "md5": "1599e234019b48e16ba1917b4923635a",
+   "bytes": 659856,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v241_l4.glb",
+   "md5": "01c0eac26c6e4e744489100d7cc609fe",
+   "bytes": 83524,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v241_l1.glb",
+   "md5": "808053882b307d68f14444a58cc8f096",
+   "bytes": 1259652,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v241.glb",
+   "md5": "12f61153c5850173cb19c4b0d2fb2615",
+   "bytes": 2358512,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v241_l4.glb",
+   "md5": "80b345fa5462a510510685abe4ffacbe",
+   "bytes": 71548,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241_l3.glb",
+   "md5": "2cf97b93b54f3fae7ca026eed189fc79",
+   "bytes": 27280,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241.glb",
+   "md5": "f1eaedee21f25cbb6ef61291fa659163",
+   "bytes": 638352,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241.glb",
+   "md5": "4b71ce284505c2e7e41c84a0ed4e5104",
+   "bytes": 628320,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v241_l1.glb",
+   "md5": "193486c8d9925aea460848c535169158",
+   "bytes": 1048260,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v241_l3.glb",
+   "md5": "06badd4e121718bbb6693ee742f22a14",
+   "bytes": 190004,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_orchid_v241_l4.glb",
+   "md5": "66ebce15f6fbc4d80d81f070d1783c3f",
+   "bytes": 13344,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v241_l2.glb",
+   "md5": "438021cf5be1cc1b129c6c089e621ef1",
+   "bytes": 793920,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241_l1.glb",
+   "md5": "463f7cafe0e8c0b5032dc710d8b261cc",
+   "bytes": 220856,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241_l4.glb",
+   "md5": "7be4d5ccfbc1e8f78730e26800e11051",
+   "bytes": 13340,
+   "store": "project files assets/world/lagoon_keyframe/amber_orchid_v241/amber_orchid_v241.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden7_te.glb",
+   "md5": "5a1bac5b1c75a52902c2ba68adcde375",
+   "bytes": 3139688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden7_te.glb",
+   "md5": "5a1bac5b1c75a52902c2ba68adcde375",
+   "bytes": 3139688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_BC4.png",
+   "md5": "f0660cd08e831b46fff2ec14ab2b713d",
+   "bytes": 4185668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_N4.png",
+   "md5": "ecdd5678ff6cc0a2466e9768b7f5fbce",
+   "bytes": 6875468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_ORM4.png",
+   "md5": "30c49b1acfe886637422a90b5d6d1f49",
+   "bytes": 4173000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_BC4_rose.png",
+   "md5": "dba9073acc7e39bb849442cf73a204a9",
+   "bytes": 3930317,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_BC4_violet.png",
+   "md5": "8fa9a6b8964d3753a0b05fd258e8d8c3",
+   "bytes": 4078344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_BC4_green.png",
+   "md5": "d648aef79f565a2726e36b914efa842d",
+   "bytes": 4125140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_te_BC4_gold.png",
+   "md5": "3607d5f830570cd1a586b6a574cf0392",
+   "bytes": 4003601,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden7_tf.glb",
+   "md5": "12dd9d1fd2081dd0f200d52bca270876",
+   "bytes": 2389096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden7_tf.glb",
+   "md5": "12dd9d1fd2081dd0f200d52bca270876",
+   "bytes": 2389096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_BC4.png",
+   "md5": "a69a00e31e9c04eeb00b429078d24ad5",
+   "bytes": 4041014,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_N4.png",
+   "md5": "e07f5e93eb02f8e8b04e5b854d11445c",
+   "bytes": 6655376,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_ORM4.png",
+   "md5": "add20f23887dba1f36ac631802910d51",
+   "bytes": 4038704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_BC4_rose.png",
+   "md5": "67d4c45f9445ad087d9ef8f55e993175",
+   "bytes": 3831650,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_BC4_violet.png",
+   "md5": "7c1b60b88a5495496e385761dcb1498a",
+   "bytes": 3982726,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_BC4_green.png",
+   "md5": "fbc961319a25130c4ca6acf1dbf0914b",
+   "bytes": 4031808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden7_tf_BC4_gold.png",
+   "md5": "4f39b8a3b1882a3e2bde9696608b6161",
+   "bytes": 3905988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_green.glb",
+   "md5": "f9f3d168ddd250388bb5fdeeba904337",
+   "bytes": 1139532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_green.glb",
+   "md5": "f9f3d168ddd250388bb5fdeeba904337",
+   "bytes": 1139532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_green_BC4.png",
+   "md5": "09c10db06986a4256ef60b9ca0f8ac90",
+   "bytes": 2838624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_green_N4.png",
+   "md5": "3fb6b595addfe3d4e699bea64883a85b",
+   "bytes": 5861065,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_green_ORM4.png",
+   "md5": "f6ee1c58404a0c590d73f324cab13dc1",
+   "bytes": 2686656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_gold.glb",
+   "md5": "c5a044cfad3e3cefaf8ea0402b2af5a5",
+   "bytes": 2554324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_gold.glb",
+   "md5": "c5a044cfad3e3cefaf8ea0402b2af5a5",
+   "bytes": 2554324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_gold_BC4.png",
+   "md5": "e0d3db3ee65545f8c22a20381b362465",
+   "bytes": 12337187,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_gold_N4.png",
+   "md5": "0fbb92f4eb13a0662a52a4e6cf93118a",
+   "bytes": 26254914,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_gold_ORM4.png",
+   "md5": "f3a2b8a314bd7d94bf324b9da32fbfe2",
+   "bytes": 13298360,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_pale.glb",
+   "md5": "74e2fea1d7b6eb73f6f3a4707548b9ee",
+   "bytes": 1124440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_pale.glb",
+   "md5": "74e2fea1d7b6eb73f6f3a4707548b9ee",
+   "bytes": 1124440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_pale_BC4.png",
+   "md5": "7c4bd8385c1b29284898fd8c03beb303",
+   "bytes": 2470126,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_pale_N4.png",
+   "md5": "2852d7061ae6dfec6a51425c97da1003",
+   "bytes": 5825362,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_own_pale_ORM4.png",
+   "md5": "44fd464d04932b66f958d9dafa26c9ff",
+   "bytes": 2540670,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_ta.glb",
+   "md5": "2fe7286c18eef118a081972c5641dcea",
+   "bytes": 2610604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_ta.glb",
+   "md5": "2fe7286c18eef118a081972c5641dcea",
+   "bytes": 2610604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_ta_BC4.png",
+   "md5": "a619291b1a32a5cf25140c50acfcf655",
+   "bytes": 11128998,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_ta_N4.png",
+   "md5": "af66df6f6776fe4f4b3cc603bd131f99",
+   "bytes": 25670689,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden8_ta_ORM4.png",
+   "md5": "a12d2333120f7b16216c09137d7a154a",
+   "bytes": 11432154,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden9_own_gate.glb",
+   "md5": "e78332b2495f28b1f8fd4e99bd725e64",
+   "bytes": 1348272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden9_own_gate.glb",
+   "md5": "e78332b2495f28b1f8fd4e99bd725e64",
+   "bytes": 1348272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_own_gate_BC4.png",
+   "md5": "6ef516f08c2016cafeb2cf15b7a056e2",
+   "bytes": 3016093,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_own_gate_N4.png",
+   "md5": "8ea2f03c01d039b3f2612256247c0c7b",
+   "bytes": 6178145,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_own_gate_ORM4.png",
+   "md5": "ae4df900451851b89a0c732f28e71f22",
+   "bytes": 3128164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden9_tb.glb",
+   "md5": "e2a8029b6f2dba1a6073dd4a8e9c186c",
+   "bytes": 2585768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden9_tb.glb",
+   "md5": "e2a8029b6f2dba1a6073dd4a8e9c186c",
+   "bytes": 2585768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_tb_BC4.png",
+   "md5": "42092a35515095c6d3191de1d9cb05f8",
+   "bytes": 11113684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_tb_N4.png",
+   "md5": "0e3fe22a5f0cb3fbfba97f76219d4eb7",
+   "bytes": 25933655,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden9_tb_ORM4.png",
+   "md5": "ac58f0987ab2a7e13623dc23981fe310",
+   "bytes": 11633384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden10_te.glb",
+   "md5": "85e139f569c5d5550353d344ef488149",
+   "bytes": 3253352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden10_te.glb",
+   "md5": "85e139f569c5d5550353d344ef488149",
+   "bytes": 3253352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_BC4.png",
+   "md5": "604c0b161dc790ae0b219b78fc42b5a6",
+   "bytes": 4324975,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_N4.png",
+   "md5": "f254ec0614c4204268b7f9e9bb002eab",
+   "bytes": 7986850,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_ORM4.png",
+   "md5": "3b5e4d78cfea9c546cd91768b8d6a31a",
+   "bytes": 3086770,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_BC4_rose.png",
+   "md5": "a55fa5d4eb444070865227fc1f307f91",
+   "bytes": 4041596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_BC4_violet.png",
+   "md5": "3b2af40731fff8d8e9651abdf555a0ad",
+   "bytes": 4120949,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_BC4_green.png",
+   "md5": "e439588f40be2b8f5535425381f98c5f",
+   "bytes": 4097506,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_te_BC4_gold.png",
+   "md5": "f336f6d2a1c6b80640b875fcec8f3bb8",
+   "bytes": 4047584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden10_own_pale.glb",
+   "md5": "b8dba024c8823133e1d8c4771b373737",
+   "bytes": 1362736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden10_own_pale.glb",
+   "md5": "b8dba024c8823133e1d8c4771b373737",
+   "bytes": 1362736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_own_pale_BC4.png",
+   "md5": "c3ca7ca5898ba61ffbfb4b2143cef752",
+   "bytes": 2594255,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_own_pale_N4.png",
+   "md5": "84def630286701030bc144491bf30475",
+   "bytes": 5948568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_own_pale_ORM4.png",
+   "md5": "f87e95ec859c479bc3098a9e572d9752",
+   "bytes": 2727882,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden10_m1.glb",
+   "md5": "07c5d490b92002cc3310c66ab444ddcf",
+   "bytes": 1848608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden10_m1.glb",
+   "md5": "07c5d490b92002cc3310c66ab444ddcf",
+   "bytes": 1848608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m1_BC4.png",
+   "md5": "8ed9e3ed9bba44244ab550b91ecb2bf1",
+   "bytes": 2864413,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m1_N4.png",
+   "md5": "94da0332e694aee1d8b5ddc8b0f9fdb9",
+   "bytes": 6701632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m1_ORM4.png",
+   "md5": "e1481bc7b464eebc0d1b0fd2126d0a7c",
+   "bytes": 2779236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden10_m2.glb",
+   "md5": "9ef6727663ac290dc9b60af838f07c19",
+   "bytes": 2179652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden10_m2.glb",
+   "md5": "9ef6727663ac290dc9b60af838f07c19",
+   "bytes": 2179652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m2_BC4.png",
+   "md5": "d38f9139aff29f7c67a5193263f05a89",
+   "bytes": 2512230,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m2_N4.png",
+   "md5": "198fc95c7f3e6d20a9c374e7c898e526",
+   "bytes": 6002292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden10_m2_ORM4.png",
+   "md5": "b0bd361789787d3e01e769137cfd7c4a",
+   "bytes": 2607580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden11_te.glb",
+   "md5": "317a52c4dfe0300efe580f01123b2525",
+   "bytes": 3351260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden11_te.glb",
+   "md5": "317a52c4dfe0300efe580f01123b2525",
+   "bytes": 3351260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_BC4.png",
+   "md5": "e872584eaf07dfd429165ca5fb83eb64",
+   "bytes": 4379414,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_N4.png",
+   "md5": "49db8bbf6c92f3f1a178a7b7190657b3",
+   "bytes": 7350112,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_ORM4.png",
+   "md5": "15b4114c1d964564a319b6efab63376e",
+   "bytes": 4248233,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_BC4_rose.png",
+   "md5": "41d6017c1821accbe592c4687da7bb8f",
+   "bytes": 4143546,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_BC4_violet.png",
+   "md5": "4365b17189cc530e3db2750b77d920b9",
+   "bytes": 4270013,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_BC4_green.png",
+   "md5": "636d4e9ca652b4ef75baf44e3eb0a2be",
+   "bytes": 4287293,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden11_te_BC4_gold.png",
+   "md5": "5a0dd8b0fd4882623b3eecfd573e1606",
+   "bytes": 4196355,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243.glb",
+   "md5": "ef24887ae628e9a1251cfba07da82cf6",
+   "bytes": 2287820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l1.glb",
+   "md5": "7a474b4ad8dd9cca93ed52354a9db74f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l2.glb",
+   "md5": "92089b2db6a89039332125afbe45ceb7",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l3.glb",
+   "md5": "fef4c546ce7b2456764f904aaaf4ba46",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l4.glb",
+   "md5": "8c74324bcda2dcf1dff17756c808bed5",
+   "bytes": 28500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243.glb",
+   "md5": "4862f7f1d1be8c9cf8e64d64b929d010",
+   "bytes": 2374936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l1.glb",
+   "md5": "8dc98b98a53057965cabbcbaaae46ed1",
+   "bytes": 469596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l2.glb",
+   "md5": "eace0afb861c072c4e3646e2d506d81a",
+   "bytes": 113232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l3.glb",
+   "md5": "57c3e8e054a0ef1be55aeb83bac1bc10",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l4.glb",
+   "md5": "1e2e6d090877cc31d6c59b00c4cd3971",
+   "bytes": 28664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243.glb",
+   "md5": "12e3c62f06059a48081b99ca2b453374",
+   "bytes": 2221412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l1.glb",
+   "md5": "e7c278b56fc8892f797b59393e7cc71f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l2.glb",
+   "md5": "7b9903f95c52c03591526522ddf5ef59",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l3.glb",
+   "md5": "1100edde49ec0e4c1b0bf13e3a57dc79",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l4.glb",
+   "md5": "dbce1a5bc228b34fae3c8190d6441dde",
+   "bytes": 32308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244.glb",
+   "md5": "3f48c27feda3189fb6216de80b17cd19",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l1.glb",
+   "md5": "8aeda0560308e3345c793273776f98ec",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l2.glb",
+   "md5": "cfe4d05dc03f48ddb15b6bc9c0aa9ff7",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l3.glb",
+   "md5": "c46102dcfb77e92cd249c3c9564dbbe4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v244_l4.glb",
+   "md5": "0ff38a2044400ce21a4bb979dd1fa72c",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244.glb",
+   "md5": "db6540bcbef0bf88f2977f00ded91a43",
+   "bytes": 1821688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l1.glb",
+   "md5": "e1e74bbf2045098fe2bc4949ab1625ce",
+   "bytes": 576296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l2.glb",
+   "md5": "e6dfc669ad5e0e7bc04d181e043a9f4a",
+   "bytes": 146124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l3.glb",
+   "md5": "8b1307a85cd8281db9f70738e54995f4",
+   "bytes": 45472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v244_l4.glb",
+   "md5": "b84e391e8fff1cc9420afd750641afbb",
+   "bytes": 17544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244.glb",
+   "md5": "9a431de500657339b1292dfba91e4183",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l1.glb",
+   "md5": "b4927cb398daac7170d739caed93a9f2",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l2.glb",
+   "md5": "3d654b3482e29b11476d78297b8819f9",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l3.glb",
+   "md5": "fd72ba3ec0559ac656e04db3d5fac43b",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v244_l4.glb",
+   "md5": "138e0c461b92b22ed6b03081e5382c61",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244.glb",
+   "md5": "a4183455ebd4c6a088273f76d1e74ad9",
+   "bytes": 1809072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l1.glb",
+   "md5": "12fae6a91e2a22b9f8c437e77f4cdeed",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l2.glb",
+   "md5": "4d6bcfcfb406f0ee00e3bf2a02ca3d89",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l3.glb",
+   "md5": "f8a726426fc95959ede227465ba82696",
+   "bytes": 46020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v244_l4.glb",
+   "md5": "c6307aa8096ddcf8ec80bb183252be66",
+   "bytes": 16616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v244.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245.glb",
+   "md5": "5c0b088f24425c7a2677ffeeb13e86fd",
+   "bytes": 1778468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l1.glb",
+   "md5": "c63ebdba65ecad1a14c288d8d533137e",
+   "bytes": 612832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l2.glb",
+   "md5": "ba55657341bf190a8727b00a5b02132a",
+   "bytes": 157936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l3.glb",
+   "md5": "a75ed8e461eb0aa106fd88abe945346c",
+   "bytes": 48796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v245_l4.glb",
+   "md5": "971c008b68e29b0f07896801b5bab3e8",
+   "bytes": 15188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245.glb",
+   "md5": "5b0025619de5309b67acab8a385adeda",
+   "bytes": 1774136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l1.glb",
+   "md5": "d5eade682499c6277826094a33d20c18",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l2.glb",
+   "md5": "4a0f19495220a19283378e03d1b1798b",
+   "bytes": 157908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l3.glb",
+   "md5": "76f7a32b40b061d175717c3b9a788328",
+   "bytes": 48768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v245_l4.glb",
+   "md5": "a792a3b7a9885ba59cfee81868f95525",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v245.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246.glb",
+   "md5": "f1700675ace73f1ee2eaec4ad2f2577d",
+   "bytes": 1079556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l1.glb",
+   "md5": "2f1dc7dbfe466039dd46957c8490c61b",
+   "bytes": 374908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l2.glb",
+   "md5": "4d3dd3e668181de7ff0ddfc9a0181381",
+   "bytes": 127704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l3.glb",
+   "md5": "29e250f5eb338c4d41b2758aefca2635",
+   "bytes": 31940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_d_v246_l4.glb",
+   "md5": "f31389d5e278532efeb02ae9630e4ea3",
+   "bytes": 10056,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246.glb",
+   "md5": "b5546b3acaf2fb2737075fce3f25ce31",
+   "bytes": 1080220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l1.glb",
+   "md5": "21405151ff0c5ebbf39260df96962b09",
+   "bytes": 375440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l2.glb",
+   "md5": "f936483aeae751a42eac1152d3074a35",
+   "bytes": 127852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l3.glb",
+   "md5": "738acecce604335a821332f2fef99518",
+   "bytes": 31936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_e_v246_l4.glb",
+   "md5": "456c03feb614b7ac03d700460fd7f233",
+   "bytes": 11132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246.glb",
+   "md5": "656a3ad2bb4407c13b94cc2ab7b35dc1",
+   "bytes": 1079892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l1.glb",
+   "md5": "c9d20703f568780e7761b56028fa7e8d",
+   "bytes": 375004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l2.glb",
+   "md5": "d155a43f6cc41f937256dcedb5ee9d50",
+   "bytes": 127176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l3.glb",
+   "md5": "eca27cfb82d017f2826919d4d013bc67",
+   "bytes": 31584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_f_v246_l4.glb",
+   "md5": "70e980e8f152d82ec684ddfb553d5e7a",
+   "bytes": 10272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246.glb",
+   "md5": "9476ed9644f696b9fab90b2309bb4a1c",
+   "bytes": 1079568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l1.glb",
+   "md5": "b4a6fdd31902afedcb7a3de7b5708e84",
+   "bytes": 374912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l2.glb",
+   "md5": "b73595dca84d2f16c82ff91255a41425",
+   "bytes": 127708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l3.glb",
+   "md5": "478b0fac54f5d72ce7b71cac24ed05d7",
+   "bytes": 31944,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_d_v246_l4.glb",
+   "md5": "cf2eb0996b66a3e433244398f8354718",
+   "bytes": 10060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246.glb",
+   "md5": "f60ebb52c679d6be4d2d5daf7e9f0a7a",
+   "bytes": 1080232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l1.glb",
+   "md5": "5319cd275d123bcaab47d0b886fc4183",
+   "bytes": 375444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l2.glb",
+   "md5": "61180f05c16aa163746ba8e20dcf0f28",
+   "bytes": 127856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l3.glb",
+   "md5": "472e5ec6df4e8f906f8b2739cdad276a",
+   "bytes": 31940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_e_v246_l4.glb",
+   "md5": "840225c4b7c9a3158036be4bc8228b98",
+   "bytes": 11136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246.glb",
+   "md5": "9c0758f52b23ae8856b333226f8fd389",
+   "bytes": 1079904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l1.glb",
+   "md5": "db3733ff84f4b3e7f7e4c7970c2ad90f",
+   "bytes": 375008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l2.glb",
+   "md5": "2bd2fdbaf7968131d2c8685dba8234f5",
+   "bytes": 127180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l3.glb",
+   "md5": "0b0e4bf1b29f4e6aac0f92182acd08a1",
+   "bytes": 31588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_l4.glb",
+   "md5": "67f885628814249709a7809f93b0de44",
+   "bytes": 10276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v246.tar",
+   "built_by": "tools/reef/kit/hero_fingers.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247.glb",
+   "md5": "a2d640e87d04b45898a20f6e5075ea1c",
+   "bytes": 1793664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l1.glb",
+   "md5": "f986c25d352264abe83f6db85e5d301c",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l2.glb",
+   "md5": "d271a4b8544064b6b4b3f4e08b04fdca",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l3.glb",
+   "md5": "00368dd6b98520b9e98852352d9bf83a",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v247_l4.glb",
+   "md5": "485e5ae6d4045342c253b2611189ecd7",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247.glb",
+   "md5": "b33a98b01f45583b92f14bdc125ea5b4",
+   "bytes": 1793664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l1.glb",
+   "md5": "a2bb4ed1b7fa9789a8ad070c8a58e4f8",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l2.glb",
+   "md5": "5be43df255d6fbfc8c0250417045a0ad",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l3.glb",
+   "md5": "0e3ea33c6cd1e2175b0f33f06a56b100",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v247_l4.glb",
+   "md5": "c7b52a8037004a8f8dc6ed0ed0d91b8b",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247.glb",
+   "md5": "2ae26efaaad6933cf7b2765cd86e0b99",
+   "bytes": 1791120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l1.glb",
+   "md5": "c14c199226dbc15aa692b44a3c06444a",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l2.glb",
+   "md5": "82dfab775d94dc5ef3b1699bc551cfbb",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l3.glb",
+   "md5": "13261278cf2ecaad14a2d7bdf726a36b",
+   "bytes": 46016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_rose_v247_l4.glb",
+   "md5": "fad7f9a57e4c6de19f25e28537f2db0a",
+   "bytes": 15776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247.glb",
+   "md5": "2075657506f08376410bb161af3da30d",
+   "bytes": 1791120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l1.glb",
+   "md5": "9c7bbb67b3b8586834b2e953dcc25931",
+   "bytes": 577448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l2.glb",
+   "md5": "556fc4edfe33b8a6e52afa0b39125cc7",
+   "bytes": 146828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l3.glb",
+   "md5": "964ef67396c3ba4960c8b1ac9ea2d535",
+   "bytes": 46016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_b_teal_v247_l4.glb",
+   "md5": "1390c39c4f5db10f745a46e6b335998e",
+   "bytes": 15776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v247.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247.glb",
+   "md5": "738b8ca1b0189787c636dc3c6f56af70",
+   "bytes": 1766412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l1.glb",
+   "md5": "e3665cda6f4123366032f3989c5f95c5",
+   "bytes": 612448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l2.glb",
+   "md5": "89a78862668e90c7c70384e5c5583ca3",
+   "bytes": 158064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l3.glb",
+   "md5": "1627a70730972e4dbe47dcdfad74be0e",
+   "bytes": 48860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v247_l4.glb",
+   "md5": "0f355ce4143cf1815ac05c9c56f297bf",
+   "bytes": 15252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247.glb",
+   "md5": "04098823a55ca13f64a42400780a72f1",
+   "bytes": 1756140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l1.glb",
+   "md5": "0beab3a8bb85e077023d7959e9e9f5f1",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l2.glb",
+   "md5": "3f7e03d9a9067c69a123f7573fc21c51",
+   "bytes": 158004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l3.glb",
+   "md5": "5abb37ad57684c10b82dcce2eb348f78",
+   "bytes": 48828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v247_l4.glb",
+   "md5": "9592b801baf4aab7ff876f90de663e90",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v247.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248.glb",
+   "md5": "adf86408e652973809279c9d1f54a7d7",
+   "bytes": 1002000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l1.glb",
+   "md5": "66eddf4932975014458f2f315f48c0af",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l2.glb",
+   "md5": "be33d783c890726fc744031902732c01",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l3.glb",
+   "md5": "7746511bb53b3425f311f7cf469cf4d2",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v248_l4.glb",
+   "md5": "3b6cd25585efa67a9416164532d3a5ef",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248.glb",
+   "md5": "f4837bc1af92d18951eb90371412e1e9",
+   "bytes": 1002000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l1.glb",
+   "md5": "53e9b4702b697e3ce6eba5b09637de1f",
+   "bytes": 575768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l2.glb",
+   "md5": "f51fad78bffb00da0893935250501235",
+   "bytes": 146092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l3.glb",
+   "md5": "03878f68e7820c08f05916a7de04b19a",
+   "bytes": 45696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal_v248_l4.glb",
+   "md5": "3c9bdfb069cf737f954464bb5fae237d",
+   "bytes": 45304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_shelves_v248.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248.glb",
+   "md5": "caf224d9dc4074d459bed51886901890",
+   "bytes": 977168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l1.glb",
+   "md5": "16f39aae1e8d048d35552d372d24a4bb",
+   "bytes": 612448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l2.glb",
+   "md5": "cdfbfd10a0e29bbd3adf3607a366e779",
+   "bytes": 158064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l3.glb",
+   "md5": "8ae1cc6ff3393c7e631c132e72a75d93",
+   "bytes": 48860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_l4.glb",
+   "md5": "681d1f0fc5e4930d6b84f988ab64464c",
+   "bytes": 15252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248.glb",
+   "md5": "0f42d7865622b3c948245af4b8b258c4",
+   "bytes": 967084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l1.glb",
+   "md5": "da6af7ea72fda5eba60176288225a993",
+   "bytes": 612404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l2.glb",
+   "md5": "4e46d064448ccbc3e37e1f0a4ed969e3",
+   "bytes": 158004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l3.glb",
+   "md5": "aa0f32d991b51cea62ffe452a953d618",
+   "bytes": 48828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_b_salmon_v248_l4.glb",
+   "md5": "79660a005a6e7da713d1d922bb473116",
+   "bytes": 15224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_cushions_v248.tar",
+   "built_by": "tools/reef/kit/hero_cushion.py 0.2.1 (hero corals, 25 Dec 2026)"
   }
  ]
 }

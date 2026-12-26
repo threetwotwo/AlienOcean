@@ -10,7 +10,7 @@ import argparse, hashlib, json, os, re, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from batch import swap
 KEY = 'assets/world/lagoon_keyframe/style_nemo/'
-SKIN, LIVING = (re.search(r'const %s := "(\w+)"' % k, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../world_dress/dress_cell.gd')).read()).group(1) for k in ('SKIN', 'LIVING'))   # a row with "living" brings the skin of a covered stone (cover.py)
+SKIN, LIVING = (re.search(r'const %s := "(\w+)"' % k, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../world_dress/dress_cell.gd')).read()).group(1) for k in ('SKIN', 'LIVING'))   # a row with "living", or a stone of its own (stone_own.py), brings the skin of a covered stone (cover.py)
 
 
 def md5(p): return hashlib.md5(open(p, 'rb').read()).hexdigest()
@@ -24,7 +24,7 @@ def main():
         n = w['piece']; d = next((q for q in a.pieces if os.path.exists(os.path.join(q, n + '.glb'))), None)
         if d is None: sys.exit('no finished piece ' + n)
         if not (a.skin and os.path.exists(os.path.join(a.store, KEY + n + '.glb'))): todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')]
-        todo += [(os.path.join(d, 'T_%s_%s.png' % (n, t)), KEY + 'baked/T_%s_%s.png' % (n, t)) for t in (q + (LIVING if w.get('living') else SKIN) for q in ('BC', 'N', 'ORM'))]
+        todo += [(os.path.join(d, 'T_%s_%s.png' % (n, t)), KEY + 'baked/T_%s_%s.png' % (n, t)) for t in (q + (LIVING if w.get('living') or 'stone_own.py' in w.get('grow', []) else SKIN) for q in ('BC', 'N', 'ORM'))]
         todo += [(os.path.join(d, 'T_%s_BC%s_%s.png' % (n, LIVING, q)), KEY + 'baked/T_%s_BC%s_%s.png' % (n, LIVING, q)) for q in w.get('rec_keys', {}).get('coats', [])]   # its colours for other places
     clash = [k for s, k in todo if os.path.exists(os.path.join(a.store, k)) and (k.endswith('.png') or md5(os.path.join(a.store, k)) != md5(s))]
     if clash: sys.exit('in the store with other bytes, give the new growth a new name: ' + ', '.join(clash))

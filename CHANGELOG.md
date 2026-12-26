@@ -4,6 +4,93 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lighter shelf and cushion corals (25 Dec evening, hero corals thread)
+- `kf_shelf_a_<teal|rose>_v248` and `kf_cushion_<a_rose|b_salmon>_v248`: the finest level has 24,000 triangles instead of 46,000 (the pink ledge stands at its drawing limit), all other levels as in v247. They replace those four of v247; shelf b stays v247. `hero_shelf.py` and `hero_cushion.py` 0.2.1.
+
+## Finger corals that are no round balls, and roots under the shelf and cushion corals (25 Dec evening, hero corals thread)
+- What you will see once they are placed: the gold reef at her start is no longer a row of equal round balls, and the teal shelf grows down over the edge of its rock instead of standing over a black hole.
+- `tools/reef/kit/hero_fingers.py` 0.1.0 grows `kf_kit_fingers_<gold|violet>_<d|e|f>_v246`: d a flat mat with bays (1.6 x 1.0 m), e high at one end (1.5 x 0.9 m), f with one side broken off, bare stubs and young fingers (1.1 x 1.1 m). Far levels from 3, 6, 11 and 17 m.
+- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace.
+
+## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), in the game since 26 Dec with Gary's yes
+- What you will see: at her start the violet tower and the cream sand before it stand in one warm pool of sun (the sand there was grey brown); the water right behind the reefs is calm and deep, only the upper part of the picture ripples.
+- New "sunny" of a level's warm place ("sun": "places", 0 = as before): how far it keeps the drifting shade between the gaps of sun off itself. For the star of a view that no placing of the gaps can serve without losing another. Test T14.
+- The garden's two older warm places are gone: at 1.7 and 1.5 x plain sun they had done nothing since its sun ("base") went to 2.1. Same picture without them; T14 now fails such a place.
+- "under_band" .6 (was 1) and it ends sooner toward the horizon.
+
+## The calm garden's corals stand in broad fields of one colour (25 Dec night, garden picture thread), in the game since 26 Dec with Gary's yes
+- What you will see: where dozens of small corals of many colours stood dotted over a rock, they now stand close together in wide cushions, one colour a field: golden at her start, violet at the domes, rose, teal and gold at the ledge. Shelves of plate coral lie over the golden reef and over the ledge. Small corals on the sand lie in beds at the reefs' feet, no longer one by one.
+- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral, with small ones close under its rim: "skirt"), "sizes" (three clearly different ones side by side), "drift" (a bed on the sand), "swap", "drop", "at_most", "hidden" (corals no view can see go as the very last thing, so nothing else moves), "new" (a piece the place has none of yet), "newer" (the same coral in a newer make, in its old seats); the plans are `tools/blockout/garden_steps/cushions.json` and, on its result, `fingers.json`. The clownfish's home is always left open.
+- Red fans on the crown of the domes became lavender: at 12 m the water leaves red only brown, however light its paint.
+- Two new corals from the hero corals thread stand in it: a teal shelf (`kf_shelf_a_teal_v248`) over the ledge and a broad low rose one (`kf_cushion_a_rose_v248`) on its near slope. The golden reef at her start wears finger corals that are no round balls (`kf_kit_fingers_gold_d`, `_e`, `_f_v246`).
+- 32 stones, 2,330 living corals (2,348 before), 7,195 with shells.
+- `tests/test_calm_garden.gd`: the slow visitor, her camera up, stays on the side of the clownfish where she is. She was drawn back to one fixed place, swam round and round over them when she had come a little higher, and never had one still in the picture. Checked on the garden before too: passes on both.
+
+## The calm garden's light, next step: a living surface at the meeting, her golden reef in the sun (25 Dec night, water and light thread), in the game since 26 Dec with Gary's yes
+- What you will see: above the meeting the water shows a soft, pale, broken band of ripples where it was one flat teal; at her start the golden reef's top plates stand in the sun.
+- New level water number "under_band" (0 = not; the garden 1): looking level, no wave opens a window to the sky, so far waves that tip toward the eye catch some of its pale light. An art lever; places that do not ask for it keep their surface.
+- New placing of the garden's gaps of sun ("cloud_m" 8.78, "cloud_at", "cloud_t"), found with `tools/light_truth/gap_search.py`; the two ochre plates are named in "sun_on".
+- Tried and left out: letting a gap of sun darken the shafts in a place with a light grid. The garden has no grid and has that dark already (difference 0.18 of 255).
+
+## The calm garden gets a far part: reefs in the haze, shafts of sun, a table coral (25 Dec evening, garden picture thread), in the game since 26 Dec with Gary's yes
+- What you will see: at her start and half way in, paler blue and turquoise reefs stand behind the near ones where the water was empty; soft shafts of sun come down; the pink slab at the domes is a grown table coral; the corner behind her head in the meeting picture is quiet and dusky.
+- New `tools/blockout/garden_step.py` 0.1.0: one more reef into a place that stands already, from a plan in words (`tools/blockout/garden_steps/far_reefs.json`): a stone turned, scaled and sunk to a height, whole fields of one kind grown on its faces, and as many corals taken out elsewhere (first those nobody can see), so the number stays 2,348. It also sets how light named corals stand in a box. Run it on the scene before the step, never on its own result.
+- `tools/blockout/place_keyframe.gd`: a try may set the light on the --cast's girl and fish ("her", "lamp", "fish").
+- `world_dress/light/calm_garden.json`: "glow_beams" 8.
+- The far school half way in is 110 golden snappers of 29 cm (180 small striped fish read as pebbles). The key picture's right edge and lower left corner are quieter.
+- `tools/coherence_shots.gd`: the planted fault for the coral paint knows the shader's new line again (proof: healthy lagoon 1.52, fault 63.3, limit 3.0).
+- Joined: finer stones (garden10, and garden11 with a grown foot, rock thread), softer edges and a brighter middle (light thread 14:10, cloud_edge, tint_from), table coral and velvet only on the sunny side (hero corals thread), ripples half way in (floor thread).
+- 32 stones (25 before), 7,213 corals and shells (7,213).
+## Great smooth boulder corals, ready to place (25 Dec, hero corals thread)
+- What you will see once they are placed: broad calm masses about 2.5 m wide between the crowds of small finger corals (two blind judges: "too many small equal finger corals").
+- `tools/reef/kit/hero_boulder.py` 0.1.0 grows `kf_boulder_a_violet_v243`, `kf_boulder_b_mint_v243`, `kf_boulder_c_ochre_v243` (massive Porites: lobes of many sizes, two or three hills, star cups 15 mm wide; 40,000 triangles near, four far levels from 6, 12, 20 and 32 m). They replace domes of 0.55 m stood at 2 to 4 times their size, whose cups grow into rings as wide as a hand. No scene names them yet.
+
+## A true table coral, and velvet that lights up only in the sun (25 Dec, hero corals thread)
+- What you will see: the pink slab at the domes is now a table coral in three thin tiers on a forked stalk, leaning out so its tops show from below; near corals no longer wear one pale outline all round; the near salmon corals are deeper, with darker gaps.
+- The slab was a small soft coral (leather_toadstool) stood at 5.5 times its size. `tools/reef/kit/hero_tiers.py` 0.1.0 grows `kf_tiers_a_rose_v242` (2.5 m, 56,000 triangles near, four far levels); it stands on the shelf in front of the pillar, one piece for one piece.
+- Coral life 0.5.0 (`look/coral_life.gdshaderinc`, `look/seabed_surface.gdshader`): the fuzz takes the sun only on the side that faces it, takes a third less of the water's own light, and thins out within 4.4 m of the eye. A hard coral weighs 11,133 on the M1 (was 11,088; limit 12,000).
+
+## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
+- What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
+- Layout: 25 stones (one new ridge left of the way), 7,212 corals and shells as before (7,233). Made by the picture's own scripts (project files, big_shapes_dec24/next_round_dec25), baked by `tools/blockout/calm_garden_level.py`.
+- A level may now say how its bare stones are painted: `"stones": {"paint", "deep", "floor"}` in profile.json (`look/rock_surface.gdshader` paint_k, paint_deep, paint_floor); a coral's stony foot wears the same (`foot_paint`). Film stills: bare rock has a sixteenth of the light of the corals on it, ours had more than the corals. Every other place is as before (1, 1, 0).
+- A place says itself how much deeper than over the lagoon the deep water's blue begins near the eye ("tint_from" in its light, m; the garden 14, everywhere else 0 = as before). Counted from "neutral" it would have taken that blue out of the Canyons, the First Cave and the Coral Trees unseen (test_level_light T13).
+- `tools/blockout/level_stills.gd` puts every number back before the next look; until now a look could leak into the views after it.
+
+## The garden's light: sunny near her half way in, shafts without a wall, a surface that sparkles (25 Dec, water and light thread)
+- What you will see: half way in the sand before her is warm and sunny, the green corals and the great anemone stand in the light (that spot lay in full shade); no shaft ends like a curtain at the domes; the bright patches overhead have lighter and darker waves in them.
+- "glow_beams" 6 (8 in round 56): looking into the sun, at 8 each shaft began as a glowing blob.
+- The gaps of sun lie anew (10 m apart, found with `gap_search.py`; T12 names the near sand and the green corals). "edges" .25, "net" -.7.
+- New "beam_soft" of a level's "sun" (m, 0 = off; the garden 2.5): over how much of the sun map a shaft is spread, so the ground keeps its crisp rim (`look/god_beams.glsl`). Other places are unchanged.
+- `look/sea_under.gdshader`: the tones inside a wide window ("under_crisp") are laid on after its brightness is rounded off, before that they were pressed flat again.
+
+## The garden's next light: one group in the sun in every view, gold that stays gold (25 Dec, water and light thread)
+- What you will see: at the meeting the girl, the snapper, the pink ledge, the brain corals stand in the sun together, with the teal and lilac corals and the pink crown behind her in shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. Reefs more than 14 m away step back into blue haze, far dunes melt into the turquoise water. The ripples overhead have a clear form each, no blurred streaks, and tones inside the wide bright patches. The middle of the picture is its brightest part, the edges are quieter, as through a film lens.
+- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. A place may now say "tint_from": how many metres deeper than over the lagoon that blue begins (`world_root.gd _grade_floor`, test T13). The calm garden says 14; a place that does not ask (lagoon, canyons, coral trees) looks as before.
+- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) "sand_red" (the red of the floor's own paint), "sand_far" (how fast the floor loses it with distance), "red_to" (how far off things keep the red the eye gives back) "edges" (the light lost at the picture's corners) and "under_crisp" (the blurred rim of each bright ripple overhead drawn together).
+- `world_dress/light/calm_garden.json`: gaps of sun 11 m apart, deeper (clouds .84) and with a crisper rim (new "cloud_edge" [-.3, .2]; a place that does not ask keeps the soft one), shade no longer lifted, "red" 1 up to "red_to" 14 m (gold keeps its red over the way to her eye), "sand_red" .78, "sand_pale" .42 and "sand_far" .07 (sand stays cream near her), "under_crisp" .45, "edges" .4, "far_blue" 0. Supersedes this morning's.
+- New `tools/light_truth/gap_search.py`: finds where the gaps must lie so that all of a profile's "sun_on" and "sun_off" fit; test T12 then checks it.
+
+## Corals wear velvet (25 Dec, hero corals thread)
+- What you will see in the calm garden: corals with a dark, rich body and a soft pale coat along every outline, instead of bright, even paint. Pinks are deep coral, violets and teals glow on their shaded side.
+- Why: nine critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge". Measured: a film coral's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8.
+- `look/coral_life.gdshaderinc` 0.4.0: life_fuzz (a coat of fine hairs, thicker the more you look along it; it takes the sun far round a lobe and the water's light in the shade), life_body (how light the skin under it is), and from 0.3.0 life_glow (thin arm ends glow in their own colour, only where the sun does not hit). life_fuzz 0 leaves the bare painted skin, without a rim.
+- Polyps on near branches are less pale (`world_dress/polyp_field.gd`).
+- Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
+- Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
+
+## The garden's last three bare stone faces (25 Dec, rock thread), in the game since 26 Dec with Gary's yes
+- What they show: the pale ledge half way in has blocks and steps instead of one smooth slope; the rock between the pink corals is a quiet brown rose, not raw red; the big far reef stands on the sand, its narrow end no longer leans over in a straight cut.
+- `finish_head.py` record key `foot` (`cover.py footed`): under a stone's belly the shape goes down to the sand. `stone_seats.py` slides what lay under the belly out to the new face (give it the level's folder).
+- The far reef's first foot was a box where the sand lies low. Now it is grown: ledges, buttresses and gullies that widen down to the sand (`cover.py footed`, `foot` = [height, base]): `v8_head_garden11_te`, list `stones_garden11.json`, replaces garden10_te.
+- New: `v8_head_garden10_{te,own_pale,m1,m2}`, list `stones_garden10.json`, in place of garden7_te, garden8_own_pale, garden4_m1, garden5_m2.
+
+## Stones of their own for the garden's weakest faces (25 Dec, rock thread)
+- What they show: the green ledge and the pale stone half way in and the two reefs at the start have crisp grain and ledges. They were great hills sunk into the sand, so only a part of their texture ever showed (green: 26 of 366 square metres).
+- `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
+- New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
+- The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+
 ## The gill cover's edge is painted where it really is (26 Dec, fish faces thread)
 
 - A flat grey ribbon stood behind the trevally's gill cover. The mesh carries the cover's skin 0.2 to 1.2 % of the body past the end of the form's bone, and the coat drew its shade from the bone's end: the cover's own edge wore the shade meant for the flank, and showed as the cover swung out. The coat now takes the edge from the mesh (`coat/skin.py` `real_edges`): pale skin to the edge, the shade behind it, the flank's scales right up to it. Test in `test_cheek_bones.py`. Fish show it once packed again.
