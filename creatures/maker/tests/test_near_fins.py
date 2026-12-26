@@ -168,6 +168,12 @@ def test_short_rays_do_not_wave_by_the_threads_length():
     assert np.abs(N.refine(card(), 'dorsal2')['V'][:, 2]).max() > 0.002          # an ordinary fin waves as before
 
 
+def test_a_fins_sheet_has_one_way_out():
+    # (26 Dec, the moorish idol: behind the thread the crowded short rays' columns ran back over each other, the way out flipped there and the margin's wave threw those points to the other side)
+    g = np.zeros((3, 6, 3)); g[..., 0] = [0, 1, 2, 1, 0.5, 3]; g[..., 1] = np.arange(3)[:, None]
+    n = np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)); assert (n[..., 2] < 0).any() and (n[..., 2] > 0).any(); one = N.one_side(n)[..., 2]; assert (one >= 0).all() or (one <= 0).all()
+
+
 def test_a_solid_black_fin_stays_black():
     from creature_maker import ao_style as A
     P = dict(A.PROFILES['nemo']); dark = np.array([0.019, 0.017, 0.017]); assert A.lum(A.fin_colour(dark, dict(P, silver=None))) > 0.1 and A.lum(A.fin_colour(dark, dict(P, silver=None), True)) < 0.03

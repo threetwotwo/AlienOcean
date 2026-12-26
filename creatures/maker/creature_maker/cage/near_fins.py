@@ -58,6 +58,12 @@ def off_flank(g, t, form):
     return g + push[..., None] * grad(form.sd_flank, g)
 
 
+def one_side(n):
+    """a fin's sheet has one way out of its plane. Where short rays crowd behind a trailing thread the sheet's columns run back over each other and the way out read off them flips: its margin's
+    wave threw those points to the fin's other side, flakes that stood off a moorish idol's banner (26 Dec)."""
+    return n * np.where(np.sum(n * n.reshape(-1, 3).sum(0), -1, keepdims=True) < 0, -1.0, 1.0)
+
+
 def leave(g, t, body, q=4):
     """where each column of a fin's sheet comes out of the body, as T: its last crossing of the skin (points, normals), run smooth over a ray or so. A card
     starts inside the body, and how deep differs from ray to ray: a short low ray of a snapper's side fin comes out at a third of its length, a long one at a tenth."""
@@ -78,7 +84,7 @@ def refine(f, name, flat=False, body=None, form=None):
         x_ = np.clip((t - (1 - FINS.NOTCH_RUN)) / FINS.NOTCH_RUN, 0, 1); g = g + (_fine(g[-1:, ::q], np.linspace(0, nr - 1, nc), 1) - g[-1:]) * (x_ * x_ * (3 - 2 * x_))[..., None]
     if lies: g = off_flank(g, t, form)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
-    ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
+    ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = one_side(np.cross(dU, dT)); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
     gap = np.linalg.norm(dU, axis=-1, keepdims=True) * q; out = np.clip(t, 0, 1)[..., None]; side, sag = 1.0, SAG * (1 - (1 - SOFT_FLAT) * np.clip(ph - sp + 1, 0, 1))[None, :, None]; show = float((f.get('median') or {}).get('rays_show', 1.0)); sag = sag * show      # (a thick plain skin hangs less between its rays and buries their ridges)
     if f.get('fan') and M == 2 * nr - 1:      # (a side fin's card has its web drawn in toward the body already, fins.PLEAT: the rest of the way)
         r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG * SOFT_FLAT - FINS.PLEAT
