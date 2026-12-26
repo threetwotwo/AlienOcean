@@ -24,6 +24,8 @@ day the milestone was reached.
 - `record.paint.fins.<fin>.own_hue`: a fin that is a pigment of its own is painted as measured. Two rules of the style ate that colour: every fin within 25 degrees of the back's hue was drawn to it, so a bluestripe snapper's lemon fins came out in the mustard gold of its flank (on three photos of living ones they stand 4 to 40 a* greener and up to twice as strong); and a silver fish's fins were held to a chroma of 54, so a bluefin trevally's cobalt tail, 75 to 90 on living ones, came out a pale sky blue.
 - `record.paint.marks[].own_hue`: the same for a bright mark on a silver fish (a bluefin trevally's electric blue specks and hem).
 - `record.paint.ground.scales.share` may be [back, belly]: how plainly each scale's free edge wears its own colour. A living bluestripe snapper's flank is a net of thin olive rims round pale yellow middles, its white belly hardly (iNaturalist, one sharp close-up, measured only); ours were pale discs without a rim.
+- Fins under the body hold their own pigment whole (`own_hue` fins only): the maker thinned a belly fin's colour as it thins the belly's, and the snapper's lemon belly fins came out cream.
+- Where a scale's free edge is the dark part (`paint.ground.scales` darker than the ground), the shade of its pocket steps back (`maps.RIM_OVER_POCKET`): dark in front and light behind, it cancelled the dark rim.
 - `tracer/living/trevally.json`: side fin and belly fins read again off a grown one. Their roots had stayed where the deeper young body carried them (the belly fins 0.045 of the length under the belly), and the side fin was as wide as a leaf; it is a long slender sickle.
 
 ## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")

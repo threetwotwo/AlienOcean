@@ -40,11 +40,7 @@
    "root": [[0.366, -0.131], [0.385, -0.1345], [0.404, -0.137]],
    "corners": [3, 6]
   },
-  "pectoral": {
-   "edge": [[0.353, -0.032], [0.438, -0.027], [0.538, -0.053], [0.618, -0.106], [0.56, -0.112], [0.5, -0.11], [0.44, -0.1], [0.395, -0.087], [0.358, -0.074]],
-   "root": [[0.353, -0.032], [0.3555, -0.053], [0.358, -0.074]],
-   "corners": [3]
-  }
+  "pectoral": {"edge": [[0.353, -0.034], [0.44, -0.036], [0.54, -0.062], [0.628, -0.105], [0.56, -0.1], [0.5, -0.093], [0.44, -0.084], [0.395, -0.076], [0.358, -0.068]], "root": [[0.353, -0.034], [0.3555, -0.051], [0.358, -0.068]], "corners": [3], "edge_from": "26 Dec: as three swimming ones hold it (iNaturalist, measured only): half closed, 0.045 to 0.05 of the length wide and drawn out to a point; the mean of nine traces was a spread fan, 0.073 wide"}
  },
  "fins_from": "read again 25 Dec on five living fish straightened to one length (iNaturalist, the five sharpest from the side): nine traces laid over one another had rounded every corner off. The belly fin is a sharp triangle on a narrow root, back and tailward belly fin end in a corner at their longest rays, the tail's tips are sharp, the side fin's root lies under the lowest stripe and is a knob only 0.042 of the length tall (iNaturalist 14126203 and four more; the traces had 0.053)",
  "mouth": {"corner": [0.092, -0.041], "fall": 1.35, "plate": 1.0},

@@ -91,6 +91,21 @@ def test_inside_a_mark_the_middle_of_a_scale_holds_less_pigment():
     assert mean(black)[0] > 5 and mean(gold)[2] < -10 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
 
 
+def test_the_pale_part_inside_a_mark_is_a_plate_not_a_spot():
+    """a sergeant major's bars had a pale dot in the middle of every scale: polka dots (blind judge, 26 Dec)"""
+    P, mid, SID, shp = scaled(); one = np.ones(len(P)); l = skin.to_lab(skin.net(np.tile([.012, .012, .02], (len(P), 1)), one, mid, one, K))[:, 0]; pale = l > (l.min() + l.max()) / 2
+    assert .25 < pale.mean() < .6 and l[pale].std() < .25 * np.ptp(l)
+
+
+def test_a_running_out_mark_with_step_ends_in_whole_scales():
+    """its last scales are taken whole, one here, one there; without step they were rings round white holes, lace (blind judge on the sergeant major, 26 Dec)"""
+    P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i); r = np.random.default_rng(1).uniform(-.4, .4, len(n))[i]; big = n > .8 * np.median(n)
+    def read(step):
+        a = skin.lace(P, c, None, mid + r, np.ones(len(P)), 0.03, K, fade=0.04, step=step, SIDS=[SID])[0]; m = np.bincount(i, a) / n; half = big & (m > .15) & (m < .85); at = big & (np.bincount(i, c) / n > .3) & (np.bincount(i, c) / n < .7)
+        return np.sqrt(np.bincount(i, (a - m[i]) ** 2) / n)[at].mean(), m[at]
+    (ragged, _), (whole, m) = read(0.0), read(1.0); assert whole < .3 * ragged and np.ptp(m) > .7          # each scale of one tone, and neighbours differ
+
+
 def test_the_skin_shows_more_than_one_pigment_up_close_and_keeps_its_mean():
     """layers under and in the pigment: patches of other hues and scales that differ, while the patch as a whole keeps the coat's colour."""
     P, hs, col, _ = flank((0.75, 0.55, 0.3)); T = np.full(len(P), 0.6); SID = np.floor(P[:, 0] * 60) + 97 * np.floor(P[:, 1] * 60); on = np.ones(len(P)); a0 = skin.to_lab(col)
