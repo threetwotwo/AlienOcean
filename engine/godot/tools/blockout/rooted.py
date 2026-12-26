@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rooted.py 0.1.0 (big corals thread, 27 Dec 2026): do a place's corals root on rock? WORLD_RULES R16 (Gary 13 Dec "corals must not grow from sand", again 26 Dec: "Corals are growing on the sand bed again").
+"""rooted.py 0.2.0 (big corals thread, 27 Dec 2026): do a place's corals root on rock? WORLD_RULES R16 (Gary 13 Dec "corals must not grow from sand", again 26 Dec: "Corals are growing on the sand bed again").
 The lagoon's grower asks for hard ground at every seat; a place laid out by garden_step.py had no such check, so corals set "on the sand at a reef's foot" crept back in. This one reads a finished scene, whoever laid it out.
 A coral's foot = the lowest eighth of its body near its middle. It is rooted when at least half of the foot's points lie within REACH of a stone's face that stands over the drawn sand, or inside the stone.
 Kinds that do live on sand (mushroom corals, giant clams) are named in ON_SAND and are not asked; broken bits and shells are no corals.
@@ -23,8 +23,8 @@ def rock(s, sand):      # points on every stone's face over the sand, GRAIN apar
 def held(T, V):      # which points touch a stone's face or lie inside the stone; and how far each is from the nearest face
     T, way = T; d, i = T.query(V); return (d < REACH) | ((d < .6) & (np.einsum("ij,ij->i", V - T.data[i], way[i]) < 0)), d
 
-def foot(P):      # the lowest eighth of what stands within the inner 45 % of its reach: a broad table's low rim is no foot
-    F = P[np.hypot(P[:, 0], P[:, 1]) < .45 * np.ptp(P[:, :2], axis=0).max()]; F = F if len(F) > 5 else P; lo = F[:, 2].min(); F = F[F[:, 2] <= lo + np.ptp(P[:, 2]) / 8]; return F[::max(1, len(F) // 60)]
+def foot(P):      # the lowest eighth (at most 10 cm: a tall fan stands on its stem, not on its net) of what stands within the inner 45 % of its reach: a broad table's low rim is no foot
+    F = P[np.hypot(P[:, 0], P[:, 1]) < .45 * np.ptp(P[:, :2], axis=0).max()]; F = F if len(F) > 5 else P; lo = F[:, 2].min(); F = F[F[:, 2] <= lo + min(np.ptp(P[:, 2]) / 8, .1)]; return F[::max(1, len(F) // 60)]
 
 def corals(s):
     for e in s["reef"]:

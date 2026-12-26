@@ -61,7 +61,8 @@
    "scale": 1.2,
    "sink": 0.1,
    "gather": 2.6,
-   "reach": 1.6
+   "reach": 1.2,
+   "fit": 0.6
   },
   {
    "name": "c red fans",
@@ -74,7 +75,8 @@
    "scale": 1.15,
    "sink": 0.12,
    "gather": 2.6,
-   "reach": 1.8
+   "reach": 1.2,
+   "fit": 0.6
   },
   {
    "name": "d amber fan, out of stone 15",
@@ -87,7 +89,8 @@
    "scale": 1.2,
    "sink": 0.1,
    "gather": 2.8,
-   "reach": 1.8
+   "reach": 1.2,
+   "fit": 0.6
   },
   {
    "name": "d2",
@@ -100,7 +103,8 @@
    "scale": 1.0,
    "sink": 0.14,
    "gather": 2.0,
-   "reach": 1.6
+   "reach": 1.2,
+   "fit": 0.6
   },
   {
    "name": "e tiered coral",
@@ -112,8 +116,9 @@
    "turn": 150,
    "scale": 1.35,
    "sink": 0.12,
-   "gather": 2.8,
-   "reach": 1.6
+   "gather": 3,
+   "reach": 2.0,
+   "fit": 0.6
   },
   {
    "name": "f staghorn, tubes, brain, out of stone 25",
@@ -126,7 +131,8 @@
    "scale": 1.0,
    "sink": 0.12,
    "gather": 2.2,
-   "reach": 1.5
+   "reach": 1.2,
+   "fit": 0.6
   },
   {
    "name": "g1 far bank",
@@ -139,7 +145,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g1 far bank",
@@ -152,7 +159,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g1 far bank",
@@ -165,7 +173,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g1 far bank",
@@ -178,7 +187,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g2 far bank",
@@ -191,7 +201,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g2 far bank",
@@ -204,7 +215,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g3 far bank",
@@ -217,7 +229,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g3 far bank",
@@ -230,7 +243,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g4 far bank",
@@ -243,7 +257,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g4 far bank",
@@ -256,7 +271,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g5 far bank",
@@ -269,7 +285,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   },
   {
    "name": "g5 far bank",
@@ -282,7 +299,8 @@
    "scale": 1.5,
    "sink": 0.15,
    "gather": 3.0,
-   "reach": 2.4
+   "reach": 1.2,
+   "fit": 1.0
   }
  ],
  "root": {

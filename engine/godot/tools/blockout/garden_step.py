@@ -21,7 +21,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   free      places animals need stay bare: {"name", "at": [[x, y, z, r], ...]}, no coral's body within r of them; "cover" takes the same list as "leave", "gather" as [x, y, r]
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have, "least" = none under x of their own paint
-  ledge     half-buried ledges (the rock kit's: high broken side, low side under the sand): {"name", "piece", "at": [x, y], "turn": degrees, "scale", "sink": m, "gather": m from how far round it corals may come onto it, "reach": how far each may move}
+  ledge     half-buried ledges (the rock kit's: high broken side, low side under the sand): {"name", "piece", "at": [x, y], "turn": degrees, "scale", "sink": m, "fit": m it may shift, to lie under the corals that stand there (root_on.fit finds place and turn), "gather": m from how far round it corals may come onto it, "reach": how far each may move}
   root      the last step of every plan since 27 Dec 2026 (Gary: corals don't grow on the sand bed): what stands on sand slides onto rock at most "reach" m (.6) away; "drop": true = what finds none leaves. Without it a plan that puts a new coral on sand is refused (rooted.py)
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
@@ -376,7 +376,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('place'); ap.add_argument('plan'); ap.add_argument('--out'); a = ap.parse_args(); s = json.load(open(os.path.join(a.place, 'scene.json'))); rec = json.load(open(os.path.join(a.place, 'profile.json'))); plan = json.load(open(a.plan))
     sand = Sand(a.place, rec['ground']); ways = [np.array(w)[:, :2] for w in rec['ways'].values()]; count = lambda: sum(len(e['at']) for e in s['reef'] if 'light' in e); n0 = count(); all_ = sum(len(e['at']) for e in s['reef']); by = {}
     for k in {f[0] for d in plan['reefs'] for f in d['fields']}: by[k] = [{'e': e, 'size': size(e['file'])} for e in s['reef'] if 'light' in e and any(w in e['file'] for w in FIELD[k])]; assert by[k], 'no such field in the place: ' + k
-    had = {id(e): len(e['at']) for e in s['reef']}; import rooted; had_sand = len(rooted.check(s, sand)[0])
+    had = {id(e): len(e['at']) for e in s['reef']}; import rooted; loose = rooted.check(s, sand)[0]; had_sand = len(loose)
     dense = [np.concatenate([p + (q - p) * np.linspace(0, 1, 40)[:, None] for p, q in zip(w, w[1:])]) for w in ways]
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
@@ -390,6 +390,7 @@ def main():
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('apart', []): apart(s, d)
     for d in plan.get('ledge', []):      # rock first, then what grows on it
+        if 'fit' in d: import root_on; root_on.fit(s, sand, d, np.concatenate([np.array(w, float)[:, :2] for w in json.load(open(os.path.join(a.place, 'profile.json')))['ways'].values()]), loose)
         a_ = np.radians(d['turn']); k = d.get('scale', 1.0); R = np.array([[np.cos(a_), -np.sin(a_), 0], [np.sin(a_), np.cos(a_), 0], [0, 0, 1.]]) * k; at = np.array(d['at'], float); s['stones'].append({'piece': d['piece'], 'at': np.round(np.c_[R, np.r_[at, sand(at)[0] - d.get('sink', 0)]].reshape(-1), 4).tolist()}); print('ledge: %s, %s x %.2f' % (d['name'], d['piece'], k))
     for d in plan.get('soft', []):
         q, i = min(((q, i) for q in s['soft'] for i in range(len(q['at']))), key=lambda v: np.linalg.norm(np.array(v[0]['at'][v[1]])[[3, 7, 11]] - d['near'])); m = np.array(q['at'][i]).reshape(3, 4); k0 = np.linalg.norm(m[:, 0]); at = d.get('at', m[:2, 3].tolist())
