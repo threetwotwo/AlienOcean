@@ -11,5 +11,5 @@ The scouting companion: equipment of the corporation's mission (look: project fi
 - See him in the garden: `tools/companion_look.gd` with the words `blades=` and `arms=` at the end of a line.
 - `lop_golden.py atlas.blend tests/golden/atlas_lop_poses.json`: the joints in ten poses and all moods; `tests/test_atlas_rig.gd` holds the game's rig against them. Run it again after any change to `lop_pose.py`.
 - Through a round door: with the blades hanging he needs 0.76 m, swept back (25, 62) 0.69 m, straight up (150, 0) 0.49 m going top first. The small sub's door is 0.78 m, so he sweeps his blades back to board.
-- In the game: `core/m39_companion/companion_flight.gd` (where he is), `atlas_mind.gd` (what he looks at, when his arms come out), `adapters/godot/atlas.gd` (his drawn body). No place has him yet.
+- In the game: `core/m39_companion/companion_flight.gd` (where he is), `atlas_mind.gd` (what he looks at, when his arms come out), `adapters/godot/atlas.gd` (his drawn body). He swims in the calm garden: `"companion": "atlas"` in its profile.json. A ship tells him it is there (group "vessels"): he goes round its hull, and flies before it while she drives.
 - `tools/atlas_film.gd`: him beside her in the calm garden, measured (headless, about 2 minutes) or filmed.
