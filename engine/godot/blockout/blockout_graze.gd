@@ -59,9 +59,21 @@ func _start() -> void:
 	places = places.filter(func(q): return q.spots.size() >= 10)
 	if places.is_empty() or places.size() < _asked and _tries < TRIES: return      # (part of the rock may not stand yet)
 	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); if rec.has("cross") and places.size() == _asked: var c: Array = rec.cross.at; graze.cross = {"at": Vector3(c[0], float(c[2]) + _y0, -float(c[1])), "ends": rec.cross.ends, "ahead": float(rec.cross.get("ahead", 2.0))}
+	_feel_way()
 	var n: int = graze.fish.size()
 	school = _made; var s = school.sim; s.brain = graze
 	for i in n: s.L[i] = graze.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (graze.fish[i].pos - s.origin) / s.bl
+
+## The sand under the way they will cross is felt for now, while the place is still being made ready, not with 11,000 rays as they swim: the same corners of the same net, asked earlier.
+const LANE := 1.1      # m to each side of the straight way
+var start_ms := 0.0
+func _feel_way() -> void:
+	if graze.cross.is_empty(): return
+	var u := Time.get_ticks_usec()
+	for k in graze.cross.ends:
+		var a: Vector3 = graze.patches[int(k)].c; var b: Vector3 = graze.cross.at; var on := Vector3(b.x - a.x, 0, b.z - a.z); var side := on.normalized().cross(Vector3.UP); var n := ceili(on.length() / 0.1); var m := ceili(LANE / 0.1)
+		for i in n + 1: for j in range(-m, m + 1): var q := a + on * (float(i) / n) + side * (j * 0.1); net.y(q.x, q.z)
+	start_ms = (Time.get_ticks_usec() - u) / 1000.0
 
 func far() -> bool:
 	for q in graze.patches: if _eye.distance_to(q.c) < FAR_M: return false
@@ -79,6 +91,7 @@ func plug_tick(dt: float, services) -> void:
 		_wait = 30; _tries += 1; _start()
 		if school == null and _tries == TRIES: push_warning("graze: no stone here with room to pick at, so no school")
 		if school == null: return
+		u = Time.get_ticks_usec()      # (making the place ready is no tick's work: start_ms)
 	var s = school.sim
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return
