@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""giant_clam.py 0.5.0 (reef thread, 26 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
+"""giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026; Gary: "Feel free to create more species"): giant clams (Tridacna), sunk between the corals, their soft lips open to the sun. A rare find.
 Built as the animal is: two thick shells that share one wave along their edge, so they would close tooth in gap; every fold of the shell runs from the hinge to the lip and carries the scales of the
 years it grew. The pale shells stand half out of the rock and carry the outline, a low collar of crust and rubble grown round them closes the join to any ground; between them the mantle is one narrow soft sheet from lip to lip, in uneven waves, that sinks to a dark slit in the middle with its breathing hole.
+0.6.0: the mantle is a full, fleshy floor instead of an open bag (two swollen pads that meet in a shallow slit, its lowest point well above the ground, so sand never shows in its mouth and it may sit deeper); each year's edge on a fold is a raised scale, a thin leaf that stands off the shell and flares up, some worn or broken, with fine lines of growth between.
 usage: giant_clam.py <out dir> <version> [a_cobalt ...]    (shapes a b c = three old ones of about 60 cm; paints violet, turquoise: pale fluted shells first, they carry the outline from 4 m on; between them a narrow mantle, bright only along its lip) -> kf_kit_clam_<paint>_<shape>_<version>.glb, four coarser levels, solid blocks in the first
 """
 import os, sys
@@ -13,12 +14,12 @@ import coral_kit as K, kit_export as X, solid as SO
 SHAPES = {"a": dict(L=.60, H=.300, folds=5, gape=.086, seed=4), "b": dict(L=.55, H=.290, folds=4, gape=.082, seed=9), "c": dict(L=.63, H=.290, folds=6, gape=.106, seed=22)}      # length, height of the lips over the foot, folds of a shell, half the opening in the middle (m)
 PAINT = {"violet": dict(rim="#d2e2f8", edge="#6c68ac", body="#464080", deep="#1a1636", spot="#b4b8e8"), "turquoise": dict(rim="#bcdcd4", edge="#4a8c98", body="#245868", deep="#0c242e", spot="#9cd0cc")}
 SHELL = ("#6e5660", "#ccb2b8", "#ecdadc"); GROWN = ("#8a8a78", "#b88490")      # in the gaps, on the folds, the new edge; what has grown over it: moss and pink crust, as on the rock
-GRID = ((110, 48, 230, 62), (56, 5, 110, 28), (24, 5, 30, 0), (12, 3, 18, 0), (8, 4, 13, 6))      # per level: along and up a shell, along and across the mantle. Laid anew each time, so no fold is lost to a simplifier
+GRID = ((124, 5, 230, 62), (56, 5, 110, 28), (24, 5, 30, 0), (12, 3, 18, 0), (8, 4, 13, 6))      # per level: along and up a shell, along and across the mantle. Laid anew each time, so no fold is lost to a simplifier
 # all but the first and the last level take the lines of the years, the third and fourth those of the folds too: they have too few points for an even net: theirs lie on the shell's own lines, along the crest and the gap of every fold (first and third number: how many steps along, shared out between them) and on the light edge and the dark step of
 # every year (second: over how many years; YEAR = where in a year), so its ribs and bands are still there from 4 m on. Until 0.4.0 they fell between the points, and the shell became a smooth pot
-YEAR = {1: (.02, .13, .45, .78, .95), 2: (.13, .90), 3: (.13, .90)}
+YEAR = {0: (.0, .035, .10, .24, .42, .60, .74, .85, .915, .955, .985), 1: (.02, .13, .45, .78, .95), 2: (.13, .90), 3: (.13, .90)}
 HEM = {2: (.30, .60, .74, .89, 1.), 3: (.45, .74, 1.)}      # across the mantle: on the sheet, at the lip, over it, on its bright line, the hem
-COLLAR = ((300, 40), (140, 20), (44, 9), (22, 7), (10, 5)); CRUST = ("#1e1420", "#634660", "#977286", "#8e7698")      # per level: round it, across it; in the joints, the crust, its lit tops, a lilac crust here and there
+COLLAR = ((260, 36), (140, 20), (44, 9), (22, 7), (10, 5)); CRUST = ("#1e1420", "#634660", "#977286", "#8e7698")      # per level: round it, across it; in the joints, the crust, its lit tops, a lilac crust here and there
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
@@ -31,23 +32,25 @@ def grow(name, way, lv=0):
     else: qs, qm, tm = np.sin(np.linspace(-1, 1, nq) * np.pi / 2) * .985, np.sin(np.linspace(-1, 1, mq) * np.pi / 2) * .99, np.linspace(-1, 1, mt)
     def rows(s, ages):
         if lv not in YEAR: return np.linspace(0, 1, nv_)
-        n_ = GRID[lv][1]; top = int(ages); v = ((np.arange(top - n_, top)[:, None] + YEAR[lv]).ravel() / ages) ** (1 / 1.2); return np.r_[0, v[:-1], 1]
+        n_ = GRID[lv][1]; top = int(ages); v = ((np.arange(top - n_, top)[:, None] + YEAR[lv]).ravel() / ages) ** (1 / 1.2); v[-1] = min(v[-1], .992); return np.r_[0, v[1:] if v[0] <= 0 else v[:-1], 1]
     gape = lambda q: G * np.clip(1 - np.abs(q) ** 3., 0, 1) ** .8 + .004
     P, F, C = [], [], []; nv = 0
     def grid(p, col, flip):
         nonlocal nv; a, b, _ = p.shape; i = np.arange(a * b).reshape(a, b); A, B, D, E = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel(); f = np.r_[np.c_[A, B, D], np.c_[A, D, E]]; P.append(p.reshape(-1, 3)); C.append(np.broadcast_to(col, p.shape).reshape(-1, 3)); F.append((f[:, ::-1] if flip else f) + nv); nv += a * b
     m = lambda A_, B_, w: A_ + (B_ - A_) * np.clip(w, 0, 1)[..., None]
     s0, s1, s2 = map(K.srgb, SHELL)
+    chance = np.random.default_rng(o["seed"] + 3).random((2, 9, 2 * n + 3))      # how much of each scale has stayed whole: one number for a fold and a year, the same at every level
+    luck = lambda q_, y_, s: chance[(1 - s) // 2, np.clip(np.floor(y_ * (2 if lv == 3 else 1)), 0, 8).astype(int), np.clip(np.round((np.asarray(q_) + 1) * n), 0, 2 * n + 2).astype(int)]
     for s in (1, -1):      # a shell: from under the hinge out over its round back up to the lip
-        ages = (7 + s) / (2 if lv == 3 else 1); Q, V = np.meshgrid(qs, rows(s, ages), indexing="ij"); fold = (.5 + .5 * s * wave(Q)) ** .8; years = V ** 1.2 * ages; year = years % 1; scale = ss(year, .50, .95) * (1 - ss(year, .95, 1.)) * ss(V, .25, .6) * fold * (lv < 4)      # every year's edge stands out on the folds, thin scales
-        back = (np.sin(np.pi * V ** .80 * .80) - .588 * V ** 5) * (1 - np.abs(Q) ** 2.2) ** .5; x = lipx(Q) * (.30 + .70 * V ** .62); y = -.05 + (lipy(Q) + .05) * V ** 1.15 + (.075 * L * fold ** 1.5 - .012 * L) * V ** 5 * (1 - np.abs(Q) ** 4); z = s * (gape(Q) * V ** 2 + .17 * L * back) + lipz(Q) * V ** 1.3 + s * (.105 * L * (fold - .30) * ss(V, .05, .45) * (.35 + .65 * V) + .024 * L * scale * (1 - V ** 8)) * (1 - np.abs(Q) ** 6)
+        ages = (6.5 + .5 * s) / (2 if lv == 3 else 1); Q, V = np.meshgrid(qs, rows(s, ages), indexing="ij"); fold = (.5 + .5 * s * wave(Q)) ** .8; years = V ** 1.2 * ages; year = years % 1; leaf = ss(fold, .34, .80) * (.40 + .60 * luck(Q, years, s)); scale = (ss(year, .20, .97) ** 1.5) * (1 - ss(year, .955, 1.)) * ss(V, .22, .45) * leaf * (1., 1., .55, .35, 0.)[lv]      # every year's edge stands out on the folds, thin scales
+        back = (np.sin(np.pi * V ** .80 * .80) - .588 * V ** 5) * (1 - np.abs(Q) ** 2.2) ** .5; x = lipx(Q) * (.30 + .70 * V ** .62); y = -.05 + (lipy(Q) + .05) * V ** 1.15 + (.075 * L * fold ** 1.5 - .012 * L) * V ** 5 * (1 - np.abs(Q) ** 4); y = y + .050 * L * scale * (1 - V ** 8); z = s * (gape(Q) * V ** 2 + .17 * L * back) + lipz(Q) * V ** 1.3 + s * (.105 * L * np.where(fold < .30, (fold - .30) * (1 - V ** 6), fold - .30) * ss(V, .05, .45) * (.35 + .65 * V) + .072 * L * scale * (1 - V ** 8) + .0016 * L * np.sin(years * 2 * np.pi * 5) * (lv == 0) * ss(V, .1, .3)) * (1 - np.abs(Q) ** 6)
         c = m(np.broadcast_to(s0, Q.shape + (3,)), s1, ss(fold, .05, .7) * (.55 + .45 * V)); c = m(c, s2, ss(V, .90, 1.) * .8 + .55 * scale); c = c * (1 - .50 * (lv < 4) * ss(year, .0, .12) * (1 - ss(year, .12, .4)))[..., None] * (.40 + .60 * ss(y, .30 * H, .85 * H))[..., None]; q_ = np.stack([x, y, z], -1); old = K.mottle(q_.reshape(-1, 3) * 1.6).reshape(x.shape); old = old / (np.abs(old).max() + 1e-9); c = m(c, K.srgb(GROWN[0]), ss(old, -.15, .35) * (1 - ss(V, .65, .90)) * .34); c = m(c, K.srgb(GROWN[1]), ss(-old, .10, .50) * (1 - ss(V, .60, .88)) * .34); grid(q_, c, s < 0)
     # the mantle, across: t = -1 (hem outside one shell) .. 0 (the slit) .. 1. To .62 it is the sheet between the lips; then it rolls over the lip, thick and round, and hangs down outside in soft ruffles
     q = qm; Q, T = np.meshgrid(q, tm, indexing="ij"); nq, nv_, mq, mt = *V.shape, *T.shape; a = np.abs(T); sg = np.sign(T) + (T == 0); end = np.clip(1 - np.abs(Q) ** 4, 0, 1) ** .5; e = 1e-3
     lz = lambda q_: sg * gape(q_) + lipz(q_); tx, tz = lipx(Q + e) - lipx(Q - e), lz(np.clip(Q + e, -1, 1)) - lz(np.clip(Q - e, -1, 1)); l_ = np.hypot(tx, tz); ox, oz = -tz / l_ * sg, tx / l_ * sg      # outward, square to the lip as it winds
     arc = np.r_[0, np.cumsum(np.hypot(np.diff(lipx(q)), np.diff(lipz(q))))][:, None] * np.ones_like(T); u = arc / k_; ruf = np.sin(u * 2 * np.pi / .066 + sg * .8 + 1.3 * np.sin(u * 17)); R = .0150 * k_ * (.45 + .55 * end) * (.60 + .40 * ss(sg * wave(Q), -1., .1))
     i_ = np.clip(a / .62, 0, 1); th = np.pi * np.clip((a - .62) / .24, 0, 1); d = np.clip((a - .86) / .14, 0, 1); hang = (.006 + .003 * ruf) * k_ * end * d; off = np.where(a > .62, R * (.75 - 1.05 * np.cos(th)) + (.004 + .005 * ruf) * k_ * end * np.sin(np.pi * d ** .8), R * -.30 * ss(i_, .5, 1.))
-    x = lipx(Q) * 1.01 + ox * off; z = np.where(a > .62, lz(Q) + oz * off, lipz(Q) + sg * i_ * (gape(Q) - 0 * R) + oz * off); y = lipy(Q) + R * 1.15 * np.sin(th) - hang - .080 * k_ * (1 - ss(i_, .0, .72)) * end + .012 * k_ * np.sin(np.pi * ss(i_, .35, 1.)) * end - .004
+    x = lipx(Q) * 1.01 + ox * off; z = np.where(a > .62, lz(Q) + oz * off, lipz(Q) + sg * i_ * (gape(Q) - 0 * R) + oz * off); y = lipy(Q) + R * 1.15 * np.sin(th) - hang - k_ * (.024 * (1 - i_ ** 2) + .021 * np.exp(-(i_ / .17) ** 2)) * np.clip(1 - Q ** 2, 0, 1) ** .8 + .009 * k_ * ss(i_, .12, .42) * (1 - ss(i_, .42, .92)) * end * (1 + .5 * np.sin(u * 2 * np.pi / .11 + 2 * sg)) - .004
     h0 = .30 if L > .4 else -.28; dx, dz = (Q - h0) * L * .5, T / .62 * G; ring = np.exp(-((np.hypot(dx, dz) - .021 * k_) / (.008 * k_)) ** 2); hole = np.exp(-(dx ** 2 + dz ** 2) / (.013 * k_) ** 2); y = y + .040 * k_ * ring - .010 * hole      # the breathing hole on its low chimney
     p = np.stack([x, y, z], -1); W = p.reshape(-1, 3); k = {n_: K.srgb(h) for n_, h in PAINT[way].items()}; c = m(np.broadcast_to(k["deep"], p.shape), k["body"], ss(a, .04, .36)); c = m(c, k["edge"], ss(a, .34, .74) * (.80 + .20 * np.sin(u * 2 * np.pi / .023 + a * 5)))
     if lv < 2:      # spots: each takes the first free place; they were set once on a fine net, so every level wears the same ones

@@ -39538,6 +39538,216 @@
    "built_by": "engine/godot/tools/reef/kit/tube_sponge.py 0.1.0 (reef thread, 26 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v265.glb",
+   "md5": "d5bc2486d62b4555e0d0e0a86eb54eab",
+   "bytes": 2405608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v265_l1.glb",
+   "md5": "ad3ab401918d97e22c0b1c3e8f0588e7",
+   "bytes": 564128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v265_l2.glb",
+   "md5": "f9fc69ed5a972b6868164411d9aa544e",
+   "bytes": 83800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v265_l3.glb",
+   "md5": "5b1d9a6355dc5f2f905a04908a01f803",
+   "bytes": 31440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v265_l4.glb",
+   "md5": "b90a541c4bc33000a1710a276ed271c0",
+   "bytes": 13708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v265.glb",
+   "md5": "58e37256a12bd655a3822d6799b6ed0e",
+   "bytes": 2405752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v265_l1.glb",
+   "md5": "3a761ee71043b572d0a2c6cb1ab0a471",
+   "bytes": 564132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v265_l2.glb",
+   "md5": "66111b8ec31c905e022d0f025ec13245",
+   "bytes": 85204,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v265_l3.glb",
+   "md5": "41133967f1cdcaa28e6a43d6f2c8648f",
+   "bytes": 30544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_b_v265_l4.glb",
+   "md5": "fc5d7d2464596ee2a8f25086a268faa2",
+   "bytes": 13708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v265.glb",
+   "md5": "2cd74377c6850a8add4279aab88368f6",
+   "bytes": 2405700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v265_l1.glb",
+   "md5": "27811750745932595709e4e4c72b96d3",
+   "bytes": 564124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v265_l2.glb",
+   "md5": "cecf5fc072582dfcae2741e564f9365c",
+   "bytes": 83796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v265_l3.glb",
+   "md5": "4fdef7cea316b0ded58293c700cdf49c",
+   "bytes": 31440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_c_v265_l4.glb",
+   "md5": "350644ed68dfd4692a99d9a4c67549ca",
+   "bytes": 13704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v265.glb",
+   "md5": "94b375ec383b8f0aaa6fbb8949aa4d3e",
+   "bytes": 2405588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v265_l1.glb",
+   "md5": "e7bc27e71503d542273d50140907e4f7",
+   "bytes": 564120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v265_l2.glb",
+   "md5": "e40ddf9f0e8fb9671cefd23e506fa261",
+   "bytes": 83796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v265_l3.glb",
+   "md5": "270cd65c4d089b3933e931dd389b6331",
+   "bytes": 31432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_a_v265_l4.glb",
+   "md5": "eb5d9c6ccba01c87b6292be958f675e5",
+   "bytes": 13700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v265.glb",
+   "md5": "6354af876367426f452c174ad4985560",
+   "bytes": 2405732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v265_l1.glb",
+   "md5": "a6982d864eae682795e05d1fdbcff2d0",
+   "bytes": 564124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v265_l2.glb",
+   "md5": "674a87333f94a17c164b54977a3a4aed",
+   "bytes": 85200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v265_l3.glb",
+   "md5": "74e66c852bc1971af5ec71cc2e5cf8d7",
+   "bytes": 30536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_b_v265_l4.glb",
+   "md5": "fc9c7e9d720688418ea207a8e0dea5d1",
+   "bytes": 13700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v265.glb",
+   "md5": "b6c867837597b646519b2b83280b222a",
+   "bytes": 2405680,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v265_l1.glb",
+   "md5": "624b14b3fee54fd017ede3f80080ca2e",
+   "bytes": 564120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v265_l2.glb",
+   "md5": "fd28649a89f032dc1211f5c3c6e07157",
+   "bytes": 83792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v265_l3.glb",
+   "md5": "11b0d1cf3ad126841c9f43b73d89d165",
+   "bytes": 31432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_violet_c_v265_l4.glb",
+   "md5": "3016b976fc8cf313ea15af2e36ecf5cf",
+   "bytes": 13700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/clams_v265.tar",
+   "built_by": "giant_clam.py 0.6.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_mushroom_jade_a_v253.glb",
    "md5": "a0d24664cae12b37da6feb98f7ecb8e6",
    "bytes": 254080,
