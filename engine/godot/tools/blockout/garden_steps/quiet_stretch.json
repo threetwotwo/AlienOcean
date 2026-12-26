@@ -261,84 +261,75 @@
   {
    "name": "right stone's crown: a gold tower off its middle",
    "at": [
-    -0.6,
-    -25.4,
-    -9.6
+    0.35,
+    -25.3,
+    -9.3
    ],
    "to": 180,
    "clear": 0.7,
-   "sink": 0.05,
+   "sink": 0.08,
    "large": [
     [
      "kf_thicket_h_gold_v250",
-     1.6,
+     1.5,
      0,
      0,
      0.95,
-     0.1,
+     0.15,
      40
     ]
    ]
   },
   {
-   "name": "right stone's foot, against its flank: lilac pillars with low neighbours",
+   "name": "right stone's foot, against its flank: a broad teal leaf coral with low neighbours (lilac pillars there echoed the tan ones: round 71)",
    "at": [
-    -0.55,
-    -24.0
+    -0.25,
+    -24.15
    ],
    "to": 190,
    "clear": 0.6,
-   "sink": 0.07,
+   "sink": 0.04,
    "large": [
     [
-     "kf_pillar_a_lilac_v240",
-     1.35,
+     "kf_shelf_a_teal_v248",
+     1.7,
      0,
      0,
      0.85,
-     0.1,
+     0.55,
      70
     ]
    ],
    "middle": [
     [
      "kf_thicket_f1_rose_v222",
-     0.85,
-     65,
      0.9,
+     75,
+     0.75,
      0.8,
      0.3
-    ]
-   ],
-   "small": [
-    [
-     "kf_kit_fingers_gold_c_v240",
-     0.5,
-     -65,
-     0.8,
-     0.9
     ]
    ]
   },
   {
-   "name": "violet stone's crown: one fan that turns its face to her",
+   "name": "violet stone's crown: an open lilac antler off its middle, leaning out to her way (a third fan on a third stone: round 71)",
    "at": [
-    2.3,
-    -15.9,
-    -8.6
+    3.4,
+    -16.5,
+    -8.8
    ],
-   "to": 200,
-   "clear": 0.45,
-   "sink": 0.05,
+   "to": 215,
+   "clear": 0.6,
+   "sink": 0.07,
    "large": [
     [
-     "kf_fan_tall1_lavender_v216",
-     1.7,
+     "kf_thicket_g_lilac_v249",
+     2.2,
      0,
      0,
-     1.0,
-     0.1,
-     -30
+     0.95,
+     0.15,
+     70
     ]
    ]
   },
@@ -351,11 +342,11 @@
    ],
    "to": 215,
    "clear": 0.7,
-   "sink": 0.05,
+   "sink": 0.16,
    "large": [
     [
      "kf_plate_a2_violet_v225",
-     1.2,
+     1.15,
      0,
      0,
      0.85,
@@ -371,21 +362,31 @@
      0.8,
      0.4
     ]
+   ],
+   "small": [
+    [
+     "kf_kit_fingers_violet_b_v240",
+     0.5,
+     20,
+     0.55,
+     0.8,
+     0.4
+    ]
    ]
   },
   {
-   "name": "violet stone's foot, right under it: a round violet head, tubes behind it",
+   "name": "violet stone's foot, close against it: a round violet head a third in the sand, low growth on both sides",
    "at": [
-    0.75,
-    -17.05
+    1.25,
+    -16.95
    ],
    "to": 215,
    "clear": 0.6,
-   "sink": 0.1,
+   "sink": 0.3,
    "large": [
     [
      "kf_dome_a1_violet_v226",
-     1.15,
+     1.2,
      0,
      0,
      0.8,
@@ -394,20 +395,20 @@
    ],
    "middle": [
     [
-     "kf_calm_tubes_2_v125",
-     0.75,
-     100,
-     0.9,
-     0.9,
-     0.1
+     "kf_thicket_e1_lilac_v224",
+     0.8,
+     95,
+     0.8,
+     0.8,
+     0.3
     ]
    ],
    "small": [
     [
      "kf_kit_fingers_rose_c_v240",
      0.55,
-     -70,
-     0.85,
+     -75,
+     0.75,
      0.9
     ]
    ]
