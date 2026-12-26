@@ -4,7 +4,14 @@
 - What you will see: under the green leaf corals on the way out the shadow on the sand has the leaf's own wavy rim instead of steps of about 5 cm; under the pink tiered coral at the domes the spots of sun that fall through its blades are smaller and no longer torn.
 - Cause: every coral close by threw the shadow of its level 2, which keeps 1,100 of a plate's 24,000 triangles. In a bush that is hidden; a plate throws its outline alone. The tiered coral has real gaps between its blades, and the coarse copy tore them wider.
 - Repair (world_dress/reef_cell.gd `wide`): plates, tables, shelves and tiers drawn at their full shape throw level 1, drawn in by .1 % of their reach instead of .5. AO_REEF_WIDE_CAST=0 = as before.
-- Measured (tests/test_reef_cast.gd, new RC4): shade missing beside the coral's own shadow, worst tiered coral 11.7 to 5.7 % of the pixels, worst plate 3.9 to .5; no false dark. Price: .15 of 9.27 million triangles in the picture close to the domes' tiered coral, .08 of 3.05 on the way out; nothing from 5 m on. Not timed on the Mac. The spots of sun that stay under the tiered coral are its real gaps.
+- Measured (tests/test_reef_cast.gd, new RC4): shade missing beside the coral's own shadow, worst tiered coral 11.7 to 5.7 % of the pixels, worst plate 3.9 to .5; no false dark. Price: .15 of 9.27 million triangles in the picture close to the domes' tiered coral, .08 of 3.05 on the way out; nothing where these corals are drawn at a coarser level (from about 5 to 6 m on). Not timed on the Mac. The spots of sun that stay under the tiered coral are its real gaps.
+## 0.6.0-dev (26 Dec 2026, companions thread): Atlas's new body: eyelids, wings that speak, finer joints
+- What you will see where Atlas is turned on (record "companion": "atlas", or AO_ATLAS=1; no place has him by default yet): the body Gary saw on 26 Dec ("Looks great"): eyelids on hinges, wings with a second joint, ball shoulders with angle marks, a painted skin with his name.
+- He shows what he feels by himself: wide awake and wings up at a find, a smile when he shows her what he learnt, a blink now and then. The rig has six moods: at ease, curious, happy, sad, alarmed, sleepy.
+- `atlas.mind.sees`: the point in the world he looks at, or null. He is the ship's eyes (Gary: "Atlas is its eyes if you read thalassa").
+- Three weights: 92,559 / 14,553 / 5,444 triangles (before 26,570 / 8,126 / 3,497). Not timed on the Mac yet.
+- Files: assets/atlas/v6/ (glb and skin pictures); the older body stays in assets/atlas/.
+- LEARNT: a picture whose fourth channel falls below 20 is painted over by Godot's import, so the skin's openness stays at 21 or more.
 
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the quiet stretch before half way in, without copies
 - What you will see: between the pink table coral and the reef half way in, three stones that differ: a red fan over golden shelves, a tall gold tower beside a pink plate with a teal leaf coral at its foot, an open lilac antler on the violet stone. The row of nine equal salmon balls on the sand is gone; the sand between stays open.
