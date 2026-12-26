@@ -128,10 +128,10 @@ def pale_edge(free, hs, T):
     return 1 - smooth(r - s, r + s, free)
 
 
-def scale_tone(col, pale, scaled, fine, T):
+def scale_tone(col, pale, scaled, fine, T, hs=0.0):
     """the ground with every scale's own two tones: the pale part takes T's colour. scaled: where the skin has scales; fine: where the map can carry them (elsewhere they run into their mean, so no line is
     drawn where they end)."""
-    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; k = (T['share'] * scaled * (m + (pale - m) * fine))[:, None]
+    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; s = T['share']; s = s[1] + (s[0] - s[1]) * smooth(-0.8, 0.8, hs) if isinstance(s, (list, tuple)) else s; k = (s * scaled * (m + (pale - m) * fine))[:, None]
     return col + (np.asarray(T['rgb'], float) - col) * k
 
 

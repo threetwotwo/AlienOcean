@@ -364,6 +364,7 @@ def test_a_scale_of_two_tones_is_pale_along_its_own_free_edge():
     col = skin.scale_tone(red, up, one, one, T); assert np.allclose(col[up > .999], T['rgb'], atol=.01) and np.allclose(col[up < .001], red[0], atol=.01)
     far = skin.scale_tone(red, up, one, np.r_[np.zeros(len(a) // 2), np.ones(len(a) - len(a) // 2)], T); n = len(a) // 2; assert np.ptp(far[:n], axis=0).max() < 1e-9 and np.allclose(far[:n].mean(0), col.mean(0), atol=.02)          # too fine to draw: its mean
     assert np.allclose(skin.scale_tone(red, up, 0 * one, one, T), red)          # bare skin keeps its ground
+    two = dict(T, share=[.8, .1]); on = up > .999; back, belly = (np.abs(skin.scale_tone(red, up, one, one, two, v * one)[on] - red[on]).mean() for v in (1, -1)); assert abs(belly / back - .1 / .8) < .02          # (share [back, belly]: a snapper's yellow flank is a net of olive rims, its white belly hardly)
 
 
 def test_a_running_out_mark_leaves_no_ring_on_scales_it_does_not_reach():

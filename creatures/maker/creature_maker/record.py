@@ -533,7 +533,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_ray = {}; fins_root = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -559,6 +559,8 @@ def adapt(path, style=None):
         # its yellow on the first five rays; the others are as clear as the web, and only their shadow on the flank tells of them); ray: the rays' own colour where it is not the web's; root: {lab, reach, soft} the pigment of
         # the fleshy pad a side fin's rays come out of, over the first `reach` of their length (a bluestripe snapper's side fin: an orange pad, yellow rays, clear web)
         one = lambda key: next((FI[k][key] for k in rk if isinstance(FI.get(k), dict) and FI[k].get(key) is not None), None)
+        # own_hue: this fin is a pigment of its own beside the flank's, read off one photo with both in it (a style takes nearly alike hues for one pigment seen through more or less water)
+        if one('own_hue'): fins_own_hue.append(mk)
         if one('film') is not None: fins_film[mk] = float(one('film'))
         if one('ray_film') is not None: fins_ray_film[mk] = float(one('ray_film'))
         if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
@@ -587,12 +589,12 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, fins_own_hue=fins_own_hue, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge
-    if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=float(q.get('share', 1.0)))
+    if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=[float(v) for v in (q['share'] if isinstance(q.get('share'), (list, tuple)) else [q.get('share', 1.0)] * 2)])      # (share: one, or [back, belly]: a snapper's yellow flank is a net of olive edges, its white belly hardly)
     # how wet its skin looks close by (record paint.ground.wet, 1 = a snapper's thick clear film): a surgeonfish's or an idol's minute rough scales break the film, so light lies on it wide and soft like on velvet
     if G0.get('wet') is not None: out['ao_wet'] = float(np.clip(G0['wet'], 0, 1))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not

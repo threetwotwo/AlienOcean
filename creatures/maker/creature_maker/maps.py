@@ -670,7 +670,7 @@ def bake_body(B, uvr, res, out, fins=None):
         w_ = w_ * w_ * (3 - 2 * w_)
         if R_.get('silver_below'): h0_, sh_ = R_['silver_below']; q = np.clip((hs - h0_) / max(sh_, 1e-6) + 0.5, 0, 1); w_ = w_ * q * q * (3 - 2 * q)
         col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
-    if PALE: col = skin.scale_tone(col, pale, sw, nyq, PALE)      # (part of the ground: a mark is laid over it)
+    if PALE: col = skin.scale_tone(col, pale, sw, nyq, PALE, hb_)      # (part of the ground: a mark is laid over it)
     COAT_STATS = dict(layers=[], texels=texel_stats(P, TA, TOK, rec, form), **COAT_STATS_HEAD); col_g0 = None
     IR = PA.get('irid')
     if IR and IR['share'] > 0 and not (LK and LK.get('zones')):

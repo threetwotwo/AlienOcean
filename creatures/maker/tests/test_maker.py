@@ -1223,6 +1223,34 @@ def test_a_brassy_face_reaches_the_brow_and_ends_in_a_silver_throat(tmp_path):
     assert (d > 6).mean() > 0.1 and (d < -6).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.3, ((d > 6).mean(), (d < -6).mean(), (np.abs(d) < 2).mean())
 
 
+def test_a_fin_of_its_own_pigment_keeps_its_hue_beside_the_flank(tmp_path):
+    """record paint.fins.<fin>.own_hue. Planted: until 26 Dec every fin within 25 degrees of the back's hue was drawn to it (one pigment, seen through more or less water), and the lemon fins of a
+    bluestripe snapper came out in the mustard gold of its flank."""
+    from creature_maker import ao_style
+    from creature_maker.record import adapt
+    D = json.load(open(REC)); P0 = D['record']['paint']; P0['ground']['back'] = dict(P0['ground'].get('back') or {}, lab=[82.0, -9.0, 86.0]); D['record']['skin'] = dict(D['record'].get('skin') or {}, type='scaled'); got = {}
+    for nm, more in dict(drawn={}, own=dict(own_hue=True)).items():
+        P0['fins'] = {k: dict(lab=[84.0, -30.0, 80.0], tip_lab=[84.0, -30.0, 80.0], **(more if k == 'caudal' else {})) for k in ('caudal', 'anal')}; p = str(tmp_path / f'{nm}.json'); json.dump(D, open(p, 'w'))
+        LK = ao_style.profile('nemo'); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); P = rec['paint']; hue = lambda c: float(np.degrees(np.arctan2(*ao_style.lab(np.asarray(c, float))[[2, 1]])))
+        got[nm] = [hue(c) - hue(P['back']) for c in (P['fins']['caudal'], P['fins_tip']['caudal'], P['fins']['anal'])]
+    assert max(map(abs, got['drawn'])) < 4 and min(got['own'][:2]) > 10 and abs(got['own'][2]) < 4, got
+
+
+def test_a_silver_fish_keeps_the_strong_blue_its_record_vouches_for(tmp_path):
+    """record paint.fins.<fin>.own_hue and paint.marks[].own_hue on a silver fish. Planted: the style holds a silver fish's fins to a chroma of 54 and its bright marks to 46, and a bluefin
+    trevally's cobalt tail (75 to 90 on living ones) came out a pale sky blue, its electric spangles as grey blue ovals."""
+    from creature_maker import ao_style
+    from creature_maker.record import adapt
+    D = json.load(open(REC)); R = D['record']; R['skin'] = dict(R.get('skin') or {}, type='silvery'); blue = [38.0, 29.0, -64.0]; got = {}
+    for nm, more in dict(held={}, own=dict(own_hue=True)).items():
+        R['paint']['fins'] = {k: dict(lab=blue, **more) for k in ('caudal', 'anal')}
+        R['paint']['marks'] = [dict(kind='grown', **{'class': 'spots'}, name='spangles', express='soft', soft=0.1, size_SL=0.01, spacing_SL=0.03, cells=dict(M=0.9), zone=dict(s=[0.1, 0.9], region='whole'), lab=[59.0, 0.0, -66.0], **more)]
+        p = str(tmp_path / f'{nm}.json'); json.dump(D, open(p, 'w')); LK = ao_style.profile('nemo'); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); P = rec['paint']; C = lambda L: float(np.hypot(L[1], L[2]))
+        own = 'caudal' in (P.get('fins_own_hue') or ()); got[nm] = (C(ao_style.lab(ao_style.fin_colour(np.asarray(P['fins']['caudal']), LK, own=own))), C(P['grown'][0]['lab']))
+        assert rec.get('ao_fins') == 'pigment'
+    assert got['held'][0] < 56 and got['held'][1] < 48 and got['own'][0] > 68 and got['own'][1] > 64, got
+
+
 def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
     """record paint.ground.shade.mirror_L: a silvery belly's mirror takes the flash-lit belly lightness (its reflectance), not belly_L, the
     median over photos in any light (a mirror shows what it faces): the belly brightens, the back is unchanged."""

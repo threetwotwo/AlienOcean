@@ -239,12 +239,13 @@ def own_colours(rec, P):
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)
-    see = PA.get('fins_see') or {}; solid = {k for k, v in (PA.get('fins_film') or {}).items() if v >= SOLID}; own_depth = lambda c: card(cream(develop(c, 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)), O['sat'], O['L_max'], None, pure, O['vivid_c'], hue, O['cast'])))      # (a black fin is black, as a black bar is)
-    PA['fins'] = {k: own_depth(c) if k in solid else dev(c) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c)) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    see = PA.get('fins_see') or {}; solid = {k for k, v in (PA.get('fins_film') or {}).items() if v >= SOLID}; own_hue_ = set(PA.get('fins_own_hue') or ()); fin_h = lambda k: None if k in own_hue_ else hue      # (record paint.fins.<fin>.own_hue: a pigment of its own, not the back's: a bluestripe snapper's lemon fins stand 15 to 40 a* greener than its golden flank on living ones, and drawn to the flank's hue they came out mustard)
+    own_depth = lambda c, h=hue: card(cream(develop(c, 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)), O['sat'], O['L_max'], None, pure, O['vivid_c'], h, O['cast'])))      # (a black fin is black, as a black bar is)
+    PA['fins'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, fin_h(k)) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c, fin_h(k))) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
     # (a weak hue at a fin's edge is the water seen through its thin film, not a pigment: it is the fish's own)
     # ... and so is a green edge on a yellow fish: the film is the same yellow with the green water behind it (the snapper's fins came out lime, 23 Dec)
     film = (hue[0], O['film_green']) if hue and 55 < hue[0] < 105 else None
-    PA['fins_tip'] = {k: own_depth(c) if k in solid else dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
+    PA['fins_tip'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, None) if k in own_hue_ else dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
@@ -296,7 +297,7 @@ def apply_record(rec, P):
     if P.get('silver') and PA.get('fins'):
         # fins of nearly one hue are one pigment, read through more or less water and fin: they take the hue and chroma of the clearest (chroma x
         # lightness: a dark read's hue is mostly noise)
-        F = {k: lab(c) for k, c in PA['fins'].items()}; C = {k: float(np.hypot(v[1], v[2])) for k, v in F.items()}; hue = lambda v: np.degrees(np.arctan2(v[2], v[1])); clear = PA.get('fins_see') or {}; O = P['silver']
+        F = {k: lab(c) for k, c in PA['fins'].items()}; C = {k: float(np.hypot(v[1], v[2])) for k, v in F.items()}; hue = lambda v: np.degrees(np.arctan2(v[2], v[1])); O = P['silver']; clear = dict(PA.get('fins_see') or {}, **{k: True for k in PA.get('fins_own_hue') or ()})
         for k, v in F.items():
             if C[k] < O['one_c'] or clear.get(k): continue
             top = max((q for q in F if C[q] >= O['one_c'] and abs((hue(v) - hue(F[q]) + 180) % 360 - 180) < O['one_hue']), key=lambda q: C[q] * F[q][0]); PA['fins'][k] = lab_rgb([v[0], F[top][1], F[top][2]]).tolist()
@@ -305,16 +306,16 @@ def apply_record(rec, P):
         SP = [np.asarray(L['lab'], float) for L in PA.get('grown') or [] if L.get('lab') and not mark_dark(L) and np.hypot(*L['lab'][1:]) >= O['one_c']]
         for k, v in F.items():
             v = lab(PA['fins'][k]); near = [q for q in SP if abs((hue(v) - hue(q) + 180) % 360 - 180) < 1.5 * O['one_hue']]
-            if C[k] < O['one_c'] or not near: continue
+            if C[k] < O['one_c'] or not near or k in (PA.get('fins_own_hue') or ()): continue
             t = np.radians(hue(near[0])); c = np.hypot(v[1], v[2]); PA['fins'][k] = lab_rgb([v[0], c * np.cos(t), c * np.sin(t)]).tolist()
-        if 2 * sum(C[k] >= O['one_c'] and not clear.get(k) for k in F) >= len(F): rec['ao_fins'] = 'pigment'      # (the engine draws coloured fins as pigment, not as a silver fish's clear film: export material extras)
+        if 2 * sum(C[k] >= O['one_c'] and (k in (PA.get('fins_own_hue') or ()) or not clear.get(k)) for k in F) >= len(F): rec['ao_fins'] = 'pigment'      # (the engine draws coloured fins as pigment, not as a silver fish's clear film: export material extras)
     M = P['marks']; keep = []
     sl_m = rec['SL_mm'] / 1000.0
     for L in PA.get('grown') or []:
         L = dict(L)
         kind = 'dark' if mark_dark(L) else 'light'; K = M.get(kind, {})
         if not K.get('keep', True) or (K.get('chroma_min') and not (L.get('lab') and np.hypot(*L['lab'][1:]) >= K['chroma_min'])): continue
-        if P.get('silver') and kind == 'light': L['lab'] = [round(float(v), 2) for v in own_hue(L['lab'], P['silver']['mark'])]
+        if P.get('silver') and kind == 'light' and not L.get('own_hue'): L['lab'] = [round(float(v), 2) for v in own_hue(L['lab'], P['silver']['mark'])]
         L['size_SL'] = float(L.get('size_SL', 0.01)) * K.get('size', 1.0); L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * K.get('spacing', 1.0)
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
@@ -468,12 +469,15 @@ def lab_rgb(L, clip=True):
 SOLID = 0.9      # DEFAULT: a fin that hides this share of what lies behind it is pigment through and through
 
 
-def fin_colour(c, P, solid=False):
+def fin_colour(c, P, solid=False, own=False):
     """a fin's record colour lifted to the style's least luminance, its measured hue and chroma (Lab a, b) kept: the photos'
     measured fin colours are exposure-dark (the trevally's spiny dorsal L* 15), which drew black triangles in the school. (Scaling
     the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.) solid: a reader calls the fin a solid
-    pigment (record paint.fins.<fin>.film SOLID or more): its dark is the fish's, not the photo's, and stays (a moorish idol's black tail came out grey glass, 25 Dec)"""
+    pigment (record paint.fins.<fin>.film SOLID or more): its dark is the fish's, not the photo's, and stays (a moorish idol's black tail came out grey glass, 25 Dec)
+    own: a pigment read beside the flank in the same photo (record paint.fins.<fin>.own_hue): it is taken as written. A silver fish's fins are held to a chroma of 54, and a bluefin trevally's
+    cobalt tail, 75 to 90 on living ones, came out a pale sky blue"""
     if pal(P, 'fin') is not None: return pal(P, 'fin')      # round 2: the style's one fin colour
+    if own: return np.asarray(c, float)
     if P.get('silver'): return lab_rgb(own_hue(lab(c), P['silver']['fin']))
     c = np.asarray(c, float); ym = P['fin']['Y_min']
     if solid or lum(c) >= ym: return c
