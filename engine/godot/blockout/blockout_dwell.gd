@@ -10,6 +10,7 @@ const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
 const FAR_LEN := 100.0                  # farther off than so many of its lengths it is seven pixels of a screen 1920 wide: not drawn, and it waits
+const SILT_DIM := 0.3                   # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
 const JET_S := 0.25                     # s: how long a jet of water takes
 var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
@@ -33,8 +34,8 @@ static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 
 func _make_silt() -> void:                    # a jet of water lifts a handful of sand
-	silt = Silt.new(); silt.life = 7.0; silt.k = 0.004; silt.s0 = 0.11; silt.every = 0.06; silt.current = Vector3(-0.035, 0.022, 0.015)
-	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 0.8); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
+	silt = Silt.new(); silt.life = 4.5; silt.k = 0.003; silt.s0 = 0.085; silt.every = 0.06
+	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 0.42); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
@@ -56,7 +57,8 @@ func plug_tick(dt: float, services) -> void:
 	school.advance(dt, false)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
-		if q[1] == "blow": silt.leak(at + Vector3.UP * 0.07, JET_S, q[2])
+		if q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
+			var on: Vector3 = mind.fish[q[0]].dir; silt.current = on * 0.07 + Vector3.UP * 0.02; silt.leak(at + on * 0.22 + Vector3.UP * 0.05, JET_S, q[2])
 		if school.head == null: continue
 		if q[1] in ["blow", "bite"]: school.head.bite(q[0], q[2], 0.3)
 		else: school.head.show(q[0], q[1], q[2], FishSchool.fish_basis(school.drawn_heading(q[0]), school._bank[q[0]]).inverse() * (at - mind.fish[q[0]].pos))
@@ -72,7 +74,7 @@ func _process(d: float) -> void:
 	for i in n:
 		var q: Dictionary = silt.puffs[i]; var w: float = sqrt(silt.s0 * silt.s0 + 2.0 * silt.k * q.age) * 1.6; var h := fmod(absf(sin(q.born * 91.7)) * 437.5, 1.0); var thin: float = silt.s0 / (w / 1.6)
 		_fog.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h * TAU).scaled(Vector3(w, w * 0.7, w)), q.p + Vector3(cos(h * 40.0), h, sin(h * 40.0)) * w * 0.5))
-		_fog.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.2, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * thin, h, 0.0, 0))
+		_fog.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.2, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * thin, h, SILT_DIM, 0))
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var best = null; var most := 0.0
