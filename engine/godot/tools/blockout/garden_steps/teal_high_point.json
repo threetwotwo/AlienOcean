@@ -1,0 +1,41 @@
+{
+ "reefs": [],
+ "keep_n": false,
+ "new": [
+  [
+   "kf_thicket_g_teal_v249",
+   [
+    0,
+    5.5,
+    11,
+    16,
+    28
+   ]
+  ]
+ ],
+ "group": [
+  {
+   "name": "the teal bank's high point: an open teal antler",
+   "at": [
+    -6.0,
+    -5.3,
+    -8.4
+   ],
+   "to": -60,
+   "clear": 0.6,
+   "sink": 0.05,
+   "large": [
+    [
+     "kf_thicket_g_teal_v249",
+     1.6,
+     0,
+     0,
+     1.0,
+     0.15,
+     150
+    ]
+   ]
+  }
+ ],
+ "tidy": true
+}
