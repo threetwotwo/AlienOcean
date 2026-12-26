@@ -146,13 +146,18 @@ def in_zones(zones, x, hs):
 
 def flecks(P, along, round_, zone, rec, texel, seed=0):
     """single scales that wear a colour of their own, in ragged groups with bare skin between (record layer `flecks`: {size: a scale, SL; group: [how wide a group is, SL, the share of the skin under
-    groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
+    groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]; bare: the specks lie on skin without scales}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
     reaction it took forty minutes and ran together to flat splashes (26 Dec). along, round_: each point's place along the body and round it (SL); zone: 0..1, how likely a scale is there to wear it at all; texel: SL.
     -> 0..1 at each point"""
     c = float(rec.get('size', 0.0055)); wide, share = rec.get('group', (0.026, 0.3)); side = np.where(P[:, 2] >= 0, 0, 1)
     n1, n2 = (grid_noise(k + seed) for k in (31, 47)); group = lambda x, y, s: n1(x / wide + 37.0 * s, y / wide) + 0.5 * n2(2.1 * x / wide + 37.0 * s + 0.3, 2.1 * y / wide + 0.7)
     some = np.random.default_rng(seed).choice(len(P), min(len(P), 200000), replace=False); q = np.quantile(group(along[some], round_[some], side[some]), 1 - float(share)); hash_ = np.random.default_rng(seed + 5).random(1 << 16)
     out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
+    if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
+        for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
+            u, k = np.unique(bare_cells(P[near] + np.array([*d_, 0.0]) * texel, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))
+            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k]
+        return out
     for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
         x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
         for b in (-1, 0, 1):
