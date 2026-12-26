@@ -891,7 +891,7 @@ func _run() -> void:
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
 		var src52 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var at52 := src52.find("const float SHADE_IN = "); var in52 := float(src52.substr(at52 + 23, 8)) if at52 >= 0 else 0.0
-		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;")      # (a fin is one sheet with one normal: drawn in along it, it stood before its own face wherever the sun came from the other side)
+		var out52 := {}; var was52 := {}; var seen52 := {}; var roof52 := [0, 0]; var ok52 := in52 > 0.0 and src52.contains("VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN * (1.0 - mouth_roof(rest, in_n));")      # (a fin is one sheet with one normal: drawn in along it, it stood before its own face wherever the sun came from the other side)
 		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
 			for m in [ms52[-1], ms52[2]]:
@@ -909,8 +909,17 @@ func _run() -> void:
 				if j < 0 or N[j].dot(nn) < 0.5: continue      # (a fin's face, or none of the skin near it)
 				seen += 1
 				for w in 2: if (mid - nn * (in52 * w) - V[j]).dot(N[j]) > 0.001: stands[w] += 1
+			# the mouth's roof faces down: drawn in along its normal it rose up through the snout (26 Dec night, a lattice of dots on the trevally's nose). It stays where it is.
+			var line52 := Vector4.ZERO
+			for m in [ms52[2]]: for k in m.get_surface_count(): var l52 = m.surface_get_material(k).get_shader_parameter("lip_line"); if l52 != null and l52.z != 0.0: line52 = l52
+			ok52 = ok52 and line52.z != 0.0
+			for q in v.size():
+				if v[q].x < line52.x or n[q].y > -0.3 or v[q].y < lerpf(line52.y, line52.w, clampf((v[q].x - line52.x) / (line52.z - line52.x), 0.0, 1.0)): continue
+				var top := -1.0; for x in range(-1, 2): for y in range(-1, 3): for z in range(-1, 2):
+					for k in cells.get(Vector3i((v[q] * 40.0).floor()) + Vector3i(x, y, z), []): if N[k].y > 0.4 and V[k].y > v[q].y + 0.002 and Vector2(V[k].x - v[q].x, V[k].z - v[q].z).length() < 0.006: top = maxf(top, V[k].y)
+				if top > -1.0: roof52[1] += 1; roof52[0] += int(v[q].y + in52 * -n[q].y > top)
 			seen52[id] = seen; was52[id] = snappedf(float(stands[0]) / maxi(seen, 1), 0.001); out52[id] = snappedf(float(stands[1]) / maxi(seen, 1), 0.001); ok52 = ok52 and seen > 40 and out52[id] < 0.02
-		_add("S52", "a school's shadow copy lies inside the drawn skin (under 2 % of its faces stand out by a thousandth of the length); planted: thrown from its own faces it does not", ok52 and was52.values().max() > 0.05, {"inside_by": in52, "stands_out": out52, "stood_out": was52, "faces": seen52})
+		_add("S52", "a school's shadow copy lies inside the drawn skin (under 2 % of its faces stand out by a thousandth of the length); planted: thrown from its own faces it does not; and the roof of its mouth is not among what is drawn in, or it comes out on top of the snout", ok52 and was52.values().max() > 0.05 and roof52[0] > 0 and src52.contains("float mouth_roof(vec3 v, vec3 n) {"), {"inside_by": in52, "roof_would_stand_out": roof52, "stands_out": out52, "stood_out": was52, "faces": seen52})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

@@ -580,6 +580,13 @@ void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_
 // away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
 const float SHADE_IN = 0.02;
 const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far down the light, about the length of a belly fin)
+// The mouth's roof faces down into the mouth, so drawn in along its normal it rose instead, 2 % of the length, up through the snout: its light copy laid a lattice of dots over a trevally's nose, and
+// everything in front of that stood in the shade of the fish's own palate (26 Dec, the grey brown snouts of all the close fish). It stays where it is.
+float mouth_roof(vec3 v, vec3 n) {
+	if (lip_line.z == 0.0 || v.x < lip_line.x - 0.02) return 0.0;
+	float seam = mix(lip_line.y, lip_line.w, clamp((v.x - lip_line.x) / (lip_line.z - lip_line.x), 0.0, 1.0));
+	return smoothstep(0.1, -0.2, n.y) * smoothstep(-0.006, 0.0, v.y - seam);
+}
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -670,7 +677,7 @@ void vertex() {
 	// leaves its shadow on everything beyond where it was)
 	if (IN_SHADOW_PASS) {
 		vec3 in_n = normalize(NORMAL), to_sun = normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)); float face_on = dot(in_n, to_sun);
-		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;
+		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN * (1.0 - mouth_roof(rest, in_n));
 	}
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
