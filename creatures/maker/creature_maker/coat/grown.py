@@ -237,14 +237,31 @@ def scale_patches(P, ids, wide, up=0.0, seed=0):
     return one[k].mean(0)      # (at a scale's edge a point lies in two: their mean, so the edge is soft by one texel)
 
 
+MELT_STRAY = 0.10, 0.09      # ESTIMATE from two photos of living sergeant majors: how far the drift along the skin and one scale by itself stray from the even way down
+
+
+def melted(P, hs, ids, down, seed=0):
+    """how much of the heart's colour each point of a mark takes, 0..1, where it gives way on the way down the flank (record layer heart: down [height with none of it, height with all of it], in half
+    depths). A sergeant major's bar is black at the back and turns to deep blue over the flank, one scale hardly darker than the next: blue and black plates side by side were a chequered patchwork
+    (three blind judges, 26 and 27 Dec). hs: each point's height; None (a fin has none): half way."""
+    from scipy.special import ndtri
+    from .skin import _toss, field, smooth
+    if hs is None: return np.full(len(P), 0.5)
+    v = field(P, 431 + seed, 0.02); v = (np.asarray(hs) - down[0]) / (down[1] - down[0]) + MELT_STRAY[0] * (v - v.mean()) / max(float(v.std()), 1e-9)
+    if ids is not None: v = v + MELT_STRAY[1] * np.mean([ndtri(np.clip(_toss(np.asarray(S), 433 + seed), 0.03, 0.97)) for S in ids], axis=0)
+    return smooth(0, 1, v)
+
+
 def hearted(L, g, m, P, own=None):
     """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
     magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
     from scipy.spatial import cKDTree
     from ..record import lab_to_lin
-    patch = L['heart'].get('patch'); on = np.asarray(g['core']) > (0.02 if patch else 0.5); out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
+    patch, down = L['heart'].get('patch'), L['heart'].get('down'); patch = patch or down; on = np.asarray(g['core']) > (0.02 if patch else 0.5); out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
     if not on.any() or (on.all() and not patch): return out if own is None else own
-    if patch: w = scale_patches(P[on], None if g.get('ids') is None else [np.asarray(S)[on] for S in g['ids']], float(patch), float(L['heart'].get('up', 0.0)))
+    ids = None if g.get('ids') is None else [np.asarray(S)[on] for S in g['ids']]
+    if down: w = melted(P[on], None if g.get('hs') is None else np.asarray(g['hs'])[on], ids, down)
+    elif patch: w = scale_patches(P[on], ids, float(patch), float(L['heart'].get('up', 0.0)))
     else: d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
     if L['heart'].get('run'):      # it holds along the fish up to here and has given way to the mark's own colour there (SL: a moon wrasse's bands are violet pink round the eye and coral where they end on the gill cover)
         s0, s1 = L['heart']['run']; q = np.clip((P[on][:, 0] - s0) / (s1 - s0), 0, 1); w = w * (1 - q * q * (3 - 2 * q))
