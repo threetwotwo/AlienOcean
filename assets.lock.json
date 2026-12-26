@@ -41881,6 +41881,244 @@
    "bytes": 10868,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/small_life_v269.tar",
    "built_by": "tube_sponge.py 0.4.0 (small sea life thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_lilac_v226_fine.glb",
+   "md5": "1285918052032067b1f572724d34cbfd",
+   "bytes": 1537308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cushion_a_rose_v248_fine.glb",
+   "md5": "f22c0539ef38be6961cd0b760026cf2f",
+   "bytes": 3444560,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v226_fine.glb",
+   "md5": "97a57e2088659862fa37866801c7ce73",
+   "bytes": 1729472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v226_fine.glb",
+   "md5": "c6a43ca625290cf9fe26cf1cd6271cf6",
+   "bytes": 1729472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v226_fine.glb",
+   "md5": "6b8a352006723047f364a51e6a1b9c5f",
+   "bytes": 1729424,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_c1_salmon_v226_fine.glb",
+   "md5": "d75e01d643047e98657febc1a531459d",
+   "bytes": 1729472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_c2_salmon_v226_fine.glb",
+   "md5": "e5476bbf7f8e46a4e70d909f17a4880b",
+   "bytes": 1729424,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v213_fine.glb",
+   "md5": "44535d0b8f44d7253e95547b9337cb88",
+   "bytes": 2283292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_fine.glb",
+   "md5": "50e4f4fadd6aa6eb43b6b850e99d140a",
+   "bytes": 3168236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240_fine.glb",
+   "md5": "22ee9e653e65d9fd23e3525f7ae4a81c",
+   "bytes": 3165592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240_fine.glb",
+   "md5": "2700f970551dcb4893b14a2b7dd40028",
+   "bytes": 3165592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_f_v249_fine.glb",
+   "md5": "563d88d8ec836bddaf9bfc3e89400f2f",
+   "bytes": 4315388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240_fine.glb",
+   "md5": "fbb41dc9b4f9d9124ff44c234ee7b612",
+   "bytes": 3165596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_f_v246_fine.glb",
+   "md5": "80bf439d2d68f9f745c6c843f0f61798",
+   "bytes": 4315392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a0_bluebell_v249_fine.glb",
+   "md5": "5858418bc8d5066638f00d9f4d7cb898",
+   "bytes": 1729480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a0_gold_v218_fine.glb",
+   "md5": "9e86f5f2e868db6be5b958c92be863f3",
+   "bytes": 1729472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a1_bluebell_v249_fine.glb",
+   "md5": "69e2992ffe0ea650ac268e236656d42c",
+   "bytes": 1729488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a1_gold_v218_fine.glb",
+   "md5": "357954a166e5066aeb94e977206aa026",
+   "bytes": 1729480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a2_teal_v249_fine.glb",
+   "md5": "39d665d747603ac820854d2010f7187a",
+   "bytes": 1729472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a3_bluebell_v249_fine.glb",
+   "md5": "e81536e08cae17ea336dd8da122436a1",
+   "bytes": 1729388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a3_orchid_v249_fine.glb",
+   "md5": "bae1ccf6764c8392d09d5c8dcbb74432",
+   "bytes": 1729384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_a4_gold_v218_fine.glb",
+   "md5": "31df69bf6443db7341bc1c7e781f5f76",
+   "bytes": 1729476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224_fine.glb",
+   "md5": "3b39d52b36cabfdbee7965c89c610a09",
+   "bytes": 1729188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_cream_v216_fine.glb",
+   "md5": "a75473b884b3f8d9cd9fd3077fcc9c80",
+   "bytes": 1728996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224_fine.glb",
+   "md5": "34e116b9d7ee7392aadda3adc1e3f142",
+   "bytes": 1728996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224_fine.glb",
+   "md5": "3e89e2637307bc9d9ef5b2ef9a52c046",
+   "bytes": 1729476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_orchid_v241_fine.glb",
+   "md5": "ff502ea6205b41890eb86f9659b1d3ec",
+   "bytes": 1728044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_teal_v249_fine.glb",
+   "md5": "7e771b3322cb8b20676e30c93f998d65",
+   "bytes": 1728036,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222_fine.glb",
+   "md5": "817ed20f27af048338d8dd6fafa2dcbe",
+   "bytes": 1728848,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_orchid_v241_fine.glb",
+   "md5": "6b1c99fb46f9750ffdad9f922394320a",
+   "bytes": 1729052,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_teal_v249_fine.glb",
+   "md5": "88dbb216dd773c34e79ab940aacdaa8c",
+   "bytes": 1729188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224_fine.glb",
+   "md5": "18442b28307ac42d00b5ff821f2e88b5",
+   "bytes": 1729292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_bluebell_v249_fine.glb",
+   "md5": "a93adc8566e68984161f56bd6bc69711",
+   "bytes": 1729336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_violet_v250_fine.glb",
+   "md5": "3e4c2260e29d0a083e56199287972ff8",
+   "bytes": 1729332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
+   "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
   }
  ]
 }
