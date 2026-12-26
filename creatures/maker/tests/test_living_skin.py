@@ -455,3 +455,7 @@ def test_a_heads_scale_lies_over_the_one_behind_it_and_leaves_no_gap():
     du = np.einsum('ij,ij->i', P - at[k], back) / s; assert np.corrcoef(du, h)[0, 1] > 0.9          # low at its front edge, high at its free one
     from scipy.spatial import cKDTree
     d, _ = cKDTree(at).query(at, k=2); assert d[:, 1].min() >= skin.HEAD_CLOSE * s * 0.999
+
+
+def test_scales_of_two_tones_are_not_repainted_in_one():
+    w = np.array([1., 1., .5]); assert np.allclose(skin.own_share(w), w) and np.allclose(skin.own_share(w, np.array([1., 0., .5])), [0, 1, .25])

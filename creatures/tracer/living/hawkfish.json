@@ -7902,6 +7902,7 @@
  },
  "cover_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "hand": {
+  "style.own": 0.15,
   "style.pure": 0.45,
   "style.vessels": 0.3,
   "skeleton.median.d1.rays_show": 0.6,

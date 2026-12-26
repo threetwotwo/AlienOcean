@@ -356,6 +356,12 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
 
 
+def own_share(w, two_toned=None):
+    """how far a scale takes its one paint (own_paint, w): not where the body's scales are of two tones by their record (pale_edge, two_toned: how much of the skin is scaled there): each has its paint already, red in its
+    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec)."""
+    return w if two_toned is None else w * (1 - np.clip(two_toned, 0, 1))
+
+
 BARE_TONE = 0.35      # DEFAULT: how far the fields of bare skin stray in lightness, beside scales
 
 
