@@ -11,6 +11,7 @@ SPEC (one small file a species, tracer/coats/<species>.json) names what is on th
              rows {SL, s, h, ...} = fine lines that stand on the scale rows (rows()): spacing, reach and breadth measured, the lines grown along the rows,
              where no photo shows the whole flank sharp (read piece by piece they came out as drips);
              course [[s, h], ...] = its outline read by eye, in shares of the length and half depths, where only a view from the front or above shows it (the strip down a forehead), with origin;
+             step [share, a scale's length SL] = its sides are toothed by the scales: the outline keeps its course only (trend()), the maker cuts the teeth from the scales it builds (record marks[].step);
              smooth_SL;  fade_SL = runs out softly over that far (a tint, not a band);  over_SL = how far it runs on past the back or the belly, over a raised fin;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
   ground   seeds of the skin between the marks (one list, or several: every colour that is no layer)
   photo    {id, px, snout, cbase, top, bot} = the frame and the body's edge of a photo that is not the record's own (a living fish beside a museum
@@ -105,6 +106,14 @@ def _simplify(P, tol):
     return approximate_polygon(P, tol)
 
 
+def trend(outline, scale_SL, deep=0.2):
+    """an outline [[s, h], ...] without the teeth that single scales cut into it, so only its course is left: smoothed along itself over one scale's length (SL), its first and last point where they were
+    in h. A photo's bar carries the teeth of THAT fish's scales; laid on a fish whose scales stand elsewhere they read as melting wax (sergeant major, blind judge, 26 Dec). deep: about what h 1 is in SL."""
+    P = np.asarray(outline, float); Q = np.vstack([P, P[:1]]) * (1, deep); at = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; n = max(24, int(np.ceil(at[-1] / (0.2 * scale_SL))))
+    t = np.arange(n) * at[-1] / n; E = np.c_[np.interp(t, at, Q[:, 0]), np.interp(t, at, Q[:, 1])]; d = np.abs(t[:, None] - t); d = np.minimum(d, at[-1] - d); w = np.exp(-0.5 * (d / scale_SL) ** 2); F = w @ E / w.sum(1, keepdims=True)
+    lo, hi = E[:, 1].min(), E[:, 1].max(); F[:, 1] = lo + (F[:, 1] - F[:, 1].min()) * (hi - lo) / max(np.ptp(F[:, 1]), 1e-9); return np.round(F / (1, deep), 4).tolist()
+
+
 def own_frame(spec, R):
     """-> (T, R) for a photo with a frame of its own: the trace it stands in for, and the record with that fish's own back and belly."""
     p = spec['photo']; T = dict(px=p['px'], snout=p['snout'], cbase=p['cbase'], facing=p.get('facing', 'left'), fins={}); fr = Frame(T, float(R['SL']))
@@ -113,6 +122,7 @@ def own_frame(spec, R):
 
 def _mark(L, lab, O, origin):
     """a layer's outlines [[s, h], ...] as the settled mark the maker lays"""
+    if L.get('step'): O = [trend(o, L['step'][1]) for o in O]
     w = [max(0.01, float(np.ptp(np.array(o)[:, 0]))) for o in O]; mid = [float(np.mean(np.array(o)[:, 0])) for o in O]; o_ = np.argsort(mid); E = L.get('edge') or {}
     m = {'kind': 'grown', 'express': 'soft', 'name': L['name'], 'soft': L.get('soft', 0.12), 'lab': [round(float(v), 1) for v in lab], 'cells': L.get('cells', CELLS), 'areas': False, 'growth': dict(span=1), '_origin': origin,
          'class': 'bars', 'spacing_SL': FIELD_SL, 'zone': dict(s=[-0.05, 1.2], region='body', h_bottom=-1.3, h_top=1.3, soft_h=0.05), 'run_on': bool(L.get('fins', True)),
@@ -120,6 +130,7 @@ def _mark(L, lab, O, origin):
     if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
     if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
     if L.get('airbrush'): m['airbrush'] = True
+    if L.get('step'): m['step'] = L['step'][0]
     return m
 
 
@@ -128,8 +139,10 @@ def rows(Q):
     w = a line's breadth as a share of SL. Each line is a few blades, one after another down the row, pointed at both ends; the scales of the next line stand between
     those of the first, so its gaps lie half a blade lower, and it is thinner (`second`). Toward the head the lines are finer (`fine_to`), toward the tail root the blades are
     short dashes (`dash_from`); at both ends of h they run out unevenly, as the pigment does. even (0 .. 1): how strictly the blades keep the scales' brick order.
-    half [[s, half depth], ...]: the blades keep their true length where the body tapers (blade_h and gap_h then hold at its deepest)."""
-    v = 1 - Q.get('even', 0.0); r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; t = np.linspace(0, 1, 7)
+    half [[s, half depth], ...]: the blades keep their true length where the body tapers (blade_h and gap_h then hold at its deepest).
+    bead [pitch_h, swell, lean_SL]: the pigment lies on each scale's own free edge, so a line is a string of them: once a scale row (pitch_h) it swells by this share and bends this far to the rear."""
+    v = 1 - Q.get('even', 0.0); r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; bead = Q.get('bead')
+    t = np.linspace(0, 1, 7 if not bead else 8 * max(1, int(round(Q.get('blade_h', 0.6) / bead[0]))) + 1)
     for i, s in enumerate(np.linspace(s0, s1, n)):
         k = i % 2; fine = np.clip((s - s0) / max(Q.get('fine_to', s0) - s0, 1e-6), 0, 1); short = np.clip((s - Q.get('dash_from', s1)) / max(s1 - Q.get('dash_from', s1), 1e-6), 0, 1)
         w = Q['w'] * Q['SL'] * (Q.get('second', 0.7) if k else 1.0) * (0.6 + 0.4 * fine); f = max(d[1] for d in Q['half']) / np.interp(s, *np.array(Q['half']).T) if Q.get('half') else 1.0; ln = Q.get('blade_h', 0.6) * (1 - 0.6 * short) * f; gap = Q.get('gap_h', 0.08) * (1 + short) * f
@@ -138,6 +151,7 @@ def rows(Q):
             a, b = max(y, h0), min(y + ln * (1 + v * (0.3 * r.rand() - 0.15)), top); y = b + gap
             if b - a < 0.35 * ln * min(1, 2 / f): continue
             h = a + (b - a) * t; c = s + Q.get('bow_SL', 0.0) * (1 - h ** 2) + 0.05 * Q['SL'] * (2 * r.rand() - 1); q = 0.5 * w * np.sin(np.pi * np.clip(t, 0.04, 0.96)) ** 0.6
+            if bead: on = np.cos(2 * np.pi * (h / (bead[0] * f) + 0.5 * k)); q = q * (1 + bead[1] * on); c = c + 0.5 * bead[2] * on      # (the next line's scales stand half a row lower)
             O.append(np.round(np.r_[np.c_[c - q, h], np.c_[c + q, h][::-1]], 4).tolist())
     return O
 

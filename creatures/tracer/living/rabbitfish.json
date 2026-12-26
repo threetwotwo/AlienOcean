@@ -1,5 +1,7 @@
 {
  "species": "rabbitfish",
+ "hand": {"style.own": 0.15},
+ "hand_from": "smooth skin with minute scales: the soft edges of its colours stay soft",
  "latin": "Siganus vulpinus",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
  "read_by": "species_tracer.read_living 0.1.0, 8 side views that agree of 16",

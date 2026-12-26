@@ -20,7 +20,7 @@ func make(seed_: int, first := 0) -> RefCounted:
 	var net := Graze.Ground.new(ground); g.floor_y = net.y; g.set_meta("net", net); g.top_y = 0.0; g.setup(places, 20, seed_, {"first": first}); return g
 ## One visit without her: what they do in `secs`.
 func watch(g, secs: float, dt: float) -> Dictionary:
-	var graze := 0.0; var all := 0.0; var way := 0.0; var close := 0.0; var pairs := 0.0; var jerk := 0.0; var worst := 0.0; var low := 1e9; var flat := 1e9; var n := 0; var c0 := Vector3.INF; var on := 0.0; var on_n := 0.0; var was := PackedVector3Array(); var bites := 0; var g0: int = g.events.size(); var u := 0; var tilt := 0.0
+	var graze := 0.0; var all := 0.0; var way := 0.0; var close := 0.0; var lap := 0.0; var pairs := 0.0; var jerk := 0.0; var worst := 0.0; var low := 1e9; var flat := 1e9; var n := 0; var c0 := Vector3.INF; var on := 0.0; var on_n := 0.0; var was := PackedVector3Array(); var bites := 0; var g0: int = g.events.size(); var u := 0; var tilt := 0.0
 	for k in int(secs / dt):
 		var u0 := Time.get_ticks_usec(); g.step(dt, FAR, 0.0); u += Time.get_ticks_usec() - u0
 		for q in g.feels: if q[1] == "bite": bites += 1
@@ -34,7 +34,7 @@ func watch(g, secs: float, dt: float) -> Dictionary:
 					var a: float = rad_to_deg(asin(clampf(-f.face.dot(f.spot.n), -1, 1))); flat = minf(flat, a); tilt += a
 			low = minf(low, f.pos.y - ground(f.pos.x, f.pos.z))
 			if f.state != Graze.State.GO and f.state != Graze.State.FLEE: on_n += 1; on += float(Vector2(f.pos.x - g.patches[f.patch].c.x, f.pos.z - g.patches[f.patch].c.z).length() < g.patches[f.patch].r + 1.0)
-			for h in g.fish: if h.i > f.i: pairs += 1; close += float(f.pos.distance_to(h.pos) < 0.45 * 0.17)
+			for h in g.fish: if h.i > f.i: pairs += 1; close += float(f.pos.distance_to(h.pos) < 0.45 * 0.17); lap += float(f.pos.distance_to(h.pos) < 0.7 * 0.17) * 2.0
 			if was.size() == 20 and f.state != Graze.State.PECK: jerk = maxf(jerk, absf(f.body.speed - was[f.i].x) * (1.0 / 30.0) / dt)
 		if was.size() != 20: was.resize(20)
 		for f in g.fish: was[f.i] = Vector3(f.body.speed, 0, 0)
@@ -51,7 +51,7 @@ func watch(g, secs: float, dt: float) -> Dictionary:
 			last = q[0]; cnt += 1; if cnt == 3: from = q[0]
 			goes[q[2]] = goes.get(q[2], 0) + 1
 	if cnt >= 10: moves.append(last - from)
-	return {"share": graze / all, "m_min": way / secs * 60.0, "worst": worst, "flat": flat, "tilt": tilt / maxi(n, 1), "low": low, "on": on / maxf(on_n, 1), "close": close / pairs, "jerk": jerk, "moves": moves, "goes": goes, "bites": bites, "ms": u / 1000.0 / int(secs / dt)}
+	return {"share": graze / all, "m_min": way / secs * 60.0, "worst": worst, "flat": flat, "tilt": tilt / maxi(n, 1), "low": low, "on": on / maxf(on_n, 1), "close": close / pairs, "lap": lap * dt / all, "jerk": jerk, "moves": moves, "goes": goes, "bites": bites, "ms": u / 1000.0 / int(secs / dt)}
 func _init() -> void:
 	var s := []; var dbg := "--dbg" in OS.get_cmdline_user_args()
 	for sd in [1, 2, 3]: var g_ = make(sd, sd); g_.close_up = sd < 3; var w := watch(g_, 360.0, 1.0 / 30.0); s.append(w); print(w)      # the third as when she is far: fewer turns, no nods
@@ -59,7 +59,7 @@ func _init() -> void:
 	check("G1", all.call(func(w): return w.share > 0.45 and w.share < 0.75 and w.m_min > 5.0 and w.m_min < 15.0), "grazing %s of the time, %s m a minute" % [s.map(func(w): return snappedf(w.share, 0.01)), s.map(func(w): return snappedf(w.m_min, 0.1))])
 	check("G2", s.slice(0, 2).all(func(w): return w.worst < 0.015 and w.flat >= 30.0 and w.low > 0.03) and s[2].low > 0.0, "mouth %s m off at worst, nose down %s at least, middle %s m over the stone" % [s.map(func(w): return snappedf(w.worst, 0.001)), s.map(func(w): return snappedf(w.flat, 1)), s.map(func(w): return snappedf(w.low, 0.001))])
 	check("G3", all.call(func(w): return w.moves.size() >= 3 and w.moves.max() < 12.0 and w.on >= 0.8), "moves (first to last to go, s) %s, on the stone %s" % [s.map(func(w): return w.moves.map(func(x): return snappedf(x, 0.1))), s.map(func(w): return snappedf(w.on, 0.01))])
-	check("G4", all.call(func(w): return w.close < 0.01), "too near %s" % [s.map(func(w): return snappedf(w.close, 0.0001))])
+	check("G4", all.call(func(w): return w.close < 0.01 and w.lap < 0.018), "too near %s, two bodies as one (under 0.7 of a length) %s of a fish's time" % [s.map(func(w): return snappedf(w.close, 0.0001)), s.map(func(w): return snappedf(w.lap, 0.001))])
 	# G5 she comes, hangs still by them, and goes along when they move on
 	var g = make(4); var her := Vector3(0, -0.6, -8); var frights := 0; var least := 9.0; var share := 0.0; var m := 0
 	for k in 30 * 120:

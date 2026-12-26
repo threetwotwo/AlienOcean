@@ -12,8 +12,8 @@ def card(nr=9, M=17, R=6, spines=0):
 
 
 def test_web_hangs_between_rods_and_the_weights_follow_the_card():
-    f = card(); a = N.refine(f, 'anal'); assert 0.035 < N.slack(a, 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec)
-    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.03                      # planted: a flat sheet
+    f = card(); a = N.refine(f, 'anal'); assert 0.003 < N.slack(a, 9) < 0.012 and 0.035 < N.slack(N.refine(card(spines=9), 'dorsal1'), 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec; at 0.045 still folds, between soft rays, 25 Dec; at 0.018 a clownfish's side fin was still pleated, 26 Dec)
+    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.001                     # planted: a flat sheet
     assert abs(a['S'].sum(1) - 1).max() < 1e-9 and np.abs(a['S'] @ f['V'] - a['V']).max() < 0.5 * 0.4 / 8      # each point within half a gap of where the card's own points put it
     n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
 
@@ -26,6 +26,12 @@ def test_a_spines_point_stands_clear_and_a_soft_ray_forks_twice():
 
 def test_web_drops_behind_each_spine_to_the_front_of_the_next():
     ph = np.linspace(2, 3, 101)[:-1]; e = fins.spiny_edge(ph, 0.3); assert e[1] > 0.93 and e[85] < 0.74 and np.all(np.diff(e[10:88]) <= 1e-9) and fins.spiny_edge(np.array([3.0]), 0.3)[0] > 0.96
+
+
+def test_the_last_web_runs_on_into_the_soft_part():
+    """a back fin's spiny part that goes over into a soft one: its last web hangs a little between spine and ray; cut like the others it ends in a step there."""
+    ph = np.linspace(5, 7, 201)[:-1]; e, was = fins.spiny_edge(ph, 0.3, 6), fins.spiny_edge(ph, 0.3); last = ph >= 6
+    assert np.allclose(e[~last], was[~last]) and e[last].min() > 0.88 and e[-1] > 0.98 and was[last][:-6].min() < 0.72      # planted: the saw's edge to the end
 
 
 def test_margin_rests_on_the_spines_tips():
@@ -48,9 +54,22 @@ def test_only_a_spiny_fin_has_the_saws_edge():
 
 
 
+def test_a_pad_wears_the_colour_most_of_its_skin_has():
+    """near_fins.ground: green skin with red lines over a good third of it lends a side fin's root its green; the median of the two was an olive brown (moon wrasse, 26 Dec)."""
+    x, y = np.meshgrid(np.linspace(0, 1, 160), np.linspace(0, 1, 160)); P = np.stack([x, y, 0 * x], -1).reshape(-1, 3); red = (np.sin(2 * np.pi * x * 22) > 0.35).ravel(); assert 0.35 < red.mean() < 0.42
+    C = np.where(red[:, None], [208.0, 66, 74], [88.0, 158, 92]) + np.random.default_rng(1).normal(0, 6, (len(P), 3)); g = N.ground(P, C, P[::97], 0.2)
+    assert np.abs(np.median(g, 0) - [88, 158, 92]).max() < 8 and np.abs(C.mean(0) - [88, 158, 92]).max() > 30      # planted: the mean of both
+
 def side_card(nr=9, R=9):
     """a side fin's card: a fan of rays whose web lies drawn in toward the body from its base on (fins.PLEAT), its root on z = 0."""
     M = 2 * nr - 1; f = card(nr, M, R); V = f['V'].copy(); col = np.tile(np.arange(M), R); V[:, 2] = 0.3 * V[:, 1] - 0.003 * (col % 2) * np.clip(f['T'] / 0.1, 0, 1); f = dict(f, V=V, fan=dict(cols=M, rows=R)); f.pop('median'); return f
+
+
+def test_a_side_fins_edge_runs_over_its_ray_tips_in_one_curve():
+    """the card's web ends in a notch, one point between two ray tips; the fine sheet drew that as a saw blade (moon wrasse and clownfish, 26 Dec)."""
+    f = side_card(); V = f['V'].copy(); M = f['fan']['cols']; V[-M:][1::2, 1] -= 0.12 * 0.05; f = dict(f, V=V)
+    def notch(d): nc = d['cols']; q = (nc - 1) // 8; e = d['V'][nc * (d['rows'] - 1):nc * d['rows'], :2]; a, b, m = e[:-1:q], e[q::q], e[q // 2::q]; return np.median(np.linalg.norm(m - 0.5 * (a + b), axis=1) / np.linalg.norm(b - a, axis=1))
+    assert notch(N.refine(f, 'pectoral_L')) < 0.07 < 0.12 < notch(N.refine(dict(f, fan=None), 'pectoral_L'))      # planted: the card's own notch
 
 
 def comb(fine, h):
@@ -59,7 +78,8 @@ def comb(fine, h):
     x = np.arange(len(cut)); return np.abs(cut - np.polyval(np.polyfit(x, cut, 2), x)).max() / 0.05
 
 
-def test_a_side_fin_comes_out_of_the_flesh_in_one_line():
+def test_a_side_fin_comes_out_of_the_flesh_in_one_line(monkeypatch):
+    monkeypatch.setattr(N, 'SOFT_FLAT', 1.0)      # (webs as slack as a spiny fin's show it best)
     f = side_card(); fine = N.refine(f, 'pectoral_L'); assert comb(fine, 0.004) < 0.06, comb(fine, 0.004)
     assert comb(N.refine(f, 'caudal'), 0.004) < 0.06      # the tail's too, out of its stalk
     old = N.refine(f, 'anal'); assert comb(old, 0.004) > 2 * comb(fine, 0.004), comb(old, 0.004)      # planted: the web pleated at its very root, the teeth of a comb
@@ -208,7 +228,8 @@ def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
 def test_a_plain_fin_hides_its_rays():
     """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
     from creature_maker.cage import near_fins as N
-    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35, 1); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
+    st = [dict(a=1.0, h=1.0) for _ in range(2)]; N._wide(st, 1.0, 1); assert st[1]['h'] == N.SOFT_FLAT * st[0]['h']      # a soft ray is a flat band beside a spine
 
 
 def test_a_foots_ends_wear_what_lies_next_to_them_and_the_rest_is_left_alone():
@@ -240,3 +261,38 @@ def test_a_side_fins_colour_starts_at_its_root(tmp_path, monkeypatch):
     T = np.tile((np.arange(64) + 0.5) / 64, 8); c = np.repeat(np.arange(8), 64); r = np.tile(np.arange(64), 8); Q = np.stack([0.2 + 0.2 * T, -0.02 - 0.1 * T, np.full(len(T), 0.09)], -1)      # a flat card, going into the round side and out again
     monkeypatch.setattr(maps, 'fin_points', lambda f, out, FR=None: (None, None, Q, (r, c))); f = dict(UV=[[0, 0], [1, 1]]); t = maps.fin_exit({'pectoral_L': f}, 'pectoral_L', str(tmp_path), Flank, 64)[3]
     flat = maps.fin_exit({'dorsal': f}, 'dorsal', str(tmp_path), Flank, 64)[3]; assert t.max() < 0.12 and flat.min() > 0.15, (t.max(), flat.min())      # planted: the same card as another fin's
+
+
+def test_a_soft_fin_is_broad_rays_with_hairlines_of_skin_between():
+    ph = np.linspace(3, 9, 6 * 60 + 1); low, high = fins.hairlines(ph, np.full(len(ph), 0.25), 60.0), fins.hairlines(ph, np.full(len(ph), 0.9), 60.0); at = lambda h, x: h[int(round((x - 3) * 60))]
+    assert (low > 0.5).mean() < 0.2 and (high > 0.5).mean() < 0.3      # the rays fill the fin, not the lines (planted until 25 Dec: a thin dark ray on a broad pale web)
+    assert at(low, 5) < 0.02 and at(low, 5.5) > 0.95                    # a ray is clear on its crown, the line lies midway to the next
+    assert at(high, 5) > 0.6 and at(high, 5.25) > 0.4                   # farther out the ray has forked, and its branches again
+    thin = fins.hairlines(ph, np.full(len(ph), 0.25), 6.0); assert thin.max() < 0.6      # a line finer than a texel pales, it never grows heavy
+
+
+def test_a_belly_fins_rays_run_straight_from_a_short_root():
+    e = np.array([[.436, -.29], [.431, -.37], [.45, -.48], [.5, -.55], [.58, -.577], [.66, -.55], [.7, -.48], [.69, -.43], [.65, -.37], [.582, -.313]]); base = fins.resample(np.array([[.436, -.29], [.502, -.306], [.582, -.313]]), 25)
+    t = fins.pair_rows(0.12); G, _ = fins.ray_grid(base, fins.resample(e, 200), t, None, 0.262, 0.802); W, s = fins.insertion(G, t); assert 0.4 < s < 0.8 and np.allclose(W[-1], G[-1]) and np.allclose(W[:, 0], G[:, 0])      # tips and the leading ray stay as traced
+    def bend(P): d = np.diff(P, axis=0); a = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); return np.degrees(np.abs(np.diff(a))).max()
+    assert bend(W[:, -1]) < 20      # planted until 25 Dec: 26 deg in one step, the rear ray shot out sideways a third of the way up, a shoulder behind a short stalk
+
+
+def test_a_fin_hangs_in_the_shade_of_its_fish():
+    """a pale belly fin lit as if nothing hung above it shone brighter than the belly: a scrap of paper (26 Dec)"""
+    from creature_maker.cage.near_fins import body_shade
+    slab = lambda o, d: (d[:, 1] > 0) & (np.abs(o[:, 0] - o[:, 1] / np.where(d[:, 1] == 0, 1, d[:, 1]) * d[:, 0]) < .3) & (np.abs(o[:, 2] - o[:, 1] / np.where(d[:, 1] == 0, 1, d[:, 1]) * d[:, 2]) < .1)      # a belly: 0.6 long, 0.2 wide, at y 0
+    V = np.array([[0, -.01, 0], [0, -.08, 0], [0, -.4, 0]]); N = np.tile([0, 0, 1.], (3, 1)); s = body_shade(V, N, slab); assert .4 < s[0] < .7 and s[0] < s[1] < s[2] <= 1 and s[2] > .9          # darkest at the root, open far below
+    assert np.allclose(body_shade(V, N, lambda o, d: np.zeros(len(o), bool)), 1) and body_shade(V, N, slab, rho=.8)[0] > s[0] + .05          # nothing in the way: all of it; a white belly gives more back
+    flank = lambda o, d: d[:, 2] < -.02; q = body_shade(np.zeros((1, 3)), N[:1], flank)[0]; assert .55 < q < .75          # a side fin before a flank keeps its outer half of the sky, and the flank's own light
+    deep = lambda o, d: slab(o, d) | (o[:, 1] > 0); w = body_shade(np.vstack([[[0, .02, 0]], V]), np.tile([0, 0, 1.], (4, 1)), deep); assert np.isclose(w[0], w[1]) and np.allclose(w[1:], s)          # a root sunk in the flesh wears what the fin has where it comes out: no dark ring
+
+
+def test_a_fins_foot_of_flesh_is_lit_as_the_skin_it_comes_out_of():
+    """a tail's root runs on inside the stalk, and the light asked for in there was the stalk's inside: the root of a snapper's tail was a dark block with a hard corner (26 Dec)."""
+    from creature_maker.cage.near_fins import shade_map
+    x, y = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-.2, .2, 5)); f = lambda n, m: [[r * m + i, r * m + i + 1, (r + 1) * m + i + 1, (r + 1) * m + i] for r in range(n - 1) for i in range(m - 1)]; F = f(5, 9); uv = np.stack([(y + .2) / .4, x], -1).reshape(-1, 2)
+    fin = dict(V=np.stack([x, y, 0 * x], -1).reshape(-1, 3), F=F, UV=uv); half = lambda o, d: np.where(o[:, 0] < .3, np.abs(o[:, 2]) < .1, (d[:, 0] < 0) & (np.abs(o[:, 2] + (.3 - o[:, 0]) / np.where(d[:, 0] == 0, -1, d[:, 0]) * d[:, 2]) < .1))      # a stalk 0.2 thick that ends at x = 0.3
+    z = np.where(x < .3, .12, np.clip(.12 - .3 * (x - .3), .001, 1)); foot = dict(V=np.stack([.5 * x, y, z], -1).reshape(-1, 3), N=np.tile([0, 0, 1.], (45, 1)), F1=F, UV=uv * [1, .5], one=45, rise=x.ravel()); orm = np.full((64, 64, 3), 255.0)
+    red = lambda feet: shade_map(dict(caudal=fin), orm, half, feet=feet)[::-1, 32, 0]; was, now = red(None), red(dict(caudal=foot)); assert was[2:16].max() < 225 and now[2:16].min() > 240, (was, now)      # planted: without its foot the root is dark
+    assert np.abs(now[34:] - was[34:]).max() < 1 and np.abs(np.diff(now)).max() < 40, np.diff(now)      # past the foot the sheet's own light, and no edge between the two

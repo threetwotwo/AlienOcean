@@ -54,7 +54,9 @@ def test_its_skin_is_the_stalks_own_and_gives_way_to_the_fins_coat():
     assert np.linalg.norm((L - P)[:, 1:4, :2], axis=-1).max() < 0.006 and L[..., 0].max() < b.XEND and np.abs(np.diff(L[m, :, 0])).max() < 1.3 * np.abs(np.diff(P[m, :, 0])).max()      # the skin next to it, never stretched
     assert B[:, 0].max() == 0 and B[:, -1].min() == 1 and (np.diff(B, axis=1) >= 0).all()
     N = f['tone'].reshape(-1, k, 3); r = fin_foot.flesh(f)[:f['one']].reshape(-1, k); web = 1 - fin_foot.WEB_LESS * f['T'][:f['one']].reshape(-1, k)
-    assert (np.diff(N[m, :, 0]) > -1e-4).all() and np.diff(L[m, :, 0]).min() < -1e-3      # its tone never runs back up the stalk, though its scales are read back
+    assert (np.diff(N[m, :, 0]) > -1e-4).all() and (np.diff(L[m, :, 0]) > -1e-4).all()      # neither its tone nor its scales run back up the stalk ...
+    A, w = f['again'][0].reshape(-1, k, 3)[m, :, 0], f['again'][1].reshape(-1, k)[m]; on = (w == 1) & (B[m] < 0.5); far = A[on]; assert w[0] == 0 and w[-1] == 1 and on.sum() > 2 and (np.diff(far) > 0).all() and A.max() < b.XEND      # ... past the first stretch the same skin goes on once more
+    assert L[m, on, 0].max() - far[0] > 0.6 * (L[m, :, 0].max() - L[m, 0, 0]) and np.ptp(L[m, on, 0]) < 1e-3      # planted: the first reading alone stands still there, one smear; read back from there (until 26 Dec) its scales stood back to back
     assert (r[:, 0] == 1).all() and np.abs(r[:, -1] - web[:, -1]).max() < 1e-9 and web[:, -1].max() < 0.88      # flesh at the stalk, and as thin as the web where it ends on it: 0.9, as thick as in the other feet, drew a line there
 
 
@@ -87,11 +89,12 @@ def test_a_foot_comes_out_of_the_skin_and_never_lies_in_it():
 
 def test_no_ray_comes_out_through_the_foot_of_its_fin():
     """inside the flesh a ray thins toward its root: at full thickness each one's foot came out on the line where the flesh leaves the back, a dark speck at every ray."""
-    b, C, fines, _ = fish(); was = {k: np.array(f['V']) for k, f in fines.items()}; fin_foot.sheathe(fines)
+    b, C, fines, _ = fish(); was = {k: np.array(f['V']) for k, f in fines.items()}; stood = []; fin_foot.sheathe(fines)
     for k, f in fines.items():
         n = f['cols'] * f['rows']; T = np.asarray(f['T'])[n:]; c = np.clip(np.round(np.asarray(f['UV'])[n:, 0] * (f['cols'] - 1)).astype(int), 0, f['cols'] - 1); e = f['stand']['edge'][c]; z, o = np.abs(f['V'][n:, 2]), np.abs(was[k][n:, 2]); low, high = T < 0.35 * e, T > 1.3 * e
         assert np.allclose(f['V'][:n], was[k][:n]) and np.allclose(f['V'][n:][high], was[k][n:][high]) and np.allclose(f['V'][n:, :2], was[k][n:, :2])      # the web and the open rays are left alone
-        assert z[low].max() < 0.35 * o[low].max() and o[low].max() > 2 * fin_foot.LIFT, (k, z[low].max(), o[low].max())      # planted: the rays as they were
+        assert z[low].max() < min(0.35 * o[low].max(), 0.5 * fin_foot.LIFT), (k, z[low].max(), o[low].max()); stood.append(o[low].max())
+    assert max(stood) > 1.5 * fin_foot.LIFT, stood      # planted: the spines as they were stood out of the skin, 3 x LIFT (soft rays no longer do by themselves: near_fins SOFT_FLAT 0.12)
 
 
 def test_the_tails_foot_covers_the_end_of_the_stalk():
