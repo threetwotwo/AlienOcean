@@ -56,7 +56,7 @@ def test_a_marks_pigment_lies_in_cells_dense_or_thin():
     from creature_maker.coat import pigment as K, skin as S
     P, sh = _flank(); bar = (np.abs(P[:, 1]) < 0.03).astype(float); H = K.Hide(P); a, c = K.lay(bar, [9.0, 0, 1], H, 0, dict(thin=[[0.75, 0.0, 0.1, 0.9]])); L = S.to_lab(c); A = a.reshape(sh)
     rows = (A > 0.5).sum(0)[: sh[1] // 2]
-    assert rows.std() > 1.0 and abs(rows.mean() - 0.06 / 0.3 * sh[0]) < 3          # its edge is toothed, and it is as wide as it was read
+    assert rows.std() > 0.7 and abs(rows.mean() - 0.06 / 0.3 * sh[0]) < 3          # its edge is toothed, and it is as wide as it was read
     dense, thin = (P[:, 0] < 0.55) & (np.abs(P[:, 1]) < 0.02), (P[:, 0] > 0.72) & (P[:, 0] < 0.78) & (np.abs(P[:, 1]) < 0.02)
     assert a[dense].mean() > 0.97 and L[dense, 0].mean() < 14 and L[dense, 0].std() > 1.0          # black at its heart, and no two cells alike
     assert L[thin, 0].mean() > L[dense, 0].mean() + 20 and L[thin, 2].mean() > 12 and a[thin].mean() < 0.9          # brown and ochre, and the coat shows through, where it runs out

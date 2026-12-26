@@ -3070,7 +3070,21 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "thin": [
+    [
+     0.8258,
+     0.55,
+     0.07,
+     0.75
+    ],
+    [
+     0.8561,
+     0.44,
+     0.035,
+     0.45
+    ]
+   ]
   },
   {
    "name": "white line behind the second band",
@@ -3532,7 +3546,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "dark thread behind that line",
@@ -3930,7 +3947,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white hem of the back fin",
@@ -4296,7 +4316,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "pale hem of the lower fin",
@@ -4726,7 +4749,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white cheek, from the horns down to the chin and out along the throat",
@@ -5930,7 +5956,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), iNaturalist 248072166 (flash: the face turned a little to the camera)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), iNaturalist 248072166 (flash: the face turned a little to the camera)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white line under the shield, from horn to horn",
@@ -6072,7 +6101,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 445902819 (the forehead and horns from the front), iNaturalist 248072166 (flash: the face turned a little to the camera)"
+   "from": "iNaturalist 445902819 (the forehead and horns from the front), iNaturalist 248072166 (flash: the face turned a little to the camera)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white hook before the eye",
@@ -6278,7 +6310,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)"
+   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white line behind the cheek",
@@ -6580,7 +6615,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera)"
+   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "black of the tail, from the white edge on",
@@ -7146,7 +7184,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   },
   {
    "name": "white edge where the tail begins",
@@ -7352,7 +7393,10 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.6
+   }
   }
  ],
  "fins_seen": {
@@ -7728,5 +7772,10 @@
    0.018
   ]
  ],
- "above_from": "iNaturalist 721050300 (from straight above): both edges of the head and body, half their distance"
+ "above_from": "iNaturalist 721050300 (from straight above): both edges of the head and body, half their distance",
+ "living": {
+  "cell": 0.003,
+  "calm": 0.25
+ },
+ "living_from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), close: the bands dense brown black to a finely toothed edge, soft only where the second one runs up into the back fin; thin lines clean"
 }
