@@ -7,7 +7,8 @@ Our own older rubble lost seven blind comparisons for one reason (LESSONS.md, fl
   2. FALL     straight down past the rock to the sand, then on, the way the face looked and the way the ground falls. How far depends on the height of the fall.
   3. BREAK    one block, a few pieces of half its size, more of a quarter, many of a tenth: the same law breaking rock follows everywhere. The heavy ones roll out farthest, crumbs stay at the foot and round the block they came off.
   4. REST     each comes down in its turn on what already lies there: the sand, or the stones that fell before it, against which it leans. On sand it lies on a side it can lie on and has sunk in; a fall is old or young as a whole, old ones lie deeper.
-  5. SCAR     where the block broke off the rock is fresh: "scars" on that rock (place and size), pale and bare in the game (look/rock_surface.gdshader).
+  5. AGE      (Gary, 27 Dec: "what makes good ruble") about every third fall is young: sharp pieces (SHARP), pale and bare, high on the sand, and a scar on the rock above. The old ones are worn, overgrown and deep in the sand, and their scar has healed.
+  6. SCAR     where a young block broke off the rock is fresh: "scars" on that rock (place and size), pale and bare in the game (look/rock_surface.gdshader).
 Pieces are the loose rocks of the cast, any side up, and thin slabs: the same few, never seen as the same.
 
 usage: rock_fall.py <place.json from isle_build.py, or a scene with "stones"> <level folder> <folder with the big rocks' .sdf> <folder with the pieces' .glb or .sdf> <out.json> [--pieces a,b,c] [--of v8_head_isle] [--much 1.0] [--seed 1]
@@ -64,10 +65,10 @@ class Heap:
         c = s.cell(V); t = np.full(s.z.shape, -99.0); np.maximum.at(t, c, V[:, 2]); i0, i1, j0, j1 = c[0].min(), c[0].max() + 1, c[1].min(), c[1].max() + 1; q = np.pad(t[i0:i1, j0:j1], 4, constant_values=-99.0); q = grey_closing(q, 7)[4:-4, 4:-4]; s.z[i0:i1, j0:j1] = np.maximum(s.z[i0:i1, j0:j1], q)
 
 
-def fall(k, M, at, src, kinds, sand, lines, taken, rng, much):
+def fall(k, M, at, src, kinds, sand, lines, taken, rng, much, young=None):
     p, n, h = src; x, f, z = land(k, M, at, p, n, sand)
     if x is None: return []
-    e = 0.8; dn = -np.array([float(sand(x[:1] + e, x[1:])[0] - sand(x[:1] - e, x[1:])[0]), float(sand(x[:1], x[1:] + e)[0] - sand(x[:1], x[1:] - e)[0])]) / (2 * e); go = f + 1.4 * dn; go /= np.linalg.norm(go); side = np.array([-go[1], go[0]]); H = p[2] - z; big = float(np.clip(0.26 * H * rng.uniform(0.75, 1.3), 0.45, 2.3)); old = rng.uniform(0, 1); out = []; first = None; heap = Heap(x + go * 0.3 * H, sand)
+    e = 0.8; dn = -np.array([float(sand(x[:1] + e, x[1:])[0] - sand(x[:1] - e, x[1:])[0]), float(sand(x[:1], x[1:] + e)[0] - sand(x[:1], x[1:] - e)[0])]) / (2 * e); go = f + 1.4 * dn; go /= np.linalg.norm(go); side = np.array([-go[1], go[0]]); H = p[2] - z; big = float(np.clip(0.26 * H * rng.uniform(0.75, 1.3), 0.45, 2.3)); old = rng.uniform(0, 1) if young is None else rng.uniform(0, 0.1) if young else rng.uniform(0.4, 1); kinds = [q for q in kinds if q.sharp == bool(young)] or kinds; out = []; first = None; heap = Heap(x + go * 0.3 * H, sand)
     for c, (count, a, b) in enumerate(SHARES):
         for _ in range(count if c == 0 else max(1, round(count * much * rng.uniform(0.7, 1.3)))):
             for _ in range(30):
@@ -96,28 +97,28 @@ def view(f, all_rocks, sand):
 
 
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('place', 'level', 'rocks', 'folder', 'out')]; ap.add_argument('--pieces', default='v8_head_cast_one,v8_head_cast_two,v8_head_cast_slab'); ap.add_argument('--of', default='v8_head_isle'); ap.add_argument('--much', type=float, default=1.0); ap.add_argument('--seed', type=int, default=1); a = ap.parse_args(); rng = np.random.default_rng(a.seed); sand = Sand(a.level); d = json.load(open(a.place)); kinds = []
-    for n in a.pieces.split(','):
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('place', 'level', 'rocks', 'folder', 'out')]; ap.add_argument('--pieces', default='v8_head_cast_one,v8_head_cast_two,v8_head_cast_slab'); ap.add_argument('--sharp', default='v8_head_cast_shard,v8_head_cast_flake'); ap.add_argument('--of', default='v8_head_isle'); ap.add_argument('--much', type=float, default=1.0); ap.add_argument('--seed', type=int, default=1); a = ap.parse_args(); rng = np.random.default_rng(a.seed); sand = Sand(a.level); d = json.load(open(a.place)); kinds = []
+    for n in (a.pieces + ',' + a.sharp).split(','):
         f = os.path.join(a.folder, n + '.glb')
         if os.path.exists(f): from rock_way import read_glb; V = np.unique(read_glb(f)[0].astype(float), axis=0)[::3]
         else: V = Rock(os.path.join(a.folder, n + '.sdf'), 0.0).body
-        kinds.append(Piece(n, V))
-    lines = cKDTree(np.concatenate([np.array(d[w])[:, :3] for w in ('way', 'high') if d.get(w)])) if d.get('way') else None; stones = [s for s in d['stones'] if s['piece'].startswith(tuple(a.of.split(',')))]; R = {n: Rock(os.path.join(a.rocks, n + '.sdf'), 2.0) for n in {s['piece'] for s in stones}}; every, taken, free = [], [], []
+        kinds.append(Piece(n, V)); kinds[-1].sharp = n in a.sharp.split(',')
+    lines = cKDTree(np.concatenate([np.array(d[w])[:, :3] for w in ('way', 'high') if d.get(w)])) if d.get('way') else None; stones = [s for s in d['stones'] if s['piece'].startswith(tuple(a.of.split(',')))]; R = {n: Rock(os.path.join(a.rocks, n + '.sdf'), 2.0) for n in {s['piece'] for s in stones}}; every, taken, turn_ = [], [], int(rng.integers(3))
     for s in stones:
         A = np.array(s['at'], float).reshape(3, 4); M, at = A[:, :3], A[:, 3]; k = R[s['piece']]; P, N, h, w = loose(k, M, at, sand, rng); mine = []
         if len(P) == 0 or w.sum() == 0: continue
         many = int(np.clip(np.ptp(P[:, :2], axis=0).sum() / 14, 1, 5))
         for _ in range(12 * many):
             if len(mine) >= many or w.sum() <= 0: break
-            i = rng.choice(len(P), p=w / w.sum()); w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > 1.0); got = fall(k, M, at, (P[i], N[i], h[i]), kinds, sand, lines, taken, rng, a.much)
-            if len(got) < 6: taken = taken[:len(taken) - len(got)] if got else taken; continue      # it came to nothing: no room, or it fell on the rock itself
-            w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > APART); mine.append(got); [q.update(coat=s.get('coat', '')) for q in got]
-        s['scars'] = [[round(float(v), 2) for v in (*f[0]['src'], 0.62 * f[0]['size'])] for f in mine]; every += mine; print('%-20s %d falls, %d stones, the highest %.1f m, the largest %.1f m' % (s['piece'], len(mine), sum(map(len, mine)), max([f[0]['H'] for f in mine] or [0]), max([q['size'] for f in mine for q in f] or [0])))
+            i = rng.choice(len(P), p=w / w.sum()); w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > 1.0); got = fall(k, M, at, (P[i], N[i], h[i]), kinds, sand, lines, taken, rng, a.much, young := (turn_ := turn_ + 1) % 3 == 1)
+            if len(got) < 6: turn_ -= 1; taken = taken[:len(taken) - len(got)] if got else taken; continue      # it came to nothing: no room, or it fell on the rock itself
+            w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > APART); mine.append(got); [q.update(coat=s.get('coat', ''), young=young) for q in got]
+        s['scars'] = [[round(float(v), 2) for v in (*f[0]['src'], 0.62 * f[0]['size'])] for f in mine if f[0]['young']]; every += mine; print('%-20s %d falls, %d stones, the highest %.1f m, the largest %.1f m' % (s['piece'], len(mine), sum(map(len, mine)), max([f[0]['H'] for f in mine] or [0]), max([q['size'] for f in mine for q in f] or [0])))
     all_rocks = [(R[s['piece']], np.array(s['at'], float).reshape(3, 4)[:, :3], np.array(s['at'], float).reshape(3, 4)[:, 3]) for s in stones]; S = [q for f in every for q in f]; X = np.array([q['xy'] for q in S]); big = X[[q['size'] > 0.3 for q in S]]; lo, hi = X.min(0) - 6, X.max(0) + 6; near = cKDTree(X); G = np.stack(np.meshgrid(*[np.arange(lo[i], hi[i], 0.5) for i in (0, 1)]), -1).reshape(-1, 2); z = sand(G[:, 0], G[:, 1]); wet = np.ones(len(G), bool); close = np.zeros(len(G), bool)
     for s in stones: A = np.array(s['at']).reshape(3, 4); q = R[s['piece']].far(np.c_[G, z + 0.3], A[:, :3], A[:, 3]); wet &= q > 0; close |= (np.linalg.norm(G - (R[s['piece']].body @ A[:, :3].T + A[:, 3])[:, None, :2][::40].reshape(-1, 1, 2), axis=2).min(0) < 14)
     ground = wet & close; crowd = near.query(X, 2)[0][:, 1].mean() / (0.5 / math.sqrt(len(X) / (0.25 * ground.sum()))); bare = 1 - sum(math.pi * q['r'] ** 2 for q in S) / (0.25 * ground.sum()); bare_near = (near.query(G[ground])[0] > 0.9).mean(); reach = max(np.linalg.norm(q['xy'] - q['x']) / q['H'] for q in S); sunk = [q['sunk'] for q in S if not q['lean']]; leans = np.mean([q['lean'] for q in S]); hangs = sum(q['air'] > 0.01 for q in S)
     for n, v, ok in (('farthest from under its source, in heights of its fall', reach, reach <= CHECKS['reach']), ('least and most sunk', '%.2f to %.2f' % (min(sunk), max(sunk)), min(sunk) > CHECKS['sunk'][0] - 0.005 and max(sunk) < CHECKS['sunk'][1] + 0.005), ('clumped (1 = strewn by chance)', crowd, crowd < CHECKS['crowd']), ('ground round the rocks with no stone within .9 m', bare_near, bare_near > CHECKS['open']), ('share that lies on or against another stone', leans, CHECKS['leans'][0] <= leans <= CHECKS['leans'][1]), ('stones that touch nothing', '%d' % hangs, hangs <= CHECKS['hangs'])): print('  %-58s %s  %s' % (n, v if isinstance(v, str) else '%.2f' % v, 'ok' if ok else 'MISSED'))
-    rows = {}; [rows.setdefault((q['piece'], q['coat']), []).append(q['at']) for q in S]; d['rubble'] = [{'piece': p, 'coat': c, 'at': v} for (p, c), v in sorted(rows.items())]; d['falls'] = [{'middle': [round(float(v), 2) for v in (*np.mean([q['xy'] for q in f[:6]], axis=0), float(sand(f[0]['xy'][:1], f[0]['xy'][1:])[0]) + 0.3)], 'from': [round(float(v), 2) for v in f[0]['src']], 'eye': view(f, all_rocks, sand), 'high': round(float(f[0]['H']), 1), 'stones': len(f), 'largest': round(f[0]['size'], 2)} for f in every]; json.dump(d, open(a.out, 'w')); print('%d stones in %d falls, %s' % (len(S), len(every), a.out))
+    rows = {}; [rows.setdefault((q['piece'], q['coat'], int(q['young'])), []).append(q['at']) for q in S]; d['rubble'] = [{'piece': p, 'coat': c, 'fresh': y, 'at': v} for (p, c, y), v in sorted(rows.items())]; d['falls'] = [{'middle': [round(float(v), 2) for v in (*np.mean([q['xy'] for q in f[:6]], axis=0), float(sand(f[0]['xy'][:1], f[0]['xy'][1:])[0]) + 0.3)], 'from': [round(float(v), 2) for v in f[0]['src']], 'eye': view(f, all_rocks, sand), 'high': round(float(f[0]['H']), 1), 'stones': len(f), 'young': bool(f[0]['young']), 'largest': round(f[0]['size'], 2)} for f in every]; json.dump(d, open(a.out, 'w')); print('%d stones in %d falls, %s' % (len(S), len(every), a.out))
 
 
 if __name__ == '__main__': main()

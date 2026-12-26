@@ -39,6 +39,9 @@ uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 wh
 uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
 uniform vec4 bank_at = vec4(0.0);
 uniform float blend_h = 0.0;        // m: the band in which rock runs into sand (our own mesh blend; Gary 27 Dec "can we use mesh blend"): full sand at the line, then in patches, in hollows first. 0 = only the thin dust. Needs bank_map: a band laid from the grid alone lies beside the line
+uniform float blend_own = 1000.0;    // m: how wide a loose stone is at scale 1 (rubble): sand never climbs more than a tenth of it, or crumbs drown in it
+uniform float dust_dark = 1.0;       // how light the drawn sand is right at this rock's foot: 1 beside a loose stone, .58 where a bank lies against it and is painted in its shade (sand_bank.py `dark`)
+uniform float fresh_k = 0.0;         // 1 = the whole stone broke off lately: pale, bare (rock_fall.py: a young fall)
 uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
@@ -88,11 +91,12 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 #include "res://look/sediment_skirt.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 varying vec3 wpos;
-varying vec3 wnorm;
+varying vec3 wnorm; varying flat float v_blend;      // the band of sand for this very stone
 varying vec3 opos;
 varying vec3 onorm;
 
 void vertex() {
+	v_blend = min(blend_h, 0.10 * blend_own * length(MODEL_MATRIX[0].xyz));
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	opos = VERTEX; onorm = NORMAL;
@@ -154,8 +158,8 @@ vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to
 float dust(vec3 p, float sand, float up, float high) {      // how much of the skin here is sand: it lies on the lowest hand's breadth, thicker on what faces up; right at the line it is the sand's own colour, so no edge is drawn there. Next to nothing stays on a wall: at half its height a tall stone stood in a thin white line
 	float t = dust_h * (0.45 + 1.1 * skirt_field(p.xz * 2.3)) * mix(0.15, 1.6, smoothstep(0.1, 0.9, up)) * mix(1.7, 0.7, high);
 	float d = dust_k * (1.0 - smoothstep(0.15 * t, t, p.y - sand));
-	if (blend_h <= 0.0 || p.y - sand > 2.5 * blend_h) return d;
-	float w = blend_h * mix(0.0, 1.5, smoothstep(-0.30, 0.80, up)) * mix(1.5, 0.6, high) + 0.001, n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall, none on what hangs over; its edge wanders by two sizes of patch
+	if (v_blend <= 0.0 || p.y - sand > 2.5 * v_blend) return d;
+	float w = v_blend * mix(0.0, 1.5, smoothstep(-0.30, 0.80, up)) * mix(1.5, 0.6, high) + 0.001, n = 0.6 * skirt_field(p.xz * 1.7 + p.y) + 0.4 * skirt_field(p.xz * 6.1 + 3.0 * p.y);      // wide where sand can lie, narrow on a wall, none on what hangs over; its edge wanders by two sizes of patch
 	return smoothstep(0.30, 0.70, 1.0 - (p.y - sand) / w + 1.4 * (n - 0.5)) * smoothstep(-0.35, 0.0, up);      // (nothing at all lies on an underside: the thin dust above drew a pale thread along every overhang)
 }
 
@@ -168,7 +172,7 @@ void fragment() {
 	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
 		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
 	}
-	float raw = scar_n > 0 ? fresh(wpos) : 0.0; if (raw > 0.0) rc0 = mix(rc0, vec3(0.80 + 0.20 * rc0.r, rc0.g, 1.0), raw);      // bare and pale, in the place's own rock colour
+	float raw = max(scar_n > 0 ? fresh(wpos) : 0.0, fresh_k); if (raw > 0.0) rc0 = mix(rc0, vec3(0.80 + 0.20 * rc0.r, rc0.g, 1.0), raw);      // bare and pale, in the place's own rock colour
 	vec3 alb = use_rc > 0.5 ? life(rc0, open0, up0) * (1.0 + 0.35 * raw) : use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
@@ -210,7 +214,7 @@ void fragment() {
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
-	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (blend_h > 0.0 ? mix(0.55, 1.0, smoothstep(0.0, 2.5 * blend_h, wpos.y - g.x)) : 1.0), df); }      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
+	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); df = dust(wpos, g.x, wnorm.y, rc.r); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (v_blend > 0.0 ? mix(dust_dark, 1.0, smoothstep(0.0, 2.5 * v_blend, wpos.y - g.x)) : 1.0), df); }      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));
