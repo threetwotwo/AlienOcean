@@ -4,7 +4,7 @@ Surface "shell" for look/painted_shell.gdshader: COLOR = square root of the line
 import bpy, sys, os, json, struct, math, numpy as np
 from mathutils import Vector; from mathutils.bvhtree import BVHTree
 SRC, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True); bpy.ops.wm.open_mainfile(filepath=SRC); G = np.array([[1,0,0],[0,0,1],[0,-1,0]], float); D = bpy.context.evaluated_depsgraph_get
-JOINTS = ["blade_l","blade_r","eye","cradle"]+["%s_%s" % (a, s) for s in "lr" for a in ("arm","fore","tele","wrist")]+["%s_%s_%d" % (a, s, k) for s in "lr" for a in ("finger","tip") for k in range(3)]
+JOINTS = ["blade_l","blade_r","eye"]+["%s_%s" % (a, s) for s in "lr" for a in ("arm","fore","tele","wrist")]+["%s_%s_%d" % (a, s, k) for s in "lr" for a in ("finger","tip") for k in range(3)]
 UP = {}      # each joint's own parent joint
 def node_of(o):
     p = o
@@ -20,15 +20,15 @@ for o in OBJ:
     if base(o) == "hub": o["n"] = "prop_r" if np.mean([v.co[0] for v in o.data.vertices]) > 0 else "prop_l"
 NODE = {o.name: o.get("n") or node_of(o) for o in OBJ}
 wv = lambda o: np.array([o.matrix_world @ v.co for v in o.data.vertices])
-ORG = dict(body=np.zeros(3)); AXIS = {}
+ORG = dict(body=np.zeros(3)); AXIS = {}; ROT = {}      # ROT: how a joint's own frame leans at rest, in game axes
 for n in JOINTS:
-    o = bpy.data.objects[n]; ORG[n] = np.array(o.matrix_world.translation); p = o.parent; UP[n] = p.name if p and p.name in JOINTS else "body"
+    o = bpy.data.objects[n]; ORG[n] = np.array(o.matrix_world.translation); p = o.parent; UP[n] = p.name if p and p.name in JOINTS else "body"; ROT[n] = G @ np.array(o.matrix_world.to_3x3().normalized()) @ G.T
     if "axis" in o: AXIS[n] = (G @ np.array(o["axis"])).round(4).tolist()      # the finger joints' hinge, in game axes
 for s in "lr": ORG["prop_"+s] = np.vstack([wv(o) for o in OBJ if NODE[o.name] == "prop_"+s and base(o) == "hub"]).mean(0)
 AX = {}
 for s in "lr":      # the jets lean, so each prop turns round its own axis
     q = -1 if s == "l" else 1; u = np.array([-q*.15, .96, .24]); AX["prop_"+s] = u/np.linalg.norm(u)
-BIG = ("shell","frame","blade_shell","blade_frame","cradle_shell"); GLOW = ("status","lamp","shine"); TINY = ("glint","foot","vane","pull","laser","laser_dot","ear_rubber","iris","pupil","eye_bed","lamp_house","joint","pad","wrist","blade","hub","duct_in","drawer_frame","tail_ring")
+BIG = ("shell","frame","blade_shell","blade_frame","upper","lining"); GLOW = ("status","lamp","shine"); TINY = ("glint","foot","vane","pull","laser","laser_dot","ear_rubber","iris","pupil","eye_bed","lamp_house","joint","pad","wrist","blade","hub","duct_in","drawer_frame","tail_ring")
 def thin(o, tris):
     n = len(o.data.polygons) and sum(len(p.vertices)-2 for p in o.data.polygons); me = o.data.copy()
     if n > tris:
@@ -50,9 +50,9 @@ def part(o, tris):
     key = np.round(np.c_[lv, cn*8]); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); V = X[lv[first]] @ M[:3,:3].T+M[:3,3]; N = cn[first] @ np.linalg.inv(M[:3,:3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); F = inv.reshape(-1)[L]
     q = V[F]; F = F[np.linalg.norm(np.cross(q[:,1]-q[:,0], q[:,2]-q[:,0]), axis=1) > 1e-10]; b = o.data.materials[0].node_tree.nodes["Principled BSDF"]; g = o.data.materials[0].name in GLOW
     return [V, N, F, np.tile(np.append(np.sqrt(b.inputs["Base Color"].default_value[:3]), 1.), (len(V), 1)), np.tile([b.inputs["Roughness"].default_value, 1.6 if g else 0.], (len(V), 1))]
-def openness(J, rays):      # the arms work outside, so they are measured without the body round them; the belly plate too
-    A_ = {k: q for k, q in J.items() if k.split("_")[0] in ("arm","fore","tele","wrist","finger","tip")}; C_ = {k: q for k, q in J.items() if k == "cradle"}
-    for part_ in ({k: q for k, q in J.items() if k not in A_ and k not in C_}, A_, C_): _open(part_, rays)
+def openness(J, rays):      # the arms work outside, so they are measured without the body round them
+    A_ = {k: q for k, q in J.items() if k.split("_")[0] in ("arm","fore","tele","wrist","finger","tip")}
+    for part_ in ({k: q for k, q in J.items() if k not in A_}, A_): _open(part_, rays)
 def _open(J, rays, reach=.5):
     k = np.cumsum([0]+[len(q[0]) for q in J.values()]); T = BVHTree.FromPolygons(np.vstack([q[0] for q in J.values()]).tolist(), np.vstack([q[2]+a for q, a in zip(J.values(), k)]).tolist()); i = np.arange(rays)+.5; z = np.sqrt(1-i/rays); f = i*2.39996; H = np.c_[np.cos(f)*np.sqrt(1-z*z), np.sin(f)*np.sqrt(1-z*z), z]
     for q in J.values():
@@ -70,13 +70,13 @@ def glb(path, J):
         acc.append(q); B += d; return len(acc)-1
     for n in names:
         V, N, F, C, U = J[n]; o = ORG[n]; V = V-o
-        R = np.eye(3)
+        R = ROT.get(n, np.eye(3))
         if n in AX: z = -(G @ AX[n]); x = np.cross([0,1,0], z); x /= np.linalg.norm(x); R = np.c_[x, np.cross(z, x), z]      # local z = the prop's axis
         V, N = V @ G.T @ R, N @ G.T @ R
         meshes.append(dict(name=n, primitives=[dict(attributes=dict(POSITION=put(V.astype("<f4"),5126,"VEC3",34962), NORMAL=put(N.astype("<f4"),5126,"VEC3",34962), COLOR_0=put((np.clip(C,0,1)*255+.5).astype("u1"),5121,"VEC4",34962,True), TEXCOORD_0=put(U.astype("<f4"),5126,"VEC2",34962)), indices=put(F.astype("<u4").reshape(-1),5125,"SCALAR",34963), material=0)]))
         t = np.eye(4); t[:3,:3] = R; t[:3,3] = G @ o; nodes.append(dict(name=n, mesh=len(meshes)-1, matrix=t.T.reshape(-1).tolist()))
-    for k, n in enumerate(names):      # places counted from the joint it hangs on (at rest nothing is turned, only the props lean)
-        if k: m = np.eye(4); m[:3,:3] = np.array(nodes[k]["matrix"]).reshape(4,4).T[:3,:3]; m[:3,3] = G @ (ORG[n]-ORG[UP.get(n, "body")]); nodes[k]["matrix"] = m.T.reshape(-1).tolist(); nodes[names.index(UP.get(n, "body"))].setdefault("children", []).append(k)
+    for k, n in enumerate(names):      # places counted from the joint it hangs on and in its frame
+        if k: u_ = UP.get(n, "body"); Q = ROT.get(u_, np.eye(3)).T; m = np.eye(4); m[:3,:3] = Q @ np.array(nodes[k]["matrix"]).reshape(4,4).T[:3,:3]; m[:3,3] = Q @ G @ (ORG[n]-ORG[u_]); nodes[k]["matrix"] = m.T.reshape(-1).tolist(); nodes[names.index(UP.get(n, "body"))].setdefault("children", []).append(k)
         if n in AXIS: nodes[k]["extras"] = dict(axis=AXIS[n])
     j = json.dumps(dict(asset=dict(version="2.0", generator="atlas_game.py"), scene=0, scenes=[dict(nodes=[0])], nodes=nodes, meshes=meshes, materials=[dict(name="shell")], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(B))])).encode(); j += b" "*(-len(j) % 4); B += b"\0"*(-len(B) % 4)
     open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 28+len(j)+len(B))+struct.pack("<II", len(j), 0x4E4F534A)+j+struct.pack("<II", len(B), 0x004E4942)+B)
@@ -84,7 +84,7 @@ def glb(path, J):
 for lod, (a, b, c, d, e, f, rays) in enumerate(((5200,900,2300,240,220,70,36),(1700,300,480,80,64,18,24),(600,100,170,24,18,0,16))):
     P = {}
     for o in OBJ:
-        n = base(o); t = dict(shell=a, frame=b, blade_shell=c, blade_frame=d, cradle_shell=int(b*.7), sleeve=e*2, upper=e, link=max(f//2,10), pad=max(f//4,6), joint=max(f//2,10) if lod else 44).get(n, f if n.split("_")[0]+"" in ("iris",) or n in TINY else e)
+        n = base(o); t = dict(shell=a, frame=b, blade_shell=c, blade_frame=d, lining=int(b*.4), sleeve=e*2, upper=e*4, link=max(f//2,10), pad=max(f//4,6), joint=max(f//2,10) if lod else 44).get(n, f if n.split("_")[0]+"" in ("iris",) or n in TINY else e)
         if n == "eye_rim" or n == "status" or n == "duct": t = int(t*(2.2 if lod == 0 else 1.6))
         if t: P.setdefault(NODE[o.name], []).append(part(o, t))
     if any(k not in P for k in ORG): 
