@@ -218,6 +218,28 @@ def shown(L, C, r, top=1.0):
 PALER = 16.0      # DEFAULT (L*): a mark this much paler than the back has the ground's whole exposure
 
 
+def seen_paints(PA):
+    """record paint.as_seen: the coat's and the fins' colours, given as the picture is to show them, become the paints the garden's light turns into them (in place)"""
+    from .garden_light import through
+    turned = lambda q: dict(q, rgb=through(q['rgb'])); each = lambda f, v: {k: f(q) for k, q in (v or {}).items()}
+    for k in ('back', 'flank', 'belly', 'fin'):
+        if PA.get(k) is not None: PA[k] = through(PA[k])
+    for k in ('fins', 'fins_tip', 'fins_ray'): PA[k] = each(through, PA.get(k))
+    for k in ('regions', 'fins_root'): PA[k] = each(turned, PA.get(k))
+    for k in ('fins_rims', 'fins_lead'): PA[k] = each(lambda v: [turned(q) for q in v], PA.get(k))
+    if PA.get('scales'): PA['scales'] = turned(PA['scales'])
+    PA['fins_own_hue'] = list(PA.get('fins') or {}); PA['mirror_gain'] = 1.0      # (each fin as written: fin_colour; no second gain on a mirror's plates: maps)
+
+
+def seen_mark(L):
+    """the same for a grown mark: its colour, its middle's (heart) and its rim's (ring_lab), in place"""
+    from .garden_light import paint
+    way = lambda q: [round(float(v), 2) for v in paint(q)]
+    if L.get('lab') is not None: L['lab'] = way(L['lab'])
+    if L.get('ring_lab'): L['ring_lab'] = way(L['ring_lab'])
+    if L.get('heart'): L['heart'] = dict(L['heart'], lab=way(L['heart']['lab']))
+
+
 def own_colours(rec, P):
     """a fish that is no mirror under a style with `own`: its record's colours developed in place, its marks its own. -> rec"""
     from .record import cells_rgb
@@ -239,17 +261,21 @@ def own_colours(rec, P):
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
     pure = O['vivid'] * float((rec.get('style') or {}).get('pure', 1.0))      # record.style pure (share, default 1): how far a strong pigment goes to its hue's purest colour; a species that is pale all its life (a convict surgeonfish, [83, -7, 25] on the back) came out a lemon
     dev = lambda c, h=hue: card(cream((warm if h else list)(develop(c, g, O['sat'], O['L_max'], None, pure, O['vivid_c'], h, O['cast']))))
+    # record paint.as_seen: its colours are what the game's picture is to show, read off living fish in daylight. Nothing is developed; each is laid as the paint the garden's light and film turn into it.
+    # (Colours were tuned by eye against the picture until 26 Dec, in a studio that wore the wrong film: yellows set for it glared in the level, and a grey snout came out teal.)
+    as_seen = bool(PA.get('as_seen'))
+    if as_seen: seen_paints(PA)
     for k in ('back', 'flank', 'belly', 'fin'):
-        if PA.get(k) is not None: PA[k] = dev(PA[k])
+        if PA.get(k) is not None and not as_seen: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)
     see = PA.get('fins_see') or {}; solid = {k for k, v in (PA.get('fins_film') or {}).items() if v >= SOLID}; own_hue_ = set(PA.get('fins_own_hue') or ()); fin_h = lambda k: None if k in own_hue_ else hue      # (record paint.fins.<fin>.own_hue: a pigment of its own, not the back's: a bluestripe snapper's lemon fins stand 15 to 40 a* greener than its golden flank on living ones, and drawn to the flank's hue they came out mustard)
     own_depth = lambda c, h=hue: card(cream(develop(c, 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)), O['sat'], O['L_max'], None, pure, O['vivid_c'], h, O['cast'])))      # (a black fin is black, as a black bar is)
-    PA['fins'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, fin_h(k)) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c, fin_h(k))) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    if not as_seen: PA['fins'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, fin_h(k)) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c, fin_h(k))) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
     # (a weak hue at a fin's edge is the water seen through its thin film, not a pigment: it is the fish's own)
     # ... and so is a green edge on a yellow fish: the film is the same yellow with the green water behind it (the snapper's fins came out lime, 23 Dec)
     film = (hue[0], O['film_green']) if hue and 55 < hue[0] < 105 else None
-    PA['fins_tip'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, None) if k in own_hue_ else dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
-    PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
+    if not as_seen: PA['fins_tip'] = {k: own_depth(c, fin_h(k)) if k in solid else dev(c, None) if k in own_hue_ else dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
+    if not as_seen: PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
@@ -257,8 +283,10 @@ def own_colours(rec, P):
         # a mark paler than the back it lies on was seen in the same light as the back, and is brought up with it: a bluestripe snapper's stripes are 16 L* paler than its yellow
         # ([74, -4, -20] on [58, -4, 45]) and came out 11 darker, for the yellow alone was exposed twice as bright (25 Dec). A mark darker than its ground keeps its own depth: black stays black.
         g_ = 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - b0[0]) / PALER, 0, 1))
-        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))]
-        if L.get('heart'): L['heart'] = dict(L['heart'], lab=[round(float(v), 2) for v in lab(np.array(card(develop(lab_rgb(L['heart']['lab']), g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))])      # (a mark whose middle has a colour of its own: coat/grown.hearted)
+        mark = lambda q: [round(float(v), 2) for v in lab(np.array(card(develop(q, g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))]
+        if as_seen: L['lab'] = L.get('lab') or lab(np.asarray(c, float)); seen_mark(L)
+        else: L['lab'] = mark(c)
+        if L.get('heart') and not as_seen: L['heart'] = dict(L['heart'], lab=mark(lab_rgb(L['heart']['lab'])))      # (a mark whose middle has a colour of its own: coat/grown.hearted)
         if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
@@ -297,7 +325,10 @@ def apply_record(rec, P):
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     if P.get('own') and not PA.get('silvery'): return own_colours(rec, P)
-    if P.get('silver') and PA.get('fins'):
+    as_seen = bool(PA.get('as_seen'))      # (record paint.as_seen: own_colours; a silver fish's too)
+    if as_seen: seen_paints(PA)
+    if as_seen and sum(np.hypot(*lab(c)[1:]) >= 8 for c in (PA.get('fins') or {}).values()) * 2 >= len(PA.get('fins') or {}): rec['ao_fins'] = 'pigment'
+    if P.get('silver') and PA.get('fins') and not as_seen:
         # fins of nearly one hue are one pigment, read through more or less water and fin: they take the hue and chroma of the clearest (chroma x
         # lightness: a dark read's hue is mostly noise)
         F = {k: lab(c) for k, c in PA['fins'].items()}; C = {k: float(np.hypot(v[1], v[2])) for k, v in F.items()}; hue = lambda v: np.degrees(np.arctan2(v[2], v[1])); O = P['silver']; clear = dict(PA.get('fins_see') or {}, **{k: True for k in PA.get('fins_own_hue') or ()})
@@ -318,7 +349,8 @@ def apply_record(rec, P):
         L = dict(L)
         kind = 'dark' if mark_dark(L) else 'light'; K = M.get(kind, {})
         if not K.get('keep', True) or (K.get('chroma_min') and not (L.get('lab') and np.hypot(*L['lab'][1:]) >= K['chroma_min'])): continue
-        if P.get('silver') and kind == 'light' and not L.get('own_hue'): L['lab'] = [round(float(v), 2) for v in own_hue(L['lab'], P['silver']['mark'])]
+        if as_seen: seen_mark(L)
+        elif P.get('silver') and kind == 'light' and not L.get('own_hue'): L['lab'] = [round(float(v), 2) for v in own_hue(L['lab'], P['silver']['mark'])]
         L['size_SL'] = float(L.get('size_SL', 0.01)) * K.get('size', 1.0); L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * K.get('spacing', 1.0)
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
@@ -326,7 +358,7 @@ def apply_record(rec, P):
         if K.get('pigment'): L['_pigment'] = dict(K['pigment'], **({'T': 1 - float(L['dense'])} if L.get('dense') is not None else {}))         # '_' keys stay out of the solver's job and cache key (record marks[].dense: how much of the light its pigment takes, where it is not the black of a speck: a jack's olive scutes)
         if K.get('soften_SL') and not L.get('flecks'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
-        if c and (P.get('palette') or {}).get(c) and not (P.get('silver') and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
+        if c and (P.get('palette') or {}).get(c) and not ((P.get('silver') or as_seen) and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
         if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1
         keep.append(L)
     PA['grown'] = keep
@@ -386,6 +418,7 @@ def ground(PA, P, hs, wb):
     countershade line; abzu: three flat zones."""
     sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / max(b - a, 1e-9), 0, 1))
     back = back_colour(PA, P); belly = np.asarray(PA['belly'], float)
+    if PA.get('as_seen'): return np.asarray(PA['back'], float) * wb[:, None] + belly * (1 - wb)[:, None], wb, (1 - sst(-0.75, -0.3, hs)) * (1 - wb)
     Z = P.get('zones')
     if Z:
         if P.get('zone_tint') and (PA.get('irid') or {}).get('ic'):

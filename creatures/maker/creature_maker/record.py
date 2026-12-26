@@ -580,6 +580,7 @@ def adapt(path, style=None):
         # from 90 to 71 and its render to L* 58, below its own flank (value board 29 Nov). No mirror_L = belly_L, as before.
         mL = sh.get('mirror_L') if isinstance(sh, dict) and sh.get('mirror_L') else dget(sh, 'belly_L', None, 'paint.ground.shade')
         belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), mL)
+        if get(R, 'paint.as_seen', None, need=False): belly = np.asarray(lab_to_lin(G0['belly']['lab']), float)      # (the mirror as the picture is to show it: ao_style.seen_paints)
         if isinstance(sh, dict) and sh.get('mirror_L'): P('coat mirror lightness', 'record.paint.ground.shade.mirror_L (flash-lit belly, reflectance)')
     # the gain from the photos' frame (belly_L, the median over photos in any light) to the mirror's (mirror_L): measured regions on the mirror
     # (paint.ground.regions, read in the same photos as belly_L) take it too (maps.py), or they sit darker than the belly they border
@@ -593,6 +594,7 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    if get(R, 'paint.as_seen', None, need=False): out['paint']['as_seen'] = True      # (its colours are what the game's picture is to show, not paints: ao_style.own_colours, garden_light)
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge
     if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=[float(v) for v in (q['share'] if isinstance(q.get('share'), (list, tuple)) else [q.get('share', 1.0)] * 2)])      # (share: one, or [back, belly]: a snapper's yellow flank is a net of olive edges, its white belly hardly)
     # how wet its skin looks close by (record paint.ground.wet, 1 = a snapper's thick clear film): a surgeonfish's or an idol's minute rough scales break the film, so light lies on it wide and soft like on velvet

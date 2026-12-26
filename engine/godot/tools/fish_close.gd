@@ -59,6 +59,8 @@ func _initialize() -> void:
 	out = a[0]; ids = a[1].split(","); DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(int(a[2]) if a.size() > 2 else 1280, int(a[3]) if a.size() > 3 else 720)
 	root.use_taa = OS.get_environment("AO_CLOSE_TAA") != "0"      # as the game draws (FSR1 + TAA): without it every edge and every ray thinner than a pixel stands as a row of beads the game never shows (23 Dec)
+	var place := OS.get_environment("AO_CLOSE_LEVEL")
+	if place != "": level = KitPlay.new(); level.g = KitPlay.make_game(place); g = level.g; root.add_child.call_deferred(level); views = a[4].split(",") if a.size() > 4 else PackedStringArray(["turn"]); _order(); return      # (_in_level, once it stands)
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"
 	root.add_child.call_deferred(g)
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
@@ -67,6 +69,14 @@ func _initialize() -> void:
 		_level_light(OS.get_environment("AO_CLOSE_LIGHT")); _hold_net(OS.get_environment("AO_CAUS_T"))
 		for r in g.find_children("*", "AnimatableBody3D", true, false): if "species" in r: r.visible = false      # (the grey whale swims its loop: behind one picture of a pair and not the other)
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+## AO_CLOSE_LEVEL=res://sandboxes/calm_garden/profile.json AO_CLOSE_AT="-0.3,-0.3,-7.9" (metres east, north, up from the water): the fish hangs in the level itself, with its water, light and film, and what
+## stands behind it. Slow to open (minutes, 9 to 12 GB); the word on how a fish looks in the game. The bare floor of AO_CLOSE_LIGHT is for quick work: from 24 to 26 Dec its film was not the level's and nobody saw it.
+var level: KitPlay
+func _in_level() -> void:
+	cam = g.cam; g.mounts.set_mount("camera", false); g.girl.visible = false; root.use_taa = OS.get_environment("AO_CLOSE_TAA") != "0"; root.size = Vector2i(int(OS.get_cmdline_user_args()[2]), int(OS.get_cmdline_user_args()[3])); cam.near = 0.02
+	for c in level.find_children("*", "CanvasLayer", true, false): c.visible = false
+	var q := OS.get_environment("AO_CLOSE_AT").split(","); home = Vector3(float(q[0]), LagoonWaterField.SURFACE_Y + float(q[2]), -float(q[1])); _hold_net(OS.get_environment("AO_CAUS_T"))
 
 func _hold_net(at: String) -> void:
 	if at == "": return
@@ -132,7 +142,8 @@ func _next() -> bool:
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
 	if home == Vector3.INF: home = g.girl.body.global_position      # (once: she drifts while the pictures are taken, and a fish of 7 cm stood in a bright knot of the light net in one and in a dark cell in the next, 25 Dec)
-	var at: Vector3 = home + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
+	var at: Vector3 = home + away; var bl: float = s.bl_m
+	if level == null: at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0)
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
@@ -221,6 +232,7 @@ func _name(j: Array) -> String:
 	return "%s_%s%s%s" % [String(j[0]).replace("@", "_L"), j[1], v, h]
 
 func _process(_d: float) -> bool:
+	if level != null and cam == null and g.ready_done and level.kit != null: _in_level()
 	if g == null or not g.ready_done or cam == null: return false
 	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
