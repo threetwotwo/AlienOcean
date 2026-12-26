@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Atlas swims beside her in the calm garden (26 Dec, companions thread; Gary's yes)
+- What you will see: Atlas, in his newest body, keeps the girl company in the calm garden. When she climbs into the small sub he swims round its hull and flies ahead of it, where she sees him through the dome; when she climbs out he comes back to her side.
+- `sandboxes/calm_garden/profile.json` `"companion": "atlas"`; `companion_flight.gd` 0.3.0: `her.hull` (she sits in a ship), `her.others` (ships that wait), his seat turns with the ship's nose; `atlas_plug.gd` gives every node of group "vessels" its `atlas`.
+- He makes room sooner when she turns on the spot, and goes round her, never through. In the slow visit he had come to 0.59 m from her middle, now 0.93 m.
+- His place is further forward and higher (1.0 m to the side, 0.55 up, 1.1 ahead): at the old one he hung half out of the player's picture. `tools/atlas_film.gd` counts it now (`seen`).
+- His cost in the slow visit went from about 0.7 to 0.33 ms a tick: he asks for the nearest rock 3 times a tick, was 16, and with a ball no wider than the answer matters (a wide one costs 1 ms in thick coral).
+- Checks: `test_companion_flight` P5 (planted fault `ship`) and P6 (her real quick turns, recorded), `test_sub_garden` S7, and G11 of the calm garden: his own cost, under 0.5 ms a tick, apart from the place's own work (G10, still under 0.6). Together they are more than before. Not timed on a Mac.
+
 ## Films of the ship no longer shake the girl (26 Dec, ships thread; Gary: "Do you see the girl jittering around when swimming")
 - What you will see: in films of the ship and her, she swims steadily. Nothing in the game changes: seen through the game's own camera she was steady already (one swim on sand measured: hips 0.2 px off an even path at 24 pictures a second, 0.03 px at 60; in the film 15 px, at most 20).
 - FIXED at the root: a film tool's SceneTree._process runs before all nodes, so its camera stood on the last whole step while `view_smoother.gd` drew her between steps. `tools/film_eye.gd` places a film's camera right after the smoother and says where she and the sub are drawn; `tools/ship_look.gd` and `tools/sub_film.gd` use it. Films go at 30 pictures a second, so that every picture holds the same number of steps.
