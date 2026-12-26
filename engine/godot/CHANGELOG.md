@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, speed thread): wide thin corals throw a clean shadow close by (two garden threads)
+- What you will see: under the green leaf corals on the way out the shadow on the sand has the leaf's own wavy rim instead of steps of about 5 cm; under the pink tiered coral at the domes the spots of sun that fall through its blades are smaller and no longer torn.
+- Cause: every coral close by threw the shadow of its level 2, which keeps 1,100 of a plate's 24,000 triangles. In a bush that is hidden; a plate throws its outline alone. The tiered coral has real gaps between its blades, and the coarse copy tore them wider.
+- Repair (world_dress/reef_cell.gd `wide`): plates, tables, shelves and tiers drawn at their full shape throw level 1, drawn in by .1 % of their reach instead of .5. AO_REEF_WIDE_CAST=0 = as before.
+- Measured (tests/test_reef_cast.gd, new RC4): shade missing beside the coral's own shadow, worst tiered coral 11.7 to 5.7 % of the pixels, worst plate 3.9 to .5; no false dark. Price: .15 of 9.27 million triangles in the picture close to the domes' tiered coral, .08 of 3.05 on the way out; nothing where these corals are drawn at a coarser level (from about 5 to 6 m on). Not timed on the Mac. The spots of sun that stay under the tiered coral are its real gaps.
+
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas's new body: eyelids, wings that speak, finer joints
 - What you will see where Atlas is turned on (record "companion": "atlas", or AO_ATLAS=1; no place has him by default yet): the body Gary saw on 26 Dec ("Looks great"): eyelids on hinges, wings with a second joint, ball shoulders with angle marks, a painted skin with his name.
 - He shows what he feels by himself: wide awake and wings up at a find, a smile when he shows her what he learnt, a blink now and then. The rig has six moods: at ease, curious, happy, sad, alarmed, sleepy.
