@@ -156,7 +156,10 @@ def build(surfs, bones, R, W, H, k, far=False):
         c[:, 0] = (s.thin(U_, V_, P) if callable(s.thin) else np.full(U_.shape, s.thin)).ravel()
         if s.eye is not None: c[:, 2] = s.eye(U_, V_).ravel()
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
-        if callable(s.bone):
+        if isinstance(s.bone, tuple):      # (names, knots): a soft skin over a chain of joints, bending over a short stretch at each knot (u)
+            nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])
+            near = np.abs(uu - kn[j]) < .035; w_ = ss((uu - kn[j]) / .035, -1, 1); J[:, 0] = np.where(near, n_[j - 1], n_[i]); J[:, 1] = np.where(near, n_[j], 0); Wt[:, 0] = np.where(near, 1 - w_, 1); Wt[:, 1] = np.where(near, w_, 0)
+        elif callable(s.bone):
             for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b]; Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
         for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True))): o.append(a)
