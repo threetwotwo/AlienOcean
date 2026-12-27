@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Leaf corals without hard triangles or loose shards (27 Dec, big corals thread; Gary, on a zoom of the pink one: "Lots of artifacts going on")
+- What you will see: when you zoom in on the pink leaf coral, whole thin rims and clear ribs where hard triangles and saw teeth were, and no pink scraps sticking out of the rock under it. The two green-blue ones the same; four plate corals keep their shape and show finer ribs. Not in the game yet: the garden's lead takes them into the next scene.
+- Cause 1: every big coral got about 24,000 triangles whatever its size, thinned by volume, which lays long slivers along a sheet. New `tools/reef/kit/thin_sheet.py`: even-sided triangles, most of them where she looks, and normals averaged over each point's own patch. `hero_shelf.py` 0.3.0 (120,000 near), `hero_export.py` 0.5.0 and `hero_far.py` (garden plates 64,000 near; the lagoon's keep their count).
+- Cause 2: a shelf's lower leaves were grown for a round boulder and came out through the side of a ledge. `hero_shelf.py --ground scene file seat` grows them on the rock of that very seat and leaves its neighbours room, so each shelf now fits one seat: `kf_shelf_a_rose_v272` (-22.01, -31.19), `kf_shelf_a_teal1_v272` (-2.96, 1.46), `kf_shelf_a_teal2_v272` (-0.34, -24.41). They replace v248 there.
+- `kf_plate_a1_violet`, `a2_violet`, `a1_pink`, `b1_mint` _v272 replace v225 and v263, same shapes, seats and level distances.
+- `level_stills.gd`: "wide" zooms into a place. Blind judge, new against old: free of artifacts 5.5 to 2.5 (pink) and 6 to 3.5 (green-blue); then one more pass on its notes (softer, thicker rims).
+
+## One good coral shape per kind is enough for a crowd (27 Dec, big corals thread; Gary: "Also wondering if we can use the same approach for corals too")
+- What you will see: nothing yet, an experiment. The calm garden drawn with 12 crowd shapes instead of 52 looked at least as good to two blind judges; the coral files behind it shrink from 125 to 25 MB. It goes into the garden only after Gary has seen it.
+- New `tools/reef/kit/coral_cast.py`: the rock cast's copy test for seven coral kinds laid in seven ways. It sorts, it does not decide.
+
+## A big folded coral, ready for the lilac hill (27 Dec, big corals thread; Gary: "Feel free to create more species, using the same rule of arrangement and pleasant aesthetics")
+- What you will see: nothing yet; the piece is in the store and waits for the garden's scene and Gary's yes. One broad coral of overlapping violet folds with growth ridges, on the side of the lilac hill she passes on her way out, in place of four small corals.
+- New `tools/reef/kit/hero_folds.py` grows the folds on the hill's own measured surface (`kit/grounds/lilac_hill_out.json`), so the piece fits that seat only: `kf_folds_a_mauve_v267`, five levels, at (-4.34, 18.57, -7.2), not turned, not scaled.
+
 ## Five close fish with grown coats (27 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor", card 27 Dec 06:45 Bangkok: "All five")
 - What you will see: a clownfish that melts from red orange to yellow, with clean white bands and fins that end in fine hairs; a sergeant major whose bars run from black into blue and whose yellow breaks up scale by scale; a calmer, deeper moon wrasse; a snapper with narrow pale blue stripes over orange and a red lined belly; a trevally with a deep green back, fine specks and bright blue fins. Side fins grow out of the body.
 - Packs: `amphiprion_ocellaris_nemo` r15, `abudefduf_vaigiensis_nemo` r8, `thalassoma_lunare_nemo` r7, `lutjanus_kasmira_nemo` r19, `caranx_melampygus_nemo` r18 (all _dec27; they supersede r14, r7, r6, r18, r17). Blind judge in the real garden, moon wrasse r6 = 80: 80, 80, 84, 77, 75 against 73, 70, 80, 73, 66; the new one picked in 15 of 15 pairs. Snapper and trevally are still under the floor and get another round.

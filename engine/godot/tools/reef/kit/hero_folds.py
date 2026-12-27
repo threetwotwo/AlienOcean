@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # each fold: where it is held (right, up on the wall, m), half width, how far it reaches, the way it grows (degrees from straight down, + = to the right), how far its rim lifts off the rock (m)
 SHAPES = {"a": dict(seed=5, folds=[(-.20, .38, .84, .88, 4, .30), (-.60, .80, .52, .50, -18, .25), (.34, .66, .50, .54, 24, .25), (.68, .10, .52, .72, 20, .25), (-.98, -.04, .36, .48, -28, .20), (.16, -.36, .58, .50, 8, .20), (.66, -.66, .30, .30, 18, .14)])}
-WAYS = {"mauve": ("#33294a", "#6b578f", "#a493c2")}
+WAYS = {"mauve": ("#3c3154", "#7f69a6", "#b8a7d6")}
 H_, CRUST, DEEP = .009, .022, .10
 LEVELS = ((0.0, 24000), (5.0, 16000), (10.0, 5200), (18.0, 1600), (30.0, 520))
 SKY = [(np.sqrt(1 - z * z) * np.cos(2.399963 * k), np.sqrt(1 - z * z) * np.sin(2.399963 * k), z) for k in range(40) for z in [1 - 1.25 * (k + .5) / 40]]
