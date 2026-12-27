@@ -1,14 +1,19 @@
-## Atlas in the game 0.1.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
-## Not placed by any place yet: Gary sees him first. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
+## Atlas in the game 0.2.0 (companions thread, 26 Dec 2026): his drawn body, moved by core/m39_companion (flight and mind). One of three weights is drawn, by distance.
+## Placed by adapters/godot/atlas_plug.gd. Use: var a := Atlas.new(); add_child(a); a.start(her); then once a physics tick a.tick(dt, her, world, water_top, now, finds)
 extends Node3D
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
+const Perch := preload("res://core/m39_companion/atlas_perch.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
+const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
 
-var flight := Flight.new(); var mind := Mind.new()
+var flight := Flight.new(); var mind := Mind.new(); var seat_ := Perch.new()
+var ship: Node = null              # whose lid he uses: it answers pad_drawn()
+var perch: String:                 # away, down, sits, up
+	get: return seat_.state
 var lods: Array = []               # [root, rig]
 var on := 0; var props := 0.0; var t := 0.0
 var was := Transform3D.IDENTITY; var now_ := Transform3D.IDENTITY
@@ -16,31 +21,62 @@ var was := Transform3D.IDENTITY; var now_ := Transform3D.IDENTITY
 func _init() -> void: name = "Atlas"; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
 
 func _ready() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("lamp_k", 1.0); m.set_shader_parameter("turn_k", 1.0)
 	for i in 3:
+		var m := paint((FILES % i).get_basename())
 		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 		lods.append([n, Rig.new(n)])
+	_as_mover()
+
+## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
+## His lightest body throws it and stands in the mirror; the finer ones are for eyes. Until 27 Dec 2026 his finest was drawn again into each cascade of the sun's shadow map: 136,000 triangles a frame beside the ship.
+const MAPS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
+const OWN := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+var stand: Array = []              # [root, rig] of the body the maps see
+func _as_mover() -> void:
+	if MoverShade.ON and MOVER: stand = [lods[-1][0].duplicate()]; add_child(stand[0]); stand[0].visible = true; stand.append(Rig.new(stand[0])); layered(true)
+	SeaFloorMap.mark_mover(self)
+
+static var MOVER := OS.get_environment("AO_ATLAS_MOVER") != "0"      # 0 = his drawn body throws his shadow itself
+func layered(yes: bool) -> void:
+	stand[0].visible = yes
+	for q in lods + [stand]:
+		for mi: MeshInstance3D in q[0].find_children("*", "MeshInstance3D", true, false): mi.layers = MAPS if q == stand else OWN if yes else 1 << (SeaFloorMap.MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## his paint: the shared painted shell, and on the two nearer bodies the skin made from the fine one (tools/atlas/skin.py)
+static func paint(p: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader")
+	for q: String in SHINE: m.set_shader_parameter(q, SHINE[q])
+	if not ResourceLoader.exists(p + "_n.png"): return m
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+	m.set_shader_parameter("baked", 1.0); return m
 
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
-func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = []) -> void:
-	mind.step(dt, flight, her, finds, world); flight.step(dt, her, world, water_top, now)
+func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
+	mind.step(dt, flight, her, finds, world)
+	if seat_.step(dt, flight, mind, pad, world, water_top): flight.lost = false; flight.face(dt, her, pad.vel, seat_.share())
+	else: flight.step(dt, her, world, water_top, now)
 	if flight.lost: start(her)
 	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
 
 func _process(dt: float) -> void:
-	t += dt; props = fposmod(props + mind.spin * dt, TAU); global_transform = was.interpolate_with(now_, Engine.get_physics_interpolation_fraction())
+	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var at := was.interpolate_with(now_, part)
+	global_transform = seat_.drawn(at, ship.pad_drawn(), part, at.basis.get_euler().y) if seat_.held and is_instance_valid(ship) else at
 	var c := get_viewport().get_camera_3d()
 	if c != null:
 		var d := c.global_position.distance_to(global_position) * tan(deg_to_rad(c.fov * 0.5)) / 0.466; var to := 0
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 	pose(lods[on][1])
+	if not stand.is_empty(): pose(stand[1])
+
+## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
+func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
-	r.blade("l", mind.blade[0].x, mind.blade[0].y); r.blade("r", mind.blade[1].x, mind.blade[1].y)
+	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0], mind.laid); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1], mind.laid); r.lids(mind.lids.x, mind.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
 		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))

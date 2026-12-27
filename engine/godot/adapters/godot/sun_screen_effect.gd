@@ -19,6 +19,7 @@ var scatter := Vector4.ZERO      # water_b, water_neutral_z
 var caus_k := Vector4.ZERO       # water_caus_k
 var sun_org := Vector4.ZERO      # water_sun_org
 var shade_vp := Projection.IDENTITY; var shade_o := Vector4.ZERO; var shade_t := Vector4.ZERO; var shade_a := Vector4.ZERO   # MoverShade's
+var net_hue := 0.0               # water_net_hue
 var style := 0.0                 # water_style
 var time_s := 0.0
 var bent := false                # sea_view: from the air, things under the sea are drawn where its bent light shows them
@@ -65,7 +66,7 @@ func _init_compute() -> void:
 	lin_s = rd.sampler_create(l)
 	l.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; l.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	rep_s = rd.sampler_create(l)
-	ubo = rd.uniform_buffer_create(3 * 64 + 8 * 16)
+	ubo = rd.uniform_buffer_create(3 * 64 + 9 * 16)
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
 
@@ -98,7 +99,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
 	GodRaysEffect._pack_mat(inv, f); GodRaysEffect._pack_mat(Projection(at), f); GodRaysEffect._pack_mat(shade_vp, f)
 	for v: Vector4 in [Vector4(water_y, sun_w.x, sun_w.y, sun_w.z), scatter, caus_k if _ok(deep_tex) else Vector4(minf(caus_k.x, 1.0), caus_k.y, caus_k.z, caus_k.w), sun_org if _ok(sun_tex) else Vector4.ZERO, shade_o if _ok(shade_tex) else Vector4.ZERO, shade_t, shade_a,
-			Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)]: f.append_array([v.x, v.y, v.z, v.w])
+			Vector4(net_hue, 0.0, 0.0, 0.0), Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)]: f.append_array([v.x, v.y, v.z, v.w])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; o.binding = 4; o.add_id(out_rid)
 	var b := RDUniform.new(); b.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; b.binding = 5; b.add_id(ubo)

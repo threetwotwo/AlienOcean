@@ -8,6 +8,7 @@
 // shade (caustic_net_plain). The full maths is in the programs only with SUN_OWN (look/sun_own.gdshaderinc): tanks, and SunScreenEffect.ON off.
 // The distance alone does not tell a thing that is drawn elsewhere than it lies (port_view): the pass finds the true place of what the sea bends (sea_true),
 // and is off while a tank has a window (WaterVolume.ports). A new material that draws a thing elsewhere must tell the pass, or not ask it.
+#include "res://look/shader_numbers.gdshaderinc"
 global uniform sampler2D sun_screen_tex : filter_nearest, repeat_disable;
 global uniform vec4 sun_screen_k;   // xy = its size, pixels; z = 1: drawn this frame (lever "sun_once", AO_SUN_ONCE=0 = off); w = the size of the water's mirror, 4096 x + y, if the pass serves it this frame
 vec4 sun_screen_at(vec2 frag, vec2 viewport, float dist) {
@@ -15,4 +16,11 @@ vec4 sun_screen_at(vec2 frag, vec2 viewport, float dist) {
 	vec4 s = texelFetch(sun_screen_tex, ivec2(frag), 0);
 	return vec4(s.rgb, abs(s.a - dist) < 0.01 * dist + 0.005 ? 1.0 : 0.0);
 }
+// 0.5.0 (26 Dec 2026): a level's "net_hue" parts red and blue at the edges of the net's lines. The pass's b then holds two numbers: the movers' shade (0 to 1) as the digits of a half float, and
+// how much more red than blue there is, (r - b) / (r + b), as its power of two and its sign, in steps of a fortieth. No second picture, no wider one.
+float sun_seen_shade(float b) {
+	if (water_net_hue <= 0.0) return b;
+	b = abs(b); return clamp((b * exp2(-floor(log2(b))) - 1.005) / 0.99, 0.0, 1.0);
+}
+float sun_seen_hue(float b) { return water_net_hue <= 0.0 ? 0.0 : sign(b) * (floor(log2(abs(b))) + 14.0) * 0.025; }
 #define SUN_SCREEN(wpos) sun_screen_at(FRAGCOORD.xy, VIEWPORT_SIZE, length((wpos) - INV_VIEW_MATRIX[3].xyz))

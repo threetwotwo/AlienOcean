@@ -7,14 +7,15 @@ render_mode blend_disabled, unshaded;
 uniform sampler2D src : repeat_enable, filter_linear;
 uniform vec2 axis = vec2(1.0, 0.0);
 uniform float tile = 21.4;                    // m
+uniform float soft = 1.0;                     // x the width of the soft edge (a level's "net_soft", an art lever: the films' lines are broader than clear water draws them)
 uniform float rad_k = 1.0;                    // the key body's disc, in sun radii (CausticsMap.source_rad_k)
 const float SUN_RAD = 0.004651 / 1.333;       // the sun's radius, rad, as the water narrows it
 const float RIPPLE = 0.0039;                  // rad: the slope of waves under 8 cm (root mean square .016) x BEND
 void fragment() {
 	float px = float(textureSize(src, 0).x);
-	vec3 s = sqrt(0.25 * SUN_RAD * SUN_RAD * rad_k * rad_k + RIPPLE * RIPPLE) * CAUS_DEEP_M / tile * px;      // texels along one axis; a disc's is half its radius
+	vec3 s = sqrt(0.25 * SUN_RAD * SUN_RAD * rad_k * rad_k + RIPPLE * RIPPLE) * soft * CAUS_DEEP_M / tile * px;      // texels along one axis; a disc's is half its radius
 	vec3 h = 0.5 / max(s * s, vec3(0.05)), sum = vec3(1.0), acc = textureLod(src, UV, 0.0).rgb;
-	for (int k = 0; k < 3; k++) {             // two texels in one look, between them by their weights
+	for (int k = 0; k < (soft > 1.2 ? 5 : 3); k++) {             // two texels in one look, between them by their weights
 		float a = float(2 * k + 1); vec3 wa = exp(-h * a * a), wb = exp(-h * (a + 1.0) * (a + 1.0)), w = wa + wb, at = (a + wb / max(w, vec3(1e-9))) / px;
 		sum += 2.0 * w;
 		acc.r += w.r * (textureLod(src, UV + axis * at.r, 0.0).r + textureLod(src, UV - axis * at.r, 0.0).r);

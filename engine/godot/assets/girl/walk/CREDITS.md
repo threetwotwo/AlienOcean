@@ -9,3 +9,6 @@ These credits must also stand on the game's credits page.
 - hands.json (how her hands open and close round a thing) is made from KIN-MUS UJI by Nestor J. Jarque-Bou, Margarita Vergara, Joaquin L. Sancho-Bru,
   Veronica Gracia-Ibanez and Alba Roda-Sales, https://doi.org/10.5281/zenodo.3469380, licence CC BY 4.0. Changed: the middle of 22 people's hands
   in four kinds of hold, cut to 25 steps, by `tools/mocap/people_hands.py`.
+
+`swim.json`: Quaternius, Universal Animation Library (quaternius.com), `Swim_Fwd_Loop` and `Swim_Idle_Loop`, animated by hand, CC0 1.0. Turned to her bones, fitted to her big head and thick
+trousers, and given the ankle's whip in the kick (tools/mocap/people_swim.py).
