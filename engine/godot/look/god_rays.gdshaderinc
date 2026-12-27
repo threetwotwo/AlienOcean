@@ -1,4 +1,4 @@
-// God rays 1.2.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.4.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -22,7 +22,7 @@ global uniform vec4 god_beam_k;     // x: the long waves' curvature x bend, /m o
 global uniform vec4 god_loss;       // x: loss on the way to the eye, y: the sun's on its way down (green, /m); z: 1 / the metres the haze needs to come in, w: the share that does
 global uniform mat4 god_rock_vp;
 global uniform vec4 god_rock_o;     // the depth camera, w = 0: there is no picture
-global uniform vec4 god_soft;       // how a rock's shade widens: x = m to either side a metre behind it, by the waves; y = light the water scatters on by a few degrees, /m; z = as x, for that light; w = the share of the level's glow gain that its beams take ("glow_beams" / "glow")
+global uniform vec4 god_soft;       // how a rock's shade widens: x = m to either side a metre behind it, by the waves; y = light the water scatters on by a few degrees, /m; z = as x, for that light; w = the share of the level's glow gain that its beams take ("glow_beams" / "glow"); none named: 1 / "glow", water's true strength
 global uniform vec4 god_rock_t;     // the beam's way, w = how far back the camera sits
 global uniform vec4 water_shade_o;  // the movers' (adapters/godot/mover_shade.gd)
 global uniform vec4 water_shade_t;
@@ -142,8 +142,10 @@ vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, ve
 		lift = pow(s, -k / (1.0 - k)); shade = max(sum.y + min(sum.x, 0.0) - s / lift * sum.z, 0.0); sum.x = max(sum.x, 0.0);
 	}
 	// "glow" of a level is an art gain on the water's light, and a place that needs much of it (6 between the Canyons' walls) got beams as many times too strong for the rock beside them:
-	// each edge read as a strip pasted on. A beam may keep less of it; gaps and shade take from the glow that is drawn, so they keep it all
-	vec3 c = lift * sun * ((sum.x > 0.0 ? ahead * god_soft.w : side) * sum.x + side * shade);
+	// each edge read as a strip pasted on. A beam may keep less of it, and the gaps between two beams no more than the beams; a rock's shade takes from the glow that is drawn, so it keeps it all
+	// A level that names no share ("glow_beams" left out) gets beams of water's true strength: "glow" makes up for light scattered many times, which has lost its way, and a beam is light scattered
+	// once. With the gain on both, the beams under the Coral Trees (7.5) burned white patches onto the trunk that stands before the sun (27 Dec)
+	vec3 c = lift * sun * ((sum.x > 0.0 ? ahead * god_soft.w : side * min(god_soft.w, 1.0)) * sum.x + side * shade);
 	c += sun * max(water_b - water_silt.x, vec3(0.0)) * GOD_HAZE_SR * god_haze * sum.y * (1.0 - smoothstep(8.0, 20.0, water_eye_floor));
 	// the sums were weighed in green: the other colours by their own loss over the mean way
 	vec3 kt = w_c_obj() - w_kd_at(z0) * dir.y; if (dir.y > 1e-3) L = min(L, z0 / dir.y);

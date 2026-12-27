@@ -9,6 +9,8 @@
 ##   G7 a rock's shade gets softer the farther it falls: the edge is as wide as this sea's slopes make it (2 x the spread one way, .032 m a metre), and a rougher sea (.3) melts the steep edge of the hole's beam
 ##   G8 gliding past that beam, its soft edges change evenly from frame to frame (at most .05 of 255 more than the same glide without rays, 1 more at 999 points of 1000)
 ##   G9 the shares of the sand's net are kept while the eye moves up to 32 texels: the same as drawn anew (.01 x plain sun); the brightest spot of the traced rays is under half of what a word holds (127 x)
+##   G10 a level that makes its water glow 7.5 x (the Coral Trees) without naming "glow_beams" gets the same shafts toward the sun as with a glow of 1 (within 15 %), not 7.5 x: a beam keeps water's
+##      true strength (it burned white patches onto the trunk that stands before the sun, 27 Dec)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -142,8 +144,23 @@ func _process(_d: float) -> bool:
 			var off := 0.0
 			for o in range(0, got.kept.size(), 34): off = maxf(off, absf(got.kept.decode_half(o) - got.anew.decode_half(o)))
 			_ok("G9", "what is kept while the eye moves is what it would draw anew, and no ray's light runs over", got.kept_n == 0 and off < 0.01 and got.peak < 60.0, {"off": off, "drawn_again": got.kept_n, "brightest_spot": got.peak})
+			for r in roof: r.visible = false
+			wr.rock_shade._at = Vector3.INF      # (its picture still held the roof)
+			_near_sun(1.0); _next()
+		18:
+			if n < 90: return false
+			keep = _grab(); wr.god_rays = false; _next()
+		19: got.near1 = _swing(keep, _grab()); wr.god_rays = true; _near_sun(7.5); _next()
+		20: keep = _grab(); _save("near_sun", keep); wr.god_rays = false; _next()
+		21:
+			got.near7 = _swing(keep, _grab())
+			_ok("G10", "a level's glow leaves the shafts toward the sun at water's own strength", got.near1.y > 0.002 and got.near7.y > 0.85 * got.near1.y and got.near7.y < 1.15 * got.near1.y, {"glow 1": got.near1.y, "glow 7.5": got.near7.y})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
+
+func _near_sun(glow: float) -> void:
+	WorldRoot.level_water = {"glow": glow}; wr.env.tonemap_exposure = 0.03; var at := Vector3(0, wr.water.level - 7.0, 0); var side := _sun_side().cross(Vector3.UP)
+	cam.look_at_from_position(at, at + wr._sun_w.normalized().rotated(side, -deg_to_rad(16.0)), Vector3.UP); wr.apply(at.y)
 
 func _keep_beams(what: String) -> void: got[what] = RenderingServer.get_rendering_device().texture_get_data(wr.god_fx._beam, 0)
 

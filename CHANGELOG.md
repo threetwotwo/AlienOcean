@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The light shafts keep real water's strength (27 Dec, god rays thread; Gary: "Godrays from the film. Check them. See if you can improve and fix artifact")
+- What you will see: under the giant coral tree, looking up toward the sun, soft rays round the sun and a clean trunk; before, white patches burned over the bark and jumped from picture to picture.
+- WHY: this place makes its water glow 7.5 x (an art gain), and the shafts took the same gain. Glow makes up for light scattered many times; a shaft is light scattered once. Shafts are now as strong as true water makes them unless a level asks for more ("glow_beams").
+- Other places look as before: the garden and the Canyons name their own number, the lagoon has no gain. `look/god_rays.gdshaderinc` 1.4.0, test G10.
+
 ## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
 - What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.
 - HOW: its coat is read off one sharp photo of a living one in about 40 soft layers with crisp stripes on top (`creatures/tracer/living/triggerfish.json`), laid by `creature_maker/coat/pigment.py` (PR 770). `rhinecanthus_aculeatus_nemo` r2_dec27 supersedes r1_dec26; its place and behaviour are unchanged.
