@@ -29,6 +29,10 @@ class Hide:
         self.P, self.cell = P, float(cell); self.id, self.mid = bare_cells(P, self.cell, middle=True); u, self.k = np.unique(self.id, return_inverse=True); self.n = np.bincount(self.k); self.u = u
         x, y = P[:, 0] + _side(P), P[:, 1]; self.slow = _unit(field(P, 301, 0.05)); self.hue = _unit(field(P, 303, 0.045)); self.some = _unit(grid_noise(305)(x / 0.018, y / 0.012) + 0.5 * grid_noise(306)(x / 0.008, y / 0.006)); self.streak = _unit(grid_noise(307)(x / 0.024, y / 0.0045))
 
+    def part(self, i):
+        """the same skin, only the points i: a mark is laid where it lies, not over the whole fish (38 layers of a triggerfish took ten minutes, 27 Dec)"""
+        h = object.__new__(Hide); h.P, h.cell, h.mid = self.P[i], self.cell, self.mid[i]; q, h.k = np.unique(self.k[i], return_inverse=True); h.u, h.n = self.u[q], np.bincount(h.k); h.slow, h.hue, h.some, h.streak = (v[i] for v in (self.slow, self.hue, self.some, self.streak)); return h
+
     def toss(self, k): return _toss(self.u, k)[self.k]
 
     def mean(self, v): return (np.bincount(self.k, v) / self.n)[self.k]
@@ -57,6 +61,7 @@ def lay(core, lab, H, fade=0.0, words=None):
     from .grown import lowpass
     w = words or {}; P = H.P; c = np.clip(np.asarray(core, float), 0, 1); near = np.nonzero(lowpass(P, c, 2 * H.cell) > 1e-3)[0]; lab = np.asarray(lab, float); dark = lab[0] < DARK; calm = 1 - float(w.get('calm', 0.0))
     if not len(near): return c, np.repeat(to_rgb(lab[None]), len(P), 0)
+    if len(near) < 0.7 * len(P): a, o = c.copy(), np.repeat(to_rgb(lab[None]), len(P), 0); a[near], o[near] = lay(c[near], lab, H.part(near), fade, words); return a, o
     soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.07 * soft * H.streak)
     k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (LINED if w.get('lined') else 1) * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); m_ = 0.8 - 0.4 * soft - 0.25 * float(np.clip((fade or 0) / SOFT_AT - 1, 0, 1)); a = np.clip(m_ * on + (1 - m_) * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
     thin = np.zeros(len(P))
