@@ -4,7 +4,22 @@
 extends "res://tools/blockout/giant_look.gd"
 var _shells: Array = []
 var _said := {}
+var _idle := 0
+## --scan x0,y0,x1,y1,step,z0,z1 (shot's metres): says every place on wood or stone flatter than 22 degrees there, for five feet round, and leaves. Works with --headless
 func _process(dt: float) -> bool:
+	var u := OS.get_cmdline_user_args()
+	if "--scan" in u and g != null and g.ready_done:
+		_idle += 1; if _idle < 5: return false
+		var q := u[u.find("--scan") + 1].split_floats(","); var x := q[0]
+		while x < q[2]:
+			var y := q[1]
+			while y < q[3]:
+				var h := _ray(p([x, y, q[6]]), p([x, y, q[5]])); y += q[4]
+				if h.is_empty() or h.normal.y < 0.92: continue
+				var far := 0.0; for i in 8: var a0: Vector3 = h.position + Vector3(cos(i * PI / 4), 0, sin(i * PI / 4)) * 0.045; var o := _ray(a0 + Vector3.UP * 0.05, a0 - Vector3.UP * 0.06); far = maxf(far, 9.0 if o.is_empty() else absf(o.position.y - h.position.y))
+				if far < 0.022: print("FLAT %.2f %.2f %.2f slope %.0f rough %.0f mm %s" % [x, y - q[4], (F.affine_inverse() * (h.position as Vector3)).y, rad_to_deg(acos(h.normal.y)), far * 1000, h.collider.name])
+			x += q[4]
+		quit(); return true
 	if g != null and g.ready_done and m.kit != null and shot < tries.size() and tries[shot].has("stand") and _said != tries[shot]: _said = tries[shot]; _stand_shells(_said.stand)
 	for q in _shells: q[0].pose(q[1], q[2], q[3], dt); q[0].feel(q[4], 1.0, g.cam.global_position)
 	return super._process(dt)

@@ -40,7 +40,7 @@ void fragment() {
 	NORMAL = n;
 	cl_n = n;
 	METALLIC = 0.0;
-	float wet = kind.b, rough = mix(roughness, 0.08, wet);
+	float wet = kind.b, rough = mix(mix(roughness, 0.10, jelly), 0.08, wet);
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0);

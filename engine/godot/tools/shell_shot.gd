@@ -24,7 +24,7 @@ func _cast() -> void:
 		var h: Node3D = kind.new(); root.add_child(h); h.dress(_env("WHO", ""), i + 1, 1.0 - 0.14 * i); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
 func _slab(p: Vector3, _up: Vector3) -> Vector3: return Vector3(p.x, y, p.z)
 func _place(i: int) -> Array:
-	if _env("WALK", "") == "side": var s_ := sin(t * 0.9 + i * PI) * 0.10; return [Vector3(s_, y, 0.02), Vector3(0.12 * sin(t * 0.6), 0, -1)]      # a crab goes sideways
+	if _env("WALK", "") == "side": var s_ := sin(t * 0.9 + i * PI) * 0.045; return [Vector3(s_ + 0.005, y, 0.02), Vector3(0.12 * sin(t * 0.6), 0, -1)]      # a crab goes sideways
 	if _env("WALK", "") == "1": var w := t * 0.28 + i * PI; return [Vector3(cos(w) * 0.12, y, sin(w) * 0.12), Vector3(-sin(w), 0, cos(w))]
 	return [Vector3(0.0 + 0.10 * i, y, 0.06 * i), Vector3(0, 0, -1).rotated(Vector3.UP, 0.7 * i)]
 func _process(_d: float) -> bool:

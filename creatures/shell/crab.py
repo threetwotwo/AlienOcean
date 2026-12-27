@@ -66,6 +66,6 @@ class Crab(Shrimp):
             for i in range(n):
                 w = (i + .5 * (ring % 2) + rng.normal(0, .12)) / n * 2 * np.pi; out = e1 * np.cos(w) + e2 * np.sin(w); le = np.deg2rad(lean + rng.normal(0, 7)); d = ax * np.cos(le) + out * np.sin(le); L = long * (1 + rng.normal(0, .10)); p0 = top + out * cr * min(1.45, .3 + 1.2 * np.sin(min(le, 1.57))) - ax * .012 * ring; bend = unit(rng.normal(size=3)) * L * .20 - A([0, 0, 1.]) * L * a['hang']
                 own = 'finger%d' % (k % 3); name = own if sd > 0 and k < 3 else 'f%d_%d%s' % (ring, i, q); b = 'polyp%d%s' % (int(w / (2 * np.pi) * 6) % 6 + 1, q)
-                add(name, tube([p0 - d * .02, p0 + d * L * .4 - bend * .35, p0 + d * L * .75 + bend * .25, p0 + d * L + bend * 1.6], [(0, r0 * .9), (.3, r0), (.7, r0 * .74), (.92, r0 * .52), (1, r0 * .46)], ends=(.05, .14)), 12, 8, ([b, b], [0., .5]) if 0 else b, 'finger', clear=True, thin=lambda u, v, P: .55 + .4 * u, share=None if name == own else own, dens=1., least=(3, 4), info=dict(long=L)); k += 1
+                add(name, tube([p0 - d * .02, p0 + d * L * .4 - bend * .35, p0 + d * L * .75 + bend * .25, p0 + d * L + bend * 1.6], [(0, r0 * .9), (.3, r0), (.7, r0 * .74), (.92, r0 * .52), (1, r0 * .46)], ends=(.05, .14)), 10, 6, ([b, b], [0., .5]) if 0 else b, 'finger', clear=True, thin=lambda u, v, P: .55 + .4 * u, share=None if name == own else own, dens=1., least=(3, 4), info=dict(long=L)); k += 1
 
 if __name__ == '__main__': main(Crab)

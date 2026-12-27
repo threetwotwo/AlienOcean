@@ -1,10 +1,10 @@
 ## Shell animals test 0.2.0 (fish/shell_animal.gd and every animal on it; WHO below).
 ## Pass checks (written first): 3 detail levels, no more triangles than its row in WHO allows (the finest only within 0.9 m of her eye), one surface, the same height within 4 %; what the finest skin of back, tail and claws shows is inside its solids within 3 mm;
-## a round walked at half its top speed over a bumpy floor: a standing foot moves less than 0.01 mm, its drawn toe is within 1.5 mm of where it stands, never fewer than 3 of 6 feet on the floor, no foot more
+## a round walked at half its top speed over a bumpy floor: a standing foot moves less than 0.01 mm, its drawn toe is within 1.5 mm of where it stands, never fewer than 3 of its feet on the floor, a crab walking sideways, no foot more
 ## than 1 mm inside it; standing still, no foot steps; one tick costs under 0.4 ms (headless, this machine); two animals of one kind don't move as one.
 ## Run: godot --headless --path . --script res://tests/test_shell_animals.gd     (-- --fault slide: the feet are dragged along, must FAIL)
 extends SceneTree
-const WHO := {"harlequin_shrimp": {"tris": [36500, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}}
+const WHO := {"harlequin_shrimp": {"tris": [36500, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [43000, 10500, 4400], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}}
 var who := ""; var row := {}
 var bad := 0
 func _initialize() -> void: _run.call_deferred()
@@ -38,7 +38,7 @@ func _one() -> void:
 	# the walk
 	var v := a.top_speed() * 0.5; var r := 0.25; var slip := 0.0; var miss := 0.0; var least := 6; var into := 0.0; var steps := 0; var was := []; var up_ := []; var t0 := 0; var us := 0
 	for i in 900:
-		var w := i / 30.0 * v / r; var p := Vector3(cos(w) * r, 0, sin(w) * r); p = _floor(p, Vector3.UP); t0 = Time.get_ticks_usec(); a.pose(p, Vector3(-sin(w), 0, cos(w)), Vector3.UP, 1.0 / 30.0); us += Time.get_ticks_usec() - t0
+		var w := i / 30.0 * v / r; var p := Vector3(cos(w) * r, 0, sin(w) * r); p = _floor(p, Vector3.UP); t0 = Time.get_ticks_usec(); a.pose(p, Vector3(cos(w), 0, sin(w)) if row.has("side") else Vector3(-sin(w), 0, cos(w)), Vector3.UP, 1.0 / 30.0); us += Time.get_ticks_usec() - t0
 		if slide: for l in a.legs: l.at += Vector3(0.0004, 0, 0)
 		if i == 0: was = a.legs.map(func(l): return l.at); up_ = a.legs.map(func(l): return l.k < 1.0); continue
 		var down := 0
