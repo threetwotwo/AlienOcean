@@ -26,13 +26,13 @@ const LIE_HL := 0.48            # s: so that a turn of her body never swings the
 ## (27 Dec: 0.4 m higher and 0.26 m further back, counted on her own swim: before, her hands left the picture's lower edge in a fifth of all moments, so the stroke that drives her was
 ## not seen; roof_near: where a roof or a wall brings the lens down it also comes nearer; over_pack: the lens stays at least 36 deg over the line of her body, seen from her hips: in a
 ## steep climb her body follows the look late, and the lens sank to 16 deg, behind her boots)
-const OVER_BACK := {"dist": 1.60, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 1.35, "look_ahead": 1.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "roof_near": 0.55, "over_pack": 0.72}
+const OVER_BACK := {"dist": 1.60, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 1.35, "look_ahead": 1.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "roof_near": 0.55, "over_pack": 0.72, "close": 0.60}
 ## The girl on her feet (26 Dec): stand 0..1 raises the camera over her shoulder, so that the view goes over her pack to what lies ahead; the
 ## old height, her own eyes', stood close behind her hips and hid the place (actor_rig.gd stand_share, 0 for the grey swimmer).
 var stand := 0.0
 var lie_line := []          # [hips, line through her chest] while she swims (actor_rig.gd lie_line)
 var _stand = Cam.Spring1.new()
-const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_ahead": 3.6, "steep_shoulder": 1.0, "roof_duck": 1.0}
+const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_ahead": 3.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "close": 0.60}
 ## (27 Dec; Gary: "like a drone flying ... zero gravity") the lens was fixed to her to the millimetre, so no push of hers ever showed: the
 ## world slid past a girl nailed to the picture. Swimming, it goes with her PACE and she moves in the picture: ahead of it on each push,
 ## back toward it on the ride, out to the side in a turn. FOLLOW: rad/s it closes up at; never more than FOLLOW_MAX from where it was (no
@@ -40,6 +40,7 @@ const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_
 const FOLLOW := 1.9
 const FOLLOW_MAX := 0.30        # m
 const FOLLOW_ROOM := 0.55       # m
+var foresee := OS.get_environment("AO_CAM_FORESEE") != "0"      # (27 Dec) it feels narrow places and comes close there, softly (nocut_camera.gd TIGHT PLACES); false = the way before
 var follow_on := OS.get_environment("AO_GIRL_WEIGHT") != "0"
 var _fo_p := Vector3.INF
 var _fo_v := Vector3.ZERO
@@ -124,6 +125,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	var env := {}
 	if probe_enabled:
 		env = {"floor_height": _floor_height, "nearest_surface": _nearest_surface}
+		if foresee: env.ray = _query().ray
 	last = core.update_for_actor(dt, last_frame, {"third_person": tp,
 		"landing_impact": body.motor.swimmer.shore_landing_impact, "braking_impulse": body.motor.swimmer.shore_braking_impulse}, env)
 	var lens: Vector3 = last.pos
