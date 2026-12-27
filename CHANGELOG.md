@@ -14,6 +14,40 @@ day the milestone was reached.
 - MESH BLEND, our own: rock runs into sand and into another rock (`rock_surface.gdshader` `blend_h`, `mate_map`; `scene_place.gd`). Works where a level has a `bank.sand` beside its bank.
 - After two blind critics' notes (feet like loaves on a table, grey stones beside brown rock, white breaks, a surface dented evenly): undersides darken where they come down to the sand, a fresh break is half as light and warm, big rocks have calm places, more sand under island rocks, crumbs at the rock's foot (`rock_surface.gdshader` `under_k`, `calm_k`; `rock_fall.py`; `sand_bank.py`). `crest_grow.py` key `show`: rock comes up to a coral that is sunk in the sand, or the two meet where nobody sees it.
 
+## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
+- What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
+- HOW SHE GROWS: `tools/reef/kit/giants/` (living cords, one skin, measured by `check.py`), used for one tree so far, made for more. Steps and the way back: `sandboxes/coral_trees/README.md`.
+- `CoralForest._drawn` takes a tree that comes in blocks (16 here, each with its own coarser levels); `giant_polyps.gd` opens polyps near the eye; `look/giant_coral.gdshaderinc` is her skin.
+- She takes the old Grandmother's place in the level and the forest has a new light grid; both old files stay in the store. The other three giants are as they were.
+- Checks: `tests/run_coral_trees.sh` 11 of 11, `tests/run_grey_giants.sh` 6 of 6, `tests/run_grey_bloom.sh` 17 of 17. Not checked: speed on a real GPU.
+
+## Five close fish with grown coats (27 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor", card 27 Dec 06:45 Bangkok: "All five")
+- What you will see: a clownfish that melts from red orange to yellow, with clean white bands and fins that end in fine hairs; a sergeant major whose bars run from black into blue and whose yellow breaks up scale by scale; a calmer, deeper moon wrasse; a snapper with narrow pale blue stripes over orange and a red lined belly; a trevally with a deep green back, fine specks and bright blue fins. Side fins grow out of the body.
+- Packs: `amphiprion_ocellaris_nemo` r15, `abudefduf_vaigiensis_nemo` r8, `thalassoma_lunare_nemo` r7, `lutjanus_kasmira_nemo` r19, `caranx_melampygus_nemo` r18 (all _dec27; they supersede r14, r7, r6, r18, r17). Blind judge in the real garden, moon wrasse r6 = 80: 80, 80, 84, 77, 75 against 73, 70, 80, 73, 66; the new one picked in 15 of 15 pairs. Snapper and trevally are still under the floor and get another round.
+- CAUSE of two days of wrong colours: `tools/fish_close.gd` hung the fish over deep sea, where the picture went through the engine's own film and not the level's. It stands in the level's film now (its log says so) and can hang a fish in the real garden (AO_CLOSE_LEVEL, AO_CLOSE_AT). Colours are written as they are to be SEEN (record paint.as_seen), `creature_maker/garden_light.py` finds the paint.
+- Side fin's base (`cage/near_fins.py` root_skin): the fin's rays run down over its own foot, and its colour comes in along each ray from the flank out. It stood on the flank as a piece. Clear fin edges (`fins.py` RIM_FILM, RIM_FRAY) keep over the game's cut of 0.25 and end in hairs; they were a striped ribbon.
+- A pale line down the nose from the front was the wet gleam on bare skin, narrower than a texel (`creature_school.gdshader` GLEAM_LEAST; no test holds this one yet).
+- Checks: `tests/test_garden_light.py`, `test_root_skin.py`, `test_own_marks.py`, `test_fin_light.py`. Speed on the Mac is not measured.
+
+## Close fish: causes behind four faults of the coat (26 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: a snapper's blue stripes with one thin dark line instead of a row of bristles; a trevally's blue specks in ragged groups instead of confetti; no zigzag of muscle on the backs that do not show it; and in the game at once, no grid of dots on a trevally's nose.
+- Bristles (`coat/skin.py` own_paint, lace): the shade round a mark was counted twice where every scale takes its own paint, 60 % of ink came out at 36; and the line stopped short of the mark's soft edge, so the coat shone through between the two.
+- Specks: record layer `clump: [size, share]` gathers a grown pattern in ragged groups (`skin.clumps`). Muscle: record style `flesh`, how much of the muscle sheets shows through.
+- Dots (`creature_school.gdshader` mouth_roof): the shadow copy draws every point in along its normal, and the roof of the mouth, whose normals look down, was drawn OUT through the snout. It stays now.
+- Trevally's side fin read again off a close photo (`tracer/living/trevally.json`).
+- Checks: `tests/test_living_skin.py` (clumps, flesh, shade), `tests/test_school.gd` S52 roof points.
+
+## Fish faces, second round on three mouths (26 Dec, faces thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
+- What you will see once the close fish are packed again: no dark speck under a snapper's gill cover as it breathes, no white sliver behind its jaw, a silver-rose iris in a dark ring instead of a brown goggle; a bluefin trevally whose snout is a rounded wedge from the front, not a box.
+- Speck (`cage/near.py`): a gill cover's lining is laid as deep as it is far from an OPEN edge. The body's lip, tucked in under the cover since the same day, was counted as one, so the lining lay a hair under the cover and came through as the throat dropped.
+- Sliver (`face.py` BLADE_UNDER): the jaw plate's upper hind corner slides under the cheek; its step faced up into the light.
+- Eye (`export_glb.py`): record paint.eye.look.socket names the ring an iris sits in; unsaid it is the coat's own colour, as before.
+- Snapper: a more level mouth line, fuller lips; sergeant major: lips fuller and further forward, corners nearer the middle. Values in `creatures/tracer/living/` (`hand`, `mouth.corner`), so every rebuild keeps them.
+- A jaw plate can run out into the cheek (`face.py` stands, record mouth.maxilla_show, snapper 0.2): its round end hung under the mouth's corner as a pale lobe. Its lip colour fades with it.
+- Lips can grow out of the snout (record mouth.grown; sergeant major, trevally): the skin sweeps onto the roll without a crease and a small beak thins out slowly to the corner. They were two grey pads and a ledge.
+- Trevally's half width (record): measured on a living one from straight above; the first photo was 15 degrees off.
+- Check: `tests/test_head_form.py` jaw plate (planted fault: the corner left in the open).
+
 ## The small sub, rebuilt to Atlas's quality, and its ball rolls (26 Dec, ships thread; Gary: "Ship should match atlas in quality. Chassis needs upgrading. Parts too. Might be good to have a yellow coat too.", "Headlight area should be beefier and maybe better to hug the glass dome.", "Also animate the new gyroscopic stable dome.")
 - What you will see: a new body, yellow over a dark frame, with two heavy lamps that hug the glass, Atlas's own jets as rotors, battery tubes to stand on, service hatches, screws, light wear on the edges and silt in the seams. When the ship dives, climbs or leans, the hull turns round the clear ball and she stays level inside with her seat, screens and console.
 - THE BALL ROLLS: `vessel_rig.gd` `cabin()`, `_level()` turn the glass and everything in it against the hull, by the record (`bank_scale`, `ots_roll_scale` in `core/m09_vessel/small_sub.json`). Everything that belongs inside hangs under the cabin, also the faces of the dials. `test_sub_play.gd` checks it (planted fault `dials`).
@@ -123,6 +157,14 @@ day the milestone was reached.
 - Second round, after two blind judges: bright blue clams read as ornaments, smooth jade discs as sweets, a 30 cm star as hovering, dark stems made a bush fall into loose blades at 5 m. Judge a small species at 3 m and 5 m before it is handed on.
 - Learnt: spots painted on a surface need four points of the mesh across, else they come out square; a thin hem on a soft lip reads as cloth, a hem that tucks in under itself as flesh.
 
+## The trevally's mouth, and gills that stay shut on a breath (26 Dec, fish faces thread)
+
+- Read off seven living bluefin trevallies: the throat under the eye a quarter deeper, the upper lip fuller, its hind end lower, so the mouth falls to its corner (`tracer/living/trevally.json`). Shows once the fish is built again.
+- All fish: the body's skin runs on twice as far in under the gill cover, drawn from a strip behind the slit, not from the first row alone, and wears less of the fold's shade there (`cage/near.py` `UNDER_COVER`, `_drawn`, `UNDER_SHADE`). Before, every breath opened a thin black line along the cover's rear edge.
+- New: record.mouth.dark (0 .. 1) = a dark line where the shut lips touch. The line drawn so far lies along the seam, deep between them, out of sight from the front. Unsaid: as before.
+- New: record.mouth.pout (x the lips' radius) = lips that stand off the snout in the middle, a sergeant major's little beak. And no fish wears scales on its lips any more (`face.py` `bare_lips`, `maps.py`).
+- A jack's upper jaw ends without a shiny knob at its upper hind corner (`face.py`).
+
 ## The girl's hands: new, and they hold things (26 Dec, girl in the game thread; Gary: "Girl hands need an upgrade, look good and must function well too with other controls/handles/grips", "See if you can use ready made motion too")
 - What you will see: plump soft fingers of a child, no tendons or wrinkles, small rosy nails, in place of thin pointed ones and a crumpled thumb. She reaches for a rail, a control stick, a small handle or a button, opens her hand on the way, closes finger by finger until each one touches, stays on it while it moves, and lets go.
 - `tools/girl_light/hands.py`: a real child's hand (MakeHuman's child with 42 % of its baby, CC0; `hand_child.py`) on her own finger joints, which are MakeHuman's joints already, parts of their own with a sheet of 1024. As many triangles as the old hands. Second round after Gary's "Her hands look too old": a smoothed grown-up's hand still looked grown up. Third round ("Any open source hand models? Also shading seems to hard"): the child's hand, and `skin_soft` in look/girl_light.gdshader (face and hands alike: light creeps round the form, the shade stays warm). Pack assets/girl/light_r6c.tar (girl.glb and the two sheets; the rest stays in light_r5).
@@ -131,6 +173,27 @@ day the milestone was reached.
 - Cause of the old look: her hands came from the base body, blown up by a quarter; and every grip was one fixed curl whatever she held.
 - A record may say `through` (metres): a grip in a window, the open hand goes straight in before it closes (Atlas thread). She may change her mind on the way without a jump.
 - Guarded by `tests/test_girl_hands.gd` (two planted faults). Not yet: the dolphin ride still uses the fixed curl; nothing in the game's places calls `hold` yet, the submarine and Atlas will.
+
+## Fins keep a colour of their own (26 Dec, close fish thread; maker only, seen once a species is packed again)
+- `record.paint.fins.<fin>.own_hue`: a fin that is a pigment of its own is painted as measured. Two rules of the style ate that colour: every fin within 25 degrees of the back's hue was drawn to it, so a bluestripe snapper's lemon fins came out in the mustard gold of its flank (on three photos of living ones they stand 4 to 40 a* greener and up to twice as strong); and a silver fish's fins were held to a chroma of 54, so a bluefin trevally's cobalt tail, 75 to 90 on living ones, came out a pale sky blue.
+- `record.paint.marks[].own_hue`: the same for a bright mark on a silver fish (a bluefin trevally's electric blue specks and hem).
+- `record.paint.ground.scales.share` may be [back, belly]: how plainly each scale's free edge wears its own colour. A living bluestripe snapper's flank is a net of thin olive rims round pale yellow middles, its white belly hardly (iNaturalist, one sharp close-up, measured only); ours were pale discs without a rim.
+- Fins under the body hold their own pigment whole (`own_hue` fins only): the maker thinned a belly fin's colour as it thins the belly's, and the snapper's lemon belly fins came out cream.
+- Where a scale's free edge is the dark part (`paint.ground.scales` darker than the ground), the shade of its pocket steps back (`maps.RIM_OVER_POCKET`): dark in front and light behind, it cancelled the dark rim.
+- `tracer/living/trevally.json`: side fin and belly fins read again off a grown one. Their roots had stayed where the deeper young body carried them (the belly fins 0.045 of the length under the belly), and the side fin was as wide as a leaf; it is a long slender sickle.
+- Inside a mark the pale part is the scale's whole plate up to its free edge (`coat/skin.plate`), not a spot in its middle: a sergeant major's bars were polka dots.
+- A mark that fades out with `step` ends in whole scales; the ground's back and belly meet in whole scales too where the record draws the scales' rims, and the back's depth of tone follows the body, not each scale (dark eyes in a yellow back).
+- A tinted grey turns into a pigment by degrees (`ao_style.GREY_TO`): at chroma 12 its strength jumped from 0.4 to 1.6 times, so a silver blue face came out teal and a pearl belly yellow.
+- A soft ring (`ring_soft`) is read off the mark's own blur; off the nearest texel it came out dashed.
+- The skin runs out on to a paired fin no further than 0.45 of its root's width (`maps.SKIN_OUT_LOBE`).
+- `tracer/living/snapper.json`: side fin half closed and pointed, as three swimming ones hold it.
+- No hard line down the middle of a forehead any more, on every close fish: the slopes of the skin's relief ran to 0 at the edge of its map, and both flanks meet at that edge, so the last texel leaned 10 degrees each way where the skin turns under 2 (`maps.slopes`, blind judge, 26 Dec).
+- The same line had a second cause, in the light: the wet skin's shine took a gently rounded forehead for a lip by a tenth of its strength (`fish/creature_school.gdshader` `FILM_TURN`, now by the 4th power). In the game with the next pull request; every close fish.
+- The dark line round a stripe is one line at two texels wide: its distance is read off the mark's own blur (`coat/skin.lace`), and it thins by at most two fifths along its way (`waver`). It came out as dashes of ink.
+- A bare silver head shimmers scale by scale (`coat/skin.face_plates`); it had been a few waves crossing, a woven cloth over cheek and brow.
+- Scales on the midline lie across it: their two halves no longer lean outward like a roof (`maps.py`).
+- A side fin's pad turns into the colour of its fin sooner (`cage/near_fins.py` `LOBE_OWN`): a clear fin ended in a grey stub.
+- `tracer/living/damsel.json`: soft back fin and anal fin pointed, as grown sergeant majors wear them; `snapper.json`: anal fin small and angular; `trevally.json`: side fin rooted right behind the gill cover (it stood 0.02 of the length too far back).
 
 ## A new moon wrasse and bluestripe snapper, and quieter faces (26 Dec, close fish thread; Gary's yes, "Both")
 - What you will see: a moon wrasse whose green bands run into its eye, with a clean cheek and scales that begin sharply behind the head; a bluestripe snapper with a slate brow that turns blue green, then yellow; and faces whose scales are felt more than seen. On both sides of each the gill cover lies closed: no black dash along the throat.

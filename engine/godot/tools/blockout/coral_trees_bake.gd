@@ -4,22 +4,41 @@ extends SceneTree
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var from := u[0]; var to := u[1]; DirAccess.make_dir_recursive_absolute(to)
+	var parts := {}      # <name>.partNN.raw = the blocks of one large tree
 	for f in DirAccess.get_files_at(from) if not "life_only" in u else PackedStringArray():
 		if not f.ends_with(".raw") or f.begins_with("coral_"): continue
 		var b := FileAccess.open(from.path_join(f), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
+		if b.get_length() - b.get_position() >= nv * 8: arr[Mesh.ARRAY_TEX_UV] = b.get_buffer(nv * 8).to_vector2_array()      # (the giants': polyps, depth)
+		var own := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES      # and each point in the measure of its own strand
+		if b.get_length() - b.get_position() >= nv * 16: arr[Mesh.ARRAY_CUSTOM0] = b.get_buffer(nv * 16).to_float32_array(); own |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		var name_ := f.get_basename()
 		if name_.ends_with("_col"):
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var fs := PackedVector3Array(); fs.resize(ni)
 			for k in ni: fs[k] = v[arr[Mesh.ARRAY_INDEX][k]]
 			var c := ConcavePolygonShape3D.new(); c.backface_collision = true; c.set_faces(fs); ResourceSaver.save(c, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
 		else:
-			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); im.generate_lods(25.0, 60.0, [])
+			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own); im.generate_lods(25.0, 60.0, [])
 			var m := im.get_mesh(); var l := []
 			for q in im.get_surface_lod_count(0): l.append(im.get_surface_lod_indices(0, q).size() / 3)
-			ResourceSaver.save(m, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS); print("BAKED ", name_, " ", ni / 3, " levels ", l)
+			print("BAKED ", name_, " ", ni / 3, " levels ", l)
+			if ".part" in name_: parts.get_or_add(name_.get_slice(".part", 0), []).append(m)
+			else: ResourceSaver.save(m, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
+	for f in DirAccess.get_files_at(from): if f.ends_with("_polyps.bin"): _polyps(from.path_join(f), to.path_join(f.get_basename() + ".res"))
+	for k: String in parts: var r := Resource.new(); r.set_meta("parts", parts[k]); print("BAKED ", k, " in ", parts[k].size(), " blocks ", error_string(ResourceSaver.save(r, to.path_join(k + "_parts.res"), ResourceSaver.FLAG_COMPRESS)))
+	if "no_life" in u: quit(); return
 	_life(to.path_join("life.res"), u[2] if u.size() > 2 else "coral_trees")
 	quit()
+
+## A giant's open polyps (tools/reef/kit/giants/finish.py), ready to be handed to the drawing in cells of a metre (adapters/godot/giant_polyps.gd): 16 numbers each, its place and turn, then paint and a number of its own
+func _polyps(from: String, to: String) -> void:
+	var b := FileAccess.open(from, FileAccess.READ); var n := b.get_32(); var a := b.get_buffer(n * 44).to_float32_array(); var cells := {}
+	for i in n:
+		var k := i * 11; var p := Vector3(a[k], a[k + 1], a[k + 2]); var up := Vector3(a[k + 3], a[k + 4], a[k + 5]).normalized(); var x := up.cross(Vector3(0.3, 0.2, 0.9)).normalized().rotated(up, a[k + 10] * TAU) * a[k + 6]; var z := x.cross(up); var y := up * a[k + 6]
+		var c := Vector3i((p / 1.0).floor()); if not cells.has(c): cells[c] = []
+		cells[c].append_array([x.x, y.x, z.x, p.x, x.y, y.y, z.y, p.y, x.z, y.z, z.z, p.z, a[k + 7], a[k + 8], a[k + 9], a[k + 10]])
+	for c: Vector3i in cells: cells[c] = PackedFloat32Array(cells[c])
+	var r := Resource.new(); r.set_meta("cells", cells); print("BAKED polyps ", n, " in ", cells.size(), " cells ", error_string(ResourceSaver.save(r, to, ResourceSaver.FLAG_COMPRESS)))
 
 ## The small corals the level stands on its trees' feet, taken out of the reef library (assets/world/reef/lib_kit, grown by tools/reef/kit) into one file: name -> {D, tilt, from: [m], mesh: [near to far]}
 func _life(to: String, level: String) -> void:
