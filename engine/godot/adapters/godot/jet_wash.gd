@@ -26,12 +26,13 @@ func _init() -> void: top_level = true; name = "JetWash"
 func _grow(n: int) -> void:
 	while tubes.size() < n:
 		var mi := MeshInstance3D.new(); mi.mesh = _tube(); var m := ShaderMaterial.new(); m.shader = load("res://look/jet_wash.gdshader"); m.render_priority = 1; mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-2.5, -2.5, -2.5), Vector3(5, 5, 5)); mi.visibility_range_end = far
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-2.5, -2.5, -2.5), Vector3(5, 5, 5)); mi.visibility_range_end = far; mi.visible = false
 		add_child(mi); var way := PackedVector4Array(); way.resize(ROWS); var fat := PackedVector4Array(); fat.resize(ROWS); var sp := PackedVector3Array(); sp.resize(ROWS); tubes.append([mi, way, sp, fat])
 
 func step(jets: Array, vel: Vector3, push: float, dt: float) -> void:
+	_grow(jets.size())      # before they are needed, so that the first push does not wait for their shader
 	if push <= 0.01 and not _seen: return      # off, and the last of it gone
-	_grow(jets.size()); _t = fposmod(_t + dt, 600.0); _seen = false
+	_t = fposmod(_t + dt, 600.0); _seen = false
 	for i in tubes.size():
 		var way: PackedVector4Array = tubes[i][1]; var sp: PackedVector3Array = tubes[i][2]; var fat: PackedVector4Array = tubes[i][3]; var mi: MeshInstance3D = tubes[i][0]
 		if i >= jets.size(): mi.visible = false; continue
