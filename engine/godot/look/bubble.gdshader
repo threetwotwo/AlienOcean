@@ -246,15 +246,18 @@ float n3(vec3 p) {
 		mix(mix(h1(i + vec3(0, 0, 1)), h1(i + vec3(1, 0, 1)), f.x), mix(h1(i + vec3(0, 1, 1)), h1(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 vec2 beads(vec2 p, float cell, float t, float sd, float px, float full) {      // x: how much of the pixel they cover, y: how lit
-	p.y -= t * (0.10 + cell * 6.0); p.x += 0.12 * cell * sin(p.y / cell * 0.8 + t * 5.0 + sd * 9.0);
+	float an = sd * 40.0 + cell * 700.0; vec2 up = vec2(sin(an), cos(an));      // each ball's beads stand in rows of its own slant, or many balls together show one grid
+	p.y -= t * (0.10 + cell * 6.0); p = vec2(p.x * up.y - p.y * up.x, p.x * up.x + p.y * up.y); p.x += 0.12 * cell * sin(p.y / cell * 0.8 + t * 5.0 + sd * 9.0);
 	p.x += h1(vec3(floor(p.y / cell), cell * 77.0, sd)) * cell * 3.0; vec2 c = floor(p / cell);
 	float even = smoothstep(0.42, 0.95, px / cell);                          // under two pixels a cell the beads run together
 	vec3 k = vec3(c, sd * 61.0 + cell * 900.0); float has = step(h1(k), full);
-	vec2 at = (c + 0.5 + 0.62 * (vec2(h1(k + 7.0), h1(k + 13.0)) - 0.5)) * cell; float r = cell * mix(0.09, 0.27, h1(k + 23.0) * h1(k + 31.0) * 1.6);
-	vec2 d = (p - at) * vec2(0.86, 1.15); float l = length(d); float on = clamp((r - l) / max(px, 1e-5) + 0.5, 0.0, 1.0) * has;
-	float ring = mix(0.55, 1.0, smoothstep(0.45, 0.9, l / r)), crown = smoothstep(-0.5, 0.9, d.y / r);
+	vec2 at = (c + 0.5 + 0.80 * (vec2(h1(k + 7.0), h1(k + 13.0)) - 0.5)) * cell; float r = cell * mix(0.09, 0.27, h1(k + 23.0) * h1(k + 31.0) * 1.6);
+	vec2 d = p - at; float hi = dot(d, up); float l = length(d); float on = clamp((r - l) / max(px, 1e-5) + 0.5, 0.0, 1.0) * has;
+	float ring = mix(0.55, 1.0, smoothstep(0.45, 0.9, l / r)), crown = smoothstep(-0.5, 0.9, hi / r);
 	return mix(vec2(on * ring, crown), vec2(full * 0.16, 0.6), even);
 }
+
+float drawn_out(float clear, float way, float t) { return 1.0 + 1.3 * clear * way * smoothstep(0.0, 0.30, t); }      // loose beads are strewn along the way they were thrown: a torn streak, never a ball
 
 void vertex() {
 	vec3 p0 = MODEL_MATRIX[3].xyz;
@@ -343,8 +346,9 @@ void vertex() {
 		v_glow = w_glow(f, zc, dist);
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (0.55 + 0.75 * (1.0 - exp(-tc / 0.35)) + 0.35 * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.012, COLOR.b), tc) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
-			wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * R1 * vec3(1.0); A = R1; rpx = A / (max(dist, 1e-4) * pix);
-			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)), kind > 2.5 ? -2.0 : -1.0);
+			A = R1; rpx = A / (max(dist, 1e-4) * pix);
+			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? -2.0 : -1.0);
+			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = big;
 			v_lump = vec4(0.090 * big, 0.060 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
@@ -363,20 +367,22 @@ void fragment() {
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 v = normalize(v_wp - cam);
 	if (big_v < -0.5) {
-		vec2 q = (UV - 0.5) * vec2(2.0, -2.0); float R = v_froth.x, t = v_froth.z, sd = v_froth.w, px = 1.0 / v_rpx * R;
-		float r2 = dot(q, q); if (r2 >= 1.0) discard;
+		vec2 e = (UV - 0.5) * vec2(2.0, -2.0), al = v_way.xy, ac = vec2(-al.y, al.x), q = al * e.x * drawn_out(v_dchi, v_way.z, v_froth.z) + ac * e.y; float R = v_froth.x, t = v_froth.z, sd = v_froth.w, px = 1.0 / v_rpx * R;
+		float r2 = dot(e, e); if (r2 >= 1.0) discard;
 		// its billows are a hand wide or less, whatever the size of the ball, and drawn out along the way it was thrown
-		vec2 al = v_way.xy, ac = vec2(-al.y, al.x); float st = 1.0 + 1.6 * v_way.z;
-		vec3 p = vec3(dot(q, al) / st, dot(q, ac), sd * 17.0) * (R / 0.060); p.z += t * 0.7; p.x -= t * 0.9;
+		float st = 1.0 + 1.6 * v_way.z;
+		vec3 p = vec3(dot(q, al) / st, dot(q, ac), sd * 17.0) * (R / mix(0.060, 0.030, v_dchi)); p.z += t * 0.7; p.x -= t * 0.9;
 		float n = 0.56 * n3(p * 0.8) + 0.29 * n3(p * 1.9 + 5.0) + 0.15 * n3(p * 4.3 + 9.0);
 		float h = sqrt(max(1.0 - r2 * (1.0 + 1.5 * max(0.62 - n, 0.0) * 2.0), 0.0));
-		float body = h * h * smoothstep(0.16, 0.86, n + 0.30 * h - 0.10 - 0.36 * (1.0 - v_froth.y)), thick = body * v_froth.y;
+		float body = h * h * smoothstep(0.16, 0.86, n + 0.30 * h - 0.10 - 0.36 * (1.0 - min(v_froth.y, 1.0)));
+		body = mix(body, (1.0 - r2) * (1.0 - r2) * smoothstep(0.30, 0.66, n), v_dchi); float thick = body * v_froth.y;      // loose beads thin out to nothing: no outline
 		if (big_v < -1.5) {      // not air but sand in the water: the bottom's own light, no beads
 			ALBEDO = max((w_floor_nits() * mix(0.72, 1.06, smoothstep(-0.8, 0.8, q.y + n - 0.5)) * v_tr + v_glow) * place_speck(v_c) * water_exposure, vec3(0.0)); ALPHA = (1.0 - exp(-0.8 * thick)) * v_alpha; if (ALPHA < 0.004) discard;
 		} else {
-		vec2 b0 = beads(q * R, 0.0055, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
-		float haze = (1.0 - v_dchi) * (1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick)))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x * (1.0 - 0.6 * v_dchi)) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
-		a *= smoothstep(0.0, mix(0.09, 0.015, v_froth.y), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
+		float cs = mix(1.0, clamp(R / 0.075, 0.42, 1.25), v_dchi);      // loose beads part as they go: a fine silver stream at the jet, single beads a metre on
+		vec2 b0 = beads(q * R, 0.0055 * cs, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105 * cs, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019 * cs, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
+		float haze = max(1.0 - v_dchi, 0.45 * (1.0 - smoothstep(0.04, 0.34, t))) * (1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick)))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x * (1.0 - 0.6 * v_dchi)) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
+		a *= smoothstep(0.0, mix(0.09, 0.015, min(v_froth.y, 1.0)), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue
 		float crown = smoothstep(-0.9, 0.8, q.y + 1.1 * (n - 0.5)), glit = (b0.x * b0.y + b1.x * b1.y + b2.x * b2.y) / max(b0.x + b1.x + b2.x, 0.05);
 		float Ed = dot((water_es0 * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above

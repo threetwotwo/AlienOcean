@@ -130,7 +130,7 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 
 ## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn. The jets are canted: outward, so that the water passes beside her
 ## legs and not over them (straight back it lay on her trousers as two white stripes; Gary's film of 27 Dec), and a little up from her back
-const CANT := [0.65, 0.06]      # rad: outward (between her hip and the hand that steers), away from her back
+const CANT := [0.82, 0.06]      # rad: outward (between her hip and the hand that steers), away from her back
 func nozzles() -> Array:
 	var out := []
 	for k in ["prop_l", "prop_r"]:

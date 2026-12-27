@@ -241,7 +241,7 @@ func find_cap(p: Vector3) -> Dictionary:
 	return {"y": wy, "kind": 0}
 
 ## the newest places filled, for a stage to print: where and how fast each left, how old
-func newest(n := 6) -> Array: return range(n).map(func(k): var x: Transform3D = _xf[posmod(slot - 1 - k, SLOTS)]; return [x.origin, x.basis.x, x.basis.z.x])
+func newest(n := 6) -> Array: return range(n).map(func(k): var x: Transform3D = _xf[posmod(slot - 1 - k, SLOTS)]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(posmod(slot - 1 - k, SLOTS)), x.basis.z.y])
 
 func _water_y(p: Vector3) -> float:
 	if services == null or services.water == null: return LagoonWaterField.SURFACE_Y
@@ -332,10 +332,10 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 			var out: Vector3 = (nz[q][1] as Vector3) * 2.6 + vel * 0.25
 			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.35, 0.7), t - dt * rng.randf(), "jet_froth", 0.22)
 			for k in 9: emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.18), _log_uniform(1.6, 7.0), t - dt * rng.randf(), wy, 0, "sprint_burst", rng.randf_range(1.6, 3.4))
-	_puff += dt * 150.0 * push
+	_puff += dt * 220.0 * push
 	while _puff >= 1.0:      # the fine air, as loose beads that the water carries a way and then leaves hanging behind her
 		_puff -= 1.0; _side = 1 - _side; var g := rng.randf(); var way: Vector3 = nz[_side][1]
-		froth(nz[_side][0] - vel * dt * g + way * 0.03, vel * 0.22 + way * (1.0 + 2.0 * push) * rng.randf_range(0.6, 1.0) + _ball(0.10), rng.randf_range(0.040, 0.075), rng.randf_range(1.3, 2.2) * (0.7 + 0.3 * near_top), rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.22, 2.0, rng.randf_range(0.80, 1.0), 0.16)
+		froth(nz[_side][0] - vel * dt * g + way * 0.03, vel * 0.22 + way * (1.0 + 2.0 * push) * rng.randf_range(0.6, 1.0) + _ball(0.10), rng.randf_range(0.028, 0.070), rng.randf_range(1.3, 2.4) * (0.7 + 0.3 * near_top), rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.28, 2.0, rng.randf_range(0.80, 1.0), 0.16)
 	_trail += dt * JET_AIR * push * push * near_top
 	while _trail >= 1.0:
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]

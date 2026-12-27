@@ -19,10 +19,10 @@ func _process(d: float) -> bool:
 	if at.is_empty(): return super._process(d)
 	if rig.pose.is_empty(): return false
 	if t >= at[0] + 0.5 / 60.0:
-		root.get_texture().get_image().save_png("%s/g%04d.png" % [_env("OUT", "/tmp/girl"), n]); if _env("WHERE", "") != "": print("BUBBLE LAB where head ", rig.pose.headMat.origin, " jets ", bub.girl.mq.skin_body.pack.nozzles(), " lens ", cam.global_position, " newest ", bub.newest())
+		root.get_texture().get_image().save_png("%s/g%04d.png" % [_env("OUT", "/tmp/girl"), n]); if _env("WHERE", "") != "": print("BUBBLE LAB where head ", rig.pose.headMat.origin, " jets ", bub.girl.mq.skin_body.pack.nozzles(), " lens ", cam.global_position, " newest ", bub.newest(700).filter(func(r): return r[3].g > 1.5).map(func(r): var tau := 0.28; var a: float = t - r[2]; var q: Vector3 = r[0] + r[1] * tau * (1.0 - exp(-a / tau)); return [Vector2i(cam.unproject_position(q)), snappedf(a, 0.01), snappedf(cam.global_position.distance_to(q), 0.01), snappedf(r[4], 0.001), snappedf(r[3].a, 0.01), snappedf(r[3].b, 0.01)]))
 		print("BUBBLE LAB girl t ", snappedf(t, 0.01), " exhales ", rig.brig.underwater_exhales, " ", bub.births); n += 1; at.pop_front()
 		if at.is_empty(): quit(); return true
-	rig.draw(1.0); _drawn(t >= at[0] - 1.6 / 60.0)      # what is not saved is not drawn
+	rig.draw(1.0); _drawn(t >= at[0] - float(_env("LEAD", "1.6")) / 60.0)      # what is not saved is not drawn
 	var c := rig.centre()
 	if _env("CAM", "q").begins_with("head"):
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
