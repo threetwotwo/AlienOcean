@@ -264,13 +264,16 @@ def side_ray(O, along):
     row's direction at that root, into the row. An outline that leaves the root standing (LEAD_STAND deg or more off the
     row) is the fin's outer ray there: the leading edge of a lobe, the outer ray of a tail, a first spine. The ray runs
     until the outline turns away from it: its heading more than LEAD_TURN deg off the line from the root to that point (a
-    tip, the corner of a square-cut fin, the shoulder of a round one). An outline that leaves along the row is margin (a
-    low fin tapering to nothing): no end ray, returns 0."""
+    tip, the corner of a square-cut fin, the shoulder of a round one). Only a turn in over the fin ends it: a tail that runs
+    along its stalk and then swings out of it (off_stalk) turned as far the other way, and its outer ray ended in the
+    fillet, a sixth of its length (hand traced tail, 27 Dec). An outline that leaves along the row is margin (a low fin
+    tapering to nothing): no end ray, returns 0."""
     n = len(O); w = max(2, int(round(LEAD_WIN * n))); d0 = O[w] - O[0]; al = np.asarray(along, float)
     ang = lambda a, b: np.degrees(np.arccos(np.clip(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-15), -1, 1)))
     if ang(d0, al) < LEAD_STAND: return 0
+    cross = lambda a, b: a[0] * b[1] - a[1] * b[0]; inward = np.sign(cross(d0, al))
     for j in range(w, n - w):
-        if ang(O[j + w] - O[j], O[j] - O[0]) > LEAD_TURN:
+        if ang(O[j + w] - O[j], O[j] - O[0]) > LEAD_TURN and inward * cross(O[j] - O[0], O[j + w] - O[j]) > 0:
             return j + int(np.linalg.norm(O[j:j + w + 1] - O[0], axis=1).argmax())
     return n - 1
 
