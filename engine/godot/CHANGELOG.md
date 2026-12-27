@@ -7,6 +7,11 @@
 - Called over the domes the ship could stop 4.6 m above her, out of her reach (in the main game too, seen with the finished girl): the place was chosen by thin rays and only later felt out with a ball, which found the branches. `core/m09_vessel/ship_comes.gd` now feels a place out before it settles on it, takes the one nearest to her height where none is right, and goes round her with room to spare. 1.6 m above her now. Feeling costs up to 2.4 ms over a reef: at most two in a tick (was five).
 - Checked: test_sub_play, 15 ways of getting in (faults waits, close). Models: near 77 thousand triangles (`tools/small_sub/cabin.py` sofa_shell; two forms that hide each other's inner side lose those triangles).
 
+## 0.6.0-dev (27 Dec 2026, speed thread): close fish take less memory
+- What you will see: nothing. A close fish's relief, gloss and shade pictures are packed for the graphics card (Kept.packed, BC7), about 60 MB less for each kind of fish, 300 MB in the calm garden; its colours stay as they are. Squirrelfish at arm's length, before and after: .06 % of the dots differ by more than 2 of 255, none by more than 31.
+- Nobody waits for it: a worker packs them one by one while she plays, the next start takes the packed ones. Only in the game and only on a real graphics card (the cloud unpacks each dot by hand and gets much slower). AO_PACK=0 = as before, 1 = packed at once anywhere.
+- Checks: tests/test_kept.gd KP1 to KP3. Not timed on the Mac.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
 

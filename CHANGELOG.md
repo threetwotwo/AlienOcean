@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship picks her up, and its cabin has a back (27 Dec, ships thread; Gary: "Are you happy with the current sub")
+- What you will see: she asks to get in and the ship glides to her. In deep water she sits 3 to 5 seconds later, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in; it dived at the glass and out again, twice.
+- THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
+- CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
+- MODEL: `assets/vessel/r12` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
+- Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
+
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
 - ONE SYSTEM, `core/m09_vessel/ship_body.gd`: where she looks the lamps go first (nine tenths of the way in 0.2 s), what her hands ask the engines answer (they tip up, down and backwards, the outer one pushes harder in a turn), and the tail lies into the turn like a rudder, moved by two rams one can see. Every part has weight: nothing jumps, the tail runs past a little.
@@ -14,6 +21,12 @@ day the milestone was reached.
 - CLIMBING, the sofa's back hid her: the ship's camera goes down behind her only half as far as she looks up (`nocut_camera.gd` climb_follow, 0.94 for all else).
 - MODEL: `assets/vessel/r11` supersedes r8 (r9 and r10 were never merged). Near 76,042 triangles, middle 30,414, far 10,610 (r8: 63,495, 25,837, 8,949; Atlas beside it 92,000). SM1's limit is 78,000. Speed on the Mac is not measured yet. Builder `tools/small_sub/` (README there), ship and Atlas now share `tools/atlas/parts.py` and `skin.py`.
 - Checks: `tests/test_ship_body.gd` SB1 to SB7 (faults late lamps, stiff engines, wrong rudder), `tests/test_sub_model.gd` SM11 and SM12 (fault sofa), the others with the new hull; `tests/test_sub_garden.gd` at the new waiting place.
+
+## Open sand without shade that nothing throws (27 Dec, water and light thread; Gary: "What's causing the dark shadows on the sand"; Gary's "Yes, put it in" 27 Dec 13:45 Bangkok; the garden's light asks for it with "cloud_sand": 0)
+- What you will see: on open sand no more soft dark patches with nothing above them; the drifting shade stays among the corals and rocks, and sand is dark only where something stands in the sun.
+- CAUSE: the sun map's broad gaps ("clouds" .84), put in on 25 Dec so that one coral group stands in the sun and the next in shade, went over bare sand as well. With them off every patch goes; without cast shadows or "shade_deep" all stay.
+- New level number "cloud_sand" (`adapters/godot/sun_map.gd`, 1 = as before, 0 = none on open sand). Where the rock stands comes from the places' own stones above the sand (`SunMap.stand`), so a new layout needs nothing. Test T23.
+- The two tall red fans at her start stand in the sun at every moment (a "place" of the garden's sun): the drifting shade lay on them 45 % of the time and made them wine red. Test T24.
 
 ## No more zigzag of dark squares under a fast ship (27 Dec, water and light thread; seen by the ships thread, cause read by the rock thread)
 - What you will see: from the moving ship the shade on the sand stays soft; no squares 0.7 m wide, brown on one side and blue on the other.
