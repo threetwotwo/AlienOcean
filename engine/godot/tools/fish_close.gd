@@ -28,6 +28,7 @@ extends SceneTree
 var CreatureMesh = load("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
+	"gill": [Vector3(-0.6, 0.06, 1), 0.34, 0.33],      # (the gill opening from a little behind, where its inside shows most on a breath)
 	"pect": [Vector3(0.35, 0.12, 1), 0.3, 0.36], 	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],

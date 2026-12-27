@@ -4,6 +4,19 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish faces: no black cut at the gill, a jack's jaw plate (27 Dec, faces thread)
+- What you will see once the close fish are packed again: a clownfish breathes without a black line flashing in its white band; a bluefin trevally's jaw plate reads from the side again.
+- Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
+- Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
+- `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
+
+## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
+- What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
+- HOW SHE GROWS: `tools/reef/kit/giants/` (living cords, one skin, measured by `check.py`), used for one tree so far, made for more. Steps and the way back: `sandboxes/coral_trees/README.md`.
+- `CoralForest._drawn` takes a tree that comes in blocks (16 here, each with its own coarser levels); `giant_polyps.gd` opens polyps near the eye; `look/giant_coral.gdshaderinc` is her skin.
+- She takes the old Grandmother's place in the level and the forest has a new light grid; both old files stay in the store. The other three giants are as they were.
+- Checks: `tests/run_coral_trees.sh` 11 of 11, `tests/run_grey_giants.sh` 6 of 6, `tests/run_grey_bloom.sh` 17 of 17. Not checked: speed on a real GPU.
+
 ## Five close fish with grown coats (27 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor", card 27 Dec 06:45 Bangkok: "All five")
 - What you will see: a clownfish that melts from red orange to yellow, with clean white bands and fins that end in fine hairs; a sergeant major whose bars run from black into blue and whose yellow breaks up scale by scale; a calmer, deeper moon wrasse; a snapper with narrow pale blue stripes over orange and a red lined belly; a trevally with a deep green back, fine specks and bright blue fins. Side fins grow out of the body.
 - Packs: `amphiprion_ocellaris_nemo` r15, `abudefduf_vaigiensis_nemo` r8, `thalassoma_lunare_nemo` r7, `lutjanus_kasmira_nemo` r19, `caranx_melampygus_nemo` r18 (all _dec27; they supersede r14, r7, r6, r18, r17). Blind judge in the real garden, moon wrasse r6 = 80: 80, 80, 84, 77, 75 against 73, 70, 80, 73, 66; the new one picked in 15 of 15 pairs. Snapper and trevally are still under the floor and get another round.
