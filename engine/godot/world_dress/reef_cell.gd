@@ -197,6 +197,7 @@ static func life_of(m: Mesh, name: String) -> Array:
 	if area > 0.0: sum /= area
 	var n := name.trim_prefix("kf_").trim_prefix("kit_").trim_prefix("pic_h").trim_prefix("pic_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
 	if n.begins_with("creeper"): reach = high      # a crust is ten times as wide as high: measured by its width it is all root, and its lobes lay in the root's shade (small sea life thread, 27 Dec)
+	if n.begins_with("star"): reach = 0.12 * high      # living cups down to the stone: only a finger's width of it is root (a third of it went plum, and glowed red where that began)
 	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.75 if n.begins_with("bush") else mass if mass > 0.0 else 0.6 if n.begins_with("plate") or n.begins_with("tiers") or n.begins_with("table") else 0.0, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry part of their coat: reef thread, 25 Dec; a plate has an edge, a dome has none)
 	return _lives[m]
 

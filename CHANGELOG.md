@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A ringed star coral like the real one, at the domes (27 Dec, big corals thread; Gary: "Why don't you like the ringed coral. Does it not happen naturally")
+- What you will see: nothing yet. Where it is placed: a lumpy boulder covered in ringed cups with spokes and soft green animals in them, no scattered rings.
+- Cause of the old "stickers": the rings were cut out of a grid in space, so many places on the skin got none. `tools/reef/kit/hero_star.py` shares the coral's own skin out among 2,900 cups and writes into each vertex where in its cup it lies; `look/coral_macro.gdshaderinc` 0.6.0 draws rim, blades and dish from that (UV.y 7 to 10). No new varyings, slots test passes.
+- Piece: kf_star_a_salmon_v274, five levels (45,000 / 15,000 / 1,600 / 420 / 90 triangles). Kind "star" in coral_skin.gd and reef_cell.gd.
+- Second piece kf_star_b_peach_v277 for the seat at the domes (1.656, 0.578), swells of uneven size, larger cups with paler rims (Gary 27 Dec, on the smooth dome: "Ringed coral was better").
+
 ## The garden's light has a sunny side, its corals a skin with a fine grain (27 Dec, garden picture thread with the light and big corals threads; Gary: GARYS_YES)
 - What you will see: in the calm garden corals and rocks are round: bright where the sun falls, darker and deeper in colour on the other side. The pale line along every coral's outline is gone, close corals carry a fine grain. Lumpy domes keep their rings (Gary, on a smooth one: "Ringed coral was better"), and the brain coral sits on the rock. Other places look as before.
 - WHY: Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting". Soft light from below was as strong as from above, and the corals' coat glowed along every outline in sun and shade alike.
@@ -112,6 +118,8 @@ day the milestone was reached.
 - New `tools/rock_cast/`: `cast_grow.py`, `ledge_grow.py`, `cast.py` with `cast.json`, `rock_way.py` (lays the cast along a way so that it leads, builds landmarks of two or three rocks so that no two have one outline, lays beds along the slope so that nothing hangs free, and measures what she sees), `sand_bank.py` (sand drifted against the rocks), `way_clay.py` (its landmarks in clay on the real ground, in seconds), `way_film.gd` (films her swim), `yard.py`, `alike.py`.
 - `look/rock_surface.gdshader` `use_rc`: a cast rock's map holds no colour; the place gives it (`dress_cell.gd` COATS), growth and light follow the world's up, and the foot wears a thin line of the sand's own colour where the level's own ground meets it (`sand_map`). Rocks without an RC map are drawn as before (same stone, before and after: 2 of 255, the moving sun net).
 - `reef_rock/finish_head.py` keys `rc`, `any`, `bury`; `install.py` rows with `"cast": true`.
+
+
 - ISLAND ROCKS (Gary: "almost like an island. Big. Reliefs. Buried."), tools only, nothing in a level: `isle_grow.py`, `isle_jobs.py`, `isle_build.py` (builds a stretch from words and counts what she sees of the next goal), `rock_fall.py` (rubble that broke off its rock; scene keys `rubble`, `scars`), `rock_field.py`.
 - MESH BLEND, our own: rock runs into sand and into another rock (`rock_surface.gdshader` `blend_h`, `mate_map`; `scene_place.gd`). Works where a level has a `bank.sand` beside its bank.
 - After two blind critics' notes (feet like loaves on a table, grey stones beside brown rock, white breaks, a surface dented evenly): undersides darken where they come down to the sand, a fresh break is half as light and warm, big rocks have calm places, more sand under island rocks, crumbs at the rock's foot (`rock_surface.gdshader` `under_k`, `calm_k`; `rock_fall.py`; `sand_bank.py`). `crest_grow.py` key `show`: rock comes up to a coral that is sunk in the sand, or the two meet where nobody sees it.
@@ -257,6 +265,8 @@ day the milestone was reached.
 - `core/m39_companion/atlas_perch.gd` (the landing in the ship's own frame), `atlas_mind.gd` (from a ship he sees 14 m far; from the roof he looks only at what the roof does not hide: `dish_free` in `core/m09_vessel/small_sub.json`), `adapters/godot/atlas_lens.gd` (his picture, 352 x 204, ten a second, only while it is shown, 6 s at most), `cockpit.gd` and `look/sub_screen.gdshader` (the iris), `vessel_rig.gd` (key "call", pad(), pad_drawn()), `ship_mind.gd` (the roof light calls), `field_kit.gd` (the short press; holding the button stays free).
 - Model of the sub: his key and its ring of light on the console, 48,674 triangles near (`assets/vessel/r7`, since then r8, see above).
 - Checks: `tests/test_atlas_perch.gd` L1 to L11; `tests/test_sub_play.gd` "Atlas on the lid" (planted faults deaf, astray, roof); `tests/test_sub_model.gd` SM8 (what the roof hides, fault roof).
+
+
 
 ## A small cast of rocks that may lie on any side, and ledges for the corals to stand on (27 Dec, rock system thread; Gary: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point", "Elden ring and maybe Skyrim uses the same rock over and over again")
 - What you will see: nothing yet; the pieces are in the store and wait for the garden's scene. Six rocks: `v8_head_cast_one` and `v8_head_cast_two` (loose, any side up), `v8_head_cast_fin2` (a tall leaning mark), `v8_head_ledge_a2`, `_b2` (broken beds that crop out of the sand, for coral groups) and `v8_head_ridge_a2` (a long low back for afar).

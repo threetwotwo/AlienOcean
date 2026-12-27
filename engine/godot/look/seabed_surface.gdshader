@@ -138,15 +138,15 @@ void fragment() {
 	if (hide_k > 0.0) { vec3 hd_c = ALBEDO, hd_n = NORMAL; hide_skin(cm_p, cm_n.x, VERTEX, 0.5 * length(fwidth(cm_p)), hd_c, hd_n); ALBEDO = hd_c; NORMAL = hd_n; }
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
-	float cm_j = length(fwidth(UV2));
+	float cm_j = length(fwidth(UV2)); vec3 lobe_0 = NORMAL, own_0 = ALBEDO;
 	bool ringed = UV.x > 0.0 && coral_macro_k > 0.0 && UV.y > 2.5 && UV.y < 4.5;      // a lumpy dome wears its cups as rings; the fine grain stays off it (Gary, 27 Dec, on a smooth one beside it: "Ringed coral was better")
 	if (UV.x > 0.0 && coral_macro_k > 0.0) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
-	vec3 lobe_n = NORMAL; float nub = 1.0;
-	if (life_k > 0.0) {
+	bool cups = UV.y > 6.5 && UV.x > 0.0; vec3 lobe_n = cups ? lobe_0 : NORMAL; float nub = cups ? clamp(1.9 * dot(ALBEDO, vec3(0.333)) / max(dot(own_0, vec3(0.333)), 1e-3) - 0.7, 0.1, 1.3) : 1.0;      // (a star coral's cups wear no pale outline each: that made cells of them; it stands on the rims, not in the dishes)
+	if (life_k > 0.0 && !cups) {
 		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (reef_coral_grain > 0.0 && !ringed) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, mat3(VIEW_MATRIX) * water_sun_w, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
 		NORMAL = lf_n; ALBEDO = lf_a; if (reef_coral_grain <= 0.0 || ringed) lobe_n = lf_n;
 	}
