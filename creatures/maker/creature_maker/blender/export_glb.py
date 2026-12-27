@@ -400,7 +400,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         own = ((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}
         if own.get('socket'): return [[round(float(v), 4) for v in ao_style.srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]] * n
         from creature_maker.cage.eye import frame
-        im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; e1, e2, ax = frame(_el['n']); P = np.asarray(C['V'], float); rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2] if P[v][2] * _el['c'][2] > 0)
+        im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; e1, e2, ax = frame(_el['n']); P = np.asarray(Z['V'], float); rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2] if P[v][2] * _el['c'][2] > 0)
         at = [(v, t) for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]; uv = np.array([t for _, t in at]); d = P[[v for v, _ in at]] - np.asarray(_el['c'], float); turn = np.arctan2(d @ e2, d @ e1)
         px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)] ** 2.2; out = []
         for k in range(n):
