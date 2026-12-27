@@ -105,7 +105,7 @@ float coral_life_grain(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.24, 0.50, px / life_grain_m);
 	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;
 	float slant = smoothstep(0.10, 0.55, abs(nrm.z));      // seen along the skin a bump's slope flips its light: dark scratches in every crease
-	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.24 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;
+	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.15 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;
 	if (w1 > 0.0) { vec4 a = life_noise(life_p / 0.055); g += life_relief * life_form.z * w1 * slant * a.yzw; part += life_uneven * life_form.z * w1 * (a.x - 0.5); }
 	g = m * g; g -= nrm * dot(g, nrm); nrm = normalize(nrm - g); alb *= part;
 	return 1.0 + 0.35 * k;      // (at .9, and .55 in the paint, an orange dome wore printed polka dots: two blind judges, 27 Dec. The bumps show by their light)
@@ -135,7 +135,7 @@ float coral_rose(vec3 h) { return clamp(4.0 * min(h.r - h.b, h.b - h.g + 0.15), 
 vec3 coral_sunny(vec3 f) { float v = clamp(5.0 * min(f.b - f.r, f.r - f.g), 0.0, 1.0); return vec3(1.0 + 0.08 * v, 1.0, 1.0 - 0.06 * v); }
 vec3 coral_skin_under(vec3 c, float d) {
 	float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float rose = coral_rose(h), warm = coral_warm(h);
-	return mix(mix(life_body.x + 0.09 * rose, 0.90, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(mix(0.66, 0.86, life_lit) * rose, 0.4 * warm), (0.5 - 0.5 * life_form.x) * warm));
+	return mix(mix(life_body.x + 0.09 * rose, 0.90, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(max(mix(0.66, 0.86, life_lit) * rose, mix(0.4, 0.6, life_lit) * warm), 0.6 * life_lit), (0.5 - 0.5 * life_form.x) * warm));      // (lit as a round thing the skin shows as light as its paint: at full depth a pale mint wore jade spots there and a gold a red one, 27 Dec)
 }
 // the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
 vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float warm = coral_warm(h); return vec3(0.95 - 0.14 * warm, 0.95, 0.95) * mix(h * mix(vec3(1.0), h, 0.38 - 0.30 * warm), vec3(1.0), 0.10 + 0.08 * coral_rose(h)) * smoothstep(0.0, 0.40, t); }
