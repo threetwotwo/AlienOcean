@@ -623,7 +623,7 @@ func _run() -> void:
 				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
 		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
 		var thin45: ShaderMaterial = card45.duplicate(); for k in M45._THIN_FINS: thin45.set_shader_parameter(k, M45._THIN_FINS[k])
-		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 9 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
+		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 10 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
 	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
 	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
 	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump
