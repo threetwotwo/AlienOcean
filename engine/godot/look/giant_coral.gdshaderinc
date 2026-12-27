@@ -2,6 +2,7 @@
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
+varying float v_sand;
 varying vec3 v_fr;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -82,7 +83,7 @@ void vertex() {
 }
 void fragment() {
 	float d = length(wpos - CAMERA_POSITION_WORLD), px = 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), old = 1.0, deep = 0.0; vec3 paint = v_paint * tree_hue.rgb, n = normalize((VIEW_MATRIX * vec4(wnorm, 0.0)).xyz), pale = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * 0.5 + pale_c * 0.55, polyp_pale);
-	vec3 alb = mix(paint * 0.70, pale * 1.05, smoothstep(0.05, 0.9, v_arm.x)) * (0.86 + 0.28 * fract(v_arm.z * 17.0));
+	v_sand = 0.0; vec3 alb = mix(paint * 0.70, pale * 1.05, smoothstep(0.05, 0.9, v_arm.x)) * (0.86 + 0.28 * fract(v_arm.z * 17.0));
 #else
 void vertex() {
 	float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s;
@@ -93,8 +94,9 @@ void vertex() {
 void fragment() {
 	float d = length(wpos - CAMERA_POSITION_WORLD), px = 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), grow = clamp(COLOR.a, 0.0, 1.0), old = 1.0 - clamp(grow * 3.0, 0.0, 1.0), deep = UV.y;
 	vec3 paint = COLOR.rgb * COLOR.rgb * tree_hue.rgb, n = NORMAL, cn = normalize(cm_n), A = normalize(cross(cn, abs(cn.y) < 0.8 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), B = cross(cn, A);
+	v_sand = smoothstep(0.78, 0.94, paint.g / max(paint.r, 1e-3)) * smoothstep(1.3, 1.8, paint.g / max(paint.b, 1e-3));      // where sand lies on her roots: the only yellow-green in her paint
 	float d1 = ct_noise(cm_p * 0.42 + 40.0).x, fine = ct_noise(cm_p * 5.0).x;
-	paint = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * vec3(1.75, 0.62, 1.30), 0.35 * old * smoothstep(0.45, 0.80, d1));      // broad drifts of plum over the strands' own tones
+	paint = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * vec3(1.75, 0.62, 1.30), 0.35 * old * smoothstep(0.45, 0.80, d1) * (1.0 - v_sand));      // broad drifts of plum over the strands' own tones
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= cn * dot(g, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)));
 	float many = clamp(UV.x, 0.0, 0.95);
 	vec3 flesh = paint * mix(body_k, 1.0, 0.75 * grow) * (1.0 + 0.16 * (sw.x - 0.5)), alb = flesh, pale = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * 0.5 + pale_c * 0.55, polyp_pale);
@@ -104,7 +106,7 @@ void fragment() {
 		vec4 c = warts(cm_p + 3.7, 0.0135, mix(0.35, 1.05, smoothstep(0.30, 0.62, ct_noise(cm_p * 4.1 + 21.0).x))); vec3 s = c.yzw - cn * dot(c.yzw, cn); vec4 gr = ct_noise(cm_p * 170.0); vec3 q = gr.yzw - cn * dot(gr.yzw, cn);
 		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * (s * bead_k + q * 0.16), 0.0)).xyz * bead); alb *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, c.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, c.x) + 0.30 * (gr.x - 0.5));
 	}
-	float lines = line_k * smoothstep(0.02, 0.85, fract(own_p.w)) * mix(0.25, 1.0, smoothstep(0.35, 0.65, ct_noise(cm_p * 0.9 + 55.0).x)) * old * (1.0 - smoothstep(0.25, 0.9, px / 0.070));
+	float lines = line_k * smoothstep(0.02, 0.85, fract(own_p.w)) * mix(0.25, 1.0, smoothstep(0.35, 0.65, ct_noise(cm_p * 0.9 + 55.0).x)) * old * (1.0 - smoothstep(0.25, 0.9, px / 0.070)) * (1.0 - v_sand);
 	if (lines > 0.0) {      // ridges along the strand, each running out after an arm's length and beginning elsewhere
 		vec3 s = vec3(own_p.xy, own_p.z * 0.10 + floor(own_p.w)); float h = ct_noise(s * vec3(6.5, 6.5, 5.0)).x; h = 1.0 - abs(2.0 * h - 1.0); h = smoothstep(0.30, 1.0, h);
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);
@@ -122,14 +124,13 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
-	float sandy = smoothstep(0.80, 0.95, alb.g / max(alb.r, 1e-3)) * smoothstep(1.3, 1.8, alb.g / max(alb.b, 1e-3));      // where sand lies on her roots
-	EMISSION += fluor_k * (1.0 - 0.85 * sandy) * mix(0.85, 1.55, smoothstep(2.0, 16.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(vec3(1.06, 0.72, 0.52), vec3(1.0, 0.86, 1.05), deep) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep);
+	EMISSION += fluor_k * (1.0 - 0.85 * v_sand) * mix(0.85, 1.55, smoothstep(2.0, 16.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(vec3(1.06, 0.72, 0.52), vec3(1.0, 0.86, 1.05), deep) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep);
 #ifdef POLYPS
 	EMISSION += cave_k * v_deep * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (0.1 + v_arm.x);
 #else
 	EMISSION += cave_k * smoothstep(0.5, 0.85, deep) * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (mix(0.25 * many, f.x, seen) + 1.5 * ct_specks(cm_p, px, 0.42, 0.11, 0.022));      // in the dark of her room the polyps give back the little blue light as green, as deep corals do: small lights by day too
 #endif
-	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * min(1.0, 0.13 / max(max(alb.r, max(alb.g, alb.b)), 1e-3)) * (1.0 - 0.65 * sandy) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark (a pale strand or the sand on a root takes no more of it than the dark wood: they stood there white as bone)
+	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * min(1.0, 0.13 / max(max(alb.r, max(alb.g, alb.b)), 1e-3)) * (1.0 - 0.75 * v_sand) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark (a pale strand or the sand on a root takes no more of it than the dark wood: they stood there white as bone)
 	if (glow_nits > 0.0) {
 #ifdef POLYPS
 		float night_own = 0.0;
@@ -153,5 +154,5 @@ void light() {
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, 1.0), fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float att = LIGHT_IS_DIRECTIONAL ? ATTENUATION : min(ATTENUATION, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * att * LIGHT_COLOR / PI * sun_k / fr;
-	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.7 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;      // the tips' blue-green wakes the same pink at night
+	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.7 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) * (1.0 - v_sand) / fr;      // the tips' blue-green wakes the same pink at night
 }
