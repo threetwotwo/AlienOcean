@@ -8,6 +8,9 @@ extends Node3D
 
 const FILES := ["body.glb", "body_LOD1.glb", "body_LOD2.glb"]
 const STILL_M := 5.0                  # m from the eye: farther off its small movements stop, it only stands or walks
+const EVERY := [[2.5, 1], [5.0, 2], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
+var _wait := 0
+var _owed := 0.0
 var dir := ""
 var lod_m := [0.9, 2.6]
 var skel: Skeleton3D
@@ -87,6 +90,10 @@ func _floor(p: Vector3, up: Vector3) -> Vector3:
 
 func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if skel == null: return
+	var far := pos.distance_to(eye_at.call()); _wait -= 1; _owed += dt
+	if _set and _wait > 0 and far >= EVERY[0][0]: return
+	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] if _set else 1 + get_instance_id() / 256 % int(e[1]); break      # (the first wait is each animal's own, so that a pair never falls due on one tick)
+	dt = _owed; _owed = 0.0
 	t += dt; up = up.normalized(); var fw := (face - up * face.dot(up)).normalized(); var want := Basis(fw.cross(up), up, -fw).orthonormalized()
 	if not _set: global_transform = Transform3D(want.scaled(Vector3.ONE * size), pos)
 	var q := global_basis.orthonormalized().get_rotation_quaternion(); q = q.slerp(want.get_rotation_quaternion(), 1.0 - exp(-dt * 14.0)); global_transform = Transform3D(Basis(q).scaled(Vector3.ONE * size), pos)
@@ -95,10 +102,10 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
 	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
 	_set = true; _step(up, dt)
-	if global_position.distance_to(eye_at.call()) < STILL_M or t < 0.2: _act(dt)
+	if far < STILL_M or t < 0.2: _act(dt)
 	for l in legs: _reach(l, up)
 	_beat += 1
-	if _beat % 2 == 1 and global_position.distance_to(eye_at.call()) < STILL_M: _contact(up)      # every other tick: a soft shade
+	if _beat % 2 == 1 and far < STILL_M: _contact(up)      # every other tick: a soft shade
 	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## The shade under it: a net of 9 x 9 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
@@ -107,6 +114,8 @@ var _beat := 0
 var _net: MeshInstance3D
 var _net_at := Vector3.INF
 var _net_way := Vector3.ZERO
+var _net_stand := Vector3.INF
+var _net_drawn := Vector3.ZERO
 var _net_p := PackedVector3Array()
 var _net_ix := PackedInt32Array()
 func _contact(up: Vector3) -> void:
@@ -118,6 +127,9 @@ func _contact(up: Vector3) -> void:
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+	var stand := global_position; for l in legs: stand += (l.at as Vector3) * float(l.n * 2 + int(l.left)) + Vector3.ONE * float(l.k >= 1.0)
+	if stand == _net_stand and _net_at == _net_drawn: return      # nothing has moved: the shade on the ground stays
+	_net_stand = stand; _net_drawn = _net_at
 	var c := PackedColorArray(); var u := unit * size; var mid := global_transform * Vector3(0, 0, _belly.y)
 	for p in _net_p:
 		var d := p - mid; d -= up * d.dot(up); var a := d.dot(sd) / (_belly.x * size); var b := d.dot(fw) / (_belly.z * size); var k := 0.62 * exp(-(a * a + b * b) * 0.9)

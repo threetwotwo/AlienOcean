@@ -1,7 +1,8 @@
 ## Shell animals test 0.2.0 (fish/shell_animal.gd and every animal on it; WHO below).
 ## Pass checks (written first): 3 detail levels, no more triangles than its row in WHO allows (the finest only within 0.9 m of her eye), one surface, the same height within 4 %; what the finest skin of back, tail and claws shows is inside its solids within 3 mm;
 ## a round walked at half its top speed over a bumpy floor: a standing foot moves less than 0.01 mm, its drawn toe is within 1.5 mm of where it stands, never fewer than 3 of its feet on the floor, a crab walking sideways, no foot more
-## than 1 mm inside it; standing still, no foot steps; one tick costs under 0.4 ms (headless, this machine); two animals of one kind don't move as one.
+## than 1 mm inside it; standing still, no foot steps; one tick costs under 0.4 ms (headless, this machine); two animals of one kind don't move as one;
+## walked at 60 ticks a second before an eye 3.5 m and 8 m off it costs at most 0.6 and 0.3 of that beside her, its standing feet still don't move and it is never further behind its way than 5 mm (8 m: 10 mm).
 ## Run: godot --headless --path . --script res://tests/test_shell_animals.gd     (-- --fault slide: the feet are dragged along, must FAIL)
 extends SceneTree
 const WHO := {"harlequin_shrimp": {"tris": [36500, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [43000, 10500, 4400], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}}
@@ -54,6 +55,17 @@ func _one() -> void:
 	_res("feet stand still", slip < 1e-5 and into < 0.001, "%.3f mm slip, %.2f mm inside the floor, %d steps in 30 s at %.1f cm/s" % [slip * 1e3, into * 1e3, steps, v * 100.0])
 	_res("legs reach their feet", miss < 0.0015, "%.2f mm at most" % (miss * 1e3)); _res("three on the floor", least >= 3, "%d at least" % least)
 	_res("cost", us / 900.0 < row.ms * 1000.0, "%.2f ms a tick" % (us / 9e5))
+	for q in [[3.5, 0.6, 0.005], [8.0, 0.3, 0.010]]:
+		var c := _new(3); var off: float = q[0]; var u2 := 0; var u1 := 0; var lag := 0.0; var slid := 0.0; var old := []
+		for near in [true, false]:
+			c.eye_at = func() -> Vector3: return Vector3(0, 0.5 if near else off, 0)
+			for i in 600:
+				var w := i / 60.0 * v / r; var p := _floor(Vector3(cos(w) * r, 0, sin(w) * r), Vector3.UP); t0 = Time.get_ticks_usec(); c.pose(p, Vector3(cos(w), 0, sin(w)) if row.has("side") else Vector3(-sin(w), 0, cos(w)), Vector3.UP, 1.0 / 60.0); t0 = Time.get_ticks_usec() - t0
+				if near: u1 += t0
+				else: u2 += t0
+				if i > 30 and not near: lag = maxf(lag, c.global_position.distance_to(p)); for j in c.legs.size(): if c.legs[j].k >= 1.0 and old[j][1]: slid = maxf(slid, (c.legs[j].at as Vector3).distance_to(old[j][0]))
+				old = c.legs.map(func(l): return [l.at, l.k >= 1.0])
+		_res("cheaper %.1f m off" % off, u2 < u1 * float(q[1]) and lag < float(q[2]) and slid < 1e-5, "%.3f ms a tick for %.3f, %.1f mm behind, %.3f mm slip" % [u2 / 6e5, u1 / 6e5, lag * 1e3, slid * 1e3]); c.free()
 	steps = 0; var p0 := a.global_position; var f0 := -a.global_basis.z; var same := 0.0; b.pose(p0, f0, Vector3.UP, 0.0)
 	for i in 300:
 		a.pose(p0, f0, Vector3.UP, 1.0 / 30.0); b.pose(p0, f0, Vector3.UP, 1.0 / 30.0); if i > 60: for l in a.legs: steps += int(l.k < 1.0)
