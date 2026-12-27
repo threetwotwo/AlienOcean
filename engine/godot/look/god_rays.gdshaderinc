@@ -96,10 +96,13 @@ float god_gather(vec3 q, float d, float wide) {
 	return mix(1.0, net * b.b * (1.0 + (b.a - 1.0) * min(s * god_beam_org.w, 1.0)), k);
 }
 
-// A read is as wide across the ray as along it, and it is the width across that draws the streaks: a ray of sunlight seen toward the sun is a hand or two wide. Read as wide as the stretch it stands for, thin
-// streaks melted into one white cone (Gary, 27 Dec, "check photo references": in photos dozens of thin straight ones fan out from the sun). Reads a third as wide keep them, and three of them a step hold
-// the contrast of an exact sum within 2 % toward the sun and 11 % from the side; the wide reads kept half and two fifths of it (tests/test_god_rays.gd G2)
-const float GOD_ACROSS = 0.35;
+// A read is as wide across the ray as along it, and it is the width across that draws the streaks: a ray of sunlight seen toward the sun is a hand or two wide. Read half a metre and more wide, as until 1.4.0,
+// thin streaks melted into one white cone (Gary, 27 Dec, "check photo references": in photos dozens of thin straight ones fan out from the sun). So the reads stand a quarter metre apart, eight a step at most.
+// Each is .6 of their distance wide: its soft rim reaches the next, so none of the way is left out. (Three narrow reads a step held the strength as well, but the gaps between them drew each streak of the
+// calm garden as a row of dashes.) This keeps 93 % of an exact sum's swing toward the sun and 82 % from the side, where 1.4.0 kept 48 and 41 (tests/test_god_rays.gd G2)
+const float GOD_READ_M = 0.25;
+const int GOD_READS = 8;
+const float GOD_ACROSS = 0.6;
 
 // lit, open, all (m). cam, dir: Godot world; len_m: the way to the scene; j: where in its step the shade is looked up, 0 to 1
 vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
@@ -118,7 +121,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 		float s1 = -log(1.0 - g * float(i + 1) / float(GOD_STEPS)) / ks, ds = s1 - s0, m = 0.5 * (s0 + s1);
 		float thin = exp(-m * god_loss.z), full = exp(-kw * m) * ds, w = full * (1.0 - god_loss.w * (2.0 * thin - thin * thin));
 		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i, soft, (len_m - s0 - ds * j) * ahead), over = length(slide) * ds, f = 0.0;
-		int n = clamp(int(ceil(over / 0.5)), 1, 3);
+		int n = clamp(int(ceil(over / GOD_READ_M)), 1, GOD_READS);
 		if (lit > 0.0) for (int k = 0; k < n; k++) {
 			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
 			f += god_gather(p, max(water_y - p.y, 0.0), max(over / float(n) * GOD_ACROSS, m * god_beam_k.w));

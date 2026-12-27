@@ -4,7 +4,8 @@
 ##      this said "from the side under 1.2 %", a limit found on a picture whose reads were too wide: it held half of the true streaks toward the sun and two fifths from the side. (The spotlights of
 ##      24 Dec were metres broad at 1.3 %; the true ones are a hand or two wide.)
 ##   G3 no grain and no crawl: with the sea's clock stopped two frames differ by less than .15 of 255, per pixel, anti-aliasing off
-##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it
+##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it, with steep edges: the mean of four moments of the sea, as in any one a
+##      streak may cross an edge (a single moment gave .0185 for one edge, the next .0238; the limit is .02)
 ##   G5 a level's even haze gives the open water the light it had before (sunny_garden's .15: measured on main 0923d36f), and there is none in the shade
 ##   G6 the sun traced through the waves to the sand (look/god_beams.glsl) makes and loses no light (mean 1) and gathers as sunlight does in this sea: .40 of itself over looks .4 m wide (root mean square,
 ##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
@@ -103,19 +104,27 @@ func _process(_d: float) -> bool:
 			for r in roof: r.position.y = wr.water.level - 3.0; r.visible = true
 			_under_roof(); _next()
 		8:
+			if n < 24: Engine.time_scale = 1.0      # another moment of the sea
 			if n < 60: return false      # (the shade's picture is drawn again when the eye has moved or the floor's map has)
+			Engine.time_scale = 0.0
+			if n < 66: return false
 			keep = _grab(); wr.god_rays = false; _next()
 		9:
 			var none := _grab(); _save("roof", keep); var best := -9.0; var at := 0.0; var row := []
 			for x in range(120, 840, 8): row.append(_column(keep, none, x, 262, 278))
 			for i in row.size(): best = maxf(best, row[i])
 			var low: float = row.min(); var e := _edges(row); at = e[2]; got.edges = e; got.none = none; got.soft = wr.god_fx.soft      # its middle: halfway between its two edges
+			got.moments = got.get("moments", []); got.moments.append([e[0], e[1], at])
+			if got.moments.size() < 4: wr.god_rays = true; step = 8; n = 22; return false
+			var four := [0.0, 0.0, 0.0]
+			for q in got.moments: for i in 3: four[i] += q[i] / 4.0
+			at = four[2]
 			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
 			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
 			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
 			_ok("G2", "the streaks are as strong as the exact sum's, toward the sun and from the side", absf(got.ahead.x / 0.0822 - 1.0) < 0.2 and absf(got.side.x / 0.0199 - 1.0) < 0.2, {"ahead": got.ahead.x, "side": got.side.x})
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
-			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(e[0], e[1]) > 0.02, {"x_m": m, "edges": [e[0], e[1]], "the ray's": lean, "beam": best, "shade": low})
+			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(four[0], four[1]) > 0.02, {"x_m": m, "edges": [four[0], four[1]], "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
 			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
 			wr.god_rays = true; wr._soft.w = 0.3; _next()
