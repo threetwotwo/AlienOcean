@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
+- What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
+- look/giant_coral.gdshaderinc: velvet_max.
+- tools/blockout/giant_in_place.py: --beside keeps the neighbour's small corals; no coral on a strand thinner than itself.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
 - What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
 - Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.
