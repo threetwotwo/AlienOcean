@@ -40,6 +40,16 @@ func _ready() -> void:
 static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 
+## Who swims by his eggs: the large ones on their round (blockout_round.gd); he does not ask who they are.
+var _rounds = null
+func _strangers() -> Array:
+	if _rounds == null: _rounds = _game.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("round_") != null) if _game.get("level") != null and _game.level.get("plugs") != null else []
+	var out := []
+	for r in _rounds:
+		if r.round_.mid().distance_to(mind.eggs) > 6.0: continue
+		for i in r.round_.fish.size(): var f = r.round_.fish[i]; if f.pos.distance_to(mind.eggs) < 2.5: out.append({"id": i, "pos": f.pos, "vel": f.vel})
+	return out
+
 ## What is under him: the branch or the shoulder his eggs lie on, no farther down than he ever goes.
 func _wood(x: float, z: float) -> float: _ray.from = Vector3(x, mind.eggs.y + 0.7, z); _ray.to = Vector3(x, mind.eggs.y - 1.5, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else mind.eggs.y - 1.5
 
@@ -80,6 +90,7 @@ func plug_tick(dt: float, services) -> void:
 		for i in mind.fish.size(): s.L[i] = mind.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (mind.fish[i].pos - s.origin) / s.bl
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return
+	if rec.mind == "nest" and _game != null: mind.others = _strangers()
 	school.advance(dt, false)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
