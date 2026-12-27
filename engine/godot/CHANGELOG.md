@@ -1,10 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (27 Dec 2026, bubbles thread): all bubbles but the jets' trail, shape, breath, froth and rings
+## 0.6.0-dev (27 Dec 2026, bubbles thread): all bubbles, shape, breath, froth, rings and the jets' trail
 - What you will see: her breath leaves in soft gulps by the flower grilles on her ears, a few big silver bubbles that wobble and small ones trailing after, not a thread of dots through the glass. A dive drags a white cloud down with her that breaks up and rises. Where a bubble opens at the surface it leaves a ring.
 - Cause of the old look: every bubble was a clean egg, so big ones read as marbles; bubbles of 1 to 3 mm cannot be seen from the player's camera; a dive let go of ten bubbles, where real water takes down more air than can be counted.
 - Shape (look/bubble.gdshader 0.2.0): one field for the skin (slow swells, ripples, a torn underside) that outline, mirror and lens all follow. Froth = air too fine to draw one by one, a third kind in the same ring of 2048 places.
-- Sources (adapters/godot/bubbles.gd 0.2.0): gulp(), froth(), breath from VENT by turns left and right along her breath's own curve; a gulp drags water up with it (draft, core/m34_bubbles/bubble_motion.gd). Her kick, her surfacing and the whale's rise carry froth. _jets is as it was.
+- Sources (adapters/godot/bubbles.gd 0.2.0): gulp(), froth(), breath from VENT by turns left and right along her breath's own curve; a gulp drags water up with it (draft, core/m34_bubbles/bubble_motion.gd). Her kick, her surfacing and the whale's rise carry froth.
+- The jets' trail, built after photos of a diver behind an electric thruster (Ifremer), where no white trail is seen at all: clear water that bends the picture behind it (look/jet_wash.gdshader 0.3.0, the same at any picture rate), loose beads with clear water between them (froth(.., clear)), single bubbles that slip out and rise, a cough of air as the fans spin up, sand of the bottom's own colour where a jet blows near it. The jets blow outward past her legs (girl_pack.gd CANT, from PR 810). The two white stripes are gone. Test J9 in tests/test_girl_jets.gd.
+- Her breath, after the same photos: a big bubble first, small ones after it, and a loose column of beads that rises two metres.
 - Second pass after an independent critique: outlines darker and crowns with a small sun glint, so a bubble shows over bright sand as well; the breath leaves clear of her hair; 26 bigger bubbles come out of a dive's froth; no two rings alike, and beads ride a moment where a big one opened.
 - Rings (look/pop_rings.gdshaderinc): up to 8 at once, added to the slope of the waves in sea_top and sea_under.
 - Checks: core/m34_bubbles/PASS.md, tests/run_bubbles.sh (breath at the ears, both sides, rings; planted fault nose). Quick stages: tools/bubble_lab.gd, tools/bubble_girl.gd.

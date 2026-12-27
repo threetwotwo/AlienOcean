@@ -6,7 +6,8 @@ What Gary would notice first if it looked fake:
 3. Breath that comes through closed glass.
 4. A dive that leaves a few dots. It drags down a white cloud, white on top, blue at its thin edge, gone in two seconds.
 5. Bubbles that reach the surface and leave nothing on it.
-6. Too much of it. Her breath is calm (Gary, 28 Nov: the lush one looked too big in the game).
+6. A jet as white smoke, a white stripe or a glass tube. A real thruster throws clear water; what shows is loose bubbles that stream back, hang and rise.
+7. Too much of it. Her breath is calm (Gary, 28 Nov: the lush one looked too big in the game).
 
 | Check | Number | Where |
 |---|---|---|

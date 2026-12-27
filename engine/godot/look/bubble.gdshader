@@ -46,8 +46,8 @@ const float TILT = 0.2094;
 varying flat vec4 p_c;      // centre; A
 varying flat vec4 p_t0; varying flat vec4 p_t1; varying flat vec4 p_t2;      // the shape's three columns; px across its radius, depth, the sun's width in it
 varying flat vec4 p_tr;     // the water between; how much it is there
-varying flat vec4 p_gl;     // that water's own light; how much flatter its base is than its dome
-varying flat vec4 p_ax;     // its axis (froth: which way it was thrown in the picture, how drawn out); 0 a bead .. 1 a big bubble, -1 froth
+varying flat vec4 p_gl;     // that water's own light; how much flatter its base is than its dome (froth: how little haze)
+varying flat vec4 p_ax;     // its axis (froth: which way it was thrown in the picture, how drawn out); 0 a bead .. 1 a big bubble, -1 froth, -2 sand
 varying flat vec4 v_lump;   // a bubble: how far its skin swells (share of its radius), how far it ripples, its own moment (s), its seed's angle; froth: m radius, how thick, its age (s), seed
 varying vec3 v_wp;
 #define v_c p_c.xyz
@@ -222,7 +222,7 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	if (ci < 0.02) { N = normalize(N - v * (ci - 0.02)); ci = 0.02; }      // a fold turned away from the eye: seen edge on
 	float F1 = fresnel(ci, NW); vec3 R = v + 2.0 * ci * N, Lr = bub_env(R, z, sig) + (big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0)), t1 = refract(v, N, NW);
 	float rim = 1.0 - rim_k * smoothstep(0.62, 0.95, 1.0 - ci) * (1.0 - 0.75 * smoothstep(0.1, 0.8, N.y));
-	vec3 gl = vec3(glint(v, N, z)); Lr *= rim;
+	vec3 gl = vec3(glint(v, N, z)) * smoothstep(1.5, 9.0, v_rpx); Lr *= rim;
 	if (F1 >= 1.0 || dot(t1, t1) < 1e-6) return Lr + gl;
 	float s2 = far_s(Tt, x1, t1); mat3 T2 = Tt;
 	if (dot(x1 + s2 * t1, ax) < 0.0) { s2 = far_s(Tb, x1, t1); T2 = Tb; }
@@ -274,7 +274,7 @@ void vertex() {
 		float ph = seed * TAU;
 		bool spiral = fract(seed * 7.31) < 0.5;
 		float z0 = water_y - p0.y;
-		float a_cap = grown(a0, z0, water_y - cap_y);
+		float a_cap = grown(a0, z0, water_y - cap_y); if (froth) draft = 0.0;
 		vec3 up = vec3(0.0, w, 0.0);
 		vec3 c = p0 + up * tc + (v0 - up) * (tau * (1.0 - exp(-tc / tau))) + vec3(0.0, draft * DRAFT_S * (1.0 - exp(-tc / DRAFT_S)), 0.0);
 		if (froth) a_cap = a0 * 0.35;
@@ -342,9 +342,9 @@ void vertex() {
 		v_tr = exp(-cw * dist);
 		v_glow = w_glow(f, zc, dist);
 		if (froth) {      // it spreads as it slows
-			float R1 = a0 * (0.55 + 0.75 * (1.0 - exp(-tc / 0.35)) + 0.35 * tc); v_froth = vec4(R1, smoothstep(0.0, 0.05, tc) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
+			float R1 = a0 * (0.55 + 0.75 * (1.0 - exp(-tc / 0.35)) + 0.35 * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.012, COLOR.b), tc) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
 			wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * R1 * vec3(1.0); A = R1; rpx = A / (max(dist, 1e-4) * pix);
-			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)), -1.0);
+			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)), kind > 2.5 ? -2.0 : -1.0);
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = big;
 			v_lump = vec4(0.090 * big, 0.060 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
@@ -371,15 +371,19 @@ void fragment() {
 		float n = 0.56 * n3(p * 0.8) + 0.29 * n3(p * 1.9 + 5.0) + 0.15 * n3(p * 4.3 + 9.0);
 		float h = sqrt(max(1.0 - r2 * (1.0 + 1.5 * max(0.62 - n, 0.0) * 2.0), 0.0));
 		float body = h * h * smoothstep(0.16, 0.86, n + 0.30 * h - 0.10 - 0.36 * (1.0 - v_froth.y)), thick = body * v_froth.y;
+		if (big_v < -1.5) {      // not air but sand in the water: the bottom's own light, no beads
+			ALBEDO = max((w_floor_nits() * mix(0.72, 1.06, smoothstep(-0.8, 0.8, q.y + n - 0.5)) * v_tr + v_glow) * place_speck(v_c) * water_exposure, vec3(0.0)); ALPHA = (1.0 - exp(-0.8 * thick)) * v_alpha; if (ALPHA < 0.004) discard;
+		} else {
 		vec2 b0 = beads(q * R, 0.0055, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
-		float haze = 1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
+		float haze = (1.0 - v_dchi) * (1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick)))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x * (1.0 - 0.6 * v_dchi)) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
 		a *= smoothstep(0.0, mix(0.09, 0.015, v_froth.y), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue
 		float crown = smoothstep(-0.9, 0.8, q.y + 1.1 * (n - 0.5)), glit = (b0.x * b0.y + b1.x * b1.y + b2.x * b2.y) / max(b0.x + b1.x + b2.x, 0.05);
 		float Ed = dot((water_es0 * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above
-		vec3 col = mix(vec3(0.34, 0.86, 0.96), vec3(0.94, 0.99, 1.0), clamp(0.25 + 0.75 * crown * smoothstep(0.0, 0.7, thick) + 0.3 * glit * (b1.x + b2.x), 0.0, 1.0)) * mix(0.55, 1.0, crown) * (0.80 + 0.30 * glit);
+		vec3 col = mix(vec3(0.34, 0.86, 0.96), vec3(0.94, 0.99, 1.0), clamp(0.25 + 0.75 * crown * smoothstep(0.0, 0.7, thick) + 0.3 * glit * (b1.x + b2.x), 0.0, 1.0)) * mix(mix(0.55, 1.0, crown) * (0.80 + 0.30 * glit), mix(0.16, 1.55, smoothstep(0.15, 0.95, glit)), v_dchi);      // loose beads are lit one by one: a bright crown, a dark belly, so they show over bright sand too
 		ALBEDO = max((Ed * froth_k * col * v_tr + v_glow) * place_speck(v_c) * water_exposure, vec3(0.0)); ALPHA = a * v_alpha;
 		if (ALPHA < 0.004) discard;
+		}
 	} else {
 		mat3 Tt = mat3(v_T0, v_T1, v_T2);
 		mat3 Tb = Tt + v_dchi * outerProduct(v_ax, v_ax);

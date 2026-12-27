@@ -1,5 +1,5 @@
 ## Bubbles on the girl 1.0.0 (bubble thread, 27 Dec 2026): tools/girl_film.gd with the game's bubbles: her breath, kicks and jets over plain sand, a picture in about a minute.
-## Env as tools/girl_film.gd (OUT W HH FROM TO EVERY HOURS CAM), and AT="4.0,4.4" saves only these seconds; HANG=1 she hangs still. Needs --fixed-fps 60.
+## Env as tools/girl_film.gd (OUT W HH FROM TO EVERY HOURS CAM), and AT="4.0,4.4" saves only these seconds; HANG=1 she hangs still; JET=1 she swims, then jets from 1.5 s to OFF (4). Needs --fixed-fps 60.
 extends "res://tools/girl_film.gd"
 const Lab := preload("res://tools/bubble_lab.gd")
 var bub: Bubbles; var sv := Lab.Services.new(); var at: Array = []
@@ -8,6 +8,7 @@ func _initialize() -> void:
 	for s in _env("AT", "").split(",", false): at.append(float(s))
 	if not at.is_empty(): to_ = 1e9
 func _input_at(s: float):
+	if _env("JET", "") == "1": var j = Packet.new(); j.cam_yaw = yaw; j.move = Vector2(0, 1.0 if s > 0.3 else 0.0); j.thrust = 1.0 if s > 1.5 and s < float(_env("OFF", "4")) else 0.0; return j
 	if _env("HANG", "") != "1": return super._input_at(s)
 	var k = Packet.new(); k.cam_yaw = yaw; return k
 func _physics_process(dt: float) -> bool:
@@ -18,9 +19,10 @@ func _process(d: float) -> bool:
 	if at.is_empty(): return super._process(d)
 	if rig.pose.is_empty(): return false
 	if t >= at[0] + 0.5 / 60.0:
-		root.get_texture().get_image().save_png("%s/g%04d.png" % [_env("OUT", "/tmp/girl"), n]); print("BUBBLE LAB girl t ", snappedf(t, 0.01), " exhales ", rig.brig.underwater_exhales, " ", bub.births); n += 1; at.pop_front()
+		root.get_texture().get_image().save_png("%s/g%04d.png" % [_env("OUT", "/tmp/girl"), n]); if _env("WHERE", "") != "": print("BUBBLE LAB where head ", rig.pose.headMat.origin, " jets ", bub.girl.mq.skin_body.pack.nozzles(), " lens ", cam.global_position, " newest ", bub.newest())
+		print("BUBBLE LAB girl t ", snappedf(t, 0.01), " exhales ", rig.brig.underwater_exhales, " ", bub.births); n += 1; at.pop_front()
 		if at.is_empty(): quit(); return true
-	rig.draw(1.0); RenderingServer.render_loop_enabled = t >= at[0] - 1.6 / 60.0      # what is not saved is not drawn
+	rig.draw(1.0); _drawn(t >= at[0] - 1.6 / 60.0)      # what is not saved is not drawn
 	var c := rig.centre()
 	if _env("CAM", "q").begins_with("head"):
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
