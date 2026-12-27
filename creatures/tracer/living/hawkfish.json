@@ -511,14 +511,14 @@
  "eye_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length), high in the face and large: iNaturalist 13335793 (Bernard Picton, CC BY)",
  "ground_tone": {
   "back": [
-   59,
+   57,
    52,
    41
   ],
   "belly": [
-   97,
-   -1,
-   0
+   91,
+   1,
+   3
   ],
   "line": 0.05,
   "soft": 0.1,
@@ -882,7 +882,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "red snout and jaw",
@@ -1397,7 +1401,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 13335793 (Bernard Picton, CC BY: side-on, resting, 1330 px a body length)"
+   "from": "iNaturalist 13335793 (Bernard Picton, CC BY: side-on, resting, 1330 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "warm tan stripes on the lower flank",
@@ -1766,7 +1774,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 13335793 (Bernard Picton, CC BY: side-on, resting, 1330 px a body length)"
+   "from": "iNaturalist 13335793 (Bernard Picton, CC BY: side-on, resting, 1330 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "gold along the back",
@@ -1973,7 +1985,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "orange brow",
@@ -2638,7 +2654,11 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black flank to the tail",
@@ -2985,7 +3005,11 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "red freckles on the white cheek",
@@ -4797,7 +4821,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "darker freckles on the red face",
@@ -8409,7 +8437,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length); about half of these are grown at the spacing seen there, not read one by one"
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length); about half of these are grown at the spacing seen there, not read one by one",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   }
  ],
  "fins_seen": {
@@ -8556,16 +8588,16 @@
  "cover_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "hand": {
   "style.pure": 0.45,
-  "style.vessels": 0.0,
-  "style.grain": 0.3,
-  "style.lean": 0.25,
-  "style.own": 0.15,
-  "paint.ground.wet": 0.08,
+  "style.vessels": 0.3,
+  "style.grain": 0.7,
+  "style.lean": 0.6,
+  "style.own": 0.55,
+  "paint.ground.wet": 0.35,
   "skeleton.median.d1.rays_show": 0.35,
   "skeleton.median.d2.rays_show": 0.25,
   "skeleton.median.an.rays_show": 0.25,
   "skeleton.median.caudal.rays_show": 0.3,
-  "scales.show": 0.3,
+  "scales.show": 1.0,
   "paint.eye.look": {
    "bright": 0.55,
    "ring": 1.0,
@@ -8577,7 +8609,29 @@
   "skeleton.gills.show": [
    0.35,
    0.12
-  ]
+  ],
+  "scales.rows": 50,
+  "skin.type": "satin",
+  "style.face": 0.4,
+  "style.clouds": 0.4,
+  "style.flesh": 0.25
  },
- "hand_from": "an eye as red as the face with a thin pale line at the pupil (730138396)"
+ "hand_from": "an eye as red as the face with a thin pale line at the pupil (730138396)",
+ "scale_lines": {
+  "lab": [
+   60,
+   24,
+   20
+  ],
+  "reach": [
+   0.34,
+   0.24
+  ],
+  "soft": 0.2,
+  "share": [
+   0.5,
+   0.38
+  ],
+  "from": "design: the free edge of each scale, as on our snapper and sergeant"
+ }
 }

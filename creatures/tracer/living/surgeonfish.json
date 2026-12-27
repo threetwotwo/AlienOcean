@@ -620,17 +620,17 @@
  "mouth_from": "iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face): a small mouth low on a blunt snout, thick pale lips that stand out as a soft pad; the line runs down and back to below the nostrils",
  "ground_tone": {
   "back": [
-   82,
-   -15,
-   46
+   76,
+   -14,
+   47
   ],
   "belly": [
-   96,
+   90,
    -4,
-   4
+   9
   ],
   "line": -0.3,
-  "soft": 1.1,
+  "soft": 1.0,
   "from": "iNaturalist 691297607 (its whites read white): lemon on the back, pale green yellow on the flank, clean white below"
  },
  "marks_read": {
@@ -788,7 +788,11 @@
    ],
    "fade_SL": 0.012,
    "airbrush": true,
-   "from": "iNaturalist 691297607 (its whites read white)"
+   "from": "iNaturalist 691297607 (its whites read white)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "olive snout and brow",
@@ -1111,7 +1115,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 691297607 (its whites read white)"
+   "from": "iNaturalist 691297607 (its whites read white)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "thin arched side line",
@@ -1413,7 +1421,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 691297607 (its whites read white)"
+   "from": "iNaturalist 691297607 (its whites read white)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dark line under the front back fin",
@@ -1555,7 +1567,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "bar through the eye",
@@ -1857,7 +1873,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "bar behind the gill cover",
@@ -2127,7 +2147,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "third bar",
@@ -2429,7 +2453,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "fourth bar",
@@ -2699,7 +2727,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "fifth bar",
@@ -2937,7 +2969,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "saddle spot on the tail root",
@@ -3055,7 +3091,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "small spot under it",
@@ -3161,7 +3201,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dash under the side fin",
@@ -3303,7 +3347,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 62102635 (CC BY, nmoorhatch: laid out, fins open), iNaturalist 770410950 (sharp face)"
+   "from": "iNaturalist 62102635 (CC BY, nmoorhatch: laid out, fins open), iNaturalist 770410950 (sharp face)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   }
  ],
  "fins_seen": {
@@ -3491,14 +3539,14 @@
  "cover_from": "iNaturalist 55144146 (flat side-on, 1168 px a body length): its lower edge runs forward low on the cheek as a fine dark line",
  "hand": {
   "style.pure": 0.35,
-  "style.own": 0.15,
-  "style.vessels": 0.0,
-  "style.grain": 0.3,
-  "paint.ground.wet": 0.1,
-  "style.lean": 0.25,
+  "style.own": 0.3,
+  "style.vessels": 0.3,
+  "style.grain": 0.7,
+  "paint.ground.wet": 0.35,
+  "style.lean": 0.6,
   "skeleton.median.d2.notch": 0.05,
   "skeleton.eye.pupil": 0.47,
-  "scales.show": 0.2,
+  "scales.show": 1.0,
   "skeleton.gills.show": [
    0.45,
    0.0
@@ -3517,7 +3565,29 @@
   },
   "skeleton.median.d2.rays_show": 0.6,
   "skeleton.median.an.rays_show": 0.6,
-  "skeleton.median.caudal.rays_show": 0.6
+  "skeleton.median.caudal.rays_show": 0.6,
+  "scales.rows": 62,
+  "skin.type": "satin",
+  "style.face": 0.4,
+  "style.clouds": 0.3,
+  "style.flesh": 0.25
  },
- "hand_from": "minute scales, velvet to the eye: no scale and no cheek bone shows at half a metre (iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face))"
+ "hand_from": "minute scales, velvet to the eye: no scale and no cheek bone shows at half a metre (iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face))",
+ "scale_lines": {
+  "lab": [
+   66,
+   -12,
+   34
+  ],
+  "reach": [
+   0.34,
+   0.24
+  ],
+  "soft": 0.2,
+  "share": [
+   0.5,
+   0.38
+  ],
+  "from": "design: the free edge of each scale, as on our snapper and sergeant"
+ }
 }
