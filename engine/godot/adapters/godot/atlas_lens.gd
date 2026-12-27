@@ -23,8 +23,10 @@ func setup(world_root) -> void:
 func picture() -> Texture2D: return _vp.get_texture()
 
 ## busy: the map is needed now (rock is near, the sonar is out), so he waits
+const AIMED := 0.17             # rad: the picture comes up once he truly looks at it; while he turns on to the next thing it stays and one sees him pan
 func step(dt: float, eye, at, busy := false) -> void:
-	_rest = maxf(_rest - dt, 0.0); _keep = STAYS if eye != null and at != null and _rest <= 0.0 else maxf(_keep - dt, 0.0)
+	var aimed: bool = eye != null and at != null and (-(eye as Transform3D).basis.z).angle_to((at as Vector3) - (eye as Transform3D).origin) < AIMED
+	_rest = maxf(_rest - dt, 0.0); _keep = STAYS if aimed and _rest <= 0.0 else maxf(_keep - dt, 0.0)
 	if busy or _open > SHOWS: _keep = 0.0; _rest = maxf(_rest, RESTS)
 	k = move_toward(k, 1.0 if eye != null and _keep > 0.0 else 0.0, dt / COMES); _n = 0 if k <= 0.0 else _n + 1
 	if k <= 0.0 or eye == null: _off(); return

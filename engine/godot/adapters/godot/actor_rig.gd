@@ -72,7 +72,9 @@ func draw(alpha := 1.0) -> void:
 		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
 	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
 		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)
-		pk.push = clampf((body.motor.swimmer.vel.length() - 0.6) / 4.2, 0.0, 1.0) * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
+		var sw = body.motor.swimmer; var swims := clampf((sw.vel.length() - 0.6) / 4.2, 0.0, 1.0)
+		if sw.jets: pk.jet = maxf(sw.jet_n, 0.0); swims = maxf(0.25 * swims, sw.jet_want)      # they push her (m02 jets): its petals open for what she asks, its fan turns as fast as it pushes; swimming by herself it only breathes a little harder
+		pk.push = swims * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
 	mq.apply(pose, head_visible)
 
 func _capsule_from_pose() -> void:

@@ -41,7 +41,9 @@ echo "== M09 small sub: steering against Thalassa's own trace, then a child boar
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "at 9" --fault ghost >/dev/null 2>&1 && { echo "SUB GHOST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub ghost planted fault caught"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "below, drifting 0.0" --fault jump >/dev/null 2>&1 && { echo "SUB JUMP PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub jump planted fault caught"
 "$G" --headless --path . --script res://tests/test_sub_model.gd > "$OUT/sub_model.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/sub_model.txt"
-if [ -f assets/vessel/small_sub_0.glb ]; then for f in door hands; do "$G" --headless --path . --script res://tests/test_sub_model.gd -- --fault $f >/dev/null 2>&1 && { echo "SUB MODEL PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sub model planted fault $f caught"; done; fi
+if [ -f assets/vessel/small_sub_0.glb ]; then for f in door hands sofa; do "$G" --headless --path . --script res://tests/test_sub_model.gd -- --fault $f >/dev/null 2>&1 && { echo "SUB MODEL PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sub model planted fault $f caught"; done; fi
+"$G" --headless --path . --script res://tests/test_ship_body.gd > "$OUT/ship_body.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/ship_body.txt"
+for f in "late lamps" "stiff engines" "wrong rudder"; do "$G" --headless --path . --script res://tests/test_ship_body.gd -- --fault "$f" >/dev/null 2>&1 && { echo "SHIP BODY PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Ship body planted fault $f caught"; done
 echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_mechanism.gd 2>&1 | grep -E "FAIL|MECHANISM"; "$G" --headless --path . --script res://tests/test_mechanism.gd >/dev/null 2>&1 || rc=1
 for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
@@ -54,7 +56,7 @@ echo "== Atlas's moving parts (blades and folding arms, against the poses he was
 "$G" --headless --path . --script res://tests/test_atlas_rig.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_rig.gd >/dev/null 2>&1 || rc=1
 for f in swing order mood tuck; do "$G" --headless --path . --script res://tests/test_atlas_rig.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS RIG PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas rig planted fault $f caught"; done
 "$G" --headless --path . --script res://tests/test_atlas_mind.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_atlas_mind.gd >/dev/null 2>&1 || rc=1
-for f in stays greedy deaf; do "$G" --headless --path . --script res://tests/test_atlas_mind.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MIND PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas mind planted fault $f caught"; done
+for f in stays greedy deaf mute; do "$G" --headless --path . --script res://tests/test_atlas_mind.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MIND PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas mind planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
@@ -372,6 +374,9 @@ for f in open late; do "$G" --headless --path . --script res://tests/test_girl_h
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"
+# the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
+AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
