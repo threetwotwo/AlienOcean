@@ -200,6 +200,7 @@ func _check(f: Dictionary, eye: Vector3, wy: float) -> void:
 		var r: Vector3 = pos - (cam.lie_line[0] as Vector3); var back := -r.dot(rec.line); var over := rad_to_deg(atan2((r + rec.line * back).dot((Vector3.UP - rec.line * rec.line.y).normalized()), back))
 		if back > 0.10: rec["over"] = minf(rec.get("over", 90.0), over)
 		rec["under"] = int(rec.get("under", 0)) + 1 if back > 0.10 and over < OVER_LEAST else 0
+		if OS.get_environment("CAMDBG") != "" and rec.under > 0 and rec.under % 6 == 1: print("DBG t=%.2f over %.0f back %.2f d %.2f arm %.2f safe %.2f early %.2f duck %.2f swing %s to %s shut %s held %.2f pitch %.2f line.y %.2f eye.y %.2f lens.y %.2f" % [t, over, back, d, cam.core.arm_pull, cam.core.safe, cam.core._early, cam.core._duck.x, cam.core.swing, cam.core._swing_to, cam.core._shut, cam.core._held, cam.pitch, rec.line.y, eye.y, pos.y])
 		if rec.under > int(float(cur.p.get("under_s", 0.0)) * 60): _fail("lens only %.0f deg over the line of her body at t=%.2f" % [over, t])
 	if cur.p.has("min_arm") and t > 2.0 and d < float(cur.p.min_arm): _fail("lens only %.2f m from her eye at t=%.2f" % [d, t])
 	var settled_fp: bool = (cam.shot == "first_person" or cam.shot == "observe") and f.blend >= 1.0

@@ -1,6 +1,6 @@
 ## Girl hold film 1.0.0 (26 Dec 2026): she reaches for a thing, holds it while it moves, and lets go; close enough to see her fingers.
 ##   THING=bar (a rail, both hands) | stick (two control sticks) | pull (a thin handle) | button (index finger) | a .glb whose grips stand in GRIPS=file.json (Atlas)
-##   CAM=both (three quarters, waist up) | hand_l | hand_r (30 cm from the hand) | back (over her shoulder)    AT=1 s she reaches   OFF=5 s she lets go   MOVE=1 the thing sways
+##   CAM=both (three quarters, waist up) | hand_l | hand_r (30 cm from the hand, goes with it) | at_l | at_r (still, 30 cm from the place she holds; CX CY CZ the camera, LX LY where it looks) | back (over her shoulder)    AT=1 s she reaches   OFF=5 s she lets go   MOVE=1 the thing sways
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl AO_MOVER_SHADE=0 THING=bar OUT=/tmp/g TO=7 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 -s res://tools/girl_hold_film.gd
 extends "res://tools/girl_walk_film.gd"
 
@@ -50,5 +50,10 @@ func _aim(_v: String, at: Vector3, _turn: float) -> void:
 	if c.begins_with("hand") and rig.mq.skin_body != null:
 		var girl = rig.mq.skin_body; var h: Transform3D = girl.skel.global_transform * girl._pose("hand_" + c.right(1)); var p := h * Vector3(0, 0.075, -0.01); var s := -1.0 if c.ends_with("l") else 1.0
 		cam.look_at_from_position(p + Vector3(float(_env("CX", "0.16")) * s, float(_env("CY", "0.10")), float(_env("CZ", "-0.30"))), p, Vector3.UP); wr.set_fov(34.0)
+	elif c.begins_with("at") and not grips.is_empty():      # still, at the place she holds: the hand comes in, closes, lets go and leaves
+		var g: Dictionary = grips[0]
+		for x in grips: if x.hand == c.right(1): g = x
+		var p: Vector3 = thing.global_transform * (g.at if g.at is Vector3 else Vector3(g.at[0], g.at[1], g.at[2])); var s := -1.0 if c.ends_with("l") else 1.0
+		cam.look_at_from_position(p + Vector3(float(_env("CX", "0.16")) * s, float(_env("CY", "0.10")), float(_env("CZ", "-0.30"))), p + Vector3(float(_env("LX", "0")) * s, float(_env("LY", "0")), 0), Vector3.UP); wr.set_fov(float(_env("FOV", "34")))
 	else: var q: Array = SEEN.get(c, SEEN.both); cam.look_at_from_position(o + q[0], o + q[1], Vector3.UP); wr.set_fov(q[2])
 	wr.apply(cam.global_position.y)

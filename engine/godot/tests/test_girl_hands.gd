@@ -73,6 +73,20 @@ func _run() -> void:
 				var x: Transform3D = b[q]; if was.has(q): fast = maxf(fast, x.origin.distance_to(was[q]) * 60.0); spin = maxf(spin, Quaternion(x.basis.orthonormalized()).angle_to(last_q[q]) * 60.0)
 				was[q] = x.origin; last_q[q] = Quaternion(x.basis.orthonormalized())
 		ok("N11 changing her mind on the way, %s: no jump, under 2.5 m/s and 20 rad/s" % ("window" if deep > 0.0 else "free"), fast < 2.5 and spin < 20.0, "%.2f m/s, %.1f rad/s" % [fast, spin])
+	# N12: her thumb stays out of the thing, also the soft skin at its root, on bars of every thickness, on the whole way there and back; and off the bar's feet
+	for deep in [0.0, 0.12]:
+		var A := ArmHold.new(bind); var G = A.grip; var worst := 0.0; var foot := 0.0; var at := ""; var low := ""
+		for r in [0.010, 0.012, 0.0145, 0.0165, 0.018, 0.020, 0.0225, 0.025, 0.0275, 0.030]:
+			var g := {"kind": "bar", "r": r, "length": 0.128 if r < 0.0175 else 0.15, "through": deep}; A.known["k"] = G.close(g); var s: Array = G.seat("bar", r); var top: float = g.length * 0.5 - G.FOOT - G.slide(g)
+			for way in ["there", "hold", "back"]:
+				for i in 31:
+					var t: float = i / 30.0; var P: Array = G.thumb_pose(A._hand({"g": g, "key": "k", "way": way, "s": t, "held": t * 6.0}).thumb) if fault != "late" else G.thumb_pose(G.thumb_way(G.THUMB_OPEN, A.known["k"].thumb, [0, 0, 0, 0, 0], t))
+					var away: float = A.apart(way, t, deep > 0.0); if away > 0.97: continue      # her whole arm is still on its way
+					var d: Vector2 = G.thumb_in(P, [(s[0] as Vector3) + (Vector3(0, deep, 0) if deep > 0.0 else (s[2] as Vector3) * float(A.ASIDE.bar)) * away, s[1], r, 0.2, top])
+					if d.x > worst: worst = d.x; at = "%.0f mm bar, %s %.2f" % [r * 2000.0, way, t]
+					if d.y > foot and away < 0.02: foot = d.y; low = "%.0f mm bar, %s %.2f" % [r * 2000.0, way, t]
+		ok("N12 thumb and its root, %s: no more than 3 mm in any bar from 20 to 60 mm, all the way" % ("window" if deep > 0.0 else "free"), worst < 0.003, "%.1f mm, %s" % [worst * 1000.0, at])
+		ok("N13 and no more than 3 mm in the bar's foot, %s" % ("window" if deep > 0.0 else "free"), foot < 0.003, "%.1f mm, %s" % [foot * 1000.0, low])
 	ok("N9 the same hold at 20 and at 120 pictures a second", (end["20L"] as Vector3).distance_to(end["120L"]) < 0.002, "%.2f mm" % ((end["20L"] as Vector3).distance_to(end["120L"]) * 1000.0))
 	ok("N10 left and right are mirrors", (end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) < 0.002, "%.2f mm" % ((end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) * 1000.0))
 	print("girl hands: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)

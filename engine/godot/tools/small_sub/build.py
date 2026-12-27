@@ -47,7 +47,7 @@ def collect(ratio):
         if n in sub.ch.FORMS: M_=np.array([-1.,1,1]); P.setdefault((node,s),[]).append((V,N,F,*E_,n+':l')); P.setdefault((other,s),[]).append((V*M_,N*M_,F[:,::-1],E_[0].copy(),E_[1].copy(),n+':r'))
         else: P.setdefault((node,s),[]).append((V,N,F,*E_,n))
     return P
-CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,dash=.105,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,dash=.105,sofa=.060,sofa_shell=.060,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]

@@ -60,7 +60,12 @@ static func table() -> Dictionary:
 ## "measured" (the MPFB body) or "thalassa" (the port's 1.38 m body)
 static func values(thalassa: bool = false) -> Dictionary:
 	var v: Dictionary = table().get("thalassa" if thalassa else "measured", {})
-	if not thalassa and not v.is_empty() and girl_bind().has("hand_scale"):
+	if not thalassa and not v.is_empty() and girl_bind().has("hand_rig"):
+		# (her hand by an artist, 27 Dec) its own joints, measured on its mesh by tools/girl_light/hands.py, instead of the table's
+		if _with_hands.is_empty():
+			_with_hands = v.duplicate(true); _with_hands.merge(girl_bind().hand_rig, true)
+		v = _with_hands
+	elif not thalassa and not v.is_empty() and girl_bind().has("hand_scale"):
 		if _with_hands.is_empty():
 			_with_hands = v.duplicate(true)
 			for k in HAND_KEYS:
