@@ -20,10 +20,11 @@ func _init() -> void:
 	for sd in range(1, 9): _day(sd, 1.0 / [30, 60, 120, 30][(sd - 1) % 4])
 	print("ALL PASS" if fails == 0 else "%d FAILED" % fails); quit(1 if fails else 0)
 func _day(sd: int, dt: float) -> void:
+	var long := 0.0
 	var g = pair(sd); var a = g.fish[0]; var b = g.fish[1]; var S = Couple.State; var n := 0; var near := 0; var least := 9.0; var pick := [0, 0]; var both := 0; var out := 0; var spin := 0.0; var jerk := 0.0; var deep := 9.0; var pf := [a.face, b.face]; var pv := [a.vel, b.vel]; var m := int(round(1.0 / 30.0 / dt)); var seen := {}; var most := 0.0; var worst := ""
 	for k in int(600 / dt):
 		g.step(dt, FAR, 0.0); n += 1; var d: float = a.pos.distance_to(b.pos); near += int(d < 1.4); least = minf(least, d); most = maxf(most, d); both += int(a.state == S.PICK and b.state == S.PICK); out += int(a.pos.z - wall(a.pos.x) > 0.45 and b.pos.z - wall(b.pos.x) > 0.45)
-		for f in g.fish: pick[f.i] += int(f.state == S.PICK); deep = minf(deep, f.pos.z - wall(f.pos.x)); if f.state == S.PICK and g.t < 360.0: seen[f.spot] = true
+		for f in g.fish: long = maxf(long, f.t if f.state == S.GO else 0.0); pick[f.i] += int(f.state == S.PICK); deep = minf(deep, f.pos.z - wall(f.pos.x)); if f.state == S.PICK and g.t < 360.0: seen[f.spot] = true
 		if k % m == 0:
 			for f in g.fish:
 				spin = maxf(spin, pf[f.i].angle_to(f.face) * 30.0); var j: float = f.vel.distance_to(pv[f.i]); if j > jerk: jerk = j; worst = S.find_key(f.state)
@@ -36,7 +37,7 @@ func _day(sd: int, dt: float) -> void:
 	holds.sort(); var laps := []; for k in range(1, rounds.size()): laps.append(rounds[k] - rounds[k - 1])
 	var same := 0; for k in range(1, laps.size()): same += int(absf(laps[k] - laps[k - 1]) < 0.05 * laps[k])
 	check("I1 seed %d" % sd, near > 0.95 * n and least > 0.11, "within 1.4 m %.3f of the time, %.2f to %.2f m apart" % [float(near) / n, least, most])
-	check("I2 seed %d" % sd, minf(pick[0], pick[1]) > 0.20 * n and pecks > 60 and both < 0.5 * minf(pick[0], pick[1]), "they pick %.2f and %.2f of the time, %.2f both; %d pecks at the rock" % [float(pick[0]) / n, float(pick[1]) / n, float(both) / n, pecks])
+	check("I2 seed %d" % sd, minf(pick[0], pick[1]) > 0.20 * n and pecks > 60 and both < 0.5 * minf(pick[0], pick[1]) and long < 20.0, "longest swim to a crack %.0f s; they pick %.2f and %.2f of the time, %.2f both; %d pecks at the rock" % [long, float(pick[0]) / n, float(pick[1]) / n, float(both) / n, pecks])
 	check("I3 seed %d" % sd, out > (0.12 if sd < 5 else 0.25) * n and seen.size() == g.spots.size(), "both out in the blue %.2f of the time; %d of %d cracks in 6 minutes" % [float(out) / n, seen.size(), g.spots.size()])
 	check("I4 seed %d" % sd, rad_to_deg(spin) < 200 and jerk < 0.35 and deep > 0.03, "%.0f degrees/s, change of speed %.2f (%s), middle %.0f mm off the rock at least" % [rad_to_deg(spin), jerk, worst, deep * 1000])
 	check("I5 seed %d" % sd, holds.size() > 5 and holds[-1] > 3.0 * holds[0] and same * 4 <= laps.size(), "%d stays of %.1f to %.1f s; laps %s" % [holds.size(), holds[0], holds[-1], str(laps.map(func(q): return roundi(q)))])

@@ -36,6 +36,9 @@ func go() -> void:
 			if n.dot(out) < 0.45 or n.y > 0.75 or n.y < -0.35: continue
 			var at: Vector3 = g.position + n * OFF
 			if not fits(at, FIT) or not fits(at + n * 0.12, 0.17): continue
+			var room := true      # room for its body as it picks, whichever way it came (couple.gd PICK)
+			for k: float in [1.1, -1.1]: var look := -n + (along - n * along.dot(n)).normalized() * k; look.y = 0.0; look = look.normalized(); room = room and fits(g.position - Vector3(look.x * 0.913, -0.408, look.z * 0.913) * 0.17, 0.075)
+			if not room: continue
 			var sees := eyes.filter(func(e): return hit(e, at).is_empty() and hit(e, at + Vector3.UP * 0.07).is_empty()).size()
 			if sees * 2 < eyes.size(): continue
 			got.append({"p": g.position, "n": n, "at": at, "x": x, "v": float(sees) / eyes.size() + 0.4 * n.dot(out)})
@@ -75,6 +78,7 @@ func go() -> void:
 	else:
 		d.back = _a(o0 + Vector3(home) * G); print("hiding place ", dist[home] * G, " m from an end: ", d.back)
 	# the blue: near the row, where she sees the whole fish and nothing but open water behind it
+	var cams: Array = eyes.map(func(e: Vector3): var v := e - mid; v.y = 0.0; return e + v.normalized() * 2.6 + Vector3.UP * 0.7)      # the player looks from behind her, not from her eyes
 	var sky := {}; var free := func(e: Vector3, q: Vector3) -> float:
 		for up in [0.0, 0.2, -0.16]: if not hit(e, q + Vector3.UP * up).is_empty(): return 0.0
 		var v := (q - e).normalized(); var side := v.cross(Vector3.UP).normalized() * 0.3; var far := 25.0
@@ -82,16 +86,17 @@ func go() -> void:
 		return smoothstep(4.0, 14.0, far)
 	for ix in range(-10, 11): for iy in range(-6, 11): for iz in range(-10, 11):
 		var q := mid + Vector3(ix, iy, iz) * 0.25; var near := 1e9; for c in best: near = minf(near, q.distance_to(c.at))
-		if near > 1.7 or not fits(q, 0.36): continue
-		var v := 0.0; for e in eyes: v += free.call(e, q) / eyes.size()
+		if near > 1.9 or not fits(q, 0.36): continue
+		var v := 0.0; for e in cams: v += free.call(e, q) / cams.size() * clampf(6.0 / e.distance_to(q), 0.3, 1.2)      # and near her, so that they are large
 		v -= 0.12 * near
 		if v <= 0.2 or not sky.is_empty() and v <= sky.v: continue
 		var ways := range(best.size()).filter(func(i): return free_way(best[i].at + best[i].n * 0.1, q, 0.13))
 		if ways.size() < 2: continue
+		if OS.has_environment("SAY"): print("blue? ", _a(q), " ", snappedf(v, 0.01), " ", ways, " ", cams.map(func(e): return snappedf(free.call(e, q), 0.1)))
 		sky = {"v": v, "p": q, "from": ways}
 	if sky.is_empty(): print("no place against the blue: they hang before the face"); d.erase("blue")
 	else:
-		var see := eyes.filter(func(e): return free.call(e, sky.p) > 0.5); var look := Vector3.ZERO; for e in see: look += (sky.p - e).normalized()
+		var see := cams.filter(func(e): return free.call(e, sky.p) > 0.5); var look := Vector3.ZERO; for e in see: look += (sky.p - e).normalized()
 		var side := look.cross(Vector3.UP).normalized(); d.blue = {"p": _a(sky.p), "side": _a(side), "from": sky.from}; print("blue: ", d.blue, ", open water behind from ", see.size(), " of ", eyes.size(), " places of hers")
 	# the way round to the hiding place, for every crack and for the blue: the shortest, with as few bends as the rock allows
 	d.erase("round"); d.erase("rounds")

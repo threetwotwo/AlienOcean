@@ -2,6 +2,7 @@
 ##   the cracks    one picks in a crack, the other passes it to the next: turn about, never both by the clock
 ##   the blue      every few cracks they swim out before the face and hang there side by side, then go on; at the face's end they turn back
 ##   each other    who is ahead waits for who is behind
+##   a newcomer    whom they have not seen for a while brings both out before the rock to look
 ##   her           a calm visitor may watch: they show her their sides and drift on along the face when she is close; a rush sends both behind the shoulder, and they come back together
 ## Real and ours: sandboxes/grey_idols/PASS.md. `feels` as in family.gd. Metres, engine-free, seeded, fixed step.
 extends RefCounted
@@ -12,7 +13,7 @@ const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
 enum State {GO, PICK, WAIT, OUT, FLEE, HIDE}
 const DOING := ["swimming on to the next crack", "picking in a crack", "waiting for its mate", "hanging side by side before the rock", "off behind the shoulder", "keeping behind the shoulder"]
-const DEF := {"fid_m": 2.5, "calm_v": 1.2, "still_k": 0.26, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 3.5, "trust_loss": 0.4, "len": 0.23, "cruise": 0.30, "off": 0.24, "blue_m": 0.65, "far_m": 1.1, "near_her": 1.5, "alone_m": 9.0, "hide_s": 9.0}
+const DEF := {"fid_m": 2.5, "calm_v": 1.2, "still_k": 0.26, "rush_k": 2.4, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 3.5, "trust_loss": 0.4, "len": 0.23, "cruise": 0.30, "off": 0.24, "blue_m": 0.65, "far_m": 1.1, "near_her": 1.5, "alone_m": 9.0, "meet_m": 9.0, "meet_s": 45.0, "hide_s": 9.0}
 
 class One:
 	extends RefCounted
@@ -22,11 +23,11 @@ class One:
 var p := {}; var fish: Array = []; var spots: Array = []; var back := Vector3.ZERO      # spots: [{p, n}] in their order along the face; back: behind the shoulder
 var rounds: Array = []      # the bends on the way round to it from each crack, last from the blue; none = straight
 var sky := {}      # {p, side, from}: where they hang with open water behind them, side-on to where she passes, and the cracks with free water to it; none = before the face where they are
-var dir := 1; var leg := 0; var next_blue := 3; var blue := false; var blue_t := 0.0; var blue_s := 6.0; var blue_at := Vector3.ZERO; var turns := 0; var front := 0
+var dir := 1; var leg := 0; var next_blue := 3; var blue := false; var blue_t := 0.0; var blue_s := 6.0; var blue_at := Vector3.ZERO; var turns := 0; var front := 0; var mood := 1.0      # mood: how long they stay at the cracks this time along the face
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []; var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var solids: Array = []; var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
 var way := func(_a: Vector3, _b: Vector3) -> bool: return true
-var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _reach := 0.0
+var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _reach := 0.0; var _away := 1e3
 
 func setup(spots_: Array, back_: Vector3, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); spots = spots_; back = back_; _rng.seed = seed_; var g := Nature.group(seed_, 2, p.get("named", {}))
@@ -39,7 +40,7 @@ func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, wh
 func _to(f: One, s: int) -> void:
 	f.state = s; f.t = 0.0; _say(f.i, State.find_key(s).to_lower())
 	if s == State.WAIT: f.again = _rng.randf_range(1.5, 6.0)
-	if s == State.PICK: f.hold = lerpf(2.5, 17.0, pow(_rng.randf(), 1.8)); f.peck = _rng.randf_range(0.4, 1.0); f.deep = 0.0
+	if s == State.PICK: f.hold = lerpf(2.5, 17.0, pow(_rng.randf(), 1.8)) * mood; f.peck = _rng.randf_range(0.4, 1.0); f.deep = 0.0
 func _round(i: int) -> Array: return (rounds[i] as Array).duplicate() if i >= 0 and i < rounds.size() else []
 func _along(i: int) -> Vector3: var a: Vector3 = spots[mini(i + 1, spots.size() - 1)].p - spots[maxi(i - 1, 0)].p; return (a - (spots[i].n as Vector3) * a.dot(spots[i].n)).normalized() * dir
 func _before(i: int, off := -1.0) -> Vector3: return spots[i].p + spots[i].n * (float(p.off) if off < 0.0 else off)
@@ -48,6 +49,8 @@ func mid() -> Vector3: return (fish[0].pos + fish[1].pos) * 0.5
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	t += dt; _n += 1; feels.clear(); _her = her; _her_v = her_v; _reach = Wariness.reach(her_v, trust, p); _still = _still + dt if her_v < 0.3 else 0.0; var scared := false; var near := 1e6
 	for f in fish: f.far = f.pos.distance_to(her); near = minf(near, f.far)
+	_away = 0.0 if near < float(p.meet_m) and _away < float(p.meet_s) else _away + dt if near >= float(p.meet_m) else -1.0
+	if _away < 0.0: _away = 0.0; next_blue = mini(next_blue, leg); for f in fish: if f.state == State.PICK: f.hold = minf(f.hold, f.t + _rng.randf_range(0.3, 1.8))      # someone comes whom they have not seen for a while: both leave the rock and look, from the blue
 	if blue: _hang(dt)
 	for f in fish:
 		f.t += dt; f.quiet += dt; var n := 1 if near < float(p.alone_m) or f.state == State.FLEE or f.state != State.WAIT and f.state != State.OUT or f.t < 2.5 else 4
@@ -64,7 +67,8 @@ func _hang(dt: float) -> void:
 	if fish.all(func(f): return f.pos.distance_to(_place(f)) < 0.15): blue_t += dt
 	if blue_t > blue_s or fish[0].t > 40.0:
 		blue = false; next_blue = _rng.randi_range(2, 6 if sky.is_empty() else 4); leg = 0; var first: One = fish[0] if fish[0].fed < fish[1].fed else fish[1]; var at := first.spot; for f in fish: at = maxi(at * dir, f.spot * dir) * dir
-		for f in fish: f.spot = _off(_on(at, 1 if f == first else 2), f == first); _to(f, State.GO if f == first else State.WAIT); f.hold = _rng.randf_range(0.5, 1.8)
+		var a := _off(_on(at, 1), true); var b := _off(_on(at, 2), false); if b == a: b = _on(a, -1) if _on(a, -1) != a else _on(a, 1)      # never both to one crack: neither would get there
+		for f in fish: f.spot = a if f == first else b; _to(f, State.GO if f == first else State.WAIT); f.hold = _rng.randf_range(0.5, 1.8)
 func _on(i: int, k: int) -> int:
 	i += dir * k
 	if i >= 0 and i < spots.size(): return i
@@ -79,7 +83,9 @@ func _place(f: One) -> Vector3: var a := _hung(); return blue_at + a * (0.16 if 
 func _mind(f: One, _dt: float) -> bool:
 	var o: One = fish[1 - f.i]; var rush: bool = f.far < _reach * Nature.mine(trust, float(p.trust_k), f.bold, f.curious) and _her_v > float(p.calm_v)
 	if f.state != State.FLEE and f.state != State.HIDE and (rush or o.state == State.FLEE and o.t > f.react):      # what one has seen the other knows
-		var was := f.state; blue = false; f.quiet = 0.0; feels.append([f.i, "fright", 0.8, _her]); _to(f, State.FLEE); f.path = _round(rounds.size() - 1 if was == State.OUT and not sky.is_empty() else f.spot); return rush
+		var was := f.state; blue = false; f.quiet = 0.0; feels.append([f.i, "fright", 0.8, _her]); _to(f, State.FLEE); f.path = _round(rounds.size() - 1 if was == State.OUT and not sky.is_empty() else f.spot)
+		if was != State.OUT: f.path.push_front(_before(f.spot, float(p.off) + 0.12))      # first off the rock, then along it
+		return rush
 	match f.state:
 		State.FLEE:
 			if f.pos.distance_to(_shelter(f)) < 0.2 or f.t > 8.0: _to(f, State.HIDE); f.hold = float(p.hide_s) * _rng.randf_range(0.8, 1.5)
@@ -105,10 +111,10 @@ func _mind(f: One, _dt: float) -> bool:
 func _next(f: One, o: One) -> void:
 	leg += 1; var ahead: int = maxi(f.spot * dir, o.spot * dir) * dir; var over := ahead + dir < 0 or ahead + dir >= spots.size()
 	if (leg >= next_blue or over) and o.state == State.WAIT and (sky.is_empty() or f.spot in sky.from and o.spot in sky.from):
-		blue = true; blue_t = 0.0; blue_s = lerpf(3.0, 14.0, pow(_rng.randf(), 1.5)) * (1.0 if sky.is_empty() else 1.25); var i := clampi(ahead, 0, spots.size() - 1); blue_at = (_before(i, float(p.blue_m)) if sky.is_empty() else sky.p as Vector3) + Vector3.UP * _rng.randf_range(0.05, 0.25)
-		if over: dir = -dir; turns += 1; _say(f.i, "turn")
+		blue = true; blue_t = 0.0; blue_s = lerpf(3.0 if sky.is_empty() else 6.0, 14.0 if sky.is_empty() else 18.0, pow(_rng.randf(), 1.5)); var i := clampi(ahead, 0, spots.size() - 1); blue_at = (_before(i, float(p.blue_m)) if sky.is_empty() else sky.p as Vector3) + Vector3.UP * _rng.randf_range(0.05, 0.25)
+		if over: dir = -dir; turns += 1; mood = _rng.randf_range(0.6, 1.7); _say(f.i, "turn")
 		front = f.i if (f.pos - o.pos).dot(_along(fish[0].spot)) > 0.0 else o.i; _to(f, State.OUT); _to(o, State.OUT); return
-	if over and o.state == State.WAIT: dir = -dir; turns += 1; _say(f.i, "turn"); ahead = maxi(f.spot * dir, o.spot * dir) * dir; over = false      # no free water to the blue from here: they turn along the face
+	if over and o.state == State.WAIT: dir = -dir; turns += 1; mood = _rng.randf_range(0.6, 1.7); _say(f.i, "turn"); ahead = maxi(f.spot * dir, o.spot * dir) * dir; over = false      # no free water to the blue from here: they turn along the face
 	elif over or leg >= next_blue and (sky.is_empty() or f.spot in sky.from and o.spot in sky.from): f.hold = f.t + 0.5; return      # it waits until the other has done
 	f.spot = ahead + dir; _to(f, State.GO)
 func snout(f: One) -> Vector3: return f.body.pos + f.body.fwd() * f.len * 0.5
@@ -118,25 +124,25 @@ func _shelter(f: One) -> Vector3: return back + Vector3(0.0, 0.22, 0.0) * (1.0 i
 func _swim(f: One, dt: float) -> void:
 	var v := float(p.cruise) * Nature.pace_k(f.lively); var goal := f.pos; var face := Vector3.ZERO; var nose := 0.0; var hurry := false; var s: Dictionary = spots[f.spot]; var n: Vector3 = s.n; var al := _along(f.spot)
 	match f.state:
-		State.GO: goal = _before(f.spot) + n * 0.16 * smoothstep(0.15, 0.5, f.pos.distance_to(_before(f.spot))); face = al
+		State.GO: goal = _before(f.spot) + n * 0.22 * smoothstep(0.15, 0.5, f.pos.distance_to(_before(f.spot))); face = al
 		State.PICK:
 			var look := (-n + al * 1.1); look.y = 0.0; look = look.normalized(); face = look; nose = -0.42; var nose_way := Vector3(look.x * cos(nose), sin(nose), look.z * cos(nose))
 			goal = s.p - nose_way * (f.len * 0.5 + (0.004 if f.deep > 0.0 else 0.055)); v = 0.22
 		State.WAIT: goal = _before(f.spot, float(p.off) + 0.06) + Vector3(0, 0.02 * sin(1.3 * t + f.ph), 0); face = al
-		State.OUT: goal = _place(f); face = _hung() if blue_t > 0.0 or f.pos.distance_to(goal) < 0.3 else Vector3.ZERO; v *= 1.25
+		State.OUT: goal = _place(f); face = _hung() if blue_t > 0.0 or f.pos.distance_to(goal) < 0.3 else Vector3.ZERO; v *= 1.25 if sky.is_empty() else 1.6
 		State.FLEE:
 			goal = _shelter(f); var on := f.pos.distance_to(f.path[0]) if not f.path.is_empty() else f.pos.distance_to(goal); for i in f.path.size(): on += f.path[i].distance_to(f.path[i + 1] if i + 1 < f.path.size() else goal)
 			v = clampf(1.6 * on, 0.3, 2.1); hurry = f.t < 0.5 or not f.path.is_empty()
 		State.HIDE: goal = _shelter(f); face = _her - f.pos if _her.distance_to(f.pos) < 20.0 else al; face.y = 0.0
 	while not f.path.is_empty():      # past a bend when it is there, or when it has begun to leave it behind
 		var far := f.pos.distance_to(f.path[0]); f.least = minf(f.least, far)
-		if far > 0.3 and (f.least > 0.8 or far < f.least + 0.04): break
+		if far > 0.3 and (f.least > 0.45 or far < f.least + 0.04): break
 		f.path.pop_front(); f.least = 1e6
 	if not f.path.is_empty(): var on: Vector3 = f.path[0] - f.pos; goal = f.pos + on.normalized() * maxf(on.length(), 1.6); face = Vector3.ZERO      # through a bend without braking for it
 	if f.state != State.FLEE and f.state != State.HIDE and f.path.is_empty():      # room for her, and for each other
 		var h := f.pos - _her; var hl := h.length(); var room := Vector3.ZERO
 		if hl < float(p.near_her): room += h / maxf(hl, 0.01) * (float(p.near_her) - hl) * (0.4 if f.state == State.PICK else 1.0)
 		var o: One = fish[1 - f.i]; var q := f.pos - o.pos; var ql := q.length()
-		if ql < 0.30 and (f.state != State.PICK or o.state == State.PICK and f.i == 1): room += (q / maxf(ql, 0.01) + n * 0.8) * (0.30 - ql) * 3.6
+		if ql < 0.36 and (f.state != State.PICK or o.state == State.PICK and f.i == 1): room += (q / maxf(ql, 0.01) + n * 0.8) * (0.36 - ql) * 3.6
 		goal += room - n * minf(room.dot(n), 0.0)      # never into the rock: along it or off it
 	f.body.step(dt, goal, v, floor_y, solids, face, nose, hurry); f.vel = f.body.vel; f.glide.to(f.body.pos, f.body.fwd(), f.vel, dt, dt)
