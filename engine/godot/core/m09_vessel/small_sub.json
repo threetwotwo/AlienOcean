@@ -27,5 +27,5 @@
 	"dish": [0.0, 1.283, 0.72],
 	"dish_free": [22, 30, 28, 65, 37, 65, 28, 30],
 	"screens": {"at": [[-0.335, 0.0, -0.800], [0.335, 0.0, -0.800]], "size": [0.345, 0.200], "before": 0.016, "gauge": 0.105},
- "camera": {"dist": 4.9, "dist_speed_add": 0.7, "dist_boost_add": 0.5, "shoulder_x": 0.0, "shoulder_y": 1.30, "look_ahead": 11.0, "ots_fov": 70.0, "ots_fov_speed_add": 5.0, "fp_fov_cap": 84.0, "ots_roll_scale": 0.15, "ots_level_up": 0.85, "carve_lead_scale": 0.05, "head_hide_dist": 0.25}
+ "camera": {"dist": 4.9, "dist_speed_add": 0.7, "dist_boost_add": 0.5, "shoulder_x": 0.0, "shoulder_y": 1.30, "look_ahead": 11.0, "climb_follow": 0.5, "ots_fov": 70.0, "ots_fov_speed_add": 5.0, "fp_fov_cap": 84.0, "ots_roll_scale": 0.15, "ots_level_up": 0.85, "carve_lead_scale": 0.05, "head_hide_dist": 0.25}
 }

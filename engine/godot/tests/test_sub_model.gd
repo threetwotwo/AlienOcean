@@ -112,4 +112,14 @@ func _initialize() -> void:
 			var a_ := rad_to_deg(l.angle_to(nose)); if a_ < clear: clear = a_; what = k
 	ok(clear > 5.0 and eye.length() < VesselRig_.WINDOW - 0.15, "SM10 in the steepest dive she sees where the ship goes: nearest to that line is %s, %.0f degrees off" % [what, clear])
 	ok(far < VesselRig_.WINDOW + 0.029, "SM11 the ball can turn right round in the hull: what is in it reaches %.0f mm from its middle, the hull is open to 1233" % (far * 1000.0))
+	# climbing, the lens goes down behind her: the seats must not come between it and her head (nocut_camera.gd, climb_follow)
+	var c_: Dictionary = rec.camera; var follow: float = c_.climb_follow if fault != "sofa" else 0.94; var least := 1.0; var her := Vector3(seat[0], float(seat[1]) + Aboard.EYE_UP, float(seat[2]) - Aboard.EYE_FWD)
+	for deg in [0.0, 10.0, 20.0, 30.0, 35.0]:
+		var p_ := deg_to_rad(deg); var lens := her - Vector3(0, sin(p_ * follow), -cos(p_ * follow)) * (float(c_.dist) + 0.3) + Vector3(0, cos(p_), sin(p_)) * float(c_.shoulder_y); var seen_ := 0; var all := 0
+		for y in [-0.10, 0.0, 0.10]: for x in [-0.08, 0.0, 0.08]:
+			var to_: Vector3 = her + Vector3(x, y, 0.10) - lens; var open := true; var sh: PackedVector3Array = pts["room/shell"]; var ti: PackedInt32Array = tri["room/shell"]; all += 1
+			for i in range(0, ti.size(), 3): if Geometry3D.segment_intersects_triangle(lens, lens + to_ * 0.98, sh[ti[i]], sh[ti[i + 1]], sh[ti[i + 2]]) != null: open = false; break
+			seen_ += int(open)
+		least = minf(least, float(seen_) / all)
+	ok(least > 0.6, "SM12 climbing at up to 35 degrees her head stays in sight over the sofa: at least %.0f %% of it" % (least * 100.0))
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

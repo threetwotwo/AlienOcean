@@ -41,6 +41,7 @@ func _physics_process(dt: float) -> bool:
 		ready_ = true
 		if place == "":
 			g.lagoon.find_child("StandInFloor", true, false).position.y = -4.6; g.world_root.floor_y = -4.6; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), SAND + Vector3(0, -0.6, 0)); g.add_child(v); g.register_plug(v)
+			if _env("AO_ATLAS", "") == "1": var mate = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(mate); g.register_plug(mate)      # Atlas comes along on the plain sand too
 		else:
 			v = get_nodes_in_group("vessels")[0]; var q := _env("SUB", "").split_floats(",", false)
 			if q.size() == 4: v.sub.set_pose(Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1]), preload("res://blockout/blockout_level.gd").yaw_of(q[3])); v._last = v.sub.pos; v._x0 = v.frame(); v._x1 = v._x0; v._place()
