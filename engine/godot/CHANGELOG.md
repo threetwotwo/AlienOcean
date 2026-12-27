@@ -19,6 +19,17 @@
 - Nothing to see yet: when the ships thread's call of the ship is in, he turns to where the ship is, wings up, and winks twice at it, slowly; the ship wakes at the second wink (atlas.pass_on(point), 1.4 s).
 - A ship that comes to her by itself at 4 m/s: he makes room for it and stays with her (P5 in test_companion_flight). Test M9 in test_atlas_mind (fault mute).
 
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
+- What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
+- look/giant_coral.gdshaderinc: velvet_max.
+- tools/blockout/giant_in_place.py: --beside keeps the neighbour's small corals; no coral on a strand thinner than itself.
+
+## 0.6.0-dev (27 Dec 2026, garden picture thread): corals keep their own skin when a place loads from what was kept
+- What you will see: sea fans glow in their own colour again, soft corals shine, shadows of thin corals are thin. From the second start after the shorter loading (PR 804) all of that was gone: the rose fans at her start had turned to wine.
+- Cause: a mesh read back from a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"). The reef knows a coral's skin, shade and sway by its mesh's path, or by its name where it has none, so it found no kind for any of them.
+- Mend: `adapters/godot/kept.gd` hands a kept answer out as it was made, without a path. `tests/test_kept.gd` KT4 asks for path and name.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
 - What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
 - Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.

@@ -22822,6 +22822,41 @@
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
+   "path": "engine/godot/assets/world/giants_r3/light.res",
+   "md5": "53f70e698fbcb6a13b28682f4b25498f",
+   "bytes": 15707781,
+   "store": "project files assets/world/giants/giants_r3.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r3/sisters_col.res",
+   "md5": "53f04137480ebe965e1e6eeff3378d33",
+   "bytes": 317472,
+   "store": "project files assets/world/giants/giants_r3.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r3/sisters_parts.res",
+   "md5": "bcbff7df4d9e9f286a84192f870da966",
+   "bytes": 36765536,
+   "store": "project files assets/world/giants/giants_r3.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r3/sisters_polyps.res",
+   "md5": "589671be5f0a11f4b17c80168862b02f",
+   "bytes": 16072543,
+   "store": "project files assets/world/giants/giants_r3.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r3/sisters_shade.res",
+   "md5": "cb25a8c6e9469e61db6b6eaa0a791ef5",
+   "bytes": 1890081,
+   "store": "project files assets/world/giants/giants_r3.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125.glb",
    "md5": "5bc4d7e0ff2bcf7c5941be58824fa7fe",
    "bytes": 174316,
