@@ -30,7 +30,15 @@ def test_a_tail_ends_in_a_thin_plain_hem(tmp_path, monkeypatch):
         at, nr, _ = paint(tmp_path, dict(dict(lab=[60, 0, 0], ray=[30, 0, 0], translucent=True, film=0.62, ray_film=0.97), **k)); s = np.linspace(0.35, 0.65, 300) * (nr - 1); q = np.mean([at(s, t + d) for d in (-0.01, 0.0, 0.01)], 0); return q[:, 0].mean(), q[:, 3].mean(), q[:, 3].std()
     (_, a, line), (c1, a1, line1) = look(0.78), look(0.97); assert a1 < a - 0.03 and line1 < 0.6 * line, (a, a1, line, line1)
     assert a1 > 0.95 * FN.TAIL_LEAST, a1      # (it keeps the fin's own colour: at 0.40 the game drew every tail's hem as a ribbon of clear green glass)
-    c1, a1, line1 = look(0.97, ray=[60, 0, 0]); c2, a2, line2 = look(0.97, ray=[60, 0, 0], hem=0); assert c1 < 0.9 * c2 and a1 < a2 - 0.03, (c1, c2, a1, a2)      # record `hem` 0: none, the fin's own colour and film to its end (a moorish idol's coat draws its margin)
+    c1, a1, line1 = look(0.97, ray=[60, 0, 0]); c2, a2, line2 = look(0.97, ray=[60, 0, 0], hem=0); assert c1 < 0.98 * c2 and a1 < a2 - 0.03, (c1, c2, a1, a2)      # record `hem` 0: none, the fin's own colour and film to its end (a moorish idol's coat draws its margin)
+
+
+def test_the_hem_comes_on_slowly(tmp_path, monkeypatch):
+    """the skin thins out over the last fifth of a ray. All at once, near its end, it was a strip of tape along every tail (27 Dec)."""
+    def step():
+        at, nr, _ = paint(tmp_path, dict(lab=[60, 0, 0], ray=[60, 0, 0], translucent=True, film=0.62, ray_film=0.97)); s = np.linspace(0.35, 0.65, 120) * (nr - 1)
+        a = np.stack([at(s, t)[:, [0, 3]] for t in np.arange(0.70, 0.985, 0.01)]); return np.abs(a[2:] - a[:-2]).max(0).mean(0)      # the greatest change of its colour and of its film over a fiftieth of a ray
+    slow = step(); monkeypatch.setattr(FN, 'TAIL_HEM', ((0.11, 0.07), 0.62, 0.50)); tape = step(); assert slow[0] < 0.6 * tape[0] and slow[1] < 0.06, (slow, tape)      # planted: the strip
 
 
 def test_a_leading_band_can_run_out_before_the_tip(tmp_path):
