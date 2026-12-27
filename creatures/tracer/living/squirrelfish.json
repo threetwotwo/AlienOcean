@@ -499,7 +499,8 @@
     8,
     11
    ],
-   "xy": true
+   "xy": true,
+   "lobes": false
   },
   "pelvic": {
    "edge": [
