@@ -5,6 +5,7 @@ The head's shape lives in headsdf.py (film model's src). Everything else that is
 where it stands, how the chin band presses the throat, the slim neck, and the shade that hair and headphones lay on the skin. OLD_EXPR, NEW_EXPR = a name in facerig.EXPR or json."""
 import sys,os,json,pickle,numpy as np; sys.path.insert(0,'/home/user/gd')
 from scipy.spatial import cKDTree
+import scipy.sparse as sp
 import facerig as FR
 HEAD=('skin_head','eye','filmcornea','eyeball','eyeframe','lash','moist','brow','lipin','throat','teeth','tongue'); INSIDE=('lipin','throat','teeth','tongue')
 is_head=lambda n: any(n==h or n.startswith(h+'_') for h in HEAD) and n!='skin_hands'
@@ -72,7 +73,10 @@ def posed(worn,rest,units,neck_old,neck_rest,hair=None,shade=.55):
     face=childface.load(); fr={n[-1]:g(worn,n)[0] for n in ('eyeframe_r','eyeframe_l')}; look=lambda q:(lambda f:f/np.linalg.norm(f))(-(q[2]-q[0])@M.T); up=np.mean([np.degrees(np.arcsin(look(q)[2])) for q in fr.values()]); e=float(np.clip((up-6)/20,0,1)); units=dict(units); deep,pup=units.pop('lower-teeth',0.),units.pop('pupil',childface.PUPIL); [units.__setitem__('eye-%s-opened-up'%k,units.get('eye-%s-opened-up'%k,0)+.8*e) for k in ('left','right') if e>0]; print('she looks %.0f degrees up'%up)
     new=toned(face,units); [p for p in new if p[0]=='teeth'][1][1][:,2]-=deep; old,oldr=g(worn,'skin_head')[0],g(rest,'skin_head')[0]; top=np.flatnonzero((oldr[:,2]>1.46)&(oldr[:,1]>-.04))[::20]; Mo,to=likeness(neck_rest[top],oldr[top]); T=cKDTree(neck_rest); mr=oldr-(neck_rest@Mo+to)
     stand=neck_old@Mo+to; k=np.flatnonzero(stand[:,2]<1.36)[::7]; at=stand[k]+carry(T,mr,neck_old[k],6,.004); D=old[k]-(at@M+t); To=cKDTree(at)
-    nr=np.asarray(new[0][1],float); w=childface.ss(1.315,1.265,nr[:,2]); bend=np.zeros_like(nr); i=w>0; bend[i]=carry(To,D,nr[i],80,.008)*w[i][:,None]; print('her neck bends by up to %.1f mm'%(1e3*np.linalg.norm(bend,axis=1).max()))
+    # what is neck is told by her face at rest: in a laugh the jaw drops 3 cm, its corner came into the neck's height, bent along and lay in folds (27 Dec 2026)
+    nr=np.asarray(new[0][1],float); w=childface.ss(1.315,1.265,np.asarray(toned(face,{})[0][1],float)[:,2]); bend=np.zeros_like(nr); i=w>0; bend[i]=carry(To,D,nr[i],80,.008)*w[i][:,None]; f=np.asarray(new[0][2]); e=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]; A=sp.coo_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(len(nr),)*2).tocsr(); A.data[:]=1; A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
+    for _ in range(60): bend=bend+.6*(A@bend-bend)
+    print('her neck bends by up to %.1f mm'%(1e3*np.linalg.norm(bend,axis=1).max()))
     for p in new:
         v=np.asarray(p[1],float)
         if p[0].startswith('eyeframe'):      # she looks where the old head looked
