@@ -27,7 +27,7 @@ uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven th
 uniform float life_glow : hint_range(0.0, 2.0) = 0.9;       // how strongly the ends of the arms glow
 uniform float life_fuzz : hint_range(0.0, 1.0) = 0.085;      // how thick the coat of fuzz is (its optical depth looked at straight on); 0 = the old small rim
 // "coral_grain" and "coral_lit" of a level's light (reef_coral_grain, reef_coral_lit in look/shader_numbers.gdshaderinc), both 0 where a level says nothing:
-// coral_grain: the skin up close as fine even bumps, as on a real coral, in place of soft dents; no ringed cups on lumpy domes, no pale edge within 2 m. 0 = the skin of 26 Dec (Gary, that day: "Microscopic cell organisms")
+// coral_grain: the skin up close as fine even bumps, as on a real coral, in place of soft dents (lumpy domes keep their rings instead: seabed_surface.gdshader "ringed"), no pale edge within 2 m. 0 = the skin of 26 Dec (Gary, that day: "Microscopic cell organisms")
 uniform float life_grain_m = 0.015;      // how far apart the bumps stand (m)
 // coral_lit: how far a coral takes light as any round thing does: brightest where the sun meets it, its coat of fuzz pale only there. 0 = the coat glows along every outline, in sun and shade alike
 uniform vec2 life_body = vec2(0.42, 0.80);                  // how light the skin under the fuzz is, against the file's paint: near, and from 16 m on (there its bright edges are too thin to be seen, and the reef would only go dull)
