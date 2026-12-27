@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you will see: with the button down each jet throws a pale cloud that starts narrow at the nozzle, swells, tears and is gone after half a second, with single round bubbles in it. The two streams pass between her hips and the hands that steer, not over her legs, and bend behind her in a turn.
 - CAUSE: a stream was drawn as one tube. Anything with an outline reads as an object: narrow it was a white stripe in the garden's sun, wide it was a cone of glass. `adapters/godot/jet_wash.gd` 2.0.0 + `look/jet_wash.gdshader`: 110 puffs a second and jet, each written once when it is born and moved, slowed, swollen and torn by the graphics card alone, so her step pays only for the new ones. The trail is as long at 30 pictures a second as at 120 (the tube was not).
 - `girl_pack.gd` CANT: her jets blow 37 degrees outward. Straight back the water had to cross her trousers.
+- Checks: `tests/test_girl_jets.gd` J1 to J8 as before, new J9 (as many puffs at 20, 60 and 144 pictures a second); backpack P1 to P11 and the bubbles test pass.
 - For any ducted jet: Atlas and the ships set `wide` (their nozzle's radius) and `throw`.
 - `tools/girl_film.gd`: pictures that are not saved no longer make the sea work out its waves (0.8 s each on a cloud machine): a film of single pictures takes 40 s, was 4 minutes and more.
 

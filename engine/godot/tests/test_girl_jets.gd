@@ -3,6 +3,7 @@
 ##   J3 while they carry her she runs evenly: 4.6 to 5.3 m/s, swinging by 5 % at most      J4 her hands never leap: at most 4.2 m/s against her chest, and no more than 1.0 m/s of change from one tick to the next
 ##   J5 button up, she glides on, her strokes are back within 1.6 s and she never falls under 2.2 m/s      J6 half pressed they help: she strokes on and swims 10 to 35 % faster than by herself
 ##   J7 out of a hover: 1 m/s after 0.6 s, 4 after 2.0      J8 the pack shows it: its petals are open before most of the push is there, and they close when she glides
+##   J9 the water behind a jet is as thick at 20, 60 and 144 pictures a second
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_jets.gd      planted fault: AO_GIRL_JETS=0 (the kick of 26 Dec): J2 and J3 must fail
 extends "res://tools/girl_swim_speed.gd"
 
@@ -67,6 +68,12 @@ func _done() -> void:
 	_say(strokes >= 0.95 and help / alone >= 1.10 and help / alone <= 1.35, "J6 half pressed: she strokes on (%.2f), %.2f m/s against %.2f by herself" % [strokes, help, alone])
 	_say(up1 <= 0.6 and up4 <= 2.0, "J7 out of a hover: 1 m/s after %.2f s, 4 after %.2f" % [up1, up4])
 	_say(opened >= 0.5 and closed <= 0.45, "J8 petals: open %.2f a quarter of a second after the button goes down, %.2f when she has glided 1.5 s" % [opened, closed])
+	var puffs := []      # the water behind them: as many puffs at any picture rate, and room for all that are seen at once (their places cannot be read back without a graphics card)
+	for rate: float in [20.0, 60.0, 144.0]:
+		var wash := JetWash.new(); root.add_child(wash); var z := 0.0
+		for i in int(rate * 2.0): z -= 4.8 / rate; wash.step([[Vector3(0.05, 0, z), Vector3(0.5, 0, 0.85)], [Vector3(-0.05, 0, z), Vector3(-0.5, 0, 0.85)]], Vector3(0, 0, -4.8), 1.0, 1.0 / rate)
+		puffs.append(wash.born / 4.0); wash.free()
+	_say(puffs.min() >= JetWash.RATE - 1.0 and puffs.max() <= JetWash.RATE + 1.0 and JetWash.EACH >= JetWash.RATE * JetWash.LIFE, "J9 the water behind a jet: %s puffs a second at 20, 60 and 144 pictures a second" % [puffs])
 	print("girl jets: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
 
 static func _mean(a: Array, k: String) -> float: return a.reduce(func(s, r): return s + float(r[k]), 0.0) / maxf(1.0, a.size())
