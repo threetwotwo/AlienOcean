@@ -33,8 +33,8 @@ def test_a_deep_fork_is_stiff():
 
 
 def test_a_record_says_how_far_a_ray_falls_apart():
-    ph = np.linspace(2, 12, 2001); n = lambda split: int((np.diff((FN.tail_lines(ph, 0 * ph + 0.95, 40, 7, split) > 0.3).astype(int)) == 1).sum())
-    many, two, few = n(1.0), n(0.5), n(0.0); assert many > 32 and few in (10, 11) and few < many / 3 and few <= two <= many, (many, two, few)
+    ph = np.linspace(2, 12, 2001); run = lambda split: np.max([FN.tail_lines(ph, 0 * ph + t, 40, 7, split) for t in np.linspace(0.7, 0.95, 12)], 0); n = lambda split: (lambda q: int((np.diff((q > 0.2 * q.max()).astype(int)) == 1).sum()))(run(split))      # (a line is a row of slashes, strong here and gone there, and all of them are fainter at a low split: each is looked for along its way, against the strongest)
+    many, two, few = n(1.0), n(0.5), n(0.0); assert many > 32 and few in (10, 11) and few < many / 3 and few < two < many, (many, two, few); assert run(0.0).max() < 0.5 * run(1.0).max()
 
 
 def test_a_broad_ray_is_a_pale_wedge(tmp_path):
