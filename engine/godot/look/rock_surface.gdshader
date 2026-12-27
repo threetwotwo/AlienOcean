@@ -154,8 +154,8 @@ void fragment() {
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
 	float z = max(water_y - wpos.y, 0.0);
-	float up = 0.5 + 0.5 * wn.y;
-	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
+	float up = w_up(wn);
+	vec3 nemo_b = ALBEDO * w_bounce_at(z, wn.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), wide_k > 0.5 ? ao_reef(aob, v_fr, z, up) : aob);      // (a wall's painted openness and the light grid's count the same rock: the darker stands, never both)

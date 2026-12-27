@@ -26,6 +26,7 @@ uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the rel
 uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
 uniform float life_glow : hint_range(0.0, 2.0) = 0.9;       // how strongly the ends of the arms glow
 uniform float life_fuzz : hint_range(0.0, 1.0) = 0.085;      // how thick the coat of fuzz is (its optical depth looked at straight on); 0 = the old small rim
+uniform float life_lit = 0.0;      // how far a coral takes light as any round thing does: brightest where the sun meets it, its coat of fuzz pale only there. 0 = the coat glows along every outline, in sun and shade alike
 uniform vec2 life_body = vec2(0.42, 0.80);                  // how light the skin under the fuzz is, against the file's paint: near, and from 16 m on (there its bright edges are too thin to be seen, and the reef would only go dull)
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
@@ -111,7 +112,7 @@ float coral_rose(vec3 h) { return clamp(4.0 * min(h.r - h.b, h.b - h.g + 0.15), 
 vec3 coral_sunny(vec3 f) { float v = clamp(5.0 * min(f.b - f.r, f.r - f.g), 0.0, 1.0); return vec3(1.0 + 0.08 * v, 1.0, 1.0 - 0.06 * v); }
 vec3 coral_skin_under(vec3 c, float d) {
 	float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float rose = coral_rose(h), warm = coral_warm(h);
-	return mix(life_body.x + 0.09 * rose, life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(0.66 * rose, 0.4 * warm), (0.5 - 0.5 * life_form.x) * warm));
+	return mix(mix(life_body.x + 0.09 * rose, 0.80, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(0.66 * rose, 0.4 * warm), (0.5 - 0.5 * life_form.x) * warm));
 }
 // the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
 vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float warm = coral_warm(h); return vec3(0.95 - 0.14 * warm, 0.95, 0.95) * mix(h * mix(vec3(1.0), h, 0.38 - 0.30 * warm), vec3(1.0), 0.10 + 0.08 * coral_rose(h)) * smoothstep(0.0, 0.40, t); }
