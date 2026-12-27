@@ -551,10 +551,13 @@ const float TAIL_TIP_LAG = 0.06;         // ESTIMATE: ... and what every tip tra
 const float TAIL_LEAD = 0.16;            // MEASURED (above): the upper lobe swings this much farther than the wave, the lower one this much less
 const float TAIL_BREATH = 0.28;          // MEASURED (above), as a share of the way it folds: from mid stroke, where it stands widest, to where it turns back
 const vec2 TAIL_BOW = vec2(0.35, 1.45);  // ESTIMATE from photos of swimming snappers (27 Dec): a ray bends as the fan draws in: near its root it turns this much of the way, at its tip this much, so the lobes end in a curve. Turned whole, the leading edges stayed two straight sticks
-vec3 tail_wave(vec2 p, vec2 hinge, float ph, float U) {      // how far aside this point of the fan stands; how much of the give it has; its place across the fan, -1 lower edge .. 1 upper edge
+const float TAIL_BEND = 0.45;            // ESTIMATE: ... and however hard the tail beats, a ray gives way by no more than this much of its own length (its slope against the stiff ray it would be). The lags above are shares of a beat, so what they
+//   bend a ray by grew with the swing and had no end: in a hard start the lobes of a triggerfish's broad tail rolled right over and showed their backs (fish maker thread, 27 Dec)
+vec3 tail_wave(vec2 p, vec2 hinge, float ph, float U, float amp) {      // how far aside this point of the fan stands; how much of the give it has; its place across the fan, -1 lower edge .. 1 upper edge
 	vec2 e = p - hinge; float q = clamp((length(e) - tail_flex.y) / max(tail_flex.x - tail_flex.y, 1e-4), 0.0, 1.0), u = clamp(atan(e.y, max(-e.x, 1e-4)) / tail_flex.z, -1.0, 1.0); q *= sqrt(q);
-	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q);
-	return vec3((1.0 + TAIL_LEAD * u * q) * lateral(0.5 - p.x, ph - 6.2831853 * lag, U).x, q, u);
+	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q), stiff = amp * lateral(0.5 - p.x, ph, U).x;
+	float give = amp * (1.0 + TAIL_LEAD * u * q) * lateral(0.5 - p.x, ph - 6.2831853 * lag, U).x - stiff, most = TAIL_BEND * max(length(e) - tail_flex.y, 1e-4);
+	return vec3(stiff + give / sqrt(1.0 + give * give / (most * most)), q, u);
 }
 
 // Every fish its own (core/m36_individual, creature_school_mesh.gd who_table): one number a fish, two rows of four. Its build is laid on last, over whatever the head
@@ -669,15 +672,16 @@ void vertex() {
 	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; vec3 wave = amp * lateral(sl, ph, U);
 	float back_of = (1.0 - COLOR.b) * fin_back_reach, thr = smoothstep(THREAD.x, THREAD.y, back_of);
 	if (thr > 0.0) wave = mix(wave, amp * vec3(thread_sway(s - back_of, back_of, ph, U), (thread_sway(s - back_of, back_of + 0.02, ph, U) - thread_sway(s - back_of, back_of - 0.02, ph, U)) / 0.04, 0.0), thr);
-	float rise = 0.0;      // how steeply the fan leans aside from its lower edge to its upper one
+	float rise = 0.0, run = 0.0; vec4 ray = vec4(0.0);      // how steeply the fan leans aside from its lower edge to its upper one; how far along its ray a point of the tail stands; that ray's root: how far aside, its direction, and the ray's own way from there to this point and at it (rad)
 	if (tail_flex.w > 0.0 && fold_on > 0.5 && CUSTOM3.w > 2.5) {
-		const float H = 0.004; vec2 at = rest.xy; vec3 here = tail_wave(at, CUSTOM3.xy, ph, U);
+		const float H = 0.004; vec2 at = rest.xy; vec3 here = tail_wave(at, CUSTOM3.xy, ph, U, amp);
 		if (here.y > 0.0) {
-			wave.x = amp * here.x; wave.y = amp * (tail_wave(at - vec2(H, 0.0), CUSTOM3.xy, ph, U).x - tail_wave(at + vec2(H, 0.0), CUSTOM3.xy, ph, U).x) / (2.0 * H);
-			rise = amp * (tail_wave(at + vec2(0.0, H), CUSTOM3.xy, ph, U).x - tail_wave(at - vec2(0.0, H), CUSTOM3.xy, ph, U).x) / (2.0 * H);
+			wave.x = here.x; wave.y = (tail_wave(at - vec2(H, 0.0), CUSTOM3.xy, ph, U, amp).x - here.x) / H; rise = (tail_wave(at + vec2(0.0, H), CUSTOM3.xy, ph, U, amp).x - here.x) / H;
 		}
+		run = max(CUSTOM3.x - at.x, 0.0); vec3 root = amp * lateral(0.5 - CUSTOM3.x, ph, U); root.y = clamp(root.y, -0.9, 0.9);
+		ray = vec4(root.x, asin(root.y), atan(wave.x - root.x - root.y * run, max(run, 1e-4)), atan(wave.y - root.y));
 	}
-	float w = wave.x, dw = clamp(wave.y, -0.9, 0.9);
+	float w = wave.x, dw = clamp(wave.y, -0.9, 0.9), lean = asin(dw);
 	vec2 turn = vec2(bend); if (head_on > 0.5) turn.y += texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).x;
 	vec3 line = spine_line(sl, turn);
 	float curve = wave.z + (sl < spine_at.z ? turn.x : turn.y);      // how sharply it bends here (1 / body length), plus = the +z side is the inner one
@@ -685,9 +689,13 @@ void vertex() {
 	if (head_on > 0.5) VERTEX.y += nape_swell * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0).w * smoothstep(nape_at.x, nape_at.y, s) * (1.0 - smoothstep(nape_at.z, nape_at.w, s)) * clamp(VERTEX.y, 0.0, 0.2) * (1.0 - on_fin);
 	VERTEX.yz += 0.5 * inner * mix(vec2(VERTEX.y, 0.5 * VERTEX.z), vec2(foot.y, 0.5 * abs(foot.z) * sign(VERTEX.z)), fan_on > 0.5 ? on_fin : 0.0);
 	// the slice, square to the line: x back along it, z across it
-	float ang = line.z + asin(dw); float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);
+	if (run > 0.0) lean = ray.y + ray.w;
+	float ang = line.z + lean; float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);
 	float fsw = 1.0 - COLOR.g; if (fsw > 0.003) w += fsw * amp * lateral(s - back_of, ph - 6.2831853 * fin_sway_delay, U).x;
 	float back = line.x - dw * dw * max(sl - 0.5, 0.0) / 6.0;      // (the wave takes its length out of the body too)
+	// a ray of the tail keeps its length however it bends: it goes on from the stalk's end in the stalk's direction and turns away from it by the angle of its give. Laid out like the body, by how far
+	// aside each point goes and by its last slope, a broad tail's edge was drawn in past the middle of its own rays in a hard start, and the fan folded over
+	if (run > 0.0) { float to = ray.y + ray.z, less = run * (1.0 - cos(to)), at_root = sin(ray.y); w = ray.x + run * sin(to); back = line.x - at_root * at_root * max(sl - run - 0.5, 0.0) / 6.0 - less * cos(line.z); line.y -= less * sin(line.z); }
 	VERTEX.xz = vec2(0.5 - spine_at.x - back, line.y) + w * vec2(sin(line.z), cos(line.z)) + (VERTEX.x - 0.5 + sl) * ahead + VERTEX.z * aside;
 	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y - rise * NORMAL.z).xzy);
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
