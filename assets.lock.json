@@ -42955,22 +42955,22 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/solid_00.res",
-   "md5": "a57980fa9ed168df3e6d75c1f4b8780e",
-   "bytes": 5942837,
+   "md5": "33241982698f415091399d37a9cd591f",
+   "bytes": 5623838,
    "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/solid_00_col.res",
-   "md5": "69427b66f0c9b654d011f0723e89c620",
-   "bytes": 1002930,
+   "md5": "11ab58b76136bc3e3f4c89850048ff96",
+   "bytes": 947177,
    "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/solid_00_shade.res",
-   "md5": "3ac8dbb9dbdda81e552eb13946f2c56c",
-   "bytes": 737341,
+   "md5": "6d74e922e2c1bd3207e967d79caff228",
+   "bytes": 700588,
    "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
