@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""isle_build.py 0.2.0 (rock cast, 27 Dec 2026): builds a place out of a few island rocks. Say what should stand where along a way; it finds which rock, which side up and how deep in the sand does it.
+"""isle_build.py 0.3.0 (rock cast, 27 Dec 2026): builds a place out of a few island rocks. Say what should stand where along a way; it finds which rock, which side up and how deep in the sand does it.
 
 Gary, 26 Dec: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried." and "find ideal ones to use as building blocks for world building".
 An island rock turned, tilted and sunk is another rock every time: what stands out of the sand is a few per cent of it, and never the same few. So a place is not modelled, it is asked for in words, and thousands of burials are tried for each:
@@ -138,7 +138,7 @@ def say(rocks, pl, rng, tries, used):
 
 
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('level', 'folder', 'out')]; ap.add_argument('--pieces', required=True); ap.add_argument('--words', required=True); ap.add_argument('--way', default='out'); ap.add_argument('--coat', default='earth'); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--tries', type=int, default=1500); ap.add_argument('--free', default=''); ap.add_argument('--start'); ap.add_argument('--keep', default=''); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('level', 'folder', 'out')]; ap.add_argument('--pieces', required=True); ap.add_argument('--words', required=True); ap.add_argument('--way', default='out'); ap.add_argument('--coat', default='earth'); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--tries', type=int, default=1500); ap.add_argument('--free', default=''); ap.add_argument('--start'); ap.add_argument('--new', default=''); ap.add_argument('--keep', default=''); a = ap.parse_args()
     way = Way(json.load(open(os.path.join(a.level, 'profile.json')))['ways'][a.way]); sand = Sand(a.level); rocks = [Rock(os.path.join(a.folder, p + '.sdf')) for p in a.pieces.split(',')]; rng = np.random.default_rng(a.seed); rows, used, put, goals = [], [], [], []
     words = [(w, w.split(':')[0], float(w.split(':')[1]), {'left': 1, 'right': -1}.get(w.split(':')[-1].rstrip('+'), 0)) for q in a.words.split() for w in ([q, q + '+'] if q.endswith('+') else [q])]; stops = sorted({m for _, k, m, _ in words if k not in ('veil', 'fork')}); fork = any(w[1] == 'fork' for w in words); ways = [bent(way, sand, words)] + ([bent(way, sand, words, True)] if fork else [])
     def look(way, m1, W): v = Sight(way, sand, W, max([m for m in stops if m < m1], default=0.0), m1, np.random.default_rng(int(10 * m1))); [setattr(v, 'see', v.cut(*q[:3])) for q in put if q[3] != m1]; return v
@@ -152,7 +152,7 @@ def main():
         b = (0.0,); old = next((r for r in json.load(open(a.start))['stones'] if r['word'] == w), None) if a.start and w in a.keep.split() else None
         if old: A = np.array(old['at']).reshape(3, 4); k = next(q for q in rocks if q.name == old['piece']); f = np.linalg.norm(A[:, 0]); b = (old['score'], k, A[:, :3] / f, np.linalg.det(A[:, :3]) < 0, f, 0, 0, A[:, :3], A[:, 3])
         for _ in range(0 if old else 4):      # until it is said well
-            b = max(b, say([k for k in rocks if pl.base is None or k is not pl.base[0]], pl, rng, a.tries, used), key=lambda q: q[0])
+            b = max(b, say([k for k in rocks if (pl.base is None or k is not pl.base[0]) and (not a.new or k.name in a.new.split(','))], pl, rng, a.tries, used), key=lambda q: q[0])
             if b[0] >= ENOUGH[kind]: break
         if b[0] == 0: print('%-16s no burial does it' % w, flush=True); continue
         k, M, at = b[1], b[7], b[8]; used.append((k.name, b[2][2])); put.append((k, M, at, m)); rows.append({'piece': k.name, 'at': [round(float(v), 5) for v in np.c_[M, at].reshape(-1)], 'coat': a.coat, 'role': kind, 'm': m, 'word': w, 'score': round(float(b[0]), 2)}); print('%-16s %-20s %s%.2f of its size, %.2f %s' % (w, k.name, 'mirrored, ' if b[3] else '', b[4], b[0], 'ok' if b[0] >= ENOUGH[kind] else 'WEAK (%.2f)' % ENOUGH[kind]), flush=True)

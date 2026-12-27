@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crest_grow.py 0.2.0 (rock cast, 27 Dec 2026): one buried rock under a group of corals that stands already. It comes out of the sand only where they grow, as a few broken crests; between them its beds run on under the sand.
+"""crest_grow.py 0.3.0 (rock cast, 27 Dec 2026): one buried rock under a group of corals that stands already. It comes out of the sand only where they grow, as a few broken crests; between them its beds run on under the sand.
 
 Gary, 26 Dec: "Corals are growing on the sand bed again n they aren't supposed to do?" The corals of a finished picture must not move, so here the rock is grown for their feet, not the corals set on a rock.
   1. WANTED  every foot asks for rock at its own height, a hand's breadth wider than the coral; feet that belong together (`groups`) make one crest, and between two crests stays sand (`apart`).
@@ -8,7 +8,7 @@ Gary, 26 Dec: "Corals are growing on the sand bed again n they aren't supposed t
   4. FEET    where a bed's top misses a foot by a few centimetres it swells to meet it.
   5. WEAR    seams wash out, chips and pits are cast_grow.py's.
 Record: {"seed", "feet": [[x, y, z, wide], ...] in the level's frame, "groups": [[numbers of feet], ...], "keep": [[x0, y0, x1, y1, metres to its left, to its right], ...] lanes that stay sand, "clear": [[x, y, r], ...] circles that stay sand,
-         "dip": deg, "toward": bearing the beds dip to (deg), "thick": [least, most], "apart": m of sand between two crests, "wide": how far past a coral its rock goes, "past": {"0": the same for one crest}, "most": m over the sand}
+         "dip": deg, "toward": bearing the beds dip to (deg), "thick": [least, most], "apart": m of sand between two crests, "wide": how far past a coral its rock goes, "past": {"0": the same for one crest}, "most": m over the sand, "show": m of rock over the sand at the foot of a coral that is sunk in it}
 usage: crest_grow.py <record.json> <level folder> <out.npz> [--cell 0.03]        prints how many feet touch rock. The piece's own frame is the level's, its origin at "at" in the file.
 """
 import argparse, json, math, os, sys, time
@@ -28,7 +28,7 @@ def blocks(u, v, size, seed):      # the plan cut by two families of joints: a n
 
 def grow(r, level, h=0.03, log=print):
     t0 = time.time(); rng = np.random.default_rng(r['seed']); sand = Sand(level); F = np.array(r['feet'], float); P, wide = F[:, :3], np.clip(F[:, 3], 0.15, 1.6); at = np.array([*P[:, :2].mean(0), 0.0]); at[2] = float(sand(at[:1], at[1:2])[0])
-    lo2 = P[:, :2].min(0) - 2.2; n2 = np.ceil((P[:, :2].max(0) + 2.2 - lo2) / h).astype(int); X, Y = np.meshgrid(lo2[0] + np.arange(n2[0]) * h, lo2[1] + np.arange(n2[1]) * h, indexing='ij'); S = sand(X.ravel(), Y.ravel()).reshape(X.shape); q = ((P[:, :2] - lo2) / h).T; over = P[:, 2] - map_coordinates(S, q, order=1)
+    lo2 = P[:, :2].min(0) - 2.2; n2 = np.ceil((P[:, :2].max(0) + 2.2 - lo2) / h).astype(int); X, Y = np.meshgrid(lo2[0] + np.arange(n2[0]) * h, lo2[1] + np.arange(n2[1]) * h, indexing='ij'); S = sand(X.ravel(), Y.ravel()).reshape(X.shape); q = ((P[:, :2] - lo2) / h).T; over = P[:, 2] - map_coordinates(S, q, order=1); P[:, 2] += np.clip(r.get('show', 0.0) - over, 0, None)      # a coral sunk in the sand met its rock down there, where nobody sees it: the rock comes up to `show` over the sand and takes the sand's place round its foot
     # sand that stays
     free = np.full(X.shape, 9.0)
     for x0, y0, x1, y1, left, right in r.get('keep', []): a, b = np.array([x0, y0]), np.array([x1, y1]); d = b - a; L = np.linalg.norm(d); d /= L; s = (X - a[0]) * d[0] + (Y - a[1]) * d[1]; t = (X - a[0]) * -d[1] + (Y - a[1]) * d[0]; e = np.maximum(np.maximum(-s, s - L), 0); free = np.minimum(free, np.hypot(np.where(t > 0, np.maximum(t - left, 0), np.maximum(-t - right, 0)), e) - ((e == 0) & (t < left) & (t > -right)) * 0.3)

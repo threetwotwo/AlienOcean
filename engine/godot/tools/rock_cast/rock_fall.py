@@ -20,7 +20,7 @@ from scipy.spatial import ConvexHull, cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from isle_build import Rock
 from rock_way import Way, Sand
-WORN = 0.3      # how bare an old fallen stone is beside its rock: it was turned over in its fall and the sand scours it, so it is never as overgrown
+WORN = 0.15      # how bare an old fallen stone is beside its rock: it was turned over in its fall and the sand scours it, so it is never as overgrown
 HIGH, APART, CLEAR = 1.4, 7.0, 1.2      # m: a fall is at least this high; between two falls of one rock; from a stone to the middle of a way
 SHARES = ((1, 1.0, 1.0), (4, 0.40, 0.68), (10, 0.20, 0.36), (22, 0.09, 0.17))      # how many, and how large beside the block
 CHECKS = dict(reach=1.0, sunk=(0.18, 0.55), crowd=0.75, open=0.75, leans=(0.10, 0.45), hangs=0.0)      # a stone lies no farther from under its source than the fall was high; its share under the sand; how clumped (Clark and Evans: 1 = strewn by chance); share of the ground within 14 m of the rocks that stays bare; share of the stones that lie on or against another; stones that touch nothing
@@ -70,12 +70,19 @@ def fall(k, M, at, src, kinds, sand, lines, taken, rng, much, young=None):
     p, n, h = src; x, f, z = land(k, M, at, p, n, sand)
     if x is None: return []
     e = 0.8; dn = -np.array([float(sand(x[:1] + e, x[1:])[0] - sand(x[:1] - e, x[1:])[0]), float(sand(x[:1], x[1:] + e)[0] - sand(x[:1], x[1:] - e)[0])]) / (2 * e); go = f + 1.4 * dn; go /= np.linalg.norm(go); side = np.array([-go[1], go[0]]); H = p[2] - z; big = float(np.clip(0.26 * H * rng.uniform(0.75, 1.3), 0.45, 2.3)); old = rng.uniform(0, 1) if young is None else rng.uniform(0, 0.1) if young else rng.uniform(0.4, 1); kinds = [q for q in kinds if q.sharp == bool(young)] or kinds; out = []; first = None; heap = Heap(x + go * 0.3 * H, sand)
+    def foot(y, near):      # back towards the rock, until a stone there lies against it
+        q = y
+        for _ in range(24):
+            y2 = q - go * 0.12
+            if k.far(np.array([[*y2, float(sand(y2[:1], y2[1:])[0]) + near]]), M, at)[0] < near: return q
+            q = y2
+        return y
     for c, (count, a, b) in enumerate(SHARES):
         for _ in range(count if c == 0 else max(1, round(count * much * rng.uniform(0.7, 1.3)))):
             for _ in range(30):
                 s = big * rng.uniform(a, b); q = kinds[rng.integers(len(kinds))]; r = 0.5 * s
-                if c < 2: y = x + go * H * (0.10 + 0.30 * rng.random()) * (1.25 if c == 0 else 1) + side * rng.normal(0, 0.10 + 0.07 * c) * H
-                elif rng.random() < 0.55 or first is None: y = x + go * abs(rng.normal(0, 0.10)) * H + side * rng.normal(0, 0.20) * H      # crumbs at the foot
+                if c < 2: y = x + go * H * ((0.28 + 0.27 * rng.random()) if c == 0 else (0.12 + 0.28 * rng.random())) + side * rng.normal(0, 0.10 + 0.07 * c) * H
+                elif rng.random() < 0.55 or first is None: y = foot(x + side * rng.normal(0, 0.24) * H, max(0.30 * s, 0.08)) + go * abs(rng.normal(0, 0.06)) * H * (rng.random() < 0.6)      # crumbs at the rock's foot, many right against it; the heavy block rolls farthest
                 else: t = rng.uniform(0, 2 * math.pi); y = first[0] + (first[1] * rng.uniform(0.9, 1.7) + r) * np.array([math.cos(t), math.sin(t)])      # and what broke when the block came down
                 if np.linalg.norm(y - x) > CHECKS['reach'] * H: continue
                 g = float(sand(y[:1], y[1:])[0]); m = np.array([y[0], y[1], g + 0.25 * s])
