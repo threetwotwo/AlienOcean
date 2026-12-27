@@ -4,12 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
+- What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
+- CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
+- NOW (`core/m02_motor/swimmer_locomotion.gd`, `heft`): from rest she can be set turning with about 260 deg/s2 and at most 150 deg/s, about her middle. It fades out between 0.3 and 1.5 m/s: swimming, her turns are as they were. `AO_GIRL_HEFT=0` = before; other bodies are untouched.
+- Two older roots of jerks, mended on the way: her waist's bend ran into a hard limit in the middle of every firm turn (`body_rig.gd` `_give`: she now gives into it), and a hand on its fingertips fell flat for one tick before it let go of the sand (`limb_reflex.gd`).
+- Checks: `tests/test_girl_weight.gd` G7, both ways, on her drawn body: hips 65 mm out of line in a tick, now 2; boots 165, now 13. Planted fault `AO_GIRL_HEFT=0`.
+
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
 - NOW that step knows the ground or rock by each hand (`ground`, from `actor_rig.gd` _by_her_hands): an arm near it gives way along it, a palm stays as high and as flat as the reflex laid it, no fingertip goes in, and a palm that rests keeps its place.
 - Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin, resting, turning and creeping along the sand: 12 mm at most for a moment at two fingertips (3 mm with her new hands), was 312.
-- Still open, older: if you turn the view while she rests and then swim off, her body swings round too fast, in a quarter of a second.
 
 ## In a narrow place the camera comes close behind her (27 Dec, girl's body thread; Gary: "This camera work is a product of thalassa. Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect")
 - What you will see: where the walls close in, a hallway, a crack in the reef, between sea fans, the camera eases in close behind her and the view narrows a little; when it opens up again the camera goes back out. It always stays behind her. The sudden jump at her head between sea fans is gone.
