@@ -37,7 +37,6 @@ var p := {}
 var fish: Array = []
 var mid := Vector3.ZERO                         # the middle of the anemone's crown
 var r_crown := 0.3; var eggs := Vector3.ZERO; var flow := Vector3.LEFT      # where the water goes
-var room := Callable()                        # (p) -> how far and which way a small fish there must move to be clear of the wood round their home; not set = open ground, as in the garden
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []
 var gone := -1.0; var lead := 1.0; var nurse := 1.0      # days since the mother has been gone (under 0: she is here); how far the first has grown into her place, and the second into the father's
 var out_ := OUT.duplicate(); var knows_ := KNOWS.duplicate(); var back_ := BACK.duplicate(); var bed_ := BED_AT.duplicate(); var last := 3
@@ -57,7 +56,6 @@ func setup(mid_: Vector3, r_: float, eggs_: Vector3, flow_: Vector3, seed_: int,
 ## Who is there `gone` days after she left, and how far each has come. Returns how many they are.
 func _heirs() -> int:
 	gone = float(p.get("gone_days", -1.0))
-	if gone < 0.0 and p.get("pair", false): last = 1; return 2      # a young home: only the two parents, nobody waits for his turn (27 Dec, the cup in the leaning tree)
 	if gone < 0.0: return 4
 	var d := maxf(gone - 1.0, 0.0); lead = 1.0 - exp(-d / GROW_D); nurse = 1.0 - exp(-d / NURSE_D); last = 3 if gone >= NEW_FROM else 2
 	for k in 3: out_[k] = lerpf(OUT[k + 1], OUT[k], lead); knows_[k] = lerpf(KNOWS[k + 1], KNOWS[k], lead); back_[k] = lerpf(BACK[k + 1], BACK[k], lead); bed_[k] = lerpf(BED_AT[k + 1], BED_AT[k], lead)
@@ -206,7 +204,6 @@ func _wants(f: One) -> bool:
 
 ## Nobody is there, or somebody they know: one of the small ones tries it a little farther out, until the next bigger one has had enough.
 func _quarrel() -> void:
-	if fish.size() < 3: return
 	if _at < 0:
 		if _cool > 0.0: return
 		var k := last if _rng.randf() < 0.4 else last - 1; var f: One = fish[k]; var g: One = fish[k - 1] if _rng.randf() < 0.7 or k == last else fish[0]
@@ -229,12 +226,8 @@ func _spot(f: One) -> Vector3:
 	elif f.state == State.PEEK: q = mid.lerp(q, 0.55) + Vector3.UP * 0.06
 	var out: Vector3 = q - mid; q = mid + out.limit_length(float(p.leash)); q.y = maxf(q.y, mid.y + 0.04); return q
 
-## Which way the eggs' place faces: away from the anemone, as the side of its stone does; `face`, set from outside, for a wall behind it.
-var face := Vector3.ZERO
-func faces() -> Vector3: return _flat(eggs - mid) if face == Vector3.ZERO else _flat(face)
 ## Where each parent stands at the eggs: father before them, mother beside him.
-## (before a wall they stand a hand farther off: their noses went into the eggs, 27 Dec)
-func _side(f: One) -> Vector3: var o := faces(); return eggs + o * ((0.05 if f.i == 1 else 0.09) + (0.045 if face != Vector3.ZERO else 0.0)) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
+func _side(f: One) -> Vector3: var o := _flat(eggs - mid); return eggs + o * (0.05 if f.i == 1 else 0.09) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
 
 func _swim(f: One, dt: float) -> void:
 	var goal := f.pos; var top := 0.26 * Nature.pace_k(f.lively); var push := 1.1; var k := 1.8; var see := -flow
@@ -262,7 +255,6 @@ func _swim(f: One, dt: float) -> void:
 		State.PEEK, State.GREET: goal = _spot(f); see = _her - f.pos; top = 0.32 if f.again == 0.0 else 0.2
 	# to the eggs and back it goes round the edge of the anemone, not through its foot
 	var low := f.pos.y < mid.y - 0.03; var rim := mid + _flat(eggs - mid) * (r_crown + 0.10) + Vector3.UP * 0.05
-	if face != Vector3.ZERO: rim = eggs + faces() * 0.09      # a wall: straight before them
 	var down: bool = f.state == State.EGGS or f.state == State.FAN
 	if f.i < 2 and (down or low) and Vector2(goal.x - f.pos.x, goal.z - f.pos.z).length() > (0.09 if f.i == 1 else 0.17) and f.pos.distance_to(rim) > 0.07 and (low or not f.past): goal = rim
 	f.past = down and (f.past or f.pos.distance_to(rim) < 0.09)
@@ -272,9 +264,6 @@ func _swim(f: One, dt: float) -> void:
 		var off: Vector3 = f.pos - g.pos; var room: float = 0.65 * (f.len + g.len); var o := off.length()
 		if o < room and o > 1e-4: want += off / o * maxf(0.5, 0.6 * f.vel.length()) * 1.6 * (1.0 - o / room) * (1.0 if g.len > f.len else 0.4)
 	f.vel += (want - f.vel).limit_length(push * dt); f.pos += f.vel * dt
-	if room.is_valid():                             # it swims along the wood, not into it
-		var off: Vector3 = room.call(f.pos); var o := off.length()
-		if o > 1e-5: var n := off / o; f.pos += n * minf(o, 1.0 * dt); f.vel -= n * minf(f.vel.dot(n), 0.0)
 	for g in fish:                                  # and never through one another: the smaller one gives
 		var off: Vector3 = f.pos - g.pos; var least: float = 0.56 * maxf(f.len, g.len)
 		if f.i > g.i and off.length() < least: f.pos += off.normalized() * minf(least - off.length(), 0.6 * dt)

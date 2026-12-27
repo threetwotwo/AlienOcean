@@ -8,16 +8,13 @@ var out := 0; var born := PackedFloat32Array(); var t := 0.0
 var _eggs: MultiMesh; var _young: MultiMesh; var _mat: ShaderMaterial; var _sparks: MultiMesh; var _light: ShaderMaterial; var _skin: ShaderMaterial; var _egg := PackedVector3Array(); var _c := []; var _away := Vector3.RIGHT; var _flow := Vector3.ZERO; var _rng := RandomNumberGenerator.new()
 
 ## eggs: the patch's middle; away: level, out from the stone; n: how many; top_y: the water's surface; lean: how far the stone faces up (0 a wall).
-func setup(eggs: Vector3, away: Vector3, flow: Vector3, n: int, top_y: float, lean := 0.55, skin = null) -> void:      # skin: the wood or stone under them (blockout/drawn_skin.gd Relief); without it they lie on a flat place
+func setup(eggs: Vector3, away: Vector3, flow: Vector3, n: int, top_y: float, lean := 0.55) -> void:
 	add_to_group("observe_subjects"); _away = away; _flow = flow * 0.025; _rng.seed = 5
 	_eggs = MultiMesh.new(); _eggs.transform_format = MultiMesh.TRANSFORM_3D; var b := SphereMesh.new(); b.radius = 0.0027; b.height = 0.0075; b.radial_segments = 6; b.rings = 3; _eggs.mesh = b; _eggs.instance_count = n
-	var up: Vector3 = (away + Vector3.UP * lean).normalized() if skin == null else skin.up; var side := up.cross(Vector3.UP).normalized(); var down := side.cross(up); var order := range(n)
+	var up := (away + Vector3.UP * lean).normalized(); var side := up.cross(Vector3.UP).normalized(); var down := side.cross(up); var order := range(n)
 	for i in n: var j := _rng.randi_range(i, n - 1); var keep: int = order[i]; order[i] = order[j]; order[j] = keep      # they open here and there
 	_egg.resize(n); born.resize(n)
-	for i in n:
-		var q := sqrt((order[i] + 0.5) / n) * 0.055; var a: float = 2.39996 * order[i]; q *= 1.0 + 0.13 * sin(3.0 * a + 0.7) + 0.09 * sin(5.0 * a + 2.1) + 0.05 * sin(11.0 * a); _egg[i] = eggs + side * cos(a) * q * 1.25 + down * sin(a) * q + side * _rng.randfn() * 0.0009 + down * _rng.randfn() * 0.0007 + up * (0.004 - q * q * 1.2)
-		if skin != null: var s: Dictionary = skin.at(_egg[i]); _egg[i] = s.p + s.n * 0.003
-		_eggs.set_instance_transform(i, Transform3D(Basis(side, up, side.cross(up)), _egg[i]))
+	for i in n: var q := sqrt((order[i] + 0.5) / n) * 0.055; var a: float = 2.39996 * order[i]; q *= 1.0 + 0.13 * sin(3.0 * a + 0.7) + 0.09 * sin(5.0 * a + 2.1) + 0.05 * sin(11.0 * a); _egg[i] = eggs + side * cos(a) * q * 1.25 + down * sin(a) * q + side * _rng.randfn() * 0.0009 + down * _rng.randfn() * 0.0007 + up * (0.004 - q * q * 1.2); _eggs.set_instance_transform(i, Transform3D(Basis(side, up, side.cross(up)), _egg[i]))
 	_skin = ShaderMaterial.new(); _skin.shader = preload("res://blockout/young_egg.gdshader"); _put(_eggs, _skin)
 	_young = MultiMesh.new(); _young.transform_format = MultiMesh.TRANSFORM_3D; _young.use_custom_data = true; _young.mesh = _fry(); _young.instance_count = n; _young.visible_instance_count = 0
 	_mat = ShaderMaterial.new(); _mat.shader = preload("res://blockout/young_rise.gdshader"); _mat.set_shader_parameter("top_y", top_y); _mat.set_shader_parameter("away", away); _mat.set_shader_parameter("flow", _flow)

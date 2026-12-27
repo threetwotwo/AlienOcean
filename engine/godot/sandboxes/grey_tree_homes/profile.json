@@ -2,8 +2,8 @@
  "schema": "sandbox-profile/1",
  "level": "kit-level/1",
  "id": "grey_tree_homes",
- "base": "res://sandboxes/grey_giants/profile.json",
- "note": "Who lives at the foot of the two leaning trees as they stand in the game (PASS.md here): a purple shrimp pair on the sand between the violet roots, and the batfish on their round. A trial: nothing of it is in the game.",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "The coral trees as in the game, with the girl beside the two leaning trees: for the harlequin pair's own check (PASS.md here).",
  "spawn": {
   "at": [
    43,
@@ -12,67 +12,5 @@
   ],
   "yaw": 275
  },
- "round": {
-  "seed": 5.0,
-  "species": "longfin_batfish",
-  "label": "Longfin batfish",
-  "gate": 2.0,
-  "way": [
-   [
-    43.0,
-    6.5,
-    -18.2
-   ],
-   [
-    37.9,
-    7.1,
-    -19.0
-   ],
-   [
-    33.0,
-    8.0,
-    -19.3
-   ],
-   [
-    28.1,
-    8.9,
-    -19.0
-   ],
-   [
-    24.0,
-    11.5,
-    -18.0
-   ],
-   [
-    26.5,
-    17.5,
-    -17.6
-   ],
-   [
-    34.6,
-    19.5,
-    -17.4
-   ],
-   [
-    42.0,
-    14.5,
-    -17.6
-   ]
-  ]
- },
- "duo": [
-  {
-   "species": "hymenocera_picta",
-   "body": "harlequin_shrimp",
-   "label": "Harlequin shrimp",
-   "seed": 3,
-   "file": "res://sandboxes/grey_tree_homes/roots.json",
-   "params": {
-    "table_r": 0.062,
-    "span": 0.07
-   },
-   "meal": 0.9
-  }
- ],
  "swimmer": "girl"
 }

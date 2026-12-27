@@ -68,8 +68,6 @@ const OAR_BL := 0.6                   # DEFAULT, ESTIMATE: it gets this many bod
 const OAR_HZ_MAX := 5.0               # DEFAULT (1/s): ... and strokes no faster than this
 const OAR_BOTH := Vector2(0.35, 0.9)  # DEFAULT (body lengths a second): hanging, the two fins stroke in turn; under way, both at once
 const OAR_LAG := 0.11                 # DEFAULT: a fin is soft: its tip comes this share of a stroke after its root
-const SIT_SIDE := 1.5                 # DEFAULT, ESTIMATE: a sitting fish holds its side fins out so far, and keeps them there ...
-const SIT_BELLY := 1.5                # DEFAULT, ESTIMATE: ... and its belly fins
 const ROW_STILL := 0.18               # DEFAULT: how much of its body's wave is left while it rows
 const SETS := 6                       # sets of rows: head, eyes, lamp, side fins, the other fins, the spine
 const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows and the other fins' are ever written (their mouth, eyes and side fins rest)
@@ -87,7 +85,6 @@ const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when cal
 var mood := Acting.new()              # what each fish feels, and why (show, calm)
 var close := PackedByteArray()        # 1 = near enough to her for its feelings to be seen; empty = all
 var sharp := PackedByteArray()        # how much of each fish the picture shows: 2 = its face, 1 = its fins and lamps, 0 = nothing; empty = all of it (advance)
-var sits := PackedFloat32Array()        # 1 = it sits on its side and belly fins (school_node.gd); empty = nobody does
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
@@ -277,8 +274,6 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 	var t := clampf(bend, -1.0, 1.0); l += maxf(t, 0.0); r += maxf(-t, 0.0)       # the fin on the inner side of a turn stands out and holds
 	if mood.feels(i) != "":      # held out or clapped to the body, and rowing harder or hardly
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
-	var sit := sits[i] if i < sits.size() else 0.0
-	if sit > 0.0: l = lerpf(l, SIT_SIDE, sit); r = lerpf(r, SIT_SIDE, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
 	var c := 1.0 - _clap[i]; return Color(l * c, r * c, lerpf(flick, 0.8, slow) * c, lerpf(flick, 1.0, slow) * c)
 
 func put_fins(row: int, k: int, c: Color, tips := Vector2.ZERO) -> void: put(3 * ROWS + row, k, Color(bent(c.r, tips.x), bent(c.g, tips.y), c.b, c.a))

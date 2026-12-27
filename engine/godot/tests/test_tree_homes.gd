@@ -4,7 +4,7 @@
 extends "res://tests/test_grey_garden.gd"
 const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
 	"roots": [[[41.0, 6.5, -18.4], [34.0, 8.2, -19.4], [31.7, 7.1, -20.2]], 1.9]}      # (27 Dec: today's trees stay, so one home at the violet roots; the hawkfish, the squirrelfish, the sergeant major and the clownfish wait for places of their own)
-const WHO := {"shrimps": "roots", "batfish": ""}
+const WHO := {"shrimps": "roots"}
 var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
 func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
 func _p3(q: Array) -> Vector3: return w(q[0], q[1], q[2])
@@ -23,7 +23,7 @@ func _calm() -> Array:
 		l.append(["mark", h])
 		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.35, 0.6 if q == HOMES[h][0][-1] else 1.5])
 		l.append(["look_home", h, 32.0]); l.append(["mark", h + " done"])
-	l.append(["look_home", "round", 60.0]); l.append(["end"]); return l      # then she turns round and looks after the batfish
+	l.append(["end"]); return l
 func _rushed() -> Array:
 	var l := []
 	for h in HOMES:
@@ -66,6 +66,6 @@ func _finish() -> void:
 		elif k != "batfish": bad += say.call("T3 " + k, fear.get(k, 0) > 0, "%d frights" % fear.get(k, 0))
 	var ms := {}; for k in WHO: var n = _plug(k); if n != null and n.get("ticks") != null and n.ticks > 0: ms[k] = snappedf(n.tick_ms / n.ticks, 0.001)
 	var all := 0.0; for k in ms: all += ms[k]
-	bad += say.call("T4", all < 0.6, "%.2f ms a tick, the batfish as grey shapes not counted" % all)
+	bad += say.call("T4", all < 0.6, "%.2f ms a tick" % all)
 	print("ms a tick ", ms); for q in log_: print("  ", q)
 	print("marks ", marks); print("ALL PASS" if bad == 0 else "FAILED %d" % bad); super._finish()
