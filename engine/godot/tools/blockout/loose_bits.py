@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""loose_bits.py 0.2.0 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
+"""loose_bits.py 0.3.0 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
 And Gary, zoomed in on the phone: "Lots of artifacts going on": scraps that hang in the water, rock that comes up through a leaf.
 Every coral's near shape is taken apart into what hangs together. A part STANDS ON SAND when its lowest end meets the sand and no rock is within REACH of it; it FLOATS when nothing (rock, sand, its own coral, a neighbour) is within GAP.
 Broad thin corals (plates, shelves) are also asked where a stone comes up THROUGH them: rock higher than the leaf over it, away from the stem, counted in 3 cm squares.
 A TIP ALONE is the end of an arm that comes out of a rock more than ALONE from the rest of its coral that shows: it reads as a crumb on the stone (0.2.0). Turning the coral by 15 degrees is mostly enough.
-usage: loose_bits.py scene.json [--near 8] [--json out.json]      in engine/godot, about 40 s; --near = metres from her way (0 = all)"""
+A TIP THROUGH A LEAF is a neighbour's arm that comes up out of a broad thin coral; LITTER IN A LEAF is a shell or a broken twig that lies on or in one; FAR FROM ROCK is a coral of which no part that shows is near a stone (0.3.0:
+rooted.py asks for the foot, and a foot two metres under the sand passed).
+usage: loose_bits.py scene.json [--near 8] [--json out.json]      in engine/godot, about 60 s; --near = metres from her way (0 = all)"""
 import json, os, sys
 import numpy as np
 from scipy.spatial import cKDTree
@@ -25,7 +27,10 @@ def parts(path, seen={}):
 def joined(G, n): return connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 1]], np.r_[G[:, 1], G[:, 2]])), (n, n)), directed=False)[1]
 
 
-def tips(V, F, M, T, sand, seen={}):      # V, F of one coral, M its seat, T rooted.rock(): [(size, place, how far from the rest)]
+SEEN = {}
+
+
+def tips(V, F, M, T, sand, seen=SEEN):      # V, F of one coral, M its seat, T rooted.rock(): [(size, place, how far from the rest)]
     if id(V) not in seen: U, w = np.unique((V / 1e-4).round().astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); X = np.zeros((len(U), 3)); X[w] = V; G = w[F]; seen[id(V)] = X, G, joined(G, len(X))
     X, G, lab = seen[id(V)]; W = X @ M[:, :3].T + M[:, 3]; d, i = T[0].query(W); out = (np.einsum("ij,ij->i", W - T[0].data[i], T[1][i]) > .004) | (d > .6)      # what stands out of the rock
     if out.all(): return []
@@ -75,9 +80,40 @@ def look(s, sand, line=None, near=8.0):
     return rows
 
 
+def leaves(s, sand, line=None, near=8.0):      # what comes up through broad thin corals or lies on them, and corals whose stone nobody can see
+    T = R.rock(s, sand)[0]; thin, rest, rows = [], [], []; close = lambda c: line is None or not near or np.linalg.norm(line - c, axis=1).min() < near + 2
+    for e in R.corals(s):
+        n = os.path.basename(e["file"])[:-4]
+        for i, m in enumerate(e["at"]):
+            M = np.array(m, float).reshape(3, 4); tips(parts(e["file"])[0], parts(e["file"])[1], M, (T, np.zeros_like(T.data)), sand); X, G, _ = SEEN[id(parts(e["file"])[0])]; q = X[::max(1, len(X) // 400)] @ M[:, :3].T + M[:, 3]; q = q[q[:, 2] - sand(q) > -.3]; far = float(T.query(q)[0].min()) if len(q) else 0
+            if far > .12: rows.append(dict(what="far from rock", piece=n, i=i, at=M[:, 3].round(2).tolist(), part=M[:, 3].round(2).tolist(), size=0, gap=round(far, 2)))
+            if close(M[:, 3]): (thin if any(t in n for t in THIN) else rest).append((n, i, M, X, G))
+    all_ = []
+    for n, i, M, X, G in thin:
+        W = X @ M[:, :3].T + M[:, 3]; a, b, c = (W[G[:, k]] for k in range(3)); f = np.cross(b - a, c - a); N = np.zeros_like(W); [np.add.at(N, G[:, k], f) for k in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]; up = N @ M[:, 2] > 0; Wu, Nu = W[up], N[up]; t = cKDTree(Wu); r = np.linalg.norm(W - M[:, 3], axis=1).max(); all_.append(np.concatenate([W, (a + b + c) / 3]))
+        for g, j, B, Y0, H in rest:
+            if np.linalg.norm(M[:, 3] - B[:, 3]) > r + 1.2: continue
+            Y = Y0 @ B[:, :3].T + B[:, 3]; d, q = t.query(Y, distance_upper_bound=.16); on = np.isfinite(d); q = np.where(on, q, 0); h = np.where(on, np.einsum("ij,ij->i", Y - Wu[q], Nu[q]), -1); side = np.sqrt(np.maximum(np.where(on, d * d, 1) - h * h, 0)); E = H[(on & (h > 0) & (side < .075))[H].all(1)]
+            if not len(E): continue
+            lab = joined(E, len(Y)); ij = np.r_[H[:, :2], H[:, 1:]]
+            for u in np.unique(lab[E[:, 0]]):
+                v = lab == u; w = float(np.linalg.norm(np.ptp(Y[v], axis=0))); ring = np.unique(np.r_[ij[v[ij[:, 0]], 1], ij[v[ij[:, 1]], 0]]); ring = ring[~v[ring]]
+                if .02 < w < .2 and h[v].max() < .12 and len(ring) and (h[ring] <= .004).mean() > .8:
+                    others = np.setdiff1d(np.flatnonzero((h > 0) | ~on), np.flatnonzero(v)); m = Y[v].mean(0); off = float(np.linalg.norm(Y[others] - m, axis=1).min()) - w / 2 if len(others) else 9
+                    if off > .05: rows.append(dict(what="tip through a leaf", piece=g, i=j, at=B[:, 3].round(2).tolist(), part=m.round(2).tolist(), size=round(w, 2), gap=round(off, 2)))
+    if all_:
+        t = cKDTree(np.concatenate(all_))
+        for e in s["reef"]:
+            n = os.path.basename(e["file"])[:-4]
+            if not n.startswith(("seam_", "debris_")): continue
+            A = np.array(e["at"], float).reshape(-1, 3, 4); d = t.query(A[:, :, 3])[0]
+            rows += [dict(what="litter in a leaf", piece=n, i=int(i), at=A[i, :, 3].round(2).tolist(), part=A[i, :, 3].round(2).tolist(), size=0, gap=round(float(d[i]), 3)) for i in np.flatnonzero(d < .025)]
+    return rows
+
+
 if __name__ == "__main__":
     a = sys.argv; s = json.load(open(a[1])); box = "sandboxes/calm_garden"; prof = json.load(open(box + "/profile.json")); near = float(a[a.index("--near") + 1]) if "--near" in a else 8.0
-    rows = look(s, R.g.Sand(box, prof["ground"]), C.way(prof["ways"]), near); rows.sort(key=lambda r: (r["what"], -r["size"]))
-    for r in rows: print("%-16s %-34s at %-24s part %-24s size %.3f %s" % (r["what"], r["piece"], r["at"], r["part"], r["size"], "".join("%s %s " % (k, r[k]) for k in ("rock", "gap", "up") if k in r)))
-    n = {w: sum(r["what"] == w for r in rows) for w in ("stands on sand", "floats", "rock through it", "tip alone")}; print("LOOSE", n)
+    sand = R.g.Sand(box, prof["ground"]); rows = look(s, sand, C.way(prof["ways"]), near) + leaves(s, sand, C.way(prof["ways"]), near); rows.sort(key=lambda r: (r["what"], -r["size"]))
+    for r in rows: print("%-19s %-34s at %-24s part %-24s size %.3f %s" % (r["what"], r["piece"], r["at"], r["part"], r["size"], "".join("%s %s " % (k, r[k]) for k in ("rock", "gap", "up") if k in r)))
+    n = {w: sum(r["what"] == w for r in rows) for w in ("stands on sand", "floats", "rock through it", "tip alone", "tip through a leaf", "litter in a leaf", "far from rock")}; print("LOOSE", n)
     if "--json" in a: json.dump(rows, open(a[a.index("--json") + 1], "w"))
