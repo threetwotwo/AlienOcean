@@ -815,45 +815,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "7eb22878fa2d0b3586c7ecf5f97d6c59",
-   "bytes": 556943,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "e895a6040020c38aa28504af61060ba0",
+   "bytes": 553532,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "0ff271724943a9547f8f07ae10c07449",
-   "bytes": 557692,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "69b8e6ba6792d8b5d7a2f308d547f475",
+   "bytes": 554922,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "85a7703ab9b9a4dbf7aacd707a2316b1",
-   "bytes": 553846,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "6c2c0a1e659c53e3f9be6419a0185f24",
+   "bytes": 551778,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c62f6f0330577dad06dc2c35e2931709",
-   "bytes": 479170,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "dd69dcb8ca1d90da1eddb0963475fe2f",
+   "bytes": 479105,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "1b856f3b864ab02883dfa8b01616b13c",
-   "bytes": 476508,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "93a076f226740c7d92b8e62b986bf7e4",
+   "bytes": 477286,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "06405902466877ae82a2965b3456248d",
-   "bytes": 477982,
-   "store": "project files plans/look_refs/girl_live_740/",
-   "built_by": "LC1 render of main 59a8622b, 26 Dec: the finished girl treads water in the lagoon (PR 733) where the grey swimmer was. Only the blocks at her differ from the refs before (fsr2_628): 23 to 37 of 480; with AO_GIRL_BODY=standin main still matches those (worst 2.08). Before/after in the store"
+   "md5": "675943e35c8dd642a2187ff7cc6583aa",
+   "bytes": 478604,
+   "store": "project files plans/look_refs/girl_jets_803/",
+   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

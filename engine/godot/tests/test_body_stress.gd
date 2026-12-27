@@ -768,7 +768,7 @@ func _define_cases() -> void:
 	var swim := {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}
 	_case("B20 swim cruise then sprint", "pool", swim, 12.0, func(tt):
 		var k = _pk(Vector2(0, 1)); k.thrust = 1.0 if tt > 6.0 else 0.0; return k,
-		{"wave": [{"name": "cruise", "kind": "stroke", "t": [2.5, 6.0]}, {"name": "sprint", "kind": "stroke", "t": [8.5, 12.0]}]})
+		{"jets": false, "wave": [{"name": "cruise", "kind": "stroke", "t": [2.5, 6.0]}, {"name": "sprint", "kind": "stroke", "t": [8.5, 12.0]}]})
 	_case("B21 swim tight turns", "pool", swim, 12.0, func(tt):
 		var k = _pk(Vector2(0, 1), tt * 2.2); k.thrust = 1.0 if fmod(tt, 4.0) < 2.0 else 0.0; return k,
 		{"wave": [{"name": "turns", "kind": "report", "t": [2.0, 12.0]}]})
@@ -880,7 +880,7 @@ func _define_cases() -> void:
 		func(tt):
 			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 30.0) else Vector2.ZERO, maxf(0.0, tt - 31.0) * 0.45)
 			k.thrust = 1.0 if (tt >= 11.0 and tt < 17.0) else 0.0
-			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.0, 4.0]}, {"name": "cruise", "kind": "stroke", "t": [7.0, 11.0]},
+			return k, {"jets": false, "wave": [{"name": "hover", "kind": "calm", "t": [1.0, 4.0]}, {"name": "cruise", "kind": "stroke", "t": [7.0, 11.0]},
 				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [26.5, 29.5]},
 				{"name": "turn", "kind": "stroke", "t": [34.0, 39.0]}]})
 	_case("B71 swim wave: slow paddle, then dive and climb at cruise", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
@@ -905,10 +905,18 @@ func _define_cases() -> void:
 		func(tt):
 			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or (tt >= 28.5 and tt < 47.0))) else Vector2.ZERO, clampf(tt - 35.0, 0.0, 13.5) * 0.55)
 			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
-			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
+			return k, {"jets": false, "wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
 				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "drift", "kind": "report", "t": [27.3, 28.5]},
 				{"name": "turn", "kind": "stroke", "t": [37.0, 47.0]},
 				{"name": "mix", "kind": "mix", "t": [9.0, 27.0]}]})
+	# (her jets, 27 Dec 2026: the jets on her backpack push her and her legs rest) B20, B70 and B101 judge the sprint KICK, which a body without jets still swims by: they run with the
+	# jets off (opts "jets"). B120 is the same water with them on: strokes, jets in a turn, strokes, the button half down, let go, jets from a hover, strokes; every tick rule
+	# (J1..J14, J94, J164) judges it, tests/test_girl_jets.gd judges how she goes
+	_case("B120 her jets: strokes, jets in a turn, strokes, half, let go, from a hover", "pool", {"start": Vector3(0, -8, 60), "mode": Motor.Mode.SWIM}, 40.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if (tt >= 1.0 and tt < 24.0) or tt >= 30.0 else Vector2.ZERO, clampf(tt - 8.0, 0.0, 2.5) * 0.9, 0.35 * sin(maxf(0.0, tt - 11.0) * 0.8) if tt < 24.0 else 0.0)
+			k.thrust = 1.0 if (tt >= 6.0 and tt < 13.0) or (tt >= 30.0 and tt < 34.0) else (0.5 if tt >= 18.0 and tt < 23.0 else 0.0)
+			return k, {"breath": {"exert": [10.0, 13.0]}, "wave": [{"name": "jets", "kind": "report", "t": [8.0, 13.0]}, {"name": "strokes", "kind": "stroke", "t": [35.5, 40.0]}]})
 	_hd_cases()     # (head upgrade)
 	_rf_cases()     # (reflex)
 	for m in monkey_runs:
@@ -965,6 +973,7 @@ func _start_next() -> bool:
 	body.global_position = cur.p.start
 	if cur.p.has("mode"): body.motor.mode = cur.p.mode
 	rig = Rig.new()
+	if cur.opts.get("jets", true) == false: rig.jets_push = false     # (her jets, 27 Dec 2026) the case judges the sprint kick itself
 	if film != "":
 		_film_setup()
 	if fault == "elbowfree": rig.elbow_limit_on = false     # (r6 elbows) planted: the arms as their callers' poles drew them, no anatomical limit (the state before r6: J94)
