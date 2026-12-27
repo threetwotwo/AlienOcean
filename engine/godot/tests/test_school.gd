@@ -896,7 +896,7 @@ func _run() -> void:
 			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
 			for m in [ms52[-1], ms52[2]]:
 				var b := 0
-				for k in m.get_surface_count(): if m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m.surface_get_arrays(b)[Mesh.ARRAY_VERTEX].size(): b = k
+				for k in m.get_surface_count(): if m.surface_get_material(k).get_shader_parameter("alpha_mode") != 1 and m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m.surface_get_arrays(b)[Mesh.ARRAY_VERTEX].size(): b = k      # (never the fins: since their feet grew they hold more points than the skin on four of the five, and the test read those, 27 Dec)
 				skins.append(m.surface_get_arrays(b))
 			var V: PackedVector3Array = skins[0][Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = skins[0][Mesh.ARRAY_NORMAL]; var cells := {}
 			for k in V.size(): var c := Vector3i((V[k] * 40.0).floor()); if not cells.has(c): cells[c] = []
