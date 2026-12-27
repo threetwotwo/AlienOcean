@@ -1,6 +1,6 @@
 ## Blockout round 0.1.0 (blockout kit, ecosystem thread, 23 Dec 2026): draws core/m35_lives/round.gd in plain shapes: a small group of tall, flat fish (longfin batfish) that goes one round all day as one.
 ## A GameRoot plug, and a thing she can film. How much free water there is along the round is felt once, with balls.
-## Record "round": {seed, species, label, way: [[x, y, z], ...] closed, gate: which of them, params}
+## Record "round": {seed, species, label, way: [[x, y, z], ...] closed, gate: which of them, params, rubs: [{p: [x, y, z] a point of a smooth cheek of wood, n: which way it faces}]}
 extends Node3D
 
 const Round := preload("res://core/m35_lives/round.gd")
@@ -15,7 +15,8 @@ func room_at(q: Vector3) -> float:            # the largest ball of free water r
 		if sp.intersect_shape(par, 1).is_empty(): lo = s.radius
 		else: hi = s.radius
 	return lo
-func feel() -> void: _set = true; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
+func feel() -> void:
+	_set = true; round_.rubs = rec.get("rubs", []).map(func(q): return {"p": _w(q.p), "n": Vector3(q.n[0], q.n[2], -float(q.n[1])).normalized()}); round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
 
 func _ready() -> void:
 	name = "Round"; SeaFloorMap.mark_mover(self); add_to_group("observe_subjects"); _mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D; _mm.mesh = _mesh(); _mm.instance_count = int(rec.get("params", {}).get("n", Round.DEF.n)); _mm.visible_instance_count = 0
@@ -51,7 +52,7 @@ func _process(_d: float) -> void:
 	var far: bool = round_.mid().distance_to(_eye) > 55.0; _mm.visible_instance_count = 0 if far else round_.fish.size()
 	if far: return
 	for i in round_.fish.size():
-		var f = round_.fish[i]; var b := Basis.looking_at(f.face, Vector3.UP) * Basis(Vector3.UP, 0.10 * sin(_t * (2.0 + 3.0 * f.vel.length()) + f.ph)); _mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.9 + 0.2 * f.bold)), f.pos))
+		var f = round_.fish[i]; var b := Basis.looking_at(f.face, Vector3.UP) * Basis(Vector3.BACK, f.roll) * Basis(Vector3.UP, 0.10 * sin(_t * (2.0 + 3.0 * f.vel.length()) + f.ph)); _mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.9 + 0.2 * f.bold)), f.pos))
 
 func observe_subject(eye: Vector3, _fwd: Vector3) -> Dictionary:
 	if not _set or round_.mid().distance_to(eye) > 24.0: return {}

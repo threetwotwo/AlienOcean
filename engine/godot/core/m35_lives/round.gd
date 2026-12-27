@@ -1,9 +1,10 @@
-## M35 Lives, the round 0.1.0 (ecosystem thread, 23 Dec 2026): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
+## M35 Lives, the round 0.2.0 (ecosystem thread, 27 Dec 2026): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
 ## curious on her side and in front), squeezes in where the way is narrow and opens again behind. They know her, or not:
 ##   a rush           they are off down the way, whichever way leads from her, and shy of her for a while
 ##   calm company     they wait before the gate for her (the stage manager's rule: longer, never anything new), nearer each round
 ##   she swims along  they go at her pace, leave her a place among them, and wait when she stops
-## Real and ours: sandboxes/grey_giants/PASS.md. Engine-free, seeded, fixed step.
+##   the wood         where the way passes a smooth cheek of wood (`rubs`), now and then one of them leans over and flicks its side along it, as fish do to be rid of what itches; never the same one twice running
+## Real and ours: sandboxes/grey_giants/PASS.md, the rub sandboxes/grey_tree_homes/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
@@ -15,7 +16,7 @@ const STEP := 0.25
 
 class Fish:
 	extends RefCounted
-	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0
+	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0; var roll := 0.0; var rub := {}      # roll: how far it leans over (rad, its back toward its left when over 0)
 
 var p := {}
 var pts := PackedVector3Array()          # the round, closed, one point every STEP metres
@@ -31,6 +32,8 @@ var events: Array = []
 var t := 0.0
 var _waited := false; var _way := 1.0; var _wide := 1.0; var _spread := 1.0
 var _shy := 0.0
+var rubs: Array = []                      # [{p: a point of the wood, n: which way it faces, s: m along the round (setup)}]
+var _rng := RandomNumberGenerator.new(); var _last := []      # the last three that did it
 var _new := false; var _mid := Vector3.ZERO
 
 ## route: points of the round (closed). gate_i: which of them is the gate. room_at: Callable(Vector3) -> m of free water.
@@ -53,7 +56,10 @@ func setup(route: PackedVector3Array, gate_i: int, room_at: Callable, seed_: int
 	for i in int(p.n):
 		var f := Fish.new(); f.bold = g.bold[i]; f.curious = g.curious[i]; f.k = Nature.pace_k(g.lively[i]); f.ph = r.randf() * TAU; var a := TAU * i / float(p.n) + r.randf_range(-0.25, 0.25); var far := 0.0 if i == 0 else 1.0
 		f.slot = Vector3(far * cos(a) * 1.05, far * sin(a) * 0.62 + r.randf_range(-0.12, 0.12), (i / (float(p.n) - 1.0) - 0.5) * 2.6 + 0.5 * (f.bold - 0.5)); fish.append(f); f.pos = _place(f, Vector3(0, 1e6, 0)); f.face = _dir(c)
-	fish.map(func(f): f.vel = f.face * float(p.cruise)); v = p.cruise
+	fish.map(func(f): f.vel = f.face * float(p.cruise)); v = p.cruise; _rng.seed = seed_ + 7
+	for q in rubs:
+		var best := INF
+		for i in pts.size(): var d := pts[i].distance_squared_to(q.p); if d < best: best = d; q["s"] = i * STEP
 
 func at(s: float) -> Vector3: var u := fposmod(s, length) / STEP; var i := int(u) % pts.size(); return pts[i].lerp(pts[(i + 1) % pts.size()], u - floorf(u))
 func _dir(s: float) -> Vector3: return (at(s + 0.6) - at(s - 0.6)).normalized()
@@ -102,7 +108,38 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if state_t > 8.0 and near > 7.5 or state_t > 40.0: _to(GO); _waited = false; _say("together again")
 	her_s = hs; v = lerpf(v, goal, 1.0 - exp(-pull * dt)); var was := c; c = fposmod(c + v * dt, length)
 	if v > 0.0 and _gap(was, gate) > 0.0 and _gap(c, gate) <= 0.0 and absf(_gap(c, gate)) < 1.0: rounds += 1; _say("through the gate")
-	for f in fish: _swim(f, her, dt)
+	if state in [GO, WITH] and v > 0.2: _itch(was)
+	for f in fish: if not f.rub.has("a") or not _rubs(f, dt): _swim(f, her, dt)
+
+const RUB_AHEAD := 1.3; const RUB_V := 0.95; const RUB_M := 0.22; const THICK := 0.075      # m before the place it turns for it; m/s along the wood; m it rubs along; half a fish's thickness as a share of its length
+const LEAN := 0.95                         # rad: how far it leans over, its flank to the wood
+var long := 0.45                           # m, a fish
+
+## The group comes by a smooth cheek: one of those on that side turns for it.
+func _itch(was: float) -> void:
+	for q in rubs:
+		var due := false; var those := []
+		for f: Fish in fish:
+			var s: float = was + f.slot.z; var a := _gap(s, q.s); if a > RUB_AHEAD and a - v * 0.05 - 0.02 <= RUB_AHEAD and f.rub.is_empty(): due = true
+			if not _last.has(f) and f.rub.is_empty() and a > 0.8 and a < 2.2 and (f.pos - q.p).dot(q.n) > 0.15: those.append(f)
+		if not due or those.is_empty() or t < float(q.get("next", 0.0)): continue
+		if _rng.randf() > 0.8: q["next"] = t + 20.0; continue
+		var way: Vector3 = _dir(q.s); way = (way - q.n * way.dot(q.n)).normalized(); q["next"] = t + 20.0; var who: Fish = those[_rng.randi() % those.size()]; _last.append(who); if _last.size() > 3: _last.pop_front()
+		var to: Vector3 = q.p + q.n * THICK * long - way * RUB_M * 0.5; who.rub = {"t": 0.0, "a": who.pos, "va": who.vel, "b": to, "way": way, "n": q.n, "secs": maxf(who.pos.distance_to(to) / 0.75, 0.6)}
+
+## One on its way to the wood, along it, and off again. false: it is back with the others.
+func _rubs(f: Fish, dt: float) -> bool:
+	var r := f.rub; r.t += dt; var secs: float = r.secs; var on: float = RUB_M / RUB_V
+	if state == SHY: f.rub = {}; return false
+	var lean := LEAN * (1.0 if (r.way as Vector3).cross(Vector3.UP).dot(r.n) > 0.0 else -1.0)
+	if r.t <= secs:                            # there on a curve: it leaves as it swam and arrives along the wood
+		var u: float = r.t / secs; var a: Vector3 = r.a; var a1: Vector3 = a + r.va * secs / 3.0; var b: Vector3 = r.b; var b1: Vector3 = b - r.way * RUB_V * secs / 3.0
+		f.pos = a.bezier_interpolate(a1, b1, b, u); f.vel = a.bezier_derivative(a1, b1, b, u) / secs; f.roll = lean * smoothstep(secs - 0.45, secs, r.t)
+	elif r.t <= secs + on:
+		f.pos = r.b + r.way * RUB_V * (r.t - secs); f.vel = r.way * RUB_V; f.roll = lean
+		if not r.has("said"): r["said"] = true; _say("rub %d" % fish.find(f))
+	else: f.rub = {"off": lean, "t": 0.0}; return false
+	f.face = f.face.slerp(f.vel.normalized(), 1.0 - exp(-7.0 * dt)).normalized(); return true
 
 func _run(her: Vector3, way: float) -> float: return at(c + way * 7.0).distance_to(her)          # how far from her that way leads
 
@@ -112,6 +149,8 @@ func _near_s(q: Vector3) -> float:            # her place along the round, near 
 	var i := int(best); var a := pts[posmod(i - 1, pts.size())]; var b := pts[posmod(i + 1, pts.size())]; var u := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), 1e-6), 0.0, 1.0); return fposmod((i - 1 + 2.0 * u) * STEP, length)
 
 func _swim(f: Fish, her: Vector3, dt: float) -> void:
+	if f.roll != 0.0:                          # it shakes itself upright and falls in again
+		f.roll *= exp(-4.5 * dt); if absf(f.roll) < 0.01: f.roll = 0.0; f.rub = {}
 	var q := _place(f, her); var want := _dir(c + f.slot.z) * v + (q - f.pos) * (2.6 if state == SHY else 0.9); var most := (float(p.flee) * 1.15 if state == SHY else float(p.most) * 1.25) * f.k; want = want.limit_length(most)
 	for o in fish:
 		if o == f: continue
