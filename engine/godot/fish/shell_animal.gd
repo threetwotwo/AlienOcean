@@ -115,7 +115,7 @@ var _beat := 0
 var _net: MeshInstance3D
 var _net_at := Vector3.INF
 var _net_way := Vector3.ZERO
-var _net_stand := Vector3.INF
+var _net_seen := Vector3.ZERO
 var _net_drawn := Vector3.ZERO
 var _net_p := PackedVector3Array()
 var _net_ix := PackedInt32Array()
@@ -128,14 +128,12 @@ func _contact(up: Vector3) -> void:
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
-	var stand := global_position; for l in legs: stand += (l.at as Vector3) * float(l.n * 2 + int(l.left)) + Vector3.ONE * float(l.k >= 1.0)
-	if stand == _net_stand and _net_at == _net_drawn: return      # nothing has moved: the shade on the ground stays
-	_net_stand = stand; _net_drawn = _net_at
-	var c := PackedColorArray(); var u := unit * size; var mid := global_transform * Vector3(0, 0, _belly.y)
-	for p in _net_p:
-		var d := p - mid; d -= up * d.dot(up); var a := d.dot(sd) / (_belly.x * size); var b := d.dot(fw) / (_belly.z * size); var k := 0.62 * exp(-(a * a + b * b) * 0.9)
-		for l in legs: var q := (l.at as Vector3).distance_squared_to(p) / (u * u * 0.05); if q < 6.0: k = maxf(k, 0.55 * exp(-q) * float(l.k >= 1.0))
-		var e := maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far; c.append(Color(k * smoothstep(1.0, 0.8, e), 0, 0))
+	var u := unit * size; var mat := _net.material_override as ShaderMaterial; var feet_: Array = legs.map(func(l): return Vector4(l.at.x, l.at.y, l.at.z, 1.0 - smoothstep(0.0, 0.25 * u, ((l.at as Vector3) - (l.to as Vector3)).dot(up)) if l.k < 1.0 else 1.0))      # (a lifted foot takes its shade away)
+	while feet_.size() < 10: feet_.append(Vector4.ZERO)
+	mat.set_shader_parameter("feet", feet_); mat.set_shader_parameter("unit", u); mat.set_shader_parameter("mid", global_transform * Vector3(0, 0, _belly.y)); mat.set_shader_parameter("side", sd / (_belly.x * size)); mat.set_shader_parameter("ahead", fw / (_belly.z * size))
+	if _net_at == _net_drawn and fw == _net_seen: return
+	_net_drawn = _net_at; _net_seen = fw
+	var c := PackedColorArray(); for p in _net_p: c.append(Color(smoothstep(1.0, 0.7, maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far), 0, 0))
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _net_p; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = _net_ix; var am := _net.mesh as ArrayMesh; am.clear_surfaces(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
 ## Feet: stand, or step to where the body will be when they land
