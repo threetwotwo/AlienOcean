@@ -1,6 +1,6 @@
 ## Shell animal 0.1.0: a creature in a jointed shell (creatures/shell/): shrimps now, crabs next. A mind owns the way, this body follows:
 ##   pose(pos, face, up, dt)          every tick: the point on the ground under its middle, the way it looks, the ground's up. The feet plant and step by themselves to keep up
-##   show(reason, strength, toward)   as fish/acting.gd: "her", "rival" (threat), "food", "fright", "calm"
+##   feel(reason, strength, toward)   as fish/acting.gd: "her", "rival" (threat), "food", "fright", "calm"
 ## Each foot stands still in the world until its place under the body has moved too far off, then it lifts, swings and is set down where the ground is; never two neighbours at once.
 ## Reads: feet() and claws() in the world, top_speed(), turn_rate(): what its legs can keep up with. ground = how it finds the floor (world), a ray on layer 1 unless set.
 class_name ShellAnimal
@@ -32,7 +32,7 @@ var _set := false
 var _walk := 0.0                      # 0 stands .. 1 walks at full speed
 
 func wear(folder: String) -> bool:
-	dir = folder; SeaFloorMap.mark_mover(self)
+	dir = folder
 	if not ResourceLoader.exists(dir + FILES[0]): push_warning("ShellAnimal: no mesh in %s, run tools/fetch_assets.py" % dir); return false
 	skin = ShaderMaterial.new(); skin.shader = preload("res://fish/shell.gdshader")
 	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.35, "cl_spec_rough_min": 0.3}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.35, "cl_spec_rough_min": 0.3}[k])
@@ -48,7 +48,7 @@ func wear(folder: String) -> bool:
 		if i == 0 and src.get_parent() == null: src.free()
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
-	_legs(); return true
+	_legs(); SeaFloorMap.mark_mover(self); return true      # last: it goes through the meshes that are there
 
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
 func _legs() -> void:
@@ -64,7 +64,7 @@ func top_speed() -> float: return gait.reach * unit * size / gait.step_s * 0.8  
 func turn_rate() -> float: return 2.0                                                  # rad/s
 func feet() -> PackedVector3Array: return PackedVector3Array(legs.map(func(l): return l.at))
 func claws() -> PackedVector3Array: return PackedVector3Array()
-func show(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
+func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
 
 func _floor(p: Vector3, up: Vector3) -> Vector3:
 	if ground.is_valid(): return ground.call(p, up)

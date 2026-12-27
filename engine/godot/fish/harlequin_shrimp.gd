@@ -1,5 +1,5 @@
 ## Harlequin shrimp 0.1.0 (Hymenocera picta), about 9 cm here from claw to tail. Lives in pairs, eats sea stars, holds two painted claws before it like shields and rocks them slowly.
-## Its feelers' flaps flick all the time: it smells with them. What it shows for each reason (fish/shell_animal.gd show):
+## Its feelers' flaps flick all the time: it smells with them. What it shows for each reason (fish/shell_animal.gd feel):
 ##   her: turns eyes and flaps to you, claws half up; rival: claws high and wide; food: the small claws pick, one after the other; fright: claws shut before the face, tail tucked.
 ## ESTIMATES, no measurement found: how fast it rocks (2.6 s) and how often it flicks.
 class_name HarlequinShrimp
