@@ -1173,8 +1173,8 @@ def ray_wedges(ph, tv, seed):
     margin, with no line at its sides; no two alike. 0 .. 1; drawn as far as a record's split is under 1."""
     from scipy.ndimage import map_coordinates
     ph, tv = np.asarray(ph, float), np.asarray(tv, float); r = np.random.default_rng(seed + 900); n = int(np.max(ph)) + 3; A = r.uniform(0, 1, (n, 5)); k = np.clip(np.round(ph), 0, n - 1); at = lambda c: A[k.astype(int), c]
-    x = np.abs(ph - k - 0.12 * (at(0) - 0.5) * tv); w = np.interp(tv, *RAY_WEDGE[0]) * (0.75 + 0.5 * at(1)); end = RAY_WEDGE[1][0] + (at(2) - 0.5) * 0.2; soft = 0.35 * w + 0.03
-    ease = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1)); return ease((w + soft - x) / (2 * soft)) * ease((tv - 0.12) / 0.25) * ease((end + RAY_WEDGE[1][1] - tv) / RAY_WEDGE[1][1]) * (0.7 + 0.3 * at(3))
+    x = np.abs(ph - k - 0.12 * (at(0) - 0.5) * tv); w = np.interp(tv, *RAY_WEDGE[0]) * (0.75 + 0.5 * at(1)); end = RAY_WEDGE[1][0] + (at(2) - 0.5) * 0.2; soft = 0.6 * w + 0.03
+    ease = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1)); return ease((w + soft - x) / (2 * soft)) * ease((tv - 0.10 * at(0)) / (0.45 + 0.25 * at(2))) * ease((end + RAY_WEDGE[1][1] - tv) / RAY_WEDGE[1][1]) * (0.7 + 0.3 * at(3))      # (each pales on its own way up from the root: begun together at a quarter of the way they stood in the game as a row of white needles, 27 Dec)
 
 
 def tail_strands(ph, tv, seed):

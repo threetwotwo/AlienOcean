@@ -773,9 +773,9 @@
    "name": "yellow side, fading to white in front and below",
    "fins": true,
    "lab": [
-    91,
-    -6,
-    36
+    89,
+    -4,
+    42
    ],
    "outlines": [
     [
@@ -1060,9 +1060,9 @@
    "name": "deeper lemon close before the second band",
    "fins": true,
    "lab": [
-    88,
-    -9,
-    58
+    84,
+    -2,
+    64
    ],
    "outlines": [
     [
@@ -1426,9 +1426,9 @@
    "name": "yellow behind the second band, over the fins' rear and the tail's root",
    "fins": true,
    "lab": [
-    90,
-    -9,
-    66
+    84,
+    -1,
+    72
    ],
    "outlines": [
     [
@@ -1742,8 +1742,12 @@
      ]
     ]
    ],
-   "fade_SL": 0.006,
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "fade_SL": 0.012,
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
   },
   {
    "name": "greener toward the edge of the back fin",
@@ -2337,15 +2341,30 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), iNaturalist 253356402 (flash: colours and face)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), iNaturalist 253356402 (flash: colours and face)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   },
+   "heart": {
+    "lab": [
+     15,
+     3,
+     -12
+    ],
+    "down": [
+     0.75,
+     -0.1
+    ]
+   }
   },
   {
    "name": "red brown of the breast and behind the gill",
    "fins": false,
    "lab": [
-    17,
-    11,
-    9
+    22,
+    13,
+    11
    ],
    "outlines": [
     [
@@ -2551,9 +2570,9 @@
    "name": "warm brown where the front band runs up the back",
    "fins": false,
    "lab": [
-    13,
-    5,
-    4
+    17,
+    7,
+    5
    ],
    "outlines": [
     [
@@ -3556,6 +3575,10 @@
     ]
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   },
    "thin": [
     [
      0.8258,
@@ -3569,15 +3592,26 @@
      0.035,
      0.45
     ]
-   ]
+   ],
+   "heart": {
+    "lab": [
+     12,
+     2,
+     -9
+    ],
+    "down": [
+     0.7,
+     -0.6
+    ]
+   }
   },
   {
    "name": "white line behind the second band",
    "fins": true,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -4033,7 +4067,8 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
@@ -4434,16 +4469,17 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white hem of the back fin",
    "fins": true,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -4803,7 +4839,8 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
@@ -5236,16 +5273,17 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white cheek, from the horns down to the chin and out along the throat",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -5254,196 +5292,200 @@
       0.154
      ],
      [
-      0.2414,
-      0.1474
+      0.24,
+      0.1497
      ],
      [
-      0.2448,
-      0.1391
+      0.2427,
+      0.1448
      ],
      [
-      0.2473,
-      0.129
+      0.2449,
+      0.1389
      ],
      [
-      0.2494,
-      0.118
+      0.2466,
+      0.1321
      ],
      [
-      0.2508,
-      0.1072
+      0.2482,
+      0.1248
+     ],
+     [
+      0.2495,
+      0.1173
+     ],
+     [
+      0.2505,
+      0.11
+     ],
+     [
+      0.2509,
+      0.1031
      ],
      [
       0.2504,
-      0.0973
+      0.0968
      ],
      [
-      0.2487,
-      0.0881
+      0.2493,
+      0.0905
      ],
      [
-      0.2465,
-      0.0802
+      0.2476,
+      0.0835
      ],
      [
-      0.2443,
-      0.0719
+      0.2454,
+      0.0755
      ],
      [
-      0.242,
-      0.0635
+      0.243,
+      0.0669
      ],
      [
-      0.2397,
-      0.0546
+      0.2405,
+      0.0578
      ],
      [
-      0.2371,
-      0.0452
-     ],
-     [
-      0.2345,
-      0.0357
-     ],
-     [
-      0.2317,
-      0.0263
-     ],
-     [
-      0.2287,
-      0.0173
-     ],
-     [
-      0.2256,
-      0.0086
-     ],
-     [
-      0.2222,
-      0.0
-     ],
-     [
-      0.2188,
-      -0.0085
-     ],
-     [
-      0.2154,
-      -0.017
-     ],
-     [
-      0.2121,
-      -0.0253
-     ],
-     [
-      0.2091,
-      -0.0331
-     ],
-     [
-      0.2065,
-      -0.04
-     ],
-     [
-      0.2044,
-      -0.0462
-     ],
-     [
-      0.2025,
-      -0.052
-     ],
-     [
-      0.2037,
-      -0.0564
-     ],
-     [
-      0.2045,
-      -0.0614
-     ],
-     [
-      0.2043,
-      -0.0675
-     ],
-     [
-      0.2035,
-      -0.0747
-     ],
-     [
-      0.2023,
-      -0.0827
-     ],
-     [
-      0.2012,
-      -0.0911
-     ],
-     [
-      0.2003,
-      -0.0998
-     ],
-     [
-      0.1997,
-      -0.109
-     ],
-     [
-      0.1996,
-      -0.1183
-     ],
-     [
-      0.2001,
-      -0.1278
-     ],
-     [
-      0.2012,
-      -0.1374
-     ],
-     [
-      0.2029,
-      -0.1471
-     ],
-     [
-      0.2052,
-      -0.1567
-     ],
-     [
-      0.2078,
-      -0.1659
-     ],
-     [
-      0.2109,
-      -0.1749
-     ],
-     [
-      0.2142,
-      -0.1837
-     ],
-     [
-      0.2179,
-      -0.1924
-     ],
-     [
-      0.2218,
-      -0.201
-     ],
-     [
-      0.226,
-      -0.2095
-     ],
-     [
-      0.2306,
-      -0.2178
+      0.2381,
+      0.0485
      ],
      [
       0.2354,
-      -0.2259
+      0.0391
      ],
      [
-      0.2406,
-      -0.2336
+      0.2328,
+      0.0298
      ],
      [
-      0.2461,
-      -0.2409
+      0.2299,
+      0.0207
      ],
      [
-      0.2516,
-      -0.248
+      0.2268,
+      0.0119
+     ],
+     [
+      0.2235,
+      0.0033
+     ],
+     [
+      0.2201,
+      -0.0052
+     ],
+     [
+      0.2167,
+      -0.0137
+     ],
+     [
+      0.2134,
+      -0.0221
+     ],
+     [
+      0.2103,
+      -0.03
+     ],
+     [
+      0.2075,
+      -0.0374
+     ],
+     [
+      0.2052,
+      -0.044
+     ],
+     [
+      0.2033,
+      -0.0506
+     ],
+     [
+      0.2021,
+      -0.0579
+     ],
+     [
+      0.2014,
+      -0.0661
+     ],
+     [
+      0.2009,
+      -0.075
+     ],
+     [
+      0.2005,
+      -0.0842
+     ],
+     [
+      0.2,
+      -0.0934
+     ],
+     [
+      0.1997,
+      -0.1026
+     ],
+     [
+      0.1994,
+      -0.1121
+     ],
+     [
+      0.1997,
+      -0.1217
+     ],
+     [
+      0.2005,
+      -0.1316
+     ],
+     [
+      0.202,
+      -0.1418
+     ],
+     [
+      0.2041,
+      -0.1517
+     ],
+     [
+      0.2066,
+      -0.1616
+     ],
+     [
+      0.2096,
+      -0.1712
+     ],
+     [
+      0.2128,
+      -0.1803
+     ],
+     [
+      0.2165,
+      -0.1894
+     ],
+     [
+      0.2207,
+      -0.1984
+     ],
+     [
+      0.225,
+      -0.2073
+     ],
+     [
+      0.2296,
+      -0.216
+     ],
+     [
+      0.2346,
+      -0.2245
+     ],
+     [
+      0.2399,
+      -0.2326
+     ],
+     [
+      0.2455,
+      -0.2403
+     ],
+     [
+      0.2514,
+      -0.2477
      ],
      [
       0.2574,
@@ -5470,100 +5512,96 @@
       -0.3049
      ],
      [
-      0.2376,
-      -0.297
+      0.2374,
+      -0.2967
      ],
      [
-      0.2329,
-      -0.2892
+      0.2325,
+      -0.2886
      ],
      [
-      0.2282,
-      -0.2814
+      0.2277,
+      -0.2805
      ],
      [
-      0.2235,
-      -0.2737
+      0.2228,
+      -0.2724
      ],
      [
-      0.2189,
-      -0.266
+      0.218,
+      -0.2645
      ],
      [
-      0.2143,
-      -0.2584
+      0.2132,
+      -0.2565
      ],
      [
-      0.2098,
-      -0.2509
+      0.2084,
+      -0.2487
      ],
      [
-      0.2052,
-      -0.2433
+      0.2037,
+      -0.2408
      ],
      [
-      0.2007,
-      -0.2359
+      0.199,
+      -0.2331
      ],
      [
-      0.1962,
-      -0.2285
+      0.1944,
+      -0.2254
      ],
      [
-      0.1917,
-      -0.2211
+      0.1897,
+      -0.2177
      ],
      [
-      0.1873,
-      -0.2138
+      0.1851,
+      -0.2101
      ],
      [
-      0.1828,
-      -0.2065
+      0.1804,
+      -0.2026
      ],
      [
-      0.1784,
-      -0.1992
+      0.1758,
+      -0.195
      ],
      [
-      0.174,
-      -0.192
+      0.1713,
+      -0.1875
      ],
      [
-      0.1696,
-      -0.1848
+      0.1667,
+      -0.18
      ],
      [
-      0.1652,
-      -0.1776
+      0.1621,
+      -0.1725
      ],
      [
-      0.1608,
-      -0.1704
+      0.1575,
+      -0.165
      ],
      [
-      0.1564,
-      -0.1632
+      0.1529,
+      -0.1575
      ],
      [
-      0.152,
-      -0.156
+      0.1483,
+      -0.15
      ],
      [
-      0.1476,
-      -0.1488
+      0.1437,
+      -0.1425
      ],
      [
-      0.1432,
-      -0.1416
+      0.1392,
+      -0.135
      ],
      [
-      0.1388,
-      -0.1344
-     ],
-     [
-      0.1344,
-      -0.1272
+      0.1346,
+      -0.1275
      ],
      [
       0.13,
@@ -5606,152 +5644,152 @@
       -0.05
      ],
      [
-      0.0766,
-      -0.0427
+      0.0767,
+      -0.0425
      ],
      [
-      0.0797,
-      -0.0371
+      0.0799,
+      -0.0368
      ],
      [
-      0.0854,
-      -0.0345
+      0.086,
+      -0.0344
      ],
      [
-      0.0932,
-      -0.0348
+      0.0942,
+      -0.035
      ],
      [
-      0.1014,
-      -0.037
+      0.1025,
+      -0.0374
      ],
      [
-      0.1088,
-      -0.0399
+      0.11,
+      -0.0404
      ],
      [
-      0.1155,
-      -0.0424
+      0.1168,
+      -0.0428
      ],
      [
-      0.1219,
-      -0.0433
+      0.1233,
+      -0.0432
      ],
      [
-      0.128,
-      -0.0422
+      0.1296,
+      -0.0416
      ],
      [
-      0.1339,
-      -0.0395
+      0.1356,
+      -0.0385
      ],
      [
-      0.1394,
-      -0.0357
+      0.141,
+      -0.0342
      ],
      [
-      0.1439,
-      -0.0308
+      0.1452,
+      -0.0288
      ],
      [
-      0.1472,
-      -0.0249
+      0.1482,
+      -0.0225
      ],
      [
-      0.1498,
-      -0.0185
+      0.1508,
+      -0.0158
      ],
      [
-      0.1524,
-      -0.0119
+      0.1536,
+      -0.0088
      ],
      [
-      0.1551,
-      -0.0048
+      0.1565,
+      -0.0014
      ],
      [
-      0.1581,
-      0.0027
+      0.1596,
+      0.0067
      ],
      [
-      0.1613,
-      0.0108
+      0.1632,
+      0.0152
      ],
      [
-      0.165,
-      0.0191
+      0.1674,
+      0.0238
      ],
      [
-      0.1693,
-      0.0275
+      0.1722,
+      0.0323
      ],
      [
-      0.1743,
-      0.0358
+      0.1775,
+      0.0409
      ],
      [
-      0.1796,
-      0.0442
+      0.1833,
+      0.0498
      ],
      [
-      0.1853,
-      0.0529
+      0.1892,
+      0.0591
      ],
      [
-      0.1911,
-      0.0622
+      0.1952,
+      0.0689
      ],
      [
-      0.1969,
-      0.0718
+      0.201,
+      0.0789
      ],
      [
-      0.2024,
-      0.0815
+      0.2065,
+      0.0888
      ],
      [
-      0.2076,
-      0.091
+      0.2113,
+      0.0985
      ],
      [
-      0.2122,
-      0.1004
+      0.2157,
+      0.1079
      ],
      [
-      0.2164,
-      0.1096
+      0.2198,
+      0.1175
      ],
      [
-      0.2204,
-      0.1189
+      0.2238,
+      0.1273
      ],
      [
-      0.2242,
-      0.1285
+      0.2274,
+      0.1368
      ],
      [
-      0.2278,
-      0.1376
+      0.231,
+      0.145
      ],
      [
-      0.2312,
-      0.1453
-     ],
-     [
-      0.2343,
-      0.1506
+      0.2342,
+      0.1504
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)"
+   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
   },
   {
    "name": "white side of the snout",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -5997,7 +6035,281 @@
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera)"
+   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
+  },
+  {
+   "name": "lilac grey under the horns, fading down the cheek",
+   "fins": false,
+   "lab": [
+    79,
+    1,
+    -13
+   ],
+   "outlines": [
+    [
+     [
+      0.238,
+      0.145
+     ],
+     [
+      0.2399,
+      0.1389
+     ],
+     [
+      0.2416,
+      0.1326
+     ],
+     [
+      0.2429,
+      0.1257
+     ],
+     [
+      0.2436,
+      0.1182
+     ],
+     [
+      0.2438,
+      0.11
+     ],
+     [
+      0.2436,
+      0.101
+     ],
+     [
+      0.2431,
+      0.0914
+     ],
+     [
+      0.2423,
+      0.0812
+     ],
+     [
+      0.2412,
+      0.0708
+     ],
+     [
+      0.2394,
+      0.0607
+     ],
+     [
+      0.2368,
+      0.0514
+     ],
+     [
+      0.233,
+      0.0433
+     ],
+     [
+      0.2283,
+      0.0373
+     ],
+     [
+      0.2238,
+      0.0346
+     ],
+     [
+      0.2205,
+      0.0368
+     ],
+     [
+      0.2189,
+      0.0435
+     ],
+     [
+      0.2187,
+      0.0532
+     ],
+     [
+      0.2194,
+      0.0643
+     ],
+     [
+      0.2206,
+      0.0751
+     ],
+     [
+      0.2222,
+      0.0849
+     ],
+     [
+      0.224,
+      0.094
+     ],
+     [
+      0.2261,
+      0.1026
+     ],
+     [
+      0.2283,
+      0.111
+     ],
+     [
+      0.2306,
+      0.1195
+     ],
+     [
+      0.233,
+      0.128
+     ],
+     [
+      0.2355,
+      0.1365
+     ]
+    ]
+   ],
+   "fade_SL": 0.02,
+   "living": {
+    "calm": 0.5
+   },
+   "airbrush": true,
+   "from": "design"
+  },
+  {
+   "name": "warm throat",
+   "fins": false,
+   "lab": [
+    86,
+    4,
+    9
+   ],
+   "outlines": [
+    [
+     [
+      0.12,
+      -0.03
+     ],
+     [
+      0.1284,
+      -0.0256
+     ],
+     [
+      0.1371,
+      -0.0212
+     ],
+     [
+      0.1461,
+      -0.0168
+     ],
+     [
+      0.1557,
+      -0.0125
+     ],
+     [
+      0.1655,
+      -0.009
+     ],
+     [
+      0.1747,
+      -0.0082
+     ],
+     [
+      0.1824,
+      -0.0117
+     ],
+     [
+      0.1881,
+      -0.0199
+     ],
+     [
+      0.1921,
+      -0.0311
+     ],
+     [
+      0.1944,
+      -0.0436
+     ],
+     [
+      0.1952,
+      -0.0557
+     ],
+     [
+      0.1951,
+      -0.0669
+     ],
+     [
+      0.1946,
+      -0.0782
+     ],
+     [
+      0.1945,
+      -0.0905
+     ],
+     [
+      0.1955,
+      -0.1047
+     ],
+     [
+      0.1976,
+      -0.1205
+     ],
+     [
+      0.1998,
+      -0.1352
+     ],
+     [
+      0.2009,
+      -0.146
+     ],
+     [
+      0.1997,
+      -0.1501
+     ],
+     [
+      0.1954,
+      -0.146
+     ],
+     [
+      0.189,
+      -0.1355
+     ],
+     [
+      0.1811,
+      -0.1213
+     ],
+     [
+      0.1729,
+      -0.1056
+     ],
+     [
+      0.1652,
+      -0.0908
+     ],
+     [
+      0.1581,
+      -0.078
+     ],
+     [
+      0.1516,
+      -0.0668
+     ],
+     [
+      0.1454,
+      -0.0572
+     ],
+     [
+      0.1392,
+      -0.049
+     ],
+     [
+      0.1328,
+      -0.042
+     ],
+     [
+      0.1264,
+      -0.0358
+     ]
+    ]
+   ],
+   "fade_SL": 0.018,
+   "living": {
+    "calm": 0.5
+   },
+   "airbrush": true,
+   "from": "design"
   },
   {
    "name": "yellow patch on each side of the snout",
@@ -6203,15 +6515,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)"
+   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
   },
   {
    "name": "white frame of the shield",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -6443,16 +6759,17 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), iNaturalist 248072166 (flash: the face turned a little to the camera)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white line under the shield, from horn to horn",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -6588,16 +6905,17 @@
    ],
    "from": "iNaturalist 445902819 (the forehead and horns from the front), iNaturalist 248072166 (flash: the face turned a little to the camera)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white hook before the eye",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -6797,312 +7115,378 @@
    ],
    "from": "iNaturalist 248072166 (flash: the face turned a little to the camera), iNaturalist 445902819 (the forehead and horns from the front)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white line behind the cheek",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -7
+    91,
+    -5,
+    -5
    ],
    "outlines": [
     [
      [
-      0.2741,
-      -0.0544
+      0.2751,
+      -0.0368
      ],
      [
-      0.2703,
-      -0.058
+      0.2717,
+      -0.0418
      ],
      [
-      0.2668,
+      0.2686,
+      -0.0468
+     ],
+     [
+      0.2658,
+      -0.0518
+     ],
+     [
+      0.2633,
+      -0.0568
+     ],
+     [
+      0.2611,
       -0.0619
      ],
      [
-      0.2635,
-      -0.066
+      0.2591,
+      -0.067
      ],
      [
-      0.2605,
-      -0.0702
+      0.2573,
+      -0.0721
      ],
      [
-      0.2578,
-      -0.0746
+      0.2557,
+      -0.0774
      ],
      [
-      0.2552,
-      -0.0792
+      0.2544,
+      -0.0825
      ],
      [
-      0.253,
-      -0.0838
+      0.2534,
+      -0.0877
+     ],
+     [
+      0.2525,
+      -0.093
+     ],
+     [
+      0.2518,
+      -0.0983
+     ],
+     [
+      0.2514,
+      -0.1036
+     ],
+     [
+      0.2511,
+      -0.1089
      ],
      [
       0.251,
-      -0.0886
+      -0.1143
      ],
      [
-      0.2492,
-      -0.0935
+      0.2511,
+      -0.1197
      ],
      [
-      0.2476,
-      -0.0985
+      0.2514,
+      -0.1251
      ],
      [
-      0.2462,
-      -0.1035
+      0.2518,
+      -0.1306
      ],
      [
-      0.245,
-      -0.1088
+      0.2524,
+      -0.136
      ],
      [
-      0.2441,
-      -0.114
+      0.2532,
+      -0.1415
      ],
      [
-      0.2434,
-      -0.1193
+      0.2541,
+      -0.1471
      ],
      [
-      0.2428,
-      -0.1247
+      0.2551,
+      -0.1525
      ],
      [
-      0.2426,
-      -0.13
+      0.2563,
+      -0.1581
      ],
      [
-      0.2425,
-      -0.1354
+      0.2576,
+      -0.1636
      ],
      [
-      0.2426,
-      -0.1409
-     ],
-     [
-      0.243,
-      -0.1463
-     ],
-     [
-      0.2435,
-      -0.1517
-     ],
-     [
-      0.2444,
-      -0.1572
-     ],
-     [
-      0.2455,
-      -0.1625
-     ],
-     [
-      0.2468,
-      -0.1679
-     ],
-     [
-      0.2484,
-      -0.1731
-     ],
-     [
-      0.2502,
-      -0.1783
-     ],
-     [
-      0.2523,
-      -0.1835
-     ],
-     [
-      0.2545,
-      -0.1884
-     ],
-     [
-      0.2571,
-      -0.1934
-     ],
-     [
-      0.2598,
-      -0.1981
-     ],
-     [
-      0.2628,
-      -0.2029
-     ],
-     [
-      0.2661,
-      -0.2074
-     ],
-     [
-      0.2695,
-      -0.2119
-     ],
-     [
-      0.2733,
-      -0.2162
-     ],
-     [
-      0.2774,
-      -0.2203
-     ],
-     [
-      0.2817,
-      -0.2242
-     ],
-     [
-      0.2808,
-      -0.2254
-     ],
-     [
-      0.276,
-      -0.222
-     ],
-     [
-      0.2713,
-      -0.2183
-     ],
-     [
-      0.267,
-      -0.2144
-     ],
-     [
-      0.2628,
-      -0.2101
-     ],
-     [
-      0.259,
-      -0.2057
-     ],
-     [
-      0.2554,
-      -0.201
-     ],
-     [
-      0.2521,
-      -0.1962
-     ],
-     [
-      0.249,
-      -0.1912
-     ],
-     [
-      0.2462,
-      -0.186
-     ],
-     [
-      0.2438,
-      -0.1806
-     ],
-     [
-      0.2416,
-      -0.1752
-     ],
-     [
-      0.2397,
-      -0.1697
-     ],
-     [
-      0.2382,
-      -0.1642
-     ],
-     [
-      0.2367,
-      -0.1584
-     ],
-     [
-      0.2356,
-      -0.1528
-     ],
-     [
-      0.2348,
-      -0.147
-     ],
-     [
-      0.2341,
-      -0.1412
-     ],
-     [
-      0.2339,
-      -0.1354
-     ],
-     [
-      0.234,
-      -0.1296
-     ],
-     [
-      0.2342,
-      -0.1239
-     ],
-     [
-      0.2348,
-      -0.1181
-     ],
-     [
-      0.2357,
-      -0.1125
-     ],
-     [
-      0.2369,
-      -0.1068
-     ],
-     [
-      0.2384,
-      -0.1014
-     ],
-     [
-      0.2401,
-      -0.0959
-     ],
-     [
-      0.2421,
-      -0.0907
-     ],
-     [
-      0.2445,
-      -0.0857
-     ],
-     [
-      0.2472,
-      -0.0808
-     ],
-     [
-      0.2501,
-      -0.076
-     ],
-     [
-      0.2533,
-      -0.0716
-     ],
-     [
-      0.2568,
-      -0.0673
+      0.2591,
+      -0.1692
      ],
      [
       0.2606,
-      -0.0634
+      -0.1748
      ],
      [
-      0.2646,
-      -0.0597
+      0.2622,
+      -0.1805
      ],
      [
-      0.2687,
-      -0.0563
+      0.264,
+      -0.1861
      ],
      [
-      0.2731,
-      -0.0532
+      0.2659,
+      -0.1917
+     ],
+     [
+      0.2678,
+      -0.1973
+     ],
+     [
+      0.2699,
+      -0.2029
+     ],
+     [
+      0.2721,
+      -0.2085
+     ],
+     [
+      0.2743,
+      -0.2141
+     ],
+     [
+      0.2766,
+      -0.2198
+     ],
+     [
+      0.2789,
+      -0.2254
+     ],
+     [
+      0.2812,
+      -0.231
+     ],
+     [
+      0.2836,
+      -0.2365
+     ],
+     [
+      0.2861,
+      -0.2421
+     ],
+     [
+      0.2885,
+      -0.2477
+     ],
+     [
+      0.2909,
+      -0.2531
+     ],
+     [
+      0.2933,
+      -0.2586
+     ],
+     [
+      0.2958,
+      -0.264
+     ],
+     [
+      0.2982,
+      -0.2694
+     ],
+     [
+      0.2973,
+      -0.2698
+     ],
+     [
+      0.2944,
+      -0.2645
+     ],
+     [
+      0.2917,
+      -0.2593
+     ],
+     [
+      0.2889,
+      -0.2539
+     ],
+     [
+      0.2861,
+      -0.2485
+     ],
+     [
+      0.2835,
+      -0.2431
+     ],
+     [
+      0.2809,
+      -0.2376
+     ],
+     [
+      0.2783,
+      -0.232
+     ],
+     [
+      0.2758,
+      -0.2265
+     ],
+     [
+      0.2734,
+      -0.2209
+     ],
+     [
+      0.271,
+      -0.2153
+     ],
+     [
+      0.2686,
+      -0.2097
+     ],
+     [
+      0.2664,
+      -0.2041
+     ],
+     [
+      0.2642,
+      -0.1985
+     ],
+     [
+      0.2621,
+      -0.1928
+     ],
+     [
+      0.2602,
+      -0.1871
+     ],
+     [
+      0.2582,
+      -0.1815
+     ],
+     [
+      0.2565,
+      -0.1759
+     ],
+     [
+      0.2549,
+      -0.1702
+     ],
+     [
+      0.2533,
+      -0.1646
+     ],
+     [
+      0.252,
+      -0.1589
+     ],
+     [
+      0.2508,
+      -0.1533
+     ],
+     [
+      0.2497,
+      -0.1477
+     ],
+     [
+      0.2487,
+      -0.142
+     ],
+     [
+      0.248,
+      -0.1364
+     ],
+     [
+      0.2474,
+      -0.1309
+     ],
+     [
+      0.247,
+      -0.1253
+     ],
+     [
+      0.2467,
+      -0.1197
+     ],
+     [
+      0.2467,
+      -0.1143
+     ],
+     [
+      0.2469,
+      -0.1087
+     ],
+     [
+      0.2472,
+      -0.1032
+     ],
+     [
+      0.2478,
+      -0.0978
+     ],
+     [
+      0.2486,
+      -0.0923
+     ],
+     [
+      0.2496,
+      -0.087
+     ],
+     [
+      0.2509,
+      -0.0816
+     ],
+     [
+      0.2524,
+      -0.0764
+     ],
+     [
+      0.2542,
+      -0.0711
+     ],
+     [
+      0.2563,
+      -0.0659
+     ],
+     [
+      0.2585,
+      -0.0608
+     ],
+     [
+      0.2611,
+      -0.0557
+     ],
+     [
+      0.264,
+      -0.0507
+     ],
+     [
+      0.2671,
+      -0.0458
+     ],
+     [
+      0.2705,
+      -0.041
+     ],
+     [
+      0.2743,
+      -0.0363
      ]
     ]
    ],
-   "from": "iNaturalist 248072166 (flash: the face turned a little to the camera)",
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) (laid on by its snout and eye: hair thin, long, tapering both ways)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
@@ -7269,7 +7653,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
   },
   {
    "name": "clear fringe of the tail",
@@ -7431,15 +7819,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+   "living": {
+    "calm": 0.25,
+    "clean": true
+   }
   },
   {
    "name": "white line in the tail",
    "fins": true,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -7671,16 +8063,17 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   },
   {
    "name": "white edge where the tail begins",
    "fins": true,
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "outlines": [
     [
@@ -7880,21 +8273,22 @@
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
-    "calm": 0.6
+    "calm": 0.6,
+    "clean": true
    }
   }
  ],
  "fins_seen": {
   "dorsal": {
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "tip_lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length): white between streaks of its long rays",
    "film": 0.96,
@@ -7902,14 +8296,14 @@
   },
   "dorsal2": {
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "tip_lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length): white between streaks of its long rays",
    "film": 0.96,
@@ -7917,14 +8311,14 @@
   },
   "anal": {
    "lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "tip_lab": [
-    89,
-    0,
-    -7
+    90,
+    -3,
+    -4
    ],
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length): white between streaks of its long rays",
    "film": 0.96,
@@ -7974,47 +8368,53 @@
   },
   "pectoral": {
    "lab": [
-    44,
-    0,
-    -12
+    76,
+    -3,
+    2
    ],
    "tip_lab": [
-    54,
-    -1,
-    -10
+    82,
+    -2,
+    -4
    ],
-   "film": 0.6,
+   "film": 0.64,
    "web": 0.9,
    "root": {
     "lab": [
-     74,
-     22,
-     72
+     34,
+     12,
+     14
     ],
-    "reach": 0.12,
-    "soft": 0.05,
-    "rays": 0.4
+    "reach": 0.16,
+    "soft": 0.22
    },
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) and iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): smoky blue rays in clear skin, a short yellow orange crescent at its root"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) and iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): smoky blue rays in clear skin, a short yellow orange crescent at its root",
+   "ray": [
+    52,
+    0,
+    -8
+   ]
   }
  },
  "iris": {
-  "iris": "#1a100a",
-  "iris_ring": "#26180d",
+  "iris": "#24130a",
+  "iris_ring": "#4a2a12",
   "_origin": "iNaturalist 253356402 (flash: colours and face), iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): as dark as the mask, a red brown only in full flash"
  },
  "ground_tone": {
   "back": [
-   89,
-   0,
-   -7
+   80,
+   -2,
+   -11
   ],
   "belly": [
-   89,
-   0,
-   -7
+   90,
+   1,
+   1
   ],
-  "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)"
+  "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
+  "line": -0.1,
+  "soft": 1.0
  },
  "marks_read": {
   "keep": false,
@@ -8123,9 +8523,9 @@
  },
  "cover_from": "iNaturalist 253356402 (flash: colours and face): one faint line close before the side fin",
  "hand": {
-  "style.own": 0.15,
+  "style.own": 0.55,
   "style.cream": 0.0,
-  "scales.show": 0.2,
+  "scales.show": 1.0,
   "skeleton.median.d2.fold": 0.04,
   "skeleton.median.an.fold": 0.04,
   "sculpt": [
@@ -8163,15 +8563,15 @@
    0.0
   ],
   "mouth.maxilla_show": 0.15,
-  "paint.ground.wet": 0.08,
+  "paint.ground.wet": 0.35,
   "skeleton.median.an.rays_show": 0.25,
   "paint.eye.look": {
-   "bright": 0.05,
-   "ring": 0.12,
-   "iris2": "#241509",
-   "inner": 0.06,
-   "edge": 0.92,
-   "strands": 0.35
+   "bright": 0.22,
+   "ring": 0.18,
+   "iris2": "#5c3514",
+   "inner": 0.1,
+   "edge": 0.85,
+   "strands": 0.6
   },
   "skeleton.eye.pupil": 0.62,
   "skeleton.median.d2.baseBand": {
@@ -8180,14 +8580,18 @@
   "skeleton.median.an.baseBand": {
    "w": 0.42
   },
-  "style.vessels": 0.0,
-  "style.grain": 0.15,
-  "style.lean": 0.25,
+  "style.vessels": 0.3,
+  "style.grain": 0.7,
+  "style.lean": 0.6,
   "skeleton.median.d2.rays_show": 0.35,
   "skeleton.median.caudal.rays_show": 0.35,
   "skeleton.median.d2.notch": 0.05,
   "skeleton.eye.bulge": 0.05,
-  "style.clouds": 0.15
+  "style.clouds": 0.4,
+  "scales.rows": 52,
+  "skin.type": "satin",
+  "style.face": 0.4,
+  "style.flesh": 0.25
  },
  "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root. Its body runs up into both sails: flesh for two fifths of their height (253356402).",
  "swim": {
@@ -8265,5 +8669,22 @@
   "cell": 0.003,
   "calm": 0.25
  },
- "living_from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), close: the bands dense brown black to a finely toothed edge, soft only where the second one runs up into the back fin; thin lines clean"
+ "living_from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length), close: the bands dense brown black to a finely toothed edge, soft only where the second one runs up into the back fin; thin lines clean",
+ "scale_lines": {
+  "lab": [
+   66,
+   1,
+   -15
+  ],
+  "reach": [
+   0.34,
+   0.24
+  ],
+  "soft": 0.2,
+  "share": [
+   0.55,
+   0.4
+  ],
+  "from": "design: silver blue free edges, as on our sergeant and snapper"
+ }
 }
