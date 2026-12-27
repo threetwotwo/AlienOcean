@@ -35,12 +35,19 @@ def grown_layers(paint_marks):
 LAYERS_AT_ONCE = 3      # DEFAULT: solver processes side by side (half a gigabyte each)
 
 
+PAINT = ('lab', 'ring_lab', 'heart', 'living')      # a mark's own colours, and how its pigment lies (coat/pigment.py)
+
+
 def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
     """layers: record grown entries; V (n,3), F (m,3) skin triangles; P (ns,3) skin texel points, all in SL.
     fin: optional (Vf, Ff, Pf): fin card vertices, triangles and atlas texel points (SL), solved as part 2 (grow_rd's fin region) on
     layers whose record says fins true; their results follow the body's in core/ring (ns + len(Pf)).
     Returns a list per layer of dict(core, ring, cells, ringCells) with core/ring (ns,) in 0..1."""
     if not layers: return []
+    laid = [bool(L.get('flecks')) for L in layers]      # (single scales, laid by skin.flecks once the rest has grown: no reaction)
+    if any(laid):
+        rest = iter(grow([L for L, q in zip(layers, laid) if not q], V, F, P, form, chart, rec, cache, log, fin)); n = len(P) + (len(fin[2]) if fin is not None else 0)
+        return [dict(core=np.zeros(n), ring=None, cells=L.get('cells') or {}, ringCells=None, cls=L.get('class', 'spots'), ms=None) if q else next(rest) for L, q in zip(layers, laid)]
     node = shutil.which('node')
     if node is None:
         if log is not None: log.append(dict(input='paint.marks (grown)', source='SKIPPED', value='node not found: grown coat needs node'))
@@ -73,34 +80,31 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
                lm=dict(snout=0.0, eye=float(E['x']), gill=float(rec['gill_u'])), ll=None,
                layers=[{k: v for k, v in L.items() if not k.startswith('_')} for L in layers], cache=cache)
     if cache: os.makedirs(cache, exist_ok=True)
-    # the same skin with the same marks grows the same coat: the whole answer is kept by what went in (a settled layer took a minute a time, also when
-    # only the paint over it had changed)
-    txt = json.dumps({k: v for k, v in job.items() if k != 'cache'}); code = b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('grow_bridge.js', 'grow_rd.js'))
-    kept = os.path.join(cache, 'answer_' + hashlib.sha1(txt.encode() + code).hexdigest()[:16]) if cache else None
-    if not (kept and os.path.exists(kept + '.json')):
-        td = tempfile.mkdtemp(prefix='grown_')
-        jf, of = os.path.join(td, 'job.json'), os.path.join(td, 'out.bin')
+    # the same skin with the same mark grows the same pattern: each layer's answer is kept by what went into it. Its colours (PAINT) are none of the solver's business and are not told: a snapper with
+    # nothing new but its paint grew every mark again, five minutes a build (26 Dec)
+    for L in job['layers']:
+        for k in PAINT: L.pop(k, None)
+    code = b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('grow_bridge.js', 'grow_rd.js')); skin = hashlib.sha1(json.dumps({k: v for k, v in job.items() if k not in ('cache', 'layers')}).encode() + code).hexdigest()
+    n_ = len(job['layers']); td = tempfile.mkdtemp(prefix='grown_'); fresh = lambda i: os.path.join(td, f'out{i}.bin')
+    kept = [os.path.join(cache, 'layer_' + hashlib.sha1((skin + json.dumps(L)).encode()).hexdigest()[:20]) + '.bin' if cache else fresh(i) for i, L in enumerate(job['layers'])]
+    todo = [i for i in range(n_) if not os.path.exists(kept[i] + '.json')]
+    if todo:
+        jf = os.path.join(td, 'job.json')
         with open(jf, 'w') as f: json.dump(job, f)
-        n_ = len(job['layers']); at = lambda i: os.path.join(td, f'out{i}.bin')
-        def one(i): return subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, at(i), str(i)], capture_output=True, text=True)
-        with ThreadPoolExecutor(min(LAYERS_AT_ONCE, max(n_, 1))) as ex: R = list(ex.map(one, range(n_)))
+        def one(i):      # (kept as soon as it is done, so a build that is stopped half way loses only what was growing; the words last: a file with its .json is whole)
+            r = subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, fresh(i), str(i)], capture_output=True, text=True)
+            if r.returncode == 0 and kept[i] != fresh(i): shutil.move(fresh(i), kept[i]); shutil.move(fresh(i) + '.json', kept[i] + '.json')
+            return r
+        with ThreadPoolExecutor(min(LAYERS_AT_ONCE, len(todo))) as ex: R = list(ex.map(one, todo))
         for r in R:
             if r.returncode != 0: raise RuntimeError('grown coat solver failed: ' + r.stderr[-2000:])
-        M_ = [json.load(open(at(i) + '.json')) for i in range(n_)]
-        with open(of, 'wb') as f:
-            for i in range(n_): f.write(open(at(i), 'rb').read())
-        json.dump(dict(layers=[m for q in M_ for m in q['layers']], notes=[m for q in M_ for m in q['notes']]), open(of + '.json', 'w'))
-        if kept: shutil.move(of, kept + '.bin'); shutil.move(of + '.json', kept + '.json'); of = kept + '.bin'; mf = kept + '.json'
-        else: mf = of + '.json'
-    else: td = None; of, mf = kept + '.bin', kept + '.json'
-    meta = json.load(open(mf)); raw = np.fromfile(of, np.float32); ns = len(P)
-    out = []
-    for i, m in enumerate(meta['layers']):
-        out.append(dict(core=raw[(2 * i) * ns:(2 * i + 1) * ns].astype(float), ring=raw[(2 * i + 1) * ns:(2 * i + 2) * ns].astype(float) if m['ring'] else None,
-                        cells=m['cells'], ringCells=m['ringCells'], cls=m['cls'], ms=m['ms']))
+    out = []; ns = len(P); notes = []
+    for f in kept:
+        q = json.load(open(f + '.json')); m = q['layers'][0]; raw = np.fromfile(f, np.float32); notes += q['notes']
+        out.append(dict(core=raw[:ns].astype(float), ring=raw[ns:2 * ns].astype(float) if m['ring'] else None, cells=m['cells'], ringCells=m['ringCells'], cls=m['cls'], ms=m['ms']))
     if log is not None:
-        for n_ in meta['notes']: log.append(dict(input='paint.marks (grown)', source='NOTE', value=n_))
-    if td: shutil.rmtree(td, ignore_errors=True)
+        for n_ in notes: log.append(dict(input='paint.marks (grown)', source='NOTE', value=n_))
+    shutil.rmtree(td, ignore_errors=True)
     return out
 
 
@@ -208,28 +212,68 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(lab_to_lin(L['ring_lab']) if L.get('ring_lab') else cells_rgb(g['ringCells']), float)[None, :] * a      # (ring_lab: the line's colour as read on a living fish)
         if g['cells'] or L.get('lab'):
             a = np.clip(g['core'], 0, 1)[:, None]
-            if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
+            if g.get('own_rgb') is not None: col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P, g['own_rgb']) if L.get('heart') and P is not None else g['own_rgb']) * a      # (record living: a colour at every point, coat/pigment.lay)
+            elif L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
                 col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
             else:
                 col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P) if L.get('heart') and P is not None else np.asarray(mark_rgb(L, g, cells_rgb))[None, :]) * a
     return col
 
 
-def hearted(L, g, m, P):
+PATCH_TOSS = 0.4      # ESTIMATE from three photos of living sergeant majors: how far one scale strays from the scales round it, against the drift of the patches
+PATCH_EDGE = 1.0       # ESTIMATE from the same: over this much of the drift a scale is in between, neither the mark's colour nor the heart's
+
+
+def scale_patches(P, ids, wide, up=0.0, seed=0):
+    """how much of the heart's colour each point of a mark takes, 0..1, where large scales carry the mark (record layer heart: patch, how wide a patch is, SL; up: how much more of it lies towards the back).
+    A sergeant major's bar is blue plates that go black in ragged patches, scale by scale, and more so up its back; black in the middle and blue along its rim it was an airbrushed glow (blind judge 28,
+    27 Dec). ids: the scale at each of a point's sub-points: a whole scale takes one value; None (a fin has none): the slow drift alone."""
+    from scipy.special import ndtri
+    from .skin import _toss, field, smooth
+    v = field(P, 401 + seed, wide / np.pi); v = (v - v.mean()) / max(float(v.std()), 1e-9); lo, hi = np.percentile(P[:, 1], [2, 98]); v = v + up * np.clip(2 * (P[:, 1] - lo) / max(hi - lo, 1e-9) - 1, -1, 1)
+    if ids is None: return smooth(-PATCH_EDGE, PATCH_EDGE, v)
+    u, k = np.unique(np.concatenate(ids), return_inverse=True); k = k.reshape(len(ids), -1); n = np.bincount(k.ravel(), minlength=len(u)); mean = np.bincount(k.ravel(), np.tile(v, len(ids)), len(u)) / n
+    one = smooth(-PATCH_EDGE, PATCH_EDGE, mean + PATCH_TOSS * ndtri(np.clip(_toss(u, 401 + seed), 0.03, 0.97)))
+    return one[k].mean(0)      # (at a scale's edge a point lies in two: their mean, so the edge is soft by one texel)
+
+
+MELT_STRAY = 0.10, 0.09      # ESTIMATE from two photos of living sergeant majors: how far the drift along the skin and one scale by itself stray from the even way down
+
+
+def melted(P, hs, ids, down, seed=0):
+    """how much of the heart's colour each point of a mark takes, 0..1, where it gives way on the way down the flank (record layer heart: down [height with none of it, height with all of it], in half
+    depths). A sergeant major's bar is black at the back and turns to deep blue over the flank, one scale hardly darker than the next: blue and black plates side by side were a chequered patchwork
+    (three blind judges, 26 and 27 Dec). hs: each point's height; None (a fin has none): half way."""
+    from scipy.special import ndtri
+    from .skin import _toss, field, smooth
+    if hs is None: return np.full(len(P), 0.5)
+    v = field(P, 431 + seed, 0.02); v = (np.asarray(hs) - down[0]) / (down[1] - down[0]) + MELT_STRAY[0] * (v - v.mean()) / max(float(v.std()), 1e-9)
+    if ids is not None: v = v + MELT_STRAY[1] * np.mean([ndtri(np.clip(_toss(np.asarray(S), 433 + seed), 0.03, 0.97)) for S in ids], axis=0)
+    return smooth(0, 1, v)
+
+
+def hearted(L, g, m, P, own=None):
     """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
     magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
     from scipy.spatial import cKDTree
     from ..record import lab_to_lin
-    on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
-    if not on.any() or on.all(): return out
-    d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
+    patch, down = L['heart'].get('patch'), L['heart'].get('down'); patch = patch or down; on = np.asarray(g['core']) > (0.02 if patch else 0.5); out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
+    if not on.any() or (on.all() and not patch): return out if own is None else own
+    ids = None if g.get('ids') is None else [np.asarray(S)[on] for S in g['ids']]
+    if down: w = melted(P[on], None if g.get('hs') is None else np.asarray(g['hs'])[on], ids, down)
+    elif patch: w = scale_patches(P[on], ids, float(patch), float(L['heart'].get('up', 0.0)))
+    else: d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = w * w * (3 - 2 * w)
     if L['heart'].get('run'):      # it holds along the fish up to here and has given way to the mark's own colour there (SL: a moon wrasse's bands are violet pink round the eye and coral where they end on the gill cover)
         s0, s1 = L['heart']['run']; q = np.clip((P[on][:, 0] - s0) / (s1 - s0), 0, 1); w = w * (1 - q * q * (3 - 2 * q))
     if L['heart'].get('streak'):      # its cells stand in streaks across the run of a stripe (a bluestripe snapper's close up: pale and deep blue side by side), this wide (SL)
         from .skin import grid_noise
         q = P[on]; k = float(L['heart']['streak']); w = w * np.clip(0.55 + 0.75 * grid_noise(23)(q[:, 0] / k + np.where(q[:, 2] >= 0, 0.0, 53.0), q[:, 1] / (3 * k)), 0, 1)
     w = w[:, None]
-    out[on] = out[on] * (1 - w) + np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :] * w; return out
+    heart = np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :]
+    if own is not None:      # (record living: each cell keeps the tone it has beside its neighbours, in the heart's colour as in the mark's own: `own`, a colour at every point)
+        from .skin import to_lab, to_rgb
+        t = to_lab(own[on]) - to_lab(np.asarray(m, float).reshape(1, 3)) + to_lab(heart); t[:, 0] = np.clip(t[:, 0], 2, 100); heart = to_rgb(t); out = own.copy()
+    out[on] = out[on] * (1 - w) + heart * w; return out
 
 
 def pigment_filter(pg, m):
