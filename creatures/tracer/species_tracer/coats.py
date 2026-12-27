@@ -131,6 +131,7 @@ def _mark(L, lab, O, origin):
     if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
     if L.get('airbrush'): m['airbrush'] = True
     if L.get('living'): m['living'] = L['living']      # (how its pigment lies: the maker's coat/pigment.py)
+    if L.get('heart'): m['heart'] = L['heart']      # (a second colour inside it: the maker's coat/grown.hearted)
     if L.get('step'): m['step'] = L['step'][0]
     return m
 

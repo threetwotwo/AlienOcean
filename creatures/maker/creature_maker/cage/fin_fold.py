@@ -20,6 +20,8 @@ STACK = 0.12                # DEFAULT: ... and stays this share of the space bet
 SPREAD = 2.0                # DEFAULT: a folding web is nowhere pulled wider than this x how it stands (it hangs slack between the rays, and the first ones stay up over a rising nape)
 TAIL_END = 0.003            # DEFAULT (SL): a tail's middle rays come out of the stalk this far in front of its end
 TAIL_IN = 0.55              # ESTIMATE from photos of bursting fish: a closing tail's rays draw in to this share of their spread
+TAIL_STIFF = (0.35, 0.70), 0.35      # ESTIMATE from films: a tail gives as its fork is shallow. Middle rays this short against the longest ones make a stiff sickle that hardly closes (a trevally's: the second
+                            # number is what is left of the give), this long a soft fan that opens and shuts (a snapper's, a clownfish's)
 SEAM = 0.65                 # DEFAULT, ESTIMATE from photos (moon wrasses, bluestripe snappers, sergeant majors at a cruise: one unbroken edge, sinking toward the front): over this share of its base the
                             # spiny part goes over to the soft part's drive. Over the last web alone a wrasse's long even back fin jumped to twice its height at one ray (25 Dec)
 CHANNEL = {'dorsal1': 0, 'dorsal': 1, 'dorsal2': 1, 'anal': 2, 'caudal': 3}
@@ -76,6 +78,11 @@ def held(T, t0):
     return fin_foot.ease((np.asarray(T, float) - 0.5 * t0) / np.maximum(0.5 * t0, 1e-3))
 
 
+def soft(out):
+    """how far a tail gives, TAIL_STIFF[1] .. 1, read off its own shape (out: its rays from hinge to tip, from one edge to the other)."""
+    n = np.linalg.norm(out, axis=1); q = len(n) // 3; short = float(np.min(n[q:len(n) - q])) / max(float(n.max()), 1e-9); (a, b), least = TAIL_STIFF; return least + (1 - least) * float(fin_foot.ease((short - a) / (b - a)))
+
+
 def _tail(f, form):
     """the tail: its rays draw in toward the middle, each about the place where it comes out of the stalk (their heads clasp the stalk's last bones there: turned about their
     buried ends, 0.04 further in, they slid through the stalk's rounded corners and tore them open)."""
@@ -83,7 +90,7 @@ def _tail(f, form):
     for c in range(M):
         P = np.stack([np.interp(t, T[:, c], G[:, c, k]) for k in (0, 1)], -1); x = np.minimum(P[:, 0], form.XEND); inside = (P[:, 0] < form.XEND - TAIL_END) & (P[:, 1] < form.TOP(x)) & (P[:, 1] > form.BOT(x))
         i = np.flatnonzero(inside)[-1] if inside.any() else 0; at[c], t0[c], out[c] = P[i], t[i], P[-1] - P[i]
-    a = np.arctan2(out[:, 1], np.maximum(out[:, 0], 1e-3)); o = np.argsort(a); turn = -(1 - TAIL_IN) * a      # (a: from straight back)
+    a = np.arctan2(out[:, 1], np.maximum(out[:, 0], 1e-3)); o = np.argsort(a); turn = -(1 - TAIL_IN) * soft(out) * a      # (a: from straight back)
     return dict(hinge=np.repeat(at[None], R, 0).reshape(-1, 2), turn=(turn[None] * held(T, t0[None])).ravel(), full=turn, t0=t0, way=1.0, middle=float(np.interp(0, a[o], at[o, 1])), room=[float(np.degrees((1 - TAIL_IN) * v)) for v in (a.min(), a.max())])
 
 

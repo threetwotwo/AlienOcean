@@ -86,6 +86,11 @@ const float THIN_LIT = 0.35;
 // (it comes out through the pale coat, too: with the coat glowing less, "reef_coral_lit", a pale mint's tips showed it as neon jade, 27 Dec)
 vec3 coral_life_thin(float nl, vec3 c) { return life_thin * (1.0 - 0.5 * reef_coral_lit) * life_w.y * clamp(0.45 - nl, 0.0, 1.0) * c * mix(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(0.8), min(reef_coral_lit, 1.0)); }
 
+// A brain coral's groove: the wall turned from the sun looks onto the wall across, a finger's breadth away and in the sun, and what that one sends on is most of its light: a deep plum. Without it that wall had only the
+// water's thin blue light, a sooty line under every ridge (two blind judges, 27 Dec). n, l: the skin's way and the sun's, u: the round head's own way there (all in the eye's frame): on the head's far side no wall is in the sun
+uniform float life_groove : hint_range(0.0, 4.0) = 1.2;
+vec3 coral_groove(vec3 n, vec3 l, vec3 u) { return life_groove * reef_coral_lit * life_mean.rgb * smoothstep(0.10, 0.60, length(n - u * dot(n, u))) * smoothstep(0.0, 0.5, dot(u, l)) * (1.0 - smoothstep(0.0, 0.40, dot(n, l))); }
+
 // where an arm ends, 0..1, and the colour it glows in
 float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return life_form.x * min(life_glow, 1.0) * smoothstep(1.0, 1.50, dot(own, L) / max(dot(life_mean.rgb, L), 1e-3)); }
 vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return h * mix(vec3(1.0), h, 0.27); }
