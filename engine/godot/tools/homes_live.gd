@@ -1,7 +1,7 @@
 ## Homes live 0.1.0 (ecosystem thread, 27 Dec 2026): a level with its animals kept open, so that each new look at one of them costs seconds and not the minutes of loading. A second camera; she may stand anywhere, or swim along a line.
 ## Run: xvfb-run -a -s "-screen 0 2600x1500x24" godot --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/homes_live.gd -- --record PROFILE.json --queue DIR [--size W H]
 ## It takes DIR/*.json in the order of their names, one after the other, and renames each to .done; DIR/stop ends it. Each: {"name": what the pictures are called, "her": [[x, y, z], ...] where she is (level metres; more points = she swims along them at "v" m/s), "run": s played undrawn first,
-##   "cam": [x, y, z] or, with "at", metres from it, "at": [x, y, z] or an animal ("perch 0", "shade 0", "nest 0", "duo 1", "round 3", "family 0"), "fov": degrees up and down, "film": pictures (0 = one still), "every": ticks of 1/30 s between two, "settle": pictures before the first (24), "ease": s the camera takes to follow (0 = held on)}
+##   "cam": [x, y, z] or, with "at", metres from it, "at": [x, y, z] or an animal ("perch 0", "shade 0", "nest 0", "duo 1", "round 3", "family 0"), "fov": degrees up and down, "film": pictures (0 = one still), "every": ticks of 1/30 s between two, "settle": pictures before the first (24), "ease": s the camera takes to follow (0 = held on), "cam2", "at2": where the camera and its aim have got to by the last picture, "until": ["nest 0", [4], 60]: undrawn until that animal is in one of these states, 60 s at most, "hide": "round" = these animals are not drawn}
 extends SceneTree
 const Y0 := LagoonWaterField.SURFACE_Y
 var a := {"--record": "res://sandboxes/grey_tree_homes/profile.json", "--queue": "/tmp/homes_queue"}; var g: GameRoot; var m: KitPlay; var lens: Camera3D; var q := {}; var file := ""; var t := 0.0; var n := 0; var _to := Vector3.ZERO; var way: Array = []; var gone := 0.0; var size_ := Vector2i(960, 540); var _acc := 0
@@ -33,6 +33,8 @@ func _take() -> void:
 	q = d; t = 0.0; n = 0; gone = 0.0; way = Array(q.get("her", [[60, 8, -14]])).map(w)
 	if lens == null: lens = Camera3D.new(); lens.near = 0.03; lens.far = g.cam.far; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens); lens.current = true; RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0); lens.fov = float(q.get("fov", 45)) if not q.is_empty() else lens.fov)
 	for x in root.find_children("*", "CanvasLayer", true, false): x.visible = false
+	for p in g.level.plugs.filter(func(x): return is_instance_valid(x)):
+		if q.get("hide", "") == "round" and p.get("round_") != null: p.visible = false
 	lens.fov = float(q.get("fov", 45)); _to = spot()
 func _draws(on: bool) -> void: root.disable_3d = not on; for v in root.find_children("*", "SubViewport", true, false): RenderingServer.viewport_set_active(v.get_viewport_rid(), on)
 func _physics_process(dt: float) -> bool:
@@ -45,9 +47,15 @@ func _physics_process(dt: float) -> bool:
 func _process(d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if q.is_empty(): _take(); return false
-	t += d; var at := spot(); var ease := float(q.get("ease", 0.0)); _to = at if ease <= 0.0 or n == 0 else _to.lerp(at, 1.0 - exp(-d / ease)); var c: Vector3 = w(q.cam) if not q.get("from", false) else _to + Vector3(q.cam[0], q.cam[2], -q.cam[1])
+	t += d; var at := spot(); var gone_ := smoothstep(0.0, 1.0, clampf(float(n - int(q.get("settle", 24))) / maxf(1.0, float(q.get("film", 0)) * int(q.get("every", 2))), 0.0, 1.0))
+	if q.has("at2"): at = at.lerp(w(q.at2), gone_)
+	var ease := float(q.get("ease", 0.0)); _to = at if ease <= 0.0 or n == 0 else _to.lerp(at, 1.0 - exp(-d / ease)); var c: Vector3 = w(q.cam) if not q.get("from", false) else _to + Vector3(q.cam[0], q.cam[2], -q.cam[1])
+	if q.has("cam2"): c = c.lerp(w(q.cam2), gone_)
 	lens.global_position = c; lens.look_at(_to)
 	if t < float(q.get("run", 1.0)): _draws(false); return false
+	if q.has("until") and n == 0:
+		var who: PackedStringArray = String(q.until[0]).split(" "); var st_: int = animals(who[0])[int(who[1])].state
+		if not (float(st_) in q.until[1]) and t < float(q.until[2]): _draws(false); return false
 	_draws(true); n += 1; var s := int(q.get("settle", 24)); var every := int(q.get("every", 2)); var film := int(q.get("film", 0)); var k := n - s
 	if k >= 0 and (film == 0 and k == 0 or film > 0 and k % every == 0 and k / every < film):
 		var f := "%s/%s%s.jpg" % [a["--queue"], q.name, "" if film == 0 else "_%04d" % (k / every)]; RenderingServer.frame_post_draw.connect(func(): root.get_texture().get_image().save_jpg(f, 0.92), CONNECT_ONE_SHOT)

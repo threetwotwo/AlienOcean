@@ -1,12 +1,13 @@
 ## Blockout dwell 0.1.0 (blockout kit, ecosystem thread, 26 Dec 2026): a few of the game's own fish (FishSchool) that keep to one place all day. A GameRoot plug, and things she can film.
-## Record "dwell": [{mind: "shade" | "digger" | "perch" | "nest", species, label, count, seed, file: its places, grain: the colour of its sand beside the mean floor (digger), baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
+## Record "dwell": [{mind: "shade" | "digger" | "perch" | "nest" | "couple", species, label, count, seed, file: its places, grain: the colour of its sand beside the mean floor (digger), baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
 ##   shade    core/m35_lives/shade.gd: large eyes that hang under a roof by day
 ##   digger   core/m35_lives/digger.gd: one fish that works a patch of sand and has a hole in it
 ##   perch    core/m35_lives/perch.gd: a fish that sits on a few seats of a branch (file: {seats: [{p, up, out, hide}]})
 ##   nest     core/m35_lives/nest.gd: a father at his eggs (file: {nest: {p, up, out}}); the eggs are drawn here, laid on what is under them
+##   couple   core/m35_lives/couple.gd: two that work their way along a rock face (file: {spots: [{p, n}] in their order, back: a place behind the shoulder})
 extends Node3D
 
-const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "perch": preload("res://core/m35_lives/perch.gd"), "nest": preload("res://core/m35_lives/nest.gd")}
+const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "perch": preload("res://core/m35_lives/perch.gd"), "nest": preload("res://core/m35_lives/nest.gd"), "couple": preload("res://core/m35_lives/couple.gd")}
 const Sim := preload("res://blockout/family_sim.gd")
 const Drawn := preload("res://blockout/drawn_skin.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
@@ -32,6 +33,8 @@ func _ready() -> void:
 		ball.radius = 0.035; n = int(rec.get("count", 1)); mind.setup(d.seats.map(func(q): return {"p": _v(q.p), "up": _v(q.up).normalized(), "out": _v(q.out), "hide": q.get("hide", false)}), n, seed_, params)
 	elif rec.mind == "nest":
 		ball.radius = 0.05; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])}); mind.setup({"p": _v(d.nest.p), "up": _v(d.nest.up), "out": _v(d.nest.out)}, seed_, params); _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null; _near_net = Ground.new(_wood); mind.floor_y = _near_net.y; _lay.call_deferred()
+	elif rec.mind == "couple":
+		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params)
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()
