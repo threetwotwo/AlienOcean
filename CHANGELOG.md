@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
+- What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.
+- HOW: its coat is read off one sharp photo of a living one in about 40 soft layers with crisp stripes on top (`creatures/tracer/living/triggerfish.json`), laid by `creature_maker/coat/pigment.py` (PR 770). `rhinecanthus_aculeatus_nemo` r2_dec27 supersedes r1_dec26; its place and behaviour are unchanged.
+- Still rough: a small dark nib on its back, an eye a little too orange, a plain tail (the shared work on all tails is next). Not seen on the Mac yet.
+
 ## Her swimming has weight (27 Dec, girl's body thread; Gary: "Location updates make her look unnatural and like a drone flying. Almost as if she's moving in zero gravity", "Gravitas and weight and sway")
 - What you will see: each pull and each kick pushes her ahead in the picture, the ride between them slows her and lets her sink a little, she rolls a little from stroke to stroke, drifts out of a turn, works harder up a climb and gains speed down a dive. Slower than she wants to be, she takes quicker strokes.
 - CAUSE 1: the strokes were drawn over a motor that knew nothing of them. An unseen dolphin kick and a catch-up servo carried her, so her speed was the same in the pull and in the ride (within 6 %). Now the drawn stroke is what drives her: `swimmer_locomotion.gd` feel_stroke(), stroke_push(), STROKE_*; after a push she is 1.5 times as fast as at the ride's end, the mean speed stays what the stick asks for.
