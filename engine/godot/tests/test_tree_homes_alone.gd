@@ -120,17 +120,20 @@ func _nest(sd: int, dt: float) -> void:
 func _rub(sd: int, dt: float) -> void:
 	var g = Round.new(); var way := PackedVector3Array(); for k in 8: way.append(Vector3(cos(TAU * k / 8), 0, sin(TAU * k / 8)) * 5.0)
 	var post := Vector3(5.0 + 0.9 + 0.5, 0, 0); g.rubs = [{"p": post + Vector3(-0.5, 0.1, 0), "n": Vector3(-1, 0, 0)}]; g.setup(way, 0, func(q: Vector3) -> float: return minf(1.8, Vector2(q.x - post.x, q.z - post.z).length() - 0.5), sd)
-	var who := []; var touch := {}; var least := 9.0; var worst := 0.0; var was := {}; var spin := 0.0; var fw := {}
+	var who := []; var touch := {}; var least := 9.0; var worst := 0.0; var was := {}; var spin := 0.0; var fw := {}; var fins := 9.0; var flat := 0.0
+	for y in [-0.9, -0.5, 0.0, 0.5, 0.9]: for az in [0.3, 2.0]:             # whichever way the wood slants, its flat side lies on it
+		var n: Vector3 = (Vector3(cos(az), 0, sin(az)) * sqrt(1.0 - y * y) + Vector3.UP * y); for sg in [1.0, -1.0]: var w: Vector3 = n.cross(Vector3.UP).normalized() * sg; var b := Basis.looking_at(w, Vector3.UP) * Basis(Vector3.BACK, Round.lean_to(w, n)); flat = maxf(flat, acos(minf(absf(b.x.dot(n)), 1.0)))
 	for k in int(600 / dt):
 		g.step(dt, FAR, 0.0)
 		for i in g.fish.size():
 			var f = g.fish[i]; var off: float = Vector2(f.pos.x - post.x, f.pos.z - post.z).length() - 0.5; least = minf(least, off)
 			if f.rub.has("said") and off < 0.05: var nr: int = g.events.filter(func(e): return String(e[1]).begins_with("rub")).size(); touch[nr] = touch.get(nr, 0.0) + dt
+			if f.rub.has("said"): var b := Basis.looking_at(f.face, Vector3.UP) * Basis(Vector3.BACK, f.roll); for e in [-0.22, 0.22]: var q: Vector3 = f.pos + b.y * e; fins = minf(fins, Vector2(q.x - post.x, q.z - post.z).length() - 0.5)
 			if was.has(i): worst = maxf(worst, (f.vel - was[i]).length() / 30.0 / dt); spin = maxf(spin, fw[i].angle_to(f.face) / dt)
 			was[i] = f.vel; fw[i] = f.face
 	for e in g.events: if String(e[1]).begins_with("rub"): who.append(int(String(e[1]).get_slice(" ", 1)))
 	var twice := range(1, who.size()).filter(func(k): return who[k] == who[k - 1]).size(); var rub_s: float = touch.values().min() if touch.size() else 0.0
-	check("R seed %d" % sd, who.size() >= g.rounds * 0.4 and who.size() <= g.rounds and twice == 0 and rub_s > 0.12 and least > 0.025 and worst < 0.45 and rad_to_deg(spin) < 200, "%d rubs in %d rounds by %s, side on the wood %.2f s at least, middle never nearer than %.0f mm; change of way %.2f m/s in 1/30 s, turns %.0f deg/s" % [who.size(), g.rounds, who, rub_s, least * 1000, worst, rad_to_deg(spin)])
+	check("R seed %d" % sd, who.size() >= g.rounds * 0.4 and who.size() <= g.rounds and twice == 0 and rub_s > 0.4 and least > 0.025 and fins > 0.0 and flat < 0.02 and worst < 0.45 and rad_to_deg(spin) < 200, "%d rubs in %d rounds by %s, side on the wood %.2f s at least, middle never nearer than %.0f mm, fin tips %.0f mm; on slanting wood %.0f degrees off flat; change of way %.2f m/s in 1/30 s, turns %.0f deg/s" % [who.size(), g.rounds, who, rub_s, least * 1000, fins * 1000, rad_to_deg(flat), worst, rad_to_deg(spin)])
 
 func _pair(sd: int, dt: float) -> void:
 	var F = Family.new(); var mid := Vector3(0, 1.0, 0); F.setup(mid, 0.25, Vector3(0.36, 0.80, 0.0), Vector3(-1, 0, 0.2), sd, {"pair": true}); var S = Family.State; var egg := 0; var n := 0; var far := 0.0; var meet := false; var her := Vector3(5, 1.2, 0.2)

@@ -153,6 +153,7 @@ var _noticed := {}                      # fish -> when it may turn an eye on her
 var suction = null                      # the water their bites draw in (fish/suction.gd; null = the export does not say where the mouth is)
 var sits := PackedFloat32Array()       # 1 = fish i sits: its fins hold it up, its tail is still, it points where it points; between: it is about to land or to go (27 Dec, hawkfish); empty = nobody sits (blockout/blockout_dwell.gd sets it)
 var seat_up := PackedVector3Array()    # ... and which way is up from its seat: it lies along it
+var rolls := PackedFloat32Array()      # rad: how far fish i lies over because it wants to (a batfish that rubs its side on wood), its back toward its left when over 0; empty = nobody (blockout/blockout_round.gd)
 var look_yaw_off := PackedFloat64Array()  # drawn heading offset about up (rad), each fish's own
 var _k_bank_fast := 0.0; var _k_head := 0.0; var _k_yaw := 0.0; var _k_v := 0.0; var _k_bank := 0.0; var _k_bc_up := 0.0; var _k_bc_down := 0.0
 var _cap := 2.5
@@ -688,12 +689,14 @@ func _look(i: int, alpha: float) -> void:
 	var free := 1.0; var roll := 0.0
 	if i < sits.size() and sits[i] > 0.0:
 		free = 1.0 - sits[i]; curl *= free; lean *= free; look_yaw_off[i] *= free; look_pitch_off[i] *= free; var b := fish_basis(f, 0.0); roll = sits[i] * atan2(-seat_up[i].dot(b.z), seat_up[i].dot(b.y))
+	var over: float = rolls[i] if i < rolls.size() else 0.0
+	if over != 0.0: var own := 1.0 - minf(absf(over) * 4.0, 1.0); lean *= own; look_yaw_off[i] *= own; look_pitch_off[i] *= own; roll += over
 	# bank into the turn: Thalassa roll = 0.22 x yaw rate, cap 0.40 rad, eased at 5.5/s
 	# silver flash (schoollab v32, Gary 1 Nov "ripples of light that run across the school when it's alarmed"): a
 	# startled or agitated fish rolls up to 60 deg toward its turn and back as the startle fades, so the alarm wave runs
 	# across the school as flashes of flank (real silver schools flash because the fish roll, PLOS ONE 2023)
 	var flash := (1.05 if yaw >= 0.0 else -1.05) * st
-	var kb: float = _k_bank_fast if st > 0.2 else _k_bank
+	var kb: float = _k_bank_fast if st > 0.2 or over != 0.0 else _k_bank
 	_bank[i] += (clampf(yaw * 0.22 * bank_gain, -0.40, 0.40) * free + lean + flash + roll - _bank[i]) * kb
 	look_bend[i] = clampf(-yaw / maxf(vv, 0.3) * free + curl, -_cap, _cap); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
 	if not asset.is_empty():
