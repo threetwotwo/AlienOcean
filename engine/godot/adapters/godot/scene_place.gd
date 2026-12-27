@@ -23,16 +23,22 @@ const NEAR := "_fine.glb"    # a file beside a coral that carries a finer shape 
 const NEAR_FAR := 1.6        # ... and so many times as far as the rule for the other levels asks: at 2.5 m a finger coral's ends were still hexagons, 15 pixels a side (27 Dec 2026)
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
-var at_side_of: ScenePlace = null         # the picture's place this one is a part beside (blockout/blockout_level.gd "beside")
+var part := false                        # a part of a level (blockout/blockout_level.gd "beside"), not a picture's own place
+var at_side_of: ScenePlace = null         # the picture's place such a part stands beside; null in a level that has none (the Coral Trees: a grid for ground and a forest)
 var stamp := {}                          # what its ground asks of the sand (LayeredFloor.ground_of)
 var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
+const ISLAND := 16.0                      # m: from here on a rock is as big as an island. Its baked skin has a texel every 1.8 cm, blurred from 8 m on (two blind critics: "stretched and blurry"), so close to she sees the pitted stone of the canyon's walls on it: one rock from here to there
+const ISLAND_NEAR := {"wide_c": "res://assets/world/canyons/pores_c.png", "wide_n": "res://assets/world/canyons/pores_n.png", "wide_top": "res://assets/world/canyons/pores_c.png", "wide_k": 1.0, "wide_tile": 3.0, "wide_top_tile": 3.0, "wide_top_own": 1.0}
 const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h); a quarter wider on one as big as an island (twice as wide drew a smear)
 var rise := ""                           # beside a drifted sand mesh: how much higher the drawn sand lies than the ground's grid there
 var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
+var stone_sand := ""                     # the level's "stones": {"sand": "cbb38a"}: the colour of the sand that lies on its rocks and in their fresh breaks, "" = the calm garden's (rock_surface.gdshader dust_c). Rock and ground take their light by different laws, so each place says its own: the ground's paint (BIBLE sand and sand_d, their mean), wet, x the light's "sand", then looked at beside the sand by day AND by night (picked in the sun alone it was a fifth too light and stood round the rock at night as a pale rim): with the garden's, sand on rock lay in the Coral Trees like a sheet of mint (27 Dec 2026)
+var stone_pits := 1.0                    # the level's "stones": {"pits": 0.5}: how dark and deep the pits of its big rocks are close by (rock_surface.gdshader wide_pits, wide_bump): in the Coral Trees the rock is the quiet part of the picture (Gary, 27 Dec: "Tasteful.")
+var stone_shade := 1.0                   # the level's "stones": {"shade": 0.55}: how much darker the foot of its big rocks is painted where it comes down to the sand (rock_surface.gdshader under_k). Under crowns little light comes there anyway, and both together made black patches
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
@@ -43,7 +49,7 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
-	if at_side_of != null: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
+	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
@@ -70,7 +76,7 @@ static func _read_now(file: String, tangents: bool) -> Dictionary:
 func _ground(files: Array, stamp_: Dictionary) -> void:
 	var plain := WorldTextures.make_material("res://assets/world/worldtex"); var i := 0
 	for f in files:      # the first is the picture's own sand, with its ripples built in; the others wear the drawn ones
-		var own := stamp_.duplicate(); if i > 0 or at_side_of != null: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
+		var own := stamp_.duplicate(); if i > 0 or part: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp_.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
@@ -115,7 +121,7 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
 			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
-			stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
+			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:
@@ -127,11 +133,15 @@ func _stones(list: Array, rubble: Array) -> void:
 ## A rock's baked skin for this place: its coat, how the level paints stone, and where the drawn sand lies against it.
 func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: ImageTexture, bank: Array) -> ShaderMaterial:
 	var skin := rocks._baked_material(piece, coat) as ShaderMaterial; if skin == null: return null
+	if stone_sand != "": skin.set_shader_parameter("dust_c", Color(stone_sand)); skin.set_shader_parameter("dust_shade", 0.8)
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
-	skin.set_shader_parameter("calm_k", 0.65 if wide > 16.0 else 0.0)
+	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
+	if wide > ISLAND and at_side_of == null:      # (the big rocks beside the calm garden wait for Gary's yes on PR 809, which shows them so)
+		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
+		skin.set_shader_parameter("wide_pits", stone_pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, stone_pits))
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
-	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
+	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55 * stone_shade); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;

@@ -17,4 +17,6 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd 
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd -- --fault nose >/dev/null 2>&1; then echo "BUBBLES PLANTED FAULT nose NOT CAUGHT"; rc=1; else echo "bubbles planted fault nose caught"; fi
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.gd > /tmp/craft_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/craft_air.txt
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.gd -- always >/dev/null 2>&1; then echo "CRAFT AIR PLANTED FAULT NOT CAUGHT"; rc=1; else echo "craft air planted fault caught"; fi
+"$G" --headless --path . --script res://tests/test_roof_air.gd > /tmp/roof_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/roof_air.txt
+if "$G" --headless --path . --script res://tests/test_roof_air.gd -- walls >/dev/null 2>&1; then echo "ROOF AIR PLANTED FAULT NOT CAUGHT"; rc=1; else echo "roof air planted fault caught"; fi
 exit $rc

@@ -1,5 +1,6 @@
 ## The giant corals' workbench (27 Dec 2026): tools/blockout/place_keyframe.gd, kept open. The forest takes 8 minutes to load on a cloud machine, a new skin or a regrown giant only a few seconds: say them in a try (--live).
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
+## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"}
 ## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
 ## a try's "follow": {"way": [[second, [x, y, z]], ...], "behind": seconds, "wide", "fps"}: the player's own girl swims along the way and the camera swims it after her (saved as a "path" is)
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
@@ -93,7 +94,9 @@ func _stand_her(q: Dictionary) -> void:
 	b.global_position = p(q.at) + v * _t; b.velocity = v; s.vel = v; s.yaw = atan2(-f.x, -f.z); s.target_yaw = s.yaw; s.pitch = asin(clampf(f.y, -1.0, 1.0)); s.target_pitch = s.pitch
 
 func _coral(t: Dictionary) -> void:
-	super(t); var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")
+	super(t)
+	if t.has("rocks"): _stone(g, t.rocks, {})
+	var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")
 	if q.is_empty() or fs == null: return
 	var mat := fs._giant(); var tree: MeshInstance3D = fs.named[q.get("who", "grandmother")]
 	var skins: Array[ShaderMaterial] = [mat]; for k in fs.polyps: skins.append(fs.polyps[k].material_override)
@@ -109,3 +112,10 @@ func _coral(t: Dictionary) -> void:
 	if q.has("life"):
 		for b in fs._beds: for mi in b.draw: mi.queue_free()
 		fs._beds.clear(); fs._bed = 0; var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q.life)).forest; fs._plant(rec.life, String(rec.dir).path_join("life.res"), LagoonWaterField.SURFACE_Y, float(rec.get("skin", 0.0)))
+
+func _stone(at: Node, set: Dictionary, done: Dictionary) -> void:
+	if at is MeshInstance3D and at.mesh != null:
+		for m in [at.material_override] + range(at.mesh.get_surface_count()).map(func(i: int): return at.get_active_material(i)):
+			if m is ShaderMaterial and not done.has(m) and m.shader.resource_path.ends_with("rock_surface.gdshader") and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
+				done[m] = true; for k: String in set: m.set_shader_parameter(k, Color(set[k]) if set[k] is String else set[k])
+	for c in at.get_children(): _stone(c, set, done)

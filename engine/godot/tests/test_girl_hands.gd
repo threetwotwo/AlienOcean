@@ -1,5 +1,5 @@
 ## Her hands on things (core/m04_body/hand_grip.gd, arm_hold.gd): do her fingers really touch what she holds, bend only as fingers can, and stay on it while it moves?
-## Works on the numbers alone, no picture, three seconds. Run: godot --headless --path . --script res://tests/test_girl_hands.gd [-- --fault=open|late]
+## Works on the numbers alone, no picture, three seconds. Run: godot --headless --path . --script res://tests/test_girl_hands.gd [-- --fault=open|late|level|stiff|hollow]
 extends SceneTree
 const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 const DIR := "res://assets/girl/light/"
@@ -47,7 +47,7 @@ func _run() -> void:
 			if fault == "late": part.position.y += 0.01
 			for s in recs:
 				var sd: String = "_" + s.to_lower(); var hx: Transform3D = b["hand" + sd]
-				if A.holds(s): off = maxf(off, hx.origin.distance_to(A.grip.place(ArmHold._turned(ArmHold.world(recs[s], part.global_transform), A.now[s].turn), s).origin)); bend = maxf(bend, rad_to_deg(hx.basis.y.angle_to(hx.origin - (b["lowerarm" + sd] as Transform3D).origin)))
+				if A.holds(s): off = maxf(off, hx.origin.distance_to(A.grip.place(ArmHold._turned(ArmHold.world(recs[s], part.global_transform), A.now[s].turn, A.now[s].lean), s).origin)); bend = maxf(bend, rad_to_deg(hx.basis.y.angle_to(hx.origin - (b["lowerarm" + sd] as Transform3D).origin)))
 				for q in [["upperarm", "lowerarm"], ["lowerarm", "hand"], ["hand", "index_01"], ["index_01", "index_02"], ["hand", "thumb_01"]]:
 					stretch = maxf(stretch, absf((b[q[0] + sd] as Transform3D).origin.distance_to((b[q[1] + sd] as Transform3D).origin) - (rest[q[0] + sd] as Transform3D).origin.distance_to((rest[q[1] + sd] as Transform3D).origin)))
 				for q in ["hand", "lowerarm", "middle_03"]:
@@ -82,11 +82,37 @@ func _run() -> void:
 				for i in 31:
 					var t: float = i / 30.0; var P: Array = G.thumb_pose(A._hand({"g": g, "key": "k", "way": way, "s": t, "held": t * 6.0}).thumb) if fault != "late" else G.thumb_pose(G.thumb_way(G.THUMB_OPEN, A.known["k"].thumb, [0, 0, 0, 0, 0], t))
 					var away: float = A.apart(way, t, deep > 0.0); if away > 0.97: continue      # her whole arm is still on its way
-					var d: Vector2 = G.thumb_in(P, [(s[0] as Vector3) + (Vector3(0, deep, 0) if deep > 0.0 else (s[2] as Vector3) * float(A.ASIDE.bar)) * away, s[1], r, 0.2, top])
+					var d: Vector2 = G.thumb_in(P, [(s[0] as Vector3) + G.before(g, Vector3(0, 1, 0), s[1], s[2], away), s[1], r, 0.2, top])
 					if d.x > worst: worst = d.x; at = "%.0f mm bar, %s %.2f" % [r * 2000.0, way, t]
 					if d.y > foot and away < 0.02: foot = d.y; low = "%.0f mm bar, %s %.2f" % [r * 2000.0, way, t]
 		ok("N12 thumb and its root, %s: no more than 3 mm in any bar from 20 to 60 mm, all the way" % ("window" if deep > 0.0 else "free"), worst < 0.003, "%.1f mm, %s" % [worst * 1000.0, at])
 		ok("N13 and no more than 3 mm in the bar's foot, %s" % ("window" if deep > 0.0 else "free"), foot < 0.003, "%.1f mm, %s" % [foot * 1000.0, low])
+	# N14: round a bar as thick as her grip her thumb lies up along it, as in a photograph of Gary's own hand; round a thin rod it closes over her fingers
+	var L = ArmHold.new(bind).grip; var least := 90.0; var most := -90.0; var up_at := ""
+	for r in [0.0145, 0.016, 0.018, 0.020, 0.0225]:
+		var g := {"kind": "bar", "r": r, "length": 0.128 if r < 0.0175 else 0.15}; var u: Vector3 = L.seat("bar", r)[1]; var th: Array = L.close(g).thumb if fault != "level" else [-10.0, -51.0, 26.0, 58.0, 76.0]
+		var up := 90.0 - rad_to_deg((L.thumb_pose(th)[1][2] as Basis).y.angle_to(u)); most = maxf(most, up)
+		if up < least: least = up; up_at = "%.0f mm bar" % (r * 2000.0)
+	ok("N14 her thumb points up along the bar, 8 to 50 degrees", least > 8.0 and most < 50.0, "%.0f (%s) to %.0f" % [least, up_at, most])
+	# N15: an upright bar low and far before her, where the slant would tip her wrist by 40 degrees: she gives up as much of the slant as her wrist needs
+	for z in [-0.36, -0.31, -0.26]:
+		var A := ArmHold.new(bind); var part := Node3D.new(); root.add_child(part); part.position = Vector3(-0.223, sh.y - 0.22, sh.z + z); var b := {}
+		A.hold("L", {"kind": "bar", "at": [0, 0, 0], "axis": [0, 1, 0], "palm": [1, 0, 0], "r": 0.0145, "length": 0.128, "turn": 10}, part)
+		for i in 120:
+			b = rest.duplicate(); A.step(b, 1.0 / 60.0)
+			if fault == "stiff": A.now.L.lean = 1.0
+		var hx: Transform3D = b["hand_l"]; var tip := rad_to_deg(asin((hx.origin - (b["lowerarm_l"] as Transform3D).origin).normalized().dot(hx.basis.x.normalized())))
+		ok("N15 an upright bar %.0f cm before her shoulder: her wrist tips to the side less than 25 degrees" % (-z * 100.0), absf(tip) < 25.0, "%.0f deg, lean %.1f" % [tip, A.now.L.lean]); part.queue_free()
+	# N16, on her finished body: the ball of the thumb fills as the thumb closes round a bar, only in that hand, and is gone in the open hand
+	var G = load("res://adapters/godot/girl_model.gd").new(); root.add_child(G); var bar := Node3D.new(); root.add_child(bar); bar.position = Vector3(-0.17, sh.y - 0.12, sh.z - 0.27)
+	if fault == "hollow": G.ball.clear()
+	var full := {"l": 0.0, "r": 0.0}; var hop := 0.0; var last := 0.0; var held := 0.0; var other := 0.0; var seen := -1.0
+	for i in 420:
+		if i == 60: G.hold("L", {"kind": "bar", "at": [0, 0, 0], "axis": [0.3, 1, 0], "palm": [1, -0.3, 0], "r": 0.0145, "length": 0.128, "turn": 10}, bar)
+		if i == 240: G.let_go("L"); held = G.swollen.l; other = G.swollen.r; seen = G.swell[0].get_blend_shape_value(G.swell[0].find_blend_shape_by_name("ball_l")) if not G.swell.is_empty() else -1.0
+		G._t_last = float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second - 1.0 / 60.0; G.apply(rest.duplicate()); hop = maxf(hop, absf(G.swollen.l - last)); last = G.swollen.l
+	ok("N16 the ball of her thumb fills round a bar, in that hand alone", held > 0.8 and other < 0.05 and absf(seen - held) < 0.01 and G.swell.size() == 2, "%.2f, the other hand %.2f, on %d meshes" % [held, other, G.swell.size()])
+	ok("N16 it comes and goes softly, and is gone in the open hand", hop * 2.4 < 0.9 and last < 0.05, "skin moves %.1f mm at most in one picture, %.2f at the end" % [hop * 2.4, last]); G.queue_free(); bar.queue_free()
 	ok("N9 the same hold at 20 and at 120 pictures a second", (end["20L"] as Vector3).distance_to(end["120L"]) < 0.002, "%.2f mm" % ((end["20L"] as Vector3).distance_to(end["120L"]) * 1000.0))
 	ok("N10 left and right are mirrors", (end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) < 0.002, "%.2f mm" % ((end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) * 1000.0))
 	print("girl hands: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
