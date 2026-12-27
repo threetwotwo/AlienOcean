@@ -25,7 +25,8 @@ def tanks(m):
         for x in (a+r,b-r): spun('tank_seam',[(-.012,r-.004),(-.009,r+.006),(.009,r+.006),(.012,r-.004)],m['graph'],J@T(x,0,0),n=28,smooth=False)
         for x in (a+.42,b-.42): spun('clamp',[(-.050,r-.006),(-.048,r+.014),(-.038,r+.020),(.038,r+.020),(.048,r+.014),(.050,r-.006)],m['slate'],J@T(x,0,0),n=28,smooth=False)
         ball('sole',((b-a)/2-.17,.062,.030),m['graph'],J@T((a+b)/2,0,-r-.004),e=5,n=20)
-        lathe('valve',[(-.02,.050),(.008,.050),(.014,.044),(.014,.030),(.028,.028),(.032,.022),(.032,.001)],m['ti'],at((a+.004,y*s,z),(-1,0,0)),n=20,k=14)      # water comes in here
+        for k in (-1,1):      # water comes in low on both flanks, as in a real boat's tanks; on the tank's end it was the pupil of an eye, and no ship has eyes
+            d=(0,.80*k,-.60); lathe('valve',[(-.02,.044),(.006,.044),(.011,.039),(.011,.027),(.004,.025),(.004,.001)],m['graph'],at((a+.245,y*s+(r-.004)*d[1],z+(r-.004)*d[2]),d),n=20,k=8)
 def axle(m,s):
     """one shaft through the arch's hub carries both: the lamp follows her eyes, the engine her hands. A bearing in the arch, a drive collar for each, a cap outside"""
     A=lambda y: at((ch.AX[0],y*s,ch.AX[2]),(0,s,0))

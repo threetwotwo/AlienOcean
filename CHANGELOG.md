@@ -9,7 +9,16 @@ day the milestone was reached.
 - CAUSE: her thumb had too little bar left above her hand, so the search could only fold it up (76 degrees in the last joint). And bending one joint a lot cost it no more than bending two a little.
 - NOW her hand sits 6 mm lower on a short bar, and a thumb bends in both its joints and sharply in none (44 and 20 degrees). Before a window she comes in through its middle and settles down on the bar inside, so her little finger no longer brushes the lower edge (`core/m04_body/arm_hold.gd` before).
 - Checks: `tests/test_girl_hands.gd`; on her own skin in 37 thicknesses and three lengths of bar 1.9 mm deep at most (was 3.3); in Atlas's real body, all the way there and back, turned from -20 to +10 degrees: 2.9 mm at most.
-- Still open: how it looks on Atlas in the garden is measured, not filmed. The dolphin ride keeps its one fixed curl of the fingers until there is a finished dolphin with a fin to close on.
+- Still open: not looked at on Atlas inside the garden, only in the picture tool. The dolphin ride keeps its one fixed curl of the fingers until there is a finished dolphin with a fin to close on.
+
+## The ship picks her up, and its cabin has a back (27 Dec, ships thread; Gary: "Are you happy with the current sub")
+- What you will see: she asks to get in and the ship glides to her. In deep water she sits 3 to 5 seconds later, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in; it dived at the glass and out again, twice.
+- THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
+- THE WATER TANKS, from behind, looked like two eyes: a metal valve stood in the middle of each round white end. The ends are plain now; the water comes in low on the tanks' flanks, as in a real boat.
+- CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
+- HER HAND ON THE BUTTONS: it stood on edge with a sharply bent wrist and the fingertip sank 9 mm into the sonar. Now each hand comes in at a slant from its own stick, the fingertip lies on top, the wrist is nearly straight and she still sees the button.
+- MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
+- Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
 
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
