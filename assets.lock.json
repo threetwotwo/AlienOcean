@@ -39930,6 +39930,41 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274.glb",
+   "md5": "a2692e16e95a8daa68f218c24771948f",
+   "bytes": 2485380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
+   "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274_l1.glb",
+   "md5": "c6f6fbe85497a4fbfa3681d0c9ccfbad",
+   "bytes": 1036688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
+   "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274_l2.glb",
+   "md5": "bf697d2ea1139f60ae05d1343d3e01a4",
+   "bytes": 46032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
+   "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274_l3.glb",
+   "md5": "256bbdc8c4e9195e8327046836cbdcdc",
+   "bytes": 12988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
+   "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274_l4.glb",
+   "md5": "50a512c0c2ab73d2949fac5922490c9b",
+   "bytes": 3740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
+   "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_clam_turquoise_a_v258.glb",
    "md5": "e3be475daf5a0fa871aff3e7390fc724",
    "bytes": 2361624,

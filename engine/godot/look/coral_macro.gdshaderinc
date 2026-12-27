@@ -1,4 +1,4 @@
-// Coral macro skin 0.5.1 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
+// Coral macro skin 0.6.0 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
 // polyps sit in, seen only inside about 1.5 m and gone by 3 m, so it never becomes noise (PR 352's grain lost because it was drawn far away).
 // Opt-in per vertex: UV = (cup spacing in m, relief 0..1), written by tools/reef/kit; a mesh without UV has none. Cups are cells in the colony's own
 // space (they ride a moving or scaled colony), each one round on the skin: a soft raised lip, a slightly deeper-coloured hollow. Moon coral
@@ -13,6 +13,9 @@
 // Packed cups and combs (0.5.0, hero corals thread, 25 Dec; two critics beside the film stills: plates, dome and brain corals "are one and the same smooth material"):
 //   UV.y 3 to 4 = relief + 3: a star coral's cups side by side, low round buttons with blades like the rays of a star, deeper colour between them (Favites, Goniastrea)
 //   UV.y 5 to 6 = relief + 5: a brain coral's comb: fine blades that run up and down its walls, across the ridge; crest and valley floor stay smooth flesh
+// Cups in the mesh (0.6.0, big corals thread, 27 Dec 2026; Gary: "Why don't you like the ringed coral. Does it not happen naturally"): the packed cups above are cut out of a grid in space, so where the skin
+// passes between two of its points none stands: scattered rings, like stickers. A star coral made by tools/reef/kit/hero_star.py brings its own: UV.y 7 to 8 = relief + 7 (9 to 10: + 9, the cup's frame laid off x), UV.x = the cup's half width,
+// UV2 = the way from its middle, length 1 at its corners. Drawn here: a mound out of a dark groove, a round rim, a dish with blades down to a small dark mouth.
 varying vec3 cm_p;            // colony space, metres as drawn
 varying vec3 cm_n;
 varying mat3 cm_m;            // colony -> world turn
@@ -25,6 +28,15 @@ vec3 cm_hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, 
 // jump = length(fwidth(UV2)), taken outside every branch (derivatives inside one are undefined)
 // bends the view normal and tints the paint. dist = metres from the eye, px = metres per pixel there
 void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view, inout vec3 nrm, inout vec3 alb) {
+	if (uv.y > 6.5) {
+		bool x_ = uv.y > 8.5; float r = length(uv2), w = clamp(px / (uv.x * clamp(abs(nrm.z) * 1.6, 0.45, 1.0)), 0.0, 1.0), k = coral_macro_k * clamp(uv.y - (x_ ? 9.0 : 7.0), 0.0, 1.0), form = 1.0 - smoothstep(0.16, 0.55, w), blades = 1.0 - smoothstep(0.075, 0.17, w), s_ = 0.04 + 0.6 * w; vec2 h = uv2 / max(r, 0.02);
+		vec3 n = normalize(cm_n), A = normalize(cross(x_ ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0), n) + vec3(1e-5)), B = cross(n, A), out_ = A * h.x + B * h.y, side = B * h.x - A * h.y;
+		float mound = smoothstep(0.54 - s_, 0.62 + s_, r) * (1.0 - smoothstep(0.78, 0.98, r)), dish = smoothstep(0.14 - s_, 0.22 + s_, r) * (1.0 - smoothstep(0.42, 0.50 + s_, r));      // where the skin falls outward, where it rises outward
+		float th = atan(uv2.y, uv2.x) * 13.0, star = smoothstep(0.16, 0.30, r) * (1.0 - 0.45 * smoothstep(0.60, 0.95, r));      // the blades run up out of the dish, over the rim and down between the cups
+		nrm = normalize(nrm - (view * vec4(cm_m * ((out_ * (0.85 * dish - 0.75 * mound)) * form - side * (0.62 * star * sin(th) * blades)) * k, 0.0)).xyz);
+		float mouth = 1.0 - smoothstep(0.05, 0.17 + s_, r), low = clamp(0.80 * mouth + 0.45 * (1.0 - smoothstep(0.24, 0.50, r)) + 0.38 * smoothstep(0.70 - s_, 0.98, r) + 0.50 * star * (0.5 - 0.5 * cos(th)) * blades, 0.0, 1.0), rim = smoothstep(0.38, 0.50, r) * (1.0 - smoothstep(0.56, 0.74, r));      // (between the cups lies ribbed skin, not a dark line: outlined cells are tissue under a microscope)
+		low = mix(0.40, low, form); alb = mix(alb, alb * alb * 0.50, 0.90 * low * k) * (1.0 + 0.22 * rim * form * k); return;      // (far off the whole cup's mean, so nothing changes where it is no longer drawn)
+	}
 	float near = uv.y > 0.0 && uv2.x > 0.0 ? uv2.x : CM_NEAR;
 	if (uv.x <= 0.0005 || dist > 2.0 * near || coral_macro_k <= 0.0) return;
 	bool comb = uv.y > 4.5, pack = uv.y > 2.5 && !comb, soft = uv.y > 1.0 && uv.y < 2.5; uv.y -= comb ? 5.0 : pack ? 3.0 : soft ? 1.0 : 0.0; if (pack) near *= 1.5;
