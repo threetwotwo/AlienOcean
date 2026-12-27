@@ -107,6 +107,7 @@ def hands(worn,light,X):
         k='wristring_'+s; r1=np.asarray([p for p in worn if p[0]==k][0][1],float); M=fit(rest[k],r1); (cv,_,cc,ct)=sew.cuffs(rest[k],V,np.array([.60,.186,.015]))[1]; cuff['cuff_'+s]=(M[0],M[1],cv,ct,cc); print('cuff',s,'ring fits within mm',round(1e3*float(np.linalg.norm(rest[k]@M[0].T+M[1]-r1,axis=1).max()),2))      # the closed knitted cuffs of sew.py, which lie on this wrist
         V2.append(Y); T2.append((T if s=='r' else T[:,::-1])+n); C2.append(C); F2.append(np.where(nail>.5,1.26,1.)); n+=len(Y)
     F=np.asarray(old[2]); keep=(near>.24)[F].all(1); u=np.unique(F[keep]); print('hands',n,'points; of the old skin stays',len(u)); re=np.full(len(ov),-1); re[u]=np.arange(len(u)); V=np.vstack(V2+[ov[u]]); T=np.vstack(T2+[re[F[keep]]+n]); N=B.normals(np.vstack(V2),np.vstack(T2)); T=T if ((np.vstack(V2)[:n//2]-V2[0].mean(0))*N[:n//2]).sum()>0 else np.vstack([t[:,::-1] for t in T2]+[re[F[keep]]+n])
+    out=[]
     for p in worn:
         if p[0]=='skin_hands': p=['skin_hands',V,T,np.vstack(C2+[oc[u]]),np.concatenate(F2+[np.asarray(old[4])[u]]),'skin']
         if p[0] in cuff: R_,t_,cv,ct,cc=cuff[p[0]]; p=[p[0],cv@R_.T+t_,ct,cc,np.zeros(len(cv)),'suit']
