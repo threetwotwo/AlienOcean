@@ -1,5 +1,5 @@
 ## Atlas's mind with his flight, on a made-up visit: she swims by a coral, stops at it, waits, swims on. No engine world.
-## Run: godot --headless --path . --script res://tests/test_atlas_mind.gd [-- --fault stays|greedy]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_atlas_mind.gd [-- --fault stays|greedy|deaf]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
@@ -30,6 +30,20 @@ func run(hz: int, stay: float, fault: String) -> Dictionary:
 		if i % (hz / 10) == 0: o.path.append([f.pos, f.vel])
 	return o
 
+## She swims on at 1.1 m/s; a fish digs 9 m ahead, puffs of sand at 5 to 8 s and at 20 to 23 s that call from 12 m. When does he turn to it, how often, and what if it does not call?
+func puffs(hz: int, calls: float) -> Dictionary:
+	var f = Flight.new(); var m = Mind.new(); var dt := 1.0 / hz; var o := {"at": [], "aim": INF, "her": 0}; f.place(f.seat({"pos": Vector3(0, -4, 0), "yaw": 0.0}, 1.0)); var was := false; var g := ""
+	for i in 50 * hz:
+		var t := i * dt; var p := Vector3(0, -4, -1.1 * t); var on := (t > 5.0 and t < 8.0) or (t > 20.0 and t < 23.0); var her := {"pos": p, "vel": Vector3(0, 0, -1.1), "yaw": 0.0, "look": Vector3(0, 0, -1), "cam": p + Vector3(0, 0.7, 2.6)}
+		var fish := {"id": "digger", "pos": p + Vector3(-1.5, -1.0, -9.0), "study": false}
+		if on: fish.calls = calls
+		m.step(dt, f, her, [fish]); f.step(dt, her); var now: bool = m.gaze == "find"
+		if now and not was: o.at.append(t)
+		if m.gaze == "her" and g != "her": o.her += 1
+		if now and on and t > 6.5: var l: Vector3 = f.basis() * (Basis(Vector3.UP, m.eye.x) * Basis(Vector3.RIGHT, m.eye.y)) * Vector3.FORWARD; o.aim = minf(o.aim, rad_to_deg(l.angle_to(fish.pos - f.pos)))
+		was = now; g = m.gaze
+	return o
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	var o := run(60, 16.0, fault)
@@ -45,4 +59,7 @@ func _initialize() -> void:
 		var w := run(hz, 16.0, fault)
 		for i in mini(w.path.size(), o.path.size()): var v: Vector3 = o.path[i][1] / 30.0; worst = maxf(worst, w.path[i][0].distance_to(o.path[i][0]) - v.length())
 	ok("M7 the same visit at 30 and 120 a second", worst < 0.06, "%.3f m" % worst)
+	for hz in [30, 60, 120]:
+		var c := puffs(hz, 12.0 if fault != "deaf" else 0.0); ok("M8 what calls from 9 m he turns to at once, one time each, %d a second" % hz, c.at.size() == 2 and absf(c.at[0] - 5.0) < 0.1 and absf(c.at[1] - 20.0) < 0.1 and c.aim < 5.0 and c.her > 0, "at %s s, his eye within %.1f degrees, still %d looks at her" % [c.at, c.aim, c.her])
+	var far := puffs(60, 6.0); ok("M8 beyond its distance he does not notice", far.at.is_empty(), str(far.at))
 	print("ATLAS MIND ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))

@@ -3,10 +3,12 @@
  "lips-thin": 1.0,
  "mouth-corner-puller": 0.7,
  "mouth-elevation": 0.12,
- "eyebrows-left-up": 0.4,
- "eyebrows-right-up": 0.4,
- "eyebrows-left-inner-up": 0.3,
- "eyebrows-right-inner-up": 0.3,
+ "eyebrows-left-up": 0.45,
+ "eyebrows-right-up": 0.45,
+ "eyebrows-left-inner-up": 0.65,
+ "eyebrows-right-inner-up": 0.65,
+ "eye-left-opened-up": 0.75,
+ "eye-right-opened-up": 0.75,
  "lower-teeth": 0.003,
  "pupil": 0.47
 }

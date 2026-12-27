@@ -318,7 +318,19 @@ def reground(LV, P):
     """the ground set right by a reader, where the photos mix a kept fish's colours with a wild one's: LIVING.json ground_tone {back, belly, from}"""
     q = LV.get('ground_tone')
     if q: P['ground']['back']['lab'], P['ground']['belly']['lab'], P['ground']['_tone'] = list(q['back']), list(q['belly']), 'by eye: ' + q['from']
+    if LV.get('living'): P['ground']['living'] = LV['living']
     return P
+
+
+def lies(LV, q):
+    """how a mark's pigment lies, for the maker's coat/pigment.py: LIVING.json living (true, or {calm, cell}) for all its marks, and a mark's own `thin` [[x, y, reach, how much], ...]: where a reader sees it
+    run thin on the living fish. (Every mark of one even colour from edge to edge: "does not look grown", Gary, 26 Dec.)"""
+    w = q.get('living', LV.get('living'))
+    if not w: return None
+    w = dict(w) if isinstance(w, dict) else {}
+    if q.get('thin'): t = np.asarray(q['thin'], float); w['thin'] = np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist()
+    if (w.get('seams') or {}).get('at'): t = np.asarray(w['seams']['at'], float); w['seams'] = dict(w['seams'], at=np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist())
+    return w or True
 
 
 def by_eye(LV, M):
@@ -328,7 +340,7 @@ def by_eye(LV, M):
     from . import coats
     from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), **{k: q[k] for k in ('fade_SL', 'airbrush') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
     for m in out:
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
     return out
@@ -381,7 +393,7 @@ def dress(D, P):
     import copy
     D, P = copy.deepcopy(D), copy.deepcopy(P); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
-    G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); G.pop('scales', None); G.update({k: P['ground'][k] for k in ('scales',) if k in P['ground']}); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
+    G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); G.pop('scales', None); G.pop('living', None); G.update({k: P['ground'][k] for k in ('scales', 'living') if k in P['ground']}); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
     for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
@@ -398,7 +410,7 @@ def dress(D, P):
 def main(a):
     if a[0] == 'hand': os.makedirs(a[2], exist_ok=True); json.dump(by_reader(json.load(open(a[1]))), open(a[2] + '/paint.json', 'w'), indent=1); return 0
     if a[0] == 'dress':
-        from . import in_game; D, off = in_game.turn(dress(json.load(open(a[1])), json.load(open(a[2])))); json.dump(D, open(a[3], 'w'), indent=1); print('colours off in the game, as read and turned:', off); return 0
+        D = dress(json.load(open(a[1])), json.load(open(a[2]))); D['record']['paint']['as_seen'] = True; json.dump(D, open(a[3], 'w'), indent=1); return 0
     D = json.load(open(a[0])); T = RL.Outline(D); K = RL.consensus(T, RL.views(T, a[1])); LV = json.load(open(a[2])); os.makedirs(a[3], exist_ok=True); R, U, lead = skin(T, K, LV, None if "--no-white" in a else LV.get('white', 'belly'))
     im = lambda q: Image.fromarray((srgb(q) * 255).astype(np.uint8)); im(R).save(a[3] + '/skin.png'); n = -(-len(U) // 4); S = Image.new('RGB', (4 * NX // 2, n * NY // 2))
     for i, u in enumerate(U): S.paste(im(u).resize((NX // 2, NY // 2)), (i % 4 * NX // 2, i // 4 * NY // 2))

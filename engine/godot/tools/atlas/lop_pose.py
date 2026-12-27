@@ -22,9 +22,12 @@ def arms(t, L=None, R=None):
         for k in range(3):
             for f, m in (("finger",1),("tip",-.9)): n = "%s_%s_%d" % (f, s, k); ax = Vector(bpy.data.objects[n]["axis"]); put(n, Matrix.Rotation(math.radians(P["open"]*m*d), 4, ax))
     bpy.context.view_layer.update()
-def blade(s, up, back, bend=0.):
-    """one wing: up and back at his shoulder, bend at its second joint (+ = the tip swings outward)"""
-    rest(); q = -1 if s == "l" else 1; put("blade_"+s, rot(-up*q, "Y") @ rot(-back, "X")); n = "ear_"+s
+TUCK, TUCK_BEND = (-.847, -.904, -.214), -8.8      # docked on a ship: left wing, axis times angle in radians; the right one is its mirror. Same as TUCK in atlas_rig.gd (there y is up)
+def blade(s, up, back, bend=0., laid=0.):
+    """one wing: up and back at his shoulder, bend at its second joint (+ = the tip swings outward); laid: 1 = tucked in along his flank"""
+    rest(); q = -1 if s == "l" else 1; b = rot(-up*q, "Y") @ rot(-back, "X"); bend += (TUCK_BEND-bend)*laid; n = "ear_"+s
+    if laid > 0: a = Vector((TUCK[0], -q*TUCK[1], -q*TUCK[2])); b = b.to_quaternion().slerp(Matrix.Rotation(a.length, 4, a.normalized()).to_quaternion(), laid).to_matrix().to_4x4()
+    put("blade_"+s, b)
     put(n, Matrix.Rotation(math.radians(bend), 4, Vector(bpy.data.objects[n]["axis"])))
 def blades(up, back, bend=0.): blade("l", up, back, bend); blade("r", up, back, bend)
 # moods: eyelids (up, low, roll), left wing, right wing (up, back, bend), where the eye looks (left, up)

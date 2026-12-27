@@ -197,7 +197,7 @@ def main():
         a={k:[] for k in ('POSITION','NORMAL','TANGENT','TEXCOORD_0','COLOR_0','JOINTS_0','WEIGHTS_0')}; TT=[]; n=0
         for sd in 'lr':
             mir=np.array([1. if sd=='l' else -1.,1,1]); p=((Q[s_]/1000)@R+o)*mir; nn_=(NQ[s_]@R)*mir; a['POSITION'].append(p); a['NORMAL'].append(nn_); idx=[IX.index(b+'_'+sd) for b in BN]; k=np.argsort(-W[s_],1)[:,:4]; ww=np.take_along_axis(W[s_],k,1); ww/=ww.sum(1)[:,None]; ww=np.floor(ww*65535+.5); ww[:,0]+=65535-ww.sum(1); jj=np.array(idx)[k]; jj[ww==0]=0; a['JOINTS_0'].append(jj.astype(np.uint8)); a['WEIGHTS_0'].append(ww.astype(np.uint16))
-            if uv_ is not None: a['TEXCOORD_0'].append(uv_); a['TANGENT'].append(np.c_[(TU@R)*mir,-hand*(1 if sd=='l' else -1)]); c=np.zeros((len(s_),4)); c[:,0]=.55*gl[s_]; c[:,3]=1
+            if uv_ is not None: a['TEXCOORD_0'].append(uv_); a['TANGENT'].append(np.c_[(TU@R)*mir,hand*(1 if sd=='l' else -1)]); c=np.zeros((len(s_),4)); c[:,0]=.55*gl[s_]; c[:,3]=1
             else: c=np.c_[np.sqrt(np.clip(hC[s_],0,1)),np.ones(len(s_))]
             a['COLOR_0'].append((c*255+.5).astype(np.uint8)); TT.append((tr if sd=='l' else tr[:,[0,2,1]])+n); n+=len(s_)
         a={k:np.concatenate(v) for k,v in a.items() if v}; tr=np.concatenate(TT); us=np.unique(tr); rr=np.full(n,-1); rr[us]=np.arange(len(us)); tr=rr[tr]; a={k:(v[us].astype(np.float32) if v.dtype==float else v[us]) for k,v in a.items()}; keep.append((dict(name=name),a,tr,[])); print(name,len(tr),'triangles',len(us),'points')

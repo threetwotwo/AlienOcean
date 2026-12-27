@@ -67,6 +67,12 @@ func draw(alpha := 1.0) -> void:
 	mq.set_alpha(1.0 if mq.own_eyes else alpha)
 	if mq.skin_body != null and "on_land" in mq.skin_body: mq.skin_body.on_land = clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)      # (suit_room.gd) feet that stand stay where they stand
 	if mq.skin_body != null and "in_air" in mq.skin_body: mq.skin_body.in_air = smoothstep(0.0, 0.12, (pose.headMat as Transform3D).origin.y - float(body.motor.swimmer.config.get("surface_y", 0.0))) if float(body.motor.swimmer.config.get("surface_y", 0.0)) > -900.0 else 1.0
+	if mq.skin_body != null and "rides" in mq.skin_body:      # in a vessel's cabin there is air, and it goes along with her
+		var ab = body.motor.act.aboard if body.motor.act.kind == "aboard" else null; var dry: float = ab.vessel.air_at((pose.headMat as Transform3D).origin) if ab != null and ab.vessel != null and ab.vessel.has_method("air_at") else 0.0
+		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
+	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
+		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)
+		pk.push = clampf((body.motor.swimmer.vel.length() - 0.6) / 4.2, 0.0, 1.0) * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
 	mq.apply(pose, head_visible)
 
 func _capsule_from_pose() -> void:

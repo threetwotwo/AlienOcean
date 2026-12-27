@@ -46,14 +46,16 @@ func u() -> float: return clampf(phase_t / dur, 0.0, 1.0)
 func holding() -> bool: return phase != "to_door"
 func door() -> Vector3: return _v(vessel.rec.door)
 func seat_local() -> Transform3D: return Transform3D(Basis(), _v(vessel.rec.seats[seat].at))
-func seat_xf() -> Transform3D: return vessel.frame() * seat_local()
+func seat_xf() -> Transform3D: return cabin() * seat_local()
+func cabin() -> Transform3D: return vessel.cabin() if vessel.has_method("cabin") else vessel.frame()      # the ball she sits in: it stays level while the hull dives and leans round it
+func _tip() -> float: return 0.0 if vessel.has_method("cabin") else vessel.sub.pitch
 func eye_local() -> Vector3: return seat_local() * Vector3(0, EYE_UP, -EYE_FWD)
 func under_door() -> Vector3: return door() + Vector3(0, -UNDER, 0)
 func hands() -> Array:
-	var f: Transform3D = vessel.frame(); var h: Array = vessel.rec.seats[seat].hands
+	var f: Transform3D = cabin(); var h: Array = vessel.rec.seats[seat].hands
 	return [f * _v(h[0]), f * _v(h[1])]
 func feet(side_of: Callable) -> Array:      # side_of(seat, side) -> where her foot hangs; here it stands on the cabin floor
-	var f: Transform3D = vessel.frame(); var out := []
+	var f: Transform3D = cabin(); var out := []
 	for s: float in [-1.0, 1.0]:
 		var p: Vector3 = f.affine_inverse() * (side_of.call(seat_xf(), s) as Vector3)
 		p.y = maxf(p.y, float(vessel.rec.seats[seat].feet_y) + 0.065); out.append(f * p)
@@ -116,24 +118,24 @@ func step(dt: float, s, inp: Dictionary) -> bool:
 		"seated":
 			if want_out: _go("wait_out"); vessel.drive(dt, {})
 			elif seat == 0: vessel.drive(dt, inp)
-	var f: Transform3D = vessel.frame(); var before: Vector3 = s.pos; var yaw: float = vessel.sub.yaw
+	var f: Transform3D = cabin(); var before: Vector3 = s.pos; var yaw: float = vessel.sub.yaw
 	match phase:
 		"enter":
 			var w := ease5(u())
 			s.pos = f * (_at(w) + _off * (1.0 - ease5(u() * 2.0)))
 			s.yaw = wrapf(yaw + _yaw0 * (1.0 - ease5(u() * 1.6)), -PI, PI)
 			_upright(s, lerpf(_att0, PI * 0.5, ease5(u() * 2.5)), dt)
-			s.pitch = lerpf(s.pitch, vessel.sub.pitch, 1.0 - exp(-4.0 * dt)); look_yaw = 0.0; look_pitch = 0.0
+			s.pitch = lerpf(s.pitch, _tip(), 1.0 - exp(-4.0 * dt)); look_yaw = 0.0; look_pitch = 0.0
 			s.target_yaw = s.yaw; s.target_pitch = s.pitch
 			if u() >= 1.0: _go("seated")
 		"seated", "wait_out":
-			s.pos = f * eye_local(); s.yaw = yaw; s.pitch = vessel.sub.pitch
+			s.pos = f * eye_local(); s.yaw = yaw; s.pitch = _tip()
 			if seat == 0 and phase == "seated":
 				s.target_yaw = vessel.sub.aim_yaw; s.target_pitch = vessel.sub.aim_pitch
-				look_yaw = wrapf(vessel.sub.aim_yaw - yaw, -PI, PI); look_pitch = vessel.sub.aim_pitch - vessel.sub.pitch
+				look_yaw = wrapf(vessel.sub.aim_yaw - yaw, -PI, PI); look_pitch = vessel.sub.aim_pitch - _tip()
 			else:      # a passenger looks round freely
-				look_yaw = clampf(wrapf(s.target_yaw + inp.get("yaw_delta", 0.0) - yaw, -PI, PI), -LOOK.x, LOOK.x); look_pitch = clampf(s.target_pitch + inp.get("pitch_delta", 0.0) - vessel.sub.pitch, -LOOK.y, LOOK.y)
-				s.target_yaw = wrapf(yaw + look_yaw, -PI, PI); s.target_pitch = vessel.sub.pitch + look_pitch
+				look_yaw = clampf(wrapf(s.target_yaw + inp.get("yaw_delta", 0.0) - yaw, -PI, PI), -LOOK.x, LOOK.x); look_pitch = clampf(s.target_pitch + inp.get("pitch_delta", 0.0) - _tip(), -LOOK.y, LOOK.y)
+				s.target_yaw = wrapf(yaw + look_yaw, -PI, PI); s.target_pitch = _tip() + look_pitch
 			_upright(s, PI * 0.5, dt)
 		"leave":
 			s.pos = f * _at(1.0 - ease5(u())); s.yaw = yaw; s.pitch = lerpf(s.pitch, 0.0, 1.0 - exp(-3.0 * dt)); look_yaw *= exp(-5.0 * dt); look_pitch *= exp(-5.0 * dt)
@@ -151,15 +153,16 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 	if vessel.velocity.length() < 1.6 and vessel.room_below() < float(vessel.rec.door_room) and phase_t > 6.0: refused = "no room under the sub"; phase = ""; return
 	if d < 0.45 and e.y < door().y - 0.42:
 		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
-	var half := 0.0      # out past the hull's side, down beside it, then in under it: one way, kept to, and each leg wants a little more room than it needs, or she swims to and fro at the edge between two
-	for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3]))
-	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.70) else "out"
+	var half := 0.0; var fore := 0.0; var aft := 0.0      # before or behind the hull: down where she is, then in under it between the tubes; beside or above it: out past the hull's side, down beside it, then in under it: one way, kept to, and each leg wants a little more room than it needs, or she swims to and fro at the edge between two
+	for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3])); fore = minf(fore, float(q[2]) - float(q[3])); aft = maxf(aft, float(q[2]) + float(q[3]))
+	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.36) else ("under" if (e.z < fore - 0.3 or e.z > aft + 0.3) and absf(e.x) < 0.9 else "out")
 	if _leg == "in" and _hull_between(e, goal, 0.15): _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "out"
-	if _leg == "out" and absf(e.x) >= half + 0.45: _leg = "down"
-	if _leg == "down" and not _hull_between(e, goal, 0.50): _leg = "in"
+	if _leg == "out" and absf(e.x) >= half + 0.32: _leg = "down"
+	if (_leg == "down" or _leg == "under") and not _hull_between(e, goal, 0.33): _leg = "in"      # (under the battery tubes there is 0.40 m)
 	var to := goal
-	if _leg == "out": to = Vector3(_side * (half + 0.80), e.y, clampf(e.z, -0.6, 1.9))
-	elif _leg == "down": to = Vector3(_side * (half + 0.60), goal.y, goal.z)
+	if _leg == "out": to = Vector3(_side * (half + 0.65), e.y, clampf(e.z, -0.6, 1.9))
+	elif _leg == "under": to = Vector3(clampf(e.x, -0.5, 0.5), goal.y, minf(e.z, fore - 0.5) if e.z < 0.0 else maxf(e.z, aft + 0.5))
+	elif _leg == "down": to = Vector3(_side * (half + 0.42), goal.y, goal.z)
 	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
 	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)

@@ -77,7 +77,7 @@ garden_next() {      # another build's folder beside this one: its own files, th
     { cp -Rc "$up/AlienOcean_b" "$up/AlienOcean_c" || cp -R "$up/AlienOcean_b" "$up/AlienOcean_c"; } && cp -R "$up/next_files/." "$up/AlienOcean_c/"
   fi
   local P=${NEXT:-$up/AlienOcean_c/engine/godot}; [ -f "$P/project.godot" ] || { echo "no next garden beside this build"; return 1; }
-  P="$(cd "$P" && pwd)"; "$GODOT" --headless --path "$P" --import > "$D/import.log" 2>&1; GARDEN_RUNS="next next_plain fast" garden_level
+  P="$(cd "$P" && pwd)"; ao_import "$P" "$D/import.log" || { echo "the next garden could not be read in"; return 1; }; GARDEN_RUNS="next next_plain fast" garden_level
 }
 swim_lagoon() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }
