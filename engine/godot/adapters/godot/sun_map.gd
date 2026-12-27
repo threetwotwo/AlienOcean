@@ -43,6 +43,7 @@ static var gain := 1.0                      # x what the places add over the bas
 static var waves_env := OS.get_environment("AO_SUN_WAVES")
 var vp: SubViewport
 var _mat: ShaderMaterial
+var held_time := -1.0         # >= 0 holds the waves and the gaps at that second of the sea's clock (stills, comparisons; caustics_map.gd frozen_time holds the fine net), -1 = they drift
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "sunny": [], "glints": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
@@ -117,6 +118,7 @@ static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + Vector2(sun_w.x, sun_w.z) * (maxf(water_y - p.y, 0.0) / maxf(sun_w.y, 0.2))
 
 func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
+	if held_time >= 0.0: time_s = held_time
 	var wv := float(waves_env) if waves_env != "" else float(level.get("waves", 0.0))
 	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or _any())
 	var gl: Array = level.get("glints", [])

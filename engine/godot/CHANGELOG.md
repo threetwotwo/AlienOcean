@@ -3,7 +3,21 @@
 ## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
 - Not in the game before Gary has seen it (Gary, on the leaning trees: "Need rock work."). What it brings: a stepped bed under each of the two leaning trees, a long low spine from their gate toward the hollow giant, a tall mark of leaning layers off the way with 41 fallen stones, sand drifted against all of it: `sandboxes/coral_trees/rocks.json`, sand in assets/world/coral_trees_rocks_r3.
 - Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
-- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.7.0 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
+## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
+- What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
+- Packs: lutjanus_kasmira_nemo r20_dec27 (kit snap71), caranx_melampygus_nemo r19_dec27 (trev71), abudefduf_vaigiensis_nemo r9_dec27 (serg60), thalassoma_lunare_nemo r8_dec27 (wr38); they supersede r19, r18, r8 and r7 of the same day. The clownfish keeps r15.
+- HOW: `creature_maker/fins.py` tail_open, tail_lines, tail_strands, TAIL_HEM (automatic for every tail and the soft part of back and belly fins), record words `split`, `lead ... to`, `flecks ... vary`; no ridge mesh on a tail's sheet (`cage/near_fins.py` TAIL_RODS, fish maker thread). Motion: `creature_school.gdshader` tail_wave; a ray keeps its length and turns by at most TAIL_BEND (`tests/test_tail_ray.gd`; in a hard start the lobes had rolled over).
+- Skin that goes in under a gill cover stays under it (`cage/near.py` _under): it stood out as a grey slot in the snapper's cheek.
+- A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
+- `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
+
+## 0.6.0-dev (27 Dec 2026, speed thread): close fish take less memory
+- What you will see: nothing. A close fish's relief, gloss and shade pictures are packed for the graphics card (Kept.packed, BC7), about 60 MB less for each kind of fish, 300 MB in the calm garden; its colours stay as they are. Squirrelfish at arm's length, before and after: .06 % of the dots differ by more than 2 of 255, none by more than 31.
+- Nobody waits for it: a worker packs them one by one while she plays, the next start takes the packed ones. Only in the game and only on a real graphics card (the cloud unpacks each dot by hand and gets much slower). AO_PACK=0 = as before, 1 = packed at once anywhere.
+- Checks: tests/test_kept.gd KP1 to KP3. Not timed on the Mac.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
 
