@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): a parked ship costs next to nothing
+- What you will see: nothing new. It still hears her, wakes, bows, turns to her and dips its lamps, at the same moments.
+- In the garden's rushed visit, where she only swims past it, the ship took 394 us a tick, as much as Atlas; now 60, and 36 while it sleeps (same slow cloud machine). `adapters/godot/vessel_rig.gd` _alone(): with nobody in it or at it, it works in every 2nd to 12th tick, the further she is the seldomer, in every one while it makes a gesture; _process() glides from one step to the next. Its place is worked out only while it turns or drifts.
+- For every ship, driven ones too: _roomy() feels once with a drum round the whole hull, and only if something is in it do the 18 balls feel for themselves. The hull's 189 balls in the physics are shapes of one body now, not 189 nodes that hear of every move, and it is moved only when it stands somewhere else.
+- `core/m09_vessel/ship_body.gd` divides a long step, its soft tail swung up in steps over 0.1 s. AO_SHIP_THRIFT=0 works out everything every tick, to compare with. Test: test_ship_thrift.gd (the same swim past it twice; fault deaf).
+
 ## No mirrored tails: the five close fish with two lobes that differ (27 Dec, close fish thread; Gary: "Looks better. But tails are rarely perfectly mirrored."; "All five" on the card "Put the five close fish with uneven tails in the game?")
 - What you will see: no tail is its own mirror image any more. The upper lobe is a little longer and ends in a point, the lower one is blunter, the fan hangs a little and the fork sits off the middle, each kind of fish in its own way; and each fish leans its fan slowly to and fro as it swims. The sergeant major's tail is one clear silver blue with round tips, the snapper's has fewer and broader rays, the clownfish's clear edge is a soft film instead of a row of even ticks. The tiny black dot at the foot of the sergeant major's belly fins is gone.
 - CAUSE: an outline read off 6 to 13 photos is their average, and an average is mirrored. Measured on 14 living tails: the longer lobe longer by 4 to 9 %, the fan leaning 1 to 8 degrees off the stalk's way, the fork 1 to 9 degrees off the middle.
