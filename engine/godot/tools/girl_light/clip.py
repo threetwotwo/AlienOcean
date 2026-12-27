@@ -23,7 +23,7 @@ def parts(rig,hair,out):
         q=d['G'][g]; V.append(g3(q['V'])); T.append(q['T']+o); W.append(q['Wt']); E.append(q['eased'][0] if q.get('eased') is not None else np.zeros(len(q['V']))); o+=len(q['V']); dom=[region(B[i]) for i in q['Wt'].argmax(1)]
         for t,p in zip(q['T'],q['pid']): n=q['names'][p]; L.append('suit '+dom[t[0]] if n=='suit' else 'neck skin' if n=='skin_head' and dom[t[0]] in('neck','torso') else GROUP.get(n,n))
     V,T,W=np.vstack(V),np.vstack(T),np.vstack(W); k=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,k,1); w/=w.sum(1)[:,None]; hv,ht,hb,hw=hair_raw(hair)
-    np.savez_compressed(out,V=V.astype(np.float32),T=T.astype(np.int32),K=k.astype(np.uint8),W=w.astype(np.float32),L=np.array(L),E=np.concatenate(E).astype(np.float32),B=np.array(B),hv=hv,ht=ht,hb=hb.astype(np.int16),hw=hw); print(out,os.path.getsize(out)//1024,'KB',len(T),'+',len(ht),'triangles')
+    c=d['G']['suit'].get('cloth'); m=len(V)-(len(c[0]) if c else 0); np.savez_compressed(out,cm=np.vstack([c[0],np.zeros((m,2))]).astype(np.float32) if c else np.zeros((len(V),2)),lo=np.r_[c[1],np.zeros(m)].astype(np.float32) if c else np.zeros(len(V)),V=V.astype(np.float32),T=T.astype(np.int32),K=k.astype(np.uint8),W=w.astype(np.float32),L=np.array(L),E=np.concatenate(E).astype(np.float32),B=np.array(B),hv=hv,ht=ht,hb=hb.astype(np.int16),hw=hw); print(out,os.path.getsize(out)//1024,'KB',len(T),'+',len(ht),'triangles')
 def cut(A,B):      # the line in which two triangles cross: its two ends
     n1=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); n2=np.cross(B[:,1]-B[:,0],B[:,2]-B[:,0]); d=np.cross(n1,n2); dl=np.linalg.norm(d,axis=1); d=d/np.maximum(dl,1e-20)[:,None]
     def span(X,n,o):
@@ -41,14 +41,24 @@ def seen(p,n1,n2,trees):      # a cut is seen when, looking along some way that 
             v=m+a*s[i]; v=v/np.linalg.norm(v)
             if all(t.ray_cast(o,v,3.)[0] is None for t in trees): r[i]=True; break
     return r
+NU,NV=8,6; SL=np.array([.52,.39,.39,.535,.535]); sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def cloth(X,cm,lo,q):      # her suit as cloth, point by point as look/girl_light.gdshader lays it; q = what suit_cloth.gd gave in that picture
+    q=q.reshape(-1,4).astype(float); D,mid,fold,f2=q[:240,:3],q[270:282],q[282:286],q[286:290]; i=np.flatnonzero(lo>.004); X=X.copy(); p=X[i]; at=cm[i].astype(float); sh=np.floor(at[:,0]).astype(int); u=(at[:,0]%1)*NU; v=np.clip(at[:,1],0,1)*NV-.5; iu,iv=np.floor(u),np.floor(v); fu,fv=u-iu,v-iv
+    bs=lambda f:np.stack([(1-f)**3,4-6*f*f+3*f**3,4-6*(1-f)**2+3*(1-f)**3,f**3],1)/6; wu,wv=bs(fu),bs(fv); d=0
+    for j in range(4):
+        r=np.clip(iv.astype(int)+j-1,0,NV-1)
+        for k in range(4): d=d+D[(sh*NV+r)*NU+(iu.astype(int)+k-1)%NU]*(wv[:,j]*wu[:,k])[:,None]
+    p=p+d*lo[i,None]; r0,r1=np.clip(iv.astype(int),0,NV-1),np.clip(iv.astype(int)+1,0,NV-1); f=np.clip(fv,0,1)[:,None]
+    m=sh>=3; a=(sh[m]-3)*NV; pl=mid[a+r0[m]]*(1-f[m])+mid[a+r1[m]]*f[m]; h=np.maximum(pl[:,3]-(p[m]*pl[:,:3]).sum(1),0)*sm(.02,.10,at[m,1]); p[m]+=pl[:,:3]*h[:,None]
+    m=sh>=1; pl=fold[sh[m]-1]; k=f2[sh[m]-1]; t=at[m,1]*SL[sh[m]]-k[:,1]; sg=np.where(t<0,1.,-1.); h=np.maximum(.001-sg*((p[m]*pl[:,:3]).sum(1)-pl[:,3]),0)*k[:,0]*sm(.020,.055,np.abs(t)); p[m]+=pl[:,:3]*(sg*h)[:,None]; X[i]=p; return X
 class Body:
     def __init__(s,dump,pt):
         z=np.load(pt); s.V,s.T,s.K,s.W,s.L,B=[z[k] for k in ('V','T','K','W','L','B')]; s.V=s.V.astype(float); s.HV,s.HT,s.HB,s.HW=[z[k] for k in ('hv','ht','hb','hw')]; s.B=[str(b) for b in B]; s.ids=sorted(set(s.L)); s.Li=np.array([s.ids.index(x) for x in s.L]); s.mid=s.V[s.T].mean(1)
-        f=open(dump,'rb'); hd=json.loads(f.read(int(np.frombuffer(f.read(4),'<u4')[0]))); s.nb,s.nh=len(hd['bones']),hd['hair']; s.R=np.frombuffer(f.read(),'<f4').reshape(-1,1+12*(s.nb+s.nh)); s.col=[hd['bones'].index(b) for b in s.B]; s.land=hd['course']=='land'; s.HL=np.full(len(s.HT),'hair')
+        f=open(dump,'rb'); hd=json.loads(f.read(int(np.frombuffer(f.read(4),'<u4')[0]))); s.nb,s.nh=len(hd['bones']),hd['hair']; s.nc=hd.get('cloth',0) if 'cm' in z else 0; s.cm,s.lo=(z['cm'],z['lo']) if 'cm' in z else (None,None); s.R=np.frombuffer(f.read(),'<f4').reshape(-1,1+12*(s.nb+s.nh)+hd.get('cloth',0)+hd.get('pack',0)); s.C=s.R[:,1+12*(s.nb+s.nh):][:,:hd.get('cloth',0)]; s.R=s.R[:,:1+12*(s.nb+s.nh)]; s.col=[hd['bones'].index(b) for b in s.B]; s.land=hd['course']=='land'; s.HL=np.full(len(s.HT),'hair')
         t0=BVHTree.FromPolygons(s.V.tolist(),s.T.tolist()); P=np.array(t0.overlap(t0)); P=P[(s.Li[P[:,0]]!=s.Li[P[:,1]])|(np.linalg.norm(s.mid[P[:,0]]-s.mid[P[:,1]],axis=1)>.004)]; key=s.Li[P[:,0]]*1000+s.Li[P[:,1]]; s.sewn={k:cKDTree(s.mid[P[key==k,0]]) for k in np.unique(key)}
     def mats(s,i): M=s.R[i][1:].reshape(-1,4,3).astype(float); return M[:s.nb][s.col],M[s.nb:]
     def pose(s,i):
-        M,H=s.mats(i); X=sum(s.W[:,j,None]*(np.einsum('ni,nij->nj',s.V,M[s.K[:,j]][:,:3])+M[s.K[:,j]][:,3]) for j in range(4)); Y=sum(s.HW[:,j,None]*(np.einsum('ni,nij->nj',s.HV,H[s.HB[:,j]][:,:3])+H[s.HB[:,j]][:,3]) for j in range(4)); return X,Y
+        M,H=s.mats(i); X=sum(s.W[:,j,None]*(np.einsum('ni,nij->nj',s.V,M[s.K[:,j]][:,:3])+M[s.K[:,j]][:,3]) for j in range(4)); Y=sum(s.HW[:,j,None]*(np.einsum('ni,nij->nj',s.HV,H[s.HB[:,j]][:,:3])+H[s.HB[:,j]][:,3]) for j in range(4)); X=cloth(X,s.cm,s.lo,s.C[i]) if s.nc and os.environ.get('STIFF') is None else X; return X,Y
     def at(s,i,bone,p=None): M=s.mats(i)[0][s.B.index(bone)]; q=s.rest(bone) if p is None else p; return q@M[:3]+M[3]
     def rest(s,bone): k=s.B.index(bone); m=(s.K[:,0]==k); return s.V[m].mean(0)
     def yaw(s,i): M=s.mats(i)[0][s.B.index('pelvis')][:3]; f=np.array([0,0,-1.])@M+np.array([0,1.,0])@M; return np.arctan2(-f[0],-f[2])      # which way she faces, standing or lying in the water

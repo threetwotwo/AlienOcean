@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"clock": {name: seconds of the sea's time at which that place starts to settle}, "eye": true = through her own eyes, for close looks, "with_her": [names of places, first in the list, drawn from behind her all the same], "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"clock": {name: seconds of the sea's time at which that place starts to settle}, "eye": true = through her own eyes, for close looks, "with_her": [names of places, first in the list, drawn from behind her all the same], "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}, [names of the places it is for; none = all; not for the first]], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -24,6 +24,10 @@ func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if i >= S.places.size(): return true
+	if j > 0 and S.looks[j].size() > 2 and not S.places[i][0] in S.looks[j][2]:      # a look that names its places is drawn at those alone
+		n = 0; j += 1
+		if j >= S.looks.size(): j = 0; i += 1
+		return false
 	var P: Array = S.places[i]; var on := clampf(float(n - _settle()) / maxf(float(S.get("film", 0)), 1.0), 0.0, 1.0) if P.size() > 4 else 0.0; var at := v(P[1]).lerp(v(P[3]), on) if P.size() > 4 else v(P[1]); var to := (v(P[2]).lerp(v(P[4]), on) if P.size() > 4 else v(P[2])) - at; root.use_taa = true      # edges smoothed as in play
 	if n == 0 and j == 0:
 		var b = g.girl.body; b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
@@ -63,6 +67,8 @@ func _process(_d: float) -> bool:
 			for q in root.find_children(k, "", true, false):
 				if q.get("visible") == true: q.visible = false; _hidden.append(q)
 	n += 1
+	if S.has("wide"):      # {place: angle across, degrees}: a zoom into one place, the way a person enlarges a picture (left out = the game's own view)
+		var w := float(S.wide.get(P[0], 0)); if w > 0: RenderingServer.frame_pre_draw.connect(func() -> void: root.get_camera_3d().fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(w) * 0.5) * size_.y / size_.x)), CONNECT_ONE_SHOT)
 	if S.has("film") and P.size() > 4:      # a short swim: every picture of it, for flicker and things that pop
 		if n >= _settle() and n < _settle() + int(S.film): RenderingServer.frame_post_draw.connect(_frame.bind("%s/%s_%s_%04d.jpg" % [a["--out"], P[0], S.looks[j][0], n - _settle()]), CONNECT_ONE_SHOT)
 		elif n >= _settle() + int(S.film): n = 0; j += 1; i += int(j >= S.looks.size()); j %= S.looks.size()

@@ -53,10 +53,11 @@ uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 // contact shade (13 Dec, lagoon surfaces, blind A9: rock base meets the sand "in a knife line"): sand skirts carry their occlusion
 // by the rock in UV2.x (1 open .. ~0.6 at the foot, export_pieces skirt); per instance, so only skirts read it (DressCell sets it).
+// UV2.y over 1.5: the ground there is built with ripples as height, so none are drawn (tools/rock_cast/sand_bank.py: a drift that lies half on such ground and half beyond it)
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
 uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
-uniform sampler2D lag_grain : repeat_enable, filter_linear_mipmap_anisotropic;   // the lag's single pieces (tools/floor/lag_grain.py): R rank, G tone
+uniform sampler2D lag_grain : repeat_enable, filter_linear_mipmap_anisotropic;   // the lag's single pieces (tools/floor/lag_grain.py): R rank, G tone, B how far inside its piece
 uniform float lag_grain_m = 0.0;     // the tile's width in metres; 0 = the lag is an even wash
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
@@ -129,8 +130,8 @@ void fragment() {
 	G.share = 1.0; G.rub = 0.0;   // a piece of plain sand (adapters/godot/ground_split.gd): said here, so that nothing of the rock is in the program
 #endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
-	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = max(water_ripple_off, own_ripples); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
-	if (ripple_rest > 0.0 && fp < 0.08) {   // (past that no ripple is drawn)
+	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; float built = contact_k * step(1.5, UV2.y); G.noRipple = max(max(water_ripple_off, own_ripples), built); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+	if (ripple_rest > 0.0 && built < 0.5 && fp < 0.08) {   // (past that no ripple is drawn)
 		float lie = vn3(Wg, vec3(P.xy / 2.6, 5.3)) + 0.35 * (vn3(Wg, vec3(P.xy / 0.9, 9.1)) - 0.5), turn = 0.6 + 4.0 * (vn3(Wg, vec3(P.xy / 3.4, 2.7)) - 0.5);
 		G.noRipple = max(G.noRipple, ripple_rest * (1.0 - smoothstep(0.36, 0.56, lie)));
 		if (flow_on < 0.5) G.flow = ripple_rest * vec2(cos(2.0 * turn), sin(2.0 * turn));   // each patch takes the nearest of the rule's eight fixed directions
@@ -141,13 +142,15 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
-	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a;
+	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a, lag_s = 1.0;
 	if (lag_vertex > 0.5 && lag_grain_m > 0.0) {   // near: whole pieces, as many as the share says; once a pixel is wider than a piece: the same share as a wash
-		vec2 lg = textureGrad(lag_grain, P.xy / lag_grain_m, dFdx(P.xy) / lag_grain_m, dFdy(P.xy) / lag_grain_m).rg; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
-		lag_a = mix(lag_a, smoothstep(-0.07, 0.07, lg.x - (1.0 - lag_a) * 1.14 + 0.07), near_k);
-		lag_c *= mix(1.0, 0.45 + 1.1 * lg.y, near_k);
+		vec2 lp = P.xy / lag_grain_m, lx = dFdx(lp), ly = dFdy(lp); vec3 lg = textureGrad(lag_grain, lp, lx, ly).rgb; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
+		float lit = lg.z - textureGrad(lag_grain, lp + G.sun.xy * 0.003 / lag_grain_m, lx, ly).z;   // the side of a piece that faces the sun
+		float much = 1.0 - lag_a, on = 1.0 - smoothstep(-0.07, 0.07, lg.x - much * 0.80 + 0.07);   // even the thickest lag leaves sand between its pieces: packed edge to edge they read as paving
+		lag_a = mix(lag_a, 1.0 - on * smoothstep(0.30, 0.55, lg.z), near_k); lag_s = 1.0 - 0.25 * much * near_k;   // round pieces, and the sand down between them in shade
+		lag_c *= mix(1.0, (0.68 + 0.62 * lg.y) * (0.60 + 0.50 * lg.z) * (1.0 + 0.9 * lit), near_k);
 	}
-	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);   // before the wet law: the lag is wet, too
+	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO * lag_s, lag_a);   // before the wet law: the lag is wet, too
 	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = wet_albedo(ALBEDO, wet_k);   // under water = wet: deeper and warmer, from the paint itself
 	ALBEDO *= contact;
@@ -180,7 +183,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
-		if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);
+		if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO * lag_s, lag_a);
 		// wet in the shade too (floor thread found it 22 Dec): the fill's paint (rfAlb) skipped the wet law and the skirt contact shade, so
 		// every light but the sun (sky, bounce, shade) landed on DRY sand (~25 % too bright, ~45 % too blue in shade). AO_SAND_WET_FILL=0 = as before
 		if (water_sand_wet_fill > 0.5) ALBEDO = wet_albedo(ALBEDO, wet_k) * contact;

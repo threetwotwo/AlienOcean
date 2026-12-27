@@ -6,12 +6,16 @@ import sys, os, struct, time, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cords
+from grow import sand_at
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 srgb = lambda s: ((np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)]) / 255 + .055) / 1.055) ** 2.4
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-PAINT = dict(deep="#54204e", live="#ba5264", tip="#ee8878", lean=["#a83a6c", "#d85a55", "#e08a4e", "#9c3272", "#8450a0", "#e39a50"], old=["#5f3974", "#6a3664", "#4d4386", "#783a5a", "#563369"], young=["#e0702c", "#e39434", "#d5563c", "#e8aa48"], heart=["#c49ae0", "#9a94e2"])      # the old wood dark (violet, plum, indigo, wine), what climbs it bright (apricot, gold, coral, honey; rose beside the violet was raw meat): light on dark tells its age, one tone for both read as veins in flesh. wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
+PAINT = dict(deep="#54204e", live="#ba5264", tip="#ee8878", lean=["#a83a6c", "#d85a55", "#e08a4e", "#9c3272", "#8450a0", "#e39a50"], old=["#5f3974", "#6a3664", "#4d4386", "#783a5a", "#563369"], young=["#e8702a", "#f29a2a", "#e4602c", "#f4a834"], heart=["#c49ae0", "#9a94e2"])      # the old wood dark (violet, plum, indigo, wine), what climbs it bright (apricot, gold, coral, honey; rose beside the violet was raw meat): light on dark tells its age, one tone for both read as veins in flesh. wine, coral, apricot, raspberry, mauve, ochre: old wood as many strands of one family of colours. (One pink all over read as flesh in the game, 27 Dec)
+KIN = {"sisters": [      # two that stand together are painted each in her own colours (z: who_of), so that nobody takes one for the other's copy
+    dict(PAINT, old=["#5b51a2", "#4e6096", "#6958aa", "#4b558a"], young=["#e39434", "#e8aa48", "#d98a3a"], live="#b0668e", tip="#f0b98a", lean=["#c98a5a", "#d9a05a", "#8450a0", "#6f5ab0", "#e0a86a"]),      # the elder: indigo and slate wood, gold strands, a crown that pales to apricot (a step lighter than she looks near: twenty metres of water make dark wood plain blue)
+    dict(PAINT, old=["#86457e", "#96496f", "#79406d", "#8d5089"], young=["#ee8a3c", "#f29c48", "#e87a3a"], live="#c4566a", tip="#f08c86", lean=["#b83a6a", "#d85a55", "#9c3272", "#c84a6a", "#e07a5a"])]}      # the younger: plum and wine wood, apricot and coral strands, a coral red crown
 
 def links(F, n):
     e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); A = coo_matrix((np.ones(2 * len(e), "f4"), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; return A
@@ -72,7 +76,7 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3):
     ao = hollow(V, N, F); g = np.random.default_rng(seed); n = len(kin); lean = np.array([srgb(c) for c in P["lean"]]); tone = lambda m, a: g.dirichlet(np.full(len(lean), a), m) @ lean; family = tone(kin.max() + 2, .18); w = .70 * family[kin] + .20 * tone(n, .25) + .10 * srgb(P["live"]); y = V[:, 1]; first = np.array([srgb(c) for c in P['old']]); gone = g.dirichlet(np.full(len(first), .25), n) @ first; pick = g.integers(len(P['young']), size=kin.max() + 2); second, third = (np.array([srgb(c) for c in P['young']])[(pick + k) % len(P['young'])][kin] for k in (0, 1)); light = g.uniform(.80, 1.18, n) * g.uniform(.86, 1.12, kin.max() + 2)[kin]
     A = links(F, len(V)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; aged = (np.isin(tag, (0, 3)) * (.50 + .50 * step(14., 5.0, y)))[:, None]; climb = on.astype('f8'); C = w[W] * (1 - aged) + (.12 * w[W] + .78 * gone[W]) * aged; C = C * light[W][:, None] * np.where(tag == 1, .84, 1.)[:, None]      # (its branches a little darker than their living ends)
     for _ in range(6): C = .4 * C + .6 * (A @ C)
-    q = step(.35, .65, calm(V, 1.6, 12))[:, None]; Y = (second[W] * (1 - q) + third[W] * q) * light[W][:, None]; on = climb[:, None]      # the climbers' own paint, with an edge as clean as the skin can hold
+    q = step(.35, .65, calm(V, 1.6, 12))[:, None]; Y = (second[W] * (1 - .5 * q) + third[W] * .5 * q) * light[W][:, None]; on = climb[:, None]      # the climbers' own paint, with an edge as clean as the skin can hold
     sure = (tag == 4)[:, None]
     for _ in range(4): Y = np.where(sure, Y, (A @ (Y * sure)) / np.maximum(A @ sure.astype('f8'), 1e-6)); sure = sure | ((A @ sure.astype('f8')) > 0)
     C = C * (1 - on) + Y * on
@@ -80,16 +84,20 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3):
     for _ in range(3): bow = A @ bow
     back = np.clip(-bow / (np.std(bow) + 1e-9), -1.5, 1.5) / 1.5      # + on the backs of the folds, - in their valleys
     m = (np.clip(ao * 1.5 - .12, 0, 1) ** .9 * .88)[:, None]; C = C * (1 - m) + srgb(P["deep"]) * (.55 + .45 * C / (C.mean(1)[:, None] + .02) * .7) * m; C *= (1 + .20 * back)[:, None]; t = (step(.15, 1., new) * .85)[:, None]; own = family[kin[W]]; own = own / own.max(1)[:, None]; C = C * (1 - t) + (srgb(P["tip"]) * (.62 + .38 * own)) * t * (1 - .45 * ao)[:, None]      # (each crown pales toward its own tone)
-    for _ in range(2): C = .5 * C + .5 * (A @ C)
-    in_, out = hollow_of(z, V); room = step(.05, .5, in_) * step(8., 6.5, y) * step(.05, -.4, (N[:, [0, 2]] * out).sum(1))      # (over the young strands too: a red one on the dark wall was a strap)
+    a_ = A.tocoo(); same = np.abs(climb[a_.row] - climb[a_.col]) < .34; A2 = coo_matrix((a_.data * same, (a_.row, a_.col)), A.shape).tocsr(); A2 = diags(1 / np.maximum(np.asarray(A2.sum(1)).ravel(), 1e-6)).astype('f4') @ A2; lone = np.asarray(A2.sum(1)).ravel() < .5      # softened on either side of a climber's edge, not across it: across it the edge read as sprayed on
+    C = np.where(lone[:, None], C, .5 * C + .5 * (A2 @ C)); C = .5 * C + .5 * (A @ C)      # (once across it all the same: without, the edge showed the triangles' teeth)
+    in_, out = hollow_of(z, V); top = z['room'][-1, 0] if 'room' in z else 0.; room = step(.05, .5, in_) * step(top, top - 1.5, y) * step(.05, -.4, (N[:, [0, 2]] * out).sum(1))      # (over the young strands too: a red one on the dark wall was a strap)
     for _ in range(5): room = .4 * room + .6 * (A @ room)
-    q = step(.25, .75, calm(V, 2.2, 9))[:, None]; C = C * (1 - .92 * room[:, None]) + (srgb(P['heart'][0]) * (1 - q) + srgb(P['heart'][1]) * q) * ((1 + .22 * back) * (1 - .30 * ao) * .85 * room)[:, None]      # where her heart rotted out a young pale skin has grown over the wound, lilac to periwinkle, one calm tone (peach looked like skin, sea green beside it like smeared paint): dark outside, light within; and the shade in there is the water's alone, not painted in twice
+    q = step(.25, .75, calm(V, 2.2, 9))[:, None]; C = C * (1 - .92 * room[:, None]) + (srgb(P['heart'][0]) * (1 - q) + srgb(P['heart'][1]) * q) * ((1 + .22 * back) * (1 - .30 * ao) * (.85 - .40 * step(3., 5.5, y)) * room)[:, None]      # where her heart rotted out a young pale skin has grown over the wound, lilac to periwinkle, one calm tone (peach looked like skin, sea green beside it like smeared paint): dark outside, light within; and the shade in there is the water's alone, not painted in twice
+    if 'stand' in z:      # and where a root goes under, the sand lies on it: grains in its folds and on its back, thinner the higher (with a clean edge it lay on the sand like something put down)
+        g_ = sand_at(tuple(z['stand']))(V[:, 0], V[:, 2]); up = y - g_; dust = step(.19, .07, up + .22 * (calm(V, .55, 21) - .5) + .20 * (calm(V, .13, 22) - .5) - .05 * N[:, 1]) * np.clip(.20 + .90 * N[:, 1] - .3 * back, 0, 1) * np.isin(tag, (0, 3, 4)) * (1 - room); C = C * (1 - .85 * dust[:, None]) + srgb(P.get('sand', '#c6c08a')) * .85 * dust[:, None]; bare = 1 - dust
+    else: bare = 1.
     for _ in range(4): climb = .4 * climb + .6 * (A @ climb)
     cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.47, .59, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
     cover = np.maximum(cover, .85 * step(.35, .8, new) * np.clip(1.2 - 2 * ao, 0, 1))      # and all over the living heads
     cover = np.maximum(cover, climb * np.clip(.55 + .35 * back, 0, .9) * np.clip(1.3 - 2 * ao, 0, 1) * step(.36, .5, crowd))      # and along the backs of the climbers
     cover = np.maximum(cover, .9 * step(.5, .9, room) * step(.44, .56, crowd))      # in her room they open too: there they are the light
-    for _ in range(2): cover = A @ cover
+    for _ in range(2): cover = A @ (cover * bare)
     return np.clip(C, 0, 1), np.maximum(new, .5 * climb), np.maximum(ao, .8 * room), cover      # (her whole room counts as deep: there the shader lets the polyps be the light)
 def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
@@ -102,13 +110,15 @@ def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
         for i in range(len(E)):
             if not gone[E[i, 0]]: gone[E[i, 1]] = True
         return gone
-    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; in_, out = hollow_of(z, P); inside = (in_ > .3) & (P[:, 1] < 7) & ((n[:, [0, 2]] * out).sum(1) < 0); return P, n, R, at(C), g.random(len(P)) * .99 + inside      # (its whole part: 1 in the dark of her room)
+    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; in_, out = hollow_of(z, P); inside = (in_ > .3) & (P[:, 1] < (z['room'][-1, 0] - 1. if 'room' in z else 0.)) & ((n[:, [0, 2]] * out).sum(1) < 0); return P, n, R, at(C), g.random(len(P)) * .99 + inside      # (its whole part: 1 in the dark of her room)
 def raw(f, V, N, C, a, F, uv=None, own=None): open(f, "wb").write(struct.pack("<ii", len(V), F.size) + V.astype("<f4").tobytes() + N.astype("<f4").tobytes() + np.c_[np.sqrt(np.clip(C, 0, 1)), a].astype("<f4").tobytes() + F.astype("<i4")[:, ::-1].tobytes() + (b"" if uv is None else uv.astype("<f4").tobytes()) + (b"" if own is None else own.astype("<f4").tobytes()))
 
 if __name__ == "__main__":
     f, out = sys.argv[1:3]; near = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 900000; os.makedirs(out, exist_ok=True); name = os.path.basename(f)[:-4]; t0 = time.time(); z = dict(np.load(f)); say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
-    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; on = edge_of(z, F, W); parts = [thin(V, F[m], N, near * k, extra=on[:, None], extra_w=.5, lock=edge) for m, k in ((near_, .44), (~near_, .56))]; f1 = closed(np.vstack([p[0] for p in parts])); V1, F1, N1, W1, on1 = tight(V, f1, N, W, on); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high")      # nearly half of the triangles where she swims, below 4.6 m
-    C, new, ao, cover = paint(z, V1, N1, F1, W1, on1); say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))
+    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; on = edge_of(z, F, W); parts = [thin(V, F[m], N, near * k, extra=on[:, None], extra_w=1.0, lock=edge) for m, k in ((near_, .44), (~near_, .56))]; f1 = closed(np.vstack([p[0] for p in parts])); V1, F1, N1, W1, on1 = tight(V, f1, N, W, on); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high")      # nearly half of the triangles where she swims, below 4.6 m
+    C, new, ao, cover = paint(z, V1, N1, F1, W1, on1, KIN[name][0] if name in KIN else PAINT)
+    if name in KIN: A = links(F1, len(V1)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; q = (z["who_of"][W1] == 1).astype("f8"); [q := .4 * q + .6 * (A @ q) for _ in range(4)]; C = C * (1 - q[:, None]) + paint(z, V1, N1, F1, W1, on1, KIN[name][1])[0] * q[:, None]
+    say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))
     knob = z["tag_of"] == 2; F9, was, W9 = one_strand(F1, np.where(knob[W1], int(np.argmax(knob)), W1), len(V1)); own = np.c_[cords.in_strand(z, V1[was], W9), np.random.default_rng(9).integers(0, 60, len(z["tag_of"]))[W9] + .98 * from_border(F9, was, V1)]; say("strands", len(V1), "->", len(was), "points")      # each strand's own lines start elsewhere
     for old in os.listdir(out): os.remove(os.path.join(out, old)) if old.startswith(name + ".part") else None
     cell = 9.; mid = V1[F1].mean(1); k = np.floor((mid - V1.min(0)) / [cell, 99, cell]).astype(int); k = k[:, 0] * 100 + k[:, 2]; sizes = []      # in blocks 9 m wide: what is far off or behind her costs little; their edges stay put when Godot thins them (it locks open borders), so no gap opens

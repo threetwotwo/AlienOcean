@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_step.py 0.5.1 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
+"""garden_step.py 0.6.0 (garden picture thread, 26 Dec 2026): one more reef into a place that stands already, without building the whole place again.
 Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a plan in words, so the plan is the source and nothing is moved by hand:
   reefs     stones already in the game, turned, scaled and sunk to a height over the sand, each with a coat of corals grown on its own surface: whole fields of one kind, largest on the crest, seats taken from the stone's faces
   keep_n    the place may not hold more living corals than before: as many go out as come in, first those standing inside a bigger one, then the smallest seen from the fewest places on the ways, never one wider than 1.2 m (a place's leaders)
@@ -11,7 +11,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   cover     bare rock that an eye sees gets small corals of the field beside it, only as many as it takes (see cover)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
-  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them; a third word ("soft") = she swims through it (sea whips)
+  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them; then, if wanted, "soft" = she swims through it (sea whips), and a number = "fine" in the scene: it keeps its near shapes so many times as far (a clam's painted ribs)
   newer     [[piece, piece], ...] the same coral in a newer make, in the same seats: nothing else moves
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
@@ -21,6 +21,9 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   free      places animals need stay bare: {"name", "at": [[x, y, z, r], ...]}, no coral's body within r of them; "cover" takes the same list as "leave", "gather" as [x, y, r]
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have, "least" = none under x of their own paint
+  ledge     half-buried ledges (the rock kit's: high broken side, low side under the sand): {"name", "piece", "at": [x, y], "turn": degrees, "scale", "sink": m, "fit": m it may shift, to lie under the corals that stand there (root_on.fit finds place and turn), "seats": [[file word, x, y, z], ...] corals set onto it by hand, "gather": m from how far round it corals may come onto it, "reach": how far each may move}
+  root      the last step of every plan since 27 Dec 2026 (Gary: corals don't grow on the sand bed): what stands on sand slides onto rock at most "reach" m (.6) away; "drop": true = what finds none leaves. Without it a plan that puts a new coral on sand is refused (rooted.py)
+            "clear": .9 = afterwards, what is rooted but still lies on bare sand beside its stone slides up it, at most so many metres (rooted.py --seen)
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
 A plan: {"reefs": [{"name", "piece", "at": [x, y], "top": m over the sand, "scale", "turn": degrees, "fields": [["lilac", 0.6], ["teal", 0.4]] crest first, "wide": m of its widest corals, "cover": share of the
 seats, "bare_to": [x, y] the side left bare, "pack": how close they stand, share of their two widths, "steep": how far a seat may lean outwards, z of the way out of the stone (-.05; -.4 = under an overhang too), "light": x of the corals' paint, "seed"}]}
@@ -42,8 +45,16 @@ norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 class Sand:
-    def __init__(self, box, g): self.h = np.frombuffer(base64.b64decode(open(os.path.join(box, g['file'])).read()), '<i2').reshape(g['ny'], g['nx']) / 100.0; self.o = (g['x0'], g['y0']); self.c = g['cell']
+    """the ground's height as it is seen: the level's map, and over it the sand that has drifted against the rocks (tools/rock_cast/sand_bank.py, a file named *bank* among the ground's "drawn")"""
+    def __init__(self, box, g):
+        self.h = np.frombuffer(base64.b64decode(open(os.path.join(box, g['file'])).read()), '<i2').reshape(g['ny'], g['nx']) / 100.0; self.o = (g['x0'], g['y0']); self.c = g['cell']; self.bank = None
+        for f in g.get('drawn', []):
+            if 'bank' in os.path.basename(f): sys.path.append(os.path.join(HERE, '../rock_cast')); from sand_bank import drawn; P = drawn(f.replace('res:/', GODOT))[0]; self.bank = cKDTree(P[:, :2]), P[:, 2]
     def __call__(self, p):
+        p = np.atleast_2d(p); z = self.bed(p)
+        if self.bank is None: return z
+        d, i = self.bank[0].query(p[:, :2], k=4, distance_upper_bound=.13); w = 1 / np.maximum(d, 1e-4); w[~np.isfinite(d)] = 0; k = w.sum(1) > 0; h = np.r_[self.bank[1], 0]; z[k] = np.maximum(z[k], (w[k] * h[i[k]]).sum(1) / w[k].sum(1)); return z
+    def bed(self, p):
         p = np.atleast_2d(p); u = np.clip((p[:, 0] - self.o[0]) / self.c, 0, self.h.shape[1] - 1.001); v = np.clip((p[:, 1] - self.o[1]) / self.c, 0, self.h.shape[0] - 1.001); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; h = self.h
         return h[j, i] * (1 - a) * (1 - b) + h[j, i + 1] * a * (1 - b) + h[j + 1, i] * (1 - a) * b + h[j + 1, i + 1] * a * b
 
@@ -374,24 +385,32 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('place'); ap.add_argument('plan'); ap.add_argument('--out'); a = ap.parse_args(); s = json.load(open(os.path.join(a.place, 'scene.json'))); rec = json.load(open(os.path.join(a.place, 'profile.json'))); plan = json.load(open(a.plan))
     sand = Sand(a.place, rec['ground']); ways = [np.array(w)[:, :2] for w in rec['ways'].values()]; count = lambda: sum(len(e['at']) for e in s['reef'] if 'light' in e); n0 = count(); all_ = sum(len(e['at']) for e in s['reef']); by = {}
     for k in {f[0] for d in plan['reefs'] for f in d['fields']}: by[k] = [{'e': e, 'size': size(e['file'])} for e in s['reef'] if 'light' in e and any(w in e['file'] for w in FIELD[k])]; assert by[k], 'no such field in the place: ' + k
-    had = {id(e): len(e['at']) for e in s['reef']}
+    had = {id(e): len(e['at']) for e in s['reef']}; import rooted; loose = rooted.check(s, sand)[0]; had_sand = len(loose)
     dense = [np.concatenate([p + (q - p) * np.linspace(0, 1, 40)[:, None] for p, q in zip(w, w[1:])]) for w in ways]
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
-    for f, start, *soft in plan.get('new', []):
+    for f, start, *more in plan.get('new', []):
         path = 'assets/world/lagoon_keyframe/style_nemo/%s.glb' % f
-        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': not soft, 'to': 0, 'at': [], 'light': []})
+        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': 'soft' not in more, 'to': 0, 'at': [], 'light': [], **{'fine': x for x in more if x != 'soft'}})
     drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
+    lives = [json.load(open(os.path.join(GODOT, q['file'].replace('res://', '')))) for q in rec.get('dwell', []) if 'file' in q]; taken = home + [[*q['at'][:2], q['r'] + .6] for q in lives]      # where an animal of this place lives
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('apart', []): apart(s, d)
+    for d in plan.get('ledge', []):      # rock first, then what grows on it
+        if 'fit' in d: import root_on; root_on.fit(s, sand, d, np.concatenate([np.array(w, float)[:, :2] for w in json.load(open(os.path.join(a.place, 'profile.json')))['ways'].values()]), loose)
+        a_ = np.radians(d['turn']); k = d.get('scale', 1.0); R = np.array([[np.cos(a_), -np.sin(a_), 0], [np.sin(a_), np.cos(a_), 0], [0, 0, 1.]]) * k; at = np.array(d['at'], float); s['stones'].append({'piece': d['piece'], 'at': np.round(np.c_[R, np.r_[at, sand(at)[0] - d.get('sink', 0)]].reshape(-1), 4).tolist()}); print('ledge: %s, %s x %.2f' % (d['name'], d['piece'], k))
+        for w, *xyz in d.get('seats', []):
+            m = min((m for e in s['reef'] if w in e['file'] for m in e['at']), key=lambda m: np.hypot(m[3] - xyz[0], m[7] - xyz[1])); m[3], m[7], m[11] = xyz
     for d in plan.get('soft', []):
         q, i = min(((q, i) for q in s['soft'] for i in range(len(q['at']))), key=lambda v: np.linalg.norm(np.array(v[0]['at'][v[1]])[[3, 7, 11]] - d['near'])); m = np.array(q['at'][i]).reshape(3, 4); k0 = np.linalg.norm(m[:, 0]); at = d.get('at', m[:2, 3].tolist())
         q['at'][i] = np.round(np.c_[m[:, :3] * d['k'] / k0, np.r_[at, sand(np.array(at, float))[0] - d['sink']]].reshape(-1), 5).tolist(); print('soft: %s, %.2f x its size (%.2f before)' % (d['name'], d['k'], k0))
     for d in plan.get('put', []): put(s, sand, d)
     for d in plan.get('drift', []): drift(s, sand, d)
-    for d in plan.get('group', []): group(s, sand, d)
+    for d in plan.get('group', []):
+        for x, y, r in taken: assert np.hypot(d['at'][0] - x, d['at'][1] - y) > r, '%s: an animal lives at %.1f, %.1f, within %.2f m (profile.json, family and dwell)' % (d['name'], x, y, r)
+        group(s, sand, d)
     for d in plan.get('put', []): rounds(s, d)
     for d in plan.get('cover', []): cover(s, sand, d)
     for d in plan.get('put', []): rounds(s, d)
@@ -414,6 +433,10 @@ def main():
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
     drop(s, plan.get('hidden', []))
+    import root_on
+    if 'root' in plan: root_on.root(s, sand, plan['root'].get('reach', .6), [[*d['at'], d['gather'], d['reach']] for d in plan.get('ledge', []) if 'gather' in d], plan['root'].get('drop', False))
+    if plan.get('root', {}).get('clear'): root_on.clear(s, sand, plan['root']['clear'])
+    bad = rooted.check(s, sand)[0]; assert len(bad) <= had_sand, '%d corals would stand on sand, %d before: seat them on rock, or add "root" (rooted.py --list names them)' % (len(bad), had_sand)
     if plan.get('tidy'): s['reef'] = [e for e in s['reef'] if e['at']]
     if 'chips_to' in plan: [e.__setitem__('to', min(e['to'] or 1e4, plan['chips_to'])) for e in s['reef'] if 'light' not in e]
     for a_, b_ in plan.get('newer', []): size('assets/world/lagoon_keyframe/style_nemo/%s.glb' % b_); [e.__setitem__('file', e['file'].replace(a_, b_)) for e in s['reef']]

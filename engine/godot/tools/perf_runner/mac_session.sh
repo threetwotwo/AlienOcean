@@ -57,8 +57,8 @@ garden_level() {      # card: on Vulkan, what each drawing pass takes on the car
   local p ok=0; for p in ${GARDEN_RUNS:-quality performance card plain}; do local e=(AO_UNCAPPED=1 AO_PRESET=quality) f=() q=(--questions none)
     case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);;
       now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
-      net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);;
-      old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
+      net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);; bare) q=(--questions none --ride 1.5); e+=(AO_SUIT_CLOTH=0 AO_GIRL_PACK=0 AO_FISH_SHADE=0);;
+      old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_REEF_GLASS_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
     mkdir -p "$D/$p"; AO_LAST="PLACE done" AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
       --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) ${q[@]+"${q[@]}"} $([ "$W" = 1 ] && echo --windowed ${REHEARSE:---count --only arrival})
     grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
@@ -69,6 +69,7 @@ garden_parts() { GARDEN_RUNS=parts PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_l
 garden_old() { GARDEN_RUNS=old garden_level; }
 garden_net() { GARDEN_RUNS=net garden_level; }
 garden_card() { GARDEN_RUNS=card garden_level; }
+garden_bare() { GARDEN_RUNS=bare garden_level; }      # without her loose suit, her backpack and the shade that the fish seek
 garden_sway() { GARDEN_RUNS=sway garden_level; }
 garden_next() {      # another build's folder beside this one: its own files, the same questions
   local up; up="$(cd "$P/../../.." && pwd)"
@@ -77,7 +78,7 @@ garden_next() {      # another build's folder beside this one: its own files, th
     { cp -Rc "$up/AlienOcean_b" "$up/AlienOcean_c" || cp -R "$up/AlienOcean_b" "$up/AlienOcean_c"; } && cp -R "$up/next_files/." "$up/AlienOcean_c/"
   fi
   local P=${NEXT:-$up/AlienOcean_c/engine/godot}; [ -f "$P/project.godot" ] || { echo "no next garden beside this build"; return 1; }
-  P="$(cd "$P" && pwd)"; "$GODOT" --headless --path "$P" --import > "$D/import.log" 2>&1; GARDEN_RUNS="next next_plain fast" garden_level
+  P="$(cd "$P" && pwd)"; ao_import "$P" "$D/import.log" || { echo "the next garden could not be read in"; return 1; }; GARDEN_RUNS="next next_plain fast" garden_level
 }
 swim_lagoon() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }

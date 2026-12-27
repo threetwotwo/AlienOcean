@@ -15,6 +15,10 @@ const GIVE_LEG := [0.016, 0.008, 0.004]          # thighs touch at the top, that
 const STEPS := 9
 const MORE := 1.4                                # each round goes a little farther than it must, or the last mm take for ever
 const CALM := [28.0, 12.0]; const CALM_LAND := [55.0, 14.0]      # rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
+const MOST := 8.5                              # rad/s: no turn she gives is faster, wherever in a stroke a hard turn catches her sleeve (27 Dec 2026; 12 to 13 at some moments, an elbow 47 mm a tick)
+const HURRY := 1.3                               # times CALM's first: how fast it follows, giving way or coming back, while what she gives now lets the arm press (it had given way to her head, and kept to that as the stroke went on it stood 28 mm in the baggy jacket)
+const SPARE := 0.006                             # m of room more than it takes beside the trunk: she gives way for where the arm will be in a moment, where it is drawn is a few mm beside that
+const WISH := 0.2                                # how much keeping well clear of her head counts beside a sleeve that really presses
 const NONE := 0.0004                             # m: nobody sees less
 const REACH := 0.10                             # m: what is farther apart than this cannot meet in one turn
 const FINGERS := ["index_", "middle_", "ring_", "pinky_", "thumb_"]
@@ -84,10 +88,12 @@ static func _w_of(q: Quaternion) -> Vector3:
 	var v := Vector3(q.x, q.y, q.z); var l := v.length(); return v * (2.0 * atan2(l, q.w) / l) if l > 1e-6 else Vector3.ZERO
 ## what she gives, x (axis times rad), after what the pose asks, to: critically damped, so the arm has a speed of its own. Asked anew every picture, `to` hops about by some degrees from one to the next,
 ## and followed straight away her hands shook by up to 44 mm to and fro. Seen, 26 Dec 2026: "Do you see the girl jittering around when swimming"
-func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float) -> Array:
+func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float, hurry := 0.0) -> Array:
 	if hop: return [to, Vector3.ZERO]
-	var w: float = pace[0] if (to - x).dot(to) > 0.0 else pace[1]
-	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); return [to + (d + j) * e, (v - j * w) * e]
+	var w: float = lerpf(pace[0] if (to - x).dot(to) > 0.0 else pace[1], pace[0] * HURRY, hurry)
+	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); var nx := to + (d + j) * e; var nv := (v - j * w) * e
+	if (nx - x).length() > MOST * dt: nv = nv.limit_length(MOST); nx = x + (nx - x).limit_length(MOST * dt)
+	return [nx, nv]
 static func _cap(q: Quaternion, most: float) -> Quaternion:
 	return _q(_w_of(q).limit_length(most))
 
@@ -127,7 +133,7 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 			var q: Array = arm[s][i]; var c: Vector3 = a[2][i]; var r: float = q[2] - q[3]
 			var h := clampi(int(((back[1] * c).y - sy0) / sdy + 0.5), 0, sw.size() - 1); h = clampi(int((((_seen(maps, back, h)[0] as Transform3D) * c).y - sy0) / sdy + 0.5), 0, sw.size() - 1)
 			var m: Array = _seen(maps, back, h)
-			if i > 0: near.append([s, i, q[4], r, fld[0], m[0], m[1], false, 0.0])
+			if i > 0: near.append([s, i, q[4], r + SPARE, fld[0], m[0], m[1], false, 0.0])
 			near.append([s, i, q[4], float(q[2]) - (GIVE_HEAD if q[4] == 0 else float(q[3])), fld[1], hb, hw, true, 0.0])
 			if q[4] == 1:
 				for L in lc: if c.distance_to(L[0]) - r - float(L[1]) < REACH: near.append([s, i, 1, r + float(L[1]), null, hb, hw, L[0], 0.0])
@@ -136,7 +142,7 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 		for q in near:
 			var a: Array = st[q[0]]
 			if a[6] < q[8]: continue
-			var c := _now(a, q[1], q[2]); var push := 0.0; var way := Vector3.ZERO
+			var c := _now(a, q[1], q[2]); var push := 0.0; var way := Vector3.ZERO; var soft_only := false
 			if q[4] != null:
 				var x: Transform3D = q[5]; var p := x * c; var d := _dist(q[4], p) - float(q[3]); var soft := SOFT_HEAD if q[7] else SOFT
 				if d >= soft: q[8] = a[6] + minf(d, 0.10) - soft
@@ -146,7 +152,7 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 					for go in 8:
 						if d >= 0.0: break
 						gone += maxf(-d, 0.002); d = _dist(q[4], p + dir * gone) - float(q[3])
-					push = gone + _push(maxf(d, 0.0), soft); way = ((q[6] as Basis) * dir).normalized()
+					soft_only = gone <= 0.0 and q[7]; push = gone + _push(maxf(d, 0.0), soft); way = ((q[6] as Basis) * dir).normalized()
 			else:
 				var pole: Vector3 = (q[7] as Vector3) + across * (1.0 if q[0] == "l" else -1.0); way = c - (q[7] as Vector3); var gl := way.length(); var d := gl - float(q[3])
 				if d >= SOFT: q[8] = a[6] + d - SOFT
@@ -154,7 +160,7 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 					way = (c - pole).normalized(); var g := c - (q[7] as Vector3); var h := g.dot(way); var need: float = q[3]; push = maxf(0.0, -h + sqrt(maxf(0.0, h * h - g.length_squared() + need * need))) if d < 0.0 else 0.0; push += _push(maxf(d, 0.0))
 			if push <= 1e-5: continue
 			if push > NONE: hit = true
-			var S: Vector3 = a[0]; var w := push * push      # what stands deepest counts most
+			var S: Vector3 = a[0]; var w := push * push * (WISH if soft_only else 1.0)      # what stands deepest counts most
 			if q[2] == 0: _turn(c - S, way, push); a[7] += _w * w; a[8] += w
 			else:
 				_turn(c - S, way, push * 0.7); a[7] += _w * w; a[8] += w
@@ -171,7 +177,12 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 		var a: Array = st[s]; var S: Vector3 = a[0]; var R := _cap(a[3], SH_MAX)
 		var bend := _cap((a[3] as Quaternion).inverse() * (a[4] as Quaternion), EL_MAX); var ch := (bones["spine_03"] as Transform3D).basis.get_rotation_quaternion()
 		if dt > 0.0 and held.has(s):
-			var h: Array = held[s]; var r := _calm(h[0], h[2], ch.inverse() * _w_of(R), dt); var b := _calm(h[1], h[3], ch.inverse() * _w_of(bend), dt); held[s] = [r[0], b[0], r[1], b[1]]
+			var h: Array = held[s]
+			# how deep she would stand in jacket or head with what she gives now
+			a[3] = _q(ch * (h[0] as Vector3)); a[4] = (a[3] as Quaternion) * _q(ch * (h[1] as Vector3)); var deep := -1.0
+			for q in near: if q[0] == s and q[4] != null: deep = maxf(deep, float(q[3]) - _dist(q[4], (q[5] as Transform3D) * _now(a, q[1], q[2])))
+			var hurry := smoothstep(-SPARE, 0.010 - SPARE, deep)
+			var r := _calm(h[0], h[2], ch.inverse() * _w_of(R), dt, hurry); var b := _calm(h[1], h[3], ch.inverse() * _w_of(bend), dt, hurry); held[s] = [r[0], b[0], r[1], b[1]]
 			R = _q(ch * (r[0] as Vector3)); bend = _q(ch * (b[0] as Vector3))
 		else: held[s] = [ch.inverse() * _w_of(R), ch.inverse() * _w_of(bend), Vector3.ZERO, Vector3.ZERO]
 		var F := R * bend

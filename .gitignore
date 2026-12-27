@@ -32,6 +32,7 @@ tools/worldmaker/.wm_cache/
 # Atlas's painted skin, from the project files (assets.lock.json)
 engine/godot/assets/atlas/*.png
 # the girl, light version: from the project files (assets.lock.json)
+engine/godot/assets/girl/pack/*.png
 engine/godot/assets/girl/light/*.png
 engine/godot/assets/girl/light/*.bin
 engine/godot/assets/girl/hair/*.res
