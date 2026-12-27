@@ -10,10 +10,10 @@ day the milestone was reached.
 - Joined with the light here: the coat's share rides in `v_skin.y`.
 
 ## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; waits for Gary's yes, no place asks for it yet)
-- What you will see: corals and rocks with a clear sun side and shade side; deep hollows blue green, not black.
+- What you will see: corals and rocks with a clear sun side and shade side; deep hollows keep a little of their own colour (bare rock: blue green), not black.
 - ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.
 - New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "life_lit" in `look/coral_life.gdshaderinc` (0 = as before).
-- Tried for the garden: floor_sun .2, fill_form .8, shade_water 1, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
+- Tried for the garden: floor_sun .2, fill_form .8, shade_water .6, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
 - `tests/test_net_cells.gd` knows the net's newer numbers again. The corals' "gap_dark" uses no slot of its own (31 on a Mac).
 
 ## Corals and stones sit in the sand, and the gaps between them go dark (26 Dec, water and light thread; waits for Gary's look)

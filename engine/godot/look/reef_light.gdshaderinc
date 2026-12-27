@@ -101,4 +101,8 @@ vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
 // The water in front of a deep hollow glows too, and that light reaches its back wall from where the eye looks in: the hole under a big table coral is blue green, not black (two judges, 27 Dec). Everything
 // else in there is a product of small numbers (the shadow, the screen's shade, its power), so no share of those lifts it; this is a sum. lit: what the cast shadow lets through (1 = in the sun), c: the paint.
 // In the camera's units, for SPECULAR_LIGHT of the sun's pass. "shade_water" of a level's light, an art lever; 0 = none
-vec3 shade_water(float lit, vec3 c, float z) { return reef_shade_water * (1.0 - lit) * w_fill_at(z, 0.5) * water_exposure * mix(c, vec3(0.05, 0.22, 0.24), 0.5); }
+// It keeps to the thing's own hue, the water's blue green the more the greyer the thing is. A side turned from the sun counts as shade, whatever the shadow map says there: it flips along such a side, and the light lay in hard-edged patches (27 Dec)
+vec3 shade_water(float lit, float ndl, vec3 c, float z) {
+	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b)); vec3 w = w_fill_at(z, 0.5);
+	return reef_shade_water * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
+}
