@@ -1,7 +1,7 @@
 {
   "schema": "sandbox-registry/1",
   "sandboxes": [
-    {"id": "aquarium", "slot": "S1", "scene": "res://sandboxes/aquarium/aquarium.tscn", "test": "tests/run_aquarium.sh", "run": "run_aquarium.command", "carries": ["0.8"]},
+    {"id": "aquarium", "slot": "S1", "scene": "res://sandboxes/aquarium/aquarium.tscn", "test": "tests/run_aquarium.sh", "run": "run_aquarium.command", "carries": ["0.8"], "files": ["tools/girl_land_film.gd"]},
     {"id": "test_level", "slot": "S0", "scene": "res://scenes/test_level.tscn", "test": "tests/run_test_level.sh", "run": "run_test_level.command", "carries": ["0.6"]},
     {"id": "blockout", "slot": "S0", "scene": "res://scenes/game.tscn (AO_BLOCKOUT=1)", "test": "tests/run_blockout.sh", "run": "run_blockout.command", "carries": ["0.9"]},
     {"id": "grey_garden", "slot": "S4", "scene": "res://sandboxes/grey_garden/grey_garden.tscn", "test": "tests/run_grey_garden.sh", "run": "run_grey_garden.command", "carries": ["0.12"]},
@@ -26,7 +26,7 @@
     {"id": "grey_home_caves", "slot": "S4", "scene": "res://sandboxes/grey_home_caves/grey_home_caves.tscn", "test": "tests/run_grey_home_caves.sh", "run": "run_grey_home_caves.command", "carries": ["0.12"]},
     {"id": "grey_edge", "slot": "S4", "scene": "res://sandboxes/grey_edge/grey_edge.tscn", "test": "tests/run_grey_edge.sh", "run": "run_grey_edge.command", "carries": ["0.12"]},
     {"id": "grey_trees", "slot": "S4", "scene": "res://sandboxes/grey_trees/grey_trees.tscn", "test": "tests/run_grey_trees.sh", "run": "run_grey_trees.command", "carries": ["0.12"]},
-    {"id": "calm_garden", "slot": "S4", "scene": "res://sandboxes/calm_garden/calm_garden.tscn", "test": "tests/run_calm_garden.sh", "run": "run_calm_garden.command", "carries": ["0.12"], "files": ["tools/blockout/calm_garden_level.py", "tools/blockout/calm_garden_ground.py"]},
+    {"id": "calm_garden", "slot": "S4", "scene": "res://sandboxes/calm_garden/calm_garden.tscn", "test": "tests/run_calm_garden.sh", "run": "run_calm_garden.command", "carries": ["0.12"], "files": ["tools/blockout/calm_garden_level.py", "tools/blockout/calm_garden_ground.py", "tests/test_graze_cross.gd", "tests/test_reef_behind.gd", "tests/test_reef_aside.gd", "tests/test_reef_cast.gd", "tests/test_sub_garden.gd", "tools/atlas_cost.gd"]},
     {"id": "canyons", "slot": "S4", "scene": "res://sandboxes/canyons/canyons.tscn", "test": "tests/run_canyons.sh", "run": "run_canyons.command", "carries": ["0.12"], "files": ["tests/test_chimney.gd"]},
     {"id": "coral_trees", "slot": "S4", "scene": "res://sandboxes/coral_trees/coral_trees.tscn", "test": "tests/run_coral_trees.sh", "run": "run_coral_trees.command", "carries": ["0.12"], "files": ["tests/test_young_tree.gd", "tools/blockout/coral_trees_bake.gd"]},
     {"id": "grey_east_caves", "slot": "S4", "scene": "res://sandboxes/grey_east_caves/grey_east_caves.tscn", "test": "tests/run_grey_east_caves.sh", "run": "run_grey_east_caves.command", "carries": ["0.12"]},

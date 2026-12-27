@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
+- What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
+- HOW SHE GROWS: `tools/reef/kit/giants/` (living cords, one skin, measured by `check.py`), used for one tree so far, made for more. Steps and the way back: `sandboxes/coral_trees/README.md`.
+- `CoralForest._drawn` takes a tree that comes in blocks (16 here, each with its own coarser levels); `giant_polyps.gd` opens polyps near the eye; `look/giant_coral.gdshaderinc` is her skin.
+- She takes the old Grandmother's place in the level and the forest has a new light grid; both old files stay in the store. The other three giants are as they were.
+- Checks: `tests/run_coral_trees.sh` 11 of 11, `tests/run_grey_giants.sh` 6 of 6, `tests/run_grey_bloom.sh` 17 of 17. Not checked: speed on a real GPU.
+
+## Five close fish with grown coats (27 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor", card 27 Dec 06:45 Bangkok: "All five")
+- What you will see: a clownfish that melts from red orange to yellow, with clean white bands and fins that end in fine hairs; a sergeant major whose bars run from black into blue and whose yellow breaks up scale by scale; a calmer, deeper moon wrasse; a snapper with narrow pale blue stripes over orange and a red lined belly; a trevally with a deep green back, fine specks and bright blue fins. Side fins grow out of the body.
+- Packs: `amphiprion_ocellaris_nemo` r15, `abudefduf_vaigiensis_nemo` r8, `thalassoma_lunare_nemo` r7, `lutjanus_kasmira_nemo` r19, `caranx_melampygus_nemo` r18 (all _dec27; they supersede r14, r7, r6, r18, r17). Blind judge in the real garden, moon wrasse r6 = 80: 80, 80, 84, 77, 75 against 73, 70, 80, 73, 66; the new one picked in 15 of 15 pairs. Snapper and trevally are still under the floor and get another round.
+- CAUSE of two days of wrong colours: `tools/fish_close.gd` hung the fish over deep sea, where the picture went through the engine's own film and not the level's. It stands in the level's film now (its log says so) and can hang a fish in the real garden (AO_CLOSE_LEVEL, AO_CLOSE_AT). Colours are written as they are to be SEEN (record paint.as_seen), `creature_maker/garden_light.py` finds the paint.
+- Side fin's base (`cage/near_fins.py` root_skin): the fin's rays run down over its own foot, and its colour comes in along each ray from the flank out. It stood on the flank as a piece. Clear fin edges (`fins.py` RIM_FILM, RIM_FRAY) keep over the game's cut of 0.25 and end in hairs; they were a striped ribbon.
+- A pale line down the nose from the front was the wet gleam on bare skin, narrower than a texel (`creature_school.gdshader` GLEAM_LEAST; no test holds this one yet).
+- Checks: `tests/test_garden_light.py`, `test_root_skin.py`, `test_own_marks.py`, `test_fin_light.py`. Speed on the Mac is not measured.
+
 ## Close fish: causes behind four faults of the coat (26 Dec, close fish thread; Gary: "Raise the bar for fishes, use the latest approved fish as the floor")
 - What you will see once the close fish are packed again: a snapper's blue stripes with one thin dark line instead of a row of bristles; a trevally's blue specks in ragged groups instead of confetti; no zigzag of muscle on the backs that do not show it; and in the game at once, no grid of dots on a trevally's nose.
 - Bristles (`coat/skin.py` own_paint, lace): the shade round a mark was counted twice where every scale takes its own paint, 60 % of ink came out at 36; and the line stopped short of the mark's soft edge, so the coat shone through between the two.

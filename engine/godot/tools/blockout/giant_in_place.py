@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Puts one regrown giant into the forest in place of the one that stood there (27 Dec 2026): its shape, and the small corals that live on it.
+usage: giant_in_place.py <in profile.json> <out profile.json> <name> <tree.npz (V, F)> <homes.json> [shape = the name its baked files have, may hold ../folder/]
+The corals are seated by hand-made rules, not strewn: a few families at the places a swimmer looks at (both sides of each door, the elbow, the shoulders of the limb that lay down, the feet that run furthest),
+each one large leader, its own kind round it, and one companion kind. Between them the wood and the sand stay bare. Nothing in a door or on her way, and nothing in the hollow: in its shade fans and tubes on the dark wall read as loose red strips; the open polyps are its life."""
+import sys, json, math, base64, os
+import numpy as np
+from scipy.spatial import cKDTree
+from scipy.ndimage import map_coordinates
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."); src, dst, name, mesh, homes, *rest = sys.argv[1:]; p = json.load(open(src)); f = p["forest"]; z = np.load(mesh); V, F = z["V"].astype(float), z["F"]; H = json.load(open(homes))["homes"]; t = next(q for q in f["trees"] if len(q) > 5 and q[5] == name); x, y, h0 = t[1]; s_, a = t[2], math.radians(t[3]); c, s = math.cos(a), math.sin(a)
+world = lambda P: np.c_[x + s_ * (c * P[:, 0] + s * P[:, 2]), y + s_ * (s * P[:, 0] - c * P[:, 2]), h0 + s_ * P[:, 1]]; turn = lambda N: np.c_[c * N[:, 0] + s * N[:, 2], s * N[:, 0] - c * N[:, 2], N[:, 1]]
+g = json.load(open(HERE + "/sandboxes/grey_trees/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(HERE + "/sandboxes/grey_trees/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; sand = lambda X, Y: map_coordinates(Z, [np.atleast_1d(Y) - g["y0"], np.atleast_1d(X) - g["x0"]], order=1, mode="nearest")
+tr = np.array([q[:2] for q in g["trail"]]); trail = cKDTree(np.vstack([u + (v - u) * np.linspace(0, 1, 60)[:, None] for u, v in zip(tr, tr[1:])])); KIT = json.load(open(os.path.join(HERE, "tools", "blockout", "giant_kit.json"))) if os.path.exists(os.path.join(HERE, "tools", "blockout", "giant_kit.json")) else {}
+D = lambda k: next((v for q, v in dict(htable=.9, hfan=.9, thicket=.9, staghorn=.9, tiers=.6, moon=.58, brain=.64, fingers=.61, softo=.38, soft=.35, tubes=.65, bush=.74).items() if k.startswith("pic_" + q)), .8) if not k.endswith("_big") else 1.9
+# what stood on the old tree goes: every coral within 14 m of her foot, or along the limb, that does not sit on bare sand off her roots
+P = np.array([q[1] for q in f["life"]], float); L = P - [x, y, h0]; E = np.c_[c * L[:, 0] + s * L[:, 1], L[:, 2], s * L[:, 0] - c * L[:, 1]] / s_; mine = (np.hypot(E[:, 0], E[:, 2]) < 11) | ((np.abs(E[:, 0] - 13) < 10) & (np.abs(E[:, 2] - 2.6) < 5)); before = len(P); f["life"] = [q for q, m in zip(f["life"], mine) if not m]
+T = V[F]; C = T.mean(1); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1) + 1e-12; n /= ar[:, None]; keep = (C[:, 1] > -.1) & (C[:, 1] < 9.5); C, n, ar = C[keep], n[keep], ar[keep]; W, N = world(C), turn(n); up = W[:, 2] - sand(W[:, 0], W[:, 1]); ok = up > .04; C, n, ar, W, N, up = C[ok], n[ok], ar[ok], W[ok], N[ok], up[ok]
+rng = np.random.default_rng(8)      # every coral sits on her wood, none on the sand (Gary, 27 Dec: "Corals are growing on the sand bed again n they aren't supposed to")
+tree = cKDTree(C); free = np.min([np.linalg.norm(C - np.array(H[k]), axis=1) for k in ("heart", "door_a", "door_b", "chimney")], axis=0); life = []; put = []
+def one(i, kind, size, tone=0, light=1.):
+    ball = "moon" in kind or "brain" in kind; flat = "table" in kind or "tiers" in kind      # a dome: low on a broad root and sunk into it; on a strand it hung like a ball stuck to the tree
+    if ball and (n[i, 1] < .72 or C[i, 1] > 1.5 or size < .3): return False
+    if flat and n[i, 1] < .2: return False      # (a table grows level, out of the wood like a shelf; square to a steep root it was a plate stuck on)
+    if free[i] < 1.35 + .35 * size or trail.query(W[i][:2])[0] < 1.1 + .5 * size: return False
+    if any(np.linalg.norm(C[i] - r) < .40 * (size + b) for r, b in put): return False
+    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
+unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+def family(at, lead, mates, other, big, wide=1.6, many=9, wall=False):
+    j = np.array(tree.query_ball_point(at, wide + .8)); 
+    if len(j) < 20: print("no wood at", np.round(at, 1)); return
+    lvl = n[j, 1]; good = j[(lvl > .50) if not wall else (np.abs(lvl) < .75)]; good = good if len(good) > 10 else j[lvl > .1]
+    if not len(good): return
+    d = np.linalg.norm(C[good] - at, axis=1); got = 0
+    for i in good[np.argsort(d + rng.uniform(0, .35, len(d)))][:400:3]:
+        if one(i, lead, big): got = 1; lead_at = C[i]; break
+    if not got: return
+    for i in rng.permutation(good)[:600]:
+        if got >= many: break
+        r = np.linalg.norm(C[i] - lead_at)
+        if r > wide or r < .3 * big: continue
+        kd = mates[rng.integers(len(mates))] if rng.random() < .68 else other[rng.integers(len(other))]; got += one(i, kd, big * rng.uniform(.28, .62) * (1.15 - .5 * r / wide))
+def beside(door, side, out=1.0, y_=.9): v = np.array(H[door]); a_ = math.atan2(v[2], v[0]) + side * .60; r = math.hypot(v[0], v[2]) + out; return np.array([math.cos(a_) * r, y_, math.sin(a_) * r])
+TEAL, LILAC, OCHRE, SAGE = ["pic_htable_teal_0", "pic_bush_teal_0", "pic_bush_teal_1"], ["pic_tiers_lilac_0", "pic_tiers_lilac_1", "pic_fingers_lilac_0"], ["pic_brain_ochre_0", "pic_brain_ochre_1", "pic_tiers_ochre_0"], ["pic_moon_sage_0", "pic_bush_teal_1", "pic_tiers_ochre_0"]; GOLD = ["pic_staghorn_gold_0_w0", "pic_staghorn_gold_0_w1", "pic_staghorn_gold_0_w2"]; ROSEF, ORANGEF, VIOLETF = ["pic_hfan_rose_0"], ["pic_hfan_orange_0"], ["pic_hfan_violet_0"]
+family(beside("door_a", 1, 1.9, .3), "pic_staghorn_violet_0", ["pic_staghorn_violet_0", "pic_tiers_lilac_0"], TEAL, 1.0, 1.7, 11); family(beside("door_a", -1, .8, 1.6), "pic_hfan_orange_0_big", ORANGEF, OCHRE, 1.8, 1.7, 7, True)
+family(beside("door_b", 1, 1.4, .6), GOLD[0], GOLD, SAGE, 1.3, 1.7, 10); family(beside("door_b", -1, .8, 1.4), "pic_hfan_violet_0_big", VIOLETF, LILAC, 1.7, 1.6, 6, True)
+e = np.array(H["elbow"]); family(e + [-.6, -.3, 0], "pic_htable_lilac_0", LILAC, OCHRE, 1.5, 1.8, 10); family(e + [1.6, .2, -1.2], GOLD[1], GOLD, TEAL, 1.0, 1.4, 7); family(e + [-3.2, 2.2, 0], "pic_bush_teal_1", TEAL, LILAC, .9, 1.5, 7)
+for a_, r, lead, m, o, b in ((.35, 5.4, OCHRE[0], OCHRE, LILAC, 1.1), (1.35, 5.2, "pic_htable_lilac_0", LILAC, SAGE, 1.4), (3.65, 5.6, "pic_tiers_ochre_0", SAGE, ORANGEF, 1.1), (4.15, 7.2, "pic_htable_teal_0", TEAL, GOLD, 1.0), (5.75, 6.4, "pic_staghorn_violet_0", ["pic_staghorn_violet_0"], OCHRE, 1.2), (2.05, 7.4, OCHRE[1], OCHRE, GOLD, .9)): family(np.array([math.cos(a_) * r, .35, math.sin(a_) * r]), lead, m, o, b, 1.7, 9)
+for at in ((-3.4, 6.6, 2.2), (2.7, 7.0, 3.0), (3.4, 6.6, -1.6), (-2.6, 7.2, -3.0)): family(np.array(at), ROSEF[0], ROSEF, SAGE, .95, 1.3, 4, True)      # fans on the shoulders, in the current
+f["life"] += life; t[0] = rest[0] if rest else name; json.dump(p, open(dst, "w"), separators=(",", ":")); print("life", before, "- her old", int(mine.sum()), "+ new", len(life), "=", len(f["life"]))
