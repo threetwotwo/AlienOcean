@@ -11,6 +11,7 @@ day the milestone was reached.
 - WATER: `adapters/godot/jet_wash.gd`, `look/jet_wash.gdshader`: one tube of froth for each jet, laid along the way its water took, so it bends in a turn. Made for any ducted jet (Atlas and the ships can use it). `bubbles.gd` _jets: a puff as they light and a fine thread of bubbles from each. `girl_pack.gd`: petals and fans follow the motor (`jet`), nozzles().
 - Only the finished girl. AO_GIRL_JETS=0 = the way before. Bodies without a pack still kick.
 - SLEEVES IN A HARD TURN: `suit_room.gd` MOST: the turn that keeps a sleeve clear of her head is never faster than 8.5 rad/s (an elbow moved 47 mm in a tick when a turn caught a stroke at the wrong moment, now 35; nothing presses deeper).
+- WATERLINE PICTURES (LC1) renewed once, for her new swimming, slimmer suit and backpack, all already approved: only the blocks at her changed (20 to 33 of 480), the water did not. Before and after: project files `plans/look_refs/girl_jets_803/before_after.png`.
 - Checks: `tests/test_girl_jets.gd` J1 to J8 (planted fault caught). `tests/test_body_stress.gd`: new case B120 swims with the jets under every tick rule; B20, B70 and B101 judge the sprint KICK, which her jets replace, so they now run with the jets off, their limits unchanged. Film: `tools/girl_garden_film.gd` TOUR=3.
 
 ## Big rocks lead her from the calm garden to the Canyons (27 Dec, rock system thread; Gary: "Helps to ground the scene as well as guide the player from point to point", "almost like an island. Big. Reliefs. Buried.", then "Yes, put them in")
