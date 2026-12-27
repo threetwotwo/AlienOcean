@@ -733,8 +733,10 @@ def bake_body(B, uvr, res, out, fins=None):
         rim_ = skin.free_rim(P, EDGES, (rec['eye']['x'], rec['eye']['y']))
         for L, g in zip(PA['grown'], G):
             if g['cls'] in ('spots',) and rim_.any(): g['core'] = np.r_[whole_off(g['core'][:nb], M, rim_), g['core'][nb:]]
+        from .face import Face
+        off = Face(form).off_lips(P) if any(L.get('flecks') for L in PA['grown']) else 1.0
         for L, g in zip(PA['grown'], G):
-            if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
+            if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, off * skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
         for L, g in zip(PA['grown'], G):
             if L.get('on') == 'lips':
                 on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
