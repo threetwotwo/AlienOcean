@@ -381,7 +381,7 @@ func over() -> float: return 0.0 if fault_dash else smoothstep(BENDS.x, BENDS.y,
 var fault_dash := false
 func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
-	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
+	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.hers = 1.0 - w; o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
 	var level := 1.0
 	if girl_aboard() and act().phase == "seated": 
