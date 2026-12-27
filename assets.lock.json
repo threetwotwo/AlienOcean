@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "f30ac2c78142d80dc6b859a9f0270f4a",
-   "bytes": 643589,
-   "store": "project files plans/look_refs/school_above_d6d8092a/",
-   "built_by": "LC1 render of d6d8092a, 26 Dec (59 of 480 blocks past the limit, worst 9.9): the school is bluefin trevally r17 (Gary's yes, 26 Dec), slimmer and bluer than r16; nothing else in the picture changed but their shadows. Now and before in the store"
+   "md5": "9e563152df47585da7c5e116ffb044f0",
+   "bytes": 644400,
+   "store": "project files plans/look_refs/school_above_123ac345/",
+   "built_by": "LC1 render of 123ac345, 27 Dec (22 of 480 blocks past the limit, worst 6.7): the school is bluefin trevally r18 (Gary's yes, 27 Dec), a deeper blue green back than r17; nothing outside the school changed. The one before it: school_above_d6d8092a"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
