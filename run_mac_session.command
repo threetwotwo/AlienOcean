@@ -21,6 +21,12 @@ done
 pmset -g batt | grep -q "AC Power" || echo "On battery: $(pmset -g batt | grep -Eo '[0-9]+%' | head -1). That is fine. What is finished is kept if it runs out."
 echo "Starting. Please leave the Mac alone for about ${MINUTES:-40} minutes. The screen goes full screen several times."
 mkdir -p "$OUT"
-caffeinate -dims "$GODOT" --headless --path "$R/engine/godot" --import > "$OUT/import.log" 2>&1
+caffeinate -dims -w $$ &
+. "$R/engine/godot/tools/perf_runner/godot_open.sh"
+ao_import "$R/engine/godot" "$OUT/import.log" || { echo; echo "STOPPED: Godot could not read in the new files, so nothing was measured. Nothing more to do; tell Claude \"it stopped\"."; exit 1; }
 bash "$R/engine/godot/tools/perf_runner/mac_session.sh" "$OUT" ${STEPS:-speed swim parts passes garden picture fast cause}; rc=$?
-[ $rc = 3 ] || { echo; echo "Finished. You can close this window and tell Claude \"done\"."; }
+case $rc in
+  0) echo; echo "Finished. You can close this window and tell Claude \"done\"." ;;
+  3) ;;      # (it has said itself that it stopped)
+  *) echo; echo "Over, but NOT every step worked (see \"did not finish\" above). What worked is kept. Tell Claude \"it broke off\"." ;;
+esac

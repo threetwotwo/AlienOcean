@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
+- What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
+- HOW SHE GROWS: `tools/reef/kit/giants/` (living cords, one skin, measured by `check.py`), used for one tree so far, made for more. Steps and the way back: `sandboxes/coral_trees/README.md`.
+- `CoralForest._drawn` takes a tree that comes in blocks (16 here, each with its own coarser levels); `giant_polyps.gd` opens polyps near the eye; `look/giant_coral.gdshaderinc` is her skin.
+- She takes the old Grandmother's place in the level and the forest has a new light grid; both old files stay in the store. The other three giants are as they were.
+- Checks: `tests/run_coral_trees.sh` 11 of 11, `tests/run_grey_giants.sh` 6 of 6, `tests/run_grey_bloom.sh` 17 of 17. Not checked: speed on a real GPU.
+
 ## Leaf corals without hard triangles or loose shards (27 Dec, big corals thread; Gary, on a zoom of the pink one: "Lots of artifacts going on")
 - What you will see: when you zoom in on the pink leaf coral, whole thin rims and clear ribs where hard triangles and saw teeth were, and no pink scraps sticking out of the rock under it. The two green-blue ones the same; four plate corals keep their shape and show finer ribs. Not in the game yet: the garden's lead takes them into the next scene.
 - Cause 1: every big coral got about 24,000 triangles whatever its size, thinned by volume, which lays long slivers along a sheet. New `tools/reef/kit/thin_sheet.py`: even-sided triangles, most of them where she looks, and normals averaged over each point's own patch. `hero_shelf.py` 0.3.0 (120,000 near), `hero_export.py` 0.5.0 and `hero_far.py` (garden plates 64,000 near; the lagoon's keep their count).
