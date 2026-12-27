@@ -85,19 +85,25 @@ def slim(x,y,g,L):      # a bent sleeve is thicker already than the game's strai
         def med(Q): t,r=rad(Q); return np.array([np.median(r[np.abs(t-c)<.016]) for c in z])
         m=g[:,i]>.6; game=med(Y[G0[:,i]>.6]); was,new=med(x[m]),med(y[m]); f=np.clip((game-was)/np.maximum(new-was,1e-3),0,1); f=np.convolve(np.r_[f[:2],f,f[-2:]],np.ones(5)/5,'valid'); print('sleeve mm: game',(game[::4]*1e3).round(),'film',(was[::4]*1e3).round(),'padding kept',f[::4].round(2)); k*=1-g[:,i]*(1-np.interp(rad(x)[0],z,f))
     return k
+# her fingers in the picture, degrees, as hands.py's artist's hand bends: (sideways towards the thumb, knuckle, middle, last joint)
+FINGERS=dict(r=dict(index=(5,4,10,8),middle=(1,9,15,10),ring=(-3,15,19,12),pinky=(-8,19,22,13),thumb=(8,-6,-4,4)),l=dict(index=(5,3,8,6),middle=(1,8,12,8),ring=(-3,12,16,10),pinky=(-8,16,18,12),thumb=(8,-6,-2,4)))
+def rot(ax,deg): a=np.radians(deg); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
+def bend(H,J,C):
+    """{bone: (turn, shift)} in the hand's own frame for the angles C; every joint turns about its own hinge, so no thumb is bent twice"""
+    B_=H.backs(J); M={}
+    for i,f in enumerate(H.FN):
+        fan,*c=C[f]; R=np.eye(3); o=J[i,0].copy()
+        for j in range(3):
+            d=H.u(J[i,j+1]-J[i,j]); up=H.u(B_[f]-d*(B_[f]@d)); r=rot(np.cross(up,d),c[j]); r=r@rot(up,-fan) if j==0 else r; R=R@r; M['%s_0%d'%(f,j+1)]=(R,o-R@J[i,j]); o=o+R@(J[i,j+1]-J[i,j])
+    return M
 def hands(worn,light,X):
-    """the child's hand of hands.py on the film's finger joints, its folds as real relief; the nails shine (p[4] = 1.26)"""
-    import hands as H; HERE=os.path.dirname(os.path.abspath(__file__)); bind=json.load(open(light+'/girl_bind.json')); b=bind['bones']; z=np.load(HERE+'/hand_source.npz'); P0=z['P'].astype(float); A,G,S=H.controls(P0,b,z['J'].astype(float),H.normals(P0,z['T'])); P,T=H.sleeve(P0,z['T'].astype(np.int64)); Q=H.soften(H.plate(A,G)(P),T,H.SOFT); o,R,_=H.her_joints(b); fa=R@H.u(o-np.array(b['lowerarm_l']['o'])); W=H.weights(P,T,S,Q,fa)
-    for _ in range(2):      # four times finer twice: a fold of the palm is 1 mm wide
-        e=np.sort(np.vstack([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1); u,inv=np.unique(e,axis=0,return_inverse=True); inv=inv.reshape(3,-1)+len(Q); mid=lambda F:np.vstack([F,(F[u[:,0]]+F[u[:,1]])/2]); N=H.normals(Q,T); q=mid(Q); d=Q[u[:,1]]-Q[u[:,0]]; q[len(Q):]+=(N[u[:,0]]*(d*N[u[:,0]]).sum(1)[:,None]-N[u[:,1]]*(d*N[u[:,1]]).sum(1)[:,None])/8; a,b_,c=T.T; x,y,w=inv; T=np.vstack([np.c_[a,x,w],np.c_[x,b_,y],np.c_[w,y,c],np.c_[x,y,w]]); P,W,Q=mid(P),mid(W),q      # the new points lie on the curve between the two, not on the straight line
-    _,Lp=sew.lap(T,len(Q))
-    for _ in range(12): Q=Q+.5*(Lp@Q-Q); Q=Q-.52*(Lp@Q-Q)      # even: the net of the first, coarse points showed as steps in the light
-    base,palm=[np.array(q) for q in bind['hand_skin']]; h,C,nail=H.skin(P,S,base,palm*np.array([1.05,1.12,1.13])); Q=Q+H.normals(Q,T)*h[:,None]; out=[]; wr0=lambda s:np.asarray(J['hand_'+s][0],float); un=WG.un
-    old=[p for p in worn if p[0]=='skin_hands'][0]; ov=np.asarray(old[1],float); oc=np.asarray(old[3],float); near=np.min([np.linalg.norm(ov-X['hand_'+s][1],axis=1) for s in 'lr'],0); tone=np.median(oc[near<.2],0)/np.median(C,0); C=C*tone; print('hand paint to the tone of the hands before',tone.round(2)); V2,T2,C2,F2=[],[],[],[]; n=0; cuff={}; rest={p[0]:np.asarray(p[1],float) for p in RINGS}
+    """the artist's hand of hands.py on the film's wrists, its folds as real relief; the nails shine (p[4] = 1.26)"""
+    import hands as H; bind=json.load(open(light+'/girl_bind.json')); P,T,Jh,W,E,(o,R,fa)=H.her_hand(bind); base,palm=[np.array(q) for q in bind['hand_skin']]; h,C,nail=H.skin(P,dict(zip(H.FN,Jh)),base,palm*np.array([1.05,1.12,1.13])); P=P+H.normals(P,T)*h[:,None]*.8; C=C*E; un=WG.un
+    old=[p for p in worn if p[0]=='skin_hands'][0]; ov=np.asarray(old[1],float); oc=np.asarray(old[3],float); near=np.min([np.linalg.norm(ov-X['hand_'+s][1],axis=1) for s in 'lr'],0); tone=np.median(oc[near<.2],0)/np.median(C,0); C=C*tone; print('hand paint to the tone of the hands before',tone.round(2)); V2,T2,C2,F2=[],[],[],[]; n=0; cuff={}; rest={p[0]:np.asarray(p[1],float) for p in RINGS}; k1=H.BN.index('lowerarm_tw3')
     for s in 'lr':
-        m=np.array([1. if s=='l' else -1.,1,1]); V=un(((Q/1000)@R+o)*m); D={}; wp=np.asarray(X['hand_'+s][1],float); Y=np.zeros_like(V)
-        for k,bn in enumerate(H.BN):
-            j='lowerarm_'+s if bn.startswith('lowerarm') else bn+'_'+s; r=np.asarray(X[j][0],float); f=not bn.startswith('lowerarm'); a0=wr0(s)+(WG.HK*(np.asarray(J[j][0],float)-wr0(s)) if f else 0); a1=wp+(WG.HK*(np.asarray(X[j][1],float)-wp) if f else 0); Y+=W[:,k:k+1]*((V-a0)@r.T+a1)
+        m=np.array([1. if s=='l' else -1.,1,1]); put=lambda Q:un(((Q@H.M_)/1000@R+o)*m); V=put(P); w=W.copy(); w[:,0]+=w[:,k1]; w[:,k1]=0; M=bend(H,Jh,FINGERS[s]); Y=np.zeros_like(P)
+        for k,bn in enumerate(H.BN): r,t=M.get(bn,(np.eye(3),np.zeros(3))); Y+=w[:,k:k+1]*(P@r.T+t)
+        to=lambda q,j:(q-np.asarray(J[j][0],float))@np.asarray(X[j][0],float).T+np.asarray(X[j][1],float); Y=to(put(Y),'hand_'+s)*(1-W[:,k1:k1+1])+to(V,'lowerarm_'+s)*W[:,k1:k1+1]
         k='wristring_'+s; r1=np.asarray([p for p in worn if p[0]==k][0][1],float); M=fit(rest[k],r1); (cv,_,cc,ct)=sew.cuffs(rest[k],V,np.array([.60,.186,.015]))[1]; cuff['cuff_'+s]=(M[0],M[1],cv,ct,cc); print('cuff',s,'ring fits within mm',round(1e3*float(np.linalg.norm(rest[k]@M[0].T+M[1]-r1,axis=1).max()),2))      # the closed knitted cuffs of sew.py, which lie on this wrist
         V2.append(Y); T2.append((T if s=='r' else T[:,::-1])+n); C2.append(C); F2.append(np.where(nail>.5,1.26,1.)); n+=len(Y)
     F=np.asarray(old[2]); keep=(near>.24)[F].all(1); u=np.unique(F[keep]); print('hands',n,'points; of the old skin stays',len(u)); re=np.full(len(ov),-1); re[u]=np.arange(len(u)); V=np.vstack(V2+[ov[u]]); T=np.vstack(T2+[re[F[keep]]+n]); N=B.normals(np.vstack(V2),np.vstack(T2)); T=T if ((np.vstack(V2)[:n//2]-V2[0].mean(0))*N[:n//2]).sum()>0 else np.vstack([t[:,::-1] for t in T2]+[re[F[keep]]+n])

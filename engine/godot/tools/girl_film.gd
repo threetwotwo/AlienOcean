@@ -17,6 +17,7 @@ const VIEWS := {
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
 var gcam: Camera3D = null
+var beside := Vector3.INF; var was := Vector3.ZERO
 var views: PackedStringArray; var still := false; var yaw := 0.0; var to_ := 22.0; var from_ := 0.0; var every := 1; var model: Node3D
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
@@ -89,6 +90,12 @@ func _process(_d: float) -> bool:
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
 		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
+		return false
+	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV
+		var g = rig.mq.skin_body; var s := _env("CAM", "q").right(1); var x: Transform3D = g.skel.global_transform * g._pose("hand_" + s); var at := x * Vector3(0, 0.07, 0); var b := Basis(Vector3.UP, rig.body.motor.facing_yaw)
+		beside = at if beside == Vector3.INF else beside + (rig.centre() - was) + (at - beside - (rig.centre() - was)) * 0.06; was = rig.centre()
+		cam.look_at_from_position(beside + b * Vector3(float(_env("CX", "0.45")) * (-1.0 if s == "l" else 1.0), float(_env("CY", "0.12")), float(_env("CZ", "-0.25"))), beside, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
+		if t >= to_: quit(); return true
 		return false
 	if gcam != null: cam.global_transform = gcam.global_transform; wr.set_fov(gcam.fov); wr.apply(cam.global_position.y)
 	else: _aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
