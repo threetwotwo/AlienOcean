@@ -38614,74 +38614,74 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v281.glb",
-   "md5": "ed3f0b3faa01d28f366e2fa40576c397",
-   "bytes": 3723120,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282.glb",
+   "md5": "61fa3ea40e42c5f5881b761f592dcb9f",
+   "bytes": 3229080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v281_l1.glb",
-   "md5": "5363172c677f5e875248a818ac5c9787",
-   "bytes": 1715756,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l1.glb",
+   "md5": "cc4e3c2983300bfbaa452ae46857920c",
+   "bytes": 1476596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v281_l2.glb",
-   "md5": "ad064b6dac46f6be09bcf16f5e4ac12a",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l2.glb",
+   "md5": "8e67155a48d63fa0b62d8bfb1e214827",
    "bytes": 196824,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v281_l3.glb",
-   "md5": "8befb12e6a012260d4f689247e73a8bf",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l3.glb",
+   "md5": "71dc248bdee07afd915d57dd008dae95",
    "bytes": 57072,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v281_l4.glb",
-   "md5": "dc6d3bb9f84ecadcb8e016f915cddc99",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l4.glb",
+   "md5": "7975b6ac4190f3903a944adbcac33fd8",
    "bytes": 10184,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v281.glb",
-   "md5": "538b7c20b2adc3d61172e0f84f512e26",
-   "bytes": 4107072,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282.glb",
+   "md5": "06003fab717a4decd7875be34cb34ab5",
+   "bytes": 3564588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v281_l1.glb",
-   "md5": "28ecff05375c975b8855e845015229ab",
-   "bytes": 1882308,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l1.glb",
+   "md5": "7769eea22f6dcd34f3f51b277f3c8bd8",
+   "bytes": 1618448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v281_l2.glb",
-   "md5": "ba4298f1b2b870ccbe6b80ac2e41fb0c",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l2.glb",
+   "md5": "a16f3437ba1a142961ae9cf977205d78",
    "bytes": 196820,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v281_l3.glb",
-   "md5": "f29a2dbf0d9befb4b2f2577e0da8b5c3",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l3.glb",
+   "md5": "5e29369aab1949abd0b193a42249c6eb",
    "bytes": 56976,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v281_l4.glb",
-   "md5": "559f23113f876a98e17cdd23c30a7f68",
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l4.glb",
+   "md5": "ab1a03c9c8aa1c11956f4f57ef478ee9",
    "bytes": 10152,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v281.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.1 (c3_golden, c4_golden, .050, star_seats.json)"
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279.glb",
