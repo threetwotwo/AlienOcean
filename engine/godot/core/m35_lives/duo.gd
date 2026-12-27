@@ -11,7 +11,7 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 enum State {REST, EAT, DOOR, GREET, WARD, BACK}
 const DOING := ["standing beside its mate", "eating", "keeping the door", "greeting its mate", "holding up its claws at you", "hiding behind its claws"]
-const DEF := {"fid_m": 0.8, "calm_v": 1.2, "still_k": 0.4, "rush_k": 3.0, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 1.1, "trust_loss": 0.5, "pace": 0.028, "turn": 1.5, "table_r": 0.075, "span": 0.075, "ward_m": 0.9}
+const DEF := {"fid_m": 1.1, "calm_v": 1.2, "still_k": 0.4, "rush_k": 3.0, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 1.1, "trust_loss": 0.5, "pace": 0.028, "turn": 1.5, "table_r": 0.075, "span": 0.075, "ward_m": 0.9}
 
 class One:
 	extends RefCounted
@@ -41,7 +41,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	t += dt; feels.clear(); _her = her; _her_v = her_v; var near := minf(fish[0].pos.distance_to(her), fish[1].pos.distance_to(her)); var scared := 0.0
 	if near < Wariness.reach(her_v, trust, p) and her_v > float(p.calm_v):
 		for f: One in fish:
-			if f.state == State.BACK: f.t = minf(f.t, f.hold - 4.0)
+			if f.state == State.BACK: f.t = minf(f.t, f.hold - 4.0); f.quiet = 0.0
 			else: _to(f, State.BACK); f.quiet = 0.0; f.hold = [18.0, 12.0][f.i] + 4.0 * (1.0 - f.bold); scared = 1.0; f.goal = _at(deep.p + _w * (0.05 if (f.pos - mate(f).pos).dot(_w) >= 0.0 else -0.05), deep.up)      # each on the side it is on: they never cross
 	trust = Wariness.company(trust, near, her_v, scared, dt, p) if near < float(p.notice_m) or scared > 0.0 else maxf(trust - dt / 300.0, 0.0)
 	_ward = _ward + dt if near < float(p.ward_m) and her_v < float(p.calm_v) else 0.0
