@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The soft light reaches sand and rock higher than its grid (27 Dec, water and light thread; seen by the ships thread as a hard zigzag on the way out's sand)
+- What you will see: the sand of the way out no longer turns brown and dark along a zigzag line, and what stands more than 2.6 m over a place's floor has its share of the light from the water.
+- CAUSE: the live grid of light points has eight layers up to 2.6 m over the floor. Where the ground is higher every point of a column lies inside it, so materials took it for a crack no light gets into (.35 of the open water's light).
+- Now the top layer's points climb onto such ground (`look/reef_light.glsl` HIGH) and count fully only where no point in the water is near. No new cost. `tests/test_reef_light.gd` has a dune 4.4 m high in 9 m of water: 0 to .17 of open light before, .14 to .18 now, 5 % at most from one quarter metre to the next.
+
 ## Open sand without shade that nothing throws (27 Dec, water and light thread; Gary: "What's causing the dark shadows on the sand"; Gary's "Yes, put it in" 27 Dec 13:45 Bangkok; the garden's light asks for it with "cloud_sand": 0)
 - What you will see: on open sand no more soft dark patches with nothing above them; the drifting shade stays among the corals and rocks, and sand is dark only where something stands in the sun.
 - CAUSE: the sun map's broad gaps ("clouds" .84), put in on 25 Dec so that one coral group stands in the sun and the next in shade, went over bare sand as well. With them off every patch goes; without cast shadows or "shade_deep" all stay.

@@ -5,7 +5,7 @@
 // under them is rock and where water), and each ray ends as light does in a lagoon: at the sky inside Snell's window, back down from the surface past it
 // (total reflection), on sand or rock from above (the floor map's own radiance: the drawn, sunlit, coloured floor), or on a wall or an
 // underside lit by the sun and by this grid's last result (so light bounces on). Kept: irradiance / pi (nits per unit paint) for six
-// facings, slices of one volume, a = 1 where the point is in open water, 0 inside rock. Checked against path tracing: tests/test_reef_light.gd.
+// facings, slices of one volume, a = 1 where the point is in open water, 0 inside rock, HIGH on ground above the grid (rgb is x a). Checked against path tracing: tests/test_reef_light.gd.
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 1) in;
 layout(set = 0, binding = 0) uniform sampler2D map_light;    // SeaFloorMap radiance (nits), a 0 = nothing
 layout(set = 0, binding = 1) uniform sampler2D map_top;      // top height = r / g, a 0 = nothing
@@ -29,6 +29,9 @@ layout(set = 0, binding = 5, std140) uniform U {
 };
 const float PI = 3.14159265;
 const int STEPS = 12;
+// A dune or a hill that rises over the grid's top layer (2.6 m over the floor) had no open point at all, so it took the light of a crack: its sand turned brown and dark along a zigzag of cells (the way
+// out of the calm garden, 27 Dec 2026). The top layer's points there stand on the hill instead; they count little beside a point in the water, so a wall's own light stays, and fully where they are alone
+const float HIGH = 0.12;
 vec2 muv(vec2 xz) { return (xz - map_org.xy) / map_org.z + 0.5; }
 float top_y(vec2 uv) { vec4 h = textureLod(map_top, uv, 0.0); return h.a > 0.5 ? h.r / max(h.g, 1e-4) : sky.w; }
 bool in_map(vec2 uv) { return all(greaterThan(uv, vec2(0.004))) && all(lessThan(uv, vec2(0.996))); }
@@ -127,7 +130,13 @@ void main() {
 	p.y = min(p.y, water.x - 0.04);
 	bool ok = true;
 	vec2 rk = rock_at(p);
-	if (rk.y > -1e3) { float t = rk.y; if (t - p.y < 0.85 * vol_org.w && t < water.x - 0.1 && !solid(vec3(p.x, t + 0.05, p.z))) p.y = t + 0.05; else ok = false; }   // just under a top: moved out onto it
+	float share = 1.0;      // what the point counts beside its neighbours (a)
+	if (rk.y > -1e3) {
+		float t = rk.y, all = top_y(muv(p.xz));
+		if (t - p.y < 0.85 * vol_org.w && t < water.x - 0.1 && !solid(vec3(p.x, t + 0.05, p.z))) p.y = t + 0.05;      // just under a top: moved out onto it
+		else if (id.z + 1 == n.z && all < water.x - 0.1) { p.y = all + 0.05; share = HIGH; }      // ground higher than the grid: its top layer climbs onto it
+		else ok = false;
+	}
 	vec3 E[6]; float w[6]; for (int f = 0; f < 6; f++) { E[f] = vec3(0.0); w[f] = 0.0; }
 	if (ok) {
 		int R = int(water.w); mat3 m = turn(map_org.w); float j = fract(map_org.w * 0.7548777);
@@ -141,7 +150,7 @@ void main() {
 	for (int f = 0; f < 6; f++) {
 		ivec3 o = ivec3(id.xy, id.z + f * n.z);
 		vec4 was = texelFetch(prev, o, 0);
-		vec4 now = ok ? vec4(E[f] / max(w[f], 1e-4), 1.0) : vec4(0.0);
-		imageStore(outp, o, was.a > 0.5 && ok ? mix(was, now, water.z) : now);
+		vec4 now = ok ? vec4(E[f] / max(w[f], 1e-4), 1.0) * share : vec4(0.0);
+		imageStore(outp, o, ok && abs(was.a - share) < 0.02 ? mix(was, now, water.z) : now);
 	}
 }
