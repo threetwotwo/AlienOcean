@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): a part of a finished rock goes under the sand
+- What you will see and why: `CHANGELOG.md` of the repository. `tools/rock_cast/part_under.py` 0.1.0 with `garden_parts.json`; `adapters/godot/scene_place.gd`: a stone's row may name `skin`, the piece whose maps it wears.
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
 - What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
 - How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.

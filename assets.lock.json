@@ -44396,109 +44396,39 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278.glb",
-   "md5": "b7f0585f0249bceb5adc86d608ab7948",
-   "bytes": 1496588,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_green_b.glb",
+   "md5": "1e2eeebdcf6530efa0825f847b588db5",
+   "bytes": 1139544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l1.glb",
-   "md5": "c06ba27da3b2ab2adc0f31bda34e7f9a",
-   "bytes": 433464,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_green_b.glb",
+   "md5": "1e2eeebdcf6530efa0825f847b588db5",
+   "bytes": 1139544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l2.glb",
-   "md5": "2bcf267ccf2b135d302f3452a6e1a4e1",
-   "bytes": 123956,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_ledge_a2_b.glb",
+   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
+   "bytes": 1451304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l3.glb",
-   "md5": "092f51012565e422ae282d8bb4c1a5f5",
-   "bytes": 58520,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_ledge_a2_b.glb",
+   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
+   "bytes": 1451304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l4.glb",
-   "md5": "5c319151850ac239eafc7a4cdd6b7b94",
-   "bytes": 21916,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278.glb",
-   "md5": "6e8e72f7ea0770a048445359ab23cc03",
-   "bytes": 1498320,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l1.glb",
-   "md5": "20632784f96eb1dff5d446a4bb45a129",
-   "bytes": 433220,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l2.glb",
-   "md5": "5d236adbac522c6dad7dfde4f218ca75",
-   "bytes": 123760,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l3.glb",
-   "md5": "6a739b594b697accf70ea11018724f24",
-   "bytes": 49876,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l4.glb",
-   "md5": "db837fe9f8ebed0b48a86730b8f4839e",
-   "bytes": 17472,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278.glb",
-   "md5": "5830a2e1b66a3aeb9d781bfe293b5aec",
-   "bytes": 1501356,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l1.glb",
-   "md5": "1a66bd89d55e441f50dc3e2650d01392",
-   "bytes": 433372,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l2.glb",
-   "md5": "9a0c573b368a23cffcd1edc5645c25b2",
-   "bytes": 123816,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l3.glb",
-   "md5": "baa2ee33691798ec168a0be87d1b1dec",
-   "bytes": 44120,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l4.glb",
-   "md5": "7a2649d54acd24cdc79424230ba75234",
-   "bytes": 17920,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_own_green_b_x7_y-252.glb",
+   "md5": "dcde280dd294e8919a0519a52bd4ba8c",
+   "bytes": 2609076,
+   "store": "project files assets/world/calm_garden_parts_r1/",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
   }
  ]
 }

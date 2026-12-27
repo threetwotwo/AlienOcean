@@ -1,0 +1,18 @@
+{
+ "what": "The calm garden, 27 Dec 2026: parts of finished rocks that read as something else and go under. The tail of its first reef (asked by the garden's picture thread) and the turtle's head of the low olive ledge under the lilac brain coral at (-15, -27.4). Their rows in the scene get \"skin\": the old piece, whose paint they wear.",
+ "rows": [
+  {"piece": "v8_head_garden8_own_green_b", "from": "v8_head_garden8_own_green", "at": [0.712, -25.179], "deep": 0.6, "edge": 0.18, "seed": 7, "under": [[[-7.0, -5.6], [-7.12, -6.2], [-7.3, -6.45], [-7.08, -6.8], [-7.2, -7.1], [-7.0, -7.55], [-7.5, -9.0], [-9.9, -9.3], [-9.9, -5.6]]]},
+  {"piece": "v8_head_ledge_a2_b", "from": "v8_head_ledge_a2", "at": [-15.0, -27.4], "deep": 0.7, "edge": 0.15, "seed": 3, "under": [[[-15.22, -28.2], [-15.6, -28.24], [-16.4, -28.2], [-16.5, -29.5], [-15.0, -29.5], [-15.08, -29.0], [-15.16, -28.6]]]}
+ ],
+ "scene": [
+  {"piece": "v8_head_garden8_own_green_b", "at": [0.866019, -0.500011, 0.0, 0.7116, 0.500011, 0.866019, 0.0, -25.1792, 0.0, 0.0, 1.000022, -11.7596], "near": "res://assets/world/calm_garden/stones/v8_head_garden8_own_green_b_x7_y-252.glb", "skin": "v8_head_garden8_own_green"},
+  {"piece": "v8_head_ledge_a2_b", "at": [-0.0, 0.8, 0.0, -15.0, -0.8, -0.0, 0.0, -27.4, 0.0, 0.0, 0.8, -12.156], "coat": "olive", "skin": "v8_head_ledge_a2"}
+ ],
+ "sit_anew": [
+  ["kf_kit_fingers_teal_a_v240", 12, -8.33, -8.53],
+  ["kf_kit_fingers_teal_b_v240", 15, -8.13, -7.67],
+  ["kf_kit_fingers_teal_e_v249", 0, -7.69, -7.07],
+  ["kf_kit_fingers_teal_f_v249", 0, -8.26, -8.16],
+  ["kf_kit_creeper_teal_m3_v270", 0, -15.5, -28.57]
+ ]
+}

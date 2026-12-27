@@ -51,7 +51,7 @@ def main():
         at, kept = places(t, gone) if t['kind'] != 'sand' else ([], [])
         if not at: continue
         f = t.get('file', '').replace('PACK ONLY: mesh/', OWN)
-        if t['kind'] == 'stone': stones += [{'piece': os.path.basename(f)[:-4], 'at': p} for p in at]
+        if t['kind'] == 'stone': stones += [{'piece': os.path.basename(f)[:-4], 'at': p, **{k: t[k] for k in ('skin',) if k in t}} for p in at]
         elif 'soft_life' in t: soft.append({'kind': t['soft_life']['kind'], 'dye': t['soft_life'].get('dye', ''), 'at': at})
         else: reef.append({'file': f, 'start': t.get('start_m_at_scale_1', [0]), 'solid': t['kind'] != 'shell' and 'softo' not in f, 'to': SHELL_M if t['kind'] == 'shell' else 0, 'at': at, **{k: [t[k][i] for i in kept] for k in ('clump', 'role') if k in t}})
     assert len(gone) == len(OUT), 'not found in the scene: %s' % [g for g in OUT if g not in gone]
