@@ -87,6 +87,12 @@ func _aim(now: String) -> void:
 		"below": cam.look_at_from_position(f * Vector3(-2.6, -1.25, -3.6), f * Vector3(0, -0.45, 0.0)); fov = 50.0
 		"skin": cam.look_at_from_position(f * Vector3(-2.35, 0.35, -0.95), f * Vector3(-1.2, -0.35, 0.1)); fov = 46.0      # close to the arm: the paint
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
+		"whole": cam.look_at_from_position(f * Vector3(5.0, 1.5, 3.3), f * Vector3(0, -0.1, 0.65)); fov = 46.0      # the whole ship from its flank, tail and all
+		"ahead": cam.look_at_from_position(f * Vector3(4.2, 0.5, -4.9), f * Vector3(0, -0.1, 0.1)); fov = 46.0
+		"hub": cam.look_at_from_position(f * Vector3(3.9, 0.35, -1.5), f * Vector3(1.55, -0.25, 0.15)); fov = 46.0      # close: lamp, axle and engine
+		"stern": cam.look_at_from_position(f * Vector3(1.7, 0.75, 3.1), f * Vector3(0.1, -0.45, 1.65)); fov = 50.0      # close: lid, rams, the tail's root, gills
+		"arch": cam.look_at_from_position(f * Vector3(2.3, 1.55, 2.1), f * Vector3(0.35, 0.95, 0.6)); fov = 46.0      # close: handholds, a wheel, Atlas's dock
+		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
 		"waits": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); var aim := her * 0.72 + f.origin * 0.28; aim.y = her.y + clampf(aim.y - her.y, -0.4, 0.55); cam.look_at_from_position(her + d * 4.0 + Vector3(0, 0.95, 0) + d.cross(Vector3.UP) * 1.5, aim); fov = 58.0      # behind her: she waits, it comes

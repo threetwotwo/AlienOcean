@@ -50,7 +50,8 @@ func seat_xf() -> Transform3D: return cabin() * seat_local()
 func cabin() -> Transform3D: return vessel.cabin() if vessel.has_method("cabin") else vessel.frame()      # the ball she sits in: it stays level while the hull dives and leans round it
 func _tip() -> float: return cabin().basis.get_euler().x      # she leans with the ball she sits in
 func eye_local() -> Vector3: return seat_local() * Vector3(0, EYE_UP, -EYE_FWD)
-func under_door() -> Vector3: return door() + Vector3(0, -UNDER, 0)
+func door_way() -> Vector3: return _v(vessel.rec.get("door_way", [0, -1, 0]))      # which way the door looks out of the hull: straight down, or down and back
+func under_door() -> Vector3: return door() + door_way() * UNDER
 func hands() -> Array:
 	var f: Transform3D = cabin(); var h: Array = vessel.rec.seats[seat].hands
 	return [f * _v(h[0]), f * _v(h[1])]
@@ -103,7 +104,7 @@ func _at(x: float) -> Vector3:
 		want -= d
 	return _pts[-1]
 ## under the ring, up through it, then the seat's own way round what stands in the cabin (record: seats[].via), and down into the seat
-func _way() -> Array: return [under_door(), door() + Vector3(0, 0.05, 0)] + (vessel.rec.seats[seat].via as Array).map(_v) + [eye_local()]
+func _way() -> Array: return [under_door(), door() - door_way() * 0.05] + (vessel.rec.seats[seat].via as Array).map(_v) + [eye_local()]
 
 ## One tick. inp: the motor's input (rewritten while she swims to the door). True = her eye was placed here.
 func step(dt: float, s, inp: Dictionary) -> bool:
