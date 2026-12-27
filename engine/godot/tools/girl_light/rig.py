@@ -4,31 +4,43 @@ import sys,os,json,struct,pickle,time,numpy as np; sys.path[:0]=['/home/user/gd'
 from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix,diags; import low,body as B,weights as WG
 from lib import ss; from weights import *
 OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/game'; T0=time.time()
-G=pickle.load(open('/tmp/baked.pkl','rb')); fasten([(n,G['suit']['V'][G['suit']['own']==i]) for i,n in enumerate(G['suit']['names'])])
+G=pickle.load(open('/tmp/baked.pkl','rb')); fasten([(n,G['suit']['V0'][G['suit']['own']==i]) for i,n in enumerate(G['suit']['names'])])
 def packed(Wt):
     i=np.argsort(-Wt,axis=1)[:,:4]; w=np.take_along_axis(Wt,i,1); w/=w.sum(1)[:,None]; q=np.floor(w*65535+.5); q[:,0]+=65535-q.sum(1); return i.astype(np.uint8),q.astype(np.uint16)
 def cluster(V,T,h):      # one point a cell: from 13 m a cell is a pixel
     _,i=np.unique(np.floor(V/h).astype(np.int64),axis=0,return_inverse=True); i=i.ravel(); n=i.max()+1; c=np.zeros((n,3)); np.add.at(c,i,V); c/=np.bincount(i)[:,None]; d=((V-c[i])**2).sum(1); o=np.lexsort((d,i)); rep=np.full(n,-1); rep[i[o][::-1]]=o[::-1]; X=rep[i][T]; X=X[(X[:,0]!=X[:,1])&(X[:,1]!=X[:,2])&(X[:,0]!=X[:,2])]; _,k=np.unique(np.sort(X,axis=1),axis=0,return_index=True); return X[k]
 KIND={'shell':(1.,0,0),'light':(0,1.,0),'matte':(0,0,1.),'hair':(0,0,1.),'skin':(0,0,0),'suit':(0,0,0)}; meshes=[]
 def mesh(name,V,N,T,Wt=None,UV=None,UV2=None,C=None,TA=None,shape=None,idx=None): meshes.append(dict(name=name,V=g3(V),N=g3(N),T=T[:,[0,2,1]] if False else T,W=Wt,UV=UV,UV2=UV2,C=C,TA=TA,shape=shape))
+HIPF=('hipf_l','hipf_r')      # two joints more, for the front of the jacket's hem: they go forward and up with the thigh and stay when it swings back (girl_model.gd _hips_front). On the thigh itself the hem was pulled down like a tongue in every long stride
+for b in HIPF: IX[b]=len(BONES); BONES.append(b); fr[b]=fr['thigh_'+b[-1]].copy()
+NB=len(BONES)
 for g in ('suit','skin'):
-    q=G[g]; V,T=q['V'],q['T']; Wt=np.zeros((len(V),NB)); own=q['own']
-    for i,n in enumerate(q['names']): m=np.flatnonzero(own==i); r=np.full(len(V),-1); r[m]=np.arange(len(m)); Wt[m]=weights_of(n,V[m],r[T[q['pid']==i]])
+    q=G[g]; V,T=q['V'],q['T']; Wt=np.zeros((len(V),WG.NB)); own=q['own']
+    for i,n in enumerate(q['names']): m=np.flatnonzero(own==i); r=np.full(len(V),-1); r[m]=np.arange(len(m)); Wt[m]=weights_of(n,q['V0'][m],r[T[q['pid']==i]])
     if q.get('eased') is not None:      # cloth laid anew brings its own joints
         m,k4,w4=q['eased']; X=np.zeros_like(Wt); np.add.at(X,(np.arange(len(V))[:,None],k4.astype(int)),w4); Wt=np.where((w4.sum(1)>0)[:,None],X,Wt)
+    for i,n in enumerate(q['names']):
+        if n in ('suit','strap'): m=np.flatnonzero(own==i); Wt[m]=held(q['V0'][m],Wt[m])
+    for i,n in enumerate(q['names']):      # the badge goes with the sleeve under it, point by point
+        if n=='patch': m,s_=np.flatnonzero(own==i),np.flatnonzero(own==q['names'].index('suit')); d,j=cKDTree(q['V'][s_]).query(q['V'][m],k=4); w=1/(d+1e-3)**2; Wt[m]=(Wt[s_[j]]*(w/w.sum(1)[:,None])[...,None]).sum(1)
+    Wt=np.hstack([Wt,np.zeros((len(V),2))]); m=np.flatnonzero(np.isin(own,[i for i,n in enumerate(q['names']) if n in ('jacket','hem','cord')])); f=ss(.030,-.050,q['V0'][m,1])
+    for b in HIPF: t=IX['thigh_'+b[-1]]; Wt[m,IX[b]]=Wt[m,t]*f; Wt[m,t]*=1-f
     C=np.array([KIND[k] for k in q['kind']],np.float32)[own]
     if g=='skin': C[:,0]=np.isin(own,[i for i,n in enumerate(q['names']) if n in ('teeth','moist','tongue')])      # wet
-    q['Wt']=Wt; TA=np.c_[g3(q['TU']),-q['W']]      # the axes change hands with the mirror, so the sign does too
+    CM=None
+    if g=='suit':      # where every point lies on the cloth's net, and how loose it is (clothmap.py)
+        import clothmap as CL,baggy; k_,u_,v_,own_=CL.coords(q['V0'],baggy.group(Wt),None); lo_=np.clip(q['loose']*own_,0,1); CM=np.c_[k_+np.minimum(u_,.9995),v_]; C=np.c_[C,lo_]; CLOTH=dict(nu=CL.NU,nv=CL.NV,knots=CL.net(q['V0'],V,q['N'],Wt,k_,u_,v_,lo_)); q['cloth']=(CM,lo_)
+    q['Wt']=Wt; TA=np.c_[g3(q['TU']),q['W']]      # g3 turns, it does not mirror: the sign stays (it was turned round until 27 Dec 2026: one axis of the relief stood upside down, and wherever two pieces of the paint sheet met, hard-edged patches of light lay on her back and sleeves)
     sh={k:g3(v) for k,v in q['shape'].items()} if q['shape'] else None
     # far versions share the points
-    lv=[T]
+    T=T[~np.isin(q['pid'],[i for i,n in enumerate(q['names']) if n=='pack'])]; lv=[T]      # her pack is drawn by adapters/godot/girl_pack.gd
     att=np.hstack([q['N'],q['UV']*2]).astype(np.float32)
     for n in ((13000,) if g=='suit' else (5200,)): Tn=low.LODS.simplify_attr(T.reshape(-1).astype(np.uint32),V.astype(np.float32),att,[.3]*3+[.5]*2,np.zeros(len(V),np.uint8),n*3,.3).reshape(-1,3); lv.append(Tn)
     print(g,[len(t) for t in lv],round(time.time()-T0))
     # the farthest one gives up the paint sheet for colour on its points, so nothing holds the sheet's seams open
     _,fi,iv=np.unique(np.round(V*1e5).astype(np.int64),axis=0,return_index=True,return_inverse=True); Tw=fi[iv.ravel()][T]; Tw=Tw[(Tw[:,0]!=Tw[:,1])&(Tw[:,1]!=Tw[:,2])&(Tw[:,0]!=Tw[:,2])]; far=cluster(V,Tw,.021 if g=='suit' else .017); u=np.unique(far); r=np.full(len(V),-1); r[u]=np.arange(len(u)); mesh('girl_%s_LOD2'%g,V[u],q['N'][u],r[far],Wt[u],None,None,np.sqrt(np.clip(q['C'][u],0,1)))
     for l,t in enumerate(lv[:2]):
-        u=np.unique(t); r=np.full(len(V),-1); r[u]=np.arange(len(u)); mesh('girl_%s_LOD%d'%(g,l),V[u],q['N'][u],r[t],Wt[u],q['UV'][u],None,C[u],TA[u],{k:v[u] for k,v in sh.items()} if sh and l==0 else None)
+        u=np.unique(t); r=np.full(len(V),-1); r[u]=np.arange(len(u)); mesh('girl_%s_LOD%d'%(g,l),V[u],q['N'][u],r[t],Wt[u],q['UV'][u],None if CM is None else CM[u],C[u],TA[u],{k:v[u] for k,v in sh.items()} if sh and l==0 else None)
 # the glass
 from place import tri,outward
 def slim(p,n): V=np.asarray(p[1],float); T=outward(V,tri(p[2]).astype(np.int32)).astype(np.int64); N=B.normals(V,T); C=np.asarray(p[3],float); C=np.tile(C,(len(V),1)) if C.ndim==1 else C[:,:3]; L=low.light(V,T,N,C,n,wC=.1,err=.3); u=np.unique(L); r=np.full(len(V),-1); r[u]=np.arange(len(u)); return V[u],N[u],C[u],r[L]
@@ -73,4 +85,4 @@ for q in meshes:
 sk=len(nodes); nodes.append(dict(name='girl_rig',children=list(range(NB)))); js=dict(asset=dict(version='2.0',generator='girl game/rig.py'),scene=0,scenes=[dict(nodes=[sk]+list(range(NB,sk)))],nodes=nodes,meshes=gm,skins=[dict(joints=list(range(NB)),inverseBindMatrices=ib,skeleton=sk)],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))])
 j=json.dumps(js,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); buf+=b'\0'*(-len(buf)%4); import os; os.makedirs(OUT,exist_ok=True)
 open(OUT+'/girl.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hand_scale=HK,neck=NECK,foot_plate=FOOT,head_lift=[0.50,0.22],eyes=eyes,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')
+json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hips_front=list(HIPF),hand_scale=HK,neck=NECK,foot_plate=FOOT,head_lift=[0.50,0.22],eyes=eyes,cloth=CLOTH,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')

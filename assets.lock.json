@@ -34198,59 +34198,108 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "d8ebd2ec0e7e803babe68467b38e7eff",
-   "bytes": 8847056,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "28d230240eec9dfd7de7710aee9a33e8",
+   "bytes": 9967732,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "1df15d62f66225f769f34c50bfd1cd53",
    "bytes": 91550,
-   "store": "project files assets/girl/light_r10.tar",
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "d305b5ae446ba38690bc3d4e376e2f68",
    "bytes": 408119,
-   "store": "project files assets/girl/light_r10.tar",
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "3d72419d83e67b63f899f3a32df9b0fe",
-   "bytes": 1128066,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "fb75403383122054eabecd1f79b80df5",
+   "bytes": 2122044,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
-   "md5": "c01ee44e59022110ecc768588d3ced9e",
-   "bytes": 1447811,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "03599a7cb7d8fc6acf7b44ed2cfc69d6",
+   "bytes": 1451289,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "18c297aa4ed66879a35c2e906fe04d5d",
-   "bytes": 1600558,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "6feef215cf00d15f776c641355b8e619",
+   "bytes": 1603266,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "ec6354fc20dc5a45d209eaf43d92deba",
-   "bytes": 1965126,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "88dfb25c6a0718edcc1e793ca5adcec0",
+   "bytes": 1823424,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "feb3ad959cd9bb4a7c6b20ca62808f96",
-   "bytes": 3023088,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "b48e2e02d91908d83886d65f060df548",
+   "bytes": 3252826,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0.glb",
+   "md5": "26cb4bf8fe6947c4194866b26876d857",
+   "bytes": 1920604,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0_m.png",
+   "md5": "fea87c0a9ad143952814b30baae998cb",
+   "bytes": 428917,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0_n.png",
+   "md5": "7bd9c127071c47f4077f51f9d6fd8dcc",
+   "bytes": 881263,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1.glb",
+   "md5": "541693904126d2e1a317b2b5d9fcfe59",
+   "bytes": 542760,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1_m.png",
+   "md5": "18c851554b2c255a0b5eb99ac107c03d",
+   "bytes": 125960,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1_n.png",
+   "md5": "47f3ade02849a37ab2ba01827112a1ff",
+   "bytes": 258095,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_2.glb",
+   "md5": "ff008faed455226c295a29f1b70f4dc6",
+   "bytes": 105108,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",

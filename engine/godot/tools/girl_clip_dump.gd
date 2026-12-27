@@ -14,7 +14,7 @@ class Water:
 	func water_y(_x: float, _z: float, _t: float) -> float: return 0.0
 	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
-var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var step := 0; var land := false; var to_ := 24.0; var f: FileAccess; var n := 0; var names: Array = []; var us := 0; var ush := 0; var worst := 0
+var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var step := 0; var land := false; var to_ := 24.0; var f: FileAccess; var n := 0; var names: Array = []; var us := 0; var ush := 0; var usc := 0; var worst := 0
 
 func _initialize() -> void:
 	land = _env("COURSE", "swim") in ["land", "ways", "jumps"]; to_ = float(_env("TO", "14" if land else "24")); Engine.physics_ticks_per_second = 60
@@ -50,6 +50,15 @@ func _stick(s: float):
 		if s > 16.5 and s < 20.0: k.thrust = 1.0
 	k.cam_yaw = yaw; return k
 
+## how her cloth lies (suit_cloth.gd): knots, ways down, the planes between legs and in folds
+static func _cloth(g) -> PackedFloat32Array:
+	var o := PackedFloat32Array(); if g.cloth == null or not g.cloth.ok: return o
+	for a in [g.cloth.out, g.cloth.axis, g.cloth.mid, g.cloth.fold, g.cloth.fold2]: for q in a: o.append_array([q.x, q.y, q.z, q.w])
+	return o
+## where she is, and how her backpack stands (girl_pack.gd state)
+static func _pack(g) -> PackedFloat32Array:
+	var at: Vector3 = g.skel.global_position; var o := PackedFloat32Array(); if g.pack == null: return o
+	o.append_array([at.x, at.y, at.z]); o.append_array(g.pack.state(at)); return o
 func _put(x: Transform3D) -> void:
 	for c in [x.basis.x, x.basis.y, x.basis.z, x.origin]: f.store_float(c.x); f.store_float(c.y); f.store_float(c.z)
 
@@ -60,8 +69,9 @@ func _physics_process(dt: float) -> bool:
 	var sk: Skeleton3D = g.skel; var hs: Skeleton3D = g.hair.skel
 	if n == 0 and names.is_empty():
 		for i in sk.get_bone_count(): names.append(sk.get_bone_name(i))
-		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim")}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
+		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim"), "cloth": _cloth(g).size(), "pack": _pack(g).size()}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
 	ush += g.hair.usec
+	if g.cloth != null: usc += g.cloth.usec
 	if g.room != null: us += g.room.usec; worst = maxi(worst, g.room.usec)
 	if _env("DEEP", "") != "" and g.room != null: var w: Dictionary = g.room.worst(g.room.last); if w.arms > float(_env("DEEP", "0")): print("DEEP %.2f %.0f" % [t, w.arms * 1000.0])
 	if step % int(_env("EVERY", "4")) == 0:
@@ -70,6 +80,8 @@ func _physics_process(dt: float) -> bool:
 		var hx := inv * hs.global_transform; _put(hx); var J: int = g.hair.NJ
 		for i in g.hair.n:
 			for k in J: _put(hx * hs.get_bone_global_pose(1 + i * J + k) * Transform3D(Basis(), -g.hair.rest[i * (J + 1) + k]))
+		for q in _cloth(g): f.store_float(q)
+		for q in _pack(g): f.store_float(q)
 		n += 1
-	if t >= to_: print("CLIP ", n, " poses, ", Time.get_ticks_msec() / 1000, " s, room for the suit ", us / maxi(step, 1), " us a tick, worst ", worst, ", hair ", ush / maxi(step, 1)); f.close(); return true
+	if t >= to_: print("CLIP ", n, " poses, ", Time.get_ticks_msec() / 1000, " s, room for the suit ", us / maxi(step, 1), " us a tick, worst ", worst, ", hair ", ush / maxi(step, 1), ", cloth ", usc / maxi(step, 1)); f.close(); return true
 	return false
