@@ -151,7 +151,7 @@ def inside_hymenocera_picta(X, Z, s):
     comb = np.sin(X * 60 + 6 * Z + 1.5 * n); lay(mix(lin('#9c5450'), lin('#ecc0b0'), ss(comb, -.9, .9)), ball(.34, 1.27, .30, .14) * 1.4, .38); px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .012 * px) for i in range(3)], -1), 0, 1), g(w, .014 * px)
 
 
-BRICK, RUST, EMBER, BONE, BUTTER, NIGHT, PLUM = (lin(h) for h in ('#8e2a20', '#5c1518', '#b24a30', '#e9d3c2', '#dcc684', '#1a0d1c', '#3a1530'))
+BRICK, RUST, EMBER, BONE, BUTTER, NIGHT, PLUM = (lin(h) for h in ('#b03a28', '#7a2220', '#cf6038', '#efdccd', '#e4d092', '#231427', '#54264a'))
 def lybia_tessellata(part, P, u, v, o):
     """the boxer crab: red and cream fields with a bone white seam and black lanes between, plum legs ringed in black and set with white beads, two pale anemones. Read off photographs 463734589 (face) and 285107638 (back)"""
     s, seed = o['shrimp'], o['seed']; n = noise(P * 5, seed + 20); m = noise(P * 13, seed + 21); f = noise(P * 42, seed + 22); a = np.cos((v - .25) * 2 * np.pi)
@@ -174,7 +174,7 @@ def lybia_tessellata(part, P, u, v, o):
         q3 = unit(P - o['c']); g = ss(u, o['edge'] - .02, o['edge'] + .02); C = mix(BONE, BUTTER, .5); w = np.sin(u * 30 + 1.2 * np.sin(v * 2 * np.pi)); C = mix(C, BRICK, ss(w, .05, .35)); C = mix(C, NIGHT, .8 * np.exp(-((u - o['edge'] + .03) / .02) ** 2)); k = q3 @ unit(A([.86, .46 * o['sd'], .10]))
         B_ = mix(lin('#d9623a'), lin('#8c2a1c'), ss(k, -.5, .45)); B_ = mix(B_, BONE, .7 * ss(np.abs(np.sin(q3[..., 2] * 7 + .6)), .22, .10) * ss(k, .52, .40)); B_ = mix(B_, lin('#f0bd4a'), ss(k, .58, .64)); B_ = mix(B_, lin('#08050a'), ss(k, .71, .75)); hi = q3 @ unit(A([.78, .30 * o['sd'], .48])); return mix(C, mix(B_, lin('#f2f4ff'), .9 * ss(hi, .955, .972)), g), .0006 * f * (1 - g)
     if part == 'limb':
-        j = o['j']; C = mix(lin('#6d4a58'), lin('#a07c8a'), np.clip(.5 + .9 * n, 0, 1)); C = mix(C, EMBER, .60 * ss(a + .9 * n, .1, 1.)); fib = noise(np.stack([a * 6, u * 2, 0 * u + j], -1), 44); C = mix(C, PLUM, .22 * ss(fib, .0, .6)); C = mix(C, PLUM, .45 * ss(a, -.3, -1.)); at = {-1: (), 0: (.30, .66, .97), 1: (.50, .97), 2: (.30, .64, .96), 3: (.24, .52)}[j]; band = 0 * u; long = max(o['span'][1] - o['span'][0], .05) * o['long']
+        j = o['j']; C = mix(lin('#8d6478'), lin('#bd98a8'), np.clip(.5 + .9 * n, 0, 1)); C = mix(C, EMBER, .60 * ss(a + .9 * n, .1, 1.)); fib = noise(np.stack([a * 6, u * 2, 0 * u + j], -1), 44); C = mix(C, PLUM, .22 * ss(fib, .0, .6)); C = mix(C, PLUM, .45 * ss(a, -.3, -1.)); at = {-1: (), 0: (.30, .66, .97), 1: (.50, .97), 2: (.30, .64, .96), 3: (.24, .52)}[j]; band = 0 * u; long = max(o['span'][1] - o['span'][0], .05) * o['long']
         for q in at: band = np.maximum(band, ss(np.abs(u - q - .035 * m - .020 * f - .03 * a * (q < .9)) * long, .030 - .008 * (q < .9), .020 - .008 * (q < .9))); C = mix(C, PLUM, .55 * ss((q - u) * long, .10, .02) * (u < q))
         bead = (.9 * stars(P, 13, seed + 31, .26 * (.55 + .75 * ss(noise(P * 11, seed + 54), -.5, .5))) * ss(noise(P * 5, seed + 55), -.75, -.35)) * ss(band, .5, .0) * (j >= 0) * (1 - .8 * (j == 3) * ss(u, .3, .6)); C = mix(C, BONE, .30 * ss(band, .02, .5)); C = mix(C, NIGHT, .97 * ss(band, .35, .8)); C = mix(mix(C, PLUM, .5 * ss(stars(P, 13, seed + 31, .36), .1, .9) * (bead < .3) * ss(noise(P * 5, seed + 55), -.75, -.35)), lin('#f3eefa'), .95 * bead)
         if j == 3: C = mix(C, mix(BONE, EMBER, .35), .7 * ss(u, .50, .75)); C = mix(C, NIGHT, .9 * ss(u, .78, .92))

@@ -10,7 +10,7 @@ var seed_ := 1
 var _look := Vector3(0, 0, -1)
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "body.glb")
-func dress(which := "", n := 1, k := 1.0) -> bool: seed_ = n; size = k; unit = 0.025; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.22; gait.reach = 0.34; return wear(DIR + which)
+func dress(which := "", n := 1, k := 1.0) -> bool: _belly = Vector3(0.014, 0.012, 0.038); seed_ = n; size = k; unit = 0.025; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.22; gait.reach = 0.34; return wear(DIR + which)
 func claws() -> PackedVector3Array: return PackedVector3Array([where("clawd_l"), where("clawd_r"), where("pickd_l"), where("pickd_r")])
 
 func _act(dt: float) -> void:

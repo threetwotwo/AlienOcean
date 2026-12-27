@@ -11,7 +11,7 @@ var _look := Vector3(0, 0, -1)
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "body.glb")
 func dress(which := "", n := 1, k := 1.0) -> bool:
-	seed_ = n; size = k; unit = 0.034; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.15; gait.reach = 0.21; gait.step_s = 0.10
+	_belly = Vector3(0.026, 0.0, 0.024); seed_ = n; size = k; unit = 0.034; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.15; gait.reach = 0.21; gait.step_s = 0.10
 	if not wear(DIR + which): return false
 	skin.set_shader_parameter("roughness", 0.27); skin.set_shader_parameter("cl_spec_rough_min", 0.24); return true      # a satin shell: only its eyes and the anemones are wet
 func claws() -> PackedVector3Array: return PackedVector3Array([where("polyp_l"), where("polyp_r")])

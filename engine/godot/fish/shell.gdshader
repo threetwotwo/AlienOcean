@@ -82,6 +82,6 @@ void fragment() {
 	float f = (0.02 + (max(1.0 - rough, 0.02) - 0.02) * mix(rim, 1.0, wet) * pow(1.0 - clamp(dot(wn, vw), 0.0, 1.0), 5.0)) * 0.7 * cl_spec_own * mix(1.0, eye_k, wet * smoothstep(0.5, 0.7, back.y));
 	vec3 lit = cl_dalb * fl;
 	if (glass > 0.01) lit = mix(lit, creature_water_env(cl_wpos, normalize(-vw + 0.25 * wn)) * mix(vec3(1.0), cl_dalb * 1.8, 0.75), clearness * glass * (0.45 + 0.55 * smoothstep(0.10, 0.6, edge)));      // the water behind it, bent and tinted by the flesh it shines through
-	lit += gone * creature_water_env(cl_wpos, normalize(-vw + 0.15 * wn));
+	vec3 behind = creature_water_env(cl_wpos, normalize(-vw + 0.15 * wn)); lit += gone * mix(behind, max(behind, fl * 0.95), jelly);      // (soft flesh passes on the light of all sides: in the shade it glows, it does not go dark)
 	EMISSION = (lit + f * creature_water_env(cl_wpos, back)) * ao;
 }
