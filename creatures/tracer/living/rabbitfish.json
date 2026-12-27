@@ -576,12 +576,12 @@
  "mouth_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): a tiny mouth at the tip of the snout, open a little",
  "ground_tone": {
   "back": [
-   80,
-   -4,
-   80
+   76,
+   3,
+   84
   ],
   "belly": [
-   89,
+   88,
    -5,
    72
   ],
@@ -599,8 +599,8 @@
    "fins": false,
    "lab": [
     82,
-    2,
-    82
+    2.1,
+    86.6
    ],
    "outlines": [
     [
@@ -774,8 +774,8 @@
    "fins": false,
    "lab": [
     79,
-    -9,
-    78
+    -9.5,
+    82.4
    ],
    "outlines": [
     [
@@ -949,8 +949,8 @@
    "fins": true,
    "lab": [
     84,
-    2,
-    84
+    2.1,
+    88.7
    ],
    "outlines": [
     [
@@ -1247,8 +1247,8 @@
    "fins": false,
    "lab": [
     93,
-    -4,
-    26
+    -4.2,
+    27.5
    ],
    "outlines": [
     [
@@ -1694,8 +1694,8 @@
    "fins": false,
    "lab": [
     86,
-    -6,
-    86
+    -6.3,
+    90.8
    ],
    "outlines": [
     [
@@ -16523,13 +16523,13 @@
   "dorsal2": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     85,
-    -4,
-    82
+    -4.3,
+    87.2
    ],
    "film": 0.88,
    "web": 1.0,
@@ -16538,13 +16538,13 @@
   "anal": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     85,
-    -4,
-    82
+    -4.3,
+    87.2
    ],
    "film": 0.88,
    "web": 1.0,
@@ -16553,18 +16553,18 @@
   "caudal": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     84,
-    -3,
-    80
+    -3.2,
+    85.1
    ],
    "ray": [
     89,
-    -4,
-    80
+    -4.3,
+    85.1
    ],
    "root": {
     "lab": [
@@ -16588,8 +16588,8 @@
    ],
    "tip_lab": [
     92,
-    -2,
-    20
+    -2.1,
+    21.3
    ],
    "film": 0.8,
    "web": 1.0,
@@ -16719,13 +16719,13 @@
  },
  "cover_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
  "hand": {
-  "style.pure": 0.35,
-  "style.own": 0.55,
+  "style.pure": 0.9,
+  "style.own": 0.15,
   "style.vessels": 0.3,
-  "style.grain": 0.7,
-  "style.lean": 0.6,
+  "style.grain": 0.2,
+  "style.lean": 0.3,
   "paint.ground.wet": 0.35,
-  "scales.show": 1.0,
+  "scales.show": 0.45,
   "skeleton.gills.show": [
    0.4,
    0.0
@@ -16747,8 +16747,8 @@
   },
   "scales.rows": 64,
   "skin.type": "satin",
-  "style.face": 0.4,
-  "style.clouds": 0.4,
+  "style.face": 0.12,
+  "style.clouds": 0.08,
   "style.flesh": 0.25
  },
  "hand_from": "minute scales, velvet to the eye (iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length))",
@@ -16759,18 +16759,18 @@
  "living_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): small scales, clean black edges, a little toothed at the white",
  "scale_lines": {
   "lab": [
-   72,
-   14,
-   72
+   67,
+   3,
+   84
   ],
   "reach": [
-   0.34,
-   0.24
+   0.4,
+   0.3
   ],
-  "soft": 0.2,
+  "soft": 0.35,
   "share": [
-   0.6,
-   0.45
+   0.22,
+   0.12
   ],
   "from": "design: the free edge of each scale, as on our snapper and sergeant"
  }

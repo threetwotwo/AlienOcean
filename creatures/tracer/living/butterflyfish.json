@@ -660,11 +660,11 @@
  "ground_tone": {
   "back": [
    80,
-   -1,
-   -9
+   0,
+   -13
   ],
   "belly": [
-   90,
+   89,
    1,
    1
   ],
@@ -995,8 +995,8 @@
    "fins": true,
    "lab": [
     80,
-    9,
-    84
+    9.8,
+    91.1
    ],
    "outlines": [
     [
@@ -1391,8 +1391,8 @@
    "fins": true,
    "lab": [
     75,
-    16,
-    82
+    17.3,
+    88.9
    ],
    "outlines": [
     [
@@ -2453,8 +2453,8 @@
    "fins": true,
    "lab": [
     88,
-    -7,
-    56
+    -7.6,
+    60.7
    ],
    "outlines": [
     [
@@ -3001,8 +3001,8 @@
    "fins": true,
    "lab": [
     83,
-    -5,
-    82
+    -5.4,
+    88.9
    ],
    "outlines": [
     [
@@ -3211,8 +3211,8 @@
    "fins": true,
    "lab": [
     86,
-    -3,
-    60
+    -3.3,
+    65.0
    ],
    "outlines": [
     [
@@ -7419,8 +7419,8 @@
    "fins": false,
    "lab": [
     74,
-    15,
-    58
+    16.3,
+    62.9
    ],
    "outlines": [
     [
@@ -8565,8 +8565,8 @@
    "fins": true,
    "lab": [
     88,
-    -9,
-    84
+    -9.8,
+    91.1
    ],
    "outlines": [
     [
@@ -9305,8 +9305,8 @@
    "fins": true,
    "lab": [
     86,
-    -4,
-    84
+    -4.3,
+    91.1
    ],
    "outlines": [
     [
@@ -10109,8 +10109,8 @@
    "fins": true,
    "lab": [
     80,
-    -4,
-    -16
+    -4.3,
+    -17.3
    ],
    "outlines": [
     [
@@ -10511,8 +10511,8 @@
    "fins": true,
    "lab": [
     88,
-    -10,
-    84
+    -10.8,
+    91.1
    ],
    "outlines": [
     [
@@ -10753,8 +10753,8 @@
    "fins": true,
    "lab": [
     46,
-    14,
-    28
+    15.2,
+    30.4
    ],
    "outlines": [
     [
@@ -10995,8 +10995,8 @@
    "fins": true,
    "lab": [
     91,
-    -4,
-    16
+    -4.3,
+    17.3
    ],
    "outlines": [
     [
@@ -11141,13 +11141,13 @@
   "dorsal": {
    "lab": [
     91,
-    -1,
-    12
+    -1.1,
+    13.2
    ],
    "tip_lab": [
     88,
-    -3,
-    26
+    -3.3,
+    28.5
    ],
    "film": 0.95,
    "web": 1.0,
@@ -11156,13 +11156,13 @@
   "dorsal1": {
    "lab": [
     91,
-    -1,
-    12
+    -1.1,
+    13.2
    ],
    "tip_lab": [
     88,
-    -3,
-    26
+    -3.3,
+    28.5
    ],
    "film": 0.95,
    "web": 1.0,
@@ -11171,13 +11171,13 @@
   "dorsal2": {
    "lab": [
     91,
-    -1,
-    12
+    -1.1,
+    13.2
    ],
    "tip_lab": [
     88,
-    -3,
-    26
+    -3.3,
+    28.5
    ],
    "film": 0.95,
    "web": 1.0,
@@ -11186,13 +11186,13 @@
   "anal": {
    "lab": [
     80,
-    9,
-    84
+    9.9,
+    92.1
    ],
    "tip_lab": [
     80,
-    9,
-    84
+    9.9,
+    92.1
    ],
    "film": 0.95,
    "web": 1.0,
@@ -11201,21 +11201,21 @@
   "caudal": {
    "lab": [
     80,
-    9,
-    84
+    9.9,
+    92.1
    ],
    "tip_lab": [
     80,
-    10,
-    80
+    11.0,
+    87.7
    ],
    "film": 0.8,
    "web": 1.0,
    "from": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)",
    "ray": [
     86,
-    4,
-    80
+    4.4,
+    87.7
    ],
    "ray_film": 0.97,
    "root": {
@@ -11371,12 +11371,12 @@
   "skeleton.median.an.baseBand": {
    "w": 0.45
   },
-  "scales.show": 1.0,
-  "style.pure": 0.35,
-  "style.own": 0.55,
+  "scales.show": 0.45,
+  "style.pure": 0.8,
+  "style.own": 0.15,
   "style.vessels": 0.3,
-  "style.grain": 0.7,
-  "style.lean": 0.6,
+  "style.grain": 0.2,
+  "style.lean": 0.3,
   "paint.ground.wet": 0.35,
   "skeleton.median.d2.notch": 0.5,
   "paint.eye.look": {
@@ -11398,10 +11398,10 @@
   "skeleton.median.an.fold": 0.05,
   "skeleton.eye.pupil": 0.7,
   "skeleton.median.d2.saw": true,
-  "style.clouds": 0.4,
+  "style.clouds": 0.08,
   "scales.rows": 46,
   "skin.type": "satin",
-  "style.face": 0.4,
+  "style.face": 0.12,
   "style.flesh": 0.25
  },
  "hand_from": "white velvet skin; the back fin stands open with its thirteen spines free at their tips (iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close))",
@@ -11412,18 +11412,18 @@
  "living_from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close): fine scales, clean narrow lines",
  "scale_lines": {
   "lab": [
-   68,
-   1,
-   -15
+   71,
+   0,
+   -13
   ],
   "reach": [
-   0.34,
-   0.24
+   0.4,
+   0.3
   ],
-  "soft": 0.2,
+  "soft": 0.35,
   "share": [
-   0.55,
-   0.4
+   0.22,
+   0.12
   ],
   "from": "design: the free edge of each scale, as on our snapper and sergeant"
  }

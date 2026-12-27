@@ -713,12 +713,12 @@
  "mouth_from": "iNaturalist 525719965 (flash, flat side-on, every fin open, 935 px a body length): a small mouth at the very front, its line runs a little down to a short thick upper jaw",
  "ground_tone": {
   "back": [
-   66,
+   47,
    -2,
-   -4
+   -15
   ],
   "belly": [
-   90,
+   89,
    -1,
    1
   ],
@@ -731,213 +731,6 @@
   "from": "one flat photo shows every mark whole"
  },
  "marks_seen": [
-  {
-   "name": "dusk over the hind back",
-   "fins": false,
-   "lab": [
-    54,
-    -2,
-    -4
-   ],
-   "outlines": [
-    [
-     [
-      0.63,
-      0.62
-     ],
-     [
-      0.6321,
-      0.5855
-     ],
-     [
-      0.6347,
-      0.5509
-     ],
-     [
-      0.638,
-      0.5162
-     ],
-     [
-      0.6426,
-      0.4813
-     ],
-     [
-      0.6482,
-      0.4465
-     ],
-     [
-      0.6543,
-      0.412
-     ],
-     [
-      0.6603,
-      0.3783
-     ],
-     [
-      0.6658,
-      0.3456
-     ],
-     [
-      0.6716,
-      0.3142
-     ],
-     [
-      0.6788,
-      0.284
-     ],
-     [
-      0.6884,
-      0.2554
-     ],
-     [
-      0.7012,
-      0.2283
-     ],
-     [
-      0.7177,
-      0.203
-     ],
-     [
-      0.7384,
-      0.1796
-     ],
-     [
-      0.7627,
-      0.1579
-     ],
-     [
-      0.7894,
-      0.1375
-     ],
-     [
-      0.8176,
-      0.1181
-     ],
-     [
-      0.8468,
-      0.1007
-     ],
-     [
-      0.8772,
-      0.0868
-     ],
-     [
-      0.9091,
-      0.0782
-     ],
-     [
-      0.942,
-      0.0767
-     ],
-     [
-      0.9738,
-      0.084
-     ],
-     [
-      1.0025,
-      0.1022
-     ],
-     [
-      1.0265,
-      0.132
-     ],
-     [
-      1.0462,
-      0.1717
-     ],
-     [
-      1.0619,
-      0.2187
-     ],
-     [
-      1.0744,
-      0.2706
-     ],
-     [
-      1.0841,
-      0.3251
-     ],
-     [
-      1.0911,
-      0.3804
-     ],
-     [
-      1.0947,
-      0.436
-     ],
-     [
-      1.0945,
-      0.4915
-     ],
-     [
-      1.0899,
-      0.5461
-     ],
-     [
-      1.0802,
-      0.5994
-     ],
-     [
-      1.0649,
-      0.6506
-     ],
-     [
-      1.0439,
-      0.6982
-     ],
-     [
-      1.0171,
-      0.7405
-     ],
-     [
-      0.9843,
-      0.7758
-     ],
-     [
-      0.9454,
-      0.8025
-     ],
-     [
-      0.901,
-      0.8191
-     ],
-     [
-      0.8539,
-      0.8254
-     ],
-     [
-      0.8071,
-      0.8216
-     ],
-     [
-      0.7639,
-      0.8075
-     ],
-     [
-      0.7271,
-      0.7832
-     ],
-     [
-      0.697,
-      0.7501
-     ],
-     [
-      0.6719,
-      0.7104
-     ],
-     [
-      0.6501,
-      0.6663
-     ]
-    ]
-   ],
-   "fade_SL": 0.06,
-   "living": {
-    "calm": 0.5
-   },
-   "airbrush": true,
-   "from": "iNaturalist 525719965 (flash, flat side-on, every fin open, 935 px a body length)"
-  },
   {
    "name": "pale flank toward the lower fin",
    "fins": true,
@@ -1101,9 +894,9 @@
    "name": "grey bar behind the gill cover",
    "fins": true,
    "lab": [
-    60,
-    -1,
-    -1
+    46,
+    0,
+    -9
    ],
    "outlines": [
     [
@@ -1346,8 +1139,8 @@
    "fins": false,
    "lab": [
     70,
-    2,
-    20
+    2.4,
+    24.2
    ],
    "outlines": [
     [
@@ -1520,9 +1313,9 @@
    "name": "third bar, dark on the hind body",
    "fins": true,
    "lab": [
-    43,
-    1,
-    1
+    30,
+    2,
+    -4
    ],
    "outlines": [
     [
@@ -1827,9 +1620,9 @@
    "name": "white band before it, up into the back fin",
    "fins": true,
    "lab": [
-    91,
+    93,
     -1,
-    0
+    -3
    ],
    "outlines": [
     [
@@ -2166,9 +1959,9 @@
    "name": "white face and white band behind the eye",
    "fins": false,
    "lab": [
-    91,
+    92,
     -1,
-    0
+    -4
    ],
    "outlines": [
     [
@@ -3039,9 +2832,9 @@
    "name": "dark bar through the eye, brow",
    "fins": false,
    "lab": [
-    38,
-    1,
-    6
+    27,
+    4,
+    4
    ],
    "outlines": [
     [
@@ -3284,8 +3077,8 @@
    "fins": false,
    "lab": [
     56,
-    -1,
-    14
+    -1.2,
+    16.9
    ],
    "outlines": [
     [
@@ -3527,8 +3320,8 @@
    "fins": false,
    "lab": [
     66,
-    6,
-    30
+    7.3,
+    36.3
    ],
    "outlines": [
     [
@@ -3975,8 +3768,8 @@
    "fins": false,
    "lab": [
     84,
-    -4,
-    56
+    -4.8,
+    67.8
    ],
    "outlines": [
     [
@@ -4086,8 +3879,8 @@
    "fins": true,
    "lab": [
     80,
-    -3,
-    58
+    -3.6,
+    70.2
    ],
    "outlines": [
     [
@@ -5353,19 +5146,19 @@
  "fins_seen": {
   "dorsal2": {
    "lab": [
-    52,
+    40,
     -2,
-    -6
+    -15
    ],
    "tip_lab": [
-    48,
-    -3,
-    -6
+    34,
+    -2,
+    -16
    ],
    "ray": [
-    70,
-    -2,
-    -3
+    60,
+    -3,
+    -12
    ],
    "ray_film": 0.95,
    "split": 0.4,
@@ -5398,13 +5191,13 @@
   "pelvic": {
    "lab": [
     80,
-    -6,
-    80
+    -7.4,
+    99.2
    ],
    "tip_lab": [
     74,
-    -10,
-    74
+    -12.4,
+    91.8
    ],
    "film": 0.85,
    "from": "iNaturalist 658230901 (flash, belly fins hanging)"
@@ -5412,18 +5205,18 @@
   "pectoral": {
    "lab": [
     80,
-    -2,
-    66
+    -2.5,
+    81.8
    ],
    "tip_lab": [
     84,
-    -6,
-    70
+    -7.4,
+    86.8
    ],
    "ray": [
     62,
-    2,
-    44
+    2.5,
+    54.6
    ],
    "film": 0.68,
    "root": {
@@ -5577,7 +5370,7 @@
  },
  "cover_from": "iNaturalist 525719965 (flash, flat side-on, every fin open, 935 px a body length)",
  "hand": {
-  "style.pure": 0.35,
+  "style.pure": 0.6,
   "skeleton.eye.pupil": 0.43,
   "skeleton.gills.show": [
    0.5,
@@ -5598,32 +5391,32 @@
   "skeleton.median.an.fold": 0.25,
   "skeleton.eye.bulge": 0.06,
   "scales.rows": 58,
-  "scales.show": 1.0,
+  "scales.show": 0.45,
   "skin.type": "satin",
   "paint.ground.wet": 0.35,
-  "style.own": 0.55,
-  "style.face": 0.55,
-  "style.clouds": 0.2,
-  "style.grain": 0.7,
+  "style.own": 0.15,
+  "style.face": 0.12,
+  "style.clouds": 0.08,
+  "style.grain": 0.2,
   "style.vessels": 0.3,
-  "style.lean": 0.6,
+  "style.lean": 0.3,
   "style.flesh": 0.25
  },
  "hand_from": "small smooth scales over a silver body; fins that lie down a little when it hurries",
  "scale_lines": {
   "lab": [
-   54,
-   -1,
-   -3
+   38,
+   -2,
+   -15
   ],
   "reach": [
-   0.34,
-   0.24
+   0.4,
+   0.3
   ],
-  "soft": 0.2,
+  "soft": 0.35,
   "share": [
-   0.5,
-   0.4
+   0.22,
+   0.12
   ],
   "from": "design: the free edge of each scale, as on our snapper and sergeant"
  }

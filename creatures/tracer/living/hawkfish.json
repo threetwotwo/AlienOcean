@@ -511,12 +511,12 @@
  "eye_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length), high in the face and large: iNaturalist 13335793 (Bernard Picton, CC BY)",
  "ground_tone": {
   "back": [
-   57,
-   52,
-   41
+   45,
+   57.2,
+   45.1
   ],
   "belly": [
-   91,
+   90,
    1,
    3
   ],
@@ -534,8 +534,8 @@
    "fins": false,
    "lab": [
     58,
-    50,
-    42
+    53.5,
+    44.9
    ],
    "outlines": [
     [
@@ -1089,8 +1089,8 @@
    "fins": false,
    "lab": [
     67,
-    40,
-    27
+    42.8,
+    28.9
    ],
    "outlines": [
     [
@@ -1364,8 +1364,8 @@
    "fins": false,
    "lab": [
     84,
-    22,
-    34
+    23.5,
+    36.4
    ],
    "outlines": [
     [
@@ -1543,8 +1543,8 @@
    "fins": false,
    "lab": [
     70,
-    36,
-    52
+    38.5,
+    55.6
    ],
    "outlines": [
     [
@@ -1734,8 +1734,8 @@
    "fins": false,
    "lab": [
     50,
-    54,
-    38
+    57.8,
+    40.7
    ],
    "outlines": [
     [
@@ -1913,8 +1913,8 @@
    "fins": false,
    "lab": [
     86,
-    5,
-    54
+    5.4,
+    57.8
    ],
    "outlines": [
     [
@@ -2120,8 +2120,8 @@
    "fins": false,
    "lab": [
     42,
-    48,
-    30
+    51.4,
+    32.1
    ],
    "outlines": [
     [
@@ -3266,8 +3266,8 @@
    "fins": false,
    "lab": [
     60,
-    48,
-    40
+    51.4,
+    42.8
    ],
    "outlines": [
     [
@@ -3398,8 +3398,8 @@
    "fins": false,
    "lab": [
     36,
-    36,
-    20
+    38.5,
+    21.4
    ],
    "outlines": [
     [
@@ -4286,8 +4286,8 @@
    "fins": false,
    "lab": [
     45,
-    56,
-    28
+    59.9,
+    30.0
    ],
    "outlines": [
     [
@@ -6102,8 +6102,8 @@
    "fins": false,
    "lab": [
     32,
-    52,
-    34
+    55.6,
+    36.4
    ],
    "outlines": [
     [
@@ -9718,18 +9718,18 @@
   "dorsal": {
    "lab": [
     84,
-    14,
-    40
+    15.1,
+    43.2
    ],
    "tip_lab": [
     80,
-    24,
-    38
+    25.9,
+    41.0
    ],
    "ray": [
     72,
-    30,
-    40
+    32.4,
+    43.2
    ],
    "ray_film": 0.95,
    "split": 0.3,
@@ -9740,18 +9740,18 @@
   "dorsal1": {
    "lab": [
     84,
-    14,
-    40
+    15.1,
+    43.2
    ],
    "tip_lab": [
     80,
-    24,
-    38
+    25.9,
+    41.0
    ],
    "ray": [
     72,
-    30,
-    40
+    32.4,
+    43.2
    ],
    "ray_film": 0.95,
    "split": 0.3,
@@ -9762,18 +9762,18 @@
   "dorsal2": {
    "lab": [
     84,
-    14,
-    40
+    15.1,
+    43.2
    ],
    "tip_lab": [
     80,
-    24,
-    38
+    25.9,
+    41.0
    ],
    "ray": [
     72,
-    30,
-    40
+    32.4,
+    43.2
    ],
    "ray_film": 0.95,
    "split": 0.3,
@@ -9784,18 +9784,18 @@
   "anal": {
    "lab": [
     88,
-    8,
-    20
+    8.6,
+    21.6
    ],
    "tip_lab": [
     84,
-    16,
-    26
+    17.3,
+    28.1
    ],
    "ray": [
     80,
-    20,
-    28
+    21.6,
+    30.2
    ],
    "ray_film": 0.95,
    "split": 0.3,
@@ -9806,18 +9806,18 @@
   "caudal": {
    "lab": [
     84,
-    12,
-    32
+    13.0,
+    34.6
    ],
    "tip_lab": [
     84,
-    8,
-    26
+    8.6,
+    28.1
    ],
    "ray": [
     74,
-    26,
-    36
+    28.1,
+    38.9
    ],
    "ray_film": 0.95,
    "split": 0.35,
@@ -9837,13 +9837,13 @@
   "pelvic": {
    "lab": [
     86,
-    14,
-    16
+    15.1,
+    17.3
    ],
    "tip_lab": [
     88,
-    8,
-    12
+    8.6,
+    13.0
    ],
    "ray": [
     92,
@@ -9859,13 +9859,13 @@
   "pectoral": {
    "lab": [
     84,
-    18,
-    20
+    19.4,
+    21.6
    ],
    "tip_lab": [
     88,
-    10,
-    14
+    10.8,
+    15.1
    ],
    "ray": [
     92,
@@ -9915,17 +9915,17 @@
  },
  "cover_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "hand": {
-  "style.pure": 0.45,
+  "style.pure": 0.9,
   "style.vessels": 0.3,
-  "style.grain": 0.7,
-  "style.lean": 0.6,
-  "style.own": 0.55,
+  "style.grain": 0.2,
+  "style.lean": 0.3,
+  "style.own": 0.15,
   "paint.ground.wet": 0.35,
   "skeleton.median.d1.rays_show": 0.7,
   "skeleton.median.d2.rays_show": 0.6,
   "skeleton.median.an.rays_show": 0.6,
   "skeleton.median.caudal.rays_show": 0.6,
-  "scales.show": 1.0,
+  "scales.show": 0.45,
   "paint.eye.look": {
    "bright": 0.55,
    "ring": 1.0,
@@ -9940,25 +9940,25 @@
   ],
   "scales.rows": 50,
   "skin.type": "satin",
-  "style.face": 0.4,
-  "style.clouds": 0.4,
+  "style.face": 0.12,
+  "style.clouds": 0.08,
   "style.flesh": 0.25
  },
  "hand_from": "an eye as red as the face with a thin pale line at the pupil (730138396)",
  "scale_lines": {
   "lab": [
-   60,
-   24,
-   20
+   36,
+   57.2,
+   45.1
   ],
   "reach": [
-   0.34,
-   0.24
+   0.4,
+   0.3
   ],
-  "soft": 0.2,
+  "soft": 0.35,
   "share": [
-   0.5,
-   0.38
+   0.22,
+   0.12
   ],
   "from": "design: the free edge of each scale, as on our snapper and sergeant"
  }

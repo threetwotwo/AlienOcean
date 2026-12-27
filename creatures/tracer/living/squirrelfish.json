@@ -627,12 +627,12 @@
  "eye_from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
  "ground_tone": {
   "back": [
-   42,
-   50,
-   31
+   40,
+   58,
+   38
   ],
   "belly": [
-   68,
+   67,
    29,
    21
   ],
@@ -646,16 +646,20 @@
  },
  "scale_lines": {
   "lab": [
-   76,
-   20,
-   12
+   66,
+   34,
+   22
   ],
   "reach": [
    0.5,
    0.4
   ],
-  "soft": 0.2,
-  "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length): every scale silver lilac, the red showing as a narrow net between them on the back, wider on the flank"
+  "soft": 0.35,
+  "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length): every scale silver lilac, the red showing as a narrow net between them on the back, wider on the flank",
+  "share": [
+   0.6,
+   0.5
+  ]
  },
  "marks_seen": [
   {
@@ -663,8 +667,8 @@
    "fins": false,
    "lab": [
     66,
-    30,
-    19
+    33.1,
+    21.0
    ],
    "outlines": [
     [
@@ -931,8 +935,8 @@
    "fins": false,
    "lab": [
     76,
-    19,
-    12
+    21.0,
+    13.3
    ],
    "outlines": [
     [
@@ -1087,8 +1091,8 @@
    "fins": false,
    "lab": [
     74,
-    21,
-    12
+    23.2,
+    13.3
    ],
    "outlines": [
     [
@@ -1247,8 +1251,8 @@
    "fins": false,
    "lab": [
     50,
-    24,
-    15
+    26.5,
+    16.6
    ],
    "outlines": [
     [
@@ -1556,8 +1560,8 @@
    "fins": false,
    "lab": [
     37,
-    54,
-    34
+    59.7,
+    37.6
    ],
    "outlines": [
     [
@@ -1731,8 +1735,8 @@
    "fins": false,
    "lab": [
     52,
-    42,
-    27
+    46.4,
+    29.8
    ],
    "outlines": [
     [
@@ -1938,8 +1942,8 @@
    "fins": false,
    "lab": [
     76,
-    18,
-    10
+    19.9,
+    11.1
    ],
    "outlines": [
     [
@@ -2049,8 +2053,8 @@
    "fins": false,
    "lab": [
     58,
-    28,
-    14
+    30.9,
+    15.5
    ],
    "outlines": [
     [
@@ -2350,8 +2354,8 @@
    "fins": false,
    "lab": [
     36,
-    46,
-    26
+    50.8,
+    28.7
    ],
    "outlines": [
     [
@@ -2496,8 +2500,8 @@
    "fins": false,
    "lab": [
     73,
-    17,
-    7
+    18.8,
+    7.7
    ],
    "outlines": [
     [
@@ -2654,8 +2658,8 @@
    "fins": false,
    "lab": [
     52,
-    42,
-    26
+    46.4,
+    28.7
    ],
    "outlines": [
     [
@@ -3493,8 +3497,8 @@
    "fins": false,
    "lab": [
     88,
-    12,
-    8
+    13.3,
+    8.8
    ],
    "outlines": [
     [
@@ -3667,8 +3671,8 @@
    "fins": false,
    "lab": [
     84,
-    14,
-    10
+    15.5,
+    11.1
    ],
    "outlines": [
     [
@@ -3813,8 +3817,8 @@
    "fins": false,
    "lab": [
     37,
-    54,
-    34
+    59.7,
+    37.6
    ],
    "outlines": [
     [
@@ -4069,13 +4073,13 @@
   "dorsal": {
    "lab": [
     38,
-    54,
-    34
+    60.5,
+    38.1
    ],
    "tip_lab": [
     34,
-    50,
-    30
+    56.0,
+    33.6
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.85
@@ -4083,20 +4087,20 @@
   "dorsal2": {
    "lab": [
     62,
-    30,
-    42
+    33.6,
+    47.0
    ],
    "tip_lab": [
     70,
-    4,
-    56
+    4.5,
+    62.7
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.7,
    "ray": [
     50,
-    34,
-    36
+    38.1,
+    40.3
    ],
    "ray_film": 0.95,
    "split": 0.35
@@ -4104,20 +4108,20 @@
   "anal": {
    "lab": [
     72,
-    12,
-    58
+    13.4,
+    65.0
    ],
    "tip_lab": [
     72,
-    0,
-    60
+    0.0,
+    67.2
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.7,
    "ray": [
     58,
-    28,
-    48
+    31.4,
+    53.8
    ],
    "ray_film": 0.95,
    "split": 0.35
@@ -4125,13 +4129,13 @@
   "pelvic": {
    "lab": [
     70,
-    6,
-    62
+    6.7,
+    69.4
    ],
    "tip_lab": [
     72,
-    2,
-    62
+    2.2,
+    69.4
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.74,
@@ -4149,13 +4153,13 @@
   "pectoral": {
    "lab": [
     70,
-    22,
-    64
+    24.6,
+    71.7
    ],
    "tip_lab": [
     78,
-    10,
-    62
+    11.2,
+    69.4
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.7,
@@ -4170,27 +4174,27 @@
    },
    "ray": [
     62,
-    26,
-    52
+    29.1,
+    58.2
    ]
   },
   "caudal": {
    "lab": [
     62,
-    34,
-    42
+    38.1,
+    47.0
    ],
    "tip_lab": [
     70,
-    4,
-    56
+    4.5,
+    62.7
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.74,
    "ray": [
     50,
-    40,
-    36
+    44.8,
+    40.3
    ],
    "ray_film": 0.95,
    "split": 0.35,
@@ -4256,8 +4260,8 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.own": 0.55,
-  "style.pure": 0.2,
+  "style.own": 0.15,
+  "style.pure": 0.8,
   "paint.eye.look": {
    "bright": 0.14,
    "ring": 0.6,
@@ -4268,17 +4272,17 @@
   },
   "scales.nape": 0.255,
   "style.vessels": 0.3,
-  "style.grain": 0.7,
-  "style.lean": 0.6,
+  "style.grain": 0.2,
+  "style.lean": 0.3,
   "paint.ground.wet": 0.35,
   "skeleton.median.d1.notch": 0.12,
   "skeleton.median.d2.rays_show": 0.7,
   "skeleton.median.an.rays_show": 0.7,
   "skeleton.median.caudal.rays_show": 0.65,
-  "scales.show": 1.0,
+  "scales.show": 0.45,
   "skin.type": "satin",
-  "style.face": 0.4,
-  "style.clouds": 0.2,
+  "style.face": 0.12,
+  "style.clouds": 0.08,
   "style.flesh": 0.25
  },
  "hand_from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
