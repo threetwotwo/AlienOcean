@@ -31,6 +31,10 @@ class Surface:
         s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner
         P = f(*np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 49), indexing='ij')); s.high = np.linalg.norm(np.diff(P, axis=0), axis=-1).sum(0).max(); s.wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).sum(1).max() * .5 / (1 - inner)
         s.flip = _volume(P) < 0
+    def round_(s, k):
+        m = max(int(round(s.m / k)), s.least[1])
+        if s.inner == .5: return np.linspace(0, 1, m + 1)
+        i = max(int(round(m * s.inner)), 3); return np.concatenate([np.linspace(0, .5, m - i + 1), np.linspace(.5, 1, i + 1)[1:]])      # the face everybody sees gets the triangles: shared evenly, half of them lay inside and every back was a polygon
     def across(s, v): return np.where(v <= .5, v * 2 * (1 - s.inner), 1 - (1 - v) * 2 * s.inner)      # where v lies in the picture: the face nobody sees takes less of it
     def along(s, x): return np.where(x <= 1 - s.inner, x / (2 * (1 - s.inner)), 1 - (1 - x) / (2 * s.inner))
     def rows(s, k):
@@ -146,7 +150,7 @@ def build(surfs, bones, R, W, H, k, far=False):
     names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(6)]; F = []; at = 0; tris = {}
     for s in surfs:
         if far and not s.far: continue
-        u = s.rows(k); m = max(int(round(s.m / k)), s.least[1]); v = np.linspace(0, 1, m + 1); U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = grid(len(u), m + 1, False); f = f[:, ::-1] if s.flip else f
+        u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = grid(len(u), m + 1, False); f = f[:, ::-1] if s.flip else f
         p = P.reshape(-1, 3); _, w = np.unique(np.round(p / 2e-5).astype(np.int64), axis=0, return_inverse=True); ar = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1); f = f[ar > 1e-10]
         x, y, tw, th = R[s.share or s.name]; uv = np.stack([(x + s.across(V_) * tw) / W, (y + U_ * th) / H], -1).reshape(-1, 2); c = np.zeros((len(p), 4)); c[:, 3] = 1; c[:, 1] = 1
         c[:, 0] = (s.thin(U_, V_, P) if callable(s.thin) else np.full(U_.shape, s.thin)).ravel()

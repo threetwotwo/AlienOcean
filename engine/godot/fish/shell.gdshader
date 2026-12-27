@@ -39,7 +39,7 @@ void fragment() {
 	cl_dalb = texture(albedo_tex, UV).rgb;
 	float edge = 1.0 - clamp(dot(n, VIEW), 0.0, 1.0);      // a pale shell is not chalk: seen on the slant one looks deeper into its milky layer, cool in the shade, and the thin hems let the water shine through
 	float pale = smoothstep(0.25, 0.7, min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)));
-	cl_dalb *= mix(vec3(1.0), vec3(0.80, 0.86, 1.0), pale * (1.0 - wet) * (0.75 * (1.0 - kind.g) + 0.45 * edge * edge));
+	cl_dalb *= mix(vec3(1.0), vec3(1.0, 0.84, 0.76), pale * (1.0 - wet) * 0.8 * (1.0 - kind.g)) * mix(vec3(1.0), vec3(0.84, 0.89, 1.0), pale * (1.0 - wet) * 0.45 * edge * edge);      // where plates face each other the light goes to and fro in warm flesh
 	cl_dalb = mix(cl_dalb, vec3(0.62, 0.86, 0.98), 0.6 * pale * kind.r * smoothstep(0.2, 0.9, edge));
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice
 	float ao = screen_ao(SCREEN_UV) * kind.g;
