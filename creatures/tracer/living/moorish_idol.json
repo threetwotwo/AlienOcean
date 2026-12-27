@@ -8381,14 +8381,14 @@
    "web": 0.9,
    "root": {
     "lab": [
-     34,
-     12,
-     14
+     24,
+     8,
+     7
     ],
-    "reach": 0.16,
-    "soft": 0.22
+    "reach": 0.3,
+    "soft": 0.45
    },
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) and iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): smoky blue rays in clear skin, a short yellow orange crescent at its root",
+   "from": "design, 27 Dec: clear skin and dusky rays, no photo",
    "ray": [
     52,
     0,
@@ -8397,8 +8397,8 @@
   }
  },
  "iris": {
-  "iris": "#24130a",
-  "iris_ring": "#4a2a12",
+  "iris": "#1a0f09",
+  "iris_ring": "#33200f",
   "_origin": "iNaturalist 253356402 (flash: colours and face), iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): as dark as the mask, a red brown only in full flash"
  },
  "ground_tone": {
@@ -8566,12 +8566,12 @@
   "paint.ground.wet": 0.35,
   "skeleton.median.an.rays_show": 0.25,
   "paint.eye.look": {
-   "bright": 0.22,
-   "ring": 0.18,
-   "iris2": "#5c3514",
-   "inner": 0.1,
-   "edge": 0.85,
-   "strands": 0.6
+   "bright": 0.1,
+   "ring": 0.14,
+   "iris2": "#35200f",
+   "inner": 0.08,
+   "edge": 0.88,
+   "strands": 0.5
   },
   "skeleton.eye.pupil": 0.62,
   "skeleton.median.d2.baseBand": {

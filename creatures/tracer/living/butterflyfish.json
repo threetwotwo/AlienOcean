@@ -659,16 +659,18 @@
  "eye_from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length) and iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours): black on black, one ring hardly paler",
  "ground_tone": {
   "back": [
-   89,
-   0,
-   -5
+   80,
+   -1,
+   -9
   ],
   "belly": [
-   89,
-   0,
-   -5
+   90,
+   1,
+   1
   ],
-  "from": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)"
+  "from": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)",
+  "line": -0.1,
+  "soft": 1.0
  },
  "marks_read": {
   "keep": false,
@@ -1856,7 +1858,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dark brown field behind the lines",
@@ -2200,7 +2206,22 @@
    ],
    "fade_SL": 0.011,
    "airbrush": true,
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   },
+   "heart": {
+    "lab": [
+     24,
+     6,
+     -14
+    ],
+    "down": [
+     0.9,
+     0.0
+    ]
+   }
   },
   {
    "name": "white between the field and the first grey line",
@@ -2438,7 +2459,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "soft yellow line down and back, under the field",
@@ -2708,7 +2733,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dark line under it",
@@ -2978,7 +3007,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "yellow line through the field",
@@ -3184,7 +3217,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "lemon where the white of the front fin goes over into gold",
@@ -4510,7 +4547,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "grey lines down and back",
@@ -5972,7 +6013,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "smoky brow above the band, up to the back",
@@ -6155,7 +6200,11 @@
     ]
    ],
    "fade_SL": 0.009,
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black band through the eye",
@@ -6629,7 +6678,22 @@
      ]
     ]
    ],
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   },
+   "heart": {
+    "lab": [
+     13,
+     2,
+     -10
+    ],
+    "down": [
+     0.8,
+     -0.6
+    ]
+   }
   },
   {
    "name": "orange bars over the brow",
@@ -7291,7 +7355,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black eye spot on the back fin",
@@ -7493,7 +7561,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "navy edge of the back fin",
@@ -7763,7 +7835,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "yellow line inside the rim",
@@ -8129,7 +8205,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black rim of the back fin",
@@ -8495,7 +8575,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "yellow hem of the lower fin",
@@ -8893,7 +8977,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black line in the lower fin",
@@ -9291,7 +9379,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "pale blue line outside it",
@@ -9689,7 +9781,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "yellow band in the tail",
@@ -9927,7 +10023,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)"
+   "from": "iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "brown line in the tail",
@@ -10165,7 +10265,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)"
+   "from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "clear fringe of the tail",
@@ -10307,7 +10411,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)"
+   "from": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   }
  ],
  "fins_seen": {
@@ -10433,8 +10541,8 @@
   }
  },
  "iris": {
-  "iris": "#0a0807",
-  "iris_ring": "#15100d",
+  "iris": "#1a0f09",
+  "iris_ring": "#33200f",
   "_origin": "iNaturalist 61728373 (nmoorhatch, CC BY: in the hand, sunlit, its true colours): as black as the band, a hair of brown round the pupil"
  },
  "cover": {
@@ -10544,20 +10652,21 @@
   "skeleton.median.an.baseBand": {
    "w": 0.45
   },
-  "scales.show": 0.2,
+  "scales.show": 1.0,
   "style.pure": 0.35,
-  "style.own": 0.15,
-  "style.vessels": 0.0,
-  "style.grain": 0.3,
-  "style.lean": 0.25,
-  "paint.ground.wet": 0.08,
+  "style.own": 0.55,
+  "style.vessels": 0.3,
+  "style.grain": 0.7,
+  "style.lean": 0.6,
+  "paint.ground.wet": 0.35,
   "skeleton.median.d2.notch": 0.5,
   "paint.eye.look": {
-   "bright": 0.03,
-   "ring": 0.03,
-   "inner": 0.06,
-   "edge": 0.92,
-   "strands": 0.3
+   "bright": 0.1,
+   "ring": 0.14,
+   "iris2": "#35200f",
+   "inner": 0.08,
+   "edge": 0.88,
+   "strands": 0.5
   },
   "skeleton.gills.show": [
    0.35,
@@ -10570,12 +10679,33 @@
   "skeleton.median.an.fold": 0.05,
   "skeleton.eye.pupil": 0.7,
   "skeleton.median.d2.saw": true,
-  "style.clouds": 0.3
+  "style.clouds": 0.4,
+  "scales.rows": 46,
+  "skin.type": "satin",
+  "style.face": 0.4,
+  "style.flesh": 0.25
  },
  "hand_from": "white velvet skin; the back fin stands open with its thirteen spines free at their tips (iNaturalist 64211307 (Roger Rittmaster, CC BY: flash, flat side-on, every fin wide open, 1150 px a body length), iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close))",
  "living": {
   "cell": 0.0024,
   "calm": 0.35
  },
- "living_from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close): fine scales, clean narrow lines"
+ "living_from": "iNaturalist 757857199 (James-LaFontaine, CC BY: in the hand, every line close): fine scales, clean narrow lines",
+ "scale_lines": {
+  "lab": [
+   68,
+   1,
+   -15
+  ],
+  "reach": [
+   0.34,
+   0.24
+  ],
+  "soft": 0.2,
+  "share": [
+   0.55,
+   0.4
+  ],
+  "from": "design: the free edge of each scale, as on our snapper and sergeant"
+ }
 }
