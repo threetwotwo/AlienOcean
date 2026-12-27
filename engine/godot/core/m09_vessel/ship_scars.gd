@@ -1,0 +1,68 @@
+## What the ship has been through stays on it (thread "Design and build the ships", 27 Dec 2026; plans/ships/SHIP_CHARACTER.md, "it keeps its scars").
+## Built as it happens to a real painted hull: a blow breaks the brittle lacquer off in chips, dragging along rock ploughs long scratches that all run the way it was dragged, the reef's lime rubs off on the paint and the sea washes it away in some minutes.
+## This part only keeps WHERE paint was taken, how much, and which way: a coarse box of points round the hull (7 cm apart). The fine edges of chips and scratches grow in the shader (look/ship_scars.gdshaderinc) from the paint's own grain, so a second knock at
+## the same place makes the first one's chips wider instead of laying a second picture on it.
+extends RefCounted
+const CELL := 0.07; const LO := Vector3(-2.24, -1.54, -0.56); const N := Vector3i(64, 44, 52)      # m; the box: the lowest corner in the hull's own axes, and how many points
+const SOFT := 0.45; const HARD := 4.0      # m/s straight into the rock: below, the rubber and the slow water take it; above, it can't get worse
+const DRAG := 0.6      # m/s along the rock from which it scratches
+const LONG := 0.52      # m: half a scratch
+const MOST := 48      # places; after that a new knock deepens the nearest: a ship that has lived, never a wreck
+const WORN := 1.60      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
+var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
+var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
+var sheets: Array[Image] = []; var changed := false      # the box as pictures, one for each step back; the drawing side takes them when changed
+var _wait := 0.0; var _calm := 0.0      # s until dragging takes off more; s until the same blow counts again
+
+func step(dt: float) -> void:
+	_wait = maxf(0.0, _wait - dt); _calm = maxf(0.0, _calm - dt)
+	for f in fresh: f.k *= exp(-dt / WASH)
+	while not fresh.is_empty() and fresh[0].k < 0.02: fresh.pop_front()
+
+## what the hull touches in this tick: where on its skin, how fast straight in, how fast along (all in the hull's own axes)
+func touch(at: Vector3, into: float, along: Vector3) -> bool:
+	var s := along.length()
+	if into > SOFT and _calm <= 0.0:
+		var a := 0.34 + 0.60 * pow(clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0), 0.7); _wait = 0.2; _calm = 0.3
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.15 + 0.13 * a, a, 1.0); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.19 + 0.14 * a, 0.5 + 0.5 * a); return true
+	if s > DRAG and _wait <= 0.0:
+		_wait = 0.2; _add(at, along / s, 0.17, 0.12 * clampf(s / 2.5, 0.5, 2.0), 0.66); _lime(at, along / s, 0.20, 0.7); return true
+	return false
+
+func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:
+	var m := {}; var best := INF; var worn := 0.0
+	for q in marks:
+		worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
+		var d: float = (q.at as Vector3).distance_to(at) + (0.0 if marks.size() >= MOST else 1.0 if (q.along == Vector3.ZERO) != (along == Vector3.ZERO) or absf((q.along as Vector3).dot(along)) < 0.8 and along != Vector3.ZERO else 0.0)
+		if d < best: best = d; m = q
+	a *= clampf(1.0 - worn / WORN, 0.08, 1.0)
+	if best < 0.6 * r or marks.size() >= MOST:
+		var was: float = m.a; m.a = maxf(m.a, minf(1.0 - (1.0 - float(m.a)) * (1.0 - a), most)); if m.a - was < 0.004 and m.r >= r: return
+		m.r = maxf(m.r, r)
+	else: m = {"at": at, "along": along, "r": r, "a": minf(a, most)}; marks.append(m)
+	_stamp(m)
+
+func _lime(at: Vector3, along: Vector3, r: float, k: float) -> void:
+	for f in fresh:
+		if (f.at as Vector3).distance_to(at) < r: f.k = maxf(f.k, k); f.along = along; f.r = maxf(f.r, r); return
+	if fresh.size() >= FRESH: fresh.pop_front()
+	fresh.append({"at": at, "along": along, "r": r, "k": k})
+
+func _stamp(m: Dictionary) -> void:
+	if sheets.is_empty():
+		for z in N.z: var im := Image.create(N.x, N.y, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); sheets.append(im)
+	var r: float = m.r; var way: Vector3 = m.along; var far := maxf(r, minf(3.0 * r, LONG)) if way != Vector3.ZERO else r; var reach := Vector3.ONE * r + way.abs() * (far - r)
+	var lo := Vector3i(((m.at - reach - LO) / CELL).ceil()).clamp(Vector3i.ZERO, N - Vector3i.ONE); var hi := Vector3i(((m.at + reach - LO) / CELL).floor()).clamp(Vector3i.ZERO, N - Vector3i.ONE); var c := Color(way.x * 0.5 + 0.5, way.y * 0.5 + 0.5, way.z * 0.5 + 0.5)
+	if way.z < 0.0: c = Color(0.5 - way.x * 0.5, 0.5 - way.y * 0.5, 0.5 - way.z * 0.5)      # to and fro is the same scratch
+	for z in range(lo.z, hi.z + 1):
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var d := LO + Vector3(x, y, z) * CELL - (m.at as Vector3); var u := d.dot(way); var k := sqrt((d.length_squared() - u * u) / (r * r) + u * u / (far * far)); if k >= 1.0: continue
+				var a: float = float(m.a) * (1.0 - k * k * (3.0 - 2.0 * k)); if a <= sheets[z].get_pixel(x, y).a: continue
+				c.a = a; sheets[z].set_pixel(x, y, c)
+	changed = true
+
+## for the next place, and for a saved game: only the places, the box is drawn again from them
+func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a])
+func retold(a: Array) -> void: marks.clear(); sheets.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3]}; marks.append(m); _stamp(m)
