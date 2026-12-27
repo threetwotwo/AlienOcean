@@ -31013,10 +31013,10 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
+   "md5": "d4d8d63f44c113c41d30c4035aeebef3",
    "bytes": 1776320,
-   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
-   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+   "store": "project files assets/world/calm_garden_meet_r1/",
+   "built_by": "engine/godot/tools/blockout/calm_garden_ground.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
@@ -31027,16 +31027,16 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
-   "md5": "cf3388bea2055cb5bdbe603d20985032",
-   "bytes": 1809256,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "md5": "f95ce2d4171a5e557d82bd8246ec2953",
+   "bytes": 1795912,
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
-   "md5": "afe471f8fe0b06f68dd37396bf3f2388",
+   "md5": "a1ae740d98d93924711031da5ef9b89d",
    "bytes": 547556,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
@@ -43337,6 +43337,20 @@
    "bytes": 1729332,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r1/bank.glb",
+   "md5": "3d74506af19d20979f3e268b38b6cc67",
+   "bytes": 926480,
+   "store": "project files assets/world/coral_trees_rocks_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r1/bank.sand",
+   "md5": "2079a8d73f6f27251bb7b0ceb210bffc",
+   "bytes": 268244,
+   "store": "project files assets/world/coral_trees_rocks_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
   }
  ]
 }

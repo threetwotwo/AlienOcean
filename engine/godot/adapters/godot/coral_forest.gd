@@ -1,6 +1,7 @@
 ## Coral forest 0.1.0 (23 Dec 2026): the giant coral trees of a level, from its record's "forest" (blockout/blockout_level.gd):
 ##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees; tone 0 = the paint in its file; a seventh, [x, y, z], = where its own x
 ##   points (a fan that must stand as a picture has it), and a kit entry's "end" = how many metres off, for each metre of its size, it is still drawn
+##   "seen": m, how far off its small corals are still drawn (all of them; for a few that belong to the next place)
 ##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
@@ -29,6 +30,8 @@ var _lamps: Array[OmniLight3D] = []
 var _t := 0.0
 var _night := -1.0
 var glow_k := 1.0
+var _seen := INF                # m: farther off than this nothing of it is drawn or worked on ("seen")
+var _all: AABB                   # round all its small corals
 
 func setup(rec: Dictionary, surface_y: float) -> void:
 	name = "CoralForest"; mat = ShaderMaterial.new(); mat.shader = load("res://look/coral_tree.gdshader")
@@ -41,7 +44,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
 		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
-	_fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
+	_seen = float(rec.get("seen", INF)); _fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
 	if rec.has("sapling"):
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = load(dir.path_join(q[0] + ".res")); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
@@ -81,7 +84,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 			if e.from[c] * _fine > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if alive: mi.set_instance_shader_parameter("life_mean", kind[0]); mi.set_instance_shader_parameter("life_form", kind[1])
 			mi.set_instance_shader_parameter("reef_win", Vector3(b.from[c], b.to[c], 1.0 if last else 0.0))
-		_beds.append(b)
+		_all = b.box if _beds.is_empty() else _all.merge(b.box); _beds.append(b)
 
 ## The corals of one kind in one block of water. A level's batch holds only those that are near enough to wear it, and STEP more, so that heavy near levels are not worked through for corals that do not show them
 ## (look/reef_window.gdshaderinc draws the exact edge between two levels). Filled again when the eye has gone STEP on: emptied first, so that no coral takes its neighbour's place for its own last one (motion for the smooth edges).
@@ -165,6 +168,9 @@ func sapling(tall: float) -> void:
 	_young.visible = tall > 0.0; _young.scale = Vector3.ONE * maxf(tall, 0.01) / _young.mesh.get_aabb().end.y
 
 func _process(d: float) -> void:      # four times a second: night comes slowly, and so does she
+	if _seen < INF and get_viewport().get_camera_3d() != null:
+		visible = Near.dist(_all, get_viewport().get_camera_3d().global_position) < _seen
+		if not visible: return
 	if _life != null and get_viewport().get_camera_3d() != null: _life.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); _far.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); if _skin != null: _skin.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position)
 	if _life != null and get_viewport().get_camera_3d() != null: _tend(get_viewport().get_camera_3d().global_position)
 	_t -= d
