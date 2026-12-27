@@ -194,8 +194,9 @@ void light() {
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0 && LIGHT_IS_DIRECTIONAL && UV.x > 0.0 && UV.y > 4.5 && UV.y < 6.5) DIFFUSE_LIGHT += coral_groove(NORMAL, LIGHT, normalize(mat3(VIEW_MATRIX) * (cm_m * (cm_p + vec3(0.0, 0.10, 0.0))))) * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), reef_coral_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z, fr);
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += mix(0.5, 1.0, v_skin.z) * shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z, fr);      // (less where the screen sees it closed in: even, it made a flat navy block of a table coral's foot)
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_skin.x) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
