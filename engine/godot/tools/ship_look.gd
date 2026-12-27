@@ -89,7 +89,7 @@ func _aim(now: String) -> void:
 		"nose": cam.look_at_from_position(f * Vector3(-3.6, 0.7, -5.0), f * Vector3(0.1, -0.15, -1.2)); fov = 52.0      # from before it, a little to the side: the lamps and their beams
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
-		"waits": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(her + d * 3.4 + Vector3(0, 0.9, 0) + d.cross(Vector3.UP) * 1.7, (her * 0.6 + f.origin * 0.4)); fov = 58.0      # behind her: she waits, it comes
+		"waits": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); var aim := her * 0.72 + f.origin * 0.28; aim.y = her.y + clampf(aim.y - her.y, -0.4, 0.55); cam.look_at_from_position(her + d * 4.0 + Vector3(0, 0.95, 0) + d.cross(Vector3.UP) * 1.5, aim); fov = 58.0      # behind her: she waits, it comes
 		"after": var d := (her - f.origin) * Vector3(1, 0, 1); d = d.normalized(); cam.look_at_from_position(f.origin - d * 5.2 + Vector3(0, 1.9, 0) + d.cross(Vector3.UP) * 1.6, f.origin + Vector3(0, 0.7, 0) + d * 2.0); fov = 55.0      # from behind it, as it looks after her
 		"front": cam.look_at_from_position(here + b * Vector3(-3.6, 1.0, -6.4), here + Vector3(0, 0.1, 0))
 		"back": cam.look_at_from_position(here + b * Vector3(-1.5, 0.9, 7.5), here + Vector3(0, 0.1, 0))
