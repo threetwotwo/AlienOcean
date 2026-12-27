@@ -19,6 +19,20 @@ day the milestone was reached.
 - A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
 - `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
 
+
+## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
+- What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
+- THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
+- THE RING (`blender/export_glb.py` socket_ring, extras eye.dome.socket_ring; shader eye_ring): the coat's colour at 24 turns round the rim, in the pigment and the warm shade the skin beside it has. The glass's milk and mirror lie quieter over it. Record paint.eye.look.socket still says one colour instead.
+- THE IRIS (`ao_style.py` iris_share 0.96 to 0.80, living ones 0.65 to 0.8; record paint.eye.look.share): it ends sooner and lies lower (shader EYE_LOW); the pupil keeps the size read off the living fish.
+- LIDS: the upper one goes over the lower one, and a lifted brow no longer stands up as two horns from the front (LID_LIFT, LID_LEAN).
+- `tools/fish_close.gd`: AO_CLOSE_HEAD takes how far the lids are shut as its eighth number. Test: `tests/test_orbit_skin.py`. Looked at on six fish: clownfish, snapper, surgeonfish, batfish, butterflyfish, foxface.
+
+## Fish faces: no black cut at the gill, a jack's jaw plate (27 Dec, faces thread)
+- What you will see once the close fish are packed again: a clownfish breathes without a black line flashing in its white band; a bluefin trevally's jaw plate reads from the side again.
+- Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
+- Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
+- `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
 - ONE SYSTEM, `core/m09_vessel/ship_body.gd`: where she looks the lamps go first (nine tenths of the way in 0.2 s), what her hands ask the engines answer (they tip up, down and backwards, the outer one pushes harder in a turn), and the tail lies into the turn like a rudder, moved by two rams one can see. Every part has weight: nothing jumps, the tail runs past a little.
@@ -158,6 +172,7 @@ day the milestone was reached.
 - Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
 - Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
 - `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
+
 
 ## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
 - What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
