@@ -184,3 +184,10 @@ def test_a_foot_below_its_sheet_wears_the_skin_it_stands_on():
     band = [(np.array([[-1, -1], [0.12, -1], [0.12, 1], [-1, 1]], float), 0.004)]; low = fin['V'] - [0.04, 0, 0]; foot = dict(fin, V=low - [0.02, 0, 0], place=low); col = int(0.25 * n); x = 0.11 + 0.2 * (np.arange(n)[::-1] + 0.5) / n; k = (x > 0.112) & (x < 0.131)
     green = lambda **q: float((lambda c: (c[k, 1] - c[k, 0]).max())(NF.root_skin(dict(foot, **q), skin, fm, sm, bands=band)[0][0][:, col])); c = NF.root_skin(dict(foot, sheet=fin), skin, fm, sm, bands=band)[0][0][:, col]
     assert green(sheet=fin) < 5 and c[(x > 0.112) & (x < 0.118), 0].min() > 200 and c[(x > 0.124) & (x < 0.131), 0].max() < 50; assert green() > 100      # planted: left with the sheet's paint from its own place on the map
+
+
+def test_a_marks_border_across_a_fins_rays_is_no_ray():
+    # (27 Dec: beside a moorish idol's black band the yellow at its back fin's root was drawn half as light again, a bright chip)
+    from creature_maker.cage.near_fins import _no_mark
+    ray, border = np.array([[0.95, 0.94, 0.96]]), np.array([[1.6, 1.5, 1.1]])
+    assert np.allclose(_no_mark(ray), ray) and np.allclose(_no_mark(1 / ray), 1 / ray) and np.allclose(_no_mark(border), 1) and np.allclose(_no_mark(np.array([[0.5, 0.5, 0.5]])), 1)

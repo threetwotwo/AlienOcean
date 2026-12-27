@@ -1742,19 +1742,11 @@
      ]
     ]
    ],
-   "fade_SL": 0.006,
+   "fade_SL": 0.012,
    "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length)",
    "living": {
     "calm": 0.25,
     "clean": true
-   },
-   "heart": {
-    "lab": [
-     88,
-     -8,
-     60
-    ],
-    "patch": 0.05
    }
   },
   {
@@ -2356,12 +2348,14 @@
    },
    "heart": {
     "lab": [
-     17,
+     15,
      3,
-     -15
+     -12
     ],
-    "patch": 0.07,
-    "up": 0.35
+    "down": [
+     0.75,
+     -0.1
+    ]
    }
   },
   {
@@ -3601,12 +3595,14 @@
    ],
    "heart": {
     "lab": [
-     15,
+     12,
      2,
-     -14
+     -9
     ],
-    "patch": 0.06,
-    "up": 0.2
+    "down": [
+     0.7,
+     -0.6
+    ]
    }
   },
   {
@@ -6049,123 +6045,123 @@
    "name": "lilac grey under the horns, fading down the cheek",
    "fins": false,
    "lab": [
-    70,
-    2,
-    -14
+    79,
+    1,
+    -13
    ],
    "outlines": [
     [
      [
       0.238,
-      0.14
+      0.145
      ],
      [
       0.2399,
-      0.1354
+      0.1389
      ],
      [
       0.2416,
-      0.1306
+      0.1326
      ],
      [
       0.2429,
-      0.1255
+      0.1257
      ],
      [
       0.2436,
-      0.1198
+      0.1182
      ],
      [
-      0.2437,
-      0.1136
+      0.2438,
+      0.11
      ],
      [
-      0.2435,
-      0.1069
+      0.2436,
+      0.101
      ],
      [
-      0.243,
-      0.0997
+      0.2431,
+      0.0914
      ],
      [
       0.2423,
-      0.092
+      0.0812
      ],
      [
-      0.2414,
-      0.0841
+      0.2412,
+      0.0708
      ],
      [
-      0.2399,
-      0.0764
+      0.2394,
+      0.0607
      ],
      [
-      0.2377,
-      0.069
+      0.2368,
+      0.0514
      ],
      [
-      0.2346,
-      0.0624
+      0.233,
+      0.0433
      ],
      [
-      0.2309,
-      0.0573
+      0.2283,
+      0.0373
      ],
      [
-      0.2274,
-      0.0548
+      0.2238,
+      0.0346
      ],
      [
-      0.2251,
-      0.0562
+      0.2205,
+      0.0368
      ],
      [
-      0.2243,
-      0.0614
+      0.2189,
+      0.0435
      ],
      [
-      0.2245,
-      0.0692
+      0.2187,
+      0.0532
      ],
      [
-      0.2253,
-      0.0782
+      0.2194,
+      0.0643
      ],
      [
-      0.2262,
-      0.087
+      0.2206,
+      0.0751
      ],
      [
-      0.227,
-      0.0949
+      0.2222,
+      0.0849
      ],
      [
-      0.2278,
-      0.102
+      0.224,
+      0.094
      ],
      [
-      0.2287,
-      0.1085
+      0.2261,
+      0.1026
      ],
      [
-      0.23,
-      0.1148
+      0.2283,
+      0.111
      ],
      [
-      0.2316,
-      0.1211
+      0.2306,
+      0.1195
      ],
      [
-      0.2335,
-      0.1274
+      0.233,
+      0.128
      ],
      [
-      0.2357,
-      0.1337
+      0.2355,
+      0.1365
      ]
     ]
    ],
-   "fade_SL": 0.012,
+   "fade_SL": 0.02,
    "living": {
     "calm": 0.5
    },
@@ -6313,132 +6309,6 @@
     "calm": 0.5
    },
    "airbrush": true,
-   "from": "design"
-  },
-  {
-   "name": "blue grey along the upper lip",
-   "fins": false,
-   "lab": [
-    72,
-    -2,
-    -12
-   ],
-   "outlines": [
-    [
-     [
-      0.01,
-      -0.002
-     ],
-     [
-      0.0169,
-      -0.0008
-     ],
-     [
-      0.0238,
-      0.0004
-     ],
-     [
-      0.0306,
-      0.0016
-     ],
-     [
-      0.0373,
-      0.0026
-     ],
-     [
-      0.0439,
-      0.0035
-     ],
-     [
-      0.0503,
-      0.0042
-     ],
-     [
-      0.0565,
-      0.0045
-     ],
-     [
-      0.0626,
-      0.0043
-     ],
-     [
-      0.0686,
-      0.0034
-     ],
-     [
-      0.0744,
-      0.0018
-     ],
-     [
-      0.0798,
-      -0.0005
-     ],
-     [
-      0.0845,
-      -0.0036
-     ],
-     [
-      0.0884,
-      -0.0074
-     ],
-     [
-      0.0903,
-      -0.0108
-     ],
-     [
-      0.0889,
-      -0.0124
-     ],
-     [
-      0.0841,
-      -0.0117
-     ],
-     [
-      0.0769,
-      -0.0098
-     ],
-     [
-      0.0684,
-      -0.0076
-     ],
-     [
-      0.0598,
-      -0.006
-     ],
-     [
-      0.0518,
-      -0.0057
-     ],
-     [
-      0.0447,
-      -0.0064
-     ],
-     [
-      0.0381,
-      -0.0074
-     ],
-     [
-      0.0321,
-      -0.008
-     ],
-     [
-      0.0263,
-      -0.0077
-     ],
-     [
-      0.0207,
-      -0.0063
-     ],
-     [
-      0.0153,
-      -0.0043
-     ]
-    ]
-   ],
-   "fade_SL": 0.007,
-   "living": {
-    "calm": 0.5
-   },
    "from": "design"
   },
   {
@@ -8498,33 +8368,37 @@
   },
   "pectoral": {
    "lab": [
-    44,
-    0,
-    -12
+    76,
+    -3,
+    2
    ],
    "tip_lab": [
-    54,
-    -1,
-    -10
+    82,
+    -2,
+    -4
    ],
-   "film": 0.78,
+   "film": 0.64,
    "web": 0.9,
    "root": {
     "lab": [
-     74,
-     22,
-     72
+     34,
+     12,
+     14
     ],
-    "reach": 0.12,
-    "soft": 0.05,
-    "rays": 0.4
+    "reach": 0.16,
+    "soft": 0.22
    },
-   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) and iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): smoky blue rays in clear skin, a short yellow orange crescent at its root"
+   "from": "iNaturalist 203993945 (Don Loarie, CC BY: flat side-on, every fin open, 1260 px a body length) and iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): smoky blue rays in clear skin, a short yellow orange crescent at its root",
+   "ray": [
+    52,
+    0,
+    -8
+   ]
   }
  },
  "iris": {
-  "iris": "#1a100a",
-  "iris_ring": "#26180d",
+  "iris": "#24130a",
+  "iris_ring": "#4a2a12",
   "_origin": "iNaturalist 253356402 (flash: colours and face), iNaturalist 349632255 (CC BY: from above, iris, side fin, horns): as dark as the mask, a red brown only in full flash"
  },
  "ground_tone": {
@@ -8692,12 +8566,12 @@
   "paint.ground.wet": 0.35,
   "skeleton.median.an.rays_show": 0.25,
   "paint.eye.look": {
-   "bright": 0.05,
-   "ring": 0.12,
-   "iris2": "#241509",
-   "inner": 0.06,
-   "edge": 0.92,
-   "strands": 0.35
+   "bright": 0.22,
+   "ring": 0.18,
+   "iris2": "#5c3514",
+   "inner": 0.1,
+   "edge": 0.85,
+   "strands": 0.6
   },
   "skeleton.eye.pupil": 0.62,
   "skeleton.median.d2.baseBand": {
@@ -8716,7 +8590,8 @@
   "style.clouds": 0.4,
   "scales.rows": 52,
   "skin.type": "satin",
-  "style.face": 0.4
+  "style.face": 0.4,
+  "style.flesh": 0.25
  },
  "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root. Its body runs up into both sails: flesh for two fifths of their height (253356402).",
  "swim": {
