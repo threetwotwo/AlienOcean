@@ -57,7 +57,7 @@ func wear(folder: String) -> bool:
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(); return true
+	_legs(_tips()); return true
 
 ## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
 var solid: AnimatableBody3D
@@ -69,13 +69,24 @@ func _touch(list: Array) -> void:
 		var sh := ConvexPolygonShape3D.new(); sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; solid.add_child(cs); _solids.append([cs, skel.find_bone(h.bone)])
 
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
-func _legs() -> void:
+## Where every bone's own skin comes lowest at rest: read from the coarsest mesh, whose tips are the finest one's. (A crab's last joint is bent: along the bone's straight line its foothold lay 7 mm beside the toe one sees.)
+func _tips() -> Dictionary:
+	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
+	for i in v.size():
+		var b := bones[i * n]; var most := w[i * n]
+		for k in range(1, n): if w[i * n + k] > most: most = w[i * n + k]; b = bones[i * n + k]
+		if not o.has(b) or v[i].y < o[b].y: o[b] = v[i]
+	var named := {}
+	for b in o: var j := mi.skin.get_bind_bone(b); named[skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(b))] = o[b]
+	return named
+
+func _legs(tips: Dictionary) -> void:
 	legs.clear()
 	for n in range(1, 6):
 		for s in ["_l", "_r"]:
 			var b := []; for x in ["a", "b", "c", "d"]: if id.has("leg%d%s%s" % [n, x, s]): b.append("leg%d%s%s" % [n, x, s])
 			if b.size() < 4: continue
-			var p := b.map(func(x): return rest[x]); var toe: Vector3 = p[3] + (p[3] - p[2]).normalized() * 0.01; toe = p[3] + (p[3] - p[2]) * (p[3].y / maxf(p[2].y - p[3].y, 1e-5)); p.append(toe)
+			var p := b.map(func(x): return rest[x]); var toe: Vector3 = tips[b[3]]; p.append(toe)
 			legs.append({"bones": b, "p": p, "home": Vector3(toe.x, 0, toe.z), "at": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "k": 1.0, "group": (n + int(s == "_r")) % 2, "n": n, "left": s == "_l"})
 
 func top_speed() -> float: return gait.reach * unit * size / gait.step_s * 0.8      # m/s
@@ -115,7 +126,7 @@ var _beat := 0
 var _net: MeshInstance3D
 var _net_at := Vector3.INF
 var _net_way := Vector3.ZERO
-var _net_stand := Vector3.INF
+var _net_seen := Vector3.ZERO
 var _net_drawn := Vector3.ZERO
 var _net_p := PackedVector3Array()
 var _net_ix := PackedInt32Array()
@@ -128,14 +139,12 @@ func _contact(up: Vector3) -> void:
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
-	var stand := global_position; for l in legs: stand += (l.at as Vector3) * float(l.n * 2 + int(l.left)) + Vector3.ONE * float(l.k >= 1.0)
-	if stand == _net_stand and _net_at == _net_drawn: return      # nothing has moved: the shade on the ground stays
-	_net_stand = stand; _net_drawn = _net_at
-	var c := PackedColorArray(); var u := unit * size; var mid := global_transform * Vector3(0, 0, _belly.y)
-	for p in _net_p:
-		var d := p - mid; d -= up * d.dot(up); var a := d.dot(sd) / (_belly.x * size); var b := d.dot(fw) / (_belly.z * size); var k := 0.62 * exp(-(a * a + b * b) * 0.9)
-		for l in legs: var q := (l.at as Vector3).distance_squared_to(p) / (u * u * 0.05); if q < 6.0: k = maxf(k, 0.55 * exp(-q) * float(l.k >= 1.0))
-		var e := maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far; c.append(Color(k * smoothstep(1.0, 0.8, e), 0, 0))
+	var u := unit * size; var mat := _net.material_override as ShaderMaterial; var feet_: Array = legs.map(func(l): return Vector4(l.at.x, l.at.y, l.at.z, 1.0 - smoothstep(0.0, 0.25 * u, ((l.at as Vector3) - (l.to as Vector3)).dot(up)) if l.k < 1.0 else 1.0))      # (a lifted foot takes its shade away)
+	while feet_.size() < 10: feet_.append(Vector4.ZERO)
+	mat.set_shader_parameter("feet", feet_); mat.set_shader_parameter("unit", u); mat.set_shader_parameter("mid", global_transform * Vector3(0, 0, _belly.y)); mat.set_shader_parameter("side", sd / (_belly.x * size)); mat.set_shader_parameter("ahead", fw / (_belly.z * size))
+	if _net_at == _net_drawn and fw == _net_seen: return
+	_net_drawn = _net_at; _net_seen = fw
+	var c := PackedColorArray(); for p in _net_p: c.append(Color(smoothstep(1.0, 0.7, maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far), 0, 0))
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _net_p; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = _net_ix; var am := _net.mesh as ArrayMesh; am.clear_surfaces(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
 ## Feet: stand, or step to where the body will be when they land
