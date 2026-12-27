@@ -10,7 +10,6 @@ usage: coral_kit.py <out dir> [name[_t<tilt>][_v<variant>][_s] ...]   (_s = smal
 """
 import os, sys
 import numpy as np
-from skimage import measure
 from scipy import ndimage, sparse
 from scipy.sparse import csgraph
 from scipy.spatial import cKDTree
@@ -40,6 +39,7 @@ class Skin:
         v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1)
         self.join(sl, np.sqrt(sum((X[i] - a[i] - t * v[i]) ** 2 for i in range(3))) - (ra + (rb - ra) * t), k)
     def mesh(self):
+        from skimage import measure      # (only the builder needs it: a machine that seats corals may lack it)
         V, F, _, _ = measure.marching_cubes(np.pad(self.D, 1, constant_values=BIG), 0.0); V = V - 1
         V = V * self.h + self.lo; return V, F
 

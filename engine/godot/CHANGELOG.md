@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): places load in a third of the time, from their second start on
+- What you will see: a shorter wait, nothing else. Calm garden in the cloud, until it is built: 81 s before; 26 s now, 75 s at the first start after a change. A Mac is faster at all of it, not timed there yet.
+- Cause: two thirds of the wait was work done anew at each start on files that never change: pictures of 4096 shrunk and packed (2 s each), stones simplified for shadows and maps, fish bodies put together point by point. And each fish file waited a second for programs of materials it never wears.
+- Mend: adapters/godot/kept.gd keeps such answers on disk (user://kept, about 740 MB for the garden), made anew when a file or a script they came from is another. Used by dress_cell.gd (maps), world_textures.gd, scene_place.gd (stones, corals, their copies), fish/creature_school_mesh.gd. The sand's pictures lie on the card once, not twice. AO_KEPT=0 = always made.
+- Same answers: tests/test_kept.gd (nightly "kept"); all 36 values of the sand alike; 11 fish against the old way, 760,000 points, at most .0000002 of a body length off.
+
 ## 0.6.0-dev (27 Dec 2026, garden level thread): The calm garden's time check asks for a comparison instead of failing on a slow machine
 - Nothing to see. G10 (tests/calm_garden_check.py) is an aim of .60 ms and fails from .90; between them it says OVER .60, and whoever adds something times main beside it.
 - Why: one and the same game read .53, .60 and .66 ms within three hours on one cloud machine, without a change in the garden. The squirrelfish cost about .05.
