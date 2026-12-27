@@ -37,6 +37,7 @@ var pitch := -0.14
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
 var probe_enabled := true       # tests switch it off to prove the checks catch a camera inside walls
 var last := {}
+const HEAD_FAR := 0.45      # m from her head: beyond this her body is always drawn whole
 var last_frame := {}
 var t := 0.0
 var hard_snaps := 0             # kept for the stress report (the Thalassa arm has no hard snap)
@@ -139,6 +140,9 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)
+	# Thalassa's rule alone (a share of the way, 0.18) takes her head away at 0.4 m behind a swimmer, but at 1.2 m behind the small sub,
+	# whose camera stands 4.8 m back: a distance is the same for every body she may ride in.
+	last["show_head"] = last.show_head or (shot != "observe" and head_d > HEAD_FAR)
 	last["body_alpha"] = 0.0 if (not last.show_head or last.hide_self_body or head_d <= 0.25) else 1.0
 	last["blend"] = 1.0 if settled else 0.5
 	last["fp_pos"] = Cam.actor_frame(last_frame).fp_pos

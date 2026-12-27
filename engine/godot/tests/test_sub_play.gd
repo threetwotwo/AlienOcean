@@ -1,6 +1,7 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck]     exit 0 = all pass
+##   early: her head goes as soon as the change to her eyes begins, seen from behind.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -141,13 +142,22 @@ func _after(_n: int) -> void:
 	if st.prev_eye != null:
 		var own: float = maxf(v.velocity.length(), st.get("prev_v", 0.0)) * dt if a.kind == "aboard" else 0.0      # the step in which it hits a wall is still made at the old speed
 		st.eye = maxf(st.eye, eye.distance_to(st.prev_eye) - own); 
-		if t > 0.4: st.cam = maxf(st.cam, g.cam.global_position.distance_to(st.prev_cam) - own)
+		var go: float = g.cam.global_position.distance_to(st.prev_cam) - own
+		if c.kind == "hands" and t > 5.99: st.dash = maxf(st.get("dash", 0.0), go)      # (on its way into her eyes and out: quick, and still no cut)
+		elif t > 0.4: st.cam = maxf(st.cam, go)
 		if a.kind == "aboard" and a.phase == "seated": st.off = maxf(st.get("off", 0.0), eye.distance_to(frame * a.aboard.eye_local())); st.hand = maxf(st.get("hand", 0.0), _hands_off(a.aboard))
 	if fault == "blind": v.cockpit.glow = -1.0
 	if c.kind == "dials" and absf(t - 0.4) < 0.5 * dt:
 		g.cam.shot = "first_person"
 		for q in [["near one", Vector3(10, -10, -5)], ["far one", Vector3(150, -10, 0)]]: g.actors.add(q[0], "creature", 0.4, {}).moving = false; g.actors.open = true; g.actors.move(q[0], q[1], Vector3.ZERO)
 	if c.kind == "dials" and absf(t - 0.4) < 0.5 * dt: st.asked = v.reach("sonar")
+	if c.kind == "hands":      # at 6 s the lens goes from behind her into her head, a second later out again: her head is there until the lens is at it
+		if absf(t - 6.0) < 0.5 * dt: g.cam.shot = "first_person"
+		if fault == "early": g.girl.head_visible = g.cam.shot != "first_person"
+		if absf(t - 7.0) < 0.5 * dt: g.cam.shot = "swim"
+		var way: float = g.cam.global_position.distance_to(g.cam.last_frame.head_pos)
+		if g.girl.head_visible: st.there = minf(st.get("there", 9.0), way)
+		else: st.gone = maxf(st.get("gone", 0.0), way)
 	if not v._ball.is_empty():      # what hangs loose: how far the shell swings, how far the compass strays from north, how far a knock moves the cabin
 		if fault == "stiff": v._charm[0].basis = Basis(); v._ball[0].basis = Basis(); v._jolt = Vector3.ZERO
 		if t > 0.5: st.swing = maxf(st.get("swing", 0.0), (v._charm[0].basis.y).angle_to(Vector3.UP)); st.north = maxf(st.get("north", 0.0), (frame.basis * v._ball[0].basis).get_rotation_quaternion().get_angle()); st.jolt = maxf(st.get("jolt", 0.0), v._jolt.length())
@@ -170,7 +180,7 @@ func _after(_n: int) -> void:
 	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
 	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
 	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
-	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 7.5, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 8.0, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
 
 func _hands_off(ab) -> float:
 	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
@@ -196,6 +206,7 @@ func _judge() -> void:
 				for q in log2: if q[0] > from and q[1][i] == to: return q[0] - from
 				return 9.0
 			ok(said.size() == 4 and said[0][2] and not said[1][2] and said[2][2] and said[3][2], n + ": she reaches when asked, not while the plunger is still coming up")
+			ok(st.get("gone", 0.0) > 0.0 and st.get("gone", 9.0) < 0.6 and st.get("there", 0.0) > 0.2 and st.dash < 0.6, n + ": into her eyes and out again: her head is gone only while the lens is within %.2f m of it, and there down to %.2f m; the lens goes at most %.2f m a step" % [st.get("gone", 0.0), st.get("there", 9.0), st.dash])
 			var own: bool = v._her() != null; if not own: print("SKIP her drawn body is not here: nobody's hand has a way to go, so it happens at the key")      # (the plain stand-in has no hands)
 			if OS.get_environment("AO_GIRL_BODY") == "girl": ok(own, n + ": her own body came when it was asked for (else: python3 tools/fetch_assets.py, then godot --import)")
 			ok((when.call(0, true, 1.5) > 0.15 or not own) and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])

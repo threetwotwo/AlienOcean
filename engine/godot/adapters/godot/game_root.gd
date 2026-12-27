@@ -271,7 +271,7 @@ func _physics_process(_delta: float) -> void:
 		cam.lie = girl.lie_share(); cam.stand = girl.stand_share()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
-		girl.head_visible = cam.shot != "first_person"
+		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)
 		girl.draw(f.body_alpha)
 	else:
 		girl.draw(1.0)
