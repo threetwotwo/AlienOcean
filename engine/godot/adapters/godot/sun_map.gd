@@ -25,6 +25,8 @@
 ## stays clear. No spot is laid on a thing: they go on for ever, so some group is sunlit wherever she swims. Past the map's 64 m, and in the light the sand throws back
 ## up, their mean (gaps_mean).
 ## "cloud_edge": [where a gap begins, where it is whole] (-0.45, 0.35): under a wood's crowns the gaps are few and hard rimmed (0.05, 0.25).
+## "cloud_sand": how much of that shade falls on open sand, away from the level's stones (1 = as much as on them). Gary, 27 Dec 2026, on dark patches with nothing over them: "What's causing the dark shadows
+## on the sand". Near 0 the shade stays among the corals, and sand is dark only where something stands in the sun. The places' stones say where the reefs are (reefs, ScenePlace)
 ## "beam_soft": over how many metres the shafts spread this map (0): the ground keeps the crisp rim, a shaft seen along its side is no curtain. An art choice at 2.5: true
 ## water 9 m down spreads a shaft by about 1 m to each side
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
@@ -41,12 +43,14 @@ static var gain := 1.0                      # x what the places add over the bas
 static var waves_env := OS.get_environment("AO_SUN_WAVES")
 var vp: SubViewport
 var _mat: ShaderMaterial
+var held_time := -1.0         # >= 0 holds the waves and the gaps at that second of the sea's clock (stills, comparisons; caustics_map.gd frozen_time holds the fine net), -1 = they drift
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "sunny": [], "glints": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
 	if sun.has("cloud_at"): var c := frame * Vector3(float(sun.cloud_at[0]), 0.0, -float(sun.cloud_at[1])); l.cloud_at = Vector3(c.x, float(sun.cloud_at[2]), c.z)
 	if sun.has("cloud_edge"): l.cloud_edge = Vector2(float(sun.cloud_edge[0]), float(sun.cloud_edge[1]))
 	l.gap_share = gap_share(l.get("cloud_edge", GAP_EDGE))      # (once a level: the mean is asked for several times a frame)
+	l.cloud_sand = clampf(float(sun.get("cloud_sand", 1.0)), 0.0, 1.0)
 	l.beam_soft = maxf(float(sun.get("beam_soft", 0.0)), 0.0)
 	if sun.has("turn"): l.turn = float(sun.turn)
 	for p in sun.get("places", []):
@@ -70,7 +74,28 @@ static func gaps_mean() -> float: return 1.0 - float(level.get("clouds", 0.0)) *
 static func _any() -> bool: return float(level.get("waves", 0.0)) > 0.0 or float(level.get("clouds", 0.0)) > 0.0 or not level.get("at", []).is_empty()
 
 static func drop_level(by: Object) -> void:
-	if level.get("by", 0) == by.get_instance_id(): level = {}
+	if level.get("by", 0) == by.get_instance_id(): level = {}; reefs = {}
+
+## where the level's rock stands out of the sand, corals and all: squares of REEF_M, as ScenePlace finds them (stand)
+static var reefs := {}
+const REEF_M := 1.5; const REEF_PX := 256; const REEF_RIM := 3.0      # points across the picture of them; m over which the shade runs out into the sand
+var _reef_n := 0             # how many the picture was made of
+## faces: a stone's in the world; ground: Callable(x, z) -> the sand's height there. What lies buried is no reef
+static func stand(faces: PackedVector3Array, ground: Callable) -> void:
+	for i in range(0, faces.size() - 2, 3):
+		var a := faces[i]; var u := faces[i + 1] - a; var v := faces[i + 2] - a; var n := clampi(ceili(maxf(maxf(u.length(), v.length()), (u - v).length()) / REEF_M), 1, 24)
+		for j in n + 1: for k in n + 1 - j:
+			var p := a + u * (float(j) / n) + v * (float(k) / n); var c := Vector2i((Vector2(p.x, p.z) / REEF_M).floor())
+			if not reefs.has(c) and p.y > float(ground.call(p.x, p.z)) + 0.2: reefs[c] = true
+static func reef_picture(cells: Array) -> Array:
+	var lo := Vector2(INF, INF); var hi := -lo
+	for c: Vector2i in cells: lo = lo.min(Vector2(c)); hi = hi.max(Vector2(c))
+	lo = lo * REEF_M - Vector2.ONE * 2.0 * REEF_RIM; var wide := maxf(hi.x * REEF_M - lo.x, hi.y * REEF_M - lo.y) + 2.0 * REEF_RIM + REEF_M; var px := wide / REEF_PX; var d := PackedByteArray(); d.resize(REEF_PX * REEF_PX); var far := 0.5 * REEF_M + REEF_RIM
+	for c: Vector2i in cells:
+		var m := (Vector2(c) + Vector2.ONE * 0.5) * REEF_M - lo; var a := Vector2i(((m - Vector2.ONE * far) / px).floor()); var b := Vector2i(((m + Vector2.ONE * far) / px).ceil())
+		for y in range(maxi(a.y, 0), mini(b.y, REEF_PX - 1) + 1): for x in range(maxi(a.x, 0), mini(b.x, REEF_PX - 1) + 1):
+			var i := y * REEF_PX + x; if d[i] < 255: d[i] = maxi(d[i], int(255.0 * (1.0 - smoothstep(0.7 * REEF_M, far, ((Vector2(x, y) + Vector2.ONE * 0.5) * px - m).length()))))
+	return [Image.create_from_data(REEF_PX, REEF_PX, false, Image.FORMAT_R8, d), Vector4(lo.x, lo.y, wide, 1.0)]
 
 func _init() -> void:
 	name = "SunMap"
@@ -93,6 +118,7 @@ static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + Vector2(sun_w.x, sun_w.z) * (maxf(water_y - p.y, 0.0) / maxf(sun_w.y, 0.2))
 
 func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
+	if held_time >= 0.0: time_s = held_time
 	var wv := float(waves_env) if waves_env != "" else float(level.get("waves", 0.0))
 	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or _any())
 	var gl: Array = level.get("glints", [])
@@ -113,7 +139,12 @@ func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 		_mat.set_shader_parameter("clouds", float(level.get("clouds", 0.0))); _mat.set_shader_parameter("cloud_m", float(level.get("cloud_m", 16.0)))
 		_mat.set_shader_parameter("cloud_edge", level.get("cloud_edge", GAP_EDGE))
 		_mat.set_shader_parameter("cloud_shift", float(level.get("cloud_t", 0.0))); _mat.set_shader_parameter("cloud_at", entry(level.get("cloud_at", Vector3.ZERO) + Vector3(0, water_y, 0), water_y, sun_w))
-		org.w *= gaps_mean()
+		var sand := float(level.get("cloud_sand", 1.0)) if not reefs.is_empty() else 1.0; _mat.set_shader_parameter("cloud_sand", sand)
+		if sand < 1.0:
+			var lean := Vector2(sun_w.x, sun_w.z) / maxf(sun_w.y, 0.2); var deep := maxf(water_y - SeaFloorMap.floor_level, 0.0); var top := lean * maxf(deep - 4.0, 0.0); _mat.set_shader_parameter("lean", Vector4(lean.x * deep, lean.y * deep, top.x, top.y))
+			if _reef_n != reefs.size():
+				var pic := reef_picture(reefs.keys()); _reef_n = reefs.size(); _mat.set_shader_parameter("reefs", ImageTexture.create_from_image(pic[0])); _mat.set_shader_parameter("reefs_at", pic[1])
+		org.w *= lerpf(1.0, gaps_mean(), lerpf(sand, 1.0, 0.3))      # (past the map: about a third of a place is reef)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if use else SubViewport.UPDATE_DISABLED
 	haze = float(level.get("haze", 0.0)) if use else 0.0
 	RenderingServer.global_shader_parameter_set("water_sun_org", org); RenderingServer.global_shader_parameter_set("god_haze", haze)
