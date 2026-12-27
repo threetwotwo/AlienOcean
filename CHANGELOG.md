@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Rocks at the gate of the leaning trees (27 Dec, rock thread; Gary: "Need rock work."; NOT in the game before he has seen it)
+- What you would see: each of the two leaning trees stands on a stepped bed of brown rock that breaks out of the sand, a long low spine of the same rock leads from their gate toward the hollow giant, and a tall mark of leaning layers stands off the way with its fallen stones. Sand has drifted against all of it.
+- HOW: five burials of two island rocks, found by `engine/godot/tools/rock_cast/isle_under.py`; `engine/godot/sandboxes/coral_trees/rocks.json`; sand in `coral_trees_rocks_r1`. Any level can take rocks "beside" it now, also one without a picture's place. Way back: `engine/godot/sandboxes/coral_trees/README.md`.
+
 ## The two leaning trees grow anew (27 Dec, giant trees thread; Gary: "Yes, put them in")
 - What you will see in the Coral Trees: the gate beside the hollow giant is now two different trees. The tall one is a wrung rope of indigo strands with gold ones climbing it, a windblown crown in tiers, and long roots behind her that hold her like stays. The low one bows over: plum wood, a round coral red crown, thin strands hanging in locks, two braided roots let down from her limb. They touch once, at the crossing. By night their tips, young strands and small patches on the trunks glow blue-green. The gate, the window above the crossing and the way behind the hanging strands are free to swim.
 - HOW: `tools/reef/kit/giants/sisters.py` (the kit of the hollow giant, two records, a palette for each). `giants_r3` = both trees with the forest's new light grid. Way back: `engine/godot/sandboxes/coral_trees/README.md`.

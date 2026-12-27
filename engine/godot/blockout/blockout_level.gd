@@ -23,7 +23,8 @@
 ##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
 ##   beside   [files of the same kind]: parts of the place that belong to others than the picture's lead, each with its own stones, rubble, drifted sand ("ground"), "ways" (they win over the record's of that name) and "pools" of sun
-##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are
+##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are.
+##            Works without a "place" too: a level of a plain grid and a forest (the Coral Trees) gets its rocks this way. With a "base" the paths count from the base's folder
 ##   swimmer  "girl" = she swims here as the finished girl (without it the grey stand-in; core/m04_body/body_lengths.gd choose)
 ##   doors    [{at: [x, y, z], r: m, to: a scene, arrive: {at, yaw}}]: swim there and the next place opens; arrive = where she comes out in it (adapters/godot/place_door.gd)
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
@@ -52,6 +53,7 @@ static func load_record(path: String) -> Dictionary:
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
 		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
+		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
 	rec["_dir"] = path.get_base_dir()
 	for q: String in rec.get("beside", []): _beside(rec, String(rec["_dir"]).path_join(q))
@@ -97,8 +99,11 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
 	if rec.has("place"):
-		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n; out.beside = []
-		for q: String in rec.get("beside", []): var b := ScenePlaceS.new(); b.field = fp; b.stone_paint = n.stone_paint; b.at_side_of = n; parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
+		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
+	out.beside = []; var paint: Dictionary = rec.get("stones", {})
+	for q: String in rec.get("beside", []):
+		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", ""))
+		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w

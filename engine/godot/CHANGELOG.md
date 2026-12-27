@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- Not in the game before Gary has seen it (Gary, on the leaning trees: "Need rock work."). What it brings: a stepped bed under each of the two leaning trees, a long low spine from their gate toward the hollow giant, a tall mark of leaning layers off the way with 41 fallen stones, sand drifted against all of it: `sandboxes/coral_trees/rocks.json`, sand in assets/world/coral_trees_rocks_r1.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.7.0 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
 ## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
 - What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
 - tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
