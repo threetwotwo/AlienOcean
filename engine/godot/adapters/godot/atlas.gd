@@ -6,6 +6,7 @@ const Mind := preload("res://core/m39_companion/atlas_mind.gd")
 const Perch := preload("res://core/m39_companion/atlas_perch.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
+const LUGS := "res://assets/atlas/atlas_lugs.glb"; var lugs: Node3D = null
 const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
 const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
@@ -26,6 +27,9 @@ func _ready() -> void:
 		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 		lods.append([n, Rig.new(n)])
+	if ResourceLoader.exists(LUGS):      # the sockets in his flanks that the dock's arms take him by (tools/atlas_dock)
+		lugs = (load(LUGS) as PackedScene).instantiate(); add_child(lugs); var m := paint(LUGS)
+		for mi: MeshInstance3D in lugs.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 	_as_mover()
 
 ## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
@@ -40,7 +44,7 @@ func _as_mover() -> void:
 static var MOVER := OS.get_environment("AO_ATLAS_MOVER") != "0"      # 0 = his drawn body throws his shadow itself
 func layered(yes: bool) -> void:
 	stand[0].visible = yes
-	for q in lods + [stand]:
+	for q in lods + ([[lugs, null]] if lugs != null else []) + [stand]:
 		for mi: MeshInstance3D in q[0].find_children("*", "MeshInstance3D", true, false): mi.layers = MAPS if q == stand else OWN if yes else 1 << (SeaFloorMap.MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## his paint: the shared painted shell, and on the two nearer bodies the skin made from the fine one (tools/atlas/skin.py)
@@ -51,23 +55,30 @@ static func paint(p: String) -> ShaderMaterial:
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
 	m.set_shader_parameter("baked", 1.0); return m
 
+## She calls the ship, he passes it on: turns to it and winks twice. For the ship's side of the call (core/m09_vessel): wake it about 1.4 s later.
+func pass_on(p: Vector3) -> void: mind.pass_on(p)
+
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
 func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
 	mind.step(dt, flight, her, finds, world)
-	if seat_.step(dt, flight, mind, pad, world, water_top): flight.lost = false; flight.face(dt, her, pad.vel, seat_.share())
+	if not pad.is_empty() and is_instance_valid(ship): pad.lean = ship.pad_drawn().basis.orthonormalized()
+	if seat_.step(dt, flight, mind, pad, world, water_top):
+		flight.lost = false
+		if not seat_.own: flight.face(dt, her, pad.vel, seat_.share())
 	else: flight.step(dt, her, world, water_top, now)
 	if flight.lost: start(her)
 	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
 
 func _process(dt: float) -> void:
 	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var at := was.interpolate_with(now_, part)
-	global_transform = seat_.drawn(at, ship.pad_drawn(), part, at.basis.get_euler().y) if seat_.held and is_instance_valid(ship) else at
+	global_transform = seat_.drawn(at, ship.pad_drawn(), part) if seat_.held and is_instance_valid(ship) else at
 	var c := get_viewport().get_camera_3d()
 	if c != null:
 		var d := c.global_position.distance_to(global_position) * tan(deg_to_rad(c.fov * 0.5)) / 0.466; var to := 0
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
+		if lugs != null: lugs.visible = on < 2
 	pose(lods[on][1])
 	if not stand.is_empty(): pose(stand[1])
 

@@ -4,6 +4,42 @@
 - What you will see: nothing yet; no place casts it.
 - `core/m31_school/school_species.json` `moorish_idol` (a few together, ranging over the reef); assets/creatures/zanclus_cornutus_nemo r1_dec27 (new). tests/test_school.gd holds it to what the other close fish are held to.
 
+## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
+
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas docks in two seconds
+- What you will see (Gary: "Docking should feel more responsive and snappier too for gameplay"; from the moment he is on the ship "About 2 max 3 ok"; on a first version of 0.9 s "That might be too fast?"): called, he comes straight in and brakes late, down 1.9 s after the call beside the ship, 2.6 s from 10 m away. The arms close at once, he is held .4 s after he touched, then his wings fold while he is lifted and turned: ready after 1.9 s, whichever way he has to turn. Sent away, the arms open where he hangs and he is off in .8 s. It took about ten seconds before.
+- How: each step no longer waits for the one before (core/m39_companion/atlas_dock.gd); his flight to a lid has its own jets and brakes (companion_flight.gd, CALL_*). Weight stays: he lands at .4 m/s, the rails give 14 mm, arms and ring run past a little.
+- A hull that rolls and dives right over: what stands near the ring's own axis gives it no heading, so it holds instead of whipping round.
+- Checked: L2, L13, L19 to L22 in test_atlas_perch (fault slow), hubs and flanks within 2.5 mm, nothing touches but the pin over a whole landing (tools/atlas_dock/clear.py).
+
+## 0.6.0-dev (27 Dec 2026, companions thread): a real dock for Atlas
+- What you will see (Gary: "surface should not be just flat. Need a proper functional docking mechanism for atlas body"; "attached like a gimbal system that allows almost for 360 motion"): when he is called two arms swing up out of the lid and a toothed ring turns to meet him. He sets down on two sprung rails, they give; the arms close on his flanks one just after the other, a pin locks, his wings fold, and the arms lift him clear. Then the ring turns him all the way round and the arms' hubs tilt him, 60 degrees down to 30 up. To let him go it all runs backwards.
+- Weight: every motor starts late, the part it moves comes after it, runs past a little and settles (core/m38_mechanism/drive.gd, the glass ball's gyroscope uses the same). While the ship leans he keeps his eye on what he looks at.
+- Order of steps: core/m39_companion/atlas_dock.gd; where he is: atlas_perch.gd; model in three weights (13,260, 5,438 and 1,090 triangles) and the sockets in his flanks: tools/atlas_dock; drawn by adapters/godot/atlas_dock_rig.gd. The ship hangs that on its hull (ships thread).
+- Checked: L4 and L13 to L18 in test_atlas_perch (faults hasty, slack, deaf), test_drive; over a whole landing no part of him touches the dock but the pin (tools/atlas_dock/clear.py).
+
+## 0.6.0-dev (27 Dec 2026, companions thread): Atlas can pass her call on to the ship
+- Nothing to see yet: when the ships thread's call of the ship is in, he turns to where the ship is, wings up, and winks twice at it, slowly; the ship wakes at the second wink (atlas.pass_on(point), 1.4 s).
+- A ship that comes to her by itself at 4 m/s: he makes room for it and stays with her (P5 in test_companion_flight). Test M9 in test_atlas_mind (fault mute).
+
+## 0.6.0-dev (27 Dec 2026, speed thread): a place's drawing programs are built once again
+- What you will see: nothing in the picture (the garden at her start: the same to the pixel). Loading asks for half the programs, and none is built anew behind the first moments of play.
+- Cause: since PR 797 a place draws a few small pictures while it loads (FirstPicture.rest), but the level's own settings (shader_numbers.gdshaderinc) were put in only afterwards. All that reads them was built with the lagoon's numbers, then again with the garden's: 3,972 program parts, now 2,028; 24 GB in the cloud, now 17.
+- Mend: BlockoutLevel.build gives the level's light and ground to WorldRoot.take_level before the place's first thing is there; FirstPicture.rest writes what is due first. `tests/test_place_numbers.gd` (nightly) fails if a number changes after that.
+- tools/perf_runner/mac_session.sh: step garden_bare (without loose suit, backpack and shade-seeking fish); garden_old also takes back the mirror's cut.
+
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
+- What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
+- look/giant_coral.gdshaderinc: velvet_max.
+- tools/blockout/giant_in_place.py: --beside keeps the neighbour's small corals; no coral on a strand thinner than itself.
+
+## 0.6.0-dev (27 Dec 2026, garden picture thread): corals keep their own skin when a place loads from what was kept
+- What you will see: sea fans glow in their own colour again, soft corals shine, shadows of thin corals are thin. From the second start after the shorter loading (PR 804) all of that was gone: the rose fans at her start had turned to wine.
+- Cause: a mesh read back from a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"). The reef knows a coral's skin, shade and sway by its mesh's path, or by its name where it has none, so it found no kind for any of them.
+- Mend: `adapters/godot/kept.gd` hands a kept answer out as it was made, without a path. `tests/test_kept.gd` KT4 asks for path and name.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
 - What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
 - Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.
@@ -126,7 +162,6 @@
 - Plans, run in this order after start_apart.json: tools/blockout/garden_steps/mid_apart.json, elkhorn_neighbours.json, lilac_hill_apart.json, teal_high_point.json, lilac_hill_mend.json.
 - In the repo, in no scene yet: giant clams, feather stars, mushroom corals, sea whips, the broad teal bush. LEARNT: small bright animals lying on top read as ornaments, a single ball or disc on the sand as placed; a new coral's coarse levels must be looked at from 5 and 10 m before many are set.
 
-
 ## 0.6.0-dev (26 Dec 2026, garden picture thread): the ledge and her first view without copies
 - What you will see: on the golden hill a tall gold tower over pale shelves, clear groups with golden rock between them, and one broad elkhorn coral on its shoulder over the drop; the rose hill in several shapes with dark rests; from where she wakes the golden hill rises and falls where it was one even carpet.
 - Corals with their double within a metre: about half before, 3 % at the ledge, 1 % in her first view. 2,260 corals in the garden (2,307 before this step).
@@ -141,7 +176,6 @@
 - On that stretch no coral has its double within a metre. 2,307 corals in the garden (2,330 is the limit).
 - Plan: tools/blockout/garden_steps/way_groups.json, run on the scene after domes_apart.json. Dyed for it: a table coral in soft rose, teal staghorns, thickets, fingers and one teal antler (v249, `dye.py` 0.3.1).
 - LEARNT: she swims the garden at her own height, from behind her: a goal must stand clear of what is behind it in that picture, and pale, for red is brown from 12 m on.
-
 
 ## 0.6.0-dev (26 Dec 2026, speed thread): the calm garden a tenth lighter, its slowest frame a third
 Million triangles at the pink ledge, no mirror: 5.84 to 5.50 (6.04 this morning); the slowest frame, when the maps from above are drawn again, 9.4 to 6.5. Same picture. Not timed on the Mac.
@@ -239,7 +273,6 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
   read_coat.py lays many side views on each other and reads ground, marks and fin colours. By eye still: the eye's place, small tail dots, the iris. Thin stripes and face curls are not read well yet.
 - creatures/maker: faster at the same output (the dense form is made beside the maps, map edges, head clips' links), --eye-res, and record.style.pure for pale fish that the style turned lemon.
 - tests/test_school.gd: the near fish checks now hold for it too (S40, S43, S45 to S49); creatures/tracer/tests/test_read_living.py, test_read_coat.py, creatures/maker/tests/test_speed.py.
-
 
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): Quality is enlarged to 1440 lines, not to every line of the screen (Gary's pick)
 - Quality draws the same pixels as before (0.42 of each side of a Retina screen: 712 lines on Gary's Mac), but FSR 2, SMAA and the passes over the whole picture now work at 2296 x 1440 instead of 2704 x 1696, 72 % of the pixels; the window stretches it over
@@ -919,7 +952,6 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
   (env floor_below; school_node._floor_below tries the old ray first and casts from the fish only when that face is above it, so
   open-water fish are bit-identical). S25: 0 %.
 - Moves the baseline's school 0 slightly (a few of its fish swim under kf_table_5): life_probe school view box 200-774 -> 198-776 px.
-
 
 ## 0.6.0-dev (14 Dec 2026, cost lever for a + b): fish too small on screen cast no shadow
 - Cost line A24+A25 (lead, c900449): keyframe_view shadow tris 531k -> 653k (+23 %). school_node shadow_px 16: a fish under 16
