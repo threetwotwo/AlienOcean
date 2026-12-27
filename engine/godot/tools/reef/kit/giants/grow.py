@@ -114,12 +114,12 @@ class Tree:
         if not give: s.cord(X, w, k=k, fold=(3, .18) if r > .3 else (0, 0.), tag=tag)
         if far:      # a great root is a rope, not a pipe: strands of its own wind along it and leave it one after another, each on its own way into the sand
             up = np.gradient(X, axis=0); up /= np.linalg.norm(up, axis=1)[:, None]; side = np.cross(up, [0, 1, 0]); side /= np.linalg.norm(side, axis=1)[:, None]; top = np.cross(side, up); m = len(X)
-            for j, f in enumerate((.34, .52, .70, .92)):
-                e = int(min(f + rng.uniform(-.07, .07), .97) * m); b0 = rng.integers(0, 3); i = np.arange(b0, e); ph = rng.uniform(0, 6.283) + rng.choice([-1, 1]) * (i * st / rng.uniform(1.6, 2.6)); ph = np.pi / 2 + (np.abs((ph / np.pi) % 2 - 1) * 2 - 1) * 1.45; q = rng.uniform(.42, .60) * w[i] * np.interp(i, [b0, b0 + 6], [.6, 1]); o = (w[i] * .92 - q * .35)[:, None]; Q = X[i] + o * (np.cos(ph)[:, None] * side[i] + np.sin(ph)[:, None] * top[i])
+            for j, f in enumerate((.30, .46, .62, .80)):
+                e = int(min(f + rng.uniform(-.07, .07), .97) * m); b0 = rng.integers(0, 3); i = np.arange(b0, e); ph = rng.uniform(0, 6.283) + rng.choice([-1, 1]) * (i * st / rng.uniform(1.6, 2.6)); ph = np.pi / 2 + (np.abs((ph / np.pi) % 2 - 1) * 2 - 1) * 1.45; q = rng.uniform(.38, .56) * w[i] * np.interp(i, [b0, b0 + 6], [.6, 1]); o = (w[i] * .98 - q * .22)[:, None]; Q = X[i] + o * (np.cos(ph)[:, None] * side[i] + np.sin(ph)[:, None] * top[i])
                 g_ = 1 if np.cos(ph[-1]) > 0 else -1; way = np.arctan2(side[e - 1] @ [0, 0, 1], side[e - 1] @ [1, 0, 0]); aw = np.arctan2(up[e - 1][2], up[e - 1][0]); turn = np.sign((way - aw + np.pi) % (2 * np.pi) - np.pi) * g_; Z, zw = s.root(Q[-1], aw + turn * rng.uniform(.25, .5), max(reach * (1 - f) * rng.uniform(.7, 1.1), 1.6), q[-1], give=True, split=True, tag=tag, bend=.8)
                 Q = np.vstack([Q, Z[1:]]); q = np.r_[q, zw[1:]]; c = np.exp(-((np.arange(len(Q)) - e + b0) / 4.) ** 2)[:, None]
                 for _ in range(12): Q[1:-1] += .45 * c[1:-1] * (Q[:-2] + Q[2:] - 2 * Q[1:-1])
-                s.cord(soften(Q, q), q, k=.10, fold=(3, .16), tag=tag)
+                s.cord(soften(Q, q), q, k=.05, fold=(3, .22), tag=tag)
         if split and reach > 2.2:
             for f in ([.42, .66] if far else [.30, .58] if reach > 4.5 else [.42]):
                 i = int(f * n)
