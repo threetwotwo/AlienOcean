@@ -5,8 +5,9 @@ way out for the Canyons. Pass numbers and results: PASS.md. Play: `run_calm_gard
 | What | Where | Whose |
 |---|---|---|
 | the arrangement: stones, corals, soft corals, shells | `scene.json`, written by `tools/blockout/calm_garden_level.py` from the garden lead's scene | garden lead; never by hand |
+| the big rocks on the way out, their rubble, sand, both ways through them and the sun on them | `way_out.json`, written by `tools/rock_cast/way_part.py`, named by `beside` in profile.json | rock thread; never by hand |
 | the ground: the picture's sand, then the map's | `tools/blockout/calm_garden_ground.py` | this level |
-| the ways in and out, the door | `ways`, `doors` in profile.json (the map's path) | map thread / this level |
+| the ways in and out, the door | `ways`, `doors` in profile.json (the map's path; the way out as swum, a low and a high one, stands in `way_out.json`) | map thread / this level |
 | the clownfish family, the snapper's meeting | `family`, `meeting` in profile.json | story thread |
 | how dark the bare stones are | `stones` in profile.json: paint, deep, floor (look/rock_surface.gdshader) | garden lead |
 | the light | `world_dress/light/calm_garden.json`; turn, hour, depth and lee in profile.json | light thread |
