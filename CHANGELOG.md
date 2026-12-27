@@ -11,7 +11,8 @@ day the milestone was reached.
 - Both trees stand on the rock beds of the rock thread (`sandboxes/coral_trees/rocks.json`).
 - HOW: `tools/reef/kit/giants/` `veins.py` (the net grows toward the places that want life), `settle.py` dies, fallen; `grow.py` drape (roots on the real rock), `flora.py`; `adapters/godot/giant_flora.gd` (AO_FLORA=0 = off); bark and dead wood in `look/giant_coral.gdshaderinc`; shelves in `tools/blockout/giant_in_place.py`. How old trees show their age, with sources: project files `plans/megaflora/sisters_age_dec27/HOW_OLD_TREES_SHOW_AGE.md`.
 - `giants_r4` = both trees and the forest's new light grid. Way back: `sandboxes/coral_trees/README.md`.
-- ALL FOUR GIANTS, slightly: closed polyps are softer up close (they looked like cells), and no plate of skin catches the sun where the wood has turned from it (rows of fine stitches along the edge of the light).
+- ALL FOUR GIANTS, slightly: closed polyps are softer up close (they looked like cells), and no plate of skin catches the sun where the wood has turned from it.
+- BARK AND BARE WOOD UP CLOSE: the furrows' depth comes from the noise's own slope and their walls never get thinner than a pixel can draw (`look/giant_coral.gdshaderinc` crack, lean). Read off neighbouring pixels, as before, it broke into rows of fine stitches where the sun only grazes the wood.
 - Checks: run_coral_trees, run_grey_giants with its visits through the game, run_grey_bloom, test_giant_flora, the shader slots. Not checked: speed on the Mac.
 
 ## Rocks at the gate of the leaning trees (27 Dec, rock thread; Gary: "Need rock work."; NOT in the game before he has seen it)
