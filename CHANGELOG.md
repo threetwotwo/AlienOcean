@@ -4,10 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Open sand without shade that nothing throws (27 Dec, water and light thread; Gary: "What's causing the dark shadows on the sand"; waits for Gary's look, no place asks for it yet)
+## Open sand without shade that nothing throws (27 Dec, water and light thread; Gary: "What's causing the dark shadows on the sand"; Gary's "Yes, put it in" 27 Dec 13:45 Bangkok; the garden's light asks for it with "cloud_sand": 0)
 - What you will see: on open sand no more soft dark patches with nothing above them; the drifting shade stays among the corals and rocks, and sand is dark only where something stands in the sun.
 - CAUSE: the sun map's broad gaps ("clouds" .84), put in on 25 Dec so that one coral group stands in the sun and the next in shade, went over bare sand as well. With them off every patch goes; without cast shadows or "shade_deep" all stay.
 - New level number "cloud_sand" (`adapters/godot/sun_map.gd`, 1 = as before, 0 = none on open sand). Where the rock stands comes from the places' own stones above the sand (`SunMap.stand`), so a new layout needs nothing. Test T23.
+- The two tall red fans at her start stand in the sun at every moment (a "place" of the garden's sun): the drifting shade lay on them 45 % of the time and made them wine red. Test T24.
 
 ## No more zigzag of dark squares under a fast ship (27 Dec, water and light thread; seen by the ships thread, cause read by the rock thread)
 - What you will see: from the moving ship the shade on the sand stays soft; no squares 0.7 m wide, brown on one side and blue on the other.
