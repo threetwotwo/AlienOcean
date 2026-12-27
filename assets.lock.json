@@ -20660,87 +20660,87 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00.res",
-   "md5": "a16cacf3010b21337a1f7c28d79afe36",
-   "bytes": 952,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "bde843cdd1ba17e3bac00a5eb009a093",
+   "bytes": 1171,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00_col.res",
-   "md5": "f144b3c4fa046f65824a31b734174771",
-   "bytes": 395,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7ab93b33a086ca429d6dbc4150db1790",
+   "bytes": 490,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00_shade.res",
-   "md5": "778f877111c8bf6a6fcf1a6331968006",
-   "bytes": 580,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "173d2ec80c298d20507675e3a8b99b52",
+   "bytes": 779,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01.res",
-   "md5": "4bb1e19c21ad2f381735e1a883a8c5f6",
-   "bytes": 203660,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "e6bfd9d39e4c97ee6b7f04ac14e2d877",
+   "bytes": 211035,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01_col.res",
-   "md5": "b081625c3615dad3323e11d190ae4705",
-   "bytes": 48856,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "2b4dd5b00de62b708e0fb1e97451aa9d",
+   "bytes": 55401,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01_shade.res",
-   "md5": "791176dc804bfa4ee068f7800f7ab893",
-   "bytes": 46240,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "dcdddfebf927fc426346b49c14aca82a",
+   "bytes": 51059,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02.res",
-   "md5": "dd1ae7bb1864ab66fcbda9d0c623e659",
-   "bytes": 1796,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "4a92dd15d59f96716c063c11f1e87e99",
+   "bytes": 2049,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02_col.res",
-   "md5": "de59c347f4c565a1ec3cb5f722b53a5a",
-   "bytes": 591,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "22e9d11ab2a3fd33fe74e9b081d0f350",
+   "bytes": 705,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02_shade.res",
-   "md5": "76179d5f4aae5b8c56182f00037863d8",
-   "bytes": 811,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "1c2bd73d50e759172842709974d0a36b",
+   "bytes": 1022,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03.res",
-   "md5": "2ba4022c6152656b944db2f264979169",
-   "bytes": 87757,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "b654a65fdd0d342da4a8aa274bdcef5f",
+   "bytes": 91406,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03_col.res",
-   "md5": "55881e6ce57c7ab395f134fc121b8f00",
-   "bytes": 22997,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0d218657e29b3758a0a77724122f3194",
+   "bytes": 26036,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03_shade.res",
-   "md5": "b1888765301e35f6f512821e53ad5ed3",
-   "bytes": 19725,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "a99032f38e5998f03cb57c0f38e03e70",
+   "bytes": 22682,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_00.res",
@@ -21241,45 +21241,45 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08.res",
-   "md5": "77e8b3be27e760dba8c39e757dd9ee21",
-   "bytes": 305845,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "7d9caf70f65327bdf080e2a57e20ae56",
+   "bytes": 311510,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08_col.res",
-   "md5": "a929f1a54b60a35d2d1b06027dce789b",
-   "bytes": 68300,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "703f3499b3b830d3e49579ba10c09168",
+   "bytes": 72341,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08_shade.res",
-   "md5": "976dc7c5905498fe789b0aa692f82615",
-   "bytes": 69129,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "88727cd2e2a59492016dc6ecd6658176",
+   "bytes": 74436,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09.res",
-   "md5": "87a834d444d81bff3645d3aaf89534a2",
-   "bytes": 681353,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "67bab0664f6d96e12f5faad0eb76ded4",
+   "bytes": 694897,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09_col.res",
-   "md5": "fb9907a5dbc84a97137edd7aea35c895",
-   "bytes": 175291,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "f7164f7d4685f89ec466fcddcbd7a35e",
+   "bytes": 184890,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09_shade.res",
-   "md5": "2dff35a5d0d36c02d0f0fb4311a6d7db",
-   "bytes": 154744,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "04b7e68f38249a4448fd69d241d4bf1d",
+   "bytes": 161675,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_10.res",
@@ -21325,45 +21325,45 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12.res",
-   "md5": "1a41cc2ae0bb5033e89bf31758829d9b",
-   "bytes": 365897,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "0bb33faae02f0e7fe6f26ef20a258392",
+   "bytes": 366522,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12_col.res",
-   "md5": "c57ec6333ebd351f29f3b263e70f054f",
-   "bytes": 85212,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "84b5dc8dcc8d0fe29e206d042f96b01d",
+   "bytes": 85402,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12_shade.res",
-   "md5": "71952a7dc07a9f29a33ef24ba498bcc4",
-   "bytes": 82817,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "538afeb21d69102cf00b1029f1f6b709",
+   "bytes": 83560,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13.res",
-   "md5": "48a331d489051aafd36e5c97f8c77ffd",
-   "bytes": 323106,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "72aa839fd5b1abc698307be9f5b8e768",
+   "bytes": 284382,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13_col.res",
-   "md5": "5963f761cf9abcec2f5a785880d9502a",
-   "bytes": 49709,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "36f24ac97439cc0ffa7c4b57896b42d9",
+   "bytes": 49613,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13_shade.res",
-   "md5": "dbab43efd37dc48e62679960c98897df",
-   "bytes": 55017,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8af8c4814f0e315eafdb5cd2a6f85013",
+   "bytes": 63971,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_14.res",
@@ -34363,6 +34363,69 @@
    "bytes": 7342939,
    "store": "project files assets/world/canyons_r16/canyons.tar",
    "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00.res",
+   "md5": "e81a86fbfd594eb804dbaa8ca64c0a35",
+   "bytes": 2329001,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00_col.res",
+   "md5": "9c2baf4699bafc126c4dc2b985125809",
+   "bytes": 271152,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00_shade.res",
+   "md5": "42be7c736c2265ca946c9ab8e11f3a8f",
+   "bytes": 202847,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00.res",
+   "md5": "b61b251caedbbd7312ae2c99412c383b",
+   "bytes": 3240163,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00_col.res",
+   "md5": "d8cc2f1b03418de035f02e5aac0c310f",
+   "bytes": 405204,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00_shade.res",
+   "md5": "9f5f2844ea8711c86e7236bb01b19149",
+   "bytes": 283772,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/one_wall.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b.res",
+   "md5": "97d780573eddb659222eee3634c367c5",
+   "bytes": 47357,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b_col.res",
+   "md5": "a9e295f58e3d1c08e82cf8215231eeb9",
+   "bytes": 37355,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b_shade.res",
+   "md5": "ed13e848261b25c137da157ae6ce24db",
+   "bytes": 42465,
+   "store": "project files assets/world/canyons_r19/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_feet.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",

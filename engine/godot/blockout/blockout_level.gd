@@ -20,7 +20,7 @@
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
-##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them
+##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them, "walls": [name, ...] and those that belong to these walls of it, all of them (tools/blockout/one_wall.py)
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
 ##   beside   [files of the same kind]: parts of the place that belong to others than the picture's lead, each with its own stones, rubble, drifted sand ("ground"), "ways" (they win over the record's of that name) and "pools" of sun
 ##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are
@@ -28,7 +28,7 @@
 ##   doors    [{at: [x, y, z], r: m, to: a scene, arrive: {at, yaw}}]: swim there and the next place opens; arrive = where she comes out in it (adapters/godot/place_door.gd)
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
-##            "from": [x, y, turn]: they are another level's, whose zero lies at (x, y) here and whose east points turn degrees left of ours; "seen": m, past which they are not drawn; "closed": those of them that are seen from behind here, where they are open: they get a plain back
+##            "from": [x, y, turn]: they are another level's, whose zero lies at (x, y) here and whose east points turn degrees left of ours; "seen": m, past which they are not drawn
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
@@ -183,20 +183,15 @@ static func _sheet(parent: Node3D, path: String, surface_y: float, paint: Array)
 	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}.merged({"sand_paint": paint} if paint.size() == 2 else {}), WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
 	var sb := StaticBody3D.new(); sb.name = "Sand"; sb.collision_layer = 1; sb.position.y = surface_y; sb.set_meta("substrate", "soft"); var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
 
-## The same surface seen from its other side.
-static func _turned(m: Mesh) -> ArrayMesh:
-	var a := m.surface_get_arrays(0); var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]; i.reverse(); a[Mesh.ARRAY_INDEX] = i; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for k in n.size(): n[k] = -n[k]
-	a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TANGENT] = null; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
-
 ## Another level's small corals, where they stand on our ground: one list for both, so what she sees from afar is what she comes to.
 static func _borrowed(q: Dictionary) -> Dictionary:
 	var f: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(q.of)) as Dictionary).forest.duplicate(); var a := deg_to_rad(float(q.from[2])); var o := Vector2(q.from[0], q.from[1]); var life := []
 	var turned := func(v: Array, by: Vector2) -> Array: var h := Vector2(v[0], v[1]).rotated(a) + by; return [h.x, h.y, v[2]]
 	for r: Array in f.life:
 		var p: Array = turned.call(r[1], o)
-		if not q["in"].any(func(b: Array) -> bool: return p[0] > b[0] and p[1] > b[1] and p[0] < b[2] and p[1] < b[3]): continue
-		var n := r.duplicate(); n[1] = p; n[2] = turned.call(r[2], Vector2.ZERO); if n.size() > 6: n[6] = turned.call(r[6], Vector2.ZERO)
+		if r.size() > 7 and r[7] in q.get("walls", []): pass
+		elif r.size() > 7 or not q["in"].any(func(b: Array) -> bool: return p[0] > b[0] and p[1] > b[1] and p[0] < b[2] and p[1] < b[3]): continue
+		var n := r.duplicate(); n[1] = p; n[2] = turned.call(r[2], Vector2.ZERO); if n.size() > 6 and n[6] is Array: n[6] = turned.call(r[6], Vector2.ZERO)
 		life.append(n)
 	f.trees = []; f.life = life; return f.merged(q, true)      # (its own "fine" and "shade_m" win: from here they are looked at from farther off)
 
@@ -219,5 +214,4 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
-		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = stand; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)

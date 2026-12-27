@@ -1,5 +1,5 @@
 ## Coral forest 0.1.0 (23 Dec 2026): the giant coral trees of a level, from its record's "forest" (blockout/blockout_level.gd):
-##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees; tone 0 = the paint in its file; a seventh, [x, y, z], = where its own x
+##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees; tone 0 = the paint in its file; a seventh, [x, y, z] or null, = where its own x
 ##   points (a fan that must stand as a picture has it), and a kit entry's "end" = how many metres off, for each metre of its size, it is still drawn
 ##   "seen": m, how far off its small corals are still drawn (all of them; for a few that belong to the next place)
 ##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
@@ -123,7 +123,7 @@ func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once
 ## Where one small coral stands. The library grew it on a slope whose normal tips to +x: turned to this slope, then set on it.
 func _seat(q: Array, tilt: float, surface_y: float) -> Transform3D:
 	var n := Vector3(float(q[2][0]), float(q[2][2]), -float(q[2][1])).normalized()
-	if q.size() > 6: var x := Vector3(float(q[6][0]), float(q[6][2]), -float(q[6][1])); x = (x - n * n.dot(x)).normalized(); return Transform3D(Basis(x, n, x.cross(n)).scaled(Vector3.ONE * float(q[3])), Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])))
+	if q.size() > 6 and q[6] is Array: var x := Vector3(float(q[6][0]), float(q[6][2]), -float(q[6][1])); x = (x - n * n.dot(x)).normalized(); return Transform3D(Basis(x, n, x.cross(n)).scaled(Vector3.ONE * float(q[3])), Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])))
 	var b := Basis(Vector3.UP, atan2(-n.z, n.x) if tilt > 0.0 else fposmod(float(q[1][0]) * 7.7 + float(q[1][1]) * 3.1, TAU)); b = Basis(Quaternion((b * Vector3(sin(tilt), cos(tilt), 0.0)).normalized(), n)) * b
 	return Transform3D(b.scaled(Vector3.ONE * float(q[3])), Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])))
 
