@@ -36,6 +36,16 @@ for g in ('suit','skin'):
         if abs(D)<1e-9 or x1<=x0 or y1<=y0: continue
         X=np.arange(x0,x1)[None]; Y=np.arange(y0,y1)[:,None]; w1=((X-a[0])*(c[1]-a[1])-(Y-a[1])*(c[0]-a[0]))/D; w2=((b[0]-a[0])*(Y-a[1])-(b[1]-a[1])*(X-a[0]))/D; w0=1-w1-w2; e=0.02
         m=(w0>=-e)&(w1>=-e)&(w2>=-e)&(ti[y0:y1,x0:x1]<0); yy,xx=np.nonzero(m); ti[y0+yy,x0+xx]=i; bc[y0+yy,x0+xx]=np.stack([w0[m],w1[m],w2[m]],1)
+    own_=np.bincount(ti[ti>=0],minlength=len(T2)); lost=np.flatnonzero(own_==0); at_={}; free=np.argwhere(edt(ti<0)>4)[::7]      # slivers no texel's middle falls into took the paint of whatever lay next to them on the sheet: a blue speck in a yellow armpit. Each gets a texel of its own; those the unwrapper left out get a free place
+    for q_,i in enumerate(lost):
+        D=abs((P[i][1,0]-P[i][0,0])*(P[i][2,1]-P[i][0,1])-(P[i][1,1]-P[i][0,1])*(P[i][2,0]-P[i][0,0]))
+        if D<1e-6 and np.ptp(P[i],0).max()<1e-3:
+            o_=next((at_[v] for v in T2[i] if v in at_),None); o_=tuple(free[(q_*37)%len(free)]) if o_ is None else o_
+            for v in T2[i]: at_[v]=o_; UV[v]=(np.array(o_[::-1])+.5)/R
+            y_,x_=o_
+        else: x_,y_=np.clip(np.round(P[i].mean(0)).astype(int),0,R-1)
+        if ti[y_,x_]<0: ti[y_,x_]=i; bc[y_,x_]=1/3
+    print('slivers given a texel',len(lost),'of them left out by the unwrapper',len(at_)//3)
     ys,xs=np.nonzero(ti>=0); t=ti[ys,xs]; w=bc[ys,xs]; print('filled %.0f %%'%(100*len(ys)/R/R),round(time.time()-T0)); I=lambda A:(A[T2[t]]*w[...,None]).sum(1); p_=I(V2); n_=I(N2); n_/=np.linalg.norm(n_,axis=1)[:,None]; tg=I(TU); ws=W[T2[t,0]]; b_=np.cross(n_,tg)*ws[:,None]; col=I(C[src]); nh=n_.copy()
     pt=pid[t]
     for i,q in enumerate(ps):
