@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
+- What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
+- `look/coral_life.gdshaderinc`: `life_grain` (0 = today's skin, 1 = new) and `life_grain_m`; `life_lit` from the light thread's d282997a (use .6 with its soft light with a side). No new varyings. Blind judge, new skin and light against today: cell look 4 to 9, real coral 6.5 to 3; its notes (bumps too steep in the shade) are worked in since.
+- When joining with d282997a, take that commit's line for the fuzz's emission.
+
 ## Leaf corals without hard triangles or loose shards (27 Dec, big corals thread; Gary, on a zoom of the pink one: "Lots of artifacts going on")
 - What you will see: when you zoom in on the pink leaf coral, whole thin rims and clear ribs where hard triangles and saw teeth were, and no pink scraps sticking out of the rock under it. The two green-blue ones the same; four plate corals keep their shape and show finer ribs. Not in the game yet: the garden's lead takes them into the next scene.
 - Cause 1: every big coral got about 24,000 triangles whatever its size, thinned by volume, which lays long slivers along a sheet. New `tools/reef/kit/thin_sheet.py`: even-sided triangles, most of them where she looks, and normals averaged over each point's own patch. `hero_shelf.py` 0.3.0 (120,000 near), `hero_export.py` 0.5.0 and `hero_far.py` (garden plates 64,000 near; the lagoon's keep their count).
