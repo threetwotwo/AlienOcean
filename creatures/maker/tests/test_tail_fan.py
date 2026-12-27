@@ -35,3 +35,11 @@ def test_a_deep_fork_is_stiff():
 def test_a_record_says_how_far_a_ray_falls_apart():
     ph = np.linspace(2, 12, 2001); n = lambda split: int((np.diff((FN.tail_lines(ph, 0 * ph + 0.95, 40, 7, split) > 0.3).astype(int)) == 1).sum())
     many, two, few = n(1.0), n(0.5), n(0.0); assert many > 32 and few in (10, 11) and few < many / 3 and few <= two <= many, (many, two, few)
+
+
+def test_a_broad_ray_is_a_pale_wedge(tmp_path):
+    """split 0.1 with a pale `ray`: each ray is paler than the skin half way to the next one, wider at 0.6 of its length than at 0.35, and gone at the margin (a triggerfish, 27 Dec)."""
+    look = lambda t, **k: (lambda at, nr, _: np.stack([at(np.arange(3, nr - 4)[:, None] + np.linspace(-0.5, 0.5, 21)[None], q)[..., :3].mean((0, 2)) for q in t]))(*paint(tmp_path, dict(lab=[60, 0, 0], ray=[88, 0, 0], translucent=True, film=0.72, **k)))
+    a, b, c = look((0.35, 0.6, 0.97), split=0.1); wide = lambda v: float((v > (v.max() + v.min()) / 2).mean()); assert b[10] > b[[0, -1]].max() + 0.06 and wide(b) > wide(a) + 0.04, (a, b)
+    assert np.ptp(c) < 0.5 * np.ptp(b), (b, c)
+    many = look((0.6,))[0]; assert np.ptp(many) < 0.7 * np.ptp(b), many      # planted: nothing said, many fine strands and no wedge
