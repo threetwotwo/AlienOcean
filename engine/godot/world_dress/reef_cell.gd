@@ -186,15 +186,16 @@ static var _lives := {}                            # a kind's coarsest mesh -> [
 ## what a kind is like, read once from its coarsest mesh: mean paint by area, reach, whether it is a mass of arms
 static func life_of(m: Mesh, name: String) -> Array:
 	if _lives.has(m): return _lives[m]
-	var sum := Vector3.ZERO; var area := 0.0; var reach := 0.0
+	var sum := Vector3.ZERO; var area := 0.0; var reach := 0.0; var high := 0.0
 	for k in m.get_surface_count():
 		var q := m.surface_get_arrays(k); var v: PackedVector3Array = q[Mesh.ARRAY_VERTEX]; if q[Mesh.ARRAY_COLOR] == null: continue
 		var c: PackedColorArray = q[Mesh.ARRAY_COLOR]; var ix: PackedInt32Array = q[Mesh.ARRAY_INDEX] if q[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 		for t in range(0, ix.size() - 2, 3):
 			var a := v[ix[t]]; var b := v[ix[t + 1]]; var d := v[ix[t + 2]]; var w := (b - a).cross(d - a).length(); area += w;
-			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
+			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length()); high = maxf(high, v[ix[t + i]].y)
 	if area > 0.0: sum /= area
 	var n := name.trim_prefix("kf_").trim_prefix("kit_").trim_prefix("pic_h").trim_prefix("pic_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
+	if n.begins_with("creeper"): reach = high      # a crust is ten times as wide as high: measured by its width it is all root, and its lobes lay in the root's shade (small sea life thread, 27 Dec)
 	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.75 if n.begins_with("bush") else mass if mass > 0.0 else 0.6 if n.begins_with("plate") or n.begins_with("tiers") or n.begins_with("table") else 0.0, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry part of their coat: reef thread, 25 Dec; a plate has an edge, a dome has none)
 	return _lives[m]
 
@@ -841,7 +842,7 @@ func stats() -> Dictionary:
 	var s := {"mmi": 0, "instances": [0, 0, 0, 0, 0], "hard": hard_xf.size() / 13, "soft": soft_xf.size() / 5, "chunks_filled": _next}
 	for i in _rids.size():
 		s.mmi += 1
-		s.instances[int(draw_tier[i])] += (draw_ids[i] as PackedInt32Array).size()
+		s.instances[maxi(draw_tier[i], 0)] += (draw_ids[i] as PackedInt32Array).size()
 	return s
 
 ## OUTLINES (reef life round 4): a colony's room toward a SurfGrow-frame direction d (unit, about in its seat plane) in height band b, metres.
