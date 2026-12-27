@@ -14,15 +14,18 @@ GRIP=(.33,.262,.150)          # middle of a grip from the driver's hips: elbow a
 GAP=.012
 def spine(z):      # how far the backrest's face lies behind the hips at height z over the cushion: filled at the loins, then leaning 14 degrees
     return np.interp(z,[-.10,.0,.10,.20,.32,.46],[-.150,-.150,-.128,-.142,-.180,-.226])
+PACK=(.132,.150,.050)      # the gap in the driver's back (half its width, its floor over the cushion, how round its corners are): open at the top like a seat in a fire engine, so that she sits down with her pack on. Her pack: .24 wide, .24 high, .115 deep (girl_pack.gd)
+def gap(y,z,k=0.): return rbox([y-PACK[0]-k,PACK[1]-k-z],PACK[2])
+def pillars(y,z,w): return np.sqrt(np.maximum(y-w+.075,0)**2+np.maximum(z-.375,0)**2)-.075      # the two sides end round
 def pilot(X,Y,Z):      # the driver's cushions: a pan with raised sides and a front that falls away, a back that holds the loins and ends under the shoulder blades
     x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; top=-.018+.030*np.clip((y-.09)/.12,0,1)**2-.055*np.clip((x-.17)/.12,0,1)**2
     pan=smax(rbox([np.abs(x-.075)-.225,y-.235,np.abs(z+.05)-.09],.05),z-top,.03)
-    w=np.interp(z,[0,.28,.46],[.225,.215,.165]); f=spine(z)+.55*y*y; back=smax(smax(rbox([np.abs(x-f+.030)-.034,y-w,np.abs(z-.225)-.225],.032),np.sqrt((np.maximum(y-.06,0))**2+(np.maximum(z-.32,0))**2)-.135,.03),-9.,.01)
+    w=np.interp(z,[0,.28,.46],[.225,.222,.215]); f=spine(z)+.55*y*y; back=smax(smax(rbox([np.abs(x-f+.030)-.034,y-w,np.abs(z-.225)-.225],.032),pillars(y,z,w),.02),-gap(y,z),.030)
     pad=limb(x,y,z+.0,[(-.10,.285,.205),(.17,.285,.212)],[.040,.040]); pad=smax(pad,.196-z,.012)
     return np.minimum(smin(pan,back,.035),pad)
 def pilot_shell(X,Y,Z):      # what carries them: one bent shell, two arms that end under the grips, a foot on two rails
-    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; f=spine(z)+.55*y*y; w=np.interp(z,[0,.28,.46],[.245,.235,.18])
-    s=smax(rbox([np.abs(x-f+.082)-.024,y-w,np.abs(z-.19)-.27],.022),np.sqrt((np.maximum(y-.06,0))**2+(np.maximum(z-.32,0))**2)-.150,.03); s=smin(s,rbox([np.abs(x-.055)-.235,y-.245,np.abs(z+.105)-.035],.03),.07)
+    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; f=spine(z)+.55*y*y; w=np.interp(z,[0,.28,.46],[.245,.240,.232])
+    s=smax(smax(rbox([np.abs(x-f+.082)-.024,y-w,np.abs(z-.19)-.27],.022),pillars(y,z,w)-.004,.02),-gap(y,z,.004),.020); s=smin(s,rbox([np.abs(x-.055)-.235,y-.245,np.abs(z+.105)-.035],.03),.07)
     s=smin(s,limb(x,y,z,curve([(-.20,.20,.02),(-.17,.275,.12),(-.09,.290,.172),(.17,.290,.178),(.29,.270,.115)],20),np.full(21,.027)),.04)
     s=smin(s,rbox([np.abs(x-.02)-.085,y-.085,np.abs(z+.24)-.13],.04),.07); return smin(s,rbox([np.abs(x-.03)-.20,np.abs(y-.13)-.026,np.abs(z+SEAT-.012)-.018],.012),.03)
 def _q(X,Y): return np.hypot(X+.02,Y)

@@ -77,6 +77,16 @@ func ship(hz: int, fault: String) -> Dictionary:
 		if t > 15.0 and t < 33.0: o.n += 1; o.front += int(d.normalized().dot(fw) > 0.707); o.far = maxf(o.far, d.length())
 	return o
 
+## The ship comes to her by itself: she stands, it comes from behind on his side at 4 m/s, past her and close by, and slows to walking pace as it stops before her. `aside`: how far its line passes her
+func comes(hz: int, aside: float, fault: String) -> Dictionary:
+	var f = Flight.new(); var dt := 1.0 / hz; const R := 2.45; var her := Vector3(0, -4, 0); var c := Vector3(aside, -4.3, 26.0); var spd := 4.0; var o := {"min": INF, "her": INF, "acc": 0.0, "far": 0.0}; var v0 := Vector3.ZERO; f.place(f.seat({"pos": her, "yaw": 0.0}, signf(aside)))
+	for i in 20 * hz:
+		spd = move_toward(spd, 4.0 if c.z > 6.0 else (1.4 if c.z > -5.0 else 0.0), 2.0 * dt); c.z -= spd * dt
+		var r := {"pos": her, "vel": Vector3.ZERO, "yaw": 0.0, "look": Vector3.FORWARD, "cam": her + Vector3(0, 0.5, 2.6), "others": [{"pos": c, "vel": Vector3(0, 0, -spd) if fault != "ship" else Vector3.ZERO, "r": R}]}
+		if fault == "ship": r.erase("others")
+		f.step(dt, r); o.min = minf(o.min, f.pos.distance_to(c)); o.her = minf(o.her, f.pos.distance_to(her)); o.acc = maxf(o.acc, (f.vel - v0).length() / dt); v0 = f.vel; o.far = f.pos.distance_to(her)
+	return o
+
 ## Her real turns on the spot beside the clownfish: her middle swings at him at up to 2 m/s. He makes room in time, also when he hangs at work right where she comes round (at_work).
 func turns(hz: int, fault: String, at_work := false) -> Array:
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/atlas_her_turns.json")); var P: Array = D.her.map(func(q): return Vector3(q[0], q[1], q[2]))
@@ -109,6 +119,8 @@ func _initialize() -> void:
 		var w := turns(hz, fault); ok("P6 her real turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
 		w = turns(hz, fault, true); ok("P6 at work where she turns, %d a second" % hz, w[0] > 0.65 and w[1] < Flight.THRUST * 1.6, "%.2f m from her at least, %.1f m/s2" % w)
 		var q := ship(hz, fault); ok("P5 a ship, %d a second: never in its ball, within 45 degrees of straight ahead as it drives" % hz, q.min > 2.45 + 0.30 and q.front > 0.95 * q.n and q.far < 6.5 and q.acc < Flight.SHIP_THRUST * 1.6 and q.her > 0.45, "closest %.2f m to its middle, in the driver's sight %.0f %%, farthest %.1f m, %.1f m/s2, her %.2f m" % [q.min, 100.0 * q.front / q.n, q.far, q.acc, q.her])
+	for hz in [30, 60, 120]:
+		for aside: float in [3.2, -3.2, 4.0]: var q := comes(hz, aside, fault); ok("P5 the ship comes by itself, %d a second, %.1f m past her: he makes room for it and stays with her" % [hz, aside], q.min > 2.45 + 0.25 and q.her > 0.45 and q.acc < Flight.THRUST * 1.6 and q.far < 3.0, "%.2f m from its middle at least, %.2f from her, %.1f m/s2" % [q.min, q.her, q.acc])
 	for k in swims():
 		var o := run(k, 60, fault); var share: float = float(o.near) / o.n
 		ok("P1 beside her: " + k, share >= 0.9 and o.max < 4.5, "%.0f %% of the time, %.2f to %.2f m" % [share * 100, o.min, o.max])
