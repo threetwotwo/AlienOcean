@@ -43,7 +43,7 @@ def test_light_comes_through_the_web_and_not_the_rays_root_or_black_edge(tmp_pat
 
 def test_each_species_says_how_much_pigment_its_web_holds(tmp_path):
     gap = lambda w: (lambda q: q[1][1] - q[0][1])(tail(tmp_path, web=w)[0][2]); a, b = gap(0.5), gap(0.9); assert a > b + 0.08, (a, b)
-    film, edge = tail(tmp_path, see=True); assert all(0.55 < w[3] < 0.75 for _, w in film) and edge[3] > 0.96, (film, edge)      # a fin read as see-through is the film it was measured as
+    film, edge = tail(tmp_path, see=True); thru = [w[3] for _, w in film]; assert thru[0] > 0.85 and thru[0] > thru[1] > thru[2] and 0.5 <= thru[2] < 0.75 and edge[3] > 0.96, (film, edge)      # a fin read as see-through is a film past its fleshy foot, more open the farther out (fins.tail_open)
 
 
 def test_a_pigmented_soft_fin_is_bright_flat_rays_with_darker_clearer_hairlines(tmp_path):
