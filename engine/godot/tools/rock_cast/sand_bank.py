@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.6.0 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.8.0 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -8,20 +8,23 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
   Shaded sand never lies level with the ground under it, and the drift goes on right under the rock: both let the bare ground through as bright shards with hard corners.
   UV2.x: the shade of the rock on it, 1 = open (look/ground_surface.gdshader contact_k). UV2.y = 2 over the fine sand, whose ripples are built as height: a drift with drawn ripples on top showed its outline there.
 
-  Not in here yet: four rules of the calm garden's own round (0.2.4, commit 71476149, with which its ground_bank.glb was made): no front steeper than sand can lie (LIE), crumbs of rock and flakes level with the sand go under (FLAKE), sand stays forty centimetres off a coral where it closes over a ledge's low lobes. Join them before this is run on the garden, or those faults come back.
+  With corals (--corals) four rules of the calm garden's own round hold too (0.2.4, joined 27 Dec): rock that stands less than 20 cm over the ground goes under (THIN), but for forty centimetres round a coral, whose rock has to show; a tip of rock smaller than a hand is covered; no front is steeper than sand can lie (LIE); rock level with the sand, which comes through it in flakes, goes under (FLAKE). An island rock is laid there with the same small cells as a ledge: it is a low bed under corals, not a cliff.
+  One rock of a finished garden changed (--keep): only the drifts of the stones that stand with the changed ones are laid anew; every other drift stays as it is, to the last corner.
 
-usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}]}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge]
-Put the file last in the level's ground "drawn". It is lit, drawn and solid as the rest of the sand.
+usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den), "dunes": [[x, y, r, high], ...] sand that must lie here}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
+A level whose ground is only its grid (the Coral Trees) needs nothing more: the drift lies on the grid. Put the file last in the level's ground "drawn", or in the part's own "ground" (blockout_level.gd "beside"). It is lit, drawn and solid as the rest of the sand.
 """
 import argparse, json, os, struct, sys
 import numpy as np
 from scipy import ndimage as ND
 from scipy.interpolate import LinearNDInterpolator
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock'), os.path.join(HERE, '..', 'reef')]
 from finish_head import write_glb
 from rock_way import Cast, Sand, lay_down
-SHARE, MOST, LEAST, ROOF, CLEAR, LOW = 0.40, 0.34, 0.03, 0.06, 0.003, 0.28      # bank in shares of the rock; its height beside a boulder, m; rock higher than this over the ground is a roof; shaded sand over the ground; a patch of an island rock lower than this goes under
+SHARE, MOST, LEAST, ROOF, CLEAR, LOW, THIN, LIE, FLAKE = 0.40, 0.34, 0.03, 0.06, 0.003, 0.28, 0.20, 0.30, 0.04      # bank in shares of the rock; its height beside a boulder, m; rock higher than this over the ground is a roof; shaded sand over the ground; a patch of an island rock lower than this goes under; with corals: rock lower than this goes under; how steep a drift may stand; m2 of rock level with the sand that go under
 REST = 33      # degrees
 TOE = 0.08      # m: thinner than this the drift runs out flat
 SKY, LINE = 0.55, 0.22      # the shade is painted on the sand and dims the sun there too, which the rock's own shadow does already: so of the sky's light that is hidden only the sky's share of all light goes; and a narrow dark seam where rock and sand touch
@@ -37,6 +40,18 @@ def drawn(path):
     up = lambda P: np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1).astype(float); a = q['attributes']; c = get(a['COLOR_0']); return up(get(a['POSITION'])), up(get(a['NORMAL'])), np.c_[c, np.ones((len(c), 4 - c.shape[1]))], get(q['indices']).reshape(-1, 3).astype(np.int64)
 
 
+def whole(path):      # every corner of a drift this program wrote, as it stands in the file
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; q = J['meshes'][0]['primitives'][0]
+    def get(i): x = J['accessors'][i]; w = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[x['type']]; return np.frombuffer(B, KINDS[x['componentType']][0], x['count'] * w, J['bufferViews'][x['bufferView']].get('byteOffset', 0)).reshape(-1, w)
+    return {k: get(i) for k, i in q['attributes'].items()} | {'F': get(q['indices']).reshape(-1, 3).astype(np.int64)}
+
+
+def grid(sand):
+    """The ground of a level that has no drawn meshes: its grid as blockout_kit.gd draws it, each cell cut from its north-east to its south-west corner (cut the other way a drift lies up to a hand under the sand it is meant to lie on)."""
+    g, Z = sand.g, sand.Z; ny, nx = Z.shape; y, x = np.mgrid[:ny, :nx]; P = np.stack([g['x0'] + x * g['cell'], g['y0'] + y * g['cell'], Z], -1).reshape(-1, 3).astype(float); dy, dx = np.gradient(Z, g['cell']); N = np.stack([-dx, -dy, np.ones(Z.shape)], -1).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True)
+    a = (y * nx + x)[:-1, :-1].ravel(); return P, N, np.ones((len(P), 4)), np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
+
+
 def groups(boxes, near=1.6):      # what stands together gets one bank
     g = []
     for i, (lo, hi) in enumerate(boxes):
@@ -44,12 +59,12 @@ def groups(boxes, near=1.6):      # what stands together gets one bank
     return g
 
 
-def living(reef, a, n, G, C, up=0.35):      # the cells where a coral's body comes within a hand of the ground, and how free the sand is to rise there: 0 in them, 1 a third of a metre away; and to close over low rock: 1 a hand away
+def living(reef, a, n, G, C, up=0.35):      # the cells where a coral's body comes within a hand of the ground, and how free the sand is to rise there: 0 in them, 1 a third of a metre away; to close over crumbs of rock: 1 a hand away; to close over the low parts of a bed: 1 at forty centimetres
     m = np.zeros(G.shape, bool)
     for V in reef:
         if (V[:, :2].max(0) < a).any() or (V[:, :2].min(0) > a + C * n).any(): continue
         q = ((V[:, :2] - a) / C).round().astype(int); k = (q >= 0).all(1) & (q < n).all(1); q, z = q[k], V[k, 2]; k = z < G[q[:, 1], q[:, 0]] + up; m[q[k, 1], q[k, 0]] = True
-    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1)
+    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1), np.clip((d - 0.20) / 0.25, 0, 1)
 
 
 def stands(blocks, a, n, G, C):
@@ -74,6 +89,13 @@ def slide(G, h, C):
     return ND.gaussian_filter(h, 0.7)
 
 
+def blown(dunes, a, n, C):
+    """Sand the place asks for, as heights over its ground: [x, y, r, high] = a low round dune. It closes over the end of a bed that would lie on the sand like a finger, or over a thin sheet of rock in her way."""
+    X, Y = np.meshgrid(a[0] + np.arange(n[0]) * C, a[1] + np.arange(n[1]) * C); h = np.zeros(X.shape)
+    for x, y, r, high in dunes: k = np.clip(1 - np.hypot(X - x, Y - y) / r, 0, 1); h = np.maximum(h, high * k * k * (3 - 2 * k))
+    return h
+
+
 def hidden(rock, sand, C):
     """The share of the sky that rock takes from the sand beside it: how high it stands in sixteen directions, seen from there. A share of the nearest rock's height, as before, drew a grey smudge a metre wide round a stone no higher than a hand, and one over rock the drift had closed over (27 Dec)."""
     t = np.zeros(sand.shape); n = 16
@@ -86,8 +108,30 @@ def hidden(rock, sand, C):
     return ND.gaussian_filter(np.clip(t, 0, 0.58), 1)
 
 
-def bank(shells, ground, tree, rng, reef=(), blocks=()):
-    P, N, col, F = ground; C = 0.09 if max(np.ptp(np.concatenate([v[:, :2] for v, _ in shells]), axis=0)) < 18 else 0.2; roof = ROOF if C < 0.1 else 0.9      # m, a cell: beside a rock as big as an island a wider one will do, and there sand has filled what hangs less than .9 m over it (else its lowest lobes lie on the sand like drops, or a foot looks set on a table), and it goes on up to the middle of a round belly (.38 below)
+def near_top(v, f, ground):      # of a rock as big as an island only what comes near the sand is laid out in cells
+    P = ground[0]; g = P[cKDTree(P[:, :2]).query(v[:, :2])[1], 2]; k = (v[:, 2] > g - 1.0)[f].any(1); u, q = np.unique(f[k], return_inverse=True); return v[u], q.reshape(-1, 3)
+
+
+def bed(h, over_low, hi, near_free, far_free, C):
+    """A low bed of rock under corals (the calm garden, 27 Dec): its lobes of less than a hand's length go under, but for the rock round a coral; the drift over them stands no steeper than sand can lie; and a tip that comes through alone, smaller than a hand, goes under too."""
+    low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < THIN), hi + 0.02, 0), 3), 0.8) * far_free; h = np.maximum(h, low); y, x = np.mgrid[-10:11, -10:11] * C; fan = ND.gaussian_filter(ND.grey_dilation(h, structure=-LIE * np.hypot(x, y)), 1.0) * far_free; h = np.maximum(h, fan)
+    lab, k = ND.label((hi > h) & (hi > -0.03)); crumb = (np.bincount(lab.ravel(), minlength=k + 1) < 12) & (np.r_[0, ND.maximum(hi - h, lab, range(1, k + 1))] < 0.07) if k else np.zeros(1, bool); crumb[0] = False; tip = ND.gaussian_filter(ND.grey_dilation(np.where(crumb[lab], hi + 0.03, 0), 3), 0.8) * near_free
+    return np.max([over_low, low, tip], 0), np.maximum(h, tip)
+
+
+def flakes(h, G, shells, a, C, free):      # rock that lies level with the sand comes through between its corners in flakes: each smaller than a hand is covered
+    n = h.shape; at = np.mgrid[:3 * n[0] - 2, :3 * n[1] - 2] / 3.0; rock = np.full(at.shape[1:], -99.0)
+    for v, f in shells: lay_down(v, f, a[0], a[1], C / 3, np.full(rock.shape, 99.0), rock)
+    for _ in range(4):
+        c = rock - ND.map_coordinates(G + h, at, order=1); lab, k = ND.label((c > -0.002) & (rock > -90))
+        if not k: break
+        few = np.bincount(lab.ravel(), minlength=k + 1) < FLAKE / (C / 3) ** 2; few[0] = False; h = h + ND.maximum_filter(np.where(few[lab], c + 0.012, 0), 7)[::3, ::3]
+    return h
+
+
+def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=()):
+    P, N, col, F = ground; C = 0.09 if len(reef) or max(np.ptp(np.concatenate([v[:, :2] for v, _ in shells]), axis=0)) < 18 else 0.2; roof = ROOF if C < 0.1 else 0.9      # m, a cell: beside a rock as big as an island a wider one will do, and there sand has filled what hangs less than .9 m over it (else its lowest lobes lie on the sand like drops, or a foot looks set on a table), and it goes on up to the middle of a round belly (.38 below)
+    if len(reef): shells = [near_top(v, f, ground) for v, f in shells]
     a = np.min([v[:, :2].min(0) for v, _ in shells], 0) - 4; b = np.max([v[:, :2].max(0) for v, _ in shells], 0) + 4; n = ((b - a) / C).astype(int) + 1; shape = (n[1], n[0])
     def layer(meshes):
         lo, hi = np.full(shape, 99.0), np.full(shape, -99.0)
@@ -102,12 +146,15 @@ def bank(shells, ground, tree, rng, reef=(), blocks=()):
     flat = np.zeros(shape, bool)
     if C > 0.1:      # a patch of rock that shows but nowhere stands a hand's length over the sand looks like spilt paint: it goes under, whole
         lab, cnt = ND.label((hi > 0) & foot, np.ones((3, 3))); tall = np.r_[99.0, ND.maximum(hi, lab, np.arange(1, cnt + 1))] if cnt else np.array([99.0]); flat = tall[lab] < LOW; flat[lab == 0] = False
-    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free = living(reef, a, n, G, C); H = ND.gaussian_filter(np.clip(np.minimum(SHARE * high, MOST) + 0.2 * np.clip(high - MOST / SHARE, 0, None), LEAST, None) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
-    h = ND.gaussian_filter(H * np.clip(1 - d / (0.95 * W), 0, 1) ** 2.4, 1.0); over_low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < 0.06), hi + 0.02, 0), 3), 0.8) * near_free; h = np.maximum(h, over_low); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(flat, hi + 0.10, 0), 5), 1.2)) if flat.any() else h; h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((lo > 0) & (lo < roof) & foot, lo + 0.38, 0), 5), 2.2)) if C > 0.1 else h; h = slide(G, h, C) if C > 0.1 else h
+    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free, far_free = living(reef, a, n, G, C); H = ND.gaussian_filter(np.clip(np.minimum(SHARE * high, MOST) + 0.2 * np.clip(high - MOST / SHARE, 0, None), LEAST, None) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
+    h = ND.gaussian_filter(H * np.clip(1 - d / (0.95 * W), 0, 1) ** 2.4, 1.0); over_low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < 0.06), hi + 0.02, 0), 3), 0.8) * near_free; h = np.maximum(h, over_low); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(flat, hi + 0.10, 0), 5), 1.2)) if flat.any() else h; h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((lo > 0) & (lo < roof) & foot, lo + 0.38, 0), 5), 2.2)) if C > 0.1 else h; h = np.maximum(h, blown(dunes, a, n, C)); h = slide(G, h, C) if C > 0.1 else h
+    if len(reef): over_low, h = bed(h, over_low, hi, near_free, far_free, C)
+    for x, y, r in clear: open_ = np.clip((np.hypot(a[0] + np.arange(n[0]) * C - x, (a[1] + np.arange(n[1]) * C - y)[:, None]) - r) / 1.4, 0, 1); open_ = open_ * open_ * (3 - 2 * open_); h = h * open_; over_low = over_low * open_      # a place that must stay as it is (a root's foot, a den): the drift thins out over 1.4 m before it (over .8 m its edge stood steeper than sand can)
     h = np.maximum(h * h / (h + TOE), over_low); lies = ((h > 0.001) | foot) & (ND.distance_transform_edt(foot) * C < (99 if C < 0.1 else 8 * C)); off = ND.distance_transform_cdt(~lies, 'chessboard'); live = (off <= 2) & ~bare; down = 0.025 * off      # it thins out until it lies along the ground, then runs two cells on, under the drawn sand: cut off where it was still 2 cm thick, its edge stood out as a stair of cells, a jagged line on the sand. (Under a boulder it goes right through: left open there, a hollow of the ledge at her start showed the bare ground through the drift. Under an island 1.6 m are enough)
     shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + LINE * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
     over = ND.gaussian_filter(((lo > roof) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[shows] = np.minimum(dark[shows], 0.62)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
+    if len(reef): h = flakes(h, G, shells, a, C, near_free)
     j, i = np.nonzero(live); ids = np.full(shape, -1); ids[j, i] = np.arange(len(j)); q = np.stack([ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]], -1).reshape(-1, 4); q = q[(q >= 0).all(1)]; V = np.stack([a[0] + i * C, a[1] + j * C, (G + h - down)[j, i]], 1)      # its edge dives under the drawn sand, but is lit as if it lay on it: lit as it dives, it drew a ring round every rock
     K = np.unique(F[k]); own = LinearNDInterpolator(P[K, :2], np.c_[N, col][K]); like = own(V[:, :2]); m = tree.query(V[:, :2])[1]; like = np.where(np.isfinite(like), like, np.c_[N, col][m]); base = like[:, :3]; base /= np.maximum(base[:, 2:], 0.2); hy, hx = np.gradient(h, C); nn = base - np.stack([hx[j, i], hy[j, i], 0 * V[:, 2]], 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     return (V, nn, like[:, 3:], dark[j, i], np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])), (a, C, np.where(bare, np.nan, G + h), dark[tuple(ND.distance_transform_edt(shows, return_indices=True)[1])] if shows.any() and not shows.all() else dark)      # (on the rock itself: the shade of the sand beside it)
@@ -121,20 +168,36 @@ def rise(tops, sand, path, c=0.2):
     R = R[::-1]; L = L[::-1]; open(path, 'wb').write(np.array([lo[0], -(lo[1] + (n[1] - 1) * c), c, n[0], n[1]], '<f4').tobytes() + np.stack([R, L], -1).astype('<f2').tobytes()); print('%s: %d x %d, up to %.2f m' % (path, n[0], n[1], R.max()))      # (rows run north to south, as the game's z does)
 
 
+def beside(shells, was, S, W, ground, near=2.5):
+    """Which stones' drifts must be laid anew when some of a finished place's stones have changed, and which corners of the old drift go with them: the changed ones, whatever stood in one bank with a stone that is gone, and what stands within `near` of a new one where that comes near the sand."""
+    P = lambda v, f: near_top(v, f, ground)[0][:, :2]; key = lambda s: (s['piece'], *np.round(s['at'], 4)); new, old = [key(s) for s in S], [key(s) for s in W]; tn, to = [P(*q) for q in shells], [P(*q) for q in was]
+    bank_of = groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in was]); far = cKDTree(np.concatenate([p for p, k in zip(tn, new) if k not in old] + [p for p, k in zip(to, old) if k not in new]))
+    go = [q for q in bank_of if any(len(to[i]) and far.query(to[i])[0].min() < near for i in q)]; gone = {i for q in go for i in q}; again = [i for i, k in enumerate(new) if k not in old or old.index(k) in gone]; T = cKDTree(np.concatenate(to)); who = np.repeat(np.arange(len(to)), [len(p) for p in to])
+    return again, lambda V: np.isin(who[T.query(V[:, :2])[1]], list(gone))
+
+
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('laid', 'level', 'pieces', 'out')]; ap.add_argument('--corals', action='store_true'); ap.add_argument('--only', default='v8_head_cast,v8_head_ledge,v8_head_ridge'); a = ap.parse_args(); res = os.path.join(HERE, '..', '..')
-    S = [s for s in json.load(open(a.laid))['stones'] if s['piece'].startswith(tuple(a.only.split(',')))]; cast = Cast(a.pieces); g = [drawn(p.replace('res:/', res)) for p in json.load(open(os.path.join(a.level, 'profile.json')))['ground']['drawn'][:2]]
-    near = g[0][0][:, :2].min(0) + 0.5, g[0][0][:, :2].max(0) - 0.5; far = ~((g[1][0][:, :2] > near[0]) & (g[1][0][:, :2] < near[1])).all(1); o = len(g[0][0]); T = g[1][3]; ground = [np.concatenate([g[0][k], g[1][k]]) for k in range(3)] + [np.concatenate([g[0][3], T[far[T].any(1)] + o])]; tree = cKDTree(ground[0][:, :2] + 1e4 * np.r_[np.zeros(o), ~far][:, None])      # the fine sand where it lies, the wide one beyond
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('laid', 'level', 'pieces', 'out')]; ap.add_argument('--corals', action='store_true'); [ap.add_argument(x) for x in ('--keep', '--was', '--also')]; ap.add_argument('--only', default='v8_head_cast,v8_head_ledge,v8_head_ridge'); a = ap.parse_args(); res = os.path.join(HERE, '..', '..')
+    mine = lambda path: [s for s in json.load(open(path))['stones'] if s['piece'].startswith(tuple(a.only.split(',')))]; S = mine(a.laid); cast = Cast(a.pieces)
+    names = json.load(open(os.path.join(a.level, 'profile.json')))['ground'].get('drawn', [])[:2]
+    if names:
+        g = [drawn(p.replace('res:/', res)) for p in names]; near = g[0][0][:, :2].min(0) + 0.5, g[0][0][:, :2].max(0) - 0.5; far = ~((g[1][0][:, :2] > near[0]) & (g[1][0][:, :2] < near[1])).all(1); o = len(g[0][0]); T = g[1][3]; ground = [np.concatenate([g[0][k], g[1][k]]) for k in range(3)] + [np.concatenate([g[0][3], T[far[T].any(1)] + o])]; tree = cKDTree(ground[0][:, :2] + 1e4 * np.r_[np.zeros(o), ~far][:, None])      # the fine sand where it lies, the wide one beyond
+    else: ground = grid(Sand(a.level)); near = np.full(2, 1e9), np.full(2, -1e9); tree = cKDTree(ground[0][:, :2])
     from isle_build import Rock; field = {n: Rock(os.path.join(a.pieces, n + '.sdf'), 2.0) for n in {s['piece'] for s in S} if os.path.exists(os.path.join(a.pieces, n + '.sdf'))}
-    shells = []
-    for s in S: A = np.array(s['at'], float).reshape(3, 4); v, f = cast.shell(s['piece']); shells.append((v @ A[:, :3].T + A[:, 3], f))
+    def lie(rows): return [(v @ A[:, :3].T + A[:, 3], f) for s in rows for A in [np.array(s['at'], float).reshape(3, 4)] for v, f in [cast.shell(s['piece'])]]
+    shells = lie(S); old = None
+    if a.keep:
+        again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
+        out_ = np.bincount(lab, gone(V)) / np.bincount(lab) > .5; k = ~out_[lab]; f = old['F'][k[old['F'][:, 0]]]; u, q = np.unique(f, return_inverse=True); print('kept as they are: %d of %d corners; laid anew: %d stones' % (len(u), len(V), len(S))); old = {n: v[u] for n, v in old.items() if n != 'F'} | {'F': q.reshape(-1, 3)}
     out = []; tops = []; rng = np.random.default_rng(3); reef = []
     if a.corals: from perch import points; R = json.load(open(a.laid))['reef']; reef = [points(f if os.path.exists(f) else e['file'].replace('res:/', res)) @ M[:, :3].T + M[:, 3] for e in R if '/kf_' in e['file'] for f in [os.path.join(res, e['file']).replace('.glb', '_l1.glb')] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
     for q in groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in shells]):
-        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else ())
+        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(json.load(open(a.also or a.laid)).get(w, []) for w in ('clear', 'dunes')))
         if b is not None: out.append(b[0]); tops.append(b[1])
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand'); n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
-    write_glb(a.out, [{'name': 'sand_bank', 'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(((V[:, :2] > near[0]) & (V[:, :2] < near[1])).all(1), 2.0, dark)], 'F': F}]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(F)))
+    new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(((V[:, :2] > near[0]) & (V[:, :2] < near[1])).all(1), 2.0, dark)], 'F': F}
+    if old: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}
+    write_glb(a.out, [{'name': 'sand_bank'} | new]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(new['F'])))
 
 
 if __name__ == '__main__': main()
