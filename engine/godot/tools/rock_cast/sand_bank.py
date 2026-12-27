@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.6.1 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.6.0 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -7,6 +7,8 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
   Where corals stand it stays low (a laid file with a "reef", as a garden's scene): drifted as high as elsewhere it drew the sand up over the ledge's rim, and 54 corals of the calm garden looked as if they grew out of sand again (rooted.py --seen).
   Shaded sand never lies level with the ground under it, and the drift goes on right under the rock: both let the bare ground through as bright shards with hard corners.
   UV2.x: the shade of the rock on it, 1 = open (look/ground_surface.gdshader contact_k). UV2.y = 2 over the fine sand, whose ripples are built as height: a drift with drawn ripples on top showed its outline there.
+
+  Not in here yet: four rules of the calm garden's own round (0.2.4, commit 71476149, with which its ground_bank.glb was made): no front steeper than sand can lie (LIE), crumbs of rock and flakes level with the sand go under (FLAKE), sand stays forty centimetres off a coral where it closes over a ledge's low lobes. Join them before this is run on the garden, or those faults come back.
 
 usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}]}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge]
 Put the file last in the level's ground "drawn". It is lit, drawn and solid as the rest of the sand.
@@ -22,7 +24,6 @@ from rock_way import Cast, Sand, lay_down
 SHARE, MOST, LEAST, ROOF, CLEAR, LOW = 0.40, 0.34, 0.03, 0.06, 0.003, 0.28      # bank in shares of the rock; its height beside a boulder, m; rock higher than this over the ground is a roof; shaded sand over the ground; a patch of an island rock lower than this goes under
 REST = 33      # degrees
 TOE = 0.08      # m: thinner than this the drift runs out flat
-THIN, LIE, FLAKE = 0.20, 0.30, 0.04      # beside boulders: rock lower than this over the ground goes under (not within forty centimetres of a coral, whose rock has to show); no front steeper than this; a flake of rock level with the sand smaller than this, m2, is covered
 SKY, LINE = 0.55, 0.22      # the shade is painted on the sand and dims the sun there too, which the rock's own shadow does already: so of the sky's light that is hidden only the sky's share of all light goes; and a narrow dark seam where rock and sand touch
 KINDS = {5121: (np.uint8, 255.0), 5123: (np.uint16, 65535.0), 5125: (np.uint32, 1.0), 5126: (np.float32, 1.0)}
 
@@ -48,7 +49,7 @@ def living(reef, a, n, G, C, up=0.35):      # the cells where a coral's body com
     for V in reef:
         if (V[:, :2].max(0) < a).any() or (V[:, :2].min(0) > a + C * n).any(): continue
         q = ((V[:, :2] - a) / C).round().astype(int); k = (q >= 0).all(1) & (q < n).all(1); q, z = q[k], V[k, 2]; k = z < G[q[:, 1], q[:, 0]] + up; m[q[k, 1], q[k, 0]] = True
-    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1), np.clip((d - 0.20) / 0.25, 0, 1)
+    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1)
 
 
 def stands(blocks, a, n, G, C):
@@ -101,21 +102,12 @@ def bank(shells, ground, tree, rng, reef=(), blocks=()):
     flat = np.zeros(shape, bool)
     if C > 0.1:      # a patch of rock that shows but nowhere stands a hand's length over the sand looks like spilt paint: it goes under, whole
         lab, cnt = ND.label((hi > 0) & foot, np.ones((3, 3))); tall = np.r_[99.0, ND.maximum(hi, lab, np.arange(1, cnt + 1))] if cnt else np.array([99.0]); flat = tall[lab] < LOW; flat[lab == 0] = False
-    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free, far_free = living(reef, a, n, G, C); H = ND.gaussian_filter(np.clip(np.minimum(SHARE * high, MOST) + 0.2 * np.clip(high - MOST / SHARE, 0, None), LEAST, None) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
+    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free = living(reef, a, n, G, C); H = ND.gaussian_filter(np.clip(np.minimum(SHARE * high, MOST) + 0.2 * np.clip(high - MOST / SHARE, 0, None), LEAST, None) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
     h = ND.gaussian_filter(H * np.clip(1 - d / (0.95 * W), 0, 1) ** 2.4, 1.0); over_low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < 0.06), hi + 0.02, 0), 3), 0.8) * near_free; h = np.maximum(h, over_low); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(flat, hi + 0.10, 0), 5), 1.2)) if flat.any() else h; h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((lo > 0) & (lo < roof) & foot, lo + 0.38, 0), 5), 2.2)) if C > 0.1 else h; h = slide(G, h, C) if C > 0.1 else h
-    if C < 0.1:      # beside boulders: low lobes of a ledge read as something spilt on the sand and go under, with a front no steeper than sand can lie (one of 40 degrees showed the teeth of its cells in the sun); a tip of rock smaller than a hand that comes through alone reads as a shard
-        low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < THIN), hi + 0.02, 0), 3), 0.8) * far_free; y, x = np.mgrid[-10:11, -10:11] * C; fan = ND.gaussian_filter(ND.grey_dilation(np.maximum(h, low), structure=-LIE * np.hypot(x, y)), 1.0) * far_free; h = np.maximum(h, fan); over_low = np.maximum(over_low, low)
-        lab, cnt = ND.label((hi > np.maximum(h, over_low)) & (hi > -0.03)); crumb = np.r_[False, (np.bincount(lab.ravel(), minlength=cnt + 1)[1:] < 12) & (ND.maximum(hi - h, lab, np.arange(1, cnt + 1)) < 0.07)] if cnt else np.zeros(1, bool); over_low = np.maximum(over_low, ND.gaussian_filter(ND.grey_dilation(np.where(crumb[lab], hi + 0.03, 0), 3), 0.8) * near_free)
     h = np.maximum(h * h / (h + TOE), over_low); lies = ((h > 0.001) | foot) & (ND.distance_transform_edt(foot) * C < (99 if C < 0.1 else 8 * C)); off = ND.distance_transform_cdt(~lies, 'chessboard'); live = (off <= 2) & ~bare; down = 0.025 * off      # it thins out until it lies along the ground, then runs two cells on, under the drawn sand: cut off where it was still 2 cm thick, its edge stood out as a stair of cells, a jagged line on the sand. (Under a boulder it goes right through: left open there, a hollow of the ledge at her start showed the bare ground through the drift. Under an island 1.6 m are enough)
     shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + LINE * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
     over = ND.gaussian_filter(((lo > roof) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[shows] = np.minimum(dark[shows], 0.62)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
-    rock = np.full(fine.shape, -99.0)
-    for v, f in shells if C < 0.1 else (): lay_down(v, f, a[0], a[1], C / 3, np.full(fine.shape, 99.0), rock)
-    for _ in range(4 if C < 0.1 else 0):      # rock that lies level with the sand comes through between its corners in flakes
-        c = rock - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1); lab, cnt = ND.label((c > -0.002) & (rock > -90))
-        if not cnt: break
-        few = np.bincount(lab.ravel(), minlength=cnt + 1) < FLAKE / (C / 3) ** 2; few[0] = False; h = h + ND.maximum_filter(np.where(few[lab], c + 0.012, 0), 7)[::3, ::3]
     j, i = np.nonzero(live); ids = np.full(shape, -1); ids[j, i] = np.arange(len(j)); q = np.stack([ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]], -1).reshape(-1, 4); q = q[(q >= 0).all(1)]; V = np.stack([a[0] + i * C, a[1] + j * C, (G + h - down)[j, i]], 1)      # its edge dives under the drawn sand, but is lit as if it lay on it: lit as it dives, it drew a ring round every rock
     K = np.unique(F[k]); own = LinearNDInterpolator(P[K, :2], np.c_[N, col][K]); like = own(V[:, :2]); m = tree.query(V[:, :2])[1]; like = np.where(np.isfinite(like), like, np.c_[N, col][m]); base = like[:, :3]; base /= np.maximum(base[:, 2:], 0.2); hy, hx = np.gradient(h, C); nn = base - np.stack([hx[j, i], hy[j, i], 0 * V[:, 2]], 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     return (V, nn, like[:, 3:], dark[j, i], np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])), (a, C, np.where(bare, np.nan, G + h), dark[tuple(ND.distance_transform_edt(shows, return_indices=True)[1])] if shows.any() and not shows.all() else dark)      # (on the rock itself: the shade of the sand beside it)

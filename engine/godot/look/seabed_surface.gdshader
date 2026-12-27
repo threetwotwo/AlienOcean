@@ -161,7 +161,7 @@ void fragment() {
 		v_fr = w_fill_here(wpos, wnorm, z, up);
 		AO = ao_reef(min(AO, s_ao), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		v_fr *= ao_own(AO, ALBEDO, reef_tier >= 0 ? 1.0 : 0.0);
-		v_skin.z = s_ao;
+		v_skin.z = skin_is(3.0) ? 1.0 : s_ao;      // (a sea fan is all twigs: the screen takes its own net for a closed-in gap, and a rose fan went to brick)
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up);   // nits; Godot applies the exposure

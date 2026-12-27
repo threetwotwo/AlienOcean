@@ -135,7 +135,7 @@ float coral_rose(vec3 h) { return clamp(4.0 * min(h.r - h.b, h.b - h.g + 0.15), 
 vec3 coral_sunny(vec3 f) { float v = clamp(5.0 * min(f.b - f.r, f.r - f.g), 0.0, 1.0); return vec3(1.0 + 0.08 * v, 1.0, 1.0 - 0.06 * v); }
 vec3 coral_skin_under(vec3 c, float d) {
 	float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float rose = coral_rose(h), warm = coral_warm(h);
-	return mix(mix(life_body.x + 0.09 * rose, 0.80, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(0.66 * rose, 0.4 * warm), (0.5 - 0.5 * life_form.x) * warm));
+	return mix(mix(life_body.x + 0.09 * rose, 0.90, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(0.66 * rose, 0.4 * warm), (0.5 - 0.5 * life_form.x) * warm));
 }
 // the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
 vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float warm = coral_warm(h); return vec3(0.95 - 0.14 * warm, 0.95, 0.95) * mix(h * mix(vec3(1.0), h, 0.38 - 0.30 * warm), vec3(1.0), 0.10 + 0.08 * coral_rose(h)) * smoothstep(0.0, 0.40, t); }
