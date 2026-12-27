@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The water behind her jets: two soft streams of fine bubbles beside her legs (27 Dec, girl's body thread; Gary asked "Are you happy with the jet", and we were not: "two thin white stripes lying on her trousers")
+- What you will see: with the button down each jet throws a pale cloud that starts narrow at the nozzle, swells, tears and is gone after half a second, with single round bubbles in it. The two streams pass between her hips and the hands that steer, not over her legs, and bend behind her in a turn.
+- CAUSE: a stream was drawn as one tube. Anything with an outline reads as an object: narrow it was a white stripe in the garden's sun, wide it was a cone of glass. `adapters/godot/jet_wash.gd` 2.0.0 + `look/jet_wash.gdshader`: 110 puffs a second and jet, each written once when it is born and moved, slowed, swollen and torn by the graphics card alone, so her step pays only for the new ones. The trail is as long at 30 pictures a second as at 120 (the tube was not).
+- `girl_pack.gd` CANT: her jets blow 37 degrees outward. Straight back the water had to cross her trousers.
+- For any ducted jet: Atlas and the ships set `wide` (their nozzle's radius) and `throw`.
+- `tools/girl_film.gd`: pictures that are not saved no longer make the sea work out its waves (0.8 s each on a cloud machine): a film of single pictures takes 40 s, was 4 minutes and more.
+
 ## The jets on her backpack belong to her swimming (27 Dec, girl's body thread; Gary: "you can move on to how thrusters fit into swimming. Good seamless transitions")
 - What you will see: press the button and her last pull runs straight on into the jets: the petals open, one good kick, then her legs rest, her body is long and her hands, a little out, steer the turns. Two frothy streams stand behind the pack. Let go and she rides on for a moment and takes the next stroke out of that ride. Half pressed she keeps stroking and the jets help. She breathes harder on the jets and calms down after them.
 - BEFORE: the boost was a dolphin kick nobody saw a reason for; the jets on her back turned, but pushed nothing. Now they are the thrust: `swimmer_locomotion.gd` JET_*, _jet_step(); top speed 5.0 m/s and the time to reach it as before, but the push swells and eases (at most 6.9 m/s2, was 19.9), and strokes never stop for a gap: at the change she is never slower than her ride.

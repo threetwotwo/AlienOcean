@@ -128,12 +128,17 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 			if rub: var again := inv * p; var more := _lie(again) + _puff(s, again.y) - again.z; if more > 0.0: p = _link(tail_p[i - 1], p + away * more * 1.4, dir)      # it lies on her jacket, not in it
 			var u := v + ((p - tail_p[i]) / h - v).limit_length(TAIL_FAST); tail_v[i] = u.lerp(v, 1.0 - exp(-TAIL_RUB * h)) if rub else u; tail_p[i] = p; dir = (dir * 0.35 + (p - tail_p[i - 1]) / TAIL.seg * 0.65).normalized()
 
-## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn
+## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn. The jets are canted: outward, so that the water passes beside her
+## legs and not over them (straight back it lay on her trousers as two white stripes; Gary's film of 27 Dec), and a little up from her back
+const CANT := [0.65, 0.06]      # rad: outward (between her hip and the hand that steers), away from her back
 func nozzles() -> Array:
 	var out := []
 	for k in ["prop_l", "prop_r"]:
-		if part[0].has(k) and is_inside_tree(): var x: Transform3D = (part[0][k] as Node3D).global_transform.orthonormalized(); out.append([x.origin - x.basis.z * 0.016, -x.basis.z])
+		if part[0].has(k) and is_inside_tree(): var x: Transform3D = (part[0][k] as Node3D).global_transform.orthonormalized(); out.append([x.origin - x.basis.z * 0.016, _cant(-x.basis.z, k == "prop_l")])
 	return out
+
+func _cant(d: Vector3, left: bool) -> Vector3:
+	var b := global_transform.basis.orthonormalized(); var s: Vector3 = b.x * (part[0]["prop_l" if left else "prop_r"].global_position - part[0]["prop_r" if left else "prop_l"].global_position).dot(b.x); return (d + s.normalized() * tan(CANT[0]) + b.z * tan(CANT[1])).normalized()
 
 func _link(from: Vector3, p: Vector3, dir: Vector3) -> Vector3:      # one length away, and never folded back on the link before it
 	var w := p - from; if w.dot(dir) < 0.25 * w.length(): w += dir * (0.25 * w.length() - w.dot(dir) + 1e-5)
