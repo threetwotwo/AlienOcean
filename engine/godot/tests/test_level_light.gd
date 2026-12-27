@@ -16,6 +16,7 @@
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
 ##   T23 "cloud_sand": the picture of a place's reefs is 1 on a stone and 0 on sand 5 m from it, and knows nothing of what lies buried; a level that does not say it keeps its shade on the sand
+##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
 extends SceneTree
@@ -176,5 +177,17 @@ func _gaps() -> void:
 	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
 	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e) * (1.0 - shut), open)"))
 	SunMap.drop_level(self)
+	# T24: the tall fans within 8 m of where she starts have the sun from foot to tip at every moment (the least the slow lobes of a place's rim leave it is .77 of its r)
+	var at0: Array = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")).spawn.at; var least := 1.0; var fans := 0
+	for q: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/scene.json")) as Dictionary).reef:
+		if not String(q.file).contains("_fan_tall"): continue
+		for f: Array in q.at:
+			if Vector2(f[3] - at0[0], f[7] - at0[1]).length() > 8.0: continue
+			fans += 1
+			for up_m: float in [0.0, 1.0, 2.0]:
+				var in_: Vector2 = enter.call([f[3], f[7], f[11] + up_m]); var open := 0.0
+				for z: Dictionary in g.places: open = maxf(open, float(z.get("sunny", 0.0)) * (1.0 - smoothstep(0.35, 1.0, in_.distance_to(enter.call(z.at)) / (0.77 * float(z.r)))))
+				least = minf(least, open)
+	_say("T24 the %d tall fans at her start keep %.2f of their sun in the deepest drifting shade" % [fans, least], fans == 2 and least > 0.9)
 	var base := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.base)
 	for q: Dictionary in g.get("places", []).filter(func(q: Dictionary) -> bool: return float(q.get("sunny", 0.0)) >= 0.0): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)
