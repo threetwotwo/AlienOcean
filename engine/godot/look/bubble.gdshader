@@ -269,10 +269,15 @@ void vertex() {
 	float t0 = MODEL_MATRIX[2].x, a0 = MODEL_MATRIX[2].y, cap_y = MODEL_MATRIX[2].z;
 	float t_cap = INSTANCE_CUSTOM.x, t_end = INSTANCE_CUSTOM.y, w = INSTANCE_CUSTOM.z, tau = INSTANCE_CUSTOM.w;
 	float seed = COLOR.x; float kind = COLOR.y;
+	bool clings = kind > 1.35 && kind < 1.5; vec3 wall = v0;      // kind 1.4 (adapters/godot/held_air.gd): a bead that sits on her suit or hair, with seven small ones round it. v0 is then the way out of the cloth, COLOR.b how many of the seven are still there
+	if (clings) {
+		v0 = vec3(0.0); float k = UV2.x, h = fract(seed * 17.3 + k * 0.618), g = fract(seed * 91.7 + k * 0.7549);
+		if (k > 0.5) { vec3 e = normalize(cross(wall, vec3(0.31, 0.2, 0.93))); float an = TAU * h, d = 0.006 + 0.032 * sqrt(g); p0 += (e * cos(an) + cross(wall, e) * sin(an)) * d - wall * (d * d * 4.0 + a0 * 0.4); a0 *= mix(0.62, 0.28, sqrt(g)) * smoothstep(0.0, 0.12, COLOR.b * 1.12 - fract(h * 7.0 + g)); seed = h; }
+	}
 	float t = now - t0;
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	v_alpha = 0.0; big_v = 0.0; v_lump = vec4(0.0);
-	bool froth = kind > 1.5; float draft = COLOR.b;
+	bool froth = kind > 1.5; float draft = clings ? 0.0 : COLOR.b;
 	p_c = p_t0 = p_t1 = p_t2 = p_gl = vec4(0.0); p_tr = vec4(0.0); p_ax = vec4(0.0, 1.0, 0.0, 0.0);
 	POSITION = vec4(0.0, 0.0, 2.0, 1.0);          // dead / hidden slot: a point outside the view
 	if (a0 > 0.0 && t >= 0.0 && t < t_end + POP_S && cam.y < water_y) {
@@ -293,7 +298,7 @@ void vertex() {
 		c.y = y_max - a_cap * (max(xq, 0.0) + log(1.0 + exp(-abs(xq))));
 		c += drift_now - D0;                         // it rides the water (current, swell orbit), as the motes
 		bool slips = kind > 1.1 && kind < 1.5; vec3 su = vec3(0.0, 1.0, 0.0);      // slipping along under rock: straight on, pressed against it, swaying a little (the same sway from leg to leg)
-		if (slips) { float sp = max(length(v0), 0.02); vec3 fw = v0 / sp; su = normalize(su - fw * fw.y + vec3(0.0, 0.001, 0.0)); c = p0 + v0 * t + cross(su, fw) * a0 * 0.45 * sin(now * 6.0 + ph); q = 0.0; wk = 0.0; }
+		if (slips) { float sp = max(length(v0), 0.02); vec3 fw = v0 / sp; su = normalize(su - fw * fw.y + vec3(0.0, 0.001, 0.0)); c = p0 + v0 * t + cross(su, fw) * a0 * (clings ? 0.0 : 0.45) * sin(now * 6.0 + ph); q = 0.0; wk = 0.0; if (clings) su = wall; }
 		if (ball.w > 0.0) { vec3 o = c - ball.xyz; float far = max(length(o), 0.001) / ball.w; if (far < 1.8) c = ball.xyz + o / far * pow(1.0 + pow(far, 8.0), 0.125); }
 		float z = max(water_y - c.y, 0.0);
 		float a = grown(a0, z0, z);
@@ -356,7 +361,7 @@ void vertex() {
 			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? -2.0 : 1.0 - kind);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
-			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = big;
+			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = clings ? 3.0 : big;      // (kind 1.4: a bead that sits on cloth or hair. Its back is the dry side of the cloth, a mirror: silver, less seen through)
 			v_lump = vec4(0.090 * big, 0.060 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
 		}
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];
