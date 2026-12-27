@@ -20,7 +20,7 @@
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
-##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them, "walls": [name, ...] and those that belong to these walls of it, all of them (tools/blockout/one_wall.py)
+##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them, "walls": [name, ...] and those that belong to these walls of it, all of them (tools/blockout/one_wall.py), "not": [kinds left out]
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
 ##   beside   [files of the same kind]: parts of the place that belong to others than the picture's lead, each with its own stones, rubble, drifted sand ("ground"), "ways" (they win over the record's of that name) and "pools" of sun
 ##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are
@@ -188,6 +188,7 @@ static func _borrowed(q: Dictionary) -> Dictionary:
 	var f: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(q.of)) as Dictionary).forest.duplicate(); var a := deg_to_rad(float(q.from[2])); var o := Vector2(q.from[0], q.from[1]); var life := []
 	var turned := func(v: Array, by: Vector2) -> Array: var h := Vector2(v[0], v[1]).rotated(a) + by; return [h.x, h.y, v[2]]
 	for r: Array in f.life:
+		if q.get("not", []).any(func(k: String) -> bool: return String(r[0]).begins_with(k)): continue
 		var p: Array = turned.call(r[1], o)
 		if r.size() > 7 and r[7] in q.get("walls", []): pass
 		elif r.size() > 7 or not q["in"].any(func(b: Array) -> bool: return p[0] > b[0] and p[1] > b[1] and p[0] < b[2] and p[1] < b[3]): continue
