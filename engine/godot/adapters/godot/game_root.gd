@@ -144,7 +144,6 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	for n in level.get("plugs", []): register_plug(n)
-	if level.get("ground") is Dictionary and level.ground.get("h") is PackedFloat32Array and not level.ground.even: world_root.set_level_depth(level.ground)      # how deep the water round it is
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
@@ -272,7 +271,7 @@ func _physics_process(_delta: float) -> void:
 		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
-		girl.head_visible = cam.shot != "first_person"
+		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)
 		girl.draw(f.body_alpha)
 	else:
 		girl.draw(1.0)
@@ -397,7 +396,7 @@ var level := {}                                # BlockoutLevel.build() result of
 
 func _build_lagoon() -> void:
 	if not kit_level.is_empty():
-		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y)
+		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, world_root.take_level)
 		spawn_feet = level.spawn; spawn_swim = true
 		schools.append_array(level.schools)
 		return

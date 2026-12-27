@@ -59,7 +59,7 @@ void fragment() {
 	float metal = step(sur.y, -0.5); sur.y = max(sur.y, 0.0); float rub = 0.0; float silt = 0.0;
 	if (baked > 0.5 && UV2.x >= 0.0) {
 		vec4 k = texture(tex_skin, UV2); vec4 m = texture(tex_mark, UV2); vec3 d = k.rgb * 2.0 - 1.0;
-		if (halves > 0.5) { d = d * abs(d) * 0.8; if (v_at.x < 0.0) d.x = -d.x; d += normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+		if (halves > 0.5) { d = d * abs(d) * 0.8; if (v_at.x + part_at.x < 0.0) d.x = -d.x; d += normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 		NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * d, 0.0)).xyz);
 		open = k.a; rub = m.r; silt = m.g; base = mix(base, vec3(0.83, 0.34, 0.03), m.b); float ink = 0.5 - m.a; base = mix(base, vec3(0.045, 0.065, 0.085), clamp(ink / max(fwidth(m.a), 0.02) + 0.5, 0.0, 1.0));
 	}

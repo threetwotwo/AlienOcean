@@ -340,7 +340,7 @@ def by_eye(LV, M):
     from . import coats
     from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
     for m in out:
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
     return out
@@ -367,8 +367,8 @@ def by_reader(LV):
 
 
 def seen_fins(LV):
-    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, rims, lead, root, as record.py takes them}"""
-    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'rims', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
+    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, ray_film, rims, lead, root, as record.py takes them}"""
+    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'ray_film', 'hem', 'rims', 'split', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
 
 
 def drawn(p, M):
@@ -394,7 +394,7 @@ def dress(D, P):
     D, P = copy.deepcopy(D), copy.deepcopy(P); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); G.pop('scales', None); G.pop('living', None); G.update({k: P['ground'][k] for k in ('scales', 'living') if k in P['ground']}); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
-    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
+    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'ray_film', 'hem', 'rims', 'split', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
     ax = D['record'].get('outline', {}).get('_living_axis')

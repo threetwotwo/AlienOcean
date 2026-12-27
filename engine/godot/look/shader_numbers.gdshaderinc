@@ -67,6 +67,8 @@ global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
 global uniform float water_floor_sun;   // the share of the floor round a thing that lies in the sun and sends its light back up (a level's "floor_sun"); 1 = all of it
 global uniform float reef_fill_form;   // how far the water's soft light comes from the sun's side rather than from straight up (a level's "fill_form"); 0 = from straight up
 global uniform float reef_shade_water;   // how much of the water's own light a cast shadow still gets, however closed in (a level's "shade_water"); 0 = none on top
+global uniform float reef_coral_lit;   // how far a coral takes light as any round thing does (a level's "coral_lit"; look/coral_life); 0 = its coat glows along every outline
+global uniform float reef_coral_grain;   // its skin up close as fine even bumps in place of soft dents and ringed cups (a level's "coral_grain"); 0 = the skin of 26 Dec
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
 global uniform float reef_fish_shade;   // 1 = rock and coral shade the fish (look/creature_light CREATURE_PLACE), 0 = none of it is read (AO_FISH_SHADE, to time it)

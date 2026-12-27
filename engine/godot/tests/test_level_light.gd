@@ -15,12 +15,13 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
-##   T23 "cloud_sand": the picture of a place's reefs is 1 on a stone and 0 on sand 5 m from it, and knows nothing of what lies buried; a level that does not say it keeps its shade on the sand
-##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
+##   T25 the corals' new skin ("coral_lit", "coral_grain") stays in the level that asks
 ##   T22 the water's own light in deep shade ("shade_water") stays in the level that asks
 ##   T21 the soft light's side and strength from below ("floor_sun", "fill_form") stay in the level that asks
 ##   T20 soft distance ("far_soft") stays in the level that asks
 ##   T19 how much of the sun a closed-in spot loses ("gap_dark", "sand_seam") stays in that level
+##   T23 "cloud_sand": the picture of a place's reefs is 1 on a stone and 0 on sand 5 m from it, and knows nothing of what lies buried; a level that does not say it keeps its shade on the sand
+##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
 extends SceneTree
@@ -89,6 +90,9 @@ func _bounce(level: Node) -> void:
 	var hollow: Array = []
 	for w: Dictionary in [{"shade_water": 0.9}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); hollow.append(wr.of_level("shade_water", 0.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T22 the water's own light in the hollows of the place that asks: %s, in another's none: %s" % hollow, hollow == [0.9, 0.0])
+	var coat := []
+	for w: Dictionary in [{"coral_lit": 0.6, "coral_grain": 1.0}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); coat.append([wr.of_level("coral_lit", 0.0), wr.of_level("coral_grain", 0.0)]); WorldRoot.drop_level_water(level); wr.apply(-1.0)
+	_say("T25 the corals' new skin in the place that asks: %s, in another's none: %s" % coat, coat == [[0.6, 1.0], [0.0, 0.0]])
 	SunMap.reefs = {}; var box := BoxMesh.new(); box.size = Vector3(6, 4, 2); SunMap.stand(Transform3D(Basis.IDENTITY, Vector3(4, 0, 2)) * box.get_faces(), func(_x: float, _z: float) -> float: return 0.0)      # half in the sand
 	SunMap.stand(Transform3D(Basis.IDENTITY, Vector3(-20, -3, -15)) * box.get_faces(), func(_x: float, _z: float) -> float: return 0.0)      # and one that lies under it
 	var pic := SunMap.reef_picture(SunMap.reefs.keys()); SunMap.reefs = {}; var seen: Array = []; var o: Vector4 = pic[1]

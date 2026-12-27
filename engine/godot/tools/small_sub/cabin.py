@@ -2,6 +2,7 @@
 x forward, y left, z up, metres; the ball's middle is 0. Every size below comes from a body: hers (1.45 m) and grown-ups from a small woman to a tall man (5th percentile woman, 95th man:
 NC State Ergonomics Center, Anthropometry Summary Tables: lower leg .35 to .47, seat to back of knee .44 to .55, hips .31 to .39, shoulders .41 to .57, elbow over the seat .19 to .29, reach .62 to .83)."""
 from blend import *
+import math
 R=1.15; DOOR=-.62
 FLOOR=-.77                    # its top
 HIP=.085                      # a hip joint over the cushion it sits on
@@ -14,25 +15,37 @@ GRIP=(.33,.262,.150)          # middle of a grip from the driver's hips: elbow a
 GAP=.012
 def spine(z):      # how far the backrest's face lies behind the hips at height z over the cushion: filled at the loins, then leaning 14 degrees
     return np.interp(z,[-.10,.0,.10,.20,.32,.46],[-.150,-.150,-.128,-.142,-.180,-.226])
+PACK=(.132,.150,.050)      # the gap in the driver's back (half its width, its floor over the cushion, how round its corners are): open at the top like a seat in a fire engine, so that she sits down with her pack on. Her pack: .24 wide, .24 high, .115 deep (girl_pack.gd)
+def gap(y,z,k=0.): return rbox([y-PACK[0]-k,PACK[1]-k-z],PACK[2])
+def pillars(y,z,w): return np.sqrt(np.maximum(y-w+.075,0)**2+np.maximum(z-.375,0)**2)-.075      # the two sides end round
 def pilot(X,Y,Z):      # the driver's cushions: a pan with raised sides and a front that falls away, a back that holds the loins and ends under the shoulder blades
     x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; top=-.018+.030*np.clip((y-.09)/.12,0,1)**2-.055*np.clip((x-.17)/.12,0,1)**2
     pan=smax(rbox([np.abs(x-.075)-.225,y-.235,np.abs(z+.05)-.09],.05),z-top,.03)
-    w=np.interp(z,[0,.28,.46],[.225,.215,.165]); f=spine(z)+.55*y*y; back=smax(smax(rbox([np.abs(x-f+.030)-.034,y-w,np.abs(z-.225)-.225],.032),np.sqrt((np.maximum(y-.06,0))**2+(np.maximum(z-.32,0))**2)-.135,.03),-9.,.01)
+    w=np.interp(z,[0,.28,.46],[.225,.222,.215]); f=spine(z)+.55*y*y; back=smax(smax(rbox([np.abs(x-f+.030)-.034,y-w,np.abs(z-.225)-.225],.032),pillars(y,z,w),.02),-gap(y,z),.030)
     pad=limb(x,y,z+.0,[(-.10,.285,.205),(.17,.285,.212)],[.040,.040]); pad=smax(pad,.196-z,.012)
     return np.minimum(smin(pan,back,.035),pad)
 def pilot_shell(X,Y,Z):      # what carries them: one bent shell, two arms that end under the grips, a foot on two rails
-    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; f=spine(z)+.55*y*y; w=np.interp(z,[0,.28,.46],[.245,.235,.18])
-    s=smax(rbox([np.abs(x-f+.082)-.024,y-w,np.abs(z-.19)-.27],.022),np.sqrt((np.maximum(y-.06,0))**2+(np.maximum(z-.32,0))**2)-.150,.03); s=smin(s,rbox([np.abs(x-.055)-.235,y-.245,np.abs(z+.105)-.035],.03),.07)
+    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; f=spine(z)+.55*y*y; w=np.interp(z,[0,.28,.46],[.245,.240,.232])
+    s=smax(smax(rbox([np.abs(x-f+.082)-.024,y-w,np.abs(z-.19)-.27],.022),pillars(y,z,w)-.004,.02),-gap(y,z,.004),.020); s=smin(s,rbox([np.abs(x-.055)-.235,y-.245,np.abs(z+.105)-.035],.03),.07)
     s=smin(s,limb(x,y,z,curve([(-.20,.20,.02),(-.17,.275,.12),(-.09,.290,.172),(.17,.290,.178),(.29,.270,.115)],20),np.full(21,.027)),.04)
     s=smin(s,rbox([np.abs(x-.02)-.085,y-.085,np.abs(z+.24)-.13],.04),.07); return smin(s,rbox([np.abs(x-.03)-.20,np.abs(y-.13)-.026,np.abs(z+SEAT-.012)-.018],.012),.03)
 def _q(X,Y): return np.hypot(X+.02,Y)
-def _z(X): return np.interp(X,[-.80,-.45,-.12,.0],[.435,.40,.215,.185])      # the back's upper edge over the cushion: shoulder blades behind, an arm rest at the open ends
+def _z(X): t=np.clip((-X-.02)/.60,0,1); return .185+.25*t*t*(3-2*t)      # the back's upper edge over the cushion: shoulder blades behind, falling in one curve to an arm rest at the open ends
 def _wall(X,Y,Z): return np.sqrt(X*X+Y*Y+Z*Z)-(R-.030)
 def _split(Y,g): return np.abs(np.abs(Y)-.305)-g
+def _c(z): return .955+.17*np.clip(z,0,.5)-.022*np.exp(-((z-.13)/.09)**2)      # how far out the middle of the back stands at height z: it leans, and is filled at the loins
+ROLL=.072      # so much of the cushion rolls over the upper edge of its shell
 def sofa(X,Y,Z):      # one cushioned line round the back wall; the middle of its seat is a piece of its own and folds up over the way in
-    y=np.abs(Y); q=_q(X,Y); z=Z-Z0; h=_z(X); c=.955+.17*np.clip(z,0,.5)-.022*np.exp(-((z-.13)/.09)**2)
-    b=rbox([np.abs(q-c)-.058,np.abs(z-h/2+.05)-h/2-.05],.050); b=smax(b,X+.02,.06); b=smax(b,_wall(X,Y,Z),.02); b=smax(b,.010-np.abs(y-.305),.022)
+    y=np.abs(Y); q=_q(X,Y); z=Z-Z0; h=_z(X); c=_c(z)
+    b=rbox([np.abs(q-c)-.058,np.abs(z-h/2+.05)-h/2-.05],.050); b=smax(b,X+.02,.06); b=smax(b,_wall(X,Y,Z),.02); b=smax(b,.010-np.abs(y-.305),.022); b=smax(b,np.minimum(q-c+.006,(h-ROLL)-z),.022)
     top=-.012-.05*np.clip((X+.33)/.12,0,1)**2; s=smax(smax(np.abs(z+.05)-.05,q-.93,.03),X+.205,.07); s=smax(s,z-top,.02); s=smax(s,.310-y,.030); s=smax(s,_wall(X,Y,Z),.02); return smin(s,b,.035)
+LOW=-.125      # the shell's lower edge under the top of the cushion
+def _arc(X,Y): return np.arctan2(np.abs(Y),-(X+.02))
+def sofa_shell(X,Y,Z):      # what carries the cushions and what the sea sees of the sofa: one bent shell from arm rest to arm rest, pressed in once behind each place, its foot on the plinth
+    y=np.abs(Y); q=_q(X,Y); z=Z-Z0; h=_z(X)-ROLL-.006; t=q-_c(z); H=h-LOW; v=(z-LOW)/H-.5
+    s=rbox([np.abs(t-.014)-.038,np.abs(v)*H-H/2],.014); s=smax(s,X+.075,.03); u=np.abs(_arc(X,Y)); g=np.where(u<.5*(.27+.40),u-.245,np.abs(u-.86)-.44)
+    k=rbox([g+0.*z,np.abs(v)*H-H*.5+.055],.060); s=smax(s,-smax(k,.029-t,.022),.030)
+    f=smax(rbox([np.abs(q-.90)-.10,np.abs(z-LOW+.0)-.016],.014),X+.25,.03); f=smax(f,.555-np.hypot(X-DOOR,Y),.02); return smax(smin(s,f,.05),_wall(X,Y,Z)+.004,.01)
 def sofa_flap(X,Y,Z):
     z=Z-Z0; top=-.012-.05*np.clip((X+.33)/.12,0,1)**2; return smax(rbox([np.abs(X+.505)-.300,np.abs(Y)-.300,np.abs(z+.05)-.05],.035),z-top,.02)
 def sofa_base(X,Y,Z):      # the plinth, set back so that heels find room; it leaves the way in free
@@ -58,6 +71,10 @@ def console(X,Y,Z):      # a tongue that grows out of the sill between the scree
     y=np.abs(Y); t=np.interp(X,[q[0] for q in TOP],[q[1] for q in TOP]); w=np.interp(X,[.55,.70,.86,.95],[.112,.122,.105,.135]); d=np.interp(X,[.55,.62,.80,.90],[.034,.044,.075,.150])
     u=np.maximum(np.abs(X-.745)-.190+.05,0); v=np.maximum(y-w+.05,0); return smax(np.sqrt(u*u+v*v)-.05,np.maximum(Z-t,t-d-Z),.022)
 def dash_all(X,Y,Z): return smin(dash(X,Y,Z),console(X,Y,Z),.05)
-FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
+FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,sofa_shell=sofa_shell,pilot=pilot,pilot_shell=pilot_shell)
 HINGE=(-.80,0.,Z0-.03)
-def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step,half=False)
+HID=dict(sofa=sofa_shell,sofa_shell=sofa)      # each hides the other's inner side: those triangles go to what is seen
+def build(name,step=.0105):
+    V,F=made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step,half=False)
+    if name in HID: F=F[(HID[name](*V.T)>-.004)[F].any(1)]; u,i=np.unique(F,return_inverse=True); V,F=V[u],i.reshape(F.shape)
+    return V,F
