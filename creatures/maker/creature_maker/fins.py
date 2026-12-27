@@ -1233,6 +1233,7 @@ def _run_on(rec):
         PB = L.get('prepattern') or {}
         if not (PB.get('outlines') and L.get('run_on')): continue
         rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
+        top = lab_to_lin(L['heart']['lab']) if (L.get('heart') or {}).get('down') else rgb      # (a bar that melts from one colour into another down the flank runs on over the back fin in its upper one)
         # places: the same outlines where a reader saw them, [[x, y], ...] in SL. Over a fin they are taken as they are: told in half depths of the body, a line in the lower fin near the tail's root, where the
         # body is a sixth of its depth, jumped by a fin ray's length wherever the made body was a hair thinner than the traced one (a butterflyfish, 25 Dec)
         for o, seen in zip(PB['outlines'], PB.get('places') or [None] * len(PB['outlines'])):
@@ -1240,10 +1241,11 @@ def _run_on(rec):
                 if seen is not None: return _smooth_ring(np.asarray(seen, float))
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on'])))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on']), np.asarray(top, float)))
     return out
 
 
+RUN_SOFT = 0.014  # DEFAULT (SL): over this a bar that runs on into a fin's foot melts into the fin, and as far its side goes in and out by the fine lines between the rays
 STANDS = 0.3      # DEFAULT: a fin stands in a band of the coat when it is rooted over this share of its length along the fish
 
 
@@ -1523,10 +1525,12 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
-        for poly, rgb, rgb_edge, w_, soft_, up_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
-            d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
+        for poly, rgb, rgb_edge, w_, soft_, up_, top_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+            soft_ = soft_ if up_ > 1 else max(soft_, RUN_SOFT); d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any() or not (key == 'caudal' or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
-            d_[g_] = _poly_sd(O_, q[g_]); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            if up_ <= 1:      # (a bar that runs on into a fin's foot only lies between its rays: it goes by their lines, keeps their light and dark and melts into the fin. Laid flat with an edge it was a blue disc on a sergeant major's back fin, 27 Dec)
+                rgb = top_ if key.startswith('dorsal') else rgb; lit_ = col.sum(-1); near_ = m & (tv < up_ + 0.2); rgb = rgb * np.clip(lit_ / max(float(np.median(lit_[near_])) if near_.any() else 1.0, 1e-4), 0.6, 1.6)[..., None]; rgb_edge = rgb
+            d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True

@@ -305,6 +305,9 @@ def test_a_bar_runs_part_of_the_way_up_a_fin():
     lay = lambda r: dict(kind='grown', express='soft', lab=[20., 0, -5], run_on=r, prepattern=dict(outlines=[[[0.3, -0.2], [0.4, -0.2], [0.4, 0.4], [0.3, 0.4]]]))
     got = fins._run_on(dict(paint=dict(grown=[lay(True), lay(0.38), lay(False)])))
     assert [g[5] for g in got] == [9.0, 0.38]
+    # 27 Dec: a bar black at the back and blue below lay on the back fin's foot as a blue disc; there it runs on in the colour it has at the back (`heart` with `down`), any other bar in its own
+    a, b, c = fins._run_on(dict(paint=dict(grown=[dict(lay(0.38), heart=dict(lab=[5., 0, 0], down=[-0.4, 0.8])), dict(lay(0.38), heart=dict(lab=[5., 0, 0])), lay(0.38)])))
+    assert a[6].max() < 0.5 * a[1].max() and np.allclose(b[6], b[1]) and np.allclose(c[6], c[1])
 
 
 def test_a_head_is_scaled_where_its_record_says():
