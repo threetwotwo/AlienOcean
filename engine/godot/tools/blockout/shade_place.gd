@@ -1,8 +1,9 @@
-## Shade place 0.1.0 (26 Dec 2026): where fish that shun the light can hang by day in a kit level: under a roof, free water round them, little of the open water's light. For blockout/blockout_dwell.gd (mind "shade").
+## Shade place 0.1.1 (27 Dec 2026): where fish that shun the light can hang by day in a kit level: under a roof, free water round them, little of the open water's light. For blockout/blockout_dwell.gd (mind "shade").
 ## The file holds {"at": [x, y, z over the sea], "r": m, "dark": the most of the open water a place may see (0.22), "seen": 1.0, "way": [[x, y, z], [x, y, z]] a stretch of her way (places that stand in her camera's picture for "seen" metres of it are the front of the room, where they hang while nothing worries them)}; this fills in "spots": [x, y, z (engine metres), how much of the upper half of the water is open there 0 .. 1, x and z of the way the light comes from, 1 = the front of the room].
 ## Most small corals are drawn only and stop no ray: their places come from scene.json, their sizes from their models. Run again when stones or corals move:
 ##   godot --headless --path . --script res://tools/blockout/shade_place.gd -- res://sandboxes/calm_garden/profile.json res://world_dress/calm_garden_shade.json
 extends "res://tools/blockout/graze_place.gd"
+const Rig := preload("res://adapters/godot/camera_rig.gd")
 const STEP := 0.15        # m between places tried
 const BODY := 0.28        # m: so far round it no sun may fall (its snout and its tail, and as much again: a plate as it is drawn is ragged at its rim where the one that stops rays is whole)
 const ROOM := 0.17        # m free round each: half a fish deep and more
@@ -22,7 +23,7 @@ func _run() -> void:
 		ray.from = q; ray.to = p; return space.intersect_ray(ray).is_empty()      # both ways: from inside a stone, a hollow shell, a ray leaves unhindered
 	var dark := float(rec.get("dark", DARK)); var eyes := []; var seen := int(rec.get("seen", 1.0) * 4.0)
 	if rec.has("way"):
-		var w: Array = rec.way.map(func(q): return Vector3(q[0], q[2] + y0, -q[1])); var on: Vector3 = (w[1] - w[0]).normalized(); for i in int(w[0].distance_to(w[1]) / 0.25): eyes.append(w[0] + on * (i * 0.25 - 1.9) + Vector3.UP * 0.5)
+		var w: Array = rec.way.map(func(q): return Vector3(q[0], q[2] + y0, -q[1])); var on: Vector3 = (w[1] - w[0]).normalized(); for i in int(w[0].distance_to(w[1]) / 0.25): eyes.append(w[0] + on * (i * 0.25 - float(Rig.OVER_BACK.dist) + 0.70) + Vector3.UP * (float(Rig.OVER_BACK.shoulder_y) + 0.20))      # her camera, by its own numbers (27 Dec: it rose 0.4 m and the plate hid three of the five; measured in a slow visit: 1.55 over her middle, 0.9 behind it)
 		eyes.append(on)
 	var ball := SphereShape3D.new(); ball.radius = ROOM; var room := PhysicsShapeQueryParameters3D.new(); room.shape = ball; room.collision_mask = 1; var got := []; var n := int(r / STEP); var tried := 0
 	for i in range(-n, n + 1): for j in range(-n, n + 1): for k in range(-n, n + 1):
