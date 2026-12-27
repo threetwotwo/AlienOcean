@@ -119,7 +119,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
     turned = bool(rec.get('any')); bare_ = turned or bool(rec.get('rc'))   # any: a rock that may lie on any side (tools/rock_cast), nothing in it is an up, so light is only how open a place is. rc (any too): what depends on the place is left to the shader: the map RC holds no
     # colour, only how high on the living body a point lies, its tone and the share of the quiet kind, and ORM's blue is how much of the light from above comes there
-    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)), turned)   # the living cover has a body: the stone's outline is cushions too
+    if 'corals' in rec and rec.get('swell', 1) > 0: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)), turned)   # the living cover has a body: the stone's outline is cushions too
     own_tone = None
     if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
