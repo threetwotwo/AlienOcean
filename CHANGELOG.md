@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave's films show the roof's shade again (28 Dec, god rays thread; Gary on the film of her air under the roof: "God rays. I thought that was fixed?")
+- What you will see: nothing new in the game, it always had this right. In films of the cave the roof is dark and clean, thin rays stand only under its openings; films of 25 to 27 Dec had white beams in front of the roof and turquoise light all over.
+- CAUSE: to save time the cave's film tool hides what is over 30 m from the bed, and with it hid the surface that `rock_shade.gd` draws its picture with (60 m up the beam). That picture stayed empty, so no rock cut the beams. Now it leaves the helpers' own passes alone (`tests/test_cave_noon.gd` `_only_the_cave`).
+
 ## Thin rays fan out from the sun, as in photos (27 Dec, god rays thread; Gary: "Better, but I think rays can be better still, check photo references?")
 - What you will see: looking up toward the sun under the coral trees, many thin straight rays spread from it over deeper blue, where one broad white cone stood; they shift as the waves pass. Beside six photos (kelp forests, a reef, a mangrove).
 - WHY, 1: in a place with its own light grid a beam has two parts: the lit gap, and the streaks the waves draw in it. The streaks kept water's true strength, the gap took the level's whole glow (7.5) and drowned them. Now both have one strength (`look/god_rays.gdshaderinc` 1.5.0).
