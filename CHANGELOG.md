@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
 - What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
-- kf_star_l1_golden_v280 and kf_star_l2_golden_v280 (kit/hero_star.py 0.3.0, pack golden_stars_v280, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+- kf_star_l1_golden_v281 and kf_star_l2_golden_v281 (kit/hero_star.py 0.3.1, pack golden_stars_v281, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
 
 ## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
 - What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.

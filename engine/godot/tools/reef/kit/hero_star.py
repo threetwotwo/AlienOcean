@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_star.py 0.3.0 (big corals thread, 27 Dec 2026; Gary: "Why don't you like the ringed coral. Does it not happen naturally"): a star coral, a dome whose skin is one ringed cup beside the other.
+"""hero_star.py 0.3.1 (big corals thread, 27 Dec 2026; Gary: "Why don't you like the ringed coral. Does it not happen naturally"): a star coral, a dome whose skin is one ringed cup beside the other.
 The dome's old rings (look/coral_macro.gdshaderinc, UV.y 3 to 4) were cut out of a grid in space: wherever the skin passed between two of its points no ring stood, so they lay scattered like stickers.
 Here the cups live on the coral's own skin. It is shared out among them evenly, small ones at the foot and in the valleys, large ones on top; each cup is a fan of triangles over its own cell, and
 every vertex knows where in its cup it lies: UV2 = the way from the cup's middle, length 1 at the cell's corners. The shader draws mound, rim, dish and blades from that (UV.y 7 to 8; 9 to 10 = the
@@ -15,7 +15,7 @@ import coral_kit as K, kit_export as X, coral_wear as CW
 
 RIM, RISE = .52, .24      # where in its cell a cup's rim stands, and how high over the skin (share of the cell's half width)
 
-WAYS = {"salmon": ("#7d5a49", "#d08a5a", "#f0c593"), "peach": ("#80503f", "#d97f5c", "#f3b592"), "golden": ("#6b3c28", "#cc7142", "#eaa270"), "olive": ("#5b5a2f", "#a79a4e", "#d3c684")}
+WAYS = {"salmon": ("#7d5a49", "#d08a5a", "#f0c593"), "peach": ("#80503f", "#d97f5c", "#f3b592"), "golden": ("#4f3127", "#b9714c", "#efc3a0"), "olive": ("#5b5a2f", "#a79a4e", "#d3c684")}
 
 def stone(at, reach=2.0):
     """the rock under a seat in the garden, in the coral's own axes (metres): points close together on it and their lean. at = the coral's twelve numbers in scene.json"""
@@ -58,6 +58,8 @@ def body(shape, way, rock=None):
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]
     V, W = K.relax(V, F, 8); N = K.normals(V, F); V = V + N * (.007 * CW.noise(V, .11, g, 2))[:, None]; V, W = K.relax(V, F, 3); N = K.normals(V, F); near = K.deep(S, V, .045); sky = K.deep(S, V, .10)
     up = np.clip(V[:, 1] / V[:, 1].max(), 0, 1); v = np.clip(1.5 - (1.6 if o.get("big", 1) == 1 else 2.1) * near + .25 * (N[:, 1]) + (.22 if o.get("big", 1) == 1 else .34) * CW.noise(V, .16, g) - .20 * (1 - up) ** 3, .34 if shape[0] == "a" else .46, 1)[:, None]      # hollows and foot deep, swells light
+    if o.get("big", 1) > 1:      # a very large one is read from afar by its values: the crowns of its swells pale, creases and foot deep, the whole range used
+        s = v[:, 0] - .9 * K.deep(S, V, .07) + .10 * N[:, 1]; thin = np.clip((.36 - near) / .12, 0, 1); s = s - .8 * thin; lo, hi = np.percentile(s[(thin == 0) & (up > .2)], [3, 93]); s = np.clip((s - lo) / (hi - lo), 0, 1); v = (.16 + .84 * s)[:, None]
     heart, live, tip = map(K.srgb, WAYS[way]); w = np.clip((v - .62) / .38, 0, 1); v = np.maximum(v - .55 * np.clip((.045 + .03 * CW.noise(V, .10, g)[:, None] - V[:, 1:2]) / .05, 0, 1), .06); C = heart * (1 - np.minimum(v / .55, 1)) + live * np.minimum(v / .55, 1); C = C * (1 - w) + tip * w
     return dict(V=V * o.get("big", 1), F=F, N=N, C=C, v=v[:, 0], big=o.get("big", 1))
 SHAPES = {"a": dict(seed=6, n=(17, 22), r=(.055, .115), out=(.014, .042)), "b": dict(seed=1, n=(22, 28), r=(.052, .165), out=(.20, .50)),
@@ -80,7 +82,7 @@ def cells(V, F, N, C, gap, seed=5, big=1):
     def nearest(): d, j = cKDTree(S).query(Q, k=8, workers=-1); return j[np.arange(len(j)), ((d / gap) ** 2 - .9 * (s[j] / gap / 2) ** 2).argmin(1)]      # (a large cup's border lies farther out)
     for _ in range(5): j = nearest(); w = np.bincount(j, keep, len(S))[:, None]; S = np.where(w > 0, np.stack([np.bincount(j, Q[:, a] * keep, len(S)) for a in range(6)], 1) / np.maximum(w, 1), S)
     e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
-    for _ in range(6):
+    for turn in range(6):
         j = nearest()
         for _ in range(8):      # a cup is one piece: a scrap of it beyond a crease goes to the cup it lies in
             same = j[e[:, 0]] == j[e[:, 1]]; q = e[same]; part = connected_components(coo_matrix((np.ones(len(q)), (q[:, 0], q[:, 1])), (len(P),) * 2), False)[1]; many = np.bincount(part); first = np.full(len(S), -1)
@@ -89,7 +91,7 @@ def cells(V, F, N, C, gap, seed=5, big=1):
             q = np.concatenate([e, e[:, ::-1]]); q = q[stray[q[:, 0]] & ~stray[q[:, 1]]]; j[q[:, 0]] = j[q[:, 1]]
         t = j[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
         u, c = np.unique(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=0, return_counts=True); bad = np.unique(u[c > 1, 0]); bad = bad[S[bad, 1] > 0]
-        if not len(bad): break
+        if not len(bad) or turn == 5: break      # (never take a cup away after the last sharing out: the corners still count on it)
         S, s = np.delete(S, bad, 0), np.delete(s, bad)      # a cup pinched in two makes room for its neighbours
     return S[:, :3], t
 
@@ -100,7 +102,7 @@ def build(z, gap, flesh, much):
     S, Sn, Sc = on(S); D, Dn, Dc = on(S[T].mean(1)); step = [{} for _ in S]
     for t, (a, b, c) in enumerate(T):      # round each cup: from the triangle left of an edge to the one right of it
         for i, j, k in ((a, b, c), (b, c, a), (c, a, b)): step[i][j] = (t, k)
-    calm = np.ones(len(S)) if z["big"] == 1 else np.clip((z["v"][tree.query(S)[1]] - .30) / .50, .15, 1); g = np.random.default_rng(8); own = np.full(len(S), much) if z["big"] == 1 else np.clip(much * (.75 + .45 * CW.noise(S, .35, g) + g.normal(0, .22, len(S))), .08, .75)      # a very large one: cups lie flatter in the creases, and patches of it have paler or duller animals
+    calm = np.ones(len(S)) if z["big"] == 1 else np.clip((z["v"][tree.query(S)[1]] - .14) / .40, .15, 1); g = np.random.default_rng(8); own = np.full(len(S), much) if z["big"] == 1 else np.clip(much * (.75 + .45 * CW.noise(S, .35, g) + g.normal(0, .22, len(S))), .08, .75)      # a very large one: cups lie flatter in the creases, and patches of it have paler or duller animals
     out = [[] for _ in range(6)]; fine, flat, m, lost = [], [], 0, 0; wide = []
     for i, s in enumerate(step):
         if len(s) < (4 if z["big"] == 1 else 3): lost += 1; continue
@@ -113,7 +115,7 @@ def build(z, gap, flesh, much):
             n = Sn[i]; A = np.cross([1.0, 0, 0] if abs(n[2]) > .70 else [0, 0, 1.0], n); d = D[ring] - S[i]; ring = [ring[q] for q in np.argsort(np.arctan2(d @ np.cross(n, A), d @ A))]
         n = Sn[i]; swap = abs(n[2]) > .70; A = K.unit(np.cross([1.0, 0, 0] if swap else [0, 0, 1.0], n)); B = np.cross(n, A); d = D[ring] - S[i]; u = np.c_[d @ A, d @ B]; l = np.linalg.norm(u, axis=1); u /= l[:, None]; R = l.mean(); k = len(ring); e = np.arange(k); f = (e + 1) % k; wide.append(R)
         nn = Sn[i] + .55 * (Dn[ring] - Sn[i]); lift = RISE * R * np.clip(R / (.5 * gap), .5, 1.2) * calm[i]
-        P = [S[i][None], S[i] + RIM * d + nn * lift, D[ring]]; out[0] += P; out[1] += [Sn[i][None], nn / np.linalg.norm(nn, axis=1)[:, None], Dn[ring]]; out[2] += [((1 - own[i]) * Sc[i] + own[i] * flesh * Sc[i].sum())[None], Sc[i] + .55 * (Dc[ring] - Sc[i]), Dc[ring]]
+        P = [S[i][None], S[i] + RIM * d + nn * lift, D[ring]]; out[0] += P; out[1] += [Sn[i][None], nn / np.linalg.norm(nn, axis=1)[:, None], Dn[ring]]; out[2] += [((1 - own[i]) * Sc[i] + own[i] * flesh * Sc[i].sum() * (1 if z["big"] == 1 else .72))[None], Sc[i] + .55 * (Dc[ring] - Sc[i]), Dc[ring]]
         out[3] += [np.zeros((1, 2)), RIM * u, u]; out[4] += [np.tile([R, 9.0 if swap else 7.0], (2 * k + 1, 1))]; a, b = m + 1, m + 1 + k
         fine += [np.c_[np.full(k, m), a + e, a + f], np.c_[a + e, b + e, b + f], np.c_[a + e, b + f, a + f]]; flat += [np.c_[np.full(k, m), b + e, b + f]]; m += 2 * k + 1
     P, n, c, uv2, uv = [np.concatenate(o) for o in out[:5]]; print("STAR %d cups, %d with a broken border, cell half width mm %s" % (len(wide), lost, (np.percentile(wide, [5, 50, 95]) * 1e3).round(1))); return P, n, c, uv2, uv, np.concatenate(fine), np.concatenate(flat)
