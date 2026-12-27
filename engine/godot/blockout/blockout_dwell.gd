@@ -77,6 +77,28 @@ func _lay() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = ball; mm.instance_count = at.size()
 	for i in at.size(): mm.set_instance_transform(i, at[i]); mm.set_instance_color(i, cs[i])
 	var mi := MultiMeshInstance3D.new(); mi.name = "Eggs"; mi.multimesh = mm; mi.material_override = m; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 12.0; add_child(mi)
+	cleared = _weed(at)
+
+## Before his mate lays, he bites the place clean: no blade of the tree's lawn stands among the eggs or a finger beside them. (Plants of adapters/godot/giant_flora.gd: 16 numbers each, a plant of no size is not drawn.)
+const CLEAN := 0.028
+var cleared := 0
+func _weed(eggs_: Array[Transform3D]) -> int:
+	var near := {}; var n := 0; var top: Node = self
+	for e in eggs_: near[Vector3i((e.origin / CLEAN).round())] = true
+	while top.get_parent() is Node3D: top = top.get_parent()
+	for flora in top.find_children("*", "GiantFlora", true, false): for mi in flora.get_children():
+		if not mi is MultiMeshInstance3D: continue
+		var box: AABB = (mi as MultiMeshInstance3D).global_transform * (mi as MultiMeshInstance3D).multimesh.get_aabb()
+		if DisplayServer.get_name() != "headless" and not box.grow(0.2).has_point(mind.eggs): continue
+		var mm: MultiMesh = mi.multimesh; var rows := mm.buffer; var some := false
+		for i in rows.size() / 16:
+			var c := Vector3i((mi.global_transform * Vector3(rows[i * 16 + 3], rows[i * 16 + 7], rows[i * 16 + 11]) / CLEAN).round()); var hit := false
+			for dx in [-1, 0, 1]: for dy in [-1, 0, 1]: for dz in [-1, 0, 1]: hit = hit or near.has(c + Vector3i(dx, dy, dz))
+			if not hit: continue
+			for k in [0, 1, 2, 4, 5, 6, 8, 9, 10]: rows[i * 16 + k] = 0.0
+			some = true; n += 1
+		if some: mm.buffer = rows
+	return n
 
 func _make_silt() -> void:                    # a jet of water lifts a handful of sand
 	silt = Silt.new(); silt.life = 5.0; silt.k = 0.0035; silt.s0 = 0.085; silt.every = 0.06
