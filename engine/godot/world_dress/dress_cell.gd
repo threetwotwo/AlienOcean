@@ -173,11 +173,10 @@ func _template(p: String, optional := false) -> Node3D:
 ## the rest as DXT1/5. Uncompressed RGBA8 cost 4-8x the memory (an 2048 map 22 MB with mips; compressed 3-5 MB).
 func _image_tex(path: String, normal := false) -> Texture2D:
 	if _tex.has(path): return _tex[path]
-	var img := Image.load_from_file(path)
+	var packed := RenderingServer.get_rendering_device() != null and OS.get_environment("AO_TEX_RAW") != "1"
+	var img := Kept.map(path, normal) if packed else Image.load_from_file(path)
 	if img == null: _tex[path] = null; return null
-	img.generate_mipmaps(normal)
-	if RenderingServer.get_rendering_device() != null and OS.get_environment("AO_TEX_RAW") != "1":
-		img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
+	if not packed: img.generate_mipmaps(normal)
 	var k := "tex_mb_bake" if (baked_dir != "" and path.begins_with(baked_dir)) or path.contains("/baked/") else "tex_mb_tiles"   # texture memory (pass check: baked maps <= 32 MB)
 	stats[k] = float(stats.get(k, 0.0)) + img.get_data_size() / 1.0e6
 	_tex[path] = ImageTexture.create_from_image(img)
@@ -193,7 +192,7 @@ func _bake_dir(p: String) -> String:
 	return baked_dir
 
 ## The colours a place gives a rock that may lie on any side (tools/rock_cast): crown, body, seam of the ruling kind, and which quiet kind goes with it. A step darker and quieter than cover.py's: these lie flat in the sun, where the garden's own shades read as bread crust and meat (both garden threads, 27 Dec).
-const COATS := {"gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
+const COATS := {"sage": ["908e6d", "63604f", "313529", "olive"], "gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
 	"olive": ["848c6a", "5c664c", "2a342a", "olive"], "mauve": ["96828e", "705e6e", "382e42", "mauve"]}
 func _coat_of_place(m: ShaderMaterial, coat: String) -> void:
 	var c: Array = COATS.get(coat, COATS["gold"]); var q: Array = COATS[c[3]]

@@ -23,16 +23,16 @@ def ribs(rho, th, ph):      # 1 on a crest, -1 in a groove. rho = way from the s
     n = np.maximum(2 * np.pi * rho / RIB, 1e-3); e = np.log2(np.maximum(n / 9, 1)) + .30 * np.sin(4 * th + ph[1]) + .22 * np.sin(11 * th + ph[0]); e = np.maximum(e, 0); k = np.floor(e); f = np.clip((e - k - .25) / .75, 0, 1); f = f * f * (3 - 2 * f); w = th + .10 * np.sin(rho * 9 + ph[0]) + .05 * np.sin(rho * 21 + ph[1])
     a = 9 * 2 ** k; one = np.cos(a * w + np.pi * (k > 0)); two = np.cos(2 * a * w + np.pi); return (one * (1 - f) + two * f) * np.clip(rho / .10 - .3, 0, 1)      # (a crest forks: a groove opens in its middle)
 
-def leaf(S, c, R, g, k, t, dish, lobes, ruffle, tilt, stem, drop, deep=.0085):
-    """One plate into S. c = its middle, stem = (x, z) of what it grew from, drop = how far its trumpet reaches down there, deep = height of the ribs. Returns share of its own reach, for paint."""
+def leaf(S, c, R, g, k, t, dish, lobes, ruffle, tilt, stem, drop, deep=.0085, teeth=1.0, lip=.60):
+    """One plate into S. c = its middle, stem = (x, z) of what it grew from, drop = how far its trumpet reaches down there, deep = height of the ribs, teeth = how far each rib stands out over the rim (1 = a point of 3 cm: a saw on a large leaf), lip = how much thinner the rim is than the middle. Returns share of its own reach, for paint."""
     i0, i1, sl = S.box([c[0] - R * 1.35, c[1] - .25 * R - drop - .1, c[2] - R * 1.35], [c[0] + R * 1.35, c[1] + .5 * R + .1, c[2] + R * 1.35], .02); X, Y, Z = S.axes(i0, i1); x, z = X[:, :1, :] - c[0], Z[:, :1, :] - c[2]; x, z = np.broadcast_arrays(x, z)
     ph, ph2 = g.uniform(0, 6.28, 8), g.uniform(0, 6.28, 2)
     def reach(x, z):
         th = np.arctan2(z, x); A = lambda n, i: np.cos(n * th + ph[i]); return R * (1 + .035 * A(2, 0) + .05 * A(lobes, 1) + .022 * A(lobes * 2 + 1, 2) - .05 * (.5 + .5 * A(lobes, 3)) ** 4), A
     Rt, A = reach(x, z); ro = np.hypot(x, z); qx, qz = x + c[0] - stem[0], z + c[2] - stem[1]; rho = np.hypot(qx, qz); rib = ribs(rho, np.arctan2(qz, qx), ph2); u = ro / Rt; th_ = np.arctan2(z, x)
-    loud = np.clip(.55 + .35 * np.sin(5 * th_ + ph[2]) + .30 * np.sin(12 * th_ + ph[6]), .05, 1.1); Rt = Rt + .015 * loud * rib * np.clip(u, 0, 1) ** 3 + .010 * np.sin(23 * np.arctan2(z, x) + ph[7]) * A(3, 5)
+    loud = np.clip(.55 + .35 * np.sin(5 * th_ + ph[2]) + .30 * np.sin(12 * th_ + ph[6]), .05, 1.1); Rt = Rt + .015 * teeth * loud * rib * np.clip(u, 0, 1) ** 3 + .010 * np.sin(23 * np.arctan2(z, x) + ph[7]) * A(3, 5)
     zs = c[1] + dish * R * u ** 2 + tilt[0] * x + tilt[1] * z + ruffle * R * np.clip(u, 0, 1.15) ** 4 * (A(lobes + 2, 4) + .6 * A(2 * lobes + 3, 5)) - drop * np.exp(-(rho / (.30 * R)) ** 1.3)
-    gx, gz = np.gradient(zs[:, 0, :], S.h); lean = np.sqrt(1 + gx ** 2 + gz ** 2)[:, None, :]; tt = t * (1.15 - .60 * np.clip(u, 0, 1) ** 1.5)      # thin where it is young
+    gx, gz = np.gradient(zs[:, 0, :], S.h); lean = np.sqrt(1 + gx ** 2 + gz ** 2)[:, None, :]; tt = t * (1.15 - lip * np.clip(u, 0, 1) ** 1.5)      # thin where it is young
     side = (Y - zs) / lean; d = np.hypot(np.maximum(ro - (Rt - tt), 0) * .92, side) - tt - deep * np.clip(1.25 - .7 * u, .45, 1) * rib * np.where(side > 0, 1, -.60); S.join(sl, d.astype(np.float32), k)
     def share(V): x, z = V[:, 0] - c[0], V[:, 2] - c[2]; return np.hypot(x, z) / reach(x, z)[0]
     share.rib = lambda V: ribs(np.hypot(V[:, 0] - stem[0], V[:, 2] - stem[1]), np.arctan2(V[:, 2] - stem[1], V[:, 0] - stem[0]), ph2); return share
