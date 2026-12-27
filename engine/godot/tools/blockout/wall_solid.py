@@ -1,7 +1,7 @@
 """The Canyons' walls as solid rock, for a level that shows them from outside (27 Dec 2026). In the Canyons they are shells: only what is seen from the canyon was kept. A back sewn onto a shell leaves a seam
 (tried, and Gary saw its holes), so here shell and back are never two things: the shell is read as the front of a mass, the mass is worked out as one field and skinned once.
   python3 tools/blockout/wall_solid.py shells <raw folder> <out folder> <name> PIECE,PIECE,...      -> <name>_00: those shells as one closed rock. What is wrapped by them (winding number) is rock; away from them it wears in beds and blocks
-  python3 tools/blockout/wall_solid.py grown <raw folder> <out folder> <name> WALL                   -> <name>_00: one of picture_walls.WALLS grown in a box that holds all of it (in the Canyons its box saws it off)
+  python3 tools/blockout/wall_solid.py grown <raw folder> <out folder> <name> WALL [cap]             -> <name>_00: one of picture_walls.WALLS grown in a box that holds all of it (in the Canyons its box saws it off)
 Each writes _col and _shade too (coral_trees_bake.gd makes them .res), and says how many open edges stand over the sand: that must be 0."""
 import base64, glob, json, os, sys
 import numpy as np
@@ -93,15 +93,16 @@ def shells(RAW, OUT, name, pieces):
     F[[0, -1]] = -1; F[:, [0, -1]] = -1; F[:, :, [0, -1]] = -1; v, t, _, _ = marching_cubes(F, 0., spacing=(FINE,) * 3); v, t = big_parts(v + lo, t, 6000); v, t = closed(*CL.skin_down(v, t, .3)); nn = normals(gaussian_filter(F, .8), FINE, lo); t = outward(v, t, nn); Nv = nn(v)
     d, i = tree.query(v, k=6); own = np.clip(1.3 - d[:, 0] / .6, 0, 1)[:, None]; paint = PW.stone_paint(PW.to_picture(v).astype(float), t, 19, 1.3)[0]; paint = paint / paint.mean(0) * ROCK; C = own * K[i].mean(1) + (1 - own) * np.c_[paint, bare_sky(v, Nv)]; off = cKDTree(v[t].mean(1)).query(V[few])[0]; print('new skin from the old fronts, m: half', np.percentile(off, [50, 90, 99]).round(2)); write(OUT, name, v, Nv, C, t)
 
-def grown(RAW, OUT, name, wall):
+def grown(RAW, OUT, name, wall, cap=''):
     P, lo, hi, h, seed, _, _, keep = PW.WALLS[wall]; P = [[*p[:2], max(p[2], lo[1] + 1.5 * (p[0] == 1 and p[8] > 5)), *p[3:]] for p in P]      # (their long spine ran on past the box: now it begins in it)
     q = np.array(P, float); ends = np.r_[q[:, 1:4] - (q[:, 9:12] + 1.), q[:, 1:4] + (q[:, 9:12] + 1.)][np.r_[q[:, 0], q[:, 0]] == 0]
     for r in q[q[:, 0] == 1]: R = max(r[7], r[8]) * r[9:12] + 1.6; ends = np.r_[ends, [r[1:4] - R, r[1:4] + R, r[4:7] - R, r[4:7] + R]]
     a, b = np.array(lo, float), np.array(hi, float); a[:2] -= np.ceil(np.maximum(a[:2] - ends.min(0)[:2], 0) / h) * h; b[:2] = np.maximum(b[:2], ends.max(0)[:2]); PW.WALLS[wall] = (P, tuple(a), tuple(b), *PW.WALLS[wall][3:]); F, o, cell = PW.grown(wall); print(wall, 'box', lo[:2], hi[:2], 'now', a[:2].round(1), b[:2].round(1), '; rock at its sides', int((F[[1, -2]] > 0).sum() + (F[:, [1, -2]] > 0).sum()))
     old = [FC.read(f) for f in glob.glob(os.path.join(RAW, 'pic%s_0?.raw' % wall))]; ov, ok = np.concatenate([a[0] for a in old]), np.concatenate([a[2] for a in old])
     n = int(round(THIN / cell[0])) | 1; e = np.ones(F.shape, bool); q = np.round((ov - o) / cell).astype(int); q = q[((q >= 0) & (q < F.shape)).all(1)]; e[tuple(q.T)] = 0; e = np.clip(distance_transform_edt(e) * cell[0] - .8, 0, 1); thick = gaussian_filter(maximum_filter(minimum_filter(F, n), n), 1.); F = F + e * (np.minimum(F, thick) - F)      # a bed worn thinner than that is gone: it stood over the top like torn paper. The front is left alone
+    z = o[2] + cell[2] * np.arange(F.shape[2]); w = np.clip((z - ov[:, 2].max() + 1.9) / .5, 0, 1) * (cap == 'cap'); shut = minimum_filter(maximum_filter(F, n + 2), n + 2); whole = gaussian_filter(maximum_filter(minimum_filter(shut, n), n), 1.); F = F + w * (whole - F)      # "cap": its highest bed lies on the wall, no slot under it: against the light it was a torn sheet
     F = np.pad(F[:, :, :], ((0, 0), (0, 0), (1, 0)), constant_values=-1); o = o - [0, 0, cell[2]]; v, t, _, _ = marching_cubes(F, 0., spacing=tuple(cell)); v, t = big_parts(v + o, t, 1500); full = cKDTree(v), PW.paint(wall, v, t); v, t = CL.skin_down(v, t, keep); nn = normals(gaussian_filter(F, .5), cell[0], o); t = outward(v, t, nn); Nv = nn(v); dz, _ = settled(v, t); v[:, 2] -= dz; print('caps go down', np.unique(dz).round(2), 'm')
     d, i = cKDTree(ov).query(v); own = np.clip(1.5 - d / .4, 0, 1)[:, None]; c = full[1][full[0].query(v, k=4)[1]].mean(1)      # the front keeps the colour and the sky it has in the Canyons
     write(OUT, name, v, Nv, own * ok[i] + (1 - own) * np.c_[c + CALM * (c.mean(0) - c), bare_sky(v, Nv)], t)
 
-if __name__ == '__main__': os.makedirs(sys.argv[3], exist_ok=True); globals()[sys.argv[1]](*sys.argv[2:6])
+if __name__ == '__main__': os.makedirs(sys.argv[3], exist_ok=True); globals()[sys.argv[1]](*sys.argv[2:])
