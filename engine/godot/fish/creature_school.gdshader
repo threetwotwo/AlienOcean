@@ -541,6 +541,21 @@ void fold_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
 	turn2(V, N, T, w.xy, w.z * (w.w < 1.5 ? mix(d.x, d.y, clamp(w.w, 0.0, 1.0)) : w.w < 2.5 ? d.z : d.w));
 }
 
+// The tail is a fan of springy rays, not a plate (27 Dec, Gary: "Tails need to be better too"). The swim wave gave every point of a slice the same way aside, so the whole fan swung as one stiff
+// board from its root to its tips. A living one is led by its two stout edges: the thin middle trails behind them and the fan cups the water, the upper lobe goes farther aside than the lower
+// one and ahead of it, the tips trail their own rays, and the fan stands tallest at mid stroke and draws in where it turns back. Measured on swimming fish: the upper lobe farther by 15 % (chub
+// mackerel) to 50 % (bluegill), the lower one 6 to 7 % of a beat behind it (Lauder 2000), the tail a fifth taller at mid stroke than at its turning points (Flammang and Lauder 2008).
+uniform vec4 tail_flex = vec4(0.0);      // creature_school_mesh.gd tail_give: the longest ray's reach from its hinge, where on it the give begins (body lengths), the outermost rays' angle from straight back (rad), how far the fan gives (0 = a plate, 1 = a soft fan)
+const vec3 TAIL_LAG = vec3(0.01, 0.085, 0.22);      // beats behind the wave: at the upper lobe's tip, at the lower one's, and what the thin middle has at the same reach (ESTIMATE: it closes the fan into a shallow cup)
+const float TAIL_TIP_LAG = 0.06;         // ESTIMATE: ... and what every tip trails its own ray by
+const float TAIL_LEAD = 0.16;            // MEASURED (above): the upper lobe swings this much farther than the wave, the lower one this much less
+const float TAIL_BREATH = 0.38;          // MEASURED (above), as a share of the way it folds: how far it draws in where it turns back
+vec3 tail_wave(vec2 p, vec2 hinge, float ph, float U) {      // how far aside this point of the fan stands; how much of the give it has; its place across the fan, -1 lower edge .. 1 upper edge
+	vec2 e = p - hinge; float q = clamp((length(e) - tail_flex.y) / max(tail_flex.x - tail_flex.y, 1e-4), 0.0, 1.0), u = clamp(atan(e.y, max(-e.x, 1e-4)) / tail_flex.z, -1.0, 1.0); q *= sqrt(q);
+	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q);
+	return vec3((1.0 + TAIL_LEAD * u * q) * lateral(0.5 - p.x, ph - 6.2831853 * lag, U).x, q, u);
+}
+
 // Every fish its own (core/m36_individual, creature_school_mesh.gd who_table): one number a fish, two rows of four. Its build is laid on last, over whatever the head
 // and the fins are doing; its coat in fragment(), all of it worked out from the species' one map.
 uniform float who_on = 0.0;
@@ -617,7 +632,11 @@ void vertex() {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
-		if (fold_on > 0.5) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fold_pose(fv, fn, ft, CUSTOM3, texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0)); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
+		if (fold_on > 0.5) {
+			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0);
+			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * a * a / max(a * a + b * b, 1e-9); }
+			fold_pose(fv, fn, ft, CUSTOM3, fd); VERTEX = fv; NORMAL = fn; TANGENT = ft;
+		}
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
 	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
@@ -649,6 +668,14 @@ void vertex() {
 	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; vec3 wave = amp * lateral(sl, ph, U);
 	float back_of = (1.0 - COLOR.b) * fin_back_reach, thr = smoothstep(THREAD.x, THREAD.y, back_of);
 	if (thr > 0.0) wave = mix(wave, amp * vec3(thread_sway(s - back_of, back_of, ph, U), (thread_sway(s - back_of, back_of + 0.02, ph, U) - thread_sway(s - back_of, back_of - 0.02, ph, U)) / 0.04, 0.0), thr);
+	float rise = 0.0;      // how steeply the fan leans aside from its lower edge to its upper one
+	if (tail_flex.w > 0.0 && fold_on > 0.5 && CUSTOM3.w > 2.5) {
+		const float H = 0.004; vec2 at = rest.xy; vec3 here = tail_wave(at, CUSTOM3.xy, ph, U);
+		if (here.y > 0.0) {
+			wave.x = amp * here.x; wave.y = amp * (tail_wave(at - vec2(H, 0.0), CUSTOM3.xy, ph, U).x - tail_wave(at + vec2(H, 0.0), CUSTOM3.xy, ph, U).x) / (2.0 * H);
+			rise = amp * (tail_wave(at + vec2(0.0, H), CUSTOM3.xy, ph, U).x - tail_wave(at - vec2(0.0, H), CUSTOM3.xy, ph, U).x) / (2.0 * H);
+		}
+	}
 	float w = wave.x, dw = clamp(wave.y, -0.9, 0.9);
 	vec2 turn = vec2(bend); if (head_on > 0.5) turn.y += texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).x;
 	vec3 line = spine_line(sl, turn);
@@ -661,7 +688,7 @@ void vertex() {
 	float fsw = 1.0 - COLOR.g; if (fsw > 0.003) w += fsw * amp * lateral(s - back_of, ph - 6.2831853 * fin_sway_delay, U).x;
 	float back = line.x - dw * dw * max(sl - 0.5, 0.0) / 6.0;      // (the wave takes its length out of the body too)
 	VERTEX.xz = vec2(0.5 - spine_at.x - back, line.y) + w * vec2(sin(line.z), cos(line.z)) + (VERTEX.x - 0.5 + sl) * ahead + VERTEX.z * aside;
-	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y).xzy);
+	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y - rise * NORMAL.z).xzy);
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
