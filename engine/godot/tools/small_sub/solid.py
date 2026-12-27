@@ -8,34 +8,31 @@ for q in j['nodes']:
     for p in j['meshes'][q['mesh']]['primitives']:
         V=get(p['attributes']['POSITION'])+np.array(q['translation']); A_.append(V)
         if j['materials'][p['material']]['name']=='hull' and q['name']=='body': H.append(V)
-H=np.vstack(H); A_=np.vstack(A_); L=[]
-def way(P,R,n,lo=0.,hi=1.,k=1.):
-    for t in np.linspace(lo,hi,n): i=t*(len(P)-1); q=[np.interp(i,range(len(P)),P[:,a]) for a in range(3)]; L.append((q[0],q[1],q[2],k*float(np.interp(t,np.linspace(0,1,len(R)),R))))
-way(ch.ARM,ch.ARM_R,9,.06,.97); L.append((-1.52,1.10,-.52,.50)); L.append((-.46,.66,-1.20,.14)); L.append((-1.10,1.34,-.20,.16)); L.append((-.62,.93,-.86,.12)); L.append((-1.74,.17,-.70,.16)); L.append((0.,0.,1.225,.11)); L.append((ch.LIFT[0],ch.LIFT[1],-.36,.30)); L.append((ch.LIFT[0],ch.LIFT[1],-.60,.30))
-for f in (15,26,37,47): a=np.radians(f); L.append((1.265*np.cos(a),1.265*np.sin(a),ch.Z_L,.235))
-way(ch.RIB,np.array(ch.RIB_W),9,.12,1.,.92); way(ch.P_([(x,ch.TANK[0],ch.TANK[1]) for x in (-1.38,.90)],24),[.165,.165],7)
-for P in ch.LEGS: way(P,[.17,.13,.13],2,.15,.65)
-M=[(1.215,0,-.63,.165),(1.20,.2,-.625,.165),(1.07,.16,-.90,.12),(.95,.18,-1.05,.13),(.62,0,-1.17,.24),(-1.36,0,-.62,.36),(-1.38,.3,-.60,.40),(.50,0,-1.27,.20),(.30,.16,-1.26,.18),(.80,.18,-1.17,.19),(-1.36,0,-1.06,.19),(-1.34,.3,-1.06,.17)]; L+=[(x,y,z,r) for x,y,z,r in M]
-for a in range(0,181,45): L.append((.36*np.cos(np.radians(a)),.36*np.sin(np.radians(a)),1.20,.11))
-for a in range(-10,200,30): 
-    q=np.radians(a); x,y=ch.DOOR+.56*np.cos(q),.56*np.sin(q)
-    if y>-.05: L.append((x,max(y,0.),-1.05,.13))
-for x in (.1,.4): L+=[(x,.2,-1.08,.14),(x,.42,-1.05,.12)]
-O=[(0.,0.,0.,1.15)]
-for x,y,z,r in L:
-    for s in ((1,-1) if y>.02 else (1,)): O.append((-y*s,z,-x,r))
-O=np.array(O); d=np.min(np.linalg.norm(H[:,None]-O[None,:,:3],axis=2)-O[:,3],axis=1) if len(H)*len(O)<4e7 else None; i=d.argsort()[::-1]
-print('"hull_balls":',json.dumps(np.round(O,2).tolist())); out=[(round(float(d[k]),3),H[k].round(2).tolist()) for k in i[:600:60]]
-from scipy.spatial import cKDTree
-T=cKDTree(A_); D=np.random.default_rng(1).normal(size=(400,3)); D/=np.linalg.norm(D,axis=1)[:,None]; fat=[]
-for k,o in enumerate(O[1:]):
-    p=o[:3]+D*o[3]; free=np.min(np.linalg.norm(p[:,None]-np.delete(O,k+1,0)[None,:,:3],axis=2)-np.delete(O,k+1,0)[:,3],axis=1)>0; f=np.stack([ch.FORMS[m](-p[:,2],-p[:,0],p[:,1]) for m in ('chassis','cover_top','cover_low')]).min(0); q=T.query(p)[0]; e=np.where(free&(f>0),q,0); fat.append((round(float(e.max()),3),o.round(2).tolist()))
-print(len(O),'balls; hull points outside them:',out[:6]); print('balls that stand out (tubes have few points, see them apart):',sorted([q for q in fat if q[1][1]>-1.3],reverse=True)[:6])
-P=[(1.27,-.52,.27,.35),(1.05,-.52,.29,.82),(.60,-.48,.36,1.28),(-.30,-.50,.45,1.42),(-1.15,-.55,.48,1.05),(-1.50,-.52,.48,1.10),(.80,-1.42,.18,.95),(-.25,-1.42,.18,.95),(-1.35,-1.42,.18,.95)]; print('"probes":',json.dumps([[-1.45,-.60,.38,0.],[1.24,-.63,.18,0.],[.62,-1.17,.26,0.],[0.,1.20,.20,0.]]+[[a,b_,c,s*e] for s in (1,-1) for a,b_,c,e in P]))
-rec=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../core/m09_vessel/small_sub.json'))); f=[]
+A_=np.vstack(A_)
+from scipy.ndimage import distance_transform_edt as edt
+import wheels as wh
+h=.03; lo,hi=np.array([-3.1,-.06,-1.6]),np.array([1.4,2.4,1.5]); g=[np.arange(l,u,h) for l,u in zip(lo,hi)]; X,Y,Z=np.meshgrid(*g,indexing='ij'); F=lambda *n: np.minimum.reduce([ch.FORMS[k](X,Y,Z) for k in n])
+bare=np.minimum.reduce([ch.whole(X,np.abs(Y),Z),F('cowl','lampshell','tail_root'),F('fan')-.02,ch.tank(X,np.abs(Y),Z)]); q=np.sqrt((np.abs(Y)-ch.AX[1])**2+(Z-ch.AX[2])**2); bare=np.minimum(bare,np.maximum(q-.30,np.abs(X+.70)-.42)); bare=np.minimum(bare,np.maximum(q-.10,np.abs(X)-.2))      # the jets are solid too
+bare=np.minimum(bare,np.maximum(np.sqrt((X-ch.AX[0])**2+(Z-ch.AX[2])**2)-.12,np.abs(np.abs(Y)-1.6)-.2)); ball=np.sqrt(X*X+Y*Y+Z*Z)-ch.R; solid=np.minimum(bare,ball)<0; D=edt(solid)*h; left=(bare<0)&(ball>.02); need=left.sum(); O=[(0.,0.,0.,ch.R)]; I=np.argwhere(left|((ball<0)&(ball>-.35))); C=lo+I*h; Rr=D[tuple(I.T)]+.045
+U=np.argwhere(left); P=lo+U*h; free=np.ones(len(P),bool); from scipy.spatial import cKDTree
+fan=(F('fan')<0)&(X<-1.95)&(Y>=0); a=np.argwhere(fan)*h+lo      # the fan is a thin sheet: a net of equal balls, not the largest that fit
+while len(a): c=a[np.lexsort((a[:,2],a[:,0]))[0]]; k=np.linalg.norm(a[:,[0,2]]-(c[[0,2]]+[.07,.05]),axis=1)<.135; m=a[k].mean(0); O.append((m[0],0.,m[2],.14)); a=a[~k]
+for w in range(16): O.append((ch.DK[0]+.285*np.cos(w*np.pi/8),.285*np.sin(w*np.pi/8),ch.DK[1]-.11,.10))      # the wall of Atlas's dock, and room for him inside it
+O.append((ch.DK[0]+.02,0.,ch.DK[1]-.215,.13))
+for s in (1,-1): O.append((.20,s*ch.AX[1],ch.AX[2],.20))
+for o in O[1:]: free&=np.linalg.norm(P-o[:3],axis=1)>o[3]+.01
+print('balls in the fan:',len(O)-1)
+while free.sum()>.004*need and len(O)<188:
+    T=cKDTree(P[free]); near=T.query(C,distance_upper_bound=.5)[0]; ok=np.flatnonzero(near<Rr); c=ok if len(ok)<5000 else np.random.default_rng(len(O)).choice(ok,5000,replace=False); n=np.array([len(k) for k in T.query_ball_point(C[c],Rr[c])]); k=c[n.argmax()]; x,y,z=C[k]; r=Rr[k]; y=0. if y<r*.35 else y; O+= [(x,s*y,z,r) for s in ((1,-1) if y>0 else (1,))]; free&=np.linalg.norm(P-[x,y,z],axis=1)>r
+O=np.array(O); out=np.min([np.linalg.norm(P-o[:3],axis=1)-o[3] for o in O],0); print(f'{len(O)} balls; the furthest solid point outside them {out.max():.3f} m, 99 of 100 within {np.percentile(out,99):.3f}')
+w=P[out>.12]; print('left over:',len(w),'of',len(P)); [print('  ',np.round(w[np.linalg.norm(w-c,axis=1)<.15].mean(0),2),(np.linalg.norm(w-c,axis=1)<.15).sum()) for c in w[np.random.default_rng(1).choice(len(w),min(14,len(w)),replace=False)]]
+E=np.argwhere(~solid); Q=lo+E*h; far=D*0; Do=edt(~solid)*h; ins=np.min([np.linalg.norm(Q-o[:3],axis=1)-o[3] for o in O],0)<0; print(f'where a ball stands out into the water: at most {Do[tuple(E[ins].T)].max():.3f} m')
+print('"hull_balls":',json.dumps([[round(-o[1],2),round(o[2],2),round(-o[0],2),round(o[3],2)] for o in O.tolist()]))
+B2=[(-.60,-.30,.40,1.80),(.12,-.30,.32,1.80),(-1.05,-.30,.32,1.80),(-.20,-1.22,.17,.77),(-1.18,-1.22,.17,.77),(-.85,-.68,.52,.72),(-1.35,-.60,.36,.42)]; print('"probes":',json.dumps([[-1.75,-.56,.27,0.],[-2.45,-.42,.22,0.],[-2.45,-.80,.18,0.],[-.72,1.12,.24,0.]]+[[a,b_,c,s*e] for s in (1,-1) for a,b_,c,e in B2]))
+G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); print('"wheels":',json.dumps({k:np.round(G@np.array(wh.seat(*w).to_3x3().col[1]),4).tolist() for k,w in zip(('wheel_l','wheel_r','wheel_t'),wh.WAY)}))
 rim=[]
 for w in range(24):
-    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array(rec['dish'])+[0,.318,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
+    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array([0.,1.283,.72])+[0,.318,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
 rim=np.array(rim); f=rim[::3].copy()
 for _ in range(400):      # as high as the straight lines between the eight numbers stay under what the hull lets him see
     x=np.arange(24)/3; i=x.astype(int); t=x-i; says=f[i%8]*(1-t)+f[(i+1)%8]*t; e=np.maximum(says-rim-.2,0); np.subtract.at(f,i%8,e*(1-t)*.5); np.subtract.at(f,(i+1)%8,e*t*.5)

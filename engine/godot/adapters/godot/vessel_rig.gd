@@ -17,7 +17,7 @@ const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_
 const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
-const DASH_SEEN := 48.0        # lm: what the line of light and the screens throw on her face and hands
+const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
 const LAMP_SEEN := 150.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
@@ -46,7 +46,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D      # _parts: name of a part that moves -> it in each of the three weights
+var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
@@ -292,6 +292,9 @@ func _cone() -> ArrayMesh:
 func _shine() -> void:
 	var ex := maxf(WorldRoot.live_exposure, 1e-12)
 	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
+	var used := _lit * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it
+	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
+	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
 	if _dash != null: _cabin.visible = _lit > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim; _dash.light_intensity_lumens = DASH_SEEN * dim
 	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
@@ -442,7 +445,7 @@ func _draw_model() -> bool:
 	for q in rec.lamps:
 		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 16.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
-	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.70, 0.40), 2.6); body.add_child(_cabin)
+	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
 	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; l.add_child(c)
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
@@ -450,7 +453,7 @@ func _draw_model() -> bool:
 		var n: Node3D = first if lod == 0 else _scene(lod)
 		if n == null: return true
 		body.add_child(n); var room := Node3D.new(); room.name = "Room"; body.add_child(room); _rooms.append(room)
-		if lod == 0: _dash = glow.call(Vector3(0, -0.06, -0.70), Color(0.74, 1.0, 0.92), 1.2); room.add_child(_dash)      # it turns with the ball, as the dash does
+		if lod == 0: _dash = glow.call(Vector3(0, -0.06, -0.70), Color(0.90, 1.0, 0.94), 1.2); room.add_child(_dash)      # it turns with the ball, as the dash does
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for k in mi.mesh.get_surface_count():
 				var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, mats[nm + str(lod)] if nm == "hull" and lod > 0 else mats[nm])

@@ -123,6 +123,7 @@ static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS
 ## (0.02 .. 0.1 lux), and the scotopic colour loss at night (AO_NIGHT_DESAT: saturation x (1 - k x night weight))
 static var night_under_moon := float(OS.get_environment("AO_NIGHT_UNDER_MOON")) if OS.get_environment("AO_NIGHT_UNDER_MOON") != "" else 1.0   # moon up: +1 (4 Dec cloud options; +2 read as day-for-night)
 static var night_desat := float(OS.get_environment("AO_NIGHT_DESAT")) if OS.get_environment("AO_NIGHT_DESAT") != "" else 0.5   # half the colour at night (scotopic; 4 Dec options)
+var lamp_eye := 0.0      # 0 .. 1: she sits in lamp light by night (a ship's lit cabin, vessel_rig.gd): an eye that is used to lamps sees in colour
 static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
@@ -1053,7 +1054,7 @@ func apply(cam_y: float) -> Dictionary:
 	bias += AIR_EV * _sunny_air
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled or agx_fx.film > 0.0:
-		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * nw)
+		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * nw * (1.0 - 0.7 * lamp_eye))
 	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0
 	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
 	if interior_lux > 0.0:

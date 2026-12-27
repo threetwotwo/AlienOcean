@@ -1,8 +1,8 @@
-"""sub_b.py: "Crown", the clear-ball sub of the corporation's mission, unit 03 (look: MISSION_LOOK.md; shared parts: mission_kit.py). x forward, y left, z up, metres; made for adults of 1.55 to 1.90 m. Silhouette picked by Gary 25 Dec 2026: plans/ships/small_sub_silhouettes_2.jpg."""
+"""sub_b.py: the observer, the clear-ball sub of the corporation's mission, unit 03 (look: MISSION_LOOK.md; shared parts: mission_kit.py). x forward, y left, z up, metres; made for adults of 1.55 to 1.90 m. Shape picked by Gary 27 Dec 2026 ("3: Fish tail"): plans/ships/r11/."""
 from kit import *
 import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear, wheels as wh
 _c=dict(mk.SRGB),dict(mk.KIND),dict(mk.ROUGH)
-import atlas_parts as ap      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
+import importlib.util as iu; _s=iu.spec_from_file_location('atlas_parts',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','atlas','parts.py')); ap=iu.module_from_spec(_s); _s.loader.exec_module(ap)      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
 P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db',coat=os.environ.get('COAT','#f2bd1a'),head=os.environ.get('HEADC',os.environ.get('COAT','#f2bd1a')),rib=os.environ.get('RIBC',os.environ.get('COAT','#f2bd1a')),under=os.environ.get('LOWC','#e9e6de'))
 def pal():
@@ -82,50 +82,48 @@ def lam(at,d,R): parts(lambda: mk.lamp(None,at,d,R))
 def han(a,b,out,r=.018): parts(lambda: mk.handle(None,a,b,out,r))
 def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
     k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:] if not o.get('node')]
-FIELDS={**ch.FORMS,**cb.FORMS,'cover_head':ch.FORMS['cover_top']}
+FIELDS={**ch.FORMS,**cb.FORMS}
 RAW={}      # the big forms as they were worked out: Blender's own cleaning turns some faces of a thin plate over, and then it can't be thinned
 def form(name,m): V,F=(ch if name in ch.FORMS else cb).build(name); RAW[name]=V,F; return mesh(name,V[:3],[[0,1,2]],m)
-def tops(p):      # the upper covers: the lamp housings are plates of their own
-    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    V,F=ch.build('cover_top'); part=connected_components(coo_matrix((np.ones(F.size),(np.repeat(F[:,0],F.shape[1]),F.ravel())),(len(V),len(V))),directed=False)[1]; n_=np.bincount(part); c=np.stack([np.bincount(part,V[:,a]) for a in range(3)],1)/n_[:,None]      # whole plates, never a cut through one: a ragged edge can't be thinned
-    k=((c[:,0]>.3)&(np.degrees(np.arctan2(np.abs(c[:,1]),c[:,0]))<ch.HEAD[1]+4.5))[part][F[:,0]]
-    for n,q,m in (('cover_top',~k,'coat'),('cover_head',k,'head')): u,i=np.unique(F[q],return_inverse=True); RAW[n]=V[u],i.reshape(-1,4); mesh(n,V[u][:3],[[0,1,2]],p[m])
 def number(txt,at,d,size,m,form='cover_top',up=(0,0,1)):
     """raised figures that lie on the form: written on a plane before it, then every point goes along d until it touches"""
     Z=-Vector(d).normalized(); Y=Vector(up); Y=(Y-Z*Y.dot(Z)).normalized(); X=Y.cross(Z); M=Matrix((X,Y,Z)).transposed().to_4x4(); M.translation=Vector(at)
     c=bpy.data.curves.new('nr','FONT'); c.body=txt; c.size=size; c.align_x='CENTER'; c.align_y='CENTER'; c.resolution_u=3; o=bpy.data.objects.new('nr',c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
     import bmesh; b=bmesh.new(); b.from_mesh(me); [bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=(x,0,0),plane_no=(1,0,0)) for x in np.arange(-size,size,size*.09)]; bmesh.ops.triangulate(b,faces=b.faces); b.to_mesh(me); b.free()
     V=ch.onto(form,[M@v.co for v in me.vertices],-Z,.0035); mesh('nr',V,[tuple(q.vertices) for q in me.polygons],m)
-def lamp(p,s,f,r):
-    """a headlight: a bowl of bright metal, a thick glass with rings pressed into it, a dark lip that keeps the light out of her eyes; it looks half as far aside as it sits"""
-    t=math.radians(f); d=math.radians(f*.45)*s; q=ch.OUT_L-.082; J=T(q*math.cos(t),q*math.sin(t)*s,ch.Z_L)@Matrix.Rotation(d,4,'Z')
-    spun('nose_rim',[(-.05,r*.80),(-.03,r*1.04),(.018,r*1.09),(.030,r*1.05),(.026,r*.985),(.008,r*.975),(-.012,r*.86)],p['graph'],J,n=30); spun('nose_ring',[(.020,r*1.005),(.027,r*.985),(.022,r*.955),(.010,r*.95)],p['ti'],J,n=30)
-    spun('nose_lamp',[(.006,r*.965),(.016,r*.86),(.021,r*.62),(.017,r*.60),(.023,r*.36),(.019,r*.34),(.025,.001)],p['lamp'],J,n=26)
 def room(k):      # what was made since then belongs to the ball, which turns in its collar and stays level
     for o in OUT[k:]:
         if not o.get('node'): o['node']='room'
-def rotor(p,s):
-    """a main rotor in its tilting ring: the ring is a slice of a ball, so it turns in the socket on two trunnions and the gap stays even"""
-    J=T(ch.ROTOR[0],ch.ROTOR[1]*s,ch.ROTOR[2]); q=np.radians(np.linspace(-36,36,9)); r=ch.RS; spun('ring',[(-r*.60,.300)]+[(r*math.sin(a),r*math.cos(a)) for a in q]+[(r*.60,.300),(.16,.292),(-.16,.292),(-r*.60,.300)],p['low'],J,n=48); parts(lambda: ap.thruster(None,tuple(J.translation),(1,0,0),.255))
-    for t in (-1,1): lathe('trunnion',[(r-.03,.075),(r+.012,.075),(r+.016,.06),(r+.016,.001)],p['ti'],J@Rt('Z',90*t),n=32,k=12)
-    torus('ring_mark',.340,.010,p['ochre'],J@T(-r*.545,0,0),k=8,n=48)
+_c=Vector(ch.PORT); _e=_c.cross(Vector((0,1,0))); _e=_e if _e.x>0 else -_e
+HINGE=_c*(math.sqrt(ch.R**2-ch.PORT_R**2)+.006)+_e*(ch.PORT_R+.020)      # the floor lid hangs on the front edge of the way in and swings down and forward 110 degrees: there the hull ends, behind it the lid would hit the body (swing.py)
 def build():
-    """03 "Crown": two arms grown from one heavy body hold the clear ball, two ribs rise from its shoulders and meet over her; the back stays open"""
-    p=pal(); a=np.radians(np.linspace(0,180,90)); k_=len(OUT); w=lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),n=84,k=90)
-    way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
-    cut(w,way(.47,z1=-.44)); room(k_); form('chassis',p['slate']); gear.details(p); tops(p); form('cover_low',p['under']); form('cover_rib',p['rib'])
-    torus('door',.468,.036,p['ochre'],T(ch.DOOR,0,-1.055-ch.UP)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96-ch.UP,.001),(-.96-ch.UP,.468)],glass(),T(ch.DOOR,0,0)@Rt('Y',-90),smooth=False,n=48)      # the water in the way in stays in its ring, however the hull tips
-    # the crown's lid with the bore for Atlas's dock (Gary 27 Dec 2026: "surface should not be just flat"); how the ball is held level: wheels.py
+    """03 "Observer": one arch grown from a deep low body holds the clear ball at its widest point; lamps and engines turn on one axle at her lap; a short tail steers"""
+    p=pal(); k_=len(OUT); c=Vector(ch.PORT); J=gear.at((0,0,0),c); a0=math.asin(ch.PORT_R/ch.R); a=np.linspace(a0,math.pi,90); lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),J,n=84,k=90)
+    # the round way in, let into the ball: a metal seat in the glass, a lid that the water presses shut (node plug, swings down on its hinge behind)
+    r=ch.PORT_R; s_=lambda q,off=0.: math.sqrt((ch.R+off)**2-q*q); spun('seat',[(s_(r)-.105,r-.012),(s_(r)-.105,r+.030),(s_(r+.03)-.09,r+.034),(s_(r+.03)+.004,r+.034),(s_(r)+.006,r+.010),(s_(r)+.004,r-.004),(s_(r)-.105,r-.012)],p['slate'],J,n=56,smooth=False)
+    room(k_); k_=len(OUT)
+    def plug():
+        q=np.linspace(.146,r-.012,7); spun('plug',[(ch.R-.072,.001),(ch.R-.072,.126),(ch.R-.064,.134),(s_(.140)-.006,.137)]+[(s_(v)+.002,v) for v in q]+[(s_(r-.012)-.055,r-.014),(s_(r-.012)-.070,r-.03),(ch.R-.118,.185),(ch.R-.128,.165),(ch.R-.128,.001)],p['under'],J,n=56,smooth=False); torus('plug_seal',r-.012,.010,p['ochre'],J@T(s_(r-.012)-.022,0,0),k=8,n=56)
+        for k in range(8): a_=math.radians(45*k+22.5); gear.bolt(c*(s_(r-.06)+.001)+(J.to_3x3()@Vector((0,math.cos(a_),math.sin(a_))))*(r-.06),c,p['ti'],.011)
+        e_=c.cross(Vector((0,1,0))); e_=e_ if e_.x>0 else -e_
+        for y in (-.085,.085): bar([HINGE+Vector((0,y,0)),HINGE+Vector((0,y,0))-e_*.050+c*-.004,HINGE+Vector((0,y,0))-e_*.115+c*-.010],.012,p['ti'],n=9,k=8)      # two hinge arms, their pin on the ball's seat
+        for z,o,w in ((ch.R-.072,1,.100),(ch.R-.128,-1,.115)): J2=gear.at(c*z,c*o); torus('plug_wheel',w,.013,p['ochre'],J2@T(.052,0,0),k=8,n=36); [bar([J2@Vector((.052,w*math.cos(t),w*math.sin(t))),J2@Vector((.048,0,0))],.009,p['ti'],n=7,k=3) for t in (0,2.0944,4.1888)]; lathe('plug_hub',[(-.004,.036),(.030,.034),(.056,.026),(.060,.018),(.060,.001)],p['ti'],J2,n=24,smooth=False)      # a hand wheel on both sides, 20 and 23 cm across: it opens from without and within. The outer one lies in a dish, so that nothing stands out of the ball: it has to turn right round in the hull
+    node('plug',plug)
+    node('room',lambda: bar([HINGE+Vector((0,-.125,0)),HINGE+Vector((0,.125,0))],.0085,p['slate'],n=5,k=10))
+    for n,m in (('chassis','slate'),('cover_top','coat'),('cover_low','under'),('cover_rib','rib'),('cover_lid','coat'),('cowl','coat'),('lampshell','coat'),('tail_root','coat'),('fan','graph'),('boot','graph')): form(n,p[m])
+    gear.details(p); node('lid',lambda: gear.lid_bar(p)); ring=lambda: torus('door',ch.PORT_R+.026,.0135,p['ochre'],J@T(math.sqrt((ch.R+.006)**2-(ch.PORT_R+.026)**2),0,0),n=72,k=10); node('room',ring)      # it glows when she may come in
     wh.lid(p); wh.hull(p); wh.moving(p,node)
     for s in (-1,1):
-        node('pod_l' if s>0 else 'pod_r',lambda: rotor(p,s)); lx,ly,lz=ch.LIFT; thr((lx,ly*s,lz),(0,0,1),.182)
-        for k in range(3): bar([(lx-.236,ly*s+(k-1)*.105,lz+.315),(lx+.236,ly*s+(k-1)*.105,lz+.315)],.010,p['ti'],n=6,k=2)      # guard over the lift fan
-        for z in (-.52,-.42,-.32): bar([(-1.12,1.38*s,z),(-.92,1.555*s,z),(-.66,1.695*s,z),(-.32,1.76*s,z)],.014,p['ti'],n=7,k=9)      # slats before the water's way in
-        for f,r in ch.HEAD[3]: lamp(p,s,f,r)
-        t=math.radians(61.5); number('03',(2.2*math.cos(t),2.2*math.sin(t)*s,-.375),(-math.cos(t),-math.sin(t)*s,0),.19,p['graph'])
-    # charge: a bar of light between the rotors, in sight of who follows; it shortens as the boost runs dry (node charge, scaled along x)
-    ball('charge_bed',(.02,.235,.048),p['graph'],T(-1.825,0,-.50),e=6); node('charge',lambda: ball('charge_bar',(.012,.205,.020),p['stat'],T(-1.842,0,-.50),e=5))
-    thr(ch.SIDE,(0,1,0),.135)
+        n='l' if s>0 else 'r'; node('pod_'+n,lambda: gear.engine(p,s,parts,ap)); node('lamp_'+n,lambda: gear.lamp(p,s)); gear.ram(p,s,node)
+        node('pod_'+n,lambda: number('03',(ch.AX[0]-.62,(ch.AX[1]+.6)*s,ch.AX[2]+.02),(0,-s,0),.20,p['graph'],'cowl'))
+        # the ship's breath: three lights behind its gills; they shorten as the boost runs dry (node charge)
+        def light():
+            for i in range(3):
+                z0=-.45+.012*i; h=ch.GILLS[i]-.010; P=[]
+                for z in np.linspace(z0-h,z0+h,9): x=-.875-.114*i-.55*(z+.44)**2; y=np.arange(1.2,.5,-.002); y=y[np.argmax(ch.whole(np.full_like(y,x),y,np.full_like(y,z))<0)]-.036; P.append((x,y*s,z))      # 3 cm under the skin, in the middle of its slot
+                bar(P,.0095,p['stat'],n=7,k=9)
+        node('charge_'+n,light)
+    way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     k_=len(OUT); fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     # the cabin: sizes and reasons in cabin.py
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
@@ -137,5 +135,3 @@ def build():
         ball('pedal',(.075,.055,.010),p['graph'],T(.70,.115*s,cb.FLOOR+.045)@Rt('Y',-24),e=4)      # a slope for the feet
         han((dx-.215,.250*s,-.30),(dx-.262,.215*s,-.10),(-.075,.030*s,0),.015)      # on the back of the driver's seat: to pull up on out of the way in, and for who sits behind
     room(k_)      # everything from the floor to here rides in the ball
-    for s in (-1,1):
-        gear.hold((-.30,.62*s,-1.075-ch.UP),(-.62,.70*s,-1.075-ch.UP),(0,.03*s,-.075),p,.015)      # under the hull beside the ring: to hold while she waits below

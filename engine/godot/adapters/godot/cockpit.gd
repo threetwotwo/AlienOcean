@@ -179,7 +179,7 @@ func _pill() -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = Color(BA
 
 ## The depth gauge on her right (Gary, 26 Dec 2026: "diegetic design ... Tactile"): figures painted on a dark face, two needles on one pin (parts of the model, turned by vessel_rig.gd). Nought is on top, and the needles sink to the
 ## right as she goes down; the first ten metres get the most room. Pale = the sub, ochre = the ground under it; between them the water she still has, ochre when there is hardly any.
-const FULL := 80.0; const SWEEP := 300.0; const FIRST := 5.0      # m at the end of the scale, degrees it goes round, m: nearer the surface than this the scale is even
+const FULL := 200.0; const SAFE := 180.0; const SWEEP := 300.0; const FIRST := 5.0      # m at the end of the scale, m from which the rim is ochre (the glass is good for 200 m), degrees it goes round, m: nearer the surface than this the scale is even
 static func turn_of(m: float) -> float: return deg_to_rad(SWEEP) * log(1.0 + clampf(m, 0.0, FULL * 1.05) / FIRST) / log(1.0 + FULL / FIRST)      # rad from the top, clockwise
 func _draw_gauge() -> void:
 	var d := _dial; var o := Vector2(PAGE.x * 0.75, PAGE.y * 0.5); var r := PAGE.y * 0.5; d.draw_circle(o, r, Color("0b1519")); var k := smoothstep(0.0, 1.0, open); var a0 := turn_of(depth); var a1 := turn_of(depth + under)
@@ -188,9 +188,10 @@ func _draw_gauge() -> void:
 		for i in n + 1: p.append(o + Vector2.UP.rotated(lerpf(a0, lerpf(a0, a1, k), float(i) / n)) * r * 0.70)
 		for i in n + 1: p.append(o + Vector2.UP.rotated(lerpf(lerpf(a0, a1, k), a0, float(i) / n)) * r * 0.36)
 		d.draw_colored_polygon(p, OCHRE.darkened(0.25) if under < LOW else Color("1c5a66"))
-	for m in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 50, 60, 70, 80]:
-		var big: bool = m in [0, 5, 10, 20, 40, 80]; var u := Vector2.UP.rotated(turn_of(m)); d.draw_line(o + u * r * 0.95, o + u * r * (0.80 if big else 0.88), INK if big else SOFT, 6.0 if big else 3.0, true)
+	for m in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200]:
+		var big: bool = m in [0, 5, 10, 20, 50, 100, 200]; var u := Vector2.UP.rotated(turn_of(m)); d.draw_line(o + u * r * 0.95, o + u * r * (0.80 if big else 0.88), INK if big else SOFT, 6.0 if big else 3.0, true)
 		if big: _say(str(m), o + u * r * (0.60 if m > 5 else 0.62) + Vector2(0, 13), 38, INK, 0.5)
+	d.draw_arc(o, r * 0.95, turn_of(SAFE) - PI * 0.5, turn_of(FULL) - PI * 0.5, 12, OCHRE, 9.0, true)      # as deep as she may go
 	if knock > 0.05: d.draw_arc(o, r * 0.97, 0, TAU, 64, Color(OCHRE, knock), 7.0, true)
 	_say("m", o + Vector2(-r * 0.34, r * 0.05) , 28, SOFT, 0.5)
 func _box(c: Color, r: int) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); return s

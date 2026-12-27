@@ -8,9 +8,10 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,thin,paint,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); PIVOT=dict(pod_l=g3(sub.ch.ROTOR),pod_r=g3(sub.ch.ROTOR,-1),prop_l=g3(sub.ch.ROTOR),prop_r=g3(sub.ch.ROTOR,-1),fan_l=g3(sub.ch.LIFT),fan_r=g3(sub.ch.LIFT,-1),fan_x=g3(sub.ch.SIDE)); NODES=dict(body=(0,0,0),room=(0,0,0),flap=g3(sub.cb.HINGE),charge=(0,-.50,1.842),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),call=g3(sub.CALL),called=g3(sub.CALL),line=(0,0,0),deep=g3(sub.GAUGE),ground=g3(sub.GAUGE),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r'),sub.wh.WAY)},**PIVOT); PARTS={}
-HULL=('cover_top','cover_low','cover_head','cover_rib')      # the big outer forms: the solid balls of the record are measured against them
-OUTSIDE=('body','pod_l','pod_r','prop_l','prop_r','fan_l','fan_r','fan_x','wheel_l','wheel_r')
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); AX,TJ,c_=sub.ch.AX,sub.ch.TJ,np.array(sub.ch.PORT); TIP=TJ+np.array(sub.ch.RAM[1]); RB=np.array(sub.ch.RAM[0]); both=lambda n,p: {n+'_l':g3(p),n+'_r':g3(p,-1)}
+NODES=dict(body=(0,0,0),room=(0,0,0),**both('pod',AX),**both('prop',AX+[-.99,0,0]),**both('lamp',AX),tail=g3(TJ),boot=g3(TJ),**both('ram',RB),**both('rod',TIP),lid=g3((sub.ch.LID[0]+sub.ch.LID[1],0,-.13)),plug=g3(sub.HINGE),**both('charge',(-1.0,1.0,-.45)),flap=g3(sub.cb.HINGE),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),call=g3(sub.CALL),called=g3(sub.CALL),line=(0,0,0),deep=g3(sub.GAUGE),ground=g3(sub.GAUGE),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r','wheel_t'),sub.wh.WAY)}); FORM_NODE=dict(cowl='pod',lampshell='lamp',tail_root='tail',fan='tail',boot='boot',cover_lid='lid'); PARTS={}
+HULL=('cover_top','cover_low','cover_rib','cover_lid','cowl','lampshell','tail_root')      # the big outer forms: the solid balls of the record are measured against them
+OUTSIDE=('body','pod_l','pod_r','prop_l','prop_r','lamp_l','lamp_r','tail','boot','ram_l','ram_r','rod_l','rod_r','lid','wheel_l','wheel_r','wheel_t')
 def middle(f,X,F,N):
     """the thinned half's open edge runs exactly along the middle line again, so that the two halves meet without a crack"""
     E=np.sort(np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); u,c=np.unique(E,axis=0,return_counts=True); k=np.unique(u[c==1]); k=k[X[k,1]<.06]; x=X[k].copy(); x[:,1]=0.
@@ -22,8 +23,8 @@ def collect(ratio):
         n=o.name.split('.')[0].rsplit('_',1)[0] if o.name.split('.')[0][-1].isdigit() else o.name.split('.')[0]; me=bpy.data.meshes.new_from_object(o.evaluated_get(g),depsgraph=g); M=np.array(o.matrix_world); q=ratio(n); q=q/(2*(len(sub.RAW[n][1]) if n in sub.RAW else len(me.polygons))) if q>1 else q
         fine=None
         if n in sub.FIELDS:      # the big forms: what lies hidden in another one goes first, then the rest is thinned; each point keeps the fine form's place and light
-            X,F=sub.RAW[n]; F=np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]]); hid=sub.ch.hidden(X) if n=='chassis' else sub.ch.FORMS['chassis'](*X.T)<-.008 if n in HULL else np.zeros(len(X),bool); F=F[~hid[F].all(1)]; half=n in paint.FORMS; F=F[(X[F,1]>-1e-6).all(1)] if half else F; F=thin.trim(F) if half else F; u,F=np.unique(F,return_inverse=True); X=X[u]; X,F,fine,off=thin.thin(X,F.reshape(-1,3),sub.ch.normals(sub.FIELDS[n],X),round(q*(1 if half else 2)*len(sub.RAW[n][1])))
-            if half: X,fine=middle(sub.FIELDS[n],X,F,fine); F=np.vstack([F,F[:,::-1]+len(X)]); X,fine=(np.vstack([a,a*[1,-1,1]]) for a in (X,fine))      # one half is thinned, the other is its mirror picture: both wear one skin
+            X,F=sub.RAW[n]; F=np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]]); hid=sub.ch.hidden(X) if n=='chassis' else sub.ch.FORMS['chassis'](*X.T)<-.008 if n in HULL[:4] else np.zeros(len(X),bool); F=F[~hid[F].all(1)]; half=n in sub.ch.FORMS; F=F[(X[F,1]>-1e-6).all(1)] if half else F; F=thin.trim(F) if half else F; u,F=np.unique(F,return_inverse=True); X=X[u]; X,F,fine,off=thin.thin(X,F.reshape(-1,3),sub.ch.normals(sub.FIELDS[n],X),round(q*(1 if half else 2)*len(sub.RAW[n][1])))
+            if half and n not in ('cowl','lampshell'): X,fine=middle(sub.FIELDS[n],X,F,fine)      # one half is thinned, the other is its mirror picture: both wear one skin
         elif q<1:      # the shared parts come finer than the game needs
             t=bpy.data.objects.new('thin',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=q; bpy.context.view_layer.update(); g=bpy.context.evaluated_depsgraph_get(); me2=bpy.data.meshes.new_from_object(t.evaluated_get(g)); bpy.data.objects.remove(t); g=bpy.context.evaluated_depsgraph_get(); me=me2
         if not me.polygons: continue
@@ -37,11 +38,16 @@ def collect(ratio):
         if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 1.2 if n=='door' else 0
         else: col,r,e=np.ones(3),.03,0
         s='lamp' if n=='nose_lamp' else 'pulse' if n in ('beacon','charge_bar') else 'way' if n=='door' else 'line' if n=='lightline' else 'ready' if n=='ready' else 'called' if n=='called' else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in paint.FORMS else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
-        if n in ('blade','hub','spiral'): c=V.mean(0); node=min(('prop_l','prop_r','fan_l','fan_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
+        if n in ('blade','hub','spiral'): c=V.mean(0); node=min(('prop_l','prop_r'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
+        if n in sub.ch.FORMS: node=FORM_NODE.get(n,'body'); two=node in ('pod','lamp'); node,other=(node+'_l',node+'_r') if two else (node,node)
         if s=='shell' and node in OUTSIDE: s='hull'; e=-1. if m.name in ('m_ti','titanium') else e      # what is bolted on outside wears the same paint, bare metal is bare metal
-        P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
+        E_=(np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1))); PARTS[n]=PARTS.get(n,0)+len(F)*(2 if n in sub.ch.FORMS else 1)
+        if n=='fan':      # the soft fan lets light through where it is thin: dark at its root, sea green at its edge
+            x_,z_=-V[:,2]-sub.ch.TJ[0],V[:,1]-sub.ch.TJ[2]; k_=np.clip(np.hypot(x_,z_)/np.maximum(sub.ch.edge(np.degrees(np.arctan2(z_,-x_))),.2),0,1)[:,None]; k_=np.clip((k_-.30)/.72,0,1)**1.7; c_0=np.array([.012,.022,.030]); c_1=np.array([.045,.200,.225]); E_=(np.c_[np.sqrt(c_0+(c_1-c_0)*k_),np.ones(len(V))],np.c_[np.full(len(V),r),.9*k_])
+        if n in sub.ch.FORMS: M_=np.array([-1.,1,1]); P.setdefault((node,s),[]).append((V,N,F,*E_,n+':l')); P.setdefault((other,s),[]).append((V*M_,N*M_,F[:,::-1],E_[0].copy(),E_[1].copy(),n+':r'))
+        else: P.setdefault((node,s),[]).append((V,N,F,*E_,n))
     return P
-CAST=dict(dash=.105,chassis=.36,cover_top=.18,cover_head=.07,cover_low=.165,cover_rib=.075,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,dash=.105,sofa=.065,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
@@ -76,12 +82,26 @@ FAR=('bolt','cup','cup_ring','roller','hold','grip_out','eye_foot','eye_ring','v
 for lod,(err,small,cast) in enumerate(((.0036,.45,19500),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
-    if lod: P={k:[q for q in L if q[5] not in (FAR if lod==2 else MID)] for k,L in P.items()}
+    if lod: P={k:[q for q in L if q[5].split(':')[0] not in (FAR if lod==2 else MID)] for k,L in P.items()}
     J={k:join(L) for k,L in P.items() if L}; openness(J,40 if lod<2 else 24)
-    if lod<2:      # the painted skin of the five big forms (paint.py)
-        L=P[('body','hull')]; at=np.cumsum([0]+[len(a[0]) for a in L]); q=J[('body','hull')]; big=[(a,k) for a,k in zip(L,at) if a[5] in paint.FORMS]; half=[a[2][:len(a[2])//2]+k for a,k in big]; rest=[a[2]+k for a,k in zip(L,at) if a[5] not in paint.FORMS]
-        i,F,uv=paint.bake(q[0]@G,q[1]@G,np.vstack(half),q[3][:,3],np.concatenate([np.full(len(h),paint.FORMS.index(a[5])) for (a,k),h in zip(big,half)]),f'{OUTD}/small_sub_{lod}',2048>>lod); M_=np.array([-1.,1,1]); n_=len(i); u,R_=np.unique(np.vstack(rest),return_inverse=True)
-        J[('body','hull')]=[np.vstack([q[0][i],q[0][i]*M_,q[0][u]]),np.vstack([q[1][i],q[1][i]*M_,q[1][u]]),np.vstack([F,F[:,::-1]+n_,R_.reshape(-1,3)+2*n_]),np.vstack([q[3][i],q[3][i],q[3][u]]),np.vstack([q[4][i],q[4][i],q[4][u]]),np.vstack([uv,uv,np.full((len(u),2),-1.)])]
+    if lod<2:      # the painted skin of the big forms (paint.py): worked out for the left half, the right wears it mirrored
+        S=[]; rest={}      # S: node, where its points lie in J, their number, triangles, form
+        for key,L in P.items():
+            if key[1]!='hull': continue
+            at=0
+            for a in L:
+                n_,h=(a[5].split(':')+[''])[:2]
+                if n_ in paint.FORMS and h: (S.append((key,at,len(a[0]),a[2],n_)) if h=='l' else None)
+                else: rest.setdefault(key,[]).append(a[2]+at)
+                at+=len(a[0])
+        k_=np.cumsum([0]+[s[2] for s in S]); cat=lambda j: np.vstack([J[s[0]][j][s[1]:s[1]+s[2]] for s in S]); V,N,C,U=cat(0),cat(1),cat(3),cat(4)
+        i,F,uv=paint.bake(V@G,N@G,np.vstack([s[3]+a for s,a in zip(S,k_)]),C[:,3],np.concatenate([np.full(len(s[3]),paint.FORMS.index(s[4])) for s in S]),f'{OUTD}/small_sub_{lod}',2048>>lod); M_=np.array([-1.,1,1]); new={}
+        for s,a,b in zip(S,k_[:-1],k_[1:]):
+            m=(i>=a)&(i<b); w=np.cumsum(m)-1; f=w[F[m[F[:,0]]]]; j=i[m]; q=[V[j],N[j],f,C[j],U[j],uv[m]]; other=(s[0][0][:-2]+'_r' if s[0][0][-2:]=='_l' else s[0][0],'hull'); new.setdefault(s[0],[]).append(q); new.setdefault(other,[]).append([q[0]*M_,q[1]*M_,f[:,::-1],q[3],q[4],q[5]])
+        for key in {k for k in J if k[1]=='hull'}:
+            L=new.get(key,[]); q=J[key]
+            if key in rest: u,R_=np.unique(np.vstack(rest[key]),return_inverse=True); L=L+[[q[0][u],q[1][u],R_.reshape(-1,3),q[3][u],q[4][u],np.full((len(u),2),-1.)]]
+            z=np.cumsum([0]+[len(a[0]) for a in L]); J[key]=[np.vstack([a[c] for a in L]) if c!=2 else np.vstack([a[2]+o for a,o in zip(L,z)]) for c in range(6)]
     for k in J:
         if k[1]=='hull' and len(J[k])<6: J[k]=J[k]+[np.full((len(J[k][0]),2),-1.)]      # no place on the skin's sheet
     f=f'{OUTD}/small_sub_{lod}.glb'; glb(f,J)
