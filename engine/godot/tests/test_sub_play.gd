@@ -226,7 +226,7 @@ func _judge() -> void:
 			ok(absf(k.ring[0] - 5.0 - v.sub.pos.z) < 0.4 and k.ring[6] > 7.9 and k.ring[18] > 7.9, n + ": the ring closes in ahead (%.2f m) and is wide at both sides (%.1f, %.1f)" % [k.ring[0], k.ring[6], k.ring[18]])
 			var ids: Array = k.found.map(func(q): return q.id); ok("near one" in ids and not "far one" in ids, n + ": the sonar finds what lives near, not what is out of its reach")
 			ok(k.trail.size() > 0, n + ": the way behind her is kept")
-			var x: Transform3D = g.cam.global_transform.affine_inverse() * v.frame(); var tan_ := tan(deg_to_rad(g.cam.fov) * 0.5); var out_ := 0.0      # from her eyes, on a 16:9 picture: every corner of both screens, and both hands
+			var x: Transform3D = g.cam.global_transform.affine_inverse() * v.cabin(); print("   view %.3f dive %.3f over %.2f, ball %s" % [v._view.y, v.sub.pitch, v.over(), v.cradle.tip]); var tan_ := tan(deg_to_rad(g.cam.fov) * 0.5); var out_ := 0.0      # from her eyes, on a 16:9 picture: every corner of both screens, and both hands
 			for q in k.get_children():
 				if q is MeshInstance3D:
 					for c4 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
