@@ -19,6 +19,7 @@ uniform float relief_k = 1.0;
 uniform float cloth_sun = 0.52;                        // so much of the sun a thick bright cloth throws back at once
 uniform float cloth_glow = 0.45;                       // and so much of the rest comes out coloured where it turns away
 uniform vec3 skin_shade = vec3(0.42, 0.325, 0.28);     // skin in shadow: light that came through it, reddish
+uniform float fold_soft = 0.0;                         // her hands: fingers lie side by side, and the screen's shade in slits a few pixels wide came out as dirty streaks; so much of it is left out there
 uniform float skin_soft = 0.0;                         // 1 = a child's soft skin: light creeps round the form, no hard edge to the shade, and the shade stays warm and light (26 Dec 2026)
 uniform vec3 skin_fill = vec3(1.12, 1.14, 1.16);          // the water's light on her skin and ...
 uniform vec3 skin_sun = vec3(1.04, 1.0, 0.98);           // ... the sun's, each as a hue of its own strength
@@ -90,7 +91,7 @@ void fragment() {
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	v_nv = max(nv, abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)));      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back
-	float sa = mix(screen_ao(SCREEN_UV), 1.0, 0.35 * skin_v * step(0.001, skin_soft));
+	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft)));
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
 	if (water_fill_ao > 0.5) {
@@ -113,7 +114,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {      // where a side turns from the sun it is dark already: its shadow must not count a second time
 		corr = skin_white(corr * water_lit_tint, skin_sun);
 		at_c = mix(0.55, ATTENUATION, smoothstep(0.12, 0.55, min(nl, dot(normalize(v_n), LIGHT))));      // by the even normal too: where the sun only grazes the cloth its shadow falls on single triangles, hard at their edges
-		 float at_s = mix(ATTENUATION, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, nl)));
+		float at_s = mix(ATTENUATION, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, min(nl, dot(normalize(v_n), LIGHT)))));      // the same on skin: between her fingers it was dirty streaks
 		at = mix(vec3(at_c * cloth_sun), mix(mix(skin_shade, vec3(0.60, 0.51, 0.50), skin_soft) * open, vec3(1.0), at_s), skin_v);
 	}
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun;

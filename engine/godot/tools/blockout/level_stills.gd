@@ -6,7 +6,7 @@ extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
 var g: GameRoot; var m: KitPlay; var S: Dictionary; var i := 0; var j := 0; var n := 0
-var _hidden: Array[Node] = []
+var _hidden: Array[Node] = []; var _lit := false
 var _was: Array[Callable] = []      # how each knob stood before a look turned it: every look starts from the level as it is played
 const Y0 := LagoonWaterField.SURFACE_Y
 
@@ -19,11 +19,24 @@ func _initialize() -> void:
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shots"]))
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
 
+## "live": S = stay open that many seconds for DIR/next.json, another list of the same kind ("size": [W, H] too): loading is minutes, one more look seconds.
+## A next.json that comes before the list is through takes its place after the picture in hand
+func _more() -> bool:
+	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
+	while not FileAccess.file_exists(f):
+		if Time.get_ticks_msec() - t0 >= 1000 * int(S.get("live", 0)): return false
+		OS.delay_msec(500)
+	var got = JSON.parse_string(FileAccess.get_file_as_string(f)); DirAccess.remove_absolute(f)
+	if not got is Dictionary: return false
+	S = got; i = 0; j = 0; n = 0
+	if S.has("size"): size_ = Vector2i(int(S.size[0]), int(S.size[1])); DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_
+	return true
+
 func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
-	if i >= S.places.size(): return true
+	if i >= S.places.size() or (n == 0 and S.has("live") and FileAccess.file_exists(a["--out"] + "/next.json")): return not _more()
 	if j > 0 and S.looks[j].size() > 2 and not S.places[i][0] in S.looks[j][2]:      # a look that names its places is drawn at those alone
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
@@ -36,16 +49,18 @@ func _process(_d: float) -> bool:
 		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
-	if n == 0 and S.get("clock", {}).has(P[0]): g.world_root._surface.fft.time_s = float(S.clock[P[0]])      # the sea's own time, so a picture can be taken with a gap of sun on its place ("sun_on")
+	if n == 0: root.scaling_3d_scale = 0.25 if _rest() > 0 else 1.0
+	if n == _rest() and n > 0: root.scaling_3d_scale = 1.0
+	if n == 0 and S.get("clock", {}).has(P[0]): g.world_root._surface.fft.time_s = float(S.clock[P[0]]) - _rest() / 30.0      # the sea's own time, so a picture can be taken with a gap of sun on its place ("sun_on")
 	if n == 0:
 		for q in _was: q.call()
 		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
-	if n == 0 and S.looks[j][1].has("light"):              # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}
-		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); for k: String in S.looks[j][1].light: rec[k] = (rec.get(k, {}) as Dictionary).merged(S.looks[j][1].light[k], true)
-		WorldRoot.set_light(rec, BlockoutLevel.light_frame(Y0), self); g._applied_hours = -99.0
-	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
+	if n == 0 and (_lit or S.looks[j][1].has("light")):    # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}; a look without any gets the level's own back
+		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); var by: Dictionary = S.looks[j][1].get("light", {}); for k: String in by: rec[k] = (rec.get(k, {}) as Dictionary).merged(by[k], true)
+		WorldRoot.set_light(rec, BlockoutLevel.light_frame(Y0), self); g._applied_hours = -99.0; _lit = not by.is_empty()
+	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0; _lit = true      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): var t: ShaderMaterial = g.level.forest.mat; _was.append(t.set_shader_parameter.bind(k, t.get_shader_parameter(k))); t.set_shader_parameter(k, S.looks[j][1].tree[k])
 	if n == 0:                                             # the garden stones' skin: "rock": {"paint_k": 0.4} (look/rock_surface.gdshader)
@@ -73,14 +88,17 @@ func _process(_d: float) -> bool:
 		if n >= _settle() and n < _settle() + int(S.film): RenderingServer.frame_post_draw.connect(_frame.bind("%s/%s_%s_%04d.jpg" % [a["--out"], P[0], S.looks[j][0], n - _settle()]), CONNECT_ONE_SHOT)
 		elif n >= _settle() + int(S.film): n = 0; j += 1; i += int(j >= S.looks.size()); j %= S.looks.size()
 		return false
-	if n == int(S.get("settle", 50) if j == 0 else 24):
+	if n == _settle():
 		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
-	if n > int(S.get("settle", 50) if j == 0 else 24):
+	if n > _settle():
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
 	return false
 
-func _settle() -> int: return int(S.get("settle", 50) if j == 0 else 24)
+## "rest": frames, drawn small, before a look settles: the soft light spreads from nothing at every new place (reef_light.gd: about 60 frames), and
+## a picture taken before that is darker than play
+func _rest() -> int: return int(S.get("rest", 0)) / (1 if j == 0 else 2)
+func _settle() -> int: return _rest() + int(S.get("settle", 50) if j == 0 else 24)
 func _frame(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92)
 
 func _save(f: String) -> void:

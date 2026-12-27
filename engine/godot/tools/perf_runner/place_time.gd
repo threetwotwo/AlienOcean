@@ -70,6 +70,7 @@ func _clock(secs: float) -> Dictionary:
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
 		await _wait(8.0)

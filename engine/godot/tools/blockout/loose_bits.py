@@ -14,7 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 import rooted as R, coarse_seen as C
-REACH, GAP, LEAST, ALONE = .05, .015, .03, .10; THIN = ("plate", "shelf"); HILL = .18
+REACH, GAP, LEAST, ALONE = .05, .015, .03, .10; THIN = ("plate", "shelf", "tiers", "table"); HILL = .18
 
 
 def parts(path, seen={}):
