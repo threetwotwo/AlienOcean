@@ -21,7 +21,16 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(a["--out"]); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
 	if not "--windowed" in u and OS.get_environment("AO_WINDOWED") != "1": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g
+	if OS.get_environment("AO_FRAME_MARK") == "1": _marks()
 	_run.call_deferred()
+
+## For tools/perf_runner/handover_count (what each picture hands over to the card): a list of a size nothing else has, after every picture
+func _marks() -> void:
+	var rd := RenderingServer.get_rendering_device(); var src := "#version 450\nlayout(local_size_x = 1) in;\n"; var us := []; var b := rd.storage_buffer_create(16)
+	for i in 37: src += "layout(set = 0, binding = %d) buffer B%d { uint x%d; };\n" % [i, i, i]; var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; u.binding = i; u.add_id(b); us.append(u)
+	var s := RDShaderSource.new(); s.language = RenderingDevice.SHADER_LANGUAGE_GLSL; s.source_compute = src + "void main() { x0 = 0u" + "".join(range(1, 37).map(func(i): return " + x%d" % i)) + "; }"
+	var sh := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+	RenderingServer.frame_post_draw.connect(func(): RenderingServer.call_on_render_thread(func(): rd.free_rid(rd.uniform_set_create(us, sh, 0))))
 
 func _v(q: Array) -> Vector3: return Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1])
 
@@ -66,7 +75,7 @@ func _run() -> void:
 		await _wait(8.0)
 		if DisplayServer.window_get_size().x < DisplayServer.screen_get_usable_rect().size.x: print("PLACE NOT_FULLSCREEN ", DisplayServer.window_get_size()); quit(4); return
 	var w := g.world_root; var place: ScenePlace = null
-	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace: place = q
+	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and q.at_side_of == null: place = q      # (what stands beside it, way_out.json, is no garden of its own)
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
 		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),
