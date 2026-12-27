@@ -8,7 +8,8 @@ day the milestone was reached.
 - What you will see: nothing in a place yet. The Moorish idol (`moorish_idol`) is ready for places to cast: scales one can see, a body that shades from back to belly, clean black bands and a thin white line under the cheek, a taller, more swept shape than life.
 - WHY IT LOOKED LIKE PLASTIC: no visible scales, back and belly equally light, one flat black, no tone of its own. The cure is written down for every fish (`wear` in plans/handover/handlib.py); marks may now say `living: {clean: true}` (edge as drawn, living tones inside, `coat/pigment.py`).
 - `zanclus_cornutus_nemo` r1_dec27 (new). Tails: no ridge mesh on a tail's sheet, broad rays that pale from the root up; a tail whose coat draws its own edge says `hem: 0`.
-- Still rough: the tail's white edge is slightly toothed very close up, the black on the fins is plainer than on the body. Not seen on the Mac yet.
+- Its back and lower fins let the sun through where they are yellow and white, black bands stay black (`fins.py` INK_LETS; check S45 failed on the first build).
+- Still rough: the black on the fins is plainer than on the body. Not seen on the Mac yet.
 
 ## The jets on her backpack belong to her swimming (27 Dec, girl's body thread; Gary: "you can move on to how thrusters fit into swimming. Good seamless transitions")
 - What you will see: press the button and her last pull runs straight on into the jets: the petals open, one good kick, then her legs rest, her body is long and her hands, a little out, steer the turns. Two frothy streams stand behind the pack. Let go and she rides on for a moment and takes the next stroke out of that ride. Half pressed she keeps stroking and the jets help. She breathes harder on the jets and calms down after them.
