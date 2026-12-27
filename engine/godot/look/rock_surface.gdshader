@@ -259,5 +259,5 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION * (water_fill_ao > 0.5 ? dot(v_gap, vec3(0.333)) : 1.0), ndl_r, ALBEDO / fr, z);
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION * smoothstep(0.0, 0.35, dot(sun_k, vec3(0.333))), ndl_r, ALBEDO / fr, z);
 }

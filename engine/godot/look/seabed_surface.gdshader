@@ -188,12 +188,12 @@ void light() {
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
-	float gets = 1.0; if (LIGHT_IS_DIRECTIONAL && reef_gap_dark > 0.0) { vec3 gap = sun_in(v_skin.z, vec2(0.25, 0.9), reef_gap_dark, ALBEDO / fr, 1.0); sun_k *= gap; gets = dot(gap, vec3(0.333)); }      // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
+	if (LIGHT_IS_DIRECTIONAL && reef_gap_dark > 0.0) sun_k *= sun_in(v_skin.z, vec2(0.25, 0.9), reef_gap_dark, ALBEDO / fr, 1.0);      // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), life_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION * gets, ndl_r, ALBEDO / fr, z);      // (a grain of sun that the shadow map lets into a closed-in spot is taken by the gap: it counts as shade, or it stands there as a black dot, 27 Dec)
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION * smoothstep(0.0, 0.35, dot(sun_k, vec3(0.333))), ndl_r, ALBEDO / fr, z);      // (lit = what comes through the shadow map AND the clouds AND the gap: a grain that turned to the sun where a gap or a cloud took it got neither light and stood there as a black dot, 27 Dec)
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_skin.x) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
