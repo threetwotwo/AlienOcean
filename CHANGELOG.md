@@ -10,6 +10,13 @@ day the milestone was reached.
 - `core/m35_lives/shade.gd`, `digger.gd` 0.2.0, `blockout/blockout_dwell.gd` (record key "dwell"); `pigment_full` in a species' look: its colour cells spread. Pass numbers: `engine/godot/sandboxes/grey_dwell/PASS.md`.
 - The surgeonfish school does the same for less: `graze.gd` keeps the four corners of a square of ground together and feels the sand of its crossing once, while the place is made ready.
 - Her new camera hangs higher and the plate hid three of the five: `tools/blockout/shade_place.gd` now takes the lens's place from the camera's own numbers; the fish hang a little lower and further forward. The triggerfish that digs is not in the game.
+## The nightly installs what the new handover check needs (27 Dec, tests thread)
+- tests/nightly.sh installs libvulkan-dev when vk_layer.h is missing, so the handover suite (Mac first-picture buffer count) can build its counting layer in a fresh cloud box instead of failing HC0.
+
+## The Grandmother tree spreads wider (27 Dec, giant trees thread; Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too")
+- What you will see: a crown that reaches about 18 m from her middle (15 before), roots that wind 12 m out into the sand (7 before) with small corals along them, a trunk 1.8 m higher.
+- HOW: her long roots are ropes of strands that leave one by one, with sand on their ends; nine crown clouds in tiers; the gap where the way climbs over the crowns stays open. `giants_r2` supersedes `giants_r1`.
+- Still rough: her trunk stands in deeper shade, so the gold strands look more orange. Not seen on the Mac yet.
 
 ## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
 - What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.

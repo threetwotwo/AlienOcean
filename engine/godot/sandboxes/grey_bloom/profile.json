@@ -10,7 +10,7 @@
  "cave": {"dark": 0.8, "clear": 0.3, "pools": [{"at": [2.42, 9.84, -20.6], "r": 7.5, "k": 1.6, "reach": 32}, {"at": [53.0, -26.5, -18.4], "r": 4.0, "k": 0.35, "reach": 20, "fill": -0.07, "fill_m": 13}]},
  "bed_lux": {"fish": 4000, "roof": 4000},
  "less": {"colonies": ["soldierfish", "chromis", "fusilier", "peacock_grouper"]},
- "bloom": {"seed": 10, "milk": ["tiptoe", "fallen", 6, 29], "current": [-0.25, -0.02], "crown_z": -5.5, "params": {"egg_s": 160}, "wake": 0.18,
+ "bloom": {"seed": 10, "milk": ["tiptoe", "fallen", 6, 29], "current": [-0.25, -0.02], "crown_z": -5.5, "params": {"egg_s": 160, "fish_see": 13.5}, "wake": 0.18,
   "homes": {"at": [-6.0, 16.0, -16.0], "n": 26},
   "way": [[-36, 3, -3.0], [-50, 14, -3.0], [-68, 12, -3.0], [-76, 0, -3.0], [-64, -12, -3.0], [-46, -11, -3.0]],
   "trees": ["grandmother", "sisters", "fallen", "tiptoe", 36, 34, 22, 6, 16, 12, 29]}}
