@@ -31860,58 +31860,58 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "0d5b8e2bd7a29d7406b98efcfae54d74",
-   "bytes": 9972268,
-   "store": "project files assets/girl/light_r12.tar",
+   "md5": "edc927ba4e287326d15b1ef5ed454578",
+   "bytes": 10289408,
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "0b04c8d66b6b2e2a5a82d2c8214871d5",
    "bytes": 170763,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "be056877ba1a6bf54724edd36e234254",
    "bytes": 400617,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
    "md5": "fb75403383122054eabecd1f79b80df5",
    "bytes": 2122044,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
    "md5": "03599a7cb7d8fc6acf7b44ed2cfc69d6",
    "bytes": 1451289,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
    "md5": "6feef215cf00d15f776c641355b8e619",
    "bytes": 1603266,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
    "md5": "84e27cab8a3452a5ba2632308150e3e1",
    "bytes": 1826837,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
    "md5": "b48e2e02d91908d83886d65f060df548",
    "bytes": 3252826,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
