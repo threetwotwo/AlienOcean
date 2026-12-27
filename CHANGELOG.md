@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The soft light reaches sand and rock higher than its grid (27 Dec, water and light thread; seen by the ships thread as a hard zigzag on the way out's sand)
+- What you will see: the sand of the way out no longer turns brown and dark along a zigzag line, and what stands more than 2.6 m over a place's floor has its share of the light from the water.
+- CAUSE: the live grid of light points has eight layers up to 2.6 m over the floor. Where the ground is higher every point of a column lies inside it, so materials took it for a crack no light gets into (.35 of the open water's light).
+- Now the top layer's points climb onto such ground (`look/reef_light.glsl` HIGH) and count fully only where no point in the water is near. No new cost. `tests/test_reef_light.gd` has a dune 4.4 m high in 9 m of water: 0 to .17 of open light before, .14 to .18 now, 5 % at most from one quarter metre to the next.
+
 ## A ringed star coral like the real one, at the domes (27 Dec, big corals thread; Gary: "Why don't you like the ringed coral. Does it not happen naturally")
 - What you will see: nothing yet. Where it is placed: a lumpy boulder covered in ringed cups with spokes and soft green animals in them, no scattered rings.
 - Cause of the old "stickers": the rings were cut out of a grid in space, so many places on the skin got none. `tools/reef/kit/hero_star.py` shares the coral's own skin out among 2,900 cups and writes into each vertex where in its cup it lies; `look/coral_macro.gdshaderinc` 0.6.0 draws rim, blades and dish from that (UV.y 7 to 10). No new varyings, slots test passes.
