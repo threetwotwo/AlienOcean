@@ -6,8 +6,10 @@ day the milestone was reached.
 
 ## The garden starts without a stutter; the crossing surgeonfish come nearer to a slow swimmer (27 Dec, animal thread; found by the garden's thread)
 - What you will see: no hitch in the first moment of the calm garden (the surgeonfish school took 64 ms of the first tick, now 0.02: it is made ready while the garden loads, `blockout_graze.gd` plug_ready).
-- Swim in slowly and the school crosses closer before you, so that its stripes read again: her new, higher camera had made them smaller. A faster swimmer is given the same room as before (`core/m35_lives/graze.gd` EASE).
-- Checks: `tests/run_grey_graze.sh`. Not checked: the Mac, and no new film of the crossing.
+- Swim in slowly and the school crosses closer before you, so that its stripes read again: her new, higher camera had made them smaller. Before a faster swimmer it crosses a good second earlier, so no timid fish takes fright and scatters the rest (`core/m35_lives/graze.gd` EASE, BERTH; the garden's `graze.cross.ahead` 3.2). Tried against eight different schools.
+- `tests/run_grey_graze.sh` and `run_grey_dwell.sh` run two gardens at a time and say so when one is broken off for lack of memory.
+- Not checked: the Mac.
+
 ## The jets on her backpack belong to her swimming (27 Dec, girl's body thread; Gary: "you can move on to how thrusters fit into swimming. Good seamless transitions")
 - What you will see: press the button and her last pull runs straight on into the jets: the petals open, one good kick, then her legs rest, her body is long and her hands, a little out, steer the turns. Two frothy streams stand behind the pack. Let go and she rides on for a moment and takes the next stroke out of that ride. Half pressed she keeps stroking and the jets help. She breathes harder on the jets and calms down after them.
 - BEFORE: the boost was a dolphin kick nobody saw a reason for; the jets on her back turned, but pushed nothing. Now they are the thrust: `swimmer_locomotion.gd` JET_*, _jet_step(); top speed 5.0 m/s and the time to reach it as before, but the push swells and eases (at most 6.9 m/s2, was 19.9), and strokes never stop for a gap: at the change she is never slower than her ride.

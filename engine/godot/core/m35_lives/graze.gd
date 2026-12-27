@@ -212,11 +212,12 @@ func _leave(f: One, dt: float, too_near: bool) -> void:
 ## She comes toward the place where their way crosses hers: they set off so that the middle of them is there `ahead` seconds before her, and hurry or take their time as she does. One who hangs about, turns off or rushes sets nothing off.
 const CROSS_K := 1.8                             # over open sand they hurry up to so much, if she comes fast; else they go at their usual pace
 const START_S := 2.6                              # until they are all under way, and the slope down to the sand
-const BERTH := 3.0                                # m they keep from her way as they cross it
+const BERTH := Vector2(2.0, 2.6)                   # m they keep from her way as they cross it: from one who comes at 1.2 m/s or slower, from one at 1.6 m/s or faster (a slow body is no threat, and from close she reads their stripes)
 const CROSS_V := 2.8                             # m/s: faster than this she rushes
-const EASE := 0.35                                # of `ahead`: so little they keep before one who comes at 1 m/s or slower, the whole of it from 1.4 m/s on. A slow body is no threat, and from close she reads their stripes (27 Dec, when her camera went higher and further back)
+const EASE := 0.5                                 # and so much of `ahead` they keep before the slow one
+static func _wide(v: float) -> float: return smoothstep(1.2, 1.6, v)      # 0 slow, 1 not
 func _cross() -> void:
-	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * lerpf(EASE, 1.0, smoothstep(1.0, 1.4, _near_v)) * maxf(_near_v, 0.0)
+	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * lerpf(EASE, 1.0, _wide(_near_v)) * maxf(_near_v, 0.0)
 	var mid := Vector3.ZERO; for f: One in fish: mid += f.pos / fish.size()
 	if cross.get("on", false):                    # under way: she may come faster or slower than when they left
 		if not fish.any(func(f): return f.by_way.is_finite()): cross = {}; return
@@ -283,7 +284,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 			if f.by_way.is_finite(): goal = f.pos + (f.by_way - f.pos).limit_length(1.0) + 0.05 * wob; goal.y = maxf(goal.y, maxf(float(fl.call(goal.x, goal.z)), under) + 0.2)
 			if f.long_way: v = float(p.cruise) * _pace * lerpf(1.0, Nature.pace_k(f.lively), 0.3)      # out there they keep together: the slow ones hurry
 			if f.long_way:                         # it gives her room: ahead of her they bend on forward and hurry across, beside her they stay on their side
-				var by := Geometry3D.get_closest_point_to_segment(f.pos, _her, _her + _way * 1.5); var off := f.pos - by; off.y = 0.0; var k := clampf((BERTH - off.length()) / BERTH, 0.0, 1.0)
+				var berth := lerpf(BERTH.x, BERTH.y, _wide(_way.length())); var by := Geometry3D.get_closest_point_to_segment(f.pos, _her, _her + _way * 1.5); var off := f.pos - by; off.y = 0.0; var k := clampf((berth - off.length()) / berth, 0.0, 1.0)
 				if k > 0.0:
 					var w := Vector3(_way.x, 0, _way.z); var side := f.pos - _her; side.y = 0.0
 					var before := side.dot(w.normalized()); side -= w.normalized() * before
