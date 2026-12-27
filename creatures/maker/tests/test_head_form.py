@@ -266,6 +266,9 @@ def test_a_lips_own_colour_ends_where_the_lip_ends(tmp_path):
     up = F.Cu + [0, 1, 0] * F.ru[:, None]; lo = F.Cl - [0, 1, 0] * F.rl[:, None]; n = int(0.6 * len(up))
     assert F.on_lips(up).min() > 0.9 and F.on_lips(lo).min() > 0.9 and F.on_lips([[0.5, 0, 0.1]])[0] == 0
     far = np.r_[(up + [0, 2 * F.rm, 0])[:n], (lo - [0, 2 * F.rm, 0])[:n]]; assert F.on_lips(far).max() < 0.05
+    from creature_maker.coat import skin      # (and no speck lies on them, though the layer would put one in every cell of the skin there)
+    c = np.stack([np.interp(np.linspace(0, len(up) - 1, 400), np.arange(len(up)), up[:, i]) for i in range(3)], -1); roll = np.concatenate([c + 0.7 * F.rm * np.array([0, np.sin(w), np.cos(w)]) for w in np.linspace(-1, 1, 24)]); laid = lambda zone: skin.flecks(roll, roll[:, 0], roll[:, 1], zone, dict(size=0.006, group=[0.05, 0.99], fill=1.0, stray=1.0, bare=True), 0.0004)
+    lip = F.on_lips(roll) > 0.9; assert lip.mean() > 0.3 and laid(np.ones(len(roll)))[lip].mean() > 0.1 and laid(F.off_lips(roll))[lip].max() < 0.01
 
 
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
@@ -398,3 +401,15 @@ def test_lips_grow_out_of_the_snout_and_thin_out_to_the_corner(tmp_path):
         raw = json.load(open(TREV)); M = raw.get('record', raw)['mouth']; M.pop('plate', None); M['pout'] = 0.8; M['grown'] = grown; (tmp_path / 'r.json').write_text(json.dumps(raw)); f = face.Face(F.Form(record.adapt(str(tmp_path / 'r.json'))))
         up = f.Cu[0] + np.array([[0.0, 1.35 * f.ru[0], 0.0]]) + f.N[0] * 0.4 * f.ru[0]; k = 14; proud = float(((f.Cu[k] - f.M[k]) * f.N[k]).sum() / f.ru[k]); return float(f.sd(up)[0] / f.ru[0]), proud      # (the crease over the lip: how much air stands in it; how far out the roll's middle lies)
     grown, pad = lip(1.0), lip(0.0); assert grown[0] < pad[0] - 0.05 and grown[1] > pad[1] + 0.1, (grown, pad)
+
+
+def test_a_bony_faces_jaw_plate_slides_under_a_deeper_fold(tmp_path):
+    """27 Dec: a jack's jaw plate hardly showed from the side (blind judge: "jaw less modelled"). Record mouth.plate_edge deepens the fold over it and nothing else: the plate itself stays where it was"""
+    import json
+    from creature_maker.face import Face
+    def face(edge):
+        raw = json.load(open(TREV)); M = raw.get('record', raw)['mouth']; M['plate'] = 1.0; M['plate_edge'] = edge; (tmp_path / 'r.json').write_text(json.dumps(raw)); return Face(F.Form(record.adapt(str(tmp_path / 'r.json'))))
+    a, b = face(1.0), face(2.5); u = 0.6; c = np.array([np.interp(u, np.linspace(0, 1, len(a.blade)), a.blade[:, k]) for k in (0, 1)]); r = float(np.interp(c[0], a.blade[:, 0], a.bladeR))
+    def rise(f, y):      # how far the skin lies over the unmarked head there
+        z = np.linspace(0, 0.12, 2400); P = np.c_[np.full(len(z), c[0]), np.full(len(z), y), z]; return z[np.argmax(f.sd(P) > 0)]
+    fold = rise(b, c[1] + r) - rise(a, c[1] + r); assert -0.002 < fold < -0.0003, fold; assert abs(rise(b, c[1]) - rise(a, c[1])) < 1e-4

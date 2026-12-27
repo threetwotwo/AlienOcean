@@ -19,6 +19,11 @@ uniform float cloud_m = 16.0;     // m, how far the gaps lie apart, about
 uniform vec2 cloud_edge = vec2(-0.45, 0.35);   // where a gap begins and where it is whole: higher = fewer gaps, closer together = harder rims
 uniform vec2 cloud_at = vec2(0.0);   // where one gap stands at that moment (at the still surface)
 uniform float cloud_shift = 0.0;     // s, when it stands there
+uniform float cloud_sand = 1.0;      // how much of that shade open sand gets, away from the reefs (1 = as much as they do)
+uniform sampler2D reefs : filter_linear, repeat_disable;   // the level from above: 1 on its rock, 0 on open sand
+uniform vec4 reefs_at = vec4(0.0);   // its corner x, z and size in m; w 0 = none
+uniform vec4 lean = vec4(0.0);       // how far the sun that comes in here lands from here: on the level's floor (xy), on a reef 4 m high (zw)
+float reef(vec2 w) { vec2 u = (w - reefs_at.xy) / reefs_at.z; return all(greaterThan(u, vec2(0.0))) && all(lessThan(u, vec2(1.0))) ? texture(reefs, u).r : 0.0; }
 uniform float t = 0.0;            // s, the drawn sea's clock (it wraps at 1000 s: whole turns below)
 
 // x: what they gather, its mean over e 0; yz: the slope of those same waves (island x, y; root mean square 1), for the surface seen from below,
@@ -51,6 +56,8 @@ void fragment() {
 		g = max(g, mix(org.w, at[i].w, in_it)); open = max(open, sunny[i] * in_it); shut = max(shut, -sunny[i] * in_it);
 	}
 	vec4 b = beams(vec2(e.x, -e.y));
-	if (clouds > 0.0) g *= 1.0 - clouds * (1.0 - max(gap(e) * (1.0 - shut), open));
+	float some = clouds;      // shade nothing throws reads as a stain on open sand; among corals it parts one group from the next
+	if (cloud_sand < 1.0 && reefs_at.w > 0.5) some *= mix(cloud_sand, 1.0, max(reef(e - lean.xy), reef(e - lean.zw)));
+	if (clouds > 0.0) g *= 1.0 - some * (1.0 - max(gap(e) * (1.0 - shut), open));
 	COLOR = vec4(g * (1.0 + waves * b.x), b.yz, b.w);
 }
