@@ -238,7 +238,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
 			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes, out.swim.has("row_U_BLps"))
-			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
+			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0); mats[mk].set_shader_parameter("tail_flex", tail_give(v2, g.c3))
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
@@ -397,6 +397,19 @@ static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, f
 		var ch := float(g.channel); var seam: Array = g.get("seam_m", []); var turn: float = (1.0 - cs[k].a) * PI * float(g.way) * (-signf(h.y - float(g.get("middle_m", 0.0))) if ch > 2.5 else 1.0)
 		if seam.size() == 2: ch = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
 		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, ch)      # (the fish is turned about: its snout points to +x here)
+
+## How the tail's fan is laid out, for the give of its rays (creature_school.gdshader tail_wave), read off the fold channel: the longest ray's reach from its hinge, where on it the give begins,
+## the outermost rays' angle from straight back, how far the fan gives (1 a soft fan, less a stiff sickle: maker cage/fin_fold.py TAIL_STIFF). Zero without a tail that folds.
+const TAIL_GIVE_FROM := 0.2      # DEFAULT: a ray is stiff over this share of the longest one: it lies in the flesh of the tail's foot there
+const TAIL_SHUTS := 0.45         # as the maker says it: a soft fan's rays draw in by this share of their angle (cage/fin_fold.py 1 - TAIL_IN)
+static func tail_give(v: PackedVector3Array, c3: PackedByteArray) -> Vector4:
+	var far := 0.0; var wide := 0.0; var shuts := 0.0
+	if c3.size() < 8 * v.size(): return Vector4.ZERO
+	for k in v.size():
+		if c3.decode_half(8 * k + 6) < 2.5: continue
+		var e := Vector2(v[k].x - c3.decode_half(8 * k), v[k].y - c3.decode_half(8 * k + 2)); far = maxf(far, e.length())
+		if e.length() > 0.05: wide = maxf(wide, absf(atan2(e.y, -e.x))); shuts = maxf(shuts, absf(c3.decode_half(8 * k + 4)))
+	return Vector4(far, TAIL_GIVE_FROM * far, clampf(wide, 0.2, 1.4), clampf(shuts / (TAIL_SHUTS * maxf(wide, 0.2)), 0.2, 1.0)) if far > 0.02 else Vector4.ZERO
 
 ## Which of `names` each bone the skin binds is (-1 = none of them).
 static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:

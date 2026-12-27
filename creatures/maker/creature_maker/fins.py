@@ -1119,6 +1119,45 @@ COMB = 0.3, 0.55   # ESTIMATE from the same: in a clear rim the skin between the
 STREAK = 7.0, 3.0   # ESTIMATE from photos: fine lines from one ray to the next, and stretches up a ray over which a line keeps its tone (streaks)
 
 
+# ---- the tail's fan (27 Dec, Gary: "Tails need to be better too"; five living bluestripe snappers close up beside ours). It was painted as every other fin: rays as plain as each other from edge
+# to edge, the same skin between them all over, cut off in one line: a pleated card. In life the flesh and the pigment run out along the two leading edges, where the stoutest rays lie packed; between
+# them the fan opens: its rays fork into fine strands with clear skin between, the water shows through toward the margin, and the strands end one by one.
+TAIL_SHUT = (0.05, 0.12), (0.55, 0.72), (1.0, 0.93)      # ESTIMATE from those photos: up the ray (0 root .. 1 margin), how far out from the fan's middle (0 .. 1 at the leading edges) the solid part begins ...
+TAIL_SHUT_SOFT = 0.34       # ESTIMATE: ... and over how much of the way it thins into the open part
+TAIL_FROM = 0.10, 0.42      # ESTIMATE: the open part begins over this stretch of the rays, past the foot
+TAIL_SEE = 0.25, 1.6        # ESTIMATE: what the solid part and the open part let through, x what the record says of the fin as a whole
+TAIL_STRAND = 0.55          # ESTIMATE from the same: ... and a strand there holds this much of it back: gold strands, clear lines
+TAIL_LEAST = 0.50           # DEFAULT: ... and no skin there is thinner than this: under about 0.4 the game draws it as clear glass, without the fin's own colour in it (and cuts a fin out under 0.25)
+TAIL_LINES = 0.055, 0.6     # ESTIMATE: in the open part every line between two strands is this wide (x the spacing of the rays), whether two rays part there or a ray's own branches, and each this much more or less
+TAIL_FRAY = 0.022, 0.010    # ESTIMATE from the same: the strands end up to this share of a ray short of the margin, some more than others, and the skin between two of them this much shorter still
+TAIL_FOLDS = 0.10           # ESTIMATE: the fan never lies flat: rays stand in soft folds, a few to each, and take the light this much more and less
+
+
+def tail_open(su, tv, both=True):
+    """how open a fan is, 0 the solid leading edges and the foot .. 1 the thin middle (su across the fan, tv up the rays). both: a tail has two leading edges; the soft part of a back or belly fin
+    has one, in front, and is open to its rear corner."""
+    x = np.abs(2 * np.asarray(su, float) - 1) if both else 1 - np.asarray(su, float); a, b = zip(*TAIL_SHUT); ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
+    return ease((np.interp(tv, a, b) - x) / TAIL_SHUT_SOFT + 0.5) * ease((np.asarray(tv, float) - TAIL_FROM[0]) / (TAIL_FROM[1] - TAIL_FROM[0]))
+
+
+def tail_lines(ph, tv, px, seed):
+    """the clear lines between the strands of an open fan, 0 .. 1 (as `hairlines`, but none stands out: past its forks a fan is strands and no longer rays), each its own width and wandering a little."""
+    from scipy.ndimage import map_coordinates
+    ph, tv = np.asarray(ph, float), np.asarray(tv, float); r = np.random.default_rng(seed); n = 4 * (int(np.max(ph)) + 2) + 4; G = r.uniform(-1, 1, (n, 5)); H = r.uniform(-1, 1, (n, 4)); fine = 0.8 / max(px, 1e-6)
+    x = 4 * ph; k = np.floor(x); at = lambda A, i: map_coordinates(A, [np.clip(i, 0, n - 1), tv * (A.shape[1] - 1)], order=1); out = np.zeros_like(ph)
+    for j in (0, 1):      # (the line on either side; the odd ones lie between a branch's own two halves, which part last)
+        i = k + j; w = TAIL_LINES[0] * (1 + TAIL_LINES[1] * at(G, i)); off = (x - i - 0.22 * at(H, i) * np.clip(tv / 0.4, 0, 1)) / 4; m4 = np.mod(i, 4); show = np.where(m4 == 2, 1.0, np.where(m4 == 0, np.clip((tv - RAY_BRANCH + 0.04) / 0.12, 0, 1), np.clip((tv - RAY_BRANCH2 + 0.02) / 0.12, 0, 1)))
+        out = np.maximum(out, show * np.exp(-(off / np.maximum(w, fine)) ** 2) * np.minimum(1.0, w / fine))
+    return out
+
+
+def tail_strands(ph, tv, seed):
+    """how short of the margin each strand of a tail ends (0 .. 1), and the soft folds the fan stands in (-1 .. 1)."""
+    from scipy.ndimage import map_coordinates
+    r = np.random.default_rng(seed); n = int(np.max(ph)) + 2; e = 0.6 * r.uniform(0, 1, 4 * n + 4) ** 1.6 + 0.4 * np.repeat(r.uniform(0, 1, 2 * n + 2), 2); f = r.uniform(-1, 1, (n // 2 + 4, 4)); four = np.round(4 * np.asarray(ph)).astype(int)
+    return e[np.clip(four, 0, len(e) - 1)], np.clip(1.6 * map_coordinates(f, [np.asarray(ph) / 2.3 + 0.7, 0.6 + 1.8 * np.asarray(tv)], order=1), -1, 1)
+
+
 def _poly_sd(P, q):
     """signed distance (negative inside) of points q (N, 2) to the closed polygon P: the distance to its outline walked in POLY_STEP steps; inside by the
     outline's crossings, each edge looked up among the points at its own height (a coat's band has thousands of edges, the atlas millions of points)."""
@@ -1364,6 +1403,10 @@ def build_fins(form, rec, out, tris_left=None):
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
         spine = (np.floor(ph) < sp - 1) & (notch > 0) & spiny(sp, nr, fins[fname].get('saw', False))
         edge = np.where(spine, spiny_edge(ph, notch, sp - 2 if fins[fname].get('runs_on') else None), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
+        fan = None; tail_ = key == 'caudal'
+        if LF and LF['rays'] and key not in ('pectoral', 'pelvic') and nr - sp >= 5:      # (a tail, and the soft part of a back or belly fin: how open the fan is here, soft: behind its last spine)
+            fs_ = np.clip((ph - max(sp - 1, 0)) / max(nr - 1 - max(sp - 1, 0), 1), 0, 1); soft__ = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else 1.0; fan = tail_open(fs_, tv, tail_) * soft__
+            short, folds_ = np.zeros_like(tv), np.zeros_like(tv); short[m], folds_[m] = tail_strands(ph[m], tv[m], 3 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * soft__ * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * np.clip(2 * np.abs(4 * ph - np.round(4 * ph)), 0, 1) ** 2)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the
@@ -1378,7 +1421,9 @@ def build_fins(form, rec, out, tris_left=None):
         # flat rays (style fin.band): where a fin is pigment through and through its soft rays are broad and bright and the skin between them a dark hairline (hairlines); a fin as clear as glass and a
         # spiny one keep their rays as lines on a plain web
         film_ = (rec['paint'].get('fins_film') or {}).get(key); BAND = (LF or {}).get('band') if (film_ >= 0.6 if film_ is not None else not (rec['paint'].get('fins_see') or {}).get(key, True)) else None      # (how much of it is pigment decides, not that light comes through it too: a snapper's fins, 0.8 filled and translucent, stood as dark wires forking over a pale web, a row of Vs: blind judge, 27 Dec)
-        flat = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); hair_l = hairlines(ph, tv, (u1 - u0) * FR / (nr - 1)) if BAND else np.zeros_like(tv); flat = flat * bool(BAND) * np.clip((tv - 0.1) / 0.2, 0, 1); wire = ray; hgt = hgt * (1 - flat) + 0.35 * (1 - hair_l) * flat
+        flat = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else np.ones_like(tv); hair_l = hairlines(ph, tv, (u1 - u0) * FR / (nr - 1)) if BAND else np.zeros_like(tv);
+        if fan is not None and BAND: open_l = np.zeros_like(tv); open_l[m] = tail_lines(ph[m], tv[m], (u1 - u0) * FR / (nr - 1), 5 + nr); hair_l = hair_l * (1 - fan) + open_l * fan
+        flat = flat * bool(BAND) * np.clip((tv - 0.1) / 0.2, 0, 1); wire = ray; hgt = hgt * (1 - flat) + 0.35 * (1 - hair_l) * flat
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         solid_ = ((rec['paint'].get('fins_film') or {}).get(key) or 0) >= ao_style.SOLID
         own_h = key in (rec['paint'].get('fins_own_hue') or ())
@@ -1453,6 +1498,7 @@ def build_fins(form, rec, out, tris_left=None):
         film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         own_ = (rec['paint'].get('fins_film') or {}).get(key)
         if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * by_ * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
+        if fan is not None: see = (1 - film) * (TAIL_SEE[0] + (TAIL_SEE[1] - TAIL_SEE[0]) * fan) * np.where(shut < 1, 1, 0) * (1 - fan * TAIL_STRAND * (1 - hair_l) * flat); film = np.maximum(1 - see, TAIL_LEAST); col = col * (1 + TAIL_FOLDS * folds_ * np.clip(tv / 0.3, 0, 1) * (1 if tail_ else soft__))[..., None]
         alpha = alpha * np.maximum(np.maximum(film, ray * (1 - flat)), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & np.where(flat > 0.5, ray > 0.7, ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
