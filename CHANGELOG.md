@@ -15,6 +15,11 @@ day the milestone was reached.
 - MODEL: `assets/vessel/r11` supersedes r8 (r9 and r10 were never merged). Near 76,042 triangles, middle 30,414, far 10,610 (r8: 63,495, 25,837, 8,949; Atlas beside it 92,000). SM1's limit is 78,000. Speed on the Mac is not measured yet. Builder `tools/small_sub/` (README there), ship and Atlas now share `tools/atlas/parts.py` and `skin.py`.
 - Checks: `tests/test_ship_body.gd` SB1 to SB7 (faults late lamps, stiff engines, wrong rudder), `tests/test_sub_model.gd` SM11 and SM12 (fault sofa), the others with the new hull; `tests/test_sub_garden.gd` at the new waiting place.
 
+## Open sand without shade that nothing throws (27 Dec, water and light thread; Gary: "What's causing the dark shadows on the sand"; waits for Gary's look, no place asks for it yet)
+- What you will see: on open sand no more soft dark patches with nothing above them; the drifting shade stays among the corals and rocks, and sand is dark only where something stands in the sun.
+- CAUSE: the sun map's broad gaps ("clouds" .84), put in on 25 Dec so that one coral group stands in the sun and the next in shade, went over bare sand as well. With them off every patch goes; without cast shadows or "shade_deep" all stay.
+- New level number "cloud_sand" (`adapters/godot/sun_map.gd`, 1 = as before, 0 = none on open sand). Where the rock stands comes from the places' own stones above the sand (`SunMap.stand`), so a new layout needs nothing. Test T23.
+
 ## No more zigzag of dark squares under a fast ship (27 Dec, water and light thread; seen by the ships thread, cause read by the rock thread)
 - What you will see: from the moving ship the shade on the sand stays soft; no squares 0.7 m wide, brown on one side and blue on the other.
 - CAUSE: the bounced light's grid (`adapters/godot/reef_light.gd`) moves on with the eye, and began its round anew at each step. A round takes 16 pictures, so at a ship's speed none was ever finished, and the rows that came in empty were read as cracks no light gets into.
