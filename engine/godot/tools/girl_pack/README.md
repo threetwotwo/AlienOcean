@@ -20,6 +20,8 @@ Handle: 88 mm wide, 31 mm of room for a grown-up's four fingers, soft grip, so a
 
 `PLACE` in `pack_game.py` is where it sits on her; `BUCKLES`, `TAB_*`, `WING_*` in `pack.py` were measured on her straps and belt. When her jacket or straps change, run `tests/test_girl_pack.gd` (P7 measures strap and buckle) and compare `LIE` in `adapters/godot/girl_pack.gd` with the new jacket.
 
+For a picture with the film model: `pack_film.py OUT/pack.blend OUT/pack_film.npz` (3 s), hung on her by `../girl_light/key_suit.py`.
+
 ## Limits (audit of 25 Dec)
 240 x 250 mm, 95 mm off her back, low on it: a bigger or higher one hides her head from the player. Jets small, dark, tucked under: two white ones read as goggle eyes.
 

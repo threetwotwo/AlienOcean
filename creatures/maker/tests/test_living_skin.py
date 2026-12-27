@@ -644,6 +644,8 @@ def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
     from creature_maker import fins as F
     root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
     assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))
+    # (a mark drawn on the fin alone, beside the body, is the fin's own wherever it lies: a threadfin butterflyfish's eye spot and rim at the free corner of its back fin were dropped with the leaning bands)
+    body = type('B', (), dict(XEND=1.0, TOP=staticmethod(lambda x: 0 * x + 0.2), BOT=staticmethod(lambda x: 0 * x - 0.2))); at = lambda y: np.array([[0.9, y], [1.0, y], [1.0, y + 0.1], [0.9, y + 0.1]]); assert F._off_body(body, at(0.25)) and not F._off_body(body, at(0.05)) and not F._off_body(body, at(0.15))
 
 
 def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():

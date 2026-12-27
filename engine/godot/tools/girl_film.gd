@@ -17,6 +17,7 @@ const VIEWS := {
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
 var gcam: Camera3D = null
+var beside := Vector3.INF; var was := Vector3.ZERO
 var views: PackedStringArray; var still := false; var yaw := 0.0; var to_ := 22.0; var from_ := 0.0; var every := 1; var model: Node3D
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
@@ -36,6 +37,13 @@ func _initialize() -> void:
 	else:
 		rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, -DEEP + 2.0, 0), true)
 		if _env("CAM", "q") == "game": gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.body = rig.body; gcam.exclude.append(rig.body.get_rid()); root.add_child(gcam)
+
+## a frame that is not saved is not drawn, and the sea does not work out its waves for it either: without a graphics card those took 0.8 s of its 0.8 s
+func _drawn(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on; wr.set_process(on); var sea: FftSea = wr._surface.fft if is_instance_valid(wr._surface) else null
+	if sea == null: return
+	sea.set_process(on)
+	if not on: sea.time_s = fmod(sea.time_s + 1.0 / float(_env("FPS", "60")), SeaSpectrum.T_REPEAT)
 
 class Water:
 	var level := 0.0
@@ -67,7 +75,7 @@ func _physics_process(dt: float) -> bool:
 
 func _process(_d: float) -> bool:
 	if wait > 0:
-		wait -= 1
+		wait -= 1; _drawn(still or wait > 34)
 		if wait > 0:
 			if rig != null: _aim("q", Vector3(0, -DEEP + 2.6, 0), 0.0)
 			return false
@@ -83,12 +91,18 @@ func _process(_d: float) -> bool:
 	RenderingServer.render_loop_enabled = t > from_ - 0.3 and (every < 4 or posmod(-frame, every) <= 2)      # only the pictures round a saved one are drawn
 	if frame > 0 and frame % every == 0 and t >= from_: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_env("OUT", "/tmp/girl"), n], 0.93); n += 1
 	frame += 1; if frame % 100 == 1: print("GIRL t ", snappedf(t, 0.01), " after ", Time.get_ticks_msec() / 1000, " s")
-	RenderingServer.render_loop_enabled = t >= from_ - 0.15 and frame % every >= every - 2      # what is not saved is not drawn: 20 s of swimming before the first picture took minutes
+	_drawn(t >= from_ - 0.15 and frame % every >= every - 2)      # what is not saved is not drawn: 20 s of swimming before the first picture took minutes
 	var c := rig.centre()
 	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headtop
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
 		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
+		return false
+	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV; BONE=foot: the same with her foot
+		var g = rig.mq.skin_body; var s := _env("CAM", "q").right(1); var x: Transform3D = g.skel.global_transform * g._pose(_env("BONE", "hand") + "_" + s); var at := x * Vector3(0, 0.07, 0); var b := Basis(Vector3.UP, rig.body.motor.facing_yaw)
+		beside = at if beside == Vector3.INF else beside + (rig.centre() - was) + (at - beside - (rig.centre() - was)) * float(_env("AFTER", "0.18")); was = rig.centre()
+		cam.look_at_from_position(beside + b * Vector3(float(_env("CX", "0.45")) * (-1.0 if s == "l" else 1.0), float(_env("CY", "0.12")), float(_env("CZ", "-0.25"))), beside, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
+		if t >= to_: quit(); return true
 		return false
 	if gcam != null: cam.global_transform = gcam.global_transform; wr.set_fov(gcam.fov); wr.apply(cam.global_position.y)
 	else: _aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
