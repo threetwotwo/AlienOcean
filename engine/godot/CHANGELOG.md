@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
+- What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
+- Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.
+- Check: tests/test_reef_aside.gd AS3 (the mirror's own wider picture now, also after a turn: the same to the pixel) and AS5. Not timed on the Mac: by run six's price about .3 ms in the mean, twice that in the pictures that draw it.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): places load in a third of the time, from their second start on
 - What you will see: a shorter wait, nothing else. Calm garden in the cloud, until it is built: 81 s before; 26 s now, 75 s at the first start after a change. A Mac is faster at all of it, not timed there yet.
 - Cause: two thirds of the wait was work done anew at each start on files that never change: pictures of 4096 shrunk and packed (2 s each), stones simplified for shadows and maps, fish bodies put together point by point. And each fish file waited a second for programs of materials it never wears.
