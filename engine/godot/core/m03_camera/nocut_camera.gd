@@ -122,7 +122,23 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42, "roof_duck": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer
+	"steep_shoulder": 0.42, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer
+
+const DUCK_CLEAR := 0.20       # m a lens brought down under a roof keeps from it (0.34 elsewhere): room to stay over her pack where she herself just fits
+
+## The lens at p, lifted square to the actor's body line (frame line_at, line_dir) until it stands `least` times as high
+## over that line as it lies behind line_at (0.72 = 36 deg); eased in over 15 cm. Under a roof (low) there is no room to
+## lift it: it goes forward along the line instead. No line in the frame or least = 0: p.
+static func _over_line(p: Vector3, f: Dictionary, least: float, low := false) -> Vector3:
+	if least <= 0.0 or not f.has("line_dir"): return p
+	var d: Vector3 = f.line_dir; var r: Vector3 = p - f.line_at
+	var u: Vector3 = f.up - d * f.up.dot(d)
+	if u.length() < 0.2: return p
+	u = u.normalized(); var n := maxf(-r.dot(d), 0.0) * least - r.dot(u)
+	if low:
+		n = maxf(-r.dot(d), 0.0) - maxf(r.dot(u), 0.0) / least
+		return p + d * (0.5 * (n + sqrt(n * n + 0.0009)))
+	return p + u * (0.5 * (n + sqrt(n * n + 0.0225 * minf(least, 1.0))))
 
 ## contracts.js createActorFrame: fills fwd / right / up and defaults.
 static func actor_frame(spec: Dictionary) -> Dictionary:
@@ -193,7 +209,7 @@ func _step_living_observer(dt: float, o: Dictionary) -> Dictionary:
 
 ## Binary-refined spring-arm probe: 10 coarse steps + 5 bisections; blocked = floor margin, surface ceiling,
 ## collider spheres, or the nearest surface within 0.34 m (the Godot adapter answers that one with Jolt).
-func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float) -> Dictionary:
+func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float, clear := 0.34) -> Dictionary:
 	var d := desired - anchor
 	if d.length() < 0.05: return {"safe_t": 1.0, "enclosure": 0.0}
 	var has_floor := env.has("floor_height")
@@ -217,8 +233,8 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 		for c in cols:
 			if p.distance_to(Vector3(c.x, c.y, c.z)) < c.r + 0.50: return true
 		if has_surf:
-			var hit: Dictionary = env.nearest_surface.call(p, 0.34)
-			if not hit.is_empty() and hit.dist < 0.34: return true
+			var hit: Dictionary = env.nearest_surface.call(p, clear)
+			if not hit.is_empty() and hit.dist < clear: return true
 		return false
 	var safe_t := 1.0
 	var close_hits := 0.0
@@ -361,6 +377,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		ceil_y = maxf(ceil_y, _surf_ceil)
 	else:
 		_surf_ceil = INF
+	raw_ots = _over_line(raw_ots, f, prof.over_pack)
 	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
 	if prof.roof_duck > 0.0:
 		# (girl's camera over her back) a roof over her blocks the high lens: it is lowered to the highest place that is free along the
@@ -369,13 +386,13 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		var free := 1.0
 		if pr.safe_t < 0.98:
 			var best: float = pr.safe_t + 0.15
-			for k in [0.7, 0.45, 0.22, 0.0]:
-				var q := _probe_arm(pivot, raw_ots - f.up * shoulder_y * (1.0 - k), env, f.keep_under_surface, ceil_y)
+			for k in ([0.7, 0.45, 0.22, 0.0] if prof.roof_near <= 0.0 else [0.8, 0.6, 0.4, 0.27, 0.15]):
+				var q := _probe_arm(pivot, _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true), env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
 				if q.safe_t > best: best = q.safe_t; free = k
 				if q.safe_t >= 0.98: break
 		var duck: float = clampf(_duck.step((1.0 - free) * prof.roof_duck, 0.10 if 1.0 - free > _duck.x else 0.45, sdt), 0.0, 1.0)
 		if duck > 1e-3:
-			raw_ots -= f.up * shoulder_y * duck; pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
+			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
 	else: _duck.reset(0.0)
 	_step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
 	enclosure_factor = lerpf(enclosure_factor, pr.enclosure, exp_k(7.5, sdt))
