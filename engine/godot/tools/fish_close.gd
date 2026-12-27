@@ -36,7 +36,8 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
 	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "photo": [Vector3(1, 0.47, 0.0), 2.4, 0.08, 11.0],      # (as divers photograph a face: from 25 degrees above)
-	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
+	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0],
+	"tall": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 37.0], "tallturn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.42, 34.0], "hero": [Vector3(0.42, -0.16, 1), 2.8, 0.6, 38.0]}      # (their own lens, degrees)
 var SETTLE := int(OS.get_environment("AO_CLOSE_SETTLE")) if OS.get_environment("AO_CLOSE_SETTLE") != "" else 40      # frames a picture stands before it is taken (TAA wants 16)
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
@@ -59,6 +60,8 @@ func _initialize() -> void:
 	out = a[0]; ids = a[1].split(","); DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(int(a[2]) if a.size() > 2 else 1280, int(a[3]) if a.size() > 3 else 720)
 	root.use_taa = OS.get_environment("AO_CLOSE_TAA") != "0"      # as the game draws (FSR1 + TAA): without it every edge and every ray thinner than a pixel stands as a row of beads the game never shows (23 Dec)
+	var place := OS.get_environment("AO_CLOSE_LEVEL")
+	if place != "": level = KitPlay.new(); level.g = KitPlay.make_game(place); g = level.g; root.add_child.call_deferred(level); views = a[4].split(",") if a.size() > 4 else PackedStringArray(["turn"]); _order(); return      # (_in_level, once it stands)
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"
 	root.add_child.call_deferred(g)
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
@@ -67,6 +70,14 @@ func _initialize() -> void:
 		_level_light(OS.get_environment("AO_CLOSE_LIGHT")); _hold_net(OS.get_environment("AO_CAUS_T"))
 		for r in g.find_children("*", "AnimatableBody3D", true, false): if "species" in r: r.visible = false      # (the grey whale swims its loop: behind one picture of a pair and not the other)
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+## AO_CLOSE_LEVEL=res://sandboxes/calm_garden/profile.json AO_CLOSE_AT="-0.3,-0.3,-7.9" (metres east, north, up from the water): the fish hangs in the level itself, with its water, light and film, and what
+## stands behind it. Slow to open (minutes, 9 to 12 GB); the word on how a fish looks in the game. The bare floor of AO_CLOSE_LIGHT is for quick work: from 24 to 26 Dec its film was not the level's and nobody saw it.
+var level: KitPlay
+func _in_level() -> void:
+	cam = g.cam; g.mounts.set_mount("camera", false); g.girl.visible = false; root.use_taa = OS.get_environment("AO_CLOSE_TAA") != "0"; root.size = Vector2i(int(OS.get_cmdline_user_args()[2]), int(OS.get_cmdline_user_args()[3])); cam.near = 0.02
+	for c in level.find_children("*", "CanvasLayer", true, false): c.visible = false
+	var q := OS.get_environment("AO_CLOSE_AT").split(","); home = Vector3(float(q[0]), LagoonWaterField.SURFACE_Y + float(q[2]), -float(q[1])); _hold_net(OS.get_environment("AO_CAUS_T"))
 
 func _hold_net(at: String) -> void:
 	if at == "": return
@@ -84,7 +95,14 @@ func _level_light(name: String) -> void:
 	away = Vector3(600, 0, 0)      # (clear of the pools: their floors would stand over it)
 	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
 	sand.mesh = pl; sand.material_override = m; sand.position = Vector3(g.girl.body.global_position.x, LagoonWaterField.SURFACE_Y - deep, g.girl.body.global_position.z) + away; g.add_child(sand)
+	g.world_root.use_world_height(Floor.new(deep))      # (the world asks how deep the sea is under the eye, and 600 m out it was the open ocean's: its water, and Godot's film in place of the level's own, which greys every bright yellow: 26 Dec)
 	if OS.get_environment("AO_CLOSE_DEPTH") == "": OS.set_environment("AO_CLOSE_DEPTH", str(deep - 2.0))
+
+## AO_CLOSE_LIGHT: the bare floor under the fish, as the world's height record gives it.
+class Floor:
+	var surface_y := LagoonWaterField.SURFACE_Y; var deep: float
+	func _init(d: float) -> void: deep = d
+	func y_at(_x: float, _z: float, _r: float) -> float: return surface_y - deep
 
 func _order() -> void:
 	jobs = []; ji = -1
@@ -125,7 +143,8 @@ func _next() -> bool:
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
 	if home == Vector3.INF: home = g.girl.body.global_position      # (once: she drifts while the pictures are taken, and a fish of 7 cm stood in a bright knot of the light net in one and in a dark cell in the next, 25 Dec)
-	var at: Vector3 = home + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
+	var at: Vector3 = home + away; var bl: float = s.bl_m
+	if level == null: at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0)
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
@@ -175,6 +194,7 @@ func _next() -> bool:
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)
+	if ji == 0: print("film %.2f, floor %.1f m under the eye's surface" % [g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
 	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
@@ -213,6 +233,7 @@ func _name(j: Array) -> String:
 	return "%s_%s%s%s" % [String(j[0]).replace("@", "_L"), j[1], v, h]
 
 func _process(_d: float) -> bool:
+	if level != null and cam == null and g.ready_done and level.kit != null: _in_level()
 	if g == null or not g.ready_done or cam == null: return false
 	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
