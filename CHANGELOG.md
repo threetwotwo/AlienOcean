@@ -7,7 +7,7 @@ day the milestone was reached.
 ## The garden's light has a sunny side, its corals a skin with a fine grain (27 Dec, garden picture thread with the light and big corals threads; Gary: GARYS_YES)
 - What you will see: in the calm garden corals and rocks are round: bright where the sun falls, darker and deeper in colour on the other side. The pale line along every coral's outline is gone, close corals carry a fine grain. The orange dome at the domes has no small rings any more, and the brain coral sits on the rock. Other places look as before.
 - WHY: Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting". Soft light from below was as strong as from above, and the corals' coat glowed along every outline in sun and shade alike.
-- LIGHT: `world_dress/light/calm_garden.json`: sun base 2.35, fill .46, "fill_form" .8, "floor_sun" .35, "gap_dark" .68, "sand_seam" .5, "shade_water" 1.4, "coral_lit" .6, "coral_grain" 1. "coral_lit" and "coral_grain" are a level's numbers (test T23), 0 where a level says nothing.
+- LIGHT: `world_dress/light/calm_garden.json`: sun base 2.35, fill .46, "fill_form" .8, "floor_sun" .35, "gap_dark" .68, "sand_seam" .5, "shade_water" 1.4, "coral_lit" .6, "coral_grain" 1. "coral_lit" and "coral_grain" are a level's numbers (test T24), 0 where a level says nothing.
 - MENDED ON THE WAY: black dots (the coat's thickness belongs inside its law), jade spots on pale mints (light through the tips passes the coat), milky shade (the water's light only where little other light is left), jagged dark edges round lumps (bumps go flat where the sun leaves the round).
 - CORALS: a violet pair and a mint dome before the pink leaf coral, eight corals turned, seated anew or out. 2,109 corals, none on sand.
 - JUDGED blind twice (`next_round_dec25/round87/README.md`): 9 of 10 votes for it in five places, "cells" 3.7 against 6.3 of 10.
@@ -41,7 +41,7 @@ day the milestone was reached.
 ## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; waits for Gary's yes, no place asks for it yet)
 - What you will see: corals and rocks with a clear sun side and shade side; deep hollows keep a little of their own colour (bare rock: blue green), not black.
 - ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.
-- New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "coral_lit" for the corals' coat (left out = as before, T23).
+- New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "coral_lit" for the corals' coat (left out = as before, T24).
 - Tried for the garden: floor_sun .2, fill_form .8, shade_water .6, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
 - `tests/test_net_cells.gd` knows the net's newer numbers again. The corals' "gap_dark" uses no slot of its own (31 on a Mac).
 
