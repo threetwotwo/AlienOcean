@@ -55,6 +55,7 @@ func _load() -> bool:
 		var f: Dictionary = bind.bones[n]
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
+	for n in bind.get("hips_front", []): idx[n] = skel.add_bone(n); hips_front.append(String(n))
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	if OS.get_environment("AO_SUIT_CLOTH") != "0": cloth = SuitCloth.new(bind, rest)
@@ -149,6 +150,7 @@ func apply(bones: Dictionary) -> void:
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
+	_hips_front()
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
@@ -156,6 +158,17 @@ func apply(bones: Dictionary) -> void:
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
 	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+
+## the front of her jacket's hem is an elastic band: a thigh that rises pushes it up, a thigh that swings back lets go of it. Two joints of its own (tools/girl_light/rig.py HIPF) go with the thighs but keep only
+## HEM_BACK of their way backwards; on the thigh itself the hem was pulled down like a tongue in every long stride (27 Dec 2026)
+const HEM_BACK := 0.05      # rad: so far back it still follows, then ever less
+var hips_front := PackedStringArray()
+func _hips_front() -> void:
+	for b in hips_front:
+		var th := "thigh_" + b.right(1); var pel := _pose("pelvis") * (rest["pelvis"] as Transform3D).affine_inverse(); var o: Vector3 = (rest[th] as Transform3D).origin
+		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
+		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
+		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 
 ## last of all the cloth: it follows the finished pose and moves nothing but itself
 func _cloth(dt: float) -> void:

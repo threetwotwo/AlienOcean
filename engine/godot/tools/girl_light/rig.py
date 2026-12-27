@@ -11,8 +11,11 @@ def cluster(V,T,h):      # one point a cell: from 13 m a cell is a pixel
     _,i=np.unique(np.floor(V/h).astype(np.int64),axis=0,return_inverse=True); i=i.ravel(); n=i.max()+1; c=np.zeros((n,3)); np.add.at(c,i,V); c/=np.bincount(i)[:,None]; d=((V-c[i])**2).sum(1); o=np.lexsort((d,i)); rep=np.full(n,-1); rep[i[o][::-1]]=o[::-1]; X=rep[i][T]; X=X[(X[:,0]!=X[:,1])&(X[:,1]!=X[:,2])&(X[:,0]!=X[:,2])]; _,k=np.unique(np.sort(X,axis=1),axis=0,return_index=True); return X[k]
 KIND={'shell':(1.,0,0),'light':(0,1.,0),'matte':(0,0,1.),'hair':(0,0,1.),'skin':(0,0,0),'suit':(0,0,0)}; meshes=[]
 def mesh(name,V,N,T,Wt=None,UV=None,UV2=None,C=None,TA=None,shape=None,idx=None): meshes.append(dict(name=name,V=g3(V),N=g3(N),T=T[:,[0,2,1]] if False else T,W=Wt,UV=UV,UV2=UV2,C=C,TA=TA,shape=shape))
+HIPF=('hipf_l','hipf_r')      # two joints more, for the front of the jacket's hem: they go forward and up with the thigh and stay when it swings back (girl_model.gd _hips_front). On the thigh itself the hem was pulled down like a tongue in every long stride
+for b in HIPF: IX[b]=len(BONES); BONES.append(b); fr[b]=fr['thigh_'+b[-1]].copy()
+NB=len(BONES)
 for g in ('suit','skin'):
-    q=G[g]; V,T=q['V'],q['T']; Wt=np.zeros((len(V),NB)); own=q['own']
+    q=G[g]; V,T=q['V'],q['T']; Wt=np.zeros((len(V),WG.NB)); own=q['own']
     for i,n in enumerate(q['names']): m=np.flatnonzero(own==i); r=np.full(len(V),-1); r[m]=np.arange(len(m)); Wt[m]=weights_of(n,q['V0'][m],r[T[q['pid']==i]])
     if q.get('eased') is not None:      # cloth laid anew brings its own joints
         m,k4,w4=q['eased']; X=np.zeros_like(Wt); np.add.at(X,(np.arange(len(V))[:,None],k4.astype(int)),w4); Wt=np.where((w4.sum(1)>0)[:,None],X,Wt)
@@ -20,6 +23,8 @@ for g in ('suit','skin'):
         if n in ('suit','strap'): m=np.flatnonzero(own==i); Wt[m]=held(q['V0'][m],Wt[m])
     for i,n in enumerate(q['names']):      # the badge goes with the sleeve under it, point by point
         if n=='patch': m,s_=np.flatnonzero(own==i),np.flatnonzero(own==q['names'].index('suit')); d,j=cKDTree(q['V'][s_]).query(q['V'][m],k=4); w=1/(d+1e-3)**2; Wt[m]=(Wt[s_[j]]*(w/w.sum(1)[:,None])[...,None]).sum(1)
+    Wt=np.hstack([Wt,np.zeros((len(V),2))]); m=np.flatnonzero(np.isin(own,[i for i,n in enumerate(q['names']) if n in ('jacket','hem','cord')])); f=ss(.030,-.050,q['V0'][m,1])
+    for b in HIPF: t=IX['thigh_'+b[-1]]; Wt[m,IX[b]]=Wt[m,t]*f; Wt[m,t]*=1-f
     C=np.array([KIND[k] for k in q['kind']],np.float32)[own]
     if g=='skin': C[:,0]=np.isin(own,[i for i,n in enumerate(q['names']) if n in ('teeth','moist','tongue')])      # wet
     CM=None
@@ -80,4 +85,4 @@ for q in meshes:
 sk=len(nodes); nodes.append(dict(name='girl_rig',children=list(range(NB)))); js=dict(asset=dict(version='2.0',generator='girl game/rig.py'),scene=0,scenes=[dict(nodes=[sk]+list(range(NB,sk)))],nodes=nodes,meshes=gm,skins=[dict(joints=list(range(NB)),inverseBindMatrices=ib,skeleton=sk)],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))])
 j=json.dumps(js,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); buf+=b'\0'*(-len(buf)%4); import os; os.makedirs(OUT,exist_ok=True)
 open(OUT+'/girl.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hand_scale=HK,neck=NECK,foot_plate=FOOT,head_lift=[0.50,0.22],eyes=eyes,cloth=CLOTH,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')
+json.dump(dict(about='rest frames of the light girl (game/rig.py), Godot axes',bones={b:dict(o=f[0].round(6).tolist(),x=f[1].round(6).tolist(),y=f[2].round(6).tolist(),z=f[3].round(6).tolist()) for b,f in fr.items()},twist=dict(bones=BIND['twist']['bones'],k=3),hips_front=list(HIPF),hand_scale=HK,neck=NECK,foot_plate=FOOT,head_lift=[0.50,0.22],eyes=eyes,cloth=CLOTH,lod_from_m=dict(LOD0=0,LOD1=4.5,LOD2=13.0)),open(OUT+'/girl_bind.json','w'),indent=0); print('done',len(buf)>>10,'kB',round(time.time()-T0),'s')
