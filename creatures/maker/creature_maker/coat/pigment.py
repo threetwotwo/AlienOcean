@@ -59,7 +59,8 @@ def ground(col, H, words=True):
 def lay(core, lab, H, fade=0.0, words=None):
     """core: how much of the mark each point holds, as grown or drawn (0..1); lab: its colour where it is dense; fade: the record's fade_SL. -> (core, colour at each point, linear RGB)"""
     from .grown import lowpass
-    w = words or {}; P = H.P; c = np.clip(np.asarray(core, float), 0, 1); near = np.nonzero(lowpass(P, c, 2 * H.cell) > 1e-3)[0]; lab = np.asarray(lab, float); dark = lab[0] < DARK; calm = 1 - float(w.get('calm', 0.0))
+    w = words or {}; P = H.P; c = np.clip(np.asarray(core, float), 0, 1); on = P[c > 0]; box = np.nonzero(((P >= on.min(0) - 9 * H.cell) & (P <= on.max(0) + 9 * H.cell)).all(1))[0] if len(on) else np.zeros(0, int)      # (the blur below reaches 8 cells: nothing of the mark lies outside this box)
+    near = box[lowpass(P[box], c[box], 2 * H.cell) > 1e-3] if len(box) else box; lab = np.asarray(lab, float); dark = lab[0] < DARK; calm = 1 - float(w.get('calm', 0.0))
     if not len(near): return c, np.repeat(to_rgb(lab[None]), len(P), 0)
     if len(near) < 0.7 * len(P): a, o = c.copy(), np.repeat(to_rgb(lab[None]), len(P), 0); a[near], o[near] = lay(c[near], lab, H.part(near), fade, words); return a, o
     soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.07 * soft * H.streak)
