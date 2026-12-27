@@ -58,10 +58,15 @@ global uniform float water_net_knots;   // ripples of light: how far their weak 
 global uniform float water_net_dark;    // x how dark the ground between the lines goes (a level's "net_dark", an art lever); 1 = as much light as the lines took from it
 global uniform float water_net_hue;     // how far red and blue part at a line's edges (a level's "net_hue"): 1 = as water bends them, 0 = white light
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
+global uniform float water_sand_seam;   // how dark the sand goes where something stands on it, in the sun too (a level's "sand_seam"); 0 = only its shade does
+global uniform float reef_gap_dark;   // the same between and under corals and in the rock's cracks (a level's "gap_dark")
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
 global uniform float water_zref;
 global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
+global uniform float water_floor_sun;   // the share of the floor round a thing that lies in the sun and sends its light back up (a level's "floor_sun"); 1 = all of it
+global uniform float reef_fill_form;   // how far the water's soft light comes from the sun's side rather than from straight up (a level's "fill_form"); 0 = from straight up
+global uniform float reef_shade_water;   // how much of the water's own light a cast shadow still gets, however closed in (a level's "shade_water"); 0 = none on top
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
 global uniform float reef_shade_deep;   // how much faster than its openness the water's light falls off in a closed-in spot (look/reef_light ao_own); 0 = true

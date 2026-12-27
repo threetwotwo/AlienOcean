@@ -4,6 +4,25 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
+- What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
+- `look/coral_life.gdshaderinc`: `life_grain` (0 = today's skin, 1 = new) and `life_grain_m`; `life_lit` from the light thread's d282997a (use .6 with its soft light with a side). No new varyings. Blind judge, new skin and light against today: cell look 4 to 9, real coral 6.5 to 3; its notes (bumps too steep in the shade) are worked in since.
+- Joined with the light here: the coat's share rides in `v_skin.y`.
+
+## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; waits for Gary's yes, no place asks for it yet)
+- What you will see: corals and rocks with a clear sun side and shade side; deep hollows keep a little of their own colour (bare rock: blue green), not black.
+- ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.
+- New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "life_lit" in `look/coral_life.gdshaderinc` (0 = as before).
+- Tried for the garden: floor_sun .2, fill_form .8, shade_water .6, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
+- `tests/test_net_cells.gd` knows the net's newer numbers again. The corals' "gap_dark" uses no slot of its own (31 on a Mac).
+
+## Corals and stones sit in the sand, and the gaps between them go dark (26 Dec, water and light thread; waits for Gary's look)
+- What you will see: a soft warm dark seam round the foot of every coral, stone and animal on the garden's sand, in full sun too; between and under corals the shade sinks into each coral's own deep colour.
+- ROOT: the screen's shade (CORTAO) dimmed the soft light alone, and the sun is most of what lies on this reef, so a gap stayed as light as its rim and sand met a foot in a knife line. Under water a good part of the sun comes scattered from all round it: a closed-in spot gets less of that, too. `look/reef_light.gdshaderinc` sun_in, read by the sand, corals and rock from the shade that is there already. No map, nothing baked.
+- New level numbers "sand_seam" (garden .75) and "gap_dark" (garden .92), everywhere else 0 = as before. Test T19. Pictures under .2 bright: pink ledge 1.8 % to 4.4 %.
+- BUILT, NOT USED: soft distance (`look/agx_post.glsl` far_soften, level numbers "far_soft" in degrees and "far_soft_from" in metres; 0 = off, everywhere). Four blind judges in two rounds, from 9 m and from 16 m on: far reefs lost branches and colour, "mush". The garden keeps its far reefs crisp, and the Mac is spared 12 looks a pixel.
+- The wide bright patch overhead half way in was one flat white with a torn edge: now softer, with ripples inside ("under_top" 2.8, "under_inside" .7, built on 25 Dec, switched on now).
+
 ## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
 - What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
 - HOW SHE GROWS: `tools/reef/kit/giants/` (living cords, one skin, measured by `check.py`), used for one tree so far, made for more. Steps and the way back: `sandboxes/coral_trees/README.md`.
