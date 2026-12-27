@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+
+## 0.6.0-dev (27 Dec 2026, fish maker thread): the Picasso triggerfish's new coat
+- What you will see: a warm cheek that melts into a tan snout, thin blue lines on lime, soft full black, whole white stripes, clear fins with fine rays.
+- assets/creatures/rhinecanthus_aculeatus_nemo r2_dec27 supersedes r1_dec26. Place and behaviour unchanged.
+## 0.6.0-dev (27 Dec 2026, speed thread): the garden runs on a Mac again
+- What you will see: nothing new in the cloud's pictures. On the Mac the calm garden broke off within a minute of its start with the game of 26 and 27 Dec; this was one of two causes.
+- Cause: the corals' surface program (look/seabed_surface.gdshader) handed over 32 values from corner to pixel, 16 of them Godot's own. The cloud's renderer allows 32, an Apple chip 31, so every cloud test was green. Three single values now travel as one: 30.
+- Check: tests/test_shader_slots.gd (in the nightly) compiles every lit program with one value more, which is the Mac's own limit; of 61 this was the only one over.
+- Second cause, on the Mac alone: Godot 4.7's headless import crashes when a compute shader (.glsl) has changed, and leaves all models and pictures after it out. tools/perf_runner/godot_open.sh ao_import goes on until it ends well; the speed session says "NOT every step worked" where it said "Finished".
 ## 0.6.0-dev (27 Dec 2026, companions thread): Atlas thinks three times faster close to thick coral
 - Nothing to see: he keeps the same distances. Where she rests deep among the corals by the grazers' stone his thinking cost up to .65 ms a tick in the cloud, seven times as much as in open water.
 - Cause: pinned between corals he can't reach his place beside her, so he asked for rock 1.3 m round himself in every tick, and up to six more times for a way out. Such a question costs by the coral its ball touches.

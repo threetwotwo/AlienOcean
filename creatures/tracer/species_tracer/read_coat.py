@@ -329,6 +329,7 @@ def lies(LV, q):
     if not w: return None
     w = dict(w) if isinstance(w, dict) else {}
     if q.get('thin'): t = np.asarray(q['thin'], float); w['thin'] = np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist()
+    if (w.get('seams') or {}).get('at'): t = np.asarray(w['seams']['at'], float); w['seams'] = dict(w['seams'], at=np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist())
     return w or True
 
 

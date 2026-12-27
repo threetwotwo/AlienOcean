@@ -63,3 +63,14 @@ ao_godot_open() {
   [ "$after" -gt "$before" ] && { echo "AO_GODOT_OPEN: new Godot crash report in $dr" >> "$log"; [ $rc = 0 ] && rc=134; }
   return $rc
 }
+
+## ao_import PROJECT_DIR LOG: lets Godot read in what is new, again until it ends well. On the Mac an import that meets a changed compute shader (.glsl) can crash: a worker thread touches the editor's shader panel
+## (27 Dec 2026, Godot 4.7: 1,779 models and pictures were left out, and the game fell over their absence). Each pass that crashes has finished at least one shader, so the next gets further.
+ao_import() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    "$GODOT" --headless --path "$1" --import > "$2" 2>&1 && return 0
+    echo "   reading in the new files: pass $i broke off, going on"; cp "$2" "$2.$i"
+  done
+  return 1
+}
