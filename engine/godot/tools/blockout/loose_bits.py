@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""loose_bits.py 0.3.1 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
+"""loose_bits.py 0.3.2 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
 And Gary, zoomed in on the phone: "Lots of artifacts going on": scraps that hang in the water, rock that comes up through a leaf.
 Every coral's near shape is taken apart into what hangs together. A part STANDS ON SAND when its lowest end meets the sand and no rock is within REACH of it; it FLOATS when nothing (rock, sand, its own coral, a neighbour) is within GAP.
 Broad thin corals (plates, shelves) are also asked where a stone comes up THROUGH them: rock higher than the leaf over it, away from the stem, counted in 3 cm squares.
@@ -14,7 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 import rooted as R, coarse_seen as C
-REACH, GAP, LEAST, ALONE = .05, .015, .03, .10; THIN = ("plate", "shelf", "tiers", "table"); HILL = .18
+REACH, GAP, LEAST, ALONE = .05, .015, .03, .10; THIN = ("plate", "shelf", "tiers", "table", "folds"); HILL = .18
 
 
 def parts(path, seen={}):
