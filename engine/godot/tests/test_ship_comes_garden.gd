@@ -1,5 +1,5 @@
 ## The ship comes when she calls, in the real calm garden (thread "Design and build the ships", 27 Dec 2026): from its place beside the way out to her, wherever she is.
-## G1 it comes to rest 3.2 to 5.5 m from her, in time   G2 no solid ball of the hull is ever more than 60 mm in rock or coral   G3 beside her at walking pace, never nearer than 2.9 m   G4 looking for the way costs under 0.6 ms a tick in the mean, 2.5 ms at worst
+## G1 it comes to rest 3.2 to 5.5 m from her, in time   G2 no solid ball of the hull is ever more than 60 mm in rock or coral   G3 beside her at walking pace, never nearer than 2.9 m   G4 looking for the way (about 2 s) costs 0.6 ms a tick in the mean, fails from 0.9 as G10 of the garden does (the same main read .53 to .84 on cloud machines in one day), 2.5 ms at worst
 ## G5 she can climb in where it waits: seated within 14 s   G6 Atlas stays out of it   G7 it answers with its lamps when Atlas has passed the call on, and bows when it is with her   G8 a tap of the companion button is not a call, holding it is
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_comes_garden.gd [-- --only name] [--fault blind]      blind: it does not feel the reef on its way; must fail.
 extends SceneTree
@@ -63,7 +63,7 @@ func _after(_n: int) -> void:
 			var us: Array = c.cost; var sum := 0.0; for u in us: sum += u
 			print("-- %s: %s after %.1f s from %.0f m away (%s), %.1f m from her, %.1f m higher, nearest %.1f, near her %.1f m/s (%s), deepest %.0f mm at %s, looked %d ticks, %.2f ms mean, %.2f worst" % [c.n, v.comes.state, c.rest, from.origin.distance_to(c.p), c.kind, d, f.origin.y - s.pos.y, c.near, c.hasty, c.get("how", ""), c.deep * 1000.0, str(c.where.snapped(Vector3.ONE * 0.1)), us.size(), sum / us.size() / 1000.0, us.max() / 1000.0])
 			ok(v.comes.state == "here" and d > 3.2 and d < 5.5, c.n + ": G1 it rests beside her"); ok(c.deep < 0.06, c.n + ": G2 the hull stays out of rock and coral"); ok(c.hasty < 2.2 and c.near > 2.9, c.n + ": G3 slowly beside her")
-			ok(sum / us.size() < 600.0 and us.max() < 2500.0, c.n + ": G4 the look costs little"); ok(c.gap > 0.0, c.n + ": G6 Atlas keeps out of it, %.2f m" % c.gap)
+			ok(sum / us.size() < 900.0 and us.max() < 2500.0, c.n + ": G4 the look costs little, %.2f ms a tick%s" % [sum / us.size() / 1000.0, "" if sum / us.size() < 600.0 else ", OVER .60: time main's garden (G10) on this machine now"]); ok(c.gap > 0.0, c.n + ": G6 Atlas keeps out of it, %.2f m" % c.gap)
 	else:
 		c.calm += dt
 		if absf(c.calm - 0.5) < 0.5 * dt: ok(c.flash > 1.0 and c.flash < 2.0 and v.mind.nods > c.nods, c.n + ": G7 it answers after %.1f s and bows" % c.flash)

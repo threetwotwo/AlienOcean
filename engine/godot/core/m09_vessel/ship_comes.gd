@@ -96,7 +96,7 @@ func _search(w: Dictionary) -> void:
 		_shut[c] = true; var low := _floor(c, w); cells += 1; var g: float = _best[c]; var p := Vector3(c.x * CELL, clampf(her.y, minf(low + DOORWAY, highest), highest), c.y * CELL)
 		var r := _rest(c, low, her, w)
 		if r != Vector3.INF: _done(c, r, w); return
-		if low + DOORWAY <= highest and p.distance_to(her) < _near_d: _near_d = p.distance_to(her); _near_cell = c
+		if low + DOORWAY <= highest and p.distance_to(her) < _near_d and Vector2(p.x - her.x, p.z - her.z).length() >= NEAR + 0.35: _near_d = p.distance_to(her); _near_cell = c
 		for s: Vector2i in STEPS:
 			var q: Vector2i = c + s; var at := Vector3(q.x * CELL, 0.0, q.y * CELL)
 			if Vector2(at.x - her.x, at.z - her.z).length() < CLEAR: continue
@@ -170,7 +170,7 @@ func _hands(dt: float, w: Dictionary) -> Dictionary:
 	var got := left < 0.35 and absf(climb) < 0.4
 	if got:
 		if whole and Vector2(w.her.x, w.her.z).distance_to(flat) > FAR + 0.8: _look(pos, w.her); state = "looks"      # she has drifted on meanwhile
-		else: state = "here" if whole else "cannot"
+		else: state = "here" if whole or (Vector2(w.her.x, w.her.z).distance_to(flat) < FAR + 0.8 and absf(pos.y - w.her.y) < LEVEL + 1.0 and w.sees.call(w.her, pos)) else "cannot"      # over a high reef no place is quite as it wants it, but this is with her, and she can climb in
 		path = PackedVector3Array()
 	# not a step nearer for a while: something it did not know about. It looks again
 	if left < _left - 0.25: _left = left; _stuck = 0.0
