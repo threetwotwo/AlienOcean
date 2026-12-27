@@ -4,11 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Two rocks in the garden lose their odd ends (27 Dec, rock thread; the first asked by the garden's picture thread)
-- What you will see: nothing yet. Where they are placed: the garden's first reef ends in a short broken edge, its long thin green tail lies under the sand; the low olive ledge under the lilac brain coral on her way out no longer has a head, an eye and a flipper.
-- Cause: both rocks were grown with a lobe that left them through a thin neck. Growing them anew would have moved the sixty corals that sit well on them. `tools/rock_cast/part_under.py` lets one named lobe of a finished rock break off and go under the sand; the rest of the rock stays to the millimetre.
+## Three rocks in the garden lose their odd ends (27 Dec, rock thread; two asked by the garden's picture thread)
+- What you will see: nothing yet. Where they are placed: the garden's first reef ends in a short broken edge, its long thin green tail lies under the sand; the low olive ledge under the lilac brain coral on her way out no longer has a head, an eye and a flipper; a loose bare slab beside the ledge at (-3, -31), like a crumb on white sand, is gone.
+- Cause: they were grown with a lobe that left them through a thin neck, or with a piece that broke off beside them. Growing them anew would have moved the corals that sit well on them. `tools/rock_cast/part_under.py` lets one named lobe of a finished rock break off and go under the sand; the rest of the rock stays to the millimetre.
 - The new pieces wear the old ones' paint: a stone's row in a scene may say `skin` (`adapters/godot/scene_place.gd`), so 26 MB of maps are not there twice.
-- Pieces: v8_head_garden8_own_green_b, v8_head_ledge_a2_b; their rows and the five corals to seat anew: `tools/rock_cast/garden_parts.json`.
+- The sand tool (`tools/rock_cast/sand_bank.py` 0.8.5) took part of the fine sand along her way for "no ground", because it measured it against ground up to 30 m away; laid anew, a drift beside that ledge was cut off 8 cm high. The game's sand of today does not have this.
+- Pieces: v8_head_garden8_own_green_b, v8_head_ledge_a2_b, v8_head_ledge_b2_b; their rows and the five corals to seat anew: `tools/rock_cast/garden_parts.json`.
 
 ## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
 - What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.

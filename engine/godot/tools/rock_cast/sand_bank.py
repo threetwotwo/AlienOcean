@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.8.4 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.8.5 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -54,9 +54,9 @@ def grid(sand):
     a = (y * nx + x)[:-1, :-1].ravel(); return P, N, np.ones((len(P), 4)), np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
 
 
-def seen_ground(near, far, reach=0.16):
-    """The ground as it is seen where a fine sheet lies over a wide one: of each only what lies on top. The fine sheet of the calm garden is no rectangle but a strip along her way; taken for one, the sand beside it was "no ground", and a drift 24 cm high was cut off there in a row of teeth (0.8.4). Where the two meet, some cells find neither: bank() closes them, or the drift gets small holes."""
-    T = cKDTree(near[0][:, :2]); W = cKDTree(far[0][:, :2]); d, i = T.query(far[0][:, :2]); under = (d < reach) & (near[0][i, 2] > far[0][:, 2] - 0.02); q, j = W.query(near[0][:, :2], 3); w = 1 / np.maximum(q, 1e-3) ** 2; dives = near[0][:, 2] < (far[0][j, 2] * w).sum(1) / w.sum(1) - 0.10
+def seen_ground(near, far, reach=0.16, beside=0.6):
+    """The ground as it is seen where a fine sheet lies over a wide one: of each only what lies on top. The fine sheet of the calm garden is no rectangle but a strip along her way; taken for one, the sand beside it was "no ground", and a drift 24 cm high was cut off there in a row of teeth (0.8.4). Where the two meet, some cells find neither: bank() closes them, or the drift gets small holes. The wide sheet is cut out under the fine one: where it has no corner within `beside`, the fine one can't dive under it (measured against corners up to 30 m away, 30,000 corners of her way's sand were "buried", and drifts beside the ledge at (-3, -31) were cut off 8 cm high, 0.8.5)."""
+    T = cKDTree(near[0][:, :2]); W = cKDTree(far[0][:, :2]); d, i = T.query(far[0][:, :2]); under = (d < reach) & (near[0][i, 2] > far[0][:, 2] - 0.02); q, j = W.query(near[0][:, :2], 3); w = 1 / np.maximum(q, 1e-3) ** 2; dives = near[0][:, 2] < (far[0][j, 2] * w).sum(1) / w.sum(1) - 0.10; dives &= q[:, 0] < beside
     o = len(near[0]); tri = [near[3][~dives[near[3]].all(1)], far[3][~under[far[3]].all(1)] + o]; hid = np.r_[dives, under]; up = T.data[~dives]; top = cKDTree(up)
     return [np.concatenate([near[k], far[k]]) for k in range(3)] + [np.concatenate(tri)], cKDTree(np.r_[near[0], far[0]][:, :2] + 1e4 * hid[:, None]), lambda V: top.query(V[:, :2])[0] < reach
 

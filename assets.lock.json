@@ -44478,6 +44478,20 @@
    "bytes": 2609076,
    "store": "project files assets/world/calm_garden_parts_r1/",
    "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_ledge_b2_b.glb",
+   "md5": "a74318902108b84057cf86654f467aa0",
+   "bytes": 1892992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_ledge_b2_b.glb",
+   "md5": "a74318902108b84057cf86654f467aa0",
+   "bytes": 1892992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
   }
  ]
 }
