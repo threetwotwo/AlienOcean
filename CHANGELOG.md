@@ -9,6 +9,7 @@ day the milestone was reached.
 - CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
 - NOW (`core/m02_motor/swimmer_locomotion.gd`, `heft`): from rest she can be set turning with about 260 deg/s2 and at most 150 deg/s, about her middle. It fades out between 0.3 and 1.5 m/s: swimming, her turns are as they were. `AO_GIRL_HEFT=0` = before; other bodies are untouched.
 - Two older roots of jerks, mended on the way: her waist's bend ran into a hard limit in the middle of every firm turn (`body_rig.gd` `_give`: she now gives into it), and a hand on its fingertips fell flat for one tick before it let go of the sand (`limb_reflex.gd`).
+- Her fingertips in the sand: the room for her suit watched only her middle finger, so a hand tipped to one side put its first finger 11 mm into the sand in her first stroke. Now every finger and the thumb is watched (`suit_room.gd` ENDS): 2 mm at most on her drawn skin, and her hand comes up from the sand more softly (worst twitch 9 mm, was 14).
 - Checks: `tests/test_girl_weight.gd` G7, both ways, on her drawn body: hips 65 mm out of line in a tick, now 2; boots 165, now 13. Planted fault `AO_GIRL_HEFT=0`.
 
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
