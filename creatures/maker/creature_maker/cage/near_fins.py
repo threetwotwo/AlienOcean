@@ -92,6 +92,7 @@ def refine(f, name, flat=False, body=None, form=None):
     flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     if f.get('fan') and R > 2: e_ = np.diff(G[:, [0, -1]], axis=0); e_ /= np.linalg.norm(e_, axis=-1, keepdims=True) + 1e-15; ROWS = int(np.clip(np.ceil((R - 1) * np.degrees(np.arccos(np.clip((e_[1:] * e_[:-1]).sum(-1), -1, 1))).max() / BEND) + 1, ROWS, max(ROWS_BENT, ROWS)))
+    if name == 'caudal': ROWS = max(ROWS, 2 * R - 1)      # (its card's rows lie closer together toward the tips: one more between each two)
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     lies = form is not None and name[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank')
     if f.get('fan') and M == 2 * nr - 1:      # its card's web ends in a straight notch from ray tip to ray tip (fins.MARGIN_NOTCH, one point a web): on the fine sheet a saw blade. Here the edge runs over the tips in one curve
@@ -342,6 +343,7 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
         Pa, wa = _on_map(Fs, [uv[q] for q in Fs], more[0], more[1], nf); wa = np.clip(wa[want], 0, 1); d2, i2, read2 = find(Pa[want]); read1 = read; d = d * (1 - wa) + d2 * wa; read = lambda A: read1(A) * (1 - wa)[:, None] + read2(A) * wa[:, None]
     f_ = fr[want]
     x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
+    firm = x
     if fin.get('steep') and not fin.get('lobe'):      # (a belly fin's foot climbs a tenth of its rays: by its height alone it still wore two thirds of the skin at its upper edge and ended there in one line: a white stump under a sergeant major, 27 Dec. Over its upper part the skin goes, however low it is)
         up = np.clip((np.nan_to_num(_on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1][want]) - FOOT_GOES) / (1 - FOOT_GOES), 0, 1); x = x * (1 - up * up * (3 - 2 * up))
     place = Pf if fin.get('place') is None else _on_map(Fs, [uv[q] for q in Fs], fin['place'], fin['free'], nf)[0]
@@ -392,9 +394,11 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
         n_ = (LOBE_AT if far_ else RAYS_AT)[1] * s_; r1 = top[cols][:, None] + np.arange(1, n_ + 1); c1 = np.repeat(cols[:, None], n_, 1); in_ = r1 < nf; k_ = (1 - np.arange(1, n_ + 1) / n_)[None, :, None]; was = ink[np.minimum(r1, nf - 1), c1, :3]; new = was * ray_u[:, None] ** k_
         if far_: k_ = k_ * k_ * (3 - 2 * k_) * (1 - blotch); new = new * (1 - k_) + (own_u * ray_u)[:, None] * k_
         out[0][r1[in_], c1[in_], :3] = np.clip(new[in_], 0, 255)
-    if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec)
+    if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec.)
         up = _on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1]; up = np.where(np.isfinite(up), np.clip((np.nan_to_num(up) - fin['flesh']) / (1 - fin['flesh']), 0, 1), 1); solid = np.maximum(W, 1 - up * up * (3 - 2 * up))
-    if out[0].shape[-1] == 4: out[0][..., 3] += (255 - out[0][..., 3]) * solid
+    if out[0].shape[-1] == 4:
+        web = out[0][want][:, 3]; web = float(np.median(web[web > 64])) if (web > 64).any() else 255.0; out[0][..., 3] += (255 - out[0][..., 3]) * solid
+        if fin.get('flesh'): out[0][want, 3] = np.maximum(out[0][want, 3], web * np.clip(2 * firm, 0, 1))      # (never thinner than its fin's web: a foot stands out past the fin's own front ray, where the map has nothing, and once it no longer wore the skin there a pinhole stood in the sergeant major's belly fins, a black dot, 27 Dec)
     shine = read(S[2])[:, :out[2].shape[-1]]; much = np.repeat(w, shine.shape[1], 1)
     if fin.get('lobe') and much.shape[1] > 2: shine[:, 2:3] *= LOBE_DULL
     if much.shape[1] > 2: much[:, 2:3] *= 1 - pale      # (where the root wears the fin's own colour it is no mirror either: under the flank's silver a trevally's yellow side fin began in a grey-green stump, both blind judges, 25 Dec)

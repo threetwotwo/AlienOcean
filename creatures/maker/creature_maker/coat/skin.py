@@ -631,6 +631,16 @@ def keep_hue(before, after, P=None):
     return to_rgb(np.stack([B[:, 0], c * np.cos(h), c * np.sin(h)], -1))
 
 
+FIN_ACROSS = 0.15      # DEFAULT: how much of a colour across its own a dull fin takes from the layers under a skin
+
+
+def fin_tone(own, after):
+    """a fin is a web between rays: no scales, no muscle and little blood lie under it, so what mottles a body's coat has nothing to show there. A strong pigment held its hue against it (keep_hue), a dull
+    one did not: a sergeant major's silver blue tail was grey mauve with pink and green stains, "like dirty glass" (blind judge 35, 27 Dec). It plays lighter and darker and stronger and paler in its one colour."""
+    A, B = to_lab(own), to_lab(after); C = np.hypot(A[:, 1], A[:, 2]); u = A[:, 1:] / np.maximum(C, 1e-6)[:, None]; d = B[:, 1:] - A[:, 1:]; on = np.sum(d * u, 1)[:, None] * u * smooth(1, 6, C)[:, None]; w = (1 - smooth(25, 45, C))[:, None]
+    B[:, 1:] = A[:, 1:] + d * (1 - w) + (on + FIN_ACROSS * (d - on)) * w; return to_rgb(B)
+
+
 HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a patch is broad; how far such a patch may lean from its pigment's own hue (smaller blotches, scales and vessels play on)
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths

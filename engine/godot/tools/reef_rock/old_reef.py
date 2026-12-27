@@ -6,7 +6,7 @@ head round, whole and alike: "a molar", "a potato", "dough". Here the whole face
   steps   on steep faces they grew out in tiers: a lip, and shade under it; no tier runs far, none runs level.
   bores   where three heads meet the frame stayed open: a hollow.
 Some parts of a face stay at rest. It is quieter right at a living coral's foot; stone_seats.py then moves each coral with the face it stands on.
-Record key `old`: {"deep": height of the frame (m as it stands, 0.16), "size": the stone's own metres to one metre as it stands in the place, "steps": 1, 1.5 or more for a low dome: ledges on its gentle sides too}.
+Record key `old`: {"deep": height of the frame (m as it stands, 0.16), "size": the stone's own metres to one metre as it stands in the place, "steps": 1, 1.5 or more for a low dome: ledges on its gentle sides too, "soft": share of a last soft pass, .8 (0 keeps a freshly broken edge; it took 3 cm off every one)}.
 """
 import math
 import numpy as np
@@ -107,7 +107,7 @@ def grain(P, size, seed, px, only_h):
     return O
 
 
-def grow(d, lo, h, C, seed, deep=0.16, size=1.0, sand=0.0, steps=1.0, log=print):
+def grow(d, lo, h, C, seed, deep=0.16, size=1.0, sand=0.0, steps=1.0, soft=MIX, log=print):
     """-> the stone's field with its frame, and each head's own tone (-1..1, 0 = the ground at rest)."""
-    lo = np.asarray(lo, float); g = max(0.08 * size, 1.5 * h); room = _room(C, lo, g, np.ceil(np.array(d.shape) * h / g).astype(np.int64) + 2); o, tone = _frame(d.astype(np.float32), blur(blur(d.astype(np.float32), max(2, int(round(0.10 * size / h)))), max(2, int(round(0.07 * size / h)))), lo, h, room, lo, g, size, deep, seed + 4000, sand, steps); o = MIX * blur(o, 1) + (1 - MIX) * o
+    lo = np.asarray(lo, float); g = max(0.08 * size, 1.5 * h); room = _room(C, lo, g, np.ceil(np.array(d.shape) * h / g).astype(np.int64) + 2); o, tone = _frame(d.astype(np.float32), blur(blur(d.astype(np.float32), max(2, int(round(0.10 * size / h)))), max(2, int(round(0.07 * size / h)))), lo, h, room, lo, g, size, deep, seed + 4000, sand, steps); o = soft * blur(o, 1) + (1 - soft) * o
     log('old reef: %.0f %% of the skin taken in, %.0f cm out and %.0f cm in at most' % (100 * float((tone[np.abs(d) < 0.5 * h] != 0).mean()), 100 * float((o - d).max()), 100 * float((d - o).max()))); return o, tone
