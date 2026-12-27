@@ -598,7 +598,7 @@ func _run() -> void:
 			# (the way for a still says the same: where the eye from the side sees a point of the skin itself, it reads that point's own place)
 			var eye49 := Vector3(0.1, 0.0, 8.0); var pts49 := PackedVector3Array(); var own49 := []; var v49: PackedVector3Array = skin49[Mesh.ARRAY_VERTEX]
 			var uv49: PackedVector2Array = skin49[Mesh.ARRAY_TEX_UV]; var ix49: PackedInt32Array = skin49[Mesh.ARRAY_INDEX]
-			for k in range(0, ix49.size(), 120):      # (a face's middle: a line through a corner falls between the faces)
+			for k in range(0, ix49.size(), 30):      # (a face's middle: a line through a corner falls between the faces. Every fortieth face gave some 200 points, where one more under the gill cover's edge tipped the 95th of a hundred: moon wrasse, 27 Dec)
 				var mid49 := (v49[ix49[k]] + v49[ix49[k + 1]] + v49[ix49[k + 2]]) / 3.0; if mid49.z < 0.05 or absf(mid49.y) > 0.06: continue
 				pts49.append(mid49 + (eye49 - mid49).normalized() * 0.03); own49.append((uv49[ix49[k]] + uv49[ix49[k + 1]] + uv49[ix49[k + 2]]) / 3.0)
 			var got49 := M49.flank_seen(v49, uv49, ix49, pts49, eye49, 0.3); var each49 := []; for k in pts49.size(): each49.append(got49[k].distance_to(own49[k]))

@@ -4,6 +4,35 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A parked ship costs next to nothing (27 Dec, ships thread; asked by the calm garden's thread)
+- What you will see: nothing new, the garden only gets lighter for the Mac. The parked ship took as long to work out as Atlas while she just swam past; now about a sixth of that. It still hears her, wakes, bows and turns to her at the same moments.
+- Measured in the cloud (394 to 60 millionths of a second a step), not on the Mac yet. Test: `engine/godot/tests/test_ship_thrift.gd`. How: engine/godot/CHANGELOG.md.
+
+## No mirrored tails: the five close fish with two lobes that differ (27 Dec, close fish thread; Gary: "Looks better. But tails are rarely perfectly mirrored."; "All five" on the card "Put the five close fish with uneven tails in the game?")
+- What you will see: no tail is its own mirror image any more. The upper lobe is a little longer and ends in a point, the lower one is blunter, the fan hangs a little and the fork sits off the middle, each kind of fish in its own way; and each fish leans its fan slowly to and fro as it swims. The sergeant major's tail is one clear silver blue with round tips, the snapper's has fewer and broader rays, the clownfish's clear edge is a soft film instead of a row of even ticks. The tiny black dot at the foot of the sergeant major's belly fins is gone.
+- CAUSE: an outline read off 6 to 13 photos is their average, and an average is mirrored. Measured on 14 living tails: the longer lobe longer by 4 to 9 %, the fan leaning 1 to 8 degrees off the stalk's way, the fork 1 to 9 degrees off the middle.
+- HOW: `creature_maker/fins.py` uneven (record word `skeleton.median.caudal.lobes` = long, lean, fork, blunt; values in `creatures/tracer/living/*.json`; false for a trace of one fish), margin_row `turned` (a tail's rays end closer together where the margin turns: a round tip was cut off in straight pieces), TAIL_ROWS (its rows closer together toward the tips), COMB and RIM_WORN (a clear edge: no two hairs alike, its film worn back unevenly); `coat/skin.py` fin_tone (what mottles a coat lies under scales: a dull fin keeps its one hue); `cage/near_fins.py` root_skin (a foot of flesh is never thinner than its fin's web). Motion: `head_motion.gd` fan_lean, `creature_school.gdshader`.
+- Packs: lutjanus_kasmira_nemo r21_dec27 (kit snap76), caranx_melampygus_nemo r20_dec27 (trev78), abudefduf_vaigiensis_nemo r10_dec27 (serg65), thalassoma_lunare_nemo r9_dec27 (wr44), amphiprion_ocellaris_nemo r16_dec27 (clown58); they supersede r20, r19, r9, r8 and r15. The snapper gets one more round (Gary: "Snapper tail needs to be more uneven regardless of photo", "More fringes perhaps").
+- Checks: `tests/test_tail_lobes.py`, `test_root_skin.py`, `test_living_skin.py`; blind critic beside the Finding Nemo stills: the uneven tail preferred in 5 of 5 pairs (before the last pass on its notes).
+- `tests/test_school.gd` S49 reads four times as many points of a flank: with 200 one point more under the gill cover's edge tipped it.
+- Mended on the way: `fins.side_ray` took a tail's swing out of its stalk for the tip of its outer ray, so a closely traced tail lost its outer rays; only a turn in over the fin ends a ray now. None of these five had it.
+
+## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
+- What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.
+- 22 corals moved with the new rock, 44 set a few centimetres deeper into theirs, four sea fans moved off an edge or off the sand. 2,130 corals and crusts, none on sand.
+- Mended at the cause: a sand drift beside the fine sand of her way was cut off 24 cm high in a row of teeth (`tools/rock_cast/sand_bank.py` 0.8.4: the fine sand is a strip, not a rectangle; it now counts edges cut off in the open and says so); sharp peaks of sand before low rock (0.8.3).
+- Rock: `v8_head_crest_start7` by the rock thread (`tools/rock_cast/crests/start7.json`). Bushes v278, folded coral v267, fans v279 by the big corals thread. Supersedes the five ledges at her start and v8_head_crest_start5 and 6, which no scene names.
+
+## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
+- What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
+- Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
+- Pieces: the garden's 16 sea fans as v279; stem, net, origin and solid blocks unchanged.
+
+## Large finger bushes that grew large (27 Dec, big corals thread; asked by the garden's picture thread)
+- What you will see: nothing yet. Where they are placed: large violet, orchid and lilac bushes with many arms, where small ones were laid over 2.2 to 2.9 times their size and had a few thick, six-sided ones.
+- Cause: the bush maker stopped at 90 cm, and twenty stems from one point starved each other. `hero_staghorn.grow` has `base` and `lobe`; `hero_upright.py` 0.3.0 has the crowns k (mound), l (hill), m (bank).
+- Pieces: kf_thicket_k_orchid, l_lilac, m_bluebell _v278, five levels (36,000 / 12,000 / 3,400 / about 1,000 / about 350 triangles).
+
 ## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
 - What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
 - CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).

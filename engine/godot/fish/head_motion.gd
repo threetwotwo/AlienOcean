@@ -79,6 +79,8 @@ const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.5)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little; the tail 0.85 to 1.05 x as tall as the body is deep on five of them (at 0.12 ours stood 1.25 x, a fan held open for show; even one spread by hand reaches 1.0 to 1.1: 27 Dec)
 const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.4)         # DEFAULT: a slow fish steadies itself with them; its tail stays drawn in (ESTIMATE from the same photos: hanging in their school they hold it no taller than their body)
 const FOLD_BURST := Color(1.0, 1.0, 1.0, 0.8)         # DEFAULT: a start is quickest with nothing standing out (perch, trout: Eaton et al.'s C-start films)
+const FAN_LEAN := 0.13                # ESTIMATE (rad): how far a fish's tail fan leans to one side at most, one lobe drawn in and the other opened. Read off 14 living tails (27 Dec, maker fins.py LOBES): 5 to 10 degrees off the stalk's way, more in a turn; a soft fan all of it, a stiff sickle its share (shader tail_flex.w)
+const FAN_LEAN_S := Vector2(7.3, 2.9)   # DEFAULT (s): ... and that it drifts from one side to the other this slowly, with a quicker part laid over it, so no two fish of a school hold their tails alike and none holds it still
 const RAISED := -0.15
 const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when calm and when startled (erector and depressor muscles: a perch lays its back fin down within a tenth of a second)
 
@@ -117,6 +119,7 @@ var _curl := PackedVector2Array()     # how far the tips of the two side fins ha
 var row_u := OAR_U
 var rower := false                    # the export says this species rows its way along
 var _clap := PackedFloat32Array()     # 1 = shut tight against the body
+var _secs := 0.0                      # time gone by (s): the slow drift of the tails' fans
 var _fold := PackedColorArray()       # where the back, belly and tail fins stand ...
 var _fold_v := PackedColorArray()     # ... and how fast they move
 var _rest := PackedColorArray()       # what the fish does with them of its own accord
@@ -305,12 +308,17 @@ func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
 ## the front took it, TRAIL body lengths later: so a turn runs back along the fish. `front`, `rear` in 1 / body length, v in body lengths a second.
 const TRAIL := 0.3      # DEFAULT: from the middle of the front bend to the middle of the rear one (shader spine_at)
 static func trail(rear: float, front: float, v: float, dt: float) -> float: return rear + (front - rear) * minf(dt * maxf(v, 0.6) / TRAIL, 1.0)
+## How the two lobes of fish i's tail differ now (rad, + the fan leans up): a tail is hardly ever held as its own mirror image (Gary, 27 Dec).
+func fan_lean(i: int) -> float:
+	if data.is_empty(): return 0.0
+	return FAN_LEAN * (0.65 * sin(TAU * (_secs * _rate[i] / FAN_LEAN_S.x + fposmod(i * 0.618, 1.0))) + 0.35 * sin(TAU * (_secs * _rate[i] / FAN_LEAN_S.y + fposmod(i * 0.382 + 0.2, 1.0))))
+
 ## How hard the tail works: thrust = what the water takes at this speed and what the fish gains (DRAG, 1 / body length: ESTIMATE, a gliding fish is down to half its speed after a length and a
 ## half), and thrust goes with the square of the swing. 1 = it holds its speed; it drives when it starts and lets the tail trail when it slows.
 const DRAG := 0.45
 static func push(v: float, gain: float) -> float: var hold := DRAG * maxf(v * v, 0.25); return clampf(sqrt(maxf(hold + gain, 0.0) / hold), 0.3, 1.5)
-## ... how far the rear's bend is off the front's (the front's rides with the fish's own four numbers).
-func put_spine(row: int, k: int, off: float) -> void: put(5 * ROWS + row, k, Color(off, 0.0, 0.0, 0.0))
+## ... how far the rear's bend is off the front's (the front's rides with the fish's own four numbers); fan: how its tail leans, fan_lean.
+func put_spine(row: int, k: int, off: float, fan := 0.0) -> void: put(5 * ROWS + row, k, Color(off, fan, 0.0, 0.0))
 
 ## The fins move on a damped spring: they start and stop softly, and nothing makes them jump.
 func fold_step(i: int, dt: float, startled: bool) -> void:
@@ -330,7 +338,7 @@ func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 ## 3.7 ms a frame for 420 fish, of which a handful were near enough to have a face). alarm: per fish, > 0 while it is startled (it holds its breath and gapes).
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
-	mood.step(self, dt)
+	_secs += dt; mood.step(self, dt)
 	for i in mood.feeling(): var f := mood.fins(i); unpaired(i, f.r, f.g, f.b, f.a, 0.2)      # (the back, belly and tail fins say it as loud as the face; a real start still folds them)
 	_beat += 1; var step := dt; var told := alarm.size() == _n; var all := sharp.size() != _n
 	for i in _n:

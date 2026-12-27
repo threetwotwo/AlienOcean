@@ -88,7 +88,7 @@ func _process(_d: float) -> bool:
 				hm.show(0, String(a[1]).substr(5), float(a[2]) if a[2] != "" else 1.0, (VIEWS[o.get("view", "side")][0] as Vector3).normalized())      # (toward the lens)
 			else: hm.play(0, a[1], float(a[2]) if a[2] != "" else 1.0)
 	hm.advance(dt, PackedFloat64Array([1.0 if dash > 1.2 else 0.0])); _swim(dt); var xf := _place(); var mm := shown.multimesh; mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, Color(ph, 0.6 * stroke * hm.wave_left(fast + dash), hm.mood.bend(0), 0.35))
-	if course != null: course.step(dt); xf = Transform3D(course.basis().scaled(Vector3.ONE * bl), at + Vector3(course.pos.x, 0.006 * sin(1.7 * t), course.pos.y) * bl); mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, course.custom()); fast = course.v; dash = 0.0; ph = course.ph; hm.put_spine(0, 0, course.rear - course.bend)
+	if course != null: course.step(dt); xf = Transform3D(course.basis().scaled(Vector3.ONE * bl), at + Vector3(course.pos.x, 0.006 * sin(1.7 * t), course.pos.y) * bl); mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, course.custom()); fast = course.v; dash = 0.0; ph = course.ph; hm.put_spine(0, 0, course.rear - course.bend, hm.fan_lean(0))
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
