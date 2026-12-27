@@ -79,6 +79,9 @@ suite program_fit "$G" --headless --path . --script res://tests/test_program_fit
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
 suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
+suite way_out python3 tests/test_way_out.py
+suite way_out_fault bash -c "! python3 tests/test_way_out.py --fault under"
+suite sub_garden "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_garden.gd
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd
 suite reef_behind_0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_behind.gd -- --part=0/2
 suite reef_behind_1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_behind.gd -- --part=1/2

@@ -1,5 +1,5 @@
 ## The small sub in the calm garden (thread "Design and build the ships", 26 Dec 2026): it waits beside the way out; she climbs in, drives to the Canyons door, gets out and swims through.
-## S1 it stands free of rock and coral, off the way, with room to climb in   S2 not seen from the garden's own views, small from its last ledge   S3 she sits within 14 s   S4 the hull stays out of rock and coral on the drive
+## S1 it stands free of rock and coral, off the way, with room to climb in   S2 not seen from the garden's own views, from its last ledge clear of the first rock of the way, which is her goal there, and no more than a tenth of the picture wide   S3 she sits within 14 s   S4 the hull stays out of rock and coral on the drive
 ## S5 it stops 8 to 14 m before the door, softly (never harder than 6 m/s2 there), and the door stays shut   S6 she gets out and the door opens for her
 ## S7 Atlas, who comes with her, never flies into the hull, and she sees him ahead as she drives
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_garden.gd [-- --fault door]      door: the sub does not know the doors; must fail. Needs assets/world/calm_garden, assets/vessel
@@ -7,7 +7,10 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Play := preload("res://adapters/godot/kit_play.gd")
 const VIEWS := {"start": [-32.3, -52.1, -9.4], "half way in": [-10.1, -29.5, -10.2], "domes": [0.0, -4.0, -8.0]}
-const LEDGE := [3.3, 20.7, -7.4]      # the last ledge, where the way out opens before her: from here the sub may be seen, small and far, as something to swim to
+const LEDGE := [3.3, 20.7, -7.4]      # the last ledge, where the way out opens before her: from here the sub may be seen, off to the left, as something to swim to
+const ROCK := [53.0, 21.5, -6.5]      # the first of the big rocks on the way out (sandboxes/calm_garden/way_out.json)
+const LANE := [[34.5, 38.0, -5.5], [40.5, 40.2, -3.6], [57.0, 40.2, -3.2], [66.0, 48.5, -3.2], [80.2, 48.5, -3.2], [83.2, 51.5, -3.2], [97.5, 51.5, -3.4]]      # how a sub drives to the door since rock stands in the straight line (27 Dec 2026): over the cliff and over the arch, 3.4 m free all round; she swims below
+var leg := 0
 var g: GameRoot; var v; var t := 0.0; var phase := "wait"; var fails := 0; var sat := -1.0; var deep := 0.0; var hard := 0.0; var still := 0.0; var went := ""; var early := false; var near := INF; var v0 := Vector3.ZERO; var went_through := 0.0; var press := false
 func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); fails += int(not b)
 func at(p: Array) -> Vector3: return Vector3(p[0], p[2] + LagoonWaterField.SURFACE_Y, -p[1])
@@ -25,6 +28,9 @@ func _inp(_t: float):
 	var k = Packet.new(); var a = g.girl.body.motor.act; var s = g.girl.body.motor.swimmer
 	if v == null: return k
 	var door: Vector3 = v.sub.pos if phase == "wait" else g.level.plugs.filter(func(n): return n is PlaceDoor)[0].at
+	if phase == "drive" and leg < LANE.size():
+		var a_: Vector3 = at(LANE[leg]); if Vector2(a_.x - v.sub.pos.x, a_.z - v.sub.pos.z).length() < 4.0: leg += 1
+		if leg < LANE.size(): door = at(LANE[leg])
 	var to: Vector3 = door - s.pos; var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.7) - s.target_pitch
 	if phase == "drive" or phase == "swim": k.look = Vector2(clampf(-err * 2.0, -1.2, 1.2), clampf(up * 2.0, -0.8, 0.8)); k.move = Vector2(0, 1) if absf(err) < 0.8 else Vector2.ZERO
 	if press: k.board_pressed = true; press = false
@@ -47,7 +53,8 @@ func _after(_n: int) -> void:
 			for p in [Vector3(0, 1.3, 0), Vector3(-1.8, -0.5, 0), Vector3(1.8, -0.5, 0), Vector3(0, -0.5, 1.7), Vector3(0, 0, -1.2)]:
 				var r := PhysicsRayQueryParameters3D.create(at(VIEWS[k]), f * p, 1, v._wq.exclude); seen += int(sp.intersect_ray(r).is_empty())
 			ok(seen == 0 or at(VIEWS[k]).distance_to(f.origin) > 75.0, "S2 from %s: %d of 5 points in line, %.0f m away" % [k, seen, at(VIEWS[k]).distance_to(f.origin)])
-		ok(at(LEDGE).distance_to(f.origin) > 50.0, "S2 from the last ledge it is small: %.0f m away" % at(LEDGE).distance_to(f.origin)); phase = "board"; press = true; sat = t
+		var see: Vector3 = f.origin - at(LEDGE); var goal: Vector3 = at(ROCK) - at(LEDGE); see.y = 0.0; goal.y = 0.0; var aside := rad_to_deg(see.angle_to(goal)); var wide := 3.9 / (2.0 * see.length() * tan(deg_to_rad(37.0)) * 16.0 / 9.0)
+		ok(aside > 20.0 and wide < 0.1, "S2 from the last ledge it lies %.0f degrees beside the first rock and is %.0f %% of the picture wide, %.0f m away" % [aside, wide * 100.0, see.length()]); phase = "board"; press = true; sat = t
 	elif phase == "board" and a.kind == "aboard" and a.phase == "seated": ok(t - sat < 14.0, "S3 she sits after %.1f s" % (t - sat)); phase = "drive"; deep = 0.0
 	elif phase == "drive":
 		var far: float = v.sub.pos.distance_to(d.at) - d.r; near = minf(near, far); var acc: float = (v.sub.vel - v0).length() / dt

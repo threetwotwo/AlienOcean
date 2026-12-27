@@ -30991,6 +30991,20 @@
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
+   "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
+   "md5": "cf3388bea2055cb5bdbe603d20985032",
+   "bytes": 1809256,
+   "store": "project files assets/world/calm_garden_way_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
+   "md5": "afe471f8fe0b06f68dd37396bf3f2388",
+   "bytes": 547556,
+   "store": "project files assets/world/calm_garden_way_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
    "md5": "411164a9a8ae9d81fa5d960065d87916",
    "bytes": 24676,
@@ -41188,6 +41202,258 @@
    "bytes": 2016230,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cast_slab.glb",
+   "md5": "88e6c8f533833ad1b3a60e2e8df1157b",
+   "bytes": 685680,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cast_slab.glb",
+   "md5": "88e6c8f533833ad1b3a60e2e8df1157b",
+   "bytes": 685680,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_slab_RC4.png",
+   "md5": "a0d38be50a694408d8ebf868ecc7f1d8",
+   "bytes": 894979,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_slab_N4.png",
+   "md5": "2bf116004a5b2d02fbeeec2b9450ddaa",
+   "bytes": 1732790,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_slab_ORM4.png",
+   "md5": "27fb678e235e263a73ce8e53dd1f0367",
+   "bytes": 472430,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cast_shard.glb",
+   "md5": "629267574c000b756a01557a6cae751c",
+   "bytes": 461276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cast_shard.glb",
+   "md5": "629267574c000b756a01557a6cae751c",
+   "bytes": 461276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_shard_RC4.png",
+   "md5": "16507999651c4e9c839dfd846312415d",
+   "bytes": 847760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_shard_N4.png",
+   "md5": "41b164fb0f51fa0ccaea14f42c55862a",
+   "bytes": 1504025,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_shard_ORM4.png",
+   "md5": "9ed3b3a88b622298a4f4b427e189995b",
+   "bytes": 529652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cast_flake.glb",
+   "md5": "f3fdc146a24cf1e538de131310ff1ffd",
+   "bytes": 432460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cast_flake.glb",
+   "md5": "f3fdc146a24cf1e538de131310ff1ffd",
+   "bytes": 432460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_flake_RC4.png",
+   "md5": "f7cb90e8a9529223fa0e856e450e9650",
+   "bytes": 663855,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_flake_N4.png",
+   "md5": "c4343072b6f8f6659a01bfbed510bd79",
+   "bytes": 1128381,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_flake_ORM4.png",
+   "md5": "ebad7f728d282bc2997ebd358990a2cb",
+   "bytes": 414594,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2.glb",
+   "md5": "291e430bb8897b7343e9734c6179490b",
+   "bytes": 12582568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2.glb",
+   "md5": "291e430bb8897b7343e9734c6179490b",
+   "bytes": 12582568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2.sdf",
+   "md5": "7d92f8032f379989fdf9a12455728635",
+   "bytes": 1518512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2.sdf",
+   "md5": "7d92f8032f379989fdf9a12455728635",
+   "bytes": 1518512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC4.png",
+   "md5": "ef058dee075fbaafaab2d687f43fb9aa",
+   "bytes": 18861357,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_N4.png",
+   "md5": "aaa010033fb75eb633b75467591c6cd4",
+   "bytes": 26093585,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_ORM4.png",
+   "md5": "b59b9f51f7f07cd9e6bbee7c12836bae",
+   "bytes": 9685079,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2.glb",
+   "md5": "030d430f36255fd0e2d104027732ea87",
+   "bytes": 12741924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2.glb",
+   "md5": "030d430f36255fd0e2d104027732ea87",
+   "bytes": 12741924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2.sdf",
+   "md5": "733bf4aef90f112197563a4eadf37a81",
+   "bytes": 755996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2.sdf",
+   "md5": "733bf4aef90f112197563a4eadf37a81",
+   "bytes": 755996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_RC4.png",
+   "md5": "095624b94dca2889abc81b13ecc79374",
+   "bytes": 16338140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_N4.png",
+   "md5": "d761dc4e21990c375413281fc665ced2",
+   "bytes": 26984023,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_ORM4.png",
+   "md5": "0d5b9a567d61fc37d63a77f365351627",
+   "bytes": 9185646,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2.glb",
+   "md5": "d2d63f44c4f09dbe366e559411a57e41",
+   "bytes": 12352776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2.glb",
+   "md5": "d2d63f44c4f09dbe366e559411a57e41",
+   "bytes": 12352776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2.sdf",
+   "md5": "fd97d26bde3fed71c411b0184ecc6504",
+   "bytes": 2286032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2.sdf",
+   "md5": "fd97d26bde3fed71c411b0184ecc6504",
+   "bytes": 2286032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC4.png",
+   "md5": "0ff1a372e338f5de331757c6d91fbb58",
+   "bytes": 20675768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_N4.png",
+   "md5": "758058c629cb380de84670f7c9eb0c36",
+   "bytes": 29009297,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_ORM4.png",
+   "md5": "966f5da979ffcff0396db49abf1de48a",
+   "bytes": 9615068,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_ochre_l_v266.glb",

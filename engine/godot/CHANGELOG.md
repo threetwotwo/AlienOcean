@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): Rocks that lead her count with the real water; sand thins out over their feet
+- Nothing in the game yet: tools and one shader, used in a test copy of the calm garden's way out.
+- `isle_build.py` counts no goal farther off than 42 m: beyond that the game's water hides a rock. The plan drawn with it: first rock, fork of two rocks, arch half seen past the fork, lost for 6 m, then open in front of her; the high way looks down on it.
+- Mesh blend: sand on rock is a thinning veil on slopes and stops in a clean line at walls (look/rock_surface.gdshader `dust`); the old broken band looked torn.
+- Fresh breaks have the sand's own colour, a little darker, instead of the overgrown rock's palest one (which came out dark in shade); old rubble is a third as bare.
+- New `crest_grow.py`: one buried rock grown for the feet of corals that already stand on bare sand. `level_stills.gd`: a look can name the places it is for.
+
 ## 0.6.0-dev (26 Dec 2026, animal thread): five squirrelfish in the calm garden, and fish that stand in the shade
 - Told in the project's CHANGELOG.md. New: `core/m35_lives/shade.gd`, `digger.gd`, `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd`; checks `tests/run_grey_dwell.sh`, `tests/test_fish_shade.gd`.
 
