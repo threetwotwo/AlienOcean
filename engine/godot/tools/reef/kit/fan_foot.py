@@ -28,12 +28,12 @@ def crust(R, r0, sides, rings, seed, at=(0, 0)):      # -> points, faces, normal
     ang = lambda w, m: np.abs((w - m + np.pi) % (2 * np.pi) - np.pi); w = 2 * np.pi * np.arange(sides) / sides
     lobe = lambda w: np.max([f * np.exp(-(ang(w, m) / b) ** 2) for m, f, b in zip(mid, far, wide)], axis=0)
     L = lobe(w); reach = np.maximum(R * (1.55 + .75 * L) * (1 + .05 * np.sin(7 * w + ph[0]) + .035 * np.sin(11 * w + ph[1])), 1.6 * r0); s = np.linspace(0, 1, rings + 1) ** 1.35; P = []
-    for u in s:      # steeper the farther out: whatever way the stone leans, a lobe runs INTO it. A low flat crust lay there like a wax seal, half in the air, on the first sloping rock (27 Dec)
-        q = r0 * .97 + (reach - r0 * .97) * u; y = R * (.52 * np.exp(-u / .085) + (.10 + .34 * L) * (1 - u) - 1.9 * u ** 1.9 + .05 * np.sin(q / R * 5 + 2 * w + ph[2]) * np.sin(5 * w + ph[3]) * min(6 * u, 1))
+    for u in s:      # steeper the farther out: whatever way the stone leans, a lobe runs INTO it. A wide foot of any one form hung in the air on the first steep stone (27 Dec): it stays slim here, and the crust that spreads over the stone is grown on the stone itself (tools/reef/fan_crust.py)
+        q = r0 * .97 + (reach - r0 * .97) * u; y = R * (.52 * np.exp(-u / .085) + (.10 + .34 * L) * (1 - u) - 4.6 * u ** 1.9 + .05 * np.sin(q / R * 5 + 2 * w + ph[2]) * np.sin(5 * w + ph[3]) * min(6 * u, 1))
         P.append(np.c_[at[0] + q * np.cos(w), y * np.ones(sides), at[1] + q * np.sin(w)])
     V = np.concatenate(P); m = len(P); i = np.arange(sides); i2 = (i + 1) % sides
     F = np.concatenate([np.r_[np.c_[k * sides + i, (k + 1) * sides + i2, (k + 1) * sides + i], np.c_[k * sides + i, k * sides + i2, (k + 1) * sides + i2]] for k in range(m - 1)] + [np.c_[np.full(sides, m * sides), i2, i], np.c_[np.full(sides, m * sides + 1), (m - 1) * sides + i, (m - 1) * sides + i2]])
-    V = np.r_[V, [[at[0], V[:sides, 1].mean() + .3 * r0, at[1]], [at[0], -1.9 * R, at[1]]]]; N = K.normals(V, F)
+    V = np.r_[V, [[at[0], V[:sides, 1].mean() + .3 * r0, at[1]], [at[0], -4.6 * R, at[1]]]]; N = K.normals(V, F)
     if (N[sides // 2, [0, 2]] @ (V[sides // 2, [0, 2]] - at)) < 0: F = F[:, ::-1]; N = -N
     return V, F, N, np.r_[np.repeat(s, sides), 0, 1]
 
@@ -43,7 +43,7 @@ def one(a, b, name, level, seed, stem_r):
     lab = connected_components(csr_matrix((np.ones(3 * len(F)), (F.ravel(), np.roll(F, 1, 1).ravel())), (len(P),) * 2), False)[1]; top = np.full(lab.max() + 1, -9.); np.maximum.at(top, lab, P[:, 1])
     ring = np.linalg.norm(P[:, [0, 2]], axis=1) < .13 * size; old = (P[F, 1].max(1) < cut) | (top[lab[F[:, 0]]] < 2.2 * cut) & ring[F].any(1)      # a foot that is a body of its own goes whole
     stem = ring & (P[:, 1] < 4 * cut); mid, r0 = stem_r; Fk = F[~old]; used = np.unique(Fk); new = np.full(len(P), -1); new[used] = np.arange(len(used))
-    R = .066 * size; v, f, n, u = crust(R, r0, *SIDES[level], seed, mid); k = len(used); col = at["COLOR_0"]; root = col[stem][:, :3].mean(0); edge = .70 * root * .75 + .30 * K.srgb("#7d6660"); t = np.clip(u / .5, 0, 1)[:, None]; dip = np.clip(.95 + .35 * v[:, 1:2] / R, .55, 1); C = (root * (1 - t) + edge * t) * np.where(u[:, None] > .05, dip, 1)
+    R = .038 * size; v, f, n, u = crust(R, r0, *SIDES[level], seed, mid); k = len(used); col = at["COLOR_0"]; root = col[stem][:, :3].mean(0); edge = .70 * root * .75 + .30 * K.srgb("#7d6660"); t = np.clip(u / .5, 0, 1)[:, None]; dip = np.clip(.95 + .35 * v[:, 1:2] / R, .55, 1); C = (root * (1 - t) + edge * t) * np.where(u[:, None] > .05, dip, 1)
     join = lambda key, x: np.r_[at[key][used], x.astype(at[key].dtype)]; row = lambda key: np.tile(np.median(at[key], 0), (len(v), 1))
     uv = join("TEXCOORD_0", row("TEXCOORD_0")) if "TEXCOORD_0" in at else None; uv2 = join("TEXCOORD_1", row("TEXCOORD_1")) if "TEXCOORD_1" in at else None
     X.glb(b, name, join("POSITION", v), np.r_[new[Fk], f + k], join("NORMAL", n), join("COLOR_0", np.c_[C, np.ones(len(C))] if col.shape[1] == 4 else C), [(m["POSITION"], g) for q, (m, g) in M.items() if "_COL_" in q] or None, uv, uv2)
