@@ -101,6 +101,9 @@ python3 tests/compare_rates.py "$OUT" m29 || rc=1
 echo "== M02 motor + M23 harness"
 OUT="$OUT" bash tests/run_motor.sh "${1:-4}" "${2:-300}" | grep -vE "^PASS" || rc=1
 [ "${PIPESTATUS[0]}" = "0" ] || rc=1
+echo "== M03 camera in narrow places (hallways, sea fans: it comes close behind her, softly; planted fault: the camera before)"
+reef=$("$G" --headless --fixed-fps 60 --path . --script res://tests/test_camera_reef.gd 2>&1 | grep -E "FAIL|M03"); echo "$reef"; echo "$reef" | grep -q "13/13 PASS" || rc=1
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_camera_reef.gd -- --fault 2>&1 | grep -E "M03" | grep -q "13/13 PASS" && { echo "FAIL  planted fault not caught"; rc=1; }
 echo "== M03 camera"
 for r in 30 60 120; do
   "$G" --headless --fixed-fps $r --path . --script res://tests/test_camera.gd -- --rate $r --monkey "${1:-4}" --monkey-secs "${2:-300}" --out "$OUT/m03_$r.json" 2>&1 | grep -E "FAIL|M03" || true
@@ -374,12 +377,14 @@ for f in open late; do "$G" --headless --path . --script res://tests/test_girl_h
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"
+AO_GIRL_HEFT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL TURN FROM REST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TURN FROM REST planted fault caught"
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --sink >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED SINKING NOT CAUGHT"; rc=1; } || echo "Suit room planted sinking caught"
 echo "== The girl's baggy suit moves by itself (never farther than its slack, no hop, flat in the stream)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd > "$OUT/suit_cloth.txt" 2>&1 || rc=1; grep -E "FAIL|suit cloth" "$OUT/suit_cloth.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd -- --fault >/dev/null 2>&1 && { echo "SUIT CLOTH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit cloth planted fault caught"

@@ -109,6 +109,78 @@ var _duck := Spring1.new()       # 0..1: how far a low roof has brought the lens
 
 const STEEP_MAX := 1.40              # rad
 
+## TIGHT PLACES (27 Dec 2026, girl; Gary: "Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect"). Thalassa's camera
+## (cinematic-camera.js, "context-aware intimate ease-in for hallways, doors & tight caves") comes closer behind her where it is narrow, by a spring, and
+## narrows its view 4 deg; that part had not been ported, and what looked like it was only the arm being cut by a wall: 2 m in a tenth of a second between
+## sea fans (10 to 19 m/s, tests/test_camera_reef.gd). Thalassa knew its narrow places by name; here she FEELS them: lines to all sides and up from where
+## she is and where she will be in a moment. The short arm then fits where the long one was cut, and for what still comes it is drawn in early and slowly.
+const FEEL := 1.7                    # m from her within which a thing makes the place narrow
+const FEEL_AT := [0.0, 0.45, 0.9]    # s ahead
+const CLOSE_HL := 0.60               # s in (Thalassa 0.24, its places were entered at a walk); out:
+const OPEN_HL := 0.75
+const LINGER := 2.0                  # s a narrow place is remembered for: between two rocks a second apart the lens stays close and does not pump
+const CLOSE_FOV := 4.2               # deg
+const SOON := [0.0, 0.3, 0.65, 1.0]  # s ahead the arm is asked about
+const DRAW_IN := 1.8                 # m/s the lens comes nearer at, zoom and arm together, while she is in sight
+const PASSING := 0.20                # s a thing may stand between her and the lens while that draws in; then the arm is cut
+const BESIDE := 0.10                 # m the arm keeps free at her end: what she brushes past hides nothing (0.34 all along, a fan at her elbow cut the arm to a seventh)
+const HEAD_ROOM := 0.85              # m: shorter, her hair fills the picture; the lens then rises over her back and looks down along her
+const RISEN := 1.2                   # rad over level
+var close_in := Spring1.new()        # 0 open water .. 1 a narrow place: the lens has come close
+var narrow := 0.0                    # what the lines feel, now and soon
+var _tight := 0.0                    # that, remembered for a while
+var _rise := Spring1.new()
+var _seen_n := 0
+var _len := INF                      # m the arm was long a tick ago
+var _early := INF                    # m of arm that what is foreseen leaves
+var _held := 0.0
+var _face := 0.0                     # 1 as a thing's face holds the lens, gone 0.4 s later: it leaves the edge softly (it sprang 0.25 m after its arm in a twentieth of a second)
+var _shut := false                   # something is in the arm's way now or in a moment
+var safe := 1.0                      # share of the arm that is free now
+
+## share of the arm from her that nothing crosses: three lines, to the lens and to 0.32 m on either side of it, a little lower (it looks down over things). Ground she looks up from is no obstacle (the lens is lifted over it).
+static func _arm_free(from: Vector3, arm: Vector3, ray: Callable) -> float:
+	var side := Vector3(-arm.z, 0, arm.x).normalized() * 0.32; var out := 1.0; var l := arm.length()
+	for k in [0.0, 1.0, -1.0]:
+		var o: Vector3 = side * k - Vector3(0, 0.18 * absf(k), 0)
+		var hit: Dictionary = ray.call(from + o * 0.3, from + arm + o)
+		if not hit.is_empty() and hit.normal.y < 0.75: out = minf(out, from.distance_to(hit.position) / l)
+	return out
+
+## the arm turned up toward RISEN over level, as long as it was
+static func _risen(arm: Vector3, u: Vector3, k: float) -> Vector3:
+	var h := arm.dot(u); var flat := arm - u * h; var l := arm.length()
+	if flat.length() < 1e-3: return arm
+	var e := atan2(h, flat.length()); e = lerpf(e, maxf(e, RISEN), k)
+	return flat.normalized() * (l * cos(e)) + u * (l * sin(e))
+
+## 0 open .. 1 walls all round her at arm's length. A wall on one side is a reef she passes, not a narrow place: each line counts with the one across from it.
+static func _narrow_at(p: Vector3, right: Vector3, fwd: Vector3, ray: Callable) -> float:
+	var near := func(d: Vector3) -> float:
+		var hit: Dictionary = ray.call(p, p + d * FEEL)
+		return 0.0 if hit.is_empty() else 1.0 - p.distance_to(hit.position) / FEEL
+	var out := 0.0
+	for a: Vector3 in [right, (right + fwd).normalized(), (right - fwd).normalized()]:
+		var l: float = near.call(a); var r: float = near.call(-a)
+		out = maxf(out, minf(l, r) * 1.4 + absf(l - r) * 0.25)
+	return clampf(maxf(out, near.call(Vector3.UP) * 1.3), 0.0, 1.0)
+
+func _foresee(pivot: Vector3, raw: Vector3, f: Dictionary, ray: Callable) -> void:
+	_seen_n = (_seen_n + 1) % 3
+	if _seen_n != 0: return
+	var arm := raw - pivot; var last_p := pivot; narrow = 0.0; _early = INF; _shut = false
+	var fl := Vector3(f.fwd.x, 0.0, f.fwd.z).normalized()
+	for s: float in FEEL_AT:
+		var p: Vector3 = pivot + f.vel * s
+		if s > 0.0 and not ray.call(last_p, p).is_empty(): break
+		narrow = maxf(narrow, _narrow_at(p, f.right, fl, ray)); last_p = p
+	last_p = pivot
+	for i in SOON.size():
+		var s: float = SOON[i]; var p: Vector3 = pivot + f.vel * s
+		if i > 0 and not ray.call(last_p, p + f.vel * 0.12).is_empty(): break       # she will not get there
+		var free := _arm_free(p, arm.rotated(Vector3.UP, clampf(_smooth_yaw_rate, -2.5, 2.5) * 0.45 * (1.0 - exp(-s / 0.45))), ray); last_p = p
+		if free < 0.97: _shut = _shut or i < 2; _early = minf(_early, maxf((free - 0.12) * arm.length(), HEAD_ROOM) + DRAW_IN * s)
+
 static func soft_min_bound(val: float, min_val: float, knee: float = 0.16) -> float:
 	var d := val - min_val
 	if d >= knee: return val
@@ -122,7 +194,7 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
+	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0, "close": 1.0}     # close: what is left of the arm in a narrow place (TIGHT PLACES), 1 = no such zoom; of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
 
 const DUCK_CLEAR := 0.20       # m a lens brought down under a roof keeps from it (0.34 elsewhere): room to stay over her pack where she herself just fits
 
@@ -209,7 +281,7 @@ func _step_living_observer(dt: float, o: Dictionary) -> Dictionary:
 
 ## Binary-refined spring-arm probe: 10 coarse steps + 5 bisections; blocked = floor margin, surface ceiling,
 ## collider spheres, or the nearest surface within 0.34 m (the Godot adapter answers that one with Jolt).
-func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float, clear := 0.34) -> Dictionary:
+func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float, clear := 0.34, near := -1.0) -> Dictionary:      # near >= 0: what the arm keeps free at her end, growing to clear at the lens
 	var d := desired - anchor
 	if d.length() < 0.05: return {"safe_t": 1.0, "enclosure": 0.0}
 	var has_floor := env.has("floor_height")
@@ -233,8 +305,9 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 		for c in cols:
 			if p.distance_to(Vector3(c.x, c.y, c.z)) < c.r + 0.50: return true
 		if has_surf:
-			var hit: Dictionary = env.nearest_surface.call(p, clear)
-			if not hit.is_empty() and hit.dist < clear: return true
+			var c: float = clear if near < 0.0 else snappedf(lerpf(near, clear, t), 0.02)
+			var hit: Dictionary = env.nearest_surface.call(p, c)
+			if not hit.is_empty() and hit.dist < c: return true
 		return false
 	var safe_t := 1.0
 	var close_hits := 0.0
@@ -316,7 +389,7 @@ func _integrate(sdt: float, anchor: Vector3, t_pos: Vector3, t_look: Vector3, t_
 		roll = t_roll
 	else:
 		var resp_inv: float = 1.0 / clampf(c.response_scale, 0.5, 2.0)
-		var off_hl: float = (c.transition_offset_halflife if transitioning else c.offset_halflife) * resp_inv
+		var off_hl: float = (c.transition_offset_halflife if transitioning else c.offset_halflife) * resp_inv * (1.0 + 2.5 * _face)
 		var look_hl: float = (0.030 if transitioning else c.look_offset_halflife) * resp_inv
 		pos = anchor + offset_spring.step(t_off, off_hl, sdt)
 		look = anchor + look_offset_spring.step(t_look_off, look_hl, sdt)
@@ -377,24 +450,55 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		ceil_y = maxf(ceil_y, _surf_ceil)
 	else:
 		_surf_ceil = INF
+	_face = maxf(0.0, _face - sdt / 0.4)
+	var roof_near: float = prof.roof_near; var near_k := 1.0
+	var sees: bool = prof.close < 1.0 and env.has("ray") and not thalassa_exact
+	if sees:
+		_foresee(pivot, raw_ots, f, env.ray)
+		_tight = maxf(narrow, _tight - sdt / LINGER)
+		var to := smoothstep(0.18, 0.72, _tight)
+		near_k = lerpf(1.0, prof.close, close_in.step(to, CLOSE_HL if to > close_in.x else OPEN_HL, sdt))
+		raw_ots = pivot + (raw_ots - pivot) * near_k; dyn_dist *= near_k; shoulder_y *= near_k; roof_near = maxf(0.0, 1.0 - (1.0 - roof_near) / near_k)      # (already near: a low roof brings it down, no nearer than it would from far)
+	else: close_in.reset(0.0); _rise.reset(0.0); narrow = 0.0; _tight = 0.0; _early = INF; _held = 0.0; _shut = false; _len = INF
 	raw_ots = _over_line(raw_ots, f, prof.over_pack)
-	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
+	var beside := BESIDE if sees else -1.0
+	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, 0.34, beside)
 	if prof.roof_duck > 0.0:
 		# (girl's camera over her back) a roof over her blocks the high lens: it is lowered to the highest place that is free along the
 		# whole arm, and only what is still blocked there shortens the arm (cut at once, the lens stood 0.25 m behind her under
 		# a roof 0.55 m over her eye)
-		var free := 1.0
-		if pr.safe_t < 0.98:
-			var best: float = pr.safe_t + 0.15
+		var free := 1.0; var rise := 0.0
+		if pr.safe_t < 0.98 and (not sees or _shut or _held > PASSING):
+			var full := pivot.distance_to(raw_ots); var best: float = (pr.safe_t + 0.15) * full      # m from her: lower is also nearer, so the longest arm wins, not the freest
 			for k in ([0.7, 0.45, 0.22, 0.0] if prof.roof_near <= 0.0 else [0.8, 0.6, 0.4, 0.27, 0.15]):
-				var q := _probe_arm(pivot, _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true), env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
-				if q.safe_t > best: best = q.safe_t; free = k
+				var low := _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true)
+				var q := _probe_arm(pivot, low, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
+				var l: float = q.safe_t * (pivot.distance_to(low) if sees else full)
+				if l > best: best = l; free = k
 				if q.safe_t >= 0.98: break
+			if sees and best < HEAD_ROOM + 0.15 * full:
+				for k in [0.5, 1.0]:
+					var q := _probe_arm(pivot, pivot + _risen(raw_ots - pivot, f.up, k), env, f.keep_under_surface, ceil_y, DUCK_CLEAR, beside)
+					if q.safe_t * full > best: best = q.safe_t * full; rise = k; free = 1.0
 		var duck: float = clampf(_duck.step((1.0 - free) * prof.roof_duck, 0.10 if 1.0 - free > _duck.x else 0.45, sdt), 0.0, 1.0)
 		if duck > 1e-3:
-			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
+			if duck > 0.5: _early = INF      # (what is foreseen was asked for the high lens)
+			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
+		rise = _rise.step(rise, 0.38 if rise > _rise.x else 0.45, sdt)
+		if rise > 0.5: _early = INF
+		if rise > 1e-3: raw_ots = pivot + _risen(raw_ots - pivot, f.up, rise); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR, beside)
 	else: _duck.reset(0.0)
-	_step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
+	safe = pr.safe_t
+	if sees:
+		_held = _held + sdt if not env.ray.call(pivot, pos).is_empty() else 0.0
+		var hidden := _held > PASSING; var touched: bool = pr.safe_t < arm_pull and not env.nearest_surface.call(pos, LENS_CLEAR + 0.06).is_empty()
+		var full := pivot.distance_to(raw_ots); var pace := 3.0 if touched else DRAW_IN      # (a face at the lens itself: in front of it before it drags the lens along)
+		var least := (_len - pace * sdt) / full      # share: nearer than that within this tick is a dart
+		var cut: float = pr.safe_t if hidden or touched else minf(pr.safe_t, _early / full)
+		_step_arm_pull(cut, sdt, 0.07 if hidden or touched else 0.14, 0.30)
+		if not hidden and arm_pull < least: arm_pull = minf(least, 1.0); arm_spring.x = arm_pull; arm_spring.v = maxf(arm_spring.v, -pace / full)
+		_len = full * arm_pull
+	else: _step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
 	enclosure_factor = lerpf(enclosure_factor, pr.enclosure, exp_k(7.5, sdt))
 	var ots_pos := pivot + (raw_ots - pivot) * arm_pull
 	if env.has("floor_height"):
@@ -402,7 +506,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		if is_finite(fy): ots_pos.y = soft_min_bound(ots_pos.y, fy + f.floor_margin, 0.16)
 	if f.keep_under_surface:
 		ots_pos.y = soft_max_bound(ots_pos.y, ceil_y, 0.14)
-	var la: float = prof.look_ahead
+	var la: float = lerpf(prof.look_ahead * near_k, 0.55, _rise.x)      # (it looks at a point as much nearer as it stands: she keeps her place in the picture and only grows)
 	var side: Vector3 = f.right * (0.05 + carve_lead)
 	side.y = 0.0                                  # the JS leads sideways in x/z only
 	var ots_look: Vector3 = pivot + f.fwd * la + side + obs.focus_nudge * la
@@ -424,13 +528,14 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	var lvl: float = prof.ots_level_up
 	var t_up := Vector3(lerpf(f.up.x, 0.0, b * lvl), lerpf(f.up.y, 1.0, b * lvl), lerpf(f.up.z, 0.0, b * lvl))
 	var safe_fov: float = minf(prof.fp_fov_cap, f.fov)
-	var ots_fov: float = prof.ots_fov + spd_n * prof.ots_fov_speed_add + (2.5 if f.is_boosting else 0.0) - enclosure_factor * 1.8 - obs.stillness * 0.55
+	var ots_fov: float = prof.ots_fov + spd_n * prof.ots_fov_speed_add + (2.5 if f.is_boosting else 0.0) - enclosure_factor * 1.8 - close_in.x * CLOSE_FOV - obs.stillness * 0.55
 	var t_fov := lerpf(safe_fov, ots_fov, b)
 	var t_roll := lerpf(f.roll, f.roll * prof.ots_roll_scale + obs.breath_roll, b)
 	active_shot = "%s_%s" % [f.kind, "ots" if b > 0.15 else "1p"]
 	last_mode = mode_key
 	var ang := _integrate(sdt, anchor, t_pos, t_look, t_up, t_fov, t_roll, rigid, mode_changed, mode_key)
 	if not thalassa_exact and not _was_rigid_1p and env.has("nearest_surface") and _lens_clear(anchor, env):
+		_face = 1.0 if sees else 0.0
 		var view := _norm(look - pos)
 		ang = {"yaw": atan2(-view.x, -view.z), "pitch": clampf(asin(clampf(view.y, -0.99, 0.99)), -1.48, 1.48)}
 	head_dist = pos.distance_to(f.head_pos)

@@ -33,9 +33,17 @@ const FINGERS := [
 	["ring", Vector2(-0.0055, 0.060), [0.022, 0.014, 0.010], 0.0062, -5.0, 0.05],
 	["pinky", Vector2(-0.0165, 0.054), [0.017, 0.011, 0.009], 0.0054, -11.0, 0.10]]
 const KNUCKLE_Z := -0.002
+const PLACE := {"index": 0, "middle": 1, "ring": 2, "pinky": 3}
 const THUMB_CMC := Vector3(0.017, 0.010, -0.004)   # x toward the thumb's side
 const THUMB_LEN := [0.026, 0.016, 0.013]
 const THUMB_R := 0.0068
+const THUMB_IN := Vector2(0.0, 14.0)       # deg, open .. closed: her own thumb towards the index finger,
+const THUMB_UNDER := Vector2(-4.0, 40.0)   # under the palm,
+const THUMB_BEND := Vector2(2.0, 34.0)     # and in both its joints
+const OWN_CURL := 0.80                     # her own hand rests more open than the mitt these numbers were found on,
+const OWN_LONG := Vector2(0.065, 0.64)     # but a stroke makes it long, never flat (least curl, what is added of the curl asked for),
+const OWN_ROW := [-0.10, -0.01, 0.06, 0.11]      # the index finger longest, each one after it a little more bent
+const OWN_APART := 0.16                    # and its fingers never press each other: the least spread
 ## joint angles (deg) at curl 0 (open) and curl 1 (closed); DIP follows PIP
 const MCP_RANGE := Vector2(-8.0, 82.0)
 const PIP_RANGE := Vector2(2.0, 100.0)
@@ -83,6 +91,23 @@ var fingers_def: Array = FINGERS
 var thumb_cmc := THUMB_CMC
 var thumb_len: Array = THUMB_LEN
 var thumb_r := THUMB_R
+var knuckle_z := KNUCKLE_Z
+var thumb_rest := Basis.IDENTITY           # (her hand by an artist) the thumb's first bone at rest, left hand: x its hinge, y along it, z the way it bends
+var own_thumb := false
+## (Gary 27 Dec, "elegant hand and fingers motion") the fingers of a living hand don't move as one block: they close one after the other from
+## the little finger and open from the index finger, and in every finger the middle joint follows the knuckle and the last one the middle:
+## s: how far each trails. Only her own hand (own_thumb); the stand-ins keep one curl for all
+const TRAIL := Vector2(0.020, 0.030)       # the first finger of the row, and more for each after it
+const TRAIL_JOINT := 0.045
+var trail := {}
+
+## each joint's own curl for one finger (place 0 the index finger .. 3 the little finger, the thumb opens first and closes last)
+func _trail(key: String, c: float, place: float, dt: float) -> Vector3:
+	var q: Vector3 = trail.get(key, Vector3.ONE * c)
+	q.x = lerpf(q.x, c, 1.0 - exp(-dt / (TRAIL.x + TRAIL.y * (3.0 - place if c > q.x else maxf(place, 0.0)))))
+	q.y = lerpf(q.y, q.x, 1.0 - exp(-dt / TRAIL_JOINT)); q.z = lerpf(q.z, q.y, 1.0 - exp(-dt / TRAIL_JOINT))
+	trail[key] = q
+	return q
 
 ## FINGERS with the table's knuckles (hand local x, y), phalanx lengths and knuckle radii; the rest kept
 static func finger_table(v: Dictionary) -> Array:
@@ -99,6 +124,9 @@ func set_lengths(v: Dictionary) -> void:
 	thumb_cmc = Vector3(float(tc[0]), float(tc[1]), THUMB_CMC.z * float(v.get("palm_z", 0.016)) / 0.016)
 	thumb_len = (v.get("thumb_len", THUMB_LEN) as Array).duplicate()
 	thumb_r = float(v.get("thumb_r", THUMB_R))
+	knuckle_z = float(v.get("knuckle_z", KNUCKLE_Z)); own_thumb = v.has("thumb_way")
+	if own_thumb:
+		thumb_cmc.z = float(v.thumb_z); var y := Vector3(v.thumb_way[0], v.thumb_way[1], v.thumb_way[2]).normalized(); var z := Vector3(v.thumb_bend[0], v.thumb_bend[1], v.thumb_bend[2]); z = (z - y * z.dot(y)).normalized(); thumb_rest = Basis(y.cross(z), y, z)
 
 var fault := ""                 # tests: "paddle" (fingers straight, the mitt), "fingerclip" (no surface stop)
 var curl := {"L": RELAX_WATER.x, "R": RELAX_WATER.x}
@@ -344,14 +372,15 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var kn: Vector2 = f[1]
 			var lens: Array = f[2]
 			var rad: float = f[3]
-			var c := clampf(curl[k] + float(f[5]) * (0.5 + curl[k]), 0.0, 1.0)
+			var c := clampf((curl[k] + float(f[5]) * (0.5 + curl[k])) if not own_thumb else (maxf(curl[k] * OWN_CURL, OWN_LONG.x + OWN_LONG.y * curl[k]) + float(OWN_ROW[PLACE[nm]]) * (0.5 + curl[k])), 0.0, 1.0)
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
-			var abd: float = float(f[4]) * (spread[k] - 0.15) * 1.8
-			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, c), lerpf(PIP_RANGE.x, PIP_RANGE.y, c), 0.0)
-			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, c)
+			var abd: float = float(f[4]) * ((maxf(spread[k], OWN_APART) if own_thumb else spread[k]) - 0.15) * 1.8
+			var cj := _trail(k + nm, c, float(PLACE[nm]), dt) if own_thumb else Vector3.ONE * c
+			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, cj.y), 0.0)
+			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, cj.z)
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
-			var kl := Vector3(kn.x * ts, kn.y, KNUCKLE_Z)
+			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
 			var d0 := hx.basis * (Basis(Vector3(0, 0, 1), deg_to_rad(-abd * ts)) * Vector3(0, 1, 0))
 			d0 = d0.normalized()
 			var key: String = k + nm
@@ -369,11 +398,15 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			info.pts.append([P[0], P[1], P[2], P[3]]); info.r.append(rad); info.u.append(u)
 		# ---- the thumb: on its own axis, lying along the index's side close to the palm's plane (in profile it hides behind
 		# the index; it was a spike hanging off the palm in r1's first films), swinging across the palm as the hand closes
-		var tc: float = curl[k]
+		var tc: float = curl[k] * (OWN_CURL if own_thumb else 1.0)
 		var opp: float = 0.05 + 0.35 * tc if fault != "paddle" else 0.0
 		var dt0 := Vector3(0.50 * ts, 0.85, -0.05).normalized().lerp(Vector3(0.15 * ts, 0.75, -0.55).normalized(), opp).normalized()
 		var tn := Vector3(-ts * 0.85, 0.1, -0.3).normalized()     # it bends toward the fingers more than under the palm (r2: it hung 20-30 deg below the palm)
 		var ta := Vector3(0.0, lerpf(6.0, 32.0, tc), lerpf(8.0, 45.0, tc)) if fault != "paddle" else Vector3.ZERO
+		if own_thumb and fault != "paddle":
+			# her own thumb: from where the artist let it rest, nearer to the index finger and under the palm as the hand closes
+			var cj := _trail(k + "thumb", tc, -1.0, dt); var B := Basis(Vector3(0, 0, 1), deg_to_rad(lerpf(THUMB_IN.x, THUMB_IN.y, cj.x))) * Basis(Vector3(0, 1, 0), deg_to_rad(lerpf(THUMB_UNDER.x, THUMB_UNDER.y, cj.x))) * thumb_rest
+			dt0 = B.y * Vector3(ts, 1, 1); tn = B.z * Vector3(ts, 1, 1); ta = Vector3(0.0, lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.y), lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.z))
 		var tp0 := thumb_cmc * Vector3(ts, 1, 1)
 		var tlens := thumb_len
 		var td0 := (hx.basis * dt0).normalized()

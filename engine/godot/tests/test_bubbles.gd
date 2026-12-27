@@ -1,5 +1,5 @@
 ## M34 bubbles: headless test (bubbles thread, 28 Nov 2026). core/m34_bubbles/bubble_motion.gd + adapters/godot/bubbles.gd
-## Run: godot --headless --fixed-fps <30|60|120> --path . --script res://tests/test_bubbles.gd -- [--tick 30|60|120] [--fault jump]
+## Run: godot --headless --fixed-fps <30|60|120> --path . --script res://tests/test_bubbles.gd -- [--tick 30|60|120] [--fault jump|nose]
 ##   B1 physics    rise speeds match the coated-seawater table (1 mm 16.8 cm/s, 10 mm 31.7); time_to_cap lands the base path
 ##                 on cap - a; soft_cap never passes the cap and equals y far below it; gas grows ~ (p0/p)^(1/3) on the way up
 ##   B2 no jitter  400 random bubbles (0.3-12 mm, jets in all directions): sampled at 1 ms through their lives, no position
@@ -9,9 +9,12 @@
 ##   B3 exhale     the girl hovering 3 m down in the 20 m pool (blockout gym): every underwater exhale lets 15-80 bubbles (calm; 40-200 lush)
 ##                 go, from her face (within 15 cm of the head), spread through the tick (under 15 % share a birth time:
 ##                 no tick banding), all capped at the surface over them, alive through their life in the ring
+##                 0.2.0: it leaves by the grilles on her ears, a gulp on either side by turns, never through her helmet's glass; every gulp has a lead at
+##                 least 1.5 times as wide as its followers' middle; and bubbles over 2.4 mm that open at the surface leave rings on it
+##                 (--fault nose plants the old place, inside the glass, and must FAIL)
 ##   B4 sprint     a boost press under water lets a kick burst go at her feet; holding it lays a trail
 ##   B5 ceiling    under the -5 m ceiling slab her bubbles cap on the slab's underside (kind 1), not the surface
-##   B6 plunge     a plunge (the swimmer's on_splash hook) drags 25-70 bubbles down (v.y < 0) that then rise to the surface
+##   B6 plunge     a plunge (the swimmer's on_splash hook) drags 25-110 bubbles down (v.y < 0; more since 27 Dec, the bigger ones the froth breaks into) that then rise to the surface
 ##   B7 creatures  the dolphin and humpback stand-ins are found; within 40 s the dolphin's blowhole lets a stream go
 ##   B8 epoch      after a rebase every live record's t0 + epoch is its birth time (the draw cannot jump)
 ##   B9 cost       plug_tick under 0.25 ms mean (cloud CPU, headless)
@@ -81,10 +84,11 @@ func _pure() -> void:
 		var p0 := Vector3(rng.randf_range(-5, 5), rng.randf_range(-8.0, -0.3), rng.randf_range(-5, 5))
 		var v0 := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.4
 		var a_cap := BM.grown(a0, -p0.y, 0.0)
-		var rec := {"p0": p0, "v0": v0, "w": w, "tau": tau, "a0": a0, "cap_y": 0.0, "a_cap": a_cap, "seed": rng.randf(),
-			"t_cap": BM.time_to_cap(p0.y, v0.y, a_cap, w, tau, 0.0)}
+		var draft := rng.randf_range(0.0, 0.2)
+		var rec := {"p0": p0, "v0": v0, "draft": draft, "w": w, "tau": tau, "a0": a0, "cap_y": 0.0, "a_cap": a_cap, "seed": rng.randf(),
+			"t_cap": BM.time_to_cap(p0.y, v0.y, a_cap, w, tau, 0.0, draft)}
 		var life := minf(float(rec.t_cap) + 0.6, 40.0)
-		var vmax := v0.length() + w + 0.2
+		var vmax := v0.length() + w + draft + 0.2
 		var dt := 0.001
 		var pp := _pos(rec, 0.0); var vp := Vector3.ZERO; var first := true
 		var t := dt
@@ -153,7 +157,7 @@ func _next() -> void:
 	var f: Callable = c.input
 	g.input_source = f
 	root.add_child(g)
-	g.bubbles.log_on = true
+	g.bubbles.log_on = true; g.bubbles.old_nose = fault == "nose"
 	g.ticked.connect(_on_tick.bind(c))
 	print("CASE ", c.name, " at ", c.station, " (tick ", tick, " Hz)")
 
@@ -212,6 +216,14 @@ func _judge(c: Dictionary) -> void:
 			for r in ex:
 				if (r.p0 as Vector3).y > LagoonWaterField.SURFACE_Y: far += 1
 			if far > 0: _fail("B3", "born above water")
+			var left := ex.filter(func(r): return r.get("ear", Vector3.ZERO).x < 0.0).size(); var astray := 0
+			for r in ex:
+				var e: Vector3 = r.get("ear", Vector3.ZERO)      # its birth place in her head's own frame
+				if absf(e.x) < 0.05 or Vector2(e.y - b.VENT.y, e.z - b.VENT.z).length() > 0.09 or absf(e.x) > 0.17: astray += 1
+			print("B3 by her left ear %d of %d, away from both ears %d; rings on the water %d; froth %d" % [left, ex.size(), astray, b.rings, b.births.get("exhale_froth", 0)])
+			if astray > ex.size() * 0.02: _fail("B3", "%d bubbles do not leave by her ears" % astray)
+			if left < ex.size() * 0.25 or left > ex.size() * 0.75: _fail("B3", "one ear does all the work")
+			if b.rings < 3: _fail("B3", "no rings where her bubbles open")
 			var sizes := ex.map(func(r): return float(r.a0) * 1000.0)
 			sizes.sort()
 			print("B3 sizes mm: min %.2f median %.2f max %.2f" % [sizes[0], sizes[sizes.size() / 2], sizes[-1]])
@@ -229,7 +241,7 @@ func _judge(c: Dictionary) -> void:
 			var pl := lg.filter(func(r): return r.source == "plunge")
 			var down := pl.filter(func(r): return (r.v0 as Vector3).y < 0.0).size()
 			print("B6 plunge %d bubbles, %d leaving downward" % [pl.size(), down])
-			if pl.size() < 25 or pl.size() > 70: _fail("B6", "plunge count out of 25-70")
+			if pl.size() < 25 or pl.size() > 110: _fail("B6", "plunge count out of 25-110")
 			if down < pl.size() * 0.7: _fail("B6", "plunge cloud not dragged down")
 			print("B7 riders found %d, dolphin stream births %d, humpback blasts %d" % [b.riders.size(), b.births.get("dolphin_stream", 0), b.births.get("humpback_blast", 0)])
 			if b.riders.size() < 2: _fail("B7", "creature stand-ins not found")
