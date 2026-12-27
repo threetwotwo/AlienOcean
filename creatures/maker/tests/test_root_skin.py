@@ -88,9 +88,23 @@ def test_a_side_fins_base_is_a_smooth_pad_with_a_fold_and_the_rays_start_in_an_a
     fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [200.0, 60, 60], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9)
     foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
     old, new = (NF.root_skin(dict(foot, lobe=k), skin, fm, sm)[0] for k in (False, True)); spread = lambda m, t: float(m[0][row(t), col, 0].std())
-    assert spread(new, 0.25) < 6 < 20 < spread(old, 0.25) and spread(new, 0.01) > 20 and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales but at the very line where it leaves the flank; planted: the skin as it is
-    light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.8 < light(0.01) / light(0.25) < 0.95      # the fold: a shade. Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
+    assert spread(new, 0.25) < 12 < 20 < spread(old, 0.25) and spread(new, 0.01) > 20 and new[0][row(0.25), col, 1].min() > 150      # no red marks in it, no scales but at the very line where it leaves the flank; planted: the skin as it is
+    light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.7 < light(0.01) / light(0.25) < 0.95      # the fold: a shade (and the fin is a little lighter than the flank here). Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
     assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.25), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.25), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
+
+
+def test_a_fins_own_rays_and_colour_run_down_over_its_foot():
+    """27 Dec, three blind judges of three: a side fin began at a smooth lozenge in the flank's colour, and a tail at a bare strip with all its rays starting in one line. The skin over the rays' heads is
+    thin: their dark and light shows through it, and it is the fin's colour, but where a dark spot covers the root."""
+    fin, skin, fm, sm = scene(256); n = 256; sm = [np.full((n, n, 3), 200.0) * (0.95, 0.8, 0.25), sm[1], sm[2]]; stripes = np.where((np.arange(n) // 4) % 2, 1.0, 0.7)[None, :, None]; r = np.linspace(0, 1, 13).repeat(9)
+    fm[0][..., :3] = np.array([230.0, 110, 40]) * stripes; fin['UV'] = fin['UV'] * (1, 0.5); foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(0.5 * t * n)
+    for lobe in (True, False):
+        m = NF.root_skin(dict(foot, lobe=lobe), skin, fm, sm)[0][0]; rays = lambda t: float(m[row(t), col, 0].std() / m[row(t), col, 0].mean())
+        if not lobe: assert rays(0.05) < 0.04 and rays(0.8) > 0.55 * rays(0.98) > 0.04 and rays(0.6) > 0.02, [rays(t) for t in (0.05, 0.6, 0.8, 0.98)]
+        else:      # a side fin's pad is flesh: the rays sink into it from its far end, none over its front (a grille), and it wears the flank's colour in the half that is seen first, the fin's before the rays (a red base with a seam on a wrasse's green flank)
+            assert max(rays(0.05), rays(0.5)) < 0.04 and rays(0.92) > 0.5 * rays(0.98) > 0.02, [rays(t) for t in (0.05, 0.5, 0.92, 0.98)]
+            green = [m[row(t), col, 1].mean() for t in (0.05, 0.4, 0.75, 0.95)]; assert min(green[:2]) > 130 > 115 > green[3] and green[1] > green[2] > green[3], green
+    dark = [np.full((n, n, 3), 40.0), sm[1], sm[2]]; m = NF.root_skin(dict(foot, lobe=True), skin, [np.where(np.arange(4) < 3, 230.0, fm[0]), *fm[1:]], dark)[0][0]; assert m[row(0.4), col, :3].max() < 60      # a damsel's dark spot stays whole
 
 
 def test_the_flank_folds_round_a_side_fins_base():
@@ -140,6 +154,13 @@ def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_p
         maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
         foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
     assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)
+    # ... nor does a thin line of the coat pale there, blurred with the rays that sink into the foot (a butterflyfish's grey lines broke off at its fin's root, 26 Dec)
+    run[:] = 0; run[:, 80:86] = 1.0; img[..., :3] = 200; img[:, 80:86, :3] = 10; thin = {}
+    for on in (False, True):
+        Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png'); form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 1], **({'FIN_RUN': run} if on else {}))
+        maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
+        thin[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
+    assert thin[True][81:85].max() < 20 and thin[True][60:76].min() > 180 and thin[False][81:85].min() > 60, (thin[True][78:88], thin[False][78:88])
 
 
 def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monkeypatch):
