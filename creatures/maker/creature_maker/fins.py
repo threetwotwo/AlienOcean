@@ -1152,6 +1152,8 @@ TAIL_LINES = 0.10, 0.6     # ESTIMATE from the same: in the open part the line b
 TAIL_SLASH = 0.45, 1.4      # ESTIMATE from the same: hardly two are alike: most lines are faint (this much of a full one), some open wide for a stretch and close again, like slashes. All even and equally strong, thirty rays of them were combed hair; at 0.22, 2.2 so few were left that from a metre off the tail was a flat yellow card (blind judge, 27 Dec)
 TAIL_FRAY = 0.012, 0.012    # ESTIMATE from the same: the strands end up to this share of a ray short of the margin, and the deepest split between two of them is this deep. (0.024, 0.055 was read off a tail spread by hand: swimming, no fish shows a nick in its edge, and on ours they looked torn; blind judge, 27 Dec)
 TAIL_HEM = (0.20, 0.20), 0.75, 0.50      # ESTIMATE from living snappers and trevallies swimming (27 Dec): past the last forks the strands lie side by side and the skin thins out to its end: how deep that hem is (share of a ray, a little more at some strands than at others) and over how much it comes on (all of it: at 0.11, 0.07 it was a strip of tape along every tail); its colour there, x the fin's own (linear); how much of the light it lets through (never thinner than TAIL_LEAST: at 0.40 the hem of every tail stood as a ribbon of clear green glass). No line runs through it
+TAIL_FRINGE = dict(rays=3.4, deep=(0.095, 0.035), wide=(0.07, 0.14), side=0.03, step=0.022, hair=(0.14, 0.60), fine=0.03, calm=0.4)     # ESTIMATE, look: a fringed tail as Gill wears it in Finding Nemo (film still fish_4): long calm stretches and a few slim nicks. Its rays hold together in groups of about so many, never two alike; between two of them a nick runs in, none as much as a tenth of a ray deep (share of a ray) and as slim as this (ray spacings, at the margin); a group ends in a soft point of its own, its sides this much shorter, and one group is this much shorter than the next; loose strands from so fine to so broad (ray spacings) end this much apart, rounded, and over this share of the edge hardly at all (record paint.fins.<fin>.fringe, 0 .. 1). At 0.16 to 0.20 deep and with a point on every strand it was split feathers and a saw: injured (blind judge 36, 27 Dec)
+TAIL_THIN = 0.10, 0.62, 0.30         # ESTIMATE, from the same still: over this last share of its rays a fringed tail thins out: it lets this much less than all the light be held (alpha) and is this much paler, its rays still showing in it
 TAIL_FIRM = 0.7             # ESTIMATE from the same: toward the lobes' tips, where the rays lie close, the margin is this much less worn: as deep there as in the middle, it was a saw
 TAIL_CALM = (0.12, 0.60), 0.25      # ESTIMATE from the same: small scales and thick skin cover the first third of a tail, so its rays show little there (the second number: this share of their lines) and in full from here on. Lined from the stalk on, a tail is a comb
 TAIL_FOLDS = 0.10           # ESTIMATE: the fan never lies flat: rays stand in soft folds, a few to each, and take the light this much more and less
@@ -1200,6 +1202,20 @@ def tail_strands(ph, tv, seed):
     worn = np.interp(x, np.arange(0, n4 + 9, 9), r.uniform(0, 1, len(np.arange(0, n4 + 9, 9)))); e = r.uniform(0, 1, n4) ** 1.6; pair = np.repeat(r.uniform(0, 1, n4 // 2 + 1), 2)[:n4]
     split = r.uniform(0, 1, n4) ** 3 * np.where(np.arange(n4) % 4 == 2, 1.0, 0.45); f = r.uniform(-1, 1, (n4 // 8 + 4, 4))
     return (0.35 * e + 0.25 * pair)[strand] + 0.4 * worn, split[i] * np.clip(1 - 2 * np.abs(d), 0, 1) ** 1.5, np.clip(1.6 * map_coordinates(f, [ph / 2.3 + 0.7, 0.6 + 1.8 * tv], order=1), -1, 1)
+
+
+def tail_fringe(ph, tv, n, seed):
+    """how far short of the margin a fringed tail ends (share of a ray) at ray position ph (0 .. n - 1), tv up the ray: grown off the rays, group by group (TAIL_FRINGE). No break is as deep or as far
+    from the next as another: evenly set they are fingers, and strands all alike a saw."""
+    ph, tv = np.asarray(ph, float), np.asarray(tv, float); r = np.random.default_rng(seed + 77); T = TAIL_FRINGE; k = max(3, int(round((n - 1) / T['rays'])))
+    w = r.uniform(0.45, 1.55, k); at = np.cumsum(w)[:-1] / w.sum() * (n - 1); at = np.r_[0.0, np.where(r.uniform(0, 1, k - 1) < 0.6, np.floor(at) + 0.5, np.floor(at * 2) / 2 + 0.25), n - 1.0]      # (a break runs between two rays or between the halves of one, never down a ray's middle)
+    deep = np.zeros(k + 1); deep[1:-1] = r.permutation(np.geomspace(T['deep'][0], T['deep'][1], k - 1)); wide = (T['wide'][0] + (T['wide'][1] - T['wide'][0]) * r.uniform(0, 1, k + 1)) * (0.5 + 0.5 * deep / T['deep'][0]); lean = r.uniform(-1, 1, k + 1)
+    g = np.clip(np.searchsorted(at, ph, 'right') - 1, 0, k - 1); u = (ph - at[g]) / (at[g + 1] - at[g]); top = r.uniform(0.1, 0.9, k)[g]; c = np.where(u < top, (top - u) / top, (u - top) / (1 - top)); out = T['side'] * r.uniform(0.2, 1.0, k)[g] * c ** 1.4 + T['step'] * (r.uniform(0, 1, k) ** 1.5)[g]
+    for j in range(1, k): out = out + deep[j] * np.clip(1 - np.abs(ph - at[j] - lean[j] * (1 - tv)) / wide[j], 0, 1) ** 0.8
+    b = np.r_[0.0, np.cumsum(T['hair'][0] + (T['hair'][1] - T['hair'][0]) * r.beta(1.2, 2.0, 12 * n))]; h = np.clip(np.searchsorted(b, ph, 'right') - 1, 0, len(b) - 2); w = (b[1:] - b[:-1])[h]; u = (ph - b[h]) / w; top = r.uniform(0.3, 0.7, len(b))[h]
+    x = np.arange(0, n + 3, 1.6); q = r.permutation(np.linspace(0, 1, len(x))); worn = 0.2 + 0.8 * np.clip((np.interp(ph, x, q) - T['calm']) / 0.25, 0, 1); c = np.where(u < top, (top - u) / top, (u - top) / (1 - top))
+    out = out + T['fine'] * worn * (0.55 * (r.uniform(0, 1, len(b)) ** 1.5)[h] + 0.6 * c ** 2.4 * np.clip(w / 0.3, 0.4, 1.2))
+    return out * np.clip(np.minimum(ph, n - 1 - ph) / 0.9, 0, 1)
 
 
 def _poly_sd(P, q):
@@ -1485,6 +1501,8 @@ def build_fins(form, rec, out, tris_left=None):
             short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (wears(fins[fname]) if tail_ else 1) * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
             hem_at = float((rec['paint'].get('fins_hem') or {}).get(key, 0.0 if (rec['paint'].get('fins_rims') or {}).get(key) else 1.0))      # (a tail with a drawn border has that instead; record paint.fins.<fin>.hem says otherwise)
             if tail_ and hem_at: q_ = np.clip((tv / np.maximum(edge, 1e-6) - 1 + TAIL_HEM[0][0] * (0.75 + 0.6 * short)) / TAIL_HEM[0][1], 0, 1); hem_ = hem_at * q_ * q_ * (3 - 2 * q_) * (0.25 + 0.75 * fan)      # (the lobes' own ends stay solid)
+        fringe_ = float((rec['paint'].get('fins_fringe') or {}).get(key, 0.0)) if fan is not None and tail_ else 0.0
+        if fringe_: cut_ = np.zeros_like(tv); cut_[m] = tail_fringe(ph[m], tv[m], nr, 5 + nr + int((rec['paint'].get('fins_worn') or {}).get(key, 0))); edge = edge - fringe_ * cut_
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the
@@ -1590,6 +1608,8 @@ def build_fins(form, rec, out, tris_left=None):
         held = np.maximum(held, ink_)
         if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * by_ * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
         if fan is not None: see = (1 - film) * (TAIL_SEE[0] + (TAIL_SEE[1] - TAIL_SEE[0]) * fan) * np.where(shut < 1, 1, 0) * (1 - fan * TAIL_STRAND * (1 - hair_l) * flat); q_ = hem_ * np.where(shut < 1, 1, 0) * (film < 1); see = see + np.maximum(TAIL_HEM[2] - see, 0) * q_; film = np.maximum(1 - see, TAIL_LEAST); col = col * (1 - (1 - TAIL_HEM[1]) * hem_)[..., None] if np.any(hem_) else col; col = col * (1 + TAIL_FOLDS * folds_ * np.clip(tv / 0.3, 0, 1) * (1 if tail_ else soft__))[..., None]
+        if fringe_:      # (never thinner than TAIL_LEAST: under it the game draws clear glass, a cyan line round the fin)
+            q_ = np.clip((tv / np.maximum(edge, 1e-6) - 1) / TAIL_THIN[0] + 1, 0, 1); q_ = fringe_ * q_ * q_ * (3 - 2 * q_); film = np.minimum(film, 1 - (1 - TAIL_THIN[1]) * q_ * (1 - 0.5 * hair_l)); col = col + ((col * 1.35 + 0.06) - col) * (TAIL_THIN[2] / 0.35 * q_)[..., None]
         alpha = alpha * np.maximum(np.maximum(film, ray * (1 - flat)), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & np.where(flat > 0.5, ray > 0.7, ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
