@@ -64,7 +64,12 @@ def drape(T, rock):
             for _ in range(5): X[1:-1] += .5 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1])
         on = (m[:, 0] > .3) & (d > -.38)
         g_ = np.random.default_rng(c.seed + 5); X[:, [0, 2]] += (np.c_[wander(len(X), g_, .55, .08), wander(len(X), g_, .55, .08)] * .05 * m)      # feeling its way (where the face falls steeply they hung as straight as pipes)
+        dy = np.diff(X[:, 1], prepend=X[0, 1]); dh = np.r_[0, np.linalg.norm(np.diff(X[:, [0, 2]], axis=0), axis=1)]; fell = np.cumsum(np.maximum(-dy - .6 * dh, 0) * m[:, 0]); go = unit((X[-1] - X[0]) * [1, 0, 1] + 1e-9); X += np.cross([0, 1, 0], go)[None] * (fell * g_.choice([-1, 1]) * g_.uniform(.20, .75) * (.7 + .3 * wander(len(X), g_, .6, .08)))[:, None]      # down a face she goes aslant, looking for a crack (plumb down she was wax that had run)
         for turn in range(3): X[1:-1] += .25 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1]); h = T.ground(X[:, 0], X[:, 2]); X[:, 1] = np.where(on & (rock(X[:, 0], X[:, 2]) > .03), np.maximum(X[:, 1], h + .10 * r + .015), X[:, 1])      # and where the stone breaks off she goes over its edge and straight down its face (smoothed there, she cut the corner through the stone)
+        g_ = T.ground(X[:, 0], X[:, 2]); hid = on & (X[:, 1] < g_ - 1.0 * r) & (rock(X[:, 0], X[:, 2]) > .05); out_ = np.flatnonzero(~hid & on)
+        if c.tag == 3 and len(out_) and hid[:max(out_[0], 1)].any(): X[:, 1] -= 4; c.P, c.r = X[:4], r[:4] * .3; done += 1; continue      # a root that would begin inside the stone and come out of it with a cut top: there is none
+        end = np.flatnonzero(hid & (np.arange(len(X)) > (out_[0] if len(out_) else len(X)))); X, r = (X[:end[0] + 2], r[:end[0] + 2]) if len(end) and end[0] > 6 else (X, r)      # and one that goes in does not come out again
+        u_ = np.linspace(0, 1, len(X)); X[:, 1] -= (1.5 * r + .03) * np.clip((u_ - .80) / .20, 0, 1) ** 1.5; c.k = min(c.k, .10)      # its end sinks in; and side by side they stay round (melted into each other they were slabs)
         c.P, c.r = even(X, .11, r); c.out = None; done += 1
     return done
 

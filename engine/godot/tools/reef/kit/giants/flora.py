@@ -64,6 +64,7 @@ def settle(q, tree, seed=5):
             if len(got) == many: break
         return got
     light = step(.05, .75, smooth[:, 1]) * step(.42, .18, ao) * step(1.2, 2.0, P[:, 1]) * step(9.6, 8.6, P[:, 1]) * keep * (steady > .9)
+    if "cup" in H: light = light * (1 + 9 * np.exp(-(np.linalg.norm(P - g("cup"), axis=1) / .95) ** 2))      # most of all round the nest, where what falls from its guest feeds them
     for i in families(light, 26, 1.05):
         near = np.array(t.query_ball_point(P[i], .42)); near = near[light[near] > .15]; put = []
         for j in [i, *rng.permutation(near)[:60]]:

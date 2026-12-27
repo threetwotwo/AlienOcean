@@ -99,14 +99,14 @@ def twigs(tops, rng, wind=(0, 0, 0), long=(.30, .70), many=(4, 7), r=(.030, .043
             z = 1 - .80 * (k + .3) / m; a = a0 + 2.39996 * k + rng.uniform(-.3, .3); d = unit(t * z * 1.1 + (e1 * math.cos(a) + e2 * math.sin(a)) * math.sqrt(1 - min(z, 1) ** 2) * spread + .25 * o + .35 * wind); L = size * rng.uniform(.55, 1.15) * (1.15 - .35 * k / m) * (1 if not gone else .45); cut = rng.random() < .10 or gone; L *= .5 if cut and not gone else 1
             back = np.interp(k / m, [0, 1], [0, min(len(X) - 1, 2.4)]); i = len(X) - 1 - int(back); p = X[i] + (X[max(i - 1, 0)] - X[i]) * (back % 1); r0 = rng.uniform(*r) * (L / .5) ** .35; n = max(4, int(L / .085)); Y = [p - d * .02]; v = d
             for j in range(n): v = unit(v + V3(0, .20, 0) * (.6 + .4 * j / n) + .16 * wind + rng.normal(0, .13, 3)); Y.append(Y[-1] + v * L / n)
-            Y = np.array(Y); u = np.linspace(0, 1, len(Y)); w = r0 * (1.10 - .52 * u); out.append((Y, w, np.clip(.15 + .85 * u ** 1.4, 0, 1) * (0 if gone else 1), 1 if not cut else 9, None, seed))
+            Y = np.array(Y); u = np.linspace(0, 1, len(Y)); w = r0 * (1.06 - .28 * u); out.append((Y, w, np.clip(.15 + .85 * u ** 1.4, 0, 1) * (0 if gone else 1), 1 if not cut else 9, None, seed))
             if cut: continue
             side = rng.choice([-1, 1])
             for g in np.arange(.34, .86, .30) + rng.uniform(-.07, .07):
                 if rng.random() > fork: continue
                 j = int(g * n); v = unit(Y[j + 1] - Y[j]); c = unit(np.cross(v, unit(q - Y[0] + rng.normal(0, .5, 3)) + [.01, .02, 0])); a = side * rng.uniform(.6, .95); side = -side; h = unit(v * math.cos(a) + c * math.sin(a) + V3(0, .18, 0)); l = L * (1 - g) * rng.uniform(.65, 1.15) + .06; b = max(3, int(l / .09)); Z = [Y[j]]
                 for _ in range(b): h = unit(h + V3(0, .16, 0) + .10 * wind + rng.normal(0, .12, 3)); Z.append(Z[-1] + h * l / b)
-                y = np.linspace(0, 1, b + 1); out.append((np.array(Z), np.maximum(w[j] * .74 * (1 - .42 * y), .012), .3 + .7 * y, 2, None, seed))
+                y = np.linspace(0, 1, b + 1); out.append((np.array(Z), np.maximum(w[j] * .80 * (1 - .20 * y), .012), .3 + .7 * y, 2, None, seed))
     return out
 V3 = lambda *a: np.array(a, float)
 def shades(L, wide=1.25):
