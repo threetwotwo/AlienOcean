@@ -12,7 +12,7 @@ day the milestone was reached.
 
 ## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
 - What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
-- kf_star_l1_golden_v281 and kf_star_l2_golden_v281 (kit/hero_star.py 0.3.1, pack golden_stars_v281, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+- kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
 
 ## A parked ship costs next to nothing (27 Dec, ships thread; asked by the calm garden's thread)
 - What you will see: nothing new, the garden only gets lighter for the Mac. The parked ship took as long to work out as Atlas while she just swam past; now about a sixth of that. It still hears her, wakes, bows and turns to her at the same moments.
