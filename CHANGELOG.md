@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The two leaning trees show their age (27 Dec, giant trees thread; Gary: "The tree should show its age", "It's a home for many, including flora", "Need rock work."; NOT in the game before he has seen it)
+- What you would see at the gate beside the hollow giant: old wood. Bark torn open in long plates, two strips where a strand died and stands bare and silver with the living wood swelling over its edges, a limb torn off with a hole behind it, and the limb itself on the sand under its wound, weathered and overgrown with violet corals. Roots clasp the rocks and hang down their faces like an old fig's.
+- Few veins, but real ones: they rise from the sand in the grooves of the wood, fork and end in gold; at night they carry the blue-green light. The crowns end in sprays of small coral tips instead of blunt knobs.
+- Who can live there: an anemone in a cup, a cropped lawn, sun corals, feather stars, turtleweed, shelves of coral on the flanks, and holes and ledges made to measure for fish, crabs and shrimps (they come in their own threads).
+- Both trees stand on the rock beds of the rock thread (`sandboxes/coral_trees/rocks.json`).
+- HOW: `tools/reef/kit/giants/` `veins.py` (the net grows toward the places that want life), `settle.py` dies, fallen; `grow.py` drape (roots on the real rock), `flora.py`; `adapters/godot/giant_flora.gd` (AO_FLORA=0 = off); bark and dead wood in `look/giant_coral.gdshaderinc`; shelves in `tools/blockout/giant_in_place.py`. How old trees show their age, with sources: project files `plans/megaflora/sisters_age_dec27/HOW_OLD_TREES_SHOW_AGE.md`.
+- `giants_r4` = both trees and the forest's new light grid. Way back: `sandboxes/coral_trees/README.md`.
+- ALL FOUR GIANTS, slightly: closed polyps are softer up close (they looked like cells), and no plate of skin catches the sun where the wood has turned from it (rows of fine stitches along the edge of the light).
+- Checks: run_coral_trees, run_grey_giants with its visits through the game, run_grey_bloom, test_giant_flora, the shader slots. Not checked: speed on the Mac.
+
 ## Rocks at the gate of the leaning trees (27 Dec, rock thread; Gary: "Need rock work."; NOT in the game before he has seen it)
 - What you would see: each of the two leaning trees stands on a stepped bed of brown rock that breaks out of the sand, a long low spine of the same rock leads from their gate toward the hollow giant, and a tall mark of leaning layers stands off the way with its fallen stones. Sand has drifted against all of it.
 - HOW: five burials of two island rocks, found by `engine/godot/tools/rock_cast/isle_under.py`; `engine/godot/sandboxes/coral_trees/rocks.json`; sand in `coral_trees_rocks_r2`. Any level can take rocks "beside" it now, also one without a picture's place. Way back: `engine/godot/sandboxes/coral_trees/README.md`.
