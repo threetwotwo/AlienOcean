@@ -375,6 +375,12 @@ AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --scr
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
+echo "== The girl's baggy suit moves by itself (never farther than its slack, no hop, flat in the stream)"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd > "$OUT/suit_cloth.txt" 2>&1 || rc=1; grep -E "FAIL|suit cloth" "$OUT/suit_cloth.txt"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd -- --fault >/dev/null 2>&1 && { echo "SUIT CLOTH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit cloth planted fault caught"
+echo "== The girl's backpack (breathes with her, hangs on her straps, belt ends stay out of her jacket)"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd > "$OUT/girl_pack.txt" 2>&1 || rc=1; grep -E "FAIL|girl pack" "$OUT/girl_pack.txt"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd -- --fault >/dev/null 2>&1 && { echo "GIRL PACK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl pack planted fault caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_reef_rim test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
