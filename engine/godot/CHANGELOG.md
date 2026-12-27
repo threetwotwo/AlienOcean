@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): the ship picks her up, and its cabin has a back
+- What you will see: she asks to get in and the ship glides to her; she sits 3 to 5 s later in deep water, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in. The back of the sofa, which one always looks at, is a dark shell that carries pale cushions.
+- How: `core/m09_vessel/aboard.gd` _meet() drives the ship so that her next point round the hull comes to her; her place is kept in the ball's frame, not the hull's (her eye jumped 170 to 600 mm when the ship moved).
+- Root of a lens that dived at the glass (4.9 m to 1.8 m behind the ship, up to .78 m in a step): `adapters/godot/camera_rig.gd` laid her own place for the lens over the ship's. The frame says now how much of the view is hers ("hers"). Seen only with the finished girl's body, the test ran with the grey one: run it with AO_GIRL_BODY=girl.
+- Checked: test_sub_play, 15 ways of getting in (faults waits, close). Models: near 77 thousand triangles (`tools/small_sub/cabin.py` sofa_shell; two forms that hide each other's inner side lose those triangles).
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
 
