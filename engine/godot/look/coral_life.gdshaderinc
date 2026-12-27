@@ -105,10 +105,10 @@ float coral_life_grain(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.24, 0.50, px / life_grain_m);
 	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;
 	float slant = smoothstep(0.10, 0.55, abs(nrm.z));      // seen along the skin a bump's slope flips its light: dark scratches in every crease
-	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.55 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;
+	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.24 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;
 	if (w1 > 0.0) { vec4 a = life_noise(life_p / 0.055); g += life_relief * life_form.z * w1 * slant * a.yzw; part += life_uneven * life_form.z * w1 * (a.x - 0.5); }
 	g = m * g; g -= nrm * dot(g, nrm); nrm = normalize(nrm - g); alb *= part;
-	return 1.0 + 0.9 * k;
+	return 1.0 + 0.35 * k;      // (at .9, and .55 in the paint, an orange dome wore printed polka dots: two blind judges, 27 Dec. The bumps show by their light)
 }
 void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	if (life_form.z <= 0.0) return;

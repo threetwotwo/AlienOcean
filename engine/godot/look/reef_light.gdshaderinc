@@ -100,9 +100,9 @@ vec3 ao_own(float a, vec3 c, float living) {
 // The sun in a closed-in spot. The screen's shade dims the soft light alone, and the sun is most of what lies on this reef: sunlit sand met a coral's foot in a knife line ("set down, not grown", four
 // critics, 26 Dec), and a gap between two corals stayed as light as its rim. Under water a good part of the sun comes scattered from all round it, and in so far as a spot is closed in it gets less of
 // that, too. a: the screen's shade there (1 = open), from: where it is darkest | where it begins, k: how much of the sun it takes (0 = true to a sun of one point), c: the paint. living 1: a paint's strongest colour
-// goes last, so the gap sinks into the paint's own deep colour; 0 (sand): a warm brown. It knows all that stands there, animals too, and reads nothing new
+// goes last, so the gap sinks into the paint's own deep colour; 0 (sand): its own colour, a little warm (a red brown one read as a stain or a fringe, and .8 in a paint as blood red and ink: two blind judges, 27 Dec). It knows all that stands there, animals too, and reads nothing new
 vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
-	return pow(vec3(1.0 - k * (1.0 - smoothstep(from.x, from.y, a))), mix(vec3(0.9, 1.15, 1.1), 1.6 - 0.8 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living));
+	return pow(vec3(1.0 - k * (1.0 - smoothstep(from.x, from.y, a))), mix(vec3(0.98, 1.05, 1.03), 1.4 - 0.55 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living));
 }
 // The water in front of a deep hollow glows too, and that light reaches its back wall from where the eye looks in: the hole under a big table coral is blue green, not black (two judges, 27 Dec). Everything
 // else in there is a product of small numbers (the shadow, the screen's shade, its power), so no share of those lifts it; this is a sum. lit: what the cast shadow lets through (1 = in the sun), c: the paint.
