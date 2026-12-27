@@ -75,7 +75,7 @@ const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 
 # Each: spiny back fin, soft back fin, belly fin, tail; 0 = as the maker built it (spread), 1 = folded flat, RAISED = as far up as its muscles take it
 const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.5)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little; the tail 0.85 to 1.05 x as tall as the body is deep on five of them (at 0.12 ours stood 1.25 x, a fan held open for show; even one spread by hand reaches 1.0 to 1.1: 27 Dec)
-const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.0)         # DEFAULT: a slow fish steadies itself with them
+const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.4)         # DEFAULT: a slow fish steadies itself with them; its tail stays drawn in (ESTIMATE from the same photos: hanging in their school they hold it no taller than their body)
 const FOLD_BURST := Color(1.0, 1.0, 1.0, 0.8)         # DEFAULT: a start is quickest with nothing standing out (perch, trout: Eaton et al.'s C-start films)
 const RAISED := -0.15
 const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when calm and when startled (erector and depressor muscles: a perch lays its back fin down within a tenth of a second)
