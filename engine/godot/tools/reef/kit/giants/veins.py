@@ -145,6 +145,7 @@ def tubes(L, V, N, rng, sink=.30, ask=48):
         if bud: r = r * (1 + .45 * np.exp(-((e - .02) / .022) ** 2)); X = X + nn * (np.exp(-e / .05) * .012)[:, None]
         else: r = r * np.clip(.25 + e / .16, 0, 1); X = X - nn * (np.exp(-e / .035) * r * 1.6)[:, None]
         sides = 7 if np.median(r) < .02 else 9 if np.median(r) < .04 else 13; r = r * (1 + (.35 * np.exp(-u / .07) if order else 0))      # wider where it leaves its mother
+        if not order and s[-1] > .6: X = X - nn * (np.exp(-u / .09) * r * 2.)[:, None]; r = r * np.clip(.40 + u / .5, 0, 1)      # a strand without a mother comes out of the bark (it began with a cut end, like a hose)
         T = unit(np.gradient(X, axis=0)); B = unit(np.cross(T, nn)); C = np.cross(B, T); a = np.arange(sides) * 2 * math.pi / sides; d = B[:, None] * np.cos(a)[None, :, None] + C[:, None] * np.sin(a)[None, :, None]; big = np.clip((r - .02) / .05, 0, 1)[:, None]; g = 1 + big * (.16 * np.cos(3 * a[None] + 2.6 * u[:, None] + c.uniform(0, 6)) + .10 * np.cos(5 * a[None] - 1.7 * u[:, None] + c.uniform(0, 6))); ring = X[:, None] + (B[:, None] * (np.cos(a)[None] * (1 + .30 * big * (1 - np.sin(a)[None]) / 2))[..., None] + C[:, None] * np.sin(a)[None, :, None]) * (r[:, None] * g)[..., None];
         at = put(out, at, X, r, y, T, d, ring, a, u, seed, order, m, sides)
     V_, F_, N_, *rest = [np.concatenate(o) for o in out]

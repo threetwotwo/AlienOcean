@@ -116,7 +116,7 @@ def sisters(seed=37, sand=True):
         a, b = (X[0][np.argmin(np.abs(X[0][:, 1] - y))] for X, y in ((A, ya), (B, yb))); u = np.linspace(0, 1, 22); Y = a + (b - a) * u[:, None]; Y[:, 1] += sag * np.sin(np.pi * u) + .05 * wander(22, rng, .8, .2); Y[:, 2] += z + .10 * wander(22, rng, .9, .2); T.tie(Y, w, T.lines[0] + T.lines[1])
     T.who.append((since, len(T.C), 1)); T.cuts = []; T.place = {}; r_ = np.random.default_rng(23); at = lambda k, y: (lambda X, i: (X[i], T.trunk[k][1][i]))(T.trunk[k][0], int(np.argmin(np.abs(T.trunk[k][0][:, 1] - y))))      # homes: what happened to them, and who lives there since
     since = len(T.C); c, w_ = at(0, 1.95); d = unit(V(.10, .62, .85)); cut, h_ = settle.broken(T, c + V(0, 0, w_ * .25), d, w_ * .75 + 1.95, .37, (.175, .80), r_, long_side=V(-.7, -.7, .1), perch_side=1); T.cuts.append(cut); T.place["broken_limb"] = h_; T.who.append((since, len(T.C), 0))
-    since = len(T.C); cut, h_ = settle.fallen(T, ((-6.2, 4.9), (-5.3, 5.0), (-4.3, 5.35), (-3.15, 6.25)), .36, ry); T.cuts.append(cut); T.place["fallen_limb"] = h_; T.who.append((since, len(T.C), 0))
+    since = len(T.C); cut, h_ = settle.fallen(T, ((-7.5, 4.75), (-6.2, 4.95), (-4.8, 5.25), (-3.4, 6.0)), .37, ry); T.cuts.append(cut); T.place["fallen_limb"] = h_; T.who.append((since, len(T.C), 0))
     since = len(T.C); c, w_ = at(1, 2.0); n_ = unit(V(.42, 0, 1.)); cut, h_ = settle.cup(T, c + n_ * w_ * 1.0 + V(0, .15, 0), n_, .50, r_); T.cuts.append(cut); T.place["cup"] = h_; T.who.append((since, len(T.C), 1)); T.posts = props(T, rng); T.hung = veil(T, rng); open_ways(T); open_ways(T); T.lying = drape(T, rock_at(STANDS, ROCKS)[1]) if sand and os.path.exists(ROCKS) else 0; T.info = dict(roots_on_rock=T.lying, veil=T.hung, cords=len(T.C)); return T
 
 def who_of(T): w = np.full(len(T.C), -1, "i1"); [w.__setitem__(slice(a, b), k) for a, b, k in T.who]; return w
@@ -148,6 +148,19 @@ def beside(q, P):
     """how far beside the middle of a dead strip (settle.py dies) a point lies, in its half widths: under 1 on it; 9 where there is none"""
     d, i = cKDTree(q[:, :3]).query(P); o = q[i, 3:6]; v = P - q[i, :3]; h = (v * o).sum(1); side = np.sqrt(np.maximum((v ** 2).sum(1) - h ** 2, 0)); return np.where((q[i, 6] > .05) & (h > -.35) & (d < 1.6), side / np.maximum(q[i, 6], .05), 9.)
 
+def with_grain(lines, seed, T):
+    """which strands of the net stay: the mothers all; of the young ones those that are long enough to be seen as one, run on instead of curling back, and go along the wood (one that ran across it was a rubber band round a leg), and whatever does not hang on one that went"""
+    ok = np.ones(len(lines), bool); gone = np.zeros((0, 3)); held = np.zeros((0, 3))
+    for o in sorted({l[3] for l in lines}):
+        for i in [i for i, l in enumerate(lines) if l[3] == o]:
+            X = lines[i][0]; step_ = np.diff(X, axis=0); long = np.linalg.norm(step_, axis=1).sum()
+            if o:
+                A = T.trunk[seed[i]][0]; ax = np.gradient(A, axis=0)[cKDTree(A).query(X[1:])[1]]; ax /= np.linalg.norm(ax, axis=1)[:, None]; along = np.abs((step_ * ax).sum(1)).sum() / long; at = X[0]; near = lambda Q: np.linalg.norm(Q - at, axis=1).min() if len(Q) else 9.
+                ok[i] = len(X) > 8 and np.linalg.norm(X[-1] - X[0]) > .74 * long and along > .56 and not (near(gone) < near(held))
+            if ok[i]: held = np.vstack([held, X])
+            else: gone = np.vstack([gone, X])
+    print("net: strands that stay", ok.sum(), "of", len(ok)); return ok
+
 def net(T, V_, N, W, who):
     """the young net on each of them (veins.py), in her own colour: it starts from the sand and climbs into the light, thick round every wound (that is where living flesh is needed), and stays off what is kept bare: the rubbed cheeks, the lawn, the torn end"""
     tag = np.array([c.tag for c in T.C])[W]; low = (V_[:, 1] < 11) & np.isin(tag, (0, 3)); key = np.floor(V_[low] / .075).astype(np.int64); i = np.flatnonzero(low)[np.unique(key @ [1 << 40, 1 << 20, 1], return_index=True)[1]]; P, n, k_of = V_[i].astype(float), N[i].astype(float), who[W[i]]; g = T.ground(P[:, 0], P[:, 2]); up = P[:, 1] - g; lines, seed = [], []; h = T.place; far = lambda q: np.linalg.norm(P - np.asarray(q, float), axis=1); from finish import calm
@@ -157,13 +170,13 @@ def net(T, V_, N, W, who):
     keep *= ~np.isin(W[i], T.downed)
     q = cKDTree(P).query(P, k=40, workers=-1)[1]; groove = .15 + .85 * np.clip(.35 + ((P[q].mean(1) - P) * n).sum(1) / .012, 0, 1)      # she climbs where two strands leave a groove for her to hold on, not across their backs (there she was wire laid on wood)
     T.net = []
-    for k, sun, many, twist in ((0, V(.25, .45, .45), 3, .55), (1, V(.10, .55, .35), 4, .25)):
+    for k, sun, many, twist in ((0, V(.25, .45, .45), 3, .34), (1, V(.10, .55, .35), 4, .18)):
         rng = np.random.default_rng(11 + k); X, w = T.trunk[k]; d, j = cKDTree(X).query(P); ax = -np.gradient(X, axis=0); ax /= np.linalg.norm(ax, axis=1)[:, None]; hers = (k_of == k) & (d < np.interp(j, np.arange(len(w)), w) * 1.35 + .35); patch = np.clip((calm(P, 2.6, 31 + k) - .43) / .20, 0, 1); wish = groove * hers * keep * (up > .15) * np.clip((9.8 - P[:, 1]) / 2.5, 0, 1) * np.clip(patch * np.clip(.50 + n @ sun, 0, 1) + .9 * calls, 0, 1); foot = X[-1]; r = np.hypot(P[:, 0] - foot[0], P[:, 2] - foot[2]); seeds = []
         for q in rng.permutation(np.flatnonzero(hers & (up > .0) & (up < .22) & (r < w[-1] + .9))):
             if all(np.linalg.norm(P[q] - P[a]) > 1.6 for a in seeds): seeds.append(q)
             if len(seeds) == many: break
-        tr = cKDTree(X); S = veins.grow(P, n, wish, seeds, lambda p, v: (lambda a: ax[a] + V(0, .25, 0) + twist * np.cross(ax[a], v))(tr.query(p)[1]), rng, apart=.27, done=.20, reach=1.7, keep=.68); S.weigh(.0125, .135); veins.join(S, rng); L = veins.lines(S, rng); T.net.append(S); lines += L; seed += [k] * len(L); print("net", k, "places", S.wishes, "not reached", S.unmet, "strands", len(L), "thickest %.3f" % S.r.max(), "m", round(len(S.P) * veins.STEP))
-    nets = [l for l, s_ in zip(lines, seed) if not l[3] or len(l[0]) > 8]; hers = [s_ for l, s_ in zip(lines, seed) if not l[3] or len(l[0]) > 8]; parts = []      # (the net leaves as lines: finish.py lays them on her final skin. As tubes on this one they were half drowned once it was thinned: loose bits of gold)
+        tr = cKDTree(X); S = veins.grow(P, n, wish, seeds, lambda p, v: (lambda a: ax[a] + V(0, .25, 0) + twist * np.cross(ax[a], v))(tr.query(p)[1]), rng, apart=.27, done=.20, reach=1.7, keep=.74); S.weigh(.0125, .135); veins.join(S, rng); L = veins.lines(S, rng); T.net.append(S); lines += L; seed += [k] * len(L); print("net", k, "places", S.wishes, "not reached", S.unmet, "strands", len(L), "thickest %.3f" % S.r.max(), "m", round(len(S.P) * veins.STEP))
+    good = with_grain(lines, seed, T); nets = [l for l, g in zip(lines, good) if g]; hers = [s_ for s_, g in zip(seed, good) if g]; parts = []      # (the net leaves as lines: finish.py lays them on her final skin. As tubes on this one they were half drowned once it was thinned: loose bits of gold)
     dark = []; wind = V(.8, .1, .35); own = np.array([who[min(t[4], len(who) - 1)] if t[4] >= 0 else who[-1 - t[4]] for t in T.tops])
     for k, a in ((0, dict(wind=wind * .8, long=(.34, .76), many=(4, 6), r=(.044, .060), spread=.85, fork=.62)), (1, dict(wind=wind * .12, long=(.22, .46), many=(5, 7), r=(.048, .066), spread=1.05, fork=.75))): L = veins.twigs([t for t, o in zip(T.tops, own) if o == k], np.random.default_rng(60 + k), dead=DEAD if k == 0 else (), **a); parts.append(veins.tubes(L, V_[:9], N[:9], None)); dark.append(veins.shades(L)); print("twigs", k, len(L), "triangles", len(parts[-1][1]))
     out = {}; at = np.r_[0, np.cumsum([len(p[0]) for p in parts])]; out["tV"], out["tN"], out["tO"], out["tr"], out["ty"] = (np.concatenate([p[q] for p in parts]).astype("f4") for q in (0, 2, 3, 4, 5)); out["tF"] = np.vstack([p[1] + a for p, a in zip(parts, at)]).astype("i4"); out["tw"] = np.repeat([0, 1], np.diff(at)).astype("i1"); out["tk"] = np.repeat([1, 1], np.diff(at)).astype("i1"); out["nX"], out["nr"], out["ny"], out["nn"] = (np.concatenate([l[q] for l in nets]).astype("f4") for q in (0, 1, 2, 4)); out["nl"] = np.array([[len(l[0]), l[3], l[5], w] for l, w in zip(nets, hers)], "i4"); out["ts"] = np.concatenate([p[6] for p in parts]).astype("i4"); out["hV"], out["hN"], out["hF"] = np.vstack([d[0] for d in dark]).astype("f4"), np.vstack([d[2] for d in dark]).astype("f4"), np.vstack([dark[0][1], dark[1][1] + len(dark[0][0])]).astype("i4"); return out      # tk: 0 = the net on her bark, 1 = the twigs of her crown

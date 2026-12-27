@@ -31,8 +31,9 @@ def one(i, kind, size, tone=0, light=1., shelf=False):
     if ball and (n[i, 1] < .72 or C[i, 1] > 1.5 or size < .3): return False
     if flat and n[i, 1] < .2 and not shelf: return False      # (a table grows level, out of the wood like a shelf; square to a steep root it was a plate stuck on)
     if free[i] < 1.35 + .35 * size or trail.query(W[i][:2])[0] < 1.1 + .5 * size: return False
+    if ball and "gate" in H and np.average(n[near := tree.query_ball_point(C[i], .42 * size)], axis=0, weights=ar[near])[1] < .66: return False      # (over the edge of a root one saw its foot: a ball stuck on)
     if any(np.linalg.norm(C[i] - r) < .40 * (size + b) for r, b in put): return False
-    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
+    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .24 if shelf and "table" in kind else .15 if shelf else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.18, .18, .3] if shelf else [.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
 unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 def family(at, lead, mates, other, big, wide=1.6, many=9, wall=False):
     j = np.array(tree.query_ball_point(at, wide + .8)); 
@@ -57,6 +58,8 @@ if "heart" in H:      # the Grandmother
     for a_, r, lead, m, o, b in ((.35, 5.4, OCHRE[0], OCHRE, LILAC, 1.1), (1.35, 5.2, "pic_htable_lilac_0", LILAC, SAGE, 1.4), (3.65, 5.6, "pic_tiers_ochre_0", SAGE, ORANGEF, 1.1), (4.15, 7.2, "pic_htable_teal_0", TEAL, GOLD, 1.0), (5.75, 6.4, "pic_staghorn_violet_0", ["pic_staghorn_violet_0"], OCHRE, 1.2), (2.05, 7.4, OCHRE[1], OCHRE, GOLD, .9)): family(np.array([math.cos(a_) * r, .35, math.sin(a_) * r]), lead, m, o, b, 1.7, 9)
 elif "gate" in H:      # the Sisters: fans on both cheeks of their gate, and gardens along their feet and knees
     family(np.array([-2.5, 2.7, 1.3] if not HOME else [-4.5, 3.3, -1.2]), "pic_hfan_violet_0_big", VIOLETF, LILAC, 1.6, 1.6, 6, True); family(np.array([2.6, 2.0, -1.6]), "pic_hfan_orange_0_big", ORANGEF, OCHRE, 1.7, 1.7, 7, True); family(np.array([1.2, 7.6, .8]), ROSEF[0], ROSEF, SAGE, .9, 1.2, 4, True)
+    if "bare" in z:      # three gardens with a reason: the limb that fell has become a nursery, one kind only; and on the rock before the younger one's knees, where the eye rests after the gate, the old slow ones: brains, and a moon coral beside them
+        for at, lead, m, o, b, w, k in (((-5.2, .55, 5.2), "pic_staghorn_violet_0", ["pic_staghorn_violet_0"], ["pic_staghorn_violet_0"], .95, 1.4, 8), ((6.6, 1.05, 2.6), OCHRE[0], OCHRE[:2], TEAL, 1.15, 1.7, 10), ((4.3, .8, 1.9), "pic_moon_sage_0", ["pic_moon_sage_0", "pic_bush_teal_1"], LILAC, .8, 1.1, 6)): family(np.array(at), lead, m, o, b, w, k); took.append(np.array(at))
     for i in rng.permutation(np.flatnonzero((n[:, 1] > .5) & (up > .2) & (up < 2.2) & (np.hypot(np.abs(C[:, 0]) - 4.5, C[:, 2]) < 7.)))[:4000]:
         if len(took) < 20 and all(np.linalg.norm(C[i] - q) > 2.1 for q in took): took.append(C[i]); lead, m, o, b = ((OCHRE[0], OCHRE, TEAL, 1.0), ("pic_htable_lilac_0", LILAC, SAGE, 1.2), (GOLD[0], GOLD, SAGE, 1.1), ("pic_staghorn_violet_0", ["pic_staghorn_violet_0"], OCHRE, 1.1), ("pic_htable_teal_0", TEAL, GOLD, 1.0))[len(took) % 5]; family(C[i], lead, m, o, b, 1.5, 9)
     if "bare" in z:      # and shelves out of the flank of the old trunks, a few under each other, as brackets stand on an old beech: most where the living wood borders on the dead
@@ -66,7 +69,7 @@ elif "gate" in H:      # the Sisters: fans on both cheeks of their gate, and gar
             if any(np.linalg.norm(C[i] - q) < 1.6 for q in took_): continue
             q = tree.query_ball_point(C[i], .5); flank = np.average(n[q], axis=0, weights=ar[q])
             if np.linalg.norm(flank) < .70: continue      # (on a thin strand it was speared)
-            kinds = (["pic_tiers_ochre_0", "pic_tiers_lilac_1"], ["pic_htable_teal_0", "pic_tiers_lilac_0"], ["pic_tiers_lilac_0", "pic_htable_lilac_0"])[len(took_) % 3]; big = rng.uniform(.62, .92)
+            kinds = (["pic_tiers_ochre_0", "pic_htable_lilac_0"], ["pic_htable_teal_0", "pic_htable_lilac_0"], ["pic_tiers_lilac_0", "pic_htable_teal_0"])[len(took_) % 3]; big = rng.uniform(.62, .92)
             if not one(i, kinds[0], big, shelf=True): continue
             took_.append(C[i]); under = [j for j in tree.query_ball_point(C[i], 1.15) if .2 < abs(C[j, 1] - C[i, 1]) and np.abs(n[j, 1]) < .5 and bare[j] < .15]; got = 0
             for j in rng.permutation(under)[:120]:

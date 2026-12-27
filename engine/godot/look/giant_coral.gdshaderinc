@@ -154,11 +154,11 @@ void fragment() {
 		float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); vec3 worn = mix(alb, l0 * vec3(1.38, 1.04, 1.34), 0.44 * bark); alb = mix(worn * mix(0.90, 0.74, bark), worn * mix(0.34, 1.10, h), near) * mix(1.0, mix(0.42, 1.06, f0), wide); flesh = alb; pale = mix(pale, alb * 1.5, 0.35 * bark); many *= mix(1.0, 0.25 + 0.75 * h, near) * (1.0 - 0.45 * bark);
 		float seam = smoothstep(0.03, 0.25, fract(own_p.w)); n = normalize(n - 0.026 * near * seam * clamp(relief(h, VERTEX, NORMAL), vec3(-45.0), vec3(45.0)) - 0.045 * wide * seam * clamp(relief(f0, VERTEX, NORMAL), vec3(-25.0), vec3(25.0)));
 	}
-	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep) * (1.0 - 0.85 * cr.x) * (1.0 - skinless), bead = (1.0 - smoothstep(0.20, 0.55, px / 0.009)) * (1.0 - 0.7 * cr.x) * (1.0 - skinless);
+	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep) * (1.0 - 0.85 * cr.x) * (1.0 - skinless), bead = (1.0 - smoothstep(0.20, 0.55, px / 0.009)) * (1.0 - 0.7 * cr.x) * (1.0 - skinless) * (1.0 - 0.5 * bark);
 	if (wart > 0.0) { vec4 c = warts(cm_p, 0.034, mix(0.75, 1.10, smoothstep(0.3, 0.7, fine))); vec3 s = c.yzw - cn * dot(c.yzw, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * wart_k * wart); alb *= 1.0 + wart * (0.25 * c.x - 0.10); }
 	if (bead > 0.0) {      // the skin itself, an arm's length away: closed polyps like small beads, a dark mouth in each, touching here, worn off there; between them a grain of a few mm
 		vec4 c = warts(cm_p + 3.7, 0.0135, mix(0.35, 1.05, smoothstep(0.30, 0.62, ct_noise(cm_p * 4.1 + 21.0).x))); vec3 s = c.yzw - cn * dot(c.yzw, cn); vec4 gr = ct_noise(cm_p * 170.0); vec3 q = gr.yzw - cn * dot(gr.yzw, cn);
-		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * (s * bead_k + q * 0.16), 0.0)).xyz * bead); alb *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, c.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, c.x) + 0.30 * (gr.x - 0.5));
+		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * (s * bead_k + q * 0.16), 0.0)).xyz * bead); alb *= 1.0 + bead * (0.62 * smoothstep(0.0, 0.8, c.x) - 0.30 - 0.40 * smoothstep(0.86, 0.97, c.x) + 0.30 * (gr.x - 0.5));
 	}
 	float lines = line_k * smoothstep(0.02, 0.85, fract(own_p.w)) * mix(0.25, 1.0, smoothstep(0.35, 0.65, ct_noise(cm_p * 0.9 + 55.0).x)) * old * (1.0 - smoothstep(0.25, 0.9, px / 0.070)) * (1.0 - v_sand);
 	if (lines > 0.0) {      // ridges along the strand, each running out after an arm's length and beginning elsewhere
