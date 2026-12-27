@@ -155,7 +155,7 @@ void fragment() {
 	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(lobe_n, VIEW), eye_m, nub) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
-	float up = w_up(wnorm); if (skin_is(3.0) && reef_fill_form > 0.0) up = mix(up, max(up, 1.0 - up), 0.6);      // (a fan's twigs are a few mm of horn: soft light from behind comes through them, or the side turned from the sun goes from rose to wine)
+	float up = w_up(wnorm);
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, wnorm.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, wnorm, z, up);
@@ -170,6 +170,7 @@ void fragment() {
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
 	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
 	EMISSION += nemo_b * s_ao;
+	if (skin_is(3.0) && reef_fill_form > 0.0) EMISSION += 0.35 * skin_c * skin_c / max(max(skin_c.r, max(skin_c.g, skin_c.b)), 1e-3) * w_fill_at(z, max(up, 1.0 - up));      // a fan's twigs are a few mm of horn: soft light comes through them from the other side in their own deep colour. Without it a level whose soft light has a side ("fill_form") turned rose fans to wine
 	vec3 fill_side = w_fill_at(z, 0.5);
 	if (fuzz) EMISSION += mix(1.0, 0.35, life_lit) * v_skin.y * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * (reef_fill_form > 0.0 ? w_fill_at(z, up) : fill_side);
 	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_skin.y : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
