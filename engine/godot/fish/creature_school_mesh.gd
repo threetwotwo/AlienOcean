@@ -255,7 +255,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
 			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes, out.swim.has("row_U_BLps"))
-			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
+			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0); mats[mk].set_shader_parameter("tail_flex", tail_give(v2, g.c3))
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
@@ -415,6 +415,19 @@ static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, f
 		if seam.size() == 2: ch = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
 		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, ch)      # (the fish is turned about: its snout points to +x here)
 
+## How the tail's fan is laid out, for the give of its rays (creature_school.gdshader tail_wave), read off the fold channel: the longest ray's reach from its hinge, where on it the give begins,
+## the outermost rays' angle from straight back, how far the fan gives (1 a soft fan, less a stiff sickle: maker cage/fin_fold.py TAIL_STIFF). Zero without a tail that folds.
+const TAIL_GIVE_FROM := 0.2      # DEFAULT: a ray is stiff over this share of the longest one: it lies in the flesh of the tail's foot there
+const TAIL_SHUTS := 0.45         # as the maker says it: a soft fan's rays draw in by this share of their angle (cage/fin_fold.py 1 - TAIL_IN)
+static func tail_give(v: PackedVector3Array, c3: PackedByteArray) -> Vector4:
+	var far := 0.0; var wide := 0.0; var shuts := 0.0
+	if c3.size() < 8 * v.size(): return Vector4.ZERO
+	for k in v.size():
+		if c3.decode_half(8 * k + 6) < 2.5: continue
+		var e := Vector2(v[k].x - c3.decode_half(8 * k), v[k].y - c3.decode_half(8 * k + 2)); far = maxf(far, e.length())
+		if e.length() > 0.05: wide = maxf(wide, absf(atan2(e.y, -e.x))); shuts = maxf(shuts, absf(c3.decode_half(8 * k + 4)))
+	return Vector4(far, TAIL_GIVE_FROM * far, clampf(wide, 0.2, 1.4), clampf(shuts / (TAIL_SHUTS * maxf(wide, 0.2)), 0.2, 1.0)) if far > 0.02 else Vector4.ZERO
+
 ## Which of `names` each bone the skin binds is (-1 = none of them).
 static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:
 	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
@@ -451,7 +464,7 @@ static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> voi
 	if not near: return
 	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
 	sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
-	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
+	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", _card(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
 ## shows where there is mirror, so the fins take it whole.
@@ -593,6 +606,14 @@ static func mipped(t: Texture2D, normal := false) -> Texture2D:
 	_mip_cache[key] = mt
 	return mt
 
+## ... and as the graphics card takes it, a quarter of the memory (Kept.packed): relief, gloss and shade alone. A close fish has eleven pictures of up to 2048, 150 MB on the card as they were. Its colours stay whole:
+## packed, the red and white edges of a squirrelfish's scales came out 8 of 255 off and more on 1 % of a close look; without them .007 %
+static var _cards := {}
+static func _card(t: Texture2D, normal := false) -> Texture2D:
+	var u := mipped(t, normal); if u == null: return null
+	if not _cards.has(t.get_rid()): _cards[t.get_rid()] = Kept.packed(u, t.resource_path)
+	return _cards[t.get_rid()]
+
 ## The far LODs' shared atlas named in the material's extras (alien_ocean.textures {base, normal, orm}: "far LODs share these
 ## files beside the GLB"), loaded from the species folder: {} when the extras name none.
 ## Why (13 Dec 2026, fish lever b; PR 327's hero wrasse drew flat white): the glTF importer links those PNGs only if they exist
@@ -665,20 +686,20 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 			BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				sm.set_shader_parameter("alpha_mode", 1); sm.set_shader_parameter("alpha_cut", s3.alpha_scissor_threshold)
 		if s3.normal_enabled and s3.normal_texture:
-			sm.set_shader_parameter("normal_tex", mipped(s3.normal_texture, true)); sm.set_shader_parameter("use_normal_tex", 1.0)
+			sm.set_shader_parameter("normal_tex", _card(s3.normal_texture, true)); sm.set_shader_parameter("use_normal_tex", 1.0)
 			sm.set_shader_parameter("normal_scale", s3.normal_scale)
 		sm.set_shader_parameter("metallic", s3.metallic)
 		sm.set_shader_parameter("roughness", s3.roughness)
-		if s3.metallic_texture: sm.set_shader_parameter("metallic_tex", mipped(s3.metallic_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
-		if s3.roughness_texture: sm.set_shader_parameter("roughness_tex", mipped(s3.roughness_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
+		if s3.metallic_texture: sm.set_shader_parameter("metallic_tex", _card(s3.metallic_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
+		if s3.roughness_texture: sm.set_shader_parameter("roughness_tex", _card(s3.roughness_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
 		if not inside.is_empty():
 			sm.set_shader_parameter("metallic", 0.0); sm.set_shader_parameter("use_mr_tex", 0.0)
 			var ao_t: Texture2D = s3.ao_texture if s3.ao_texture else s3.roughness_texture   # ORM: red = occlusion
-			if ao_t: sm.set_shader_parameter("ao_tex", mipped(ao_t)); sm.set_shader_parameter("use_ao_tex", 1.0)
+			if ao_t: sm.set_shader_parameter("ao_tex", _card(ao_t)); sm.set_shader_parameter("use_ao_tex", 1.0)
 	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
 	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
 	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
-	if mname == "body_near" and src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture))
+	if mname == "body_near" and src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", _card(src.roughness_texture))
 	for k in STYLE_LOOK.get(sty, {}).get(mname, {}): sm.set_shader_parameter(k, STYLE_LOOK[sty][mname][k])
 	if sty == "nemo" and mname in ["fins", "fins_far"] and src is StandardMaterial3D and src.metallic_texture: for k in _FOOT: sm.set_shader_parameter(k, _NEMO_BODY[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])

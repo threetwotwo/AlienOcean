@@ -62,6 +62,15 @@ def test_a_marks_pigment_lies_in_cells_dense_or_thin():
     assert L[thin, 0].mean() > L[dense, 0].mean() + 20 and L[thin, 2].mean() > 12 and a[thin].mean() < 0.9          # brown and ochre, and the coat shows through, where it runs out
 
 
+def test_a_clean_mark_keeps_its_drawn_edge_and_its_living_tones():
+    # (Gary, 27 Dec, on a Moorish idol's bands and the line under its cheek, toothed cell by cell: "Can be cleaner")
+    from creature_maker.coat import pigment as K, skin as S
+    P, sh = _flank(); bar = (np.abs(P[:, 1]) < 0.03).astype(float); H = K.Hide(P); a, c = K.lay(bar, [9.0, 0, 1], H, 0, dict(clean=True)); t, own = K.lay(bar, [9.0, 0, 1], H, 0, {})
+    assert np.array_equal(a, bar) and np.abs(t - bar).max() > 0.3          # its edge is the drawn one; without the word cells tooth it
+    assert np.array_equal(c, own) and S.to_lab(c[bar > 0])[:, 0].std() > 1.0          # and no two cells inside are alike, as before
+    thin = K.lay(bar, [60.0, 0, 1], H, 0, dict(clean=True, thin=[[0.75, 0.0, 0.1, 0.9]]))[0]; near = (np.abs(P[:, 0] - 0.75) < 0.01) & (np.abs(P[:, 1]) < 0.01); assert thin[near].mean() < 0.4          # where the record says it runs thin it still does
+
+
 def test_calm_pigment_and_no_word_leave_a_mark_as_it_was():
     from creature_maker.coat import grown as G, pigment as K, skin as S
     P, _ = _flank(120); H = K.Hide(P); bar = (np.abs(P[:, 1]) < 0.03).astype(float); a, c = K.lay(bar, [60.0, 10, 40], H, 0, dict(calm=1.0)); assert S.to_lab(c)[:, 0].std() < 1e-6

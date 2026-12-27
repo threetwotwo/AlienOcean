@@ -25,4 +25,9 @@ func _initialize() -> void:
 	_say(b.mesh.resource_path == a.mesh.resource_path and b.drawn[0][0].resource_path == "" and b.mesh.resource_name == a.mesh.resource_name, "KT4 a kept mesh has the made one's path and name", "path '%s', name '%s'" % [b.mesh.resource_path, b.mesh.resource_name])
 	im.resize(64, 64); im.save_png(p); Kept.thing("kept check", [p], make); _say(asked[0] == 2, "KT2 another file, asked anew", "")
 	Kept.on = false; Kept.thing("kept check", [p], make); _say(asked[0] == 3, "KT3 switched off, asked each time", ""); DirAccess.remove_absolute(Kept.file_of("kept check") + ".res")
+	# a close fish's picture packed: a quarter of the memory, the same to the eye; left alone where nobody asked for it
+	Kept.on = true; var q := "res://icon_kept_check.png"; im.resize(256, 256); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); im.save_png(q); var at := Kept.file_of("%s|bc7" % q) + ".map"; DirAccess.remove_absolute(at)
+	_say(Kept.PACK == "" and Kept.packed(t, q) == t, "KP1 tools and tests draw the picture as it is", ""); Kept.PACK = "1"; var u := Kept.packed(t, q); var c := u.get_image(); var small := c.get_data_size(); c.decompress(); c.clear_mipmaps(); var plain := im.duplicate(); plain.clear_mipmaps(); plain.convert(Image.FORMAT_RGBA8); c.convert(Image.FORMAT_RGBA8)
+	var off: Dictionary = plain.compute_image_metrics(c, false); _say(u != t and small * 2.9 <= im.get_data_size() and off.peak_snr > 40.0, "KP2 packed for the card", "%d of %d bytes, %.1f dB" % [small, im.get_data_size(), off.peak_snr])
+	Kept.PACK = "later"; _say(Kept.packed(t, q) != t and Kept._todo.is_empty(), "KP3 the next start takes the packed one", ""); DirAccess.remove_absolute(at); DirAccess.remove_absolute(q)
 	DirAccess.remove_absolute(p); print("KEPT ", "GREEN" if bad == 0 else "RED"); quit(bad)
