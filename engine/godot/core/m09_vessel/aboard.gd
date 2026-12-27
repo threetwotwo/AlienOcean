@@ -9,6 +9,7 @@
 ##   leave     the same curve backwards, and she swims on with the sub's own speed
 ## A vessel answers: rec (small_sub.json), frame() -> Transform3D, velocity: Vector3, sub (submersible.gd), drive(dt, input), room_below() -> float (m under the door).
 extends RefCounted
+const RoundHull := preload("res://core/m09_vessel/round_hull.gd")
 
 const REACH := 5.5            # m from her eye to the door: wherever she is within 4.8 m of the hull, since it turns its nose to her and the door lies behind its middle
 const EYE_UP := 0.62          # seated eye over the seat (body_act SEAT_EYE_UP)
@@ -30,8 +31,10 @@ var look_pitch := 0.0
 var _pts := PackedVector3Array()
 var _len := 1.0
 var _stuck := 0.0
-var _leg := ""               # the way to the door: "out" past the hull's side, "down" beside it, "in" under it
-var _side := 1.0
+var _water = null             # the free water round the hull (round_hull.gd) and where in it she swims to now
+var _path := PackedVector3Array()
+var _to := Vector3.ZERO
+var _ask := 0.0
 var _best := INF
 var _yaw0 := 0.0
 var _att0 := 0.0
@@ -48,9 +51,11 @@ func door() -> Vector3: return _v(vessel.rec.door)
 func seat_local() -> Transform3D: return Transform3D(Basis(), _v(vessel.rec.seats[seat].at))
 func seat_xf() -> Transform3D: return cabin() * seat_local()
 func cabin() -> Transform3D: return vessel.cabin() if vessel.has_method("cabin") else vessel.frame()      # the ball she sits in: it stays level while the hull dives and leans round it
-func _tip() -> float: return 0.0 if vessel.has_method("cabin") else vessel.sub.pitch
+func _tip() -> float: return cabin().basis.get_euler().x      # she leans with the ball she sits in
 func eye_local() -> Vector3: return seat_local() * Vector3(0, EYE_UP, -EYE_FWD)
-func under_door() -> Vector3: return door() + Vector3(0, -UNDER, 0)
+func door_way() -> Vector3: return _v(vessel.rec.get("door_way", [0, -1, 0]))      # which way the door looks out of the hull: straight down, or down and back
+func under_door() -> Vector3: return door() + door_way() * UNDER
+static func water(rec: Dictionary): return RoundHull.of(rec, _v(rec.door) + _v(rec.get("door_way", [0, -1, 0])) * UNDER)      # the free water round the hull, laid out once
 func hands() -> Array:
 	var f: Transform3D = cabin(); var h: Array = vessel.rec.seats[seat].hands
 	return [f * _v(h[0]), f * _v(h[1])]
@@ -82,7 +87,7 @@ static func why_not(v, s) -> String:
 func begin(v, s, seat_i := 0) -> bool:
 	refused = why_not(v, s)
 	if refused != "": return false
-	vessel = v; seat = seat_i; want_out = false; _stuck = 0.0; _best = INF; _leg = ""; _go("to_door")
+	vessel = v; seat = seat_i; want_out = false; _stuck = 0.0; _best = INF; _water = null; _path = PackedVector3Array(); _ask = 0.0; _go("to_door")
 	return true
 
 ## A curve through the points, even speed along it (Catmull-Rom, measured in 24 steps a piece).
@@ -103,7 +108,7 @@ func _at(x: float) -> Vector3:
 		want -= d
 	return _pts[-1]
 ## under the ring, up through it, then the seat's own way round what stands in the cabin (record: seats[].via), and down into the seat
-func _way() -> Array: return [under_door(), door() + Vector3(0, 0.05, 0)] + (vessel.rec.seats[seat].via as Array).map(_v) + [eye_local()]
+func _way() -> Array: return [under_door(), door() - door_way() * 0.05] + (vessel.rec.seats[seat].via as Array).map(_v) + [eye_local()]
 
 ## One tick. inp: the motor's input (rewritten while she swims to the door). True = her eye was placed here.
 func step(dt: float, s, inp: Dictionary) -> bool:
@@ -153,26 +158,16 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 	if vessel.velocity.length() < 1.6 and vessel.room_below() < float(vessel.rec.door_room) and phase_t > 6.0: refused = "no room under the sub"; phase = ""; return
 	if d < 0.45 and e.y < door().y - 0.42:
 		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
-	var half := 0.0; var fore := 0.0; var aft := 0.0      # before or behind the hull: down where she is, then in under it between the tubes; beside or above it: out past the hull's side, down beside it, then in under it: one way, kept to, and each leg wants a little more room than it needs, or she swims to and fro at the edge between two
-	for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3])); fore = minf(fore, float(q[2]) - float(q[3])); aft = maxf(aft, float(q[2]) + float(q[3]))
-	if _leg == "": _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "in" if not _hull_between(e, goal, 0.36) else ("under" if (e.z < fore - 0.3 or e.z > aft + 0.3) and absf(e.x) < 0.9 else "out")
-	if _leg == "in" and _hull_between(e, goal, 0.15): _side = 1.0 if e.x >= 0.0 else -1.0; _leg = "out"
-	if _leg == "out" and absf(e.x) >= half + 0.32: _leg = "down"
-	if (_leg == "down" or _leg == "under") and not _hull_between(e, goal, 0.33): _leg = "in"      # (under the battery tubes there is 0.40 m)
-	var to := goal
-	if _leg == "out": to = Vector3(_side * (half + 0.65), e.y, clampf(e.z, -0.6, 1.9))
-	elif _leg == "under": to = Vector3(clampf(e.x, -0.5, 0.5), goal.y, minf(e.z, fore - 0.5) if e.z < 0.0 else maxf(e.z, aft + 0.5))
-	elif _leg == "down": to = Vector3(_side * (half + 0.42), goal.y, goal.z)
+	if _water == null: _water = water(vessel.rec)
+	_ask -= dt
+	if _ask <= 0.0:      # one way, kept to while any of it is in sight (else she would change sides on the way); looked at again and again, for the ship turns to her while she comes
+		_ask = 0.1; _to = _water.ahead(e, _path) if not _path.is_empty() else Vector3.INF
+		if _to == Vector3.INF: _path = _water.way(e); _to = _water.ahead(e, _path); if _to == Vector3.INF: _to = _path[0]
+	var to := _to
 	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
 	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)
-	inp.forward = clampf(w.length() * 0.7, 0.22, 0.8) * clampf(cos(err) * 1.5 - 0.5, 0.0, 1.0); inp.right = 0.0; inp.up = 0.0; inp.boost = false; inp.jump_held = false
+	inp.forward = clampf(d * 0.7, 0.22, 0.8) * clampf(cos(err) * 1.5 - 0.5, 0.0, 1.0); inp.right = 0.0; inp.up = 0.0; inp.boost = false; inp.jump_held = false
 	if d < _best - 0.03: _best = d; _stuck = 0.0
 	else: _stuck += dt
 	if _stuck > 7.0: refused = "could not reach the door"; phase = ""
-
-func _hull_between(a: Vector3, b: Vector3, room := 0.42) -> bool:
-	for q in vessel.rec.hull_balls:
-		var c := _v(q)
-		if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < float(q[3]) + room: return true
-	return false

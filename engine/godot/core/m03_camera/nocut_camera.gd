@@ -122,7 +122,7 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer
+	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
 
 const DUCK_CLEAR := 0.20       # m a lens brought down under a roof keeps from it (0.34 elsewhere): room to stay over her pack where she herself just fits
 
@@ -359,7 +359,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	var breath_y: float = obs.breath_y + obs.landing_settle
 	var strafe_shift: float = clampf(lat_vel * 0.020, -0.08, 0.08) + obs.lead_room * 0.15
 	var carve_lead := carve_lead_spring.step(clampf(lat_vel * prof.carve_lead_scale, -0.38, 0.38), 0.11, sdt)
-	var fwd_cam := forward(f.yaw, clampf(f.pitch * 0.94, -1.25, 1.18))
+	var fwd_cam := forward(f.yaw, clampf(f.pitch * (0.94 if f.pitch < 0.0 else float(prof.climb_follow)), -1.25, 1.18))
 	var steep := clampf((absf(f.pitch) - 0.45) / 0.75, 0.0, 1.0)
 	var shoulder_y: float = prof.shoulder_y * lerpf(1.0, prof.steep_shoulder, steep)
 	var dist_mul: float = clampf(c.ots_dist_scale, 0.75, 1.45)
