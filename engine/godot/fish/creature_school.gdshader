@@ -413,7 +413,9 @@ const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of t
 const float LID_MATT = 0.7;             // DEFAULT: how much of the skin's gloss the lids do without
 const vec3 EYE_FOOT = vec3(0.60, 0.50, 0.46);      // DEFAULT: the skin where it meets the eyeball lies in its shade, warm with the light skin throws on skin; gone within EYE_FOOT_TO
 const float EYE_FOOT_TO = 0.07;         // DEFAULT (eye radii)
-const float LID_THICK = 0.035;          // DEFAULT (eye radii)
+const float LID_THICK = 0.035;          // DEFAULT (eye radii); the upper lid's more, so that shut it lies over the lower one, not in it
+const float LID_LIFT = 0.22;            // DEFAULT (eye radii): how far a lifted brow slides up (0.35 until 27 Dec: over the soft skin that lies there now it stood up as two horns from the front)
+const float LID_LEAN = 0.07;            // DEFAULT (eye radii): the soft skin round the eye lies this far in over the ball (maker cage/near.py ORBIT_LEAN): its edge has that much less way to go, and must still come over the lower lid's
 const float LID_BROW = 0.04;            // DEFAULT (eye radii): the fold above a lowered or lifted lid
 
 // The eye's clear dome is a piece of a ball standing `rise` over a rim of radius 1 (maker cage/eye.py cap): its height at e rim radii from the middle; 1 / its radius leans the facing out.
@@ -437,10 +439,10 @@ vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how 
 	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(6.0 * mix(0.32 * l, lid_down(a, shut, tilt), smoothstep(-0.2, 0.2, p.y)), 0.0, 1.0), be = (e - 1.17) / 0.13;
 	// (k, how thick the lid lies, runs from the lower lid's to the upper's round the corner: with a jump there the skin folded into a small dark tick at the eye's front and back, 25 Dec)
 	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
-	y += 0.35 * lift * b - q * min(yr, y) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
+	y += LID_LIFT * lift * b - q * min(yr, y + LID_LEAN) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
 	vec2 to = vec2(p.x, up ? y : -y); float en = length(to), d = lid_dome(en);
 	float skin = max(smoothstep(-0.22, -0.06, p.z), smoothstep(0.95, 1.02, e));      // (the rest is tucked under the rim: it goes along underneath)
-	float g = d + LID_THICK * k * yr - p.z; g = 0.5 * (g + sqrt(g * g + 0.0012)) * smoothstep(1.22, 0.98, en) * k;
+	float g = d + LID_THICK * (1.0 + 0.8 * smoothstep(0.0, 0.25, p.y)) * k * yr - p.z; g = 0.5 * (g + sqrt(g * g + 0.0012)) * smoothstep(1.22, 0.98, en) * k;
 	over = k * smoothstep(1.08, 0.92, en) * smoothstep(0.0, 0.3, flat_);
 	return vec3(to, p.z + mix(d - lid_dome(e), g, skin) + LID_BROW * (1.2 * clamp(q, 0.0, 0.5) + 1.5 * lift) * b);
 }
