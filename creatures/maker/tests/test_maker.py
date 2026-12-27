@@ -101,6 +101,7 @@ def test_traced_fin_outline_sets_the_silhouette(tmp_path):
     D = json.load(open(REC)); SL = D['record']['outline']['end']; M = D['record']['skeleton']['median']
     key = {'dorsal1': 'd1', 'dorsal2': 'd2', 'anal': 'an', 'dorsal': 'd', 'caudal': 'caudal'}
     for k, P in E.items(): M[key[k]]['edge'] = [[x * SL, y * SL] for x, y in P]
+    if 'caudal' in E: M['caudal']['lobes'] = False      # (this outline is one fish's own, not the average of many: its two lobes are as they are, fins.uneven)
     rp = str(tmp_path / 'traced.json'); json.dump(D, open(rp, 'w'))
     out2 = str(tmp_path / 'b'); build(rp, out2, res=64, dense_form=False, log=lambda *a: None)
     C2 = json.load(open(os.path.join(out2, 'cage.json'))); V2 = np.load(os.path.join(out2, 'cage.npz'))['V']
