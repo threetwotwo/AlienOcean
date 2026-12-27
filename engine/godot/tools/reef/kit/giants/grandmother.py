@@ -11,48 +11,47 @@ import settle
 
 DOOR_A, DOOR_B = 4.85, 2.77      # towards her way in, and towards the stump
 CLOUDS = [  # middle, reach, how thick; the limb leaves the trunk at the angle a (rad) and height y, and swings through these points. The first two are one great cloud on two limbs
-    dict(c=(-6.0, 14.3, -2.6), R=5.4, thick=3.0, a=3.75, y=6.9, via=[(-3.0, 8.9, -1.7), (-3.2, 10.6, -.9), (-4.9, 11.9, -1.6)], m=5, turn=.4),
-    dict(c=(.9, 15.3, -1.2), R=5.6, thick=3.2, a=4.75, y=7.3, via=[(-.4, 9.3, -2.5), (.9, 11.0, -1.9), (.3, 12.6, -1.0)], m=5, turn=1.2),
-    dict(c=(-12.4, 10.2, 3.4), R=4.4, thick=2.0, a=2.75, y=6.0, via=[(-5.2, 7.3, 1.9), (-8.0, 7.5, 1.7), (-10.8, 8.5, 2.9)], m=5, turn=.2, stretch=1.1),
-    dict(c=(8.6, 11.9, -6.4), R=4.9, thick=2.4, a=5.75, y=6.6, via=[(4.0, 8.1, -2.2), (5.6, 9.2, -5.0), (7.8, 10.2, -5.7)], m=5, turn=.9),
-    dict(c=(5.0, 13.2, 7.8), R=4.4, thick=2.3, a=1.15, y=6.8, via=[(1.7, 8.9, 3.4), (3.9, 9.9, 5.0), (4.3, 11.4, 7.0)], m=5),
-    dict(c=(-4.8, 9.4, 10.6), R=3.3, thick=1.6, a=1.95, y=6.0, via=[(-2.2, 7.6, 4.2), (-3.9, 7.6, 6.8), (-4.4, 8.2, 9.6)], m=4),
-    dict(c=(-5.2, 9.2, -11.8), R=3.0, thick=1.5, a=4.25, y=6.2, via=[(-2.3, 7.7, -4.2), (-3.2, 7.5, -7.4), (-4.9, 8.1, -10.6)], m=4)]
+    dict(c=(-7.4, 15.2, -4.4), R=5.6, thick=2.5, a=3.75, y=8.6, via=[(-3.3, 10.7, -2.2), (-4.0, 12.2, -2.0), (-6.0, 13.3, -3.2)], m=5, turn=.4),
+    dict(c=(1.6, 17.0, -1.0), R=5.2, thick=2.4, a=4.75, y=9.0, via=[(-.4, 11.1, -2.4), (.9, 12.8, -1.9), (.6, 14.2, -1.0)], m=5, turn=1.2),
+    dict(c=(-13.6, 11.6, .2), R=4.5, thick=1.8, a=2.75, y=7.8, via=[(-5.4, 9.2, 1.7), (-8.6, 9.2, .8), (-11.8, 10.0, .3)], m=5, turn=.2, stretch=1.1),
+    dict(c=(13.6, 13.4, -8.8), R=5.4, thick=2.1, a=5.75, y=8.4, via=[(4.6, 10.1, -2.7), (7.4, 11.0, -5.6), (11.2, 11.8, -7.8)], m=5, turn=.9),
+    dict(c=(5.8, 14.6, 9.4), R=4.6, thick=2.0, a=1.15, y=8.6, via=[(1.9, 10.8, 3.7), (4.3, 11.8, 5.8), (4.9, 13.2, 8.0)], m=5),
+    dict(c=(-5.6, 10.7, 12.6), R=3.8, thick=1.6, a=1.95, y=7.8, via=[(-2.4, 9.5, 4.6), (-4.2, 9.2, 7.6), (-5.2, 9.5, 11.2)], m=4),
+    dict(c=(-7.0, 10.6, -17.2), R=4.4, thick=1.7, a=4.25, y=8.0, via=[(-2.6, 9.6, -4.8), (-4.2, 9.2, -9.6), (-6.4, 9.4, -15.0)], m=5, stretch=1.1),
+    dict(c=(5.0, 13.0, -16.0), R=4.3, thick=1.8, a=5.15, y=8.2, via=[(1.6, 10.0, -4.6), (3.0, 10.5, -9.0), (4.2, 11.3, -13.8)], m=5, turn=.6),
+    dict(c=(12.8, 11.7, 2.6), R=3.8, thick=1.7, a=.35, y=8.4, via=[(4.4, 10.2, 1.2), (7.6, 10.4, 1.5), (11.2, 10.4, 2.3)], m=4)]
 CABLES = [(5.62, .84), (6.06, .66), (6.50, .92), (6.96, .70), (7.40, .88), (7.86, .62), (8.28, .86), (3.53, .88), (4.07, .92),
           (5.50, .50, 5.26), (4.22, .46, 4.90), (3.40, .48, 3.18), (2.14, .44, 2.84)]      # the ring at the sand: angle, radius (m), and its angle high up if not .42 on: the last four stood over the doors and were parted by them; each a bundle of strands
-DOORS = (DOOR_A, DOOR_B)
+DOORS = (DOOR_A, DOOR_B); LIFT = 1.8      # m her trunk was raised, and her crown and roots spread wider with it (Gary, 27 Dec: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"; before: 41 x 29 m, 18.7 m high)
 WINDOWS = [(3.80, 4.9, .42, 1.0), (1.32, 4.4, .36, 1.0), (5.86, 3.6, .30, .9), (.45, 5.0, .30, .9)]
 axis = lambda y: np.c_[-.8 * (np.clip(y, 0, 99) / 8) ** 1.5, y, .35 * (np.clip(y, 0, 99) / 8) ** 1.5]
-def R(y): return np.interp(y, [-.6, .3, 1.0, 2.0, 3.5, 5.0, 6.5, 8.5], [5.0, 4.35, 3.85, 3.45, 3.15, 2.90, 2.70, 2.75])
+def R(y): return np.interp(y, [-.6, .3, 1.0, 2.0, 3.5, 5.4, 8.2, 10.4], [5.8, 4.85, 4.10, 3.52, 3.15, 2.90, 2.70, 2.75])
 
 STANDS = (12, -9, -22.12, 42)      # in sandboxes/coral_trees: east, north, height of her foot, turn in degrees
-def sand_here():      # the sand she stands in, in her own metres: her roots follow it
-    import base64; from scipy.ndimage import map_coordinates
-    G = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "sandboxes", "grey_trees"); g = json.load(open(G + "/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(G + "/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; x0, y0, z0, a = STANDS; c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-    def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
-    return at
+sand_here = lambda: sand_at(STANDS)      # the sand she stands in, in her own metres: her roots follow it
 
 def grandmother(seed=11, sand=True):
-    T = Tree(seed); rng = T.rng; T.ground = sand_here() if sand else T.ground; y = np.arange(7.0, 1.45, -.15); own, r, top = np.array([(a, w, t[0] if t else a + .42) for a, w, *t in CABLES]).T; o = np.argsort(own); own, r, top = own[o], r[o], top[o]; M = len(r)
+    T = Tree(seed); rng = T.rng; T.ground = sand_here() if sand else T.ground; y = np.arange(7.0 + LIFT, 1.45, -.15); own, r, top = np.array([(a, w, t[0] if t else a + .42) for a, w, *t in CABLES]).T; o = np.argsort(own); own, r, top = own[o], r[o], top[o]; M = len(r)
     th = ring(M, r, y, own, -.07, rng=rng, doors=[(DOOR_A, 1.0, 1.18, 1.95), (DOOR_B, 1.0, 1.20, 1.80)], windows=WINDOWS, R=R, top=top + rng.normal(0, .04, M), noise=.45)
     layer = rng.uniform(-.14, .14, M); lines = []; polar = lambda a, yy, off=0.: axis(np.atleast_1d(yy)) + np.c_[np.cos(a), 0 * np.atleast_1d(a), np.sin(a)] * (R(np.atleast_1d(yy)) + off)[:, None]; limb_of = {}; roots = []; wr = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
     for j in range(M):      # which limb a bundle feeds: the one that leaves the ring nearest to it
         a = th[:, j]; d = [abs(wr(a[0] - c["a"])) / (c["R"] ** .5) for c in CLOUDS] + [abs(wr(a[0] - .12)) / 2.4]; limb_of[j] = int(np.argmin(d)); lines.append(polar(a, y, layer[j] + .10 * wander(len(y), rng, 1.6, .15)))
-    fall = curve([(2.75, 3.4, .4), (2.95, 4.7, .42), (3.7, 6.1, .6), (5.1, 7.05, .95), (7.0, 7.0, 1.4), (8.9, 5.75, 1.95), (10.7, 3.4, 2.5), (12.7, 1.15, 2.5), (14.9, .55, 3.1), (16.9, 1.3, 3.8), (18.6, 3.2, 3.7), (19.4, 5.2, 3.2)]); fall = crook(fall, rng, .28, 3.0); fw = np.interp(np.linspace(0, 1, len(fall)), [0, .05, .12, .20, .32, .5, .7, 1], [.30, .55, .84, 1.04, 1.16, 1.14, 1.0, .66])      # she carries it from low down: it leaves the ring slim and swells on its way out (thick from its first metre it hung on her like a ham)
+    fall = curve([(2.75, 3.4, .4), (2.95, 4.7, .42), (3.7, 6.1, .6), (5.1, 7.05, .95), (7.0, 7.0, 1.4), (8.9, 5.75, 1.95), (10.7, 3.4, 2.5), (12.7, 1.15, 2.5), (14.9, .55, 3.1), (16.9, 1.3, 3.8), (18.4, 3.2, 3.5), (18.9, 5.2, 2.8)]); fall = crook(fall, rng, .28, 3.0); fw = np.interp(np.linspace(0, 1, len(fall)), [0, .05, .12, .20, .32, .5, .7, 1], [.30, .55, .84, 1.04, 1.16, 1.14, 1.0, .66])      # she carries it from low down: it leaves the ring slim and swells on its way out (thick from its first metre it hung on her like a ham)
     paths, limbs = [], []; ringed = np.vstack(lines); near = lambda p, yy: ringed[np.argmin(np.linalg.norm((ringed - [p[0], yy, p[2]]) * [1, 1.6, 1], axis=1))]
     for c in CLOUDS:
-        p0 = polar(np.array([c["a"]]), np.array([c["y"]]))[0]; end = V(*c["c"]) - [0, c["thick"] * .35 + 1.3, 0]; v = V(*c["via"][-1]); X = crook(curve([near(p0, c["y"] - 1.8), p0 + [0, .1, 0], *c["via"], end - [0, .9, 0] + (v - end) * [.16, 0, .16], end]), rng, .22, 2.6); n = len(cloud(c["c"], c["R"], c["thick"], np.random.default_rng(3), GAP)[0]); w = size(n) * np.interp(np.linspace(0, 1, len(X)), [0, .06, .22, 1], [.14, .5, .98, .86]); paths.append((X, w, n))
+        p0 = polar(np.array([c["a"]]), np.array([c["y"]]))[0]; end = V(*c["c"]) - [0, c["thick"] * .35 + 1.3, 0]; v = V(*c["via"][-1]); X = crook(curve([near(p0, c["y"] - 1.8), p0 + [0, .1, 0], *c["via"], end - [0, .9, 0] + (v - end) * [.16, 0, .16], end]), rng, .22, 2.6); n = len(cloud(c["c"], c["R"], c["thick"], np.random.default_rng(3), GAP)[0]); w = size(n) * np.interp(np.linspace(0, 1, len(X)), [0, .06, .22, 1], [.14, .5, 1.04, .86]); paths.append((X, w, n))
     fall[0] = near(fall[0], 3.2); fall = soften(fall, fw * .8); fw[:6] = np.linspace(.2, fw[6], 6); paths.append((fall, fw, 60)); print('bundles to limbs', limb_of)
     for i, (X, w, n) in enumerate(paths): m = CLOUDS[i]["m"] + 4 if i < len(CLOUDS) else 10; w = w * (1 + .13 * wander(len(X), rng, 1.5, .22)) * np.interp(np.linspace(0, 1, len(X)), [0, .6, 1], [1, 1, .74]); limbs.append(T.wound(X, w, m, twist=.8 if i < len(CLOUDS) else .6, close=(.12, 0.), thin=.44, spread=.76, k=.14, core=.56, part=.26))
     def along(p, r0, way, reach=None):      # a strand that looks into the room: down, then along the foot of the wall, so that the room stays open and its wall stands in a woven sill, not on legs
         q = p - axis(np.array([p[1]]))[0]; a, d = math.atan2(q[2], q[0]), math.hypot(q[0], q[2]); door = min(DOORS, key=lambda x: abs(wr(a - x))); room = abs(wr(a - door)) * 3.2 - .9; way = -way if way * wr(door - a) > 0 and room < 1.6 else way; reach = reach or rng.uniform(2.2, 3.8); reach = min(reach, max(room, .9)) if way * wr(door - a) > 0 else reach
         u = np.linspace(0, 1, max(8, int(reach / .2))); d1 = R(.2) - 1.05 + rng.uniform(-.15, .15); rr = d + (d1 - d) * np.clip(u * reach / 1.5, 0, 1) ** .8 - .35 * u ** 2 * rng.uniform(.2, 1.) + .10 * wander(len(u), rng, 1.1, .2); b = a + way * np.clip(u * reach - .45, 0, 9) / 3.2 * (1 - .3 * np.exp(-u * reach)); w = r0 * (1.12 - .62 * u ** .9); low = -.12 * w - .55 * u ** 2.5 + np.minimum(T.ground(np.cos(b) * rr, np.sin(b) * rr), .35); y1 = low + (p[1] - low[0]) * np.exp(-(u * reach / (.62 * p[1])) ** 1.25); X = np.c_[np.cos(b) * rr, y1, np.sin(b) * rr]; X[0] = p; return X, w
+    great = []      # the ways the great roots took: some twenty, never two side by side (left to chance they lay in sheaves, like the teeth of a rake)
     def foot_of(a):      # each strand of a bundle becomes a root of its own; those that look into the room go straight down into the sand; none lies in a doorway
         def go(Y, q, mid, w):
             e, front = (Y[-1] - mid) @ V(-math.sin(a), 0, math.cos(a)) / w, (Y[-1] - mid) @ V(math.cos(a), 0, math.sin(a)) / w; out = a + .55 * e + rng.normal(0, .05); r0 = q[-1]
             for da in (DOOR_A, DOOR_B):
-                if abs(wr(out - da)) < .52: out = da + math.copysign(.52, wr(a - da))
-            if front > -.40 or abs(e) > .62: X, k = T.root(Y[-1], out, (rng.uniform(3.4, 5.4) + 7.0 * max(r0 - .42, 0)) * (1. if front > 0 else .65), r0, bend=.8, give=True, arch=rng.uniform(.3, .55) if r0 < .42 and front > 0 and rng.random() < .22 else 0.)
+                if abs(wr(out - da)) < .60: out = da + math.copysign(.60, wr(a - da))
+            if front > -.40 or abs(e) > .62: far = front > -.1 and all(abs(wr(out - b)) > .15 for b in great) and min(abs(wr(out - d)) for d in DOORS) > .62; great.extend([out] if far else []); r0 = max(r0 * 1.35, .42) if far else r0; q = q * np.interp(np.arange(len(q)), [len(q) * .5, len(q) - 1], [1., r0 / q[-1]]); X, k = T.root(Y[-1], out, rng.uniform(9.5, 15.5) if far else (rng.uniform(3.2, 5.8) + 7.0 * max(r0 - .42, 0)) * (1. if front > 0 else .65), r0, bend=.8, give=True, arch=rng.uniform(.3, .55) if r0 < .42 and front > 0 and rng.random() < .22 else 0., far=far)
             else: X, k = along(Y[-1], r0, rng.choice([-1, 1]) if abs(e) < .15 else math.copysign(1, e))
             Z, k = np.vstack([Y, X[1:]]), np.r_[q, k[1:]]; n = len(Y); w_ = np.exp(-((np.arange(len(Z)) - n) / 4.) ** 2)[:, None]
             for _ in range(14): Z[1:-1] += .45 * w_[1:-1] * (Z[:-2] + Z[2:] - 2 * Z[1:-1])
@@ -66,7 +65,7 @@ def grandmother(seed=11, sand=True):
         n = len(fall); i = np.linspace(.11, to, 9) * (n - 1); q = fall[i.astype(int)]; g = np.gradient(fall, axis=0)[i.astype(int)]; side = np.cross(g, [0, 1, 0]); side /= np.linalg.norm(side, axis=1)[:, None]; dn = np.cross(side, g); dn = dn / np.linalg.norm(dn, axis=1)[:, None]; dn *= -np.sign(dn[:, 1:2]); f = fw[i.astype(int)][:, None]
         X = curve(np.vstack([polar(np.linspace(a * 1.25, a, 4), np.linspace(y0, 4.2, 4), .16), q + (dn * math.cos(e) + side * math.sin(e)) * f * .86]), .2); u = np.linspace(0, 1, len(X)); k = w * np.interp(u, [0, .25, .6, 1], [.9, 1.1, .9, .35]); X = soften(X, k); X, k = foot_of(a)(X[::-1], k[::-1], X[0] - [math.cos(a) * .1, 0, math.sin(a) * .1], .6); T.cord(X, k, k=.55, fold=(3, .16))
     # late strands that crossed the bundles on their way down and grew fast to them: they come out of one and go into another
-    for a0, a1, y0, y1, w in ((.9, 2.0, 6.7, 1.9, .25), (3.2, 4.3, 6.6, 2.4, .28), (5.9, 5.45, 6.6, 2.6, .22), (3.95, 3.5, 5.2, 1.0, .24), (1.0, .35, 5.6, 1.2, .26), (2.3, 1.7, 6.4, 3.0, .18), (6.2, 7.0, 6.6, 2.2, .22), (.2, .8, 5.0, 1.6, .16)): n = 30; u = np.linspace(0, 1, n); aa = a0 + (a1 - a0) * u ** 1.2 + .12 * wander(n, rng, 1.4, .2); yy = np.linspace(y0, y1, n); T.tie(polar(aa, yy, .80 + .10 * wander(n, rng, 1.2, .2)), w, lines)
+    for a0, a1, y0, y1, w in ((.9, 2.0, 8.4, 2.3, .25), (3.2, 4.3, 8.3, 3.0, .28), (5.9, 5.45, 8.3, 3.2, .22), (3.95, 3.5, 5.6, 1.0, .24), (1.0, .35, 7.0, 1.4, .26), (2.3, 1.7, 8.0, 3.8, .18), (6.2, 7.0, 8.3, 2.8, .22), (.2, .8, 6.0, 1.6, .16), (4.9, 5.7, 7.6, 4.4, .20), (3.0, 2.4, 7.4, 4.8, .17)): n = 30; u = np.linspace(0, 1, n); aa = a0 + (a1 - a0) * u ** 1.2 + .12 * wander(n, rng, 1.4, .2); yy = np.linspace(y0, y1, n); T.tie(polar(aa, yy, .80 + .10 * wander(n, rng, 1.2, .2)), w, lines)
     for d in DOORS:      # and across the top of each door: without them two bundles leaned together over a gap, and it looked like a pair of legs
         for a0, a1, y0, y1, w, o in (((-.62, .60, 4.0, 2.75, .27, .34), (.66, -.50, 3.75, 2.95, .22, .48), (-.40, .52, 3.15, 3.65, .17, .22), (.30, -.66, 4.7, 3.3, .20, .40)) if d == DOOR_A else ((-.70, .55, 4.9, 2.85, .22, .30), (.50, -.62, 5.6, 3.9, .17, .36))): n = 24; u = np.linspace(0, 1, n); g = 1 if d == DOOR_A else -1; T.tie(polar(d + g * (a0 + (a1 - a0) * u) + .05 * wander(n, rng, .9, .15), y0 + (y1 - y0) * u ** 1.3 - .22 * np.sin(np.pi * u) + .10 * wander(n, rng, .8, .15), o * np.ones(n)), w, lines)
     # what closes the wall between two bundles: a thin strand set back into the room, and where their feet meet in the sand, one body; none where a door or a window is
@@ -80,29 +79,31 @@ def grandmother(seed=11, sand=True):
     for f, a, l in ((.50, 1.3, 5.0), (.535, 4.6, 4.2), (.60, 1.9, 4.0), (.63, 5.0, 5.2), (.70, 1.2, 4.4), (.73, 4.2, 3.6)): i = int(f * len(fall)); hangs = fall[i][1] - fw[i] - float(T.ground(fall[i][0], fall[i][2])[0]); [T.root(fall[i + int(rng.integers(-2, 3))] + V(math.cos(a + e), 0, math.sin(a + e)) * fw[i] * .45 - [0, .15, 0], a + e, l * rng.uniform(.6, 1.15), q, split=q > .28, k=.55) for e, q in zip(rng.uniform(-.75, .75, 4), (.36, .24, .17, .13)) if hangs < .7]      # (from higher up they stood there as straight sticks)
     for f, h, Rr, th_ in ((.42, 2.0, 1.15, .7), (.56, 3.3, 2.0, 1.1), (.70, 1.5, .9, .5)): i = int(f * len(fall)); p = fall[i] + V(0, fw[i] * .5, 0); q = p + V(rng.uniform(-.5, .2), h, rng.uniform(-.5, .5)); w0 = size(14 * Rr); X = crook(curve([p - V(.3, .3, 0), p + V(.1, h * .4, 0), q]), rng, .12); T.crown_on(T.wound(X, w0 * np.interp(np.linspace(0, 1, len(X)), [0, .35, 1], [1.5, 1.05, .95]), 3, twist=1.2, fold=(3, .15), k=.4), q + V(0, .8, 0), Rr, th_, .62, big=.8)
     # and what the long limbs bear on their way: side branches with small crowns of their own, up and out, so that no limb is a bare pipe with a ball at its end
-    shaft = np.array([[-.65, 7.2, .3], [-1.2, 9.6, .4], [-1.5, 12.3, 0]])
+    shaft = np.array([[-.95, 9.0, .4], [-1.4, 11.4, .5], [-1.7, 14.1, .1]])
     for i, (X, w, n) in enumerate(paths[:len(CLOUDS)]):
         L = np.linalg.norm(np.diff(X, axis=0), axis=1).sum(); side = rng.choice([-1, 1])
         for f in np.arange(.36, .90, 1.75 / L) + rng.uniform(-.03, .03):
             j = int(np.clip(f, 0, .92) * (len(X) - 1)); t = unit(X[min(j + 3, len(X) - 1)] - X[max(j - 3, 0)]); out = unit(np.cross(t, [0, 1, 0])) * side; side = -side; h, o, Rr = rng.uniform(.7, 1.9), rng.uniform(.9, 1.9), rng.uniform(.75, 1.45); q = X[j] + [0, w[j] + h, 0] + out * (w[j] + o) + t * rng.uniform(.2, .9)
-            if np.linalg.norm(shaft - q, axis=1).min() < Rr + 1.5 or q[1] > 13.5: continue
+            if np.linalg.norm(shaft - q, axis=1).min() < Rr + 1.5 or q[1] > 15.2: continue
             w0 = size(11 * Rr ** 1.6); Y = crook(curve([X[j] - t * .5, X[j] + (out * .8 + [0, .35, 0]) * w[j], q - [0, h * .45, 0] - out * o * .15, q]), rng, .10); T.crown_on(T.wound(Y, w0 * np.interp(np.linspace(0, 1, len(Y)), [0, .3, 1], [1.5, 1.05, .9]), 3, twist=1.2, fold=(3, .15), k=.3), q + V(0, .55, 0), Rr, .45 * Rr, .62, big=.85)
     open_ways(T, homes_of(fall, fw))
     counts = [T.crown_on(L, c["c"], c["R"], c["thick"], turn=c.get("turn", 0), stretch=c.get("stretch", 1)) for c, L in zip(CLOUDS, limbs)]
-    counts.append(T.crown_on(limbs[-1], (19.6, 8.3, 2.6), 4.3, 2.1)); T.fall, T.fw, T.limbs = fall, fw, paths; T.info = dict(ends=counts, cords=len(T.C)); return T
+    counts.append(T.crown_on(limbs[-1], (19.0, 8.0, 2.2), 3.9, 2.0)); T.fall, T.fw, T.limbs = fall, fw, paths; T.info = dict(ends=counts, cords=len(T.C)); return T
 
 def ways_of(H): H = {k: V(*v) for k, v in H.items()}; line = lambda *q: np.vstack([np.linspace(a, b, 30) for a, b in zip(q, q[1:])]); return np.vstack([line(H["door_a"] * [1.7, 1, 1.7], H["door_a"], H["heart"], H["door_b"], H["door_b"] * [1.7, 1, 1.7]), line(H["heart"], H["chimney"])])      # door, heart, door, and up the chimney
 def open_ways(T, H, since=0, clear=.84):      # who lives in her keeps her ways open: no strand grows into them
     from scipy.spatial import cKDTree
     free = ways_of(H); near_ = cKDTree(free)
     for c in T.C[since:]:
-        d, i = near_.query(c.P); push = np.clip(clear + c.r - d, 0, .5)
-        if (since or len(c.P) > 3) and push.max() > 0: w = push[:, None] * (c.P - free[i]) / (d[:, None] + 1e-6); w = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 2, mode="edge"), [.1, .2, .4, .2, .1], "valid"), 0, w); c.P = c.P + w
+        for _ in range(4):      # (once was not enough for a thick root whose neighbours along its length held it back: 54 cm were left of a door)
+            d, i = near_.query(c.P); push = np.clip(clear + c.r - d, 0, .5)
+            if not (since or len(c.P) > 3) or push.max() < .01: break
+            w = push[:, None] * (c.P - free[i]) / (d[:, None] + 1e-6); w = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 2, mode="edge"), [.1, .2, .4, .2, .1], "valid"), 0, w); c.P = c.P + w
 
 def years(T, h=.10):      # what the years left on her: read off the skin of a first, coarse growing. -> the hollows
-    rng = np.random.default_rng(5); T.homes = homes(T); tags = np.array([c.tag for c in T.C]); P, F, N, W, _ = cords.skin(T.C, h, floor=-.9); S = settle.Skin(P, N, W, tags); g = T.ground(P[:, 0], P[:, 2]); up = P[:, 1] - g; q = P[:, [0, 2]] - axis(P[:, 1])[:, [0, 2]]; r = np.linalg.norm(q, axis=1); inside = (r < R(P[:, 1]) - .2) & (P[:, 1] < 7.5); wood = S.tag != 2; way = np.min([np.linalg.norm(P - np.array(T.homes[k]), axis=1) for k in ("door_a", "door_b", "heart", "chimney")], axis=0) > 1.75
+    rng = np.random.default_rng(5); T.homes = homes(T); tags = np.array([c.tag for c in T.C]); P, F, N, W, _ = cords.skin(T.C, h, floor=-.9); S = settle.Skin(P, N, W, tags); g = T.ground(P[:, 0], P[:, 2]); up = P[:, 1] - g; q = P[:, [0, 2]] - axis(P[:, 1])[:, [0, 2]]; r = np.linalg.norm(q, axis=1); inside = (r < R(P[:, 1]) - .2) & (P[:, 1] < 7.5 + LIFT); wood = S.tag != 2; way = np.min([np.linalg.norm(P - np.array(T.homes[k]), axis=1) for k in ("door_a", "door_b", "heart", "chimney")], axis=0) > 1.75
     holes = []; old = wood & way & ~inside
-    for k, (y0, y1, a, rr) in enumerate(((2.6, 5.2, "fall", .46), (7.0, 11.0, None, .34))):      # limbs that broke: far out on the limb that lay down, one high up on the other side (two side by side on the bend of a limb looked like the eyes of an eel); only where the wood is broad and even (on a single strand the collar stood out like a handle)
+    for k, (y0, y1, a, rr) in enumerate(((2.6, 5.2, "fall", .46), (8.8, 13.0, None, .34))):      # limbs that broke: far out on the limb that lay down, one high up on the other side (two side by side on the bend of a limb looked like the eyes of an eel); only where the wood is broad and even (on a single strand the collar stood out like a handle)
         w = old & (up > y0) & (up < y1) & (S.join < .35); w &= (np.abs((np.arctan2(q[:, 1], q[:, 0]) - a + math.pi) % (2 * math.pi) - math.pi) < .22) & (r < R(P[:, 1]) + 2) if isinstance(a, float) else (r > 5) & (N[:, 1] < .5) & (N[:, 1] > -.3) & (P[:, 0] > 10.5 if a == "fall" else P[:, 0] < -2.5)
         c = np.flatnonzero(w); c = rng.choice(c, min(len(c), 500), False)
         if not len(c): print("no place for scar", k); continue
@@ -110,7 +111,7 @@ def years(T, h=.10):      # what the years left on her: read off the skin of a f
     foot = np.hypot(q[:, 0], q[:, 1]); doors = [(np.array(T.homes[k]) * [f, 1, f], d) for k in ("door_a", "door_b") for f, d in ((.78, 1.15), (1., 1.3), (1.25, 1.35))] + [(q, .98) for q in ways_of(T.homes)[::4]]      # (pressed out of a way after they had grown, they lay in the wood as red stains)
     def up_her(p, n, turn): d = p[[0, 2]] - axis(np.array([p[1]]))[0][[0, 2]]; e = d / (np.linalg.norm(d) + 1e-6); k = math.exp(-max(p[1], 0) / 1.1); return V(-1.5 * k * e[0] - .55 * turn * e[1], 1., -1.5 * k * e[1] + .55 * turn * e[0])
     def along_limb(p, n, turn): i = int(np.clip(np.argmin(np.linalg.norm(T.fall - p, axis=1)), 1, len(T.fall) - 2)); t = settle.unit(T.fall[i - 1] - T.fall[i + 1]); return t + .5 * turn * np.cross(t, n)
-    at = np.arctan2(q[:, 1], q[:, 0]); jamb = np.min([np.abs(np.abs((at - d + math.pi) % (2 * math.pi) - math.pi) - .58) for d in DOORS], axis=0) < .10; sand = (up > .02) & (up < .35) & (N[:, 1] > .1) & np.isin(S.tag, (0, 3)); settle.climbers(T, S, (sand & (foot > 3.9) & (foot < 6.0) & (P[:, 0] < 5.5) & np.all([np.linalg.norm(P - c, axis=1) > d + .1 for c, d in doors[:6]], axis=0)) * (1. + 5 * jamb), 30, rng, up_her, shun=doors, apart=.8, thick=(.07, .165))
+    at = np.arctan2(q[:, 1], q[:, 0]); jamb = np.min([np.abs(np.abs((at - d + math.pi) % (2 * math.pi) - math.pi) - .58) for d in DOORS], axis=0) < .10; sand = (up > .02) & (up < .35) & (N[:, 1] > .1) & np.isin(S.tag, (0, 3)); settle.climbers(T, S, (sand & (foot > 4.2) & (foot < 6.6) & (P[:, 0] < 5.5) & np.all([np.linalg.norm(P - c, axis=1) > d + .1 for c, d in doors[:6]], axis=0)) * (1. + 5 * jamb), 29, rng, up_her, shun=doors, apart=.9, long=(4.5, 14.5), thick=(.07, .145))
     settle.climbers(T, S, sand & (P[:, 0] > 9.5) & (P[:, 0] < 15.5) & (np.linalg.norm(P[:, None, [0, 2]] - T.fall[None, ::4, [0, 2]], axis=2).min(1) < 1.8), 11, rng, along_limb, long=(3.5, 8.0), thick=(.075, .17))
     low = np.clip(1 - np.maximum(up - 5, 0) / 7, .15, 1); settle.buds(T, S, (old & (up > .25) & (N[:, 1] > -.4)) * (.04 + S.join ** 1.5) * low, 26, rng, big=(.24, .42)); on = np.abs(P[:, 0] - 11) < 7
     settle.shoots(T, S, (old & (up > 1.2) & (up < 12) & (N[:, 1] > .45)) * (.3 + S.join) * (1 + 1.5 * on), 34, rng); return holes
@@ -118,9 +119,9 @@ def years(T, h=.10):      # what the years left on her: read off the skin of a f
 def homes(T): return homes_of(T.fall, T.fw)
 def homes_of(f, fw):      # named places for animals and for her, metres in her own frame (y up, foot at 0)
     p = lambda a, d, y: [round(math.cos(a) * d, 2), y, round(math.sin(a) * d, 2)]; i = int(.40 * len(f)); under = f[i]; j = int(np.argmin(f[8:-8, 1])) + 8
-    return dict(heart=[-.1, 1.4, .05], bed=p(1.0, 1.55, .2), door_a=p(DOOR_A, 3.45, 1.15), door_b=p(DOOR_B, 3.45, 1.15), chimney=[-.65, 7.2, .3], above=[-1.2, 9.6, .4], under_the_elbow=[round(under[0] - .8, 2), 1.5, round(under[2], 2)], elbow=[round(f[j][0], 2), round(f[j][1] + fw[j] + .35, 2), round(f[j][2], 2)], crown=[-2.5, 18.2, -1.5])
+    return dict(heart=[-.1, 1.4, .05], bed=p(1.0, 1.55, .2), door_a=p(DOOR_A, 3.45, 1.15), door_b=p(DOOR_B, 3.45, 1.15), chimney=[-.95, 9.0, .4], above=[-1.4, 11.4, .5], under_the_elbow=[round(under[0] - .8, 2), 1.5, round(under[2], 2)], elbow=[round(f[j][0], 2), round(f[j][1] + fw[j] + .35, 2), round(f[j][2], 2)], crown=[-2.5, 19.6, -1.8], shoulders=[[-3.4, 6.6 + LIFT, 2.2], [2.7, 7.0 + LIFT, 3.0], [3.4, 6.6 + LIFT, -1.6], [-2.6, 7.2 + LIFT, -3.0]])
 
 if __name__ == "__main__":
     out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = grandmother(); n = len(T.C); holes = years(T); open_ways(T, T.homes, n, .85); print(T.info, len(T.C), round(time.time() - t0, 1), flush=True); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-.9); V_ = cords.relax(V_, F); print("skin", len(V_), len(F), round(time.time() - t0, 1), "s size", np.ptp(V_, 0).round(1))
     json.dump(dict(homes=T.homes, info=T.info), open(os.path.join(out, "grandmother.json"), "w"), indent=1)
-    C = np.tile([.5, .5, .5], (len(V_), 1)); np.savez(os.path.join(out, "grandmother.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=C.astype("f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"), room=np.array([[k, *axis(np.array([k]))[0][[0, 2]], R(k)] for k in np.arange(-.6, 8., .2)], "f4"))      # room: her hollow, level by level: height, middle, how far out her wall stands
+    C = np.tile([.5, .5, .5], (len(V_), 1)); np.savez(os.path.join(out, "grandmother.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=C.astype("f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"), room=np.array([[k, *axis(np.array([k]))[0][[0, 2]], min(R(k), 3.75)] for k in np.arange(-.6, 8. + LIFT, .2)], "f4"))      # room: her hollow, level by level: height, middle, how far out her wall stands (at the sand not to where her feet spread: the creases under them shone like her room)
