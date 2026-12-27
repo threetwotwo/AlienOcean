@@ -6,6 +6,10 @@
 - `look/girl_light.gdshader` fold_soft, set for her hands in `adapters/godot/girl_model.gd`.
 - Tools: `tools/hand_moves.gd` (every step of a way without a picture), `tools/girl_hold_film.gd` CAM=at_l (a still camera at the thing), `tools/girl_film.gd` CAM=hand_l (swims along with her hand; BONE=foot her foot).
 
+## 0.6.0-dev (27 Dec 2026, fish maker thread): the Moorish idol
+- What you will see: nothing yet; no place casts it.
+- `core/m31_school/school_species.json` `moorish_idol` (a few together, ranging over the reef); assets/creatures/zanclus_cornutus_nemo r1_dec27 (new). tests/test_school.gd holds it to what the other close fish are held to.
+
 ## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
 - What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
 - Packs: lutjanus_kasmira_nemo r20_dec27 (kit snap71), caranx_melampygus_nemo r19_dec27 (trev71), abudefduf_vaigiensis_nemo r9_dec27 (serg60), thalassoma_lunare_nemo r8_dec27 (wr38); they supersede r19, r18, r8 and r7 of the same day. The clownfish keeps r15.
