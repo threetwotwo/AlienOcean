@@ -30894,9 +30894,9 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "7af33fc994b63843f9511c41163cde8d",
-   "bytes": 2224448,
-   "store": "project files assets/world/calm_garden_r13/",
+   "md5": "d190fa3c84a072c48803d369c09a3492",
+   "bytes": 2310360,
+   "store": "project files assets/world/calm_garden_r14/",
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
   },
   {
@@ -38635,6 +38635,678 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279.glb",
+   "md5": "04e89ad722e9b893f7bbc947ff3a3229",
+   "bytes": 701688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279_l1.glb",
+   "md5": "4db6090c3e2d987f32f935cc7ecf0dc9",
+   "bytes": 273324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279_l2.glb",
+   "md5": "95c8f8a2b49a9943c881b847d1b66c7b",
+   "bytes": 171948,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279_l3.glb",
+   "md5": "e010c556726f6fd2461be9b993fd58c2",
+   "bytes": 43596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279_l4.glb",
+   "md5": "ff5e20bacd553977e2025a9250dcf356",
+   "bytes": 23708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v279.glb",
+   "md5": "2b30c24fda488f1fc93919e9a32cf5aa",
+   "bytes": 675732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v279_l1.glb",
+   "md5": "19f351e4f7c9a0879a59242b30bbfa14",
+   "bytes": 200172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v279_l2.glb",
+   "md5": "546fe63e690584371398300e5e9ac6dd",
+   "bytes": 127452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v279_l3.glb",
+   "md5": "d57e4e267d6b0829a89bc8ac3d1c3037",
+   "bytes": 34988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v279_l4.glb",
+   "md5": "e59353bfbd475326e692de6984264a04",
+   "bytes": 20168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v279.glb",
+   "md5": "e5c359970619a3ede49e60022495063c",
+   "bytes": 681324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v279_l1.glb",
+   "md5": "bbfbd67fec2cc8e51436eca3a2136de4",
+   "bytes": 216880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v279_l2.glb",
+   "md5": "6d358ac9a5e4ebe3f6904263b6805124",
+   "bytes": 137172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v279_l3.glb",
+   "md5": "fed0d63027da1b663ab3a9e509e897a6",
+   "bytes": 35844,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v279_l4.glb",
+   "md5": "7bb784823ec3efff74cced3899ab1609",
+   "bytes": 19952,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v279.glb",
+   "md5": "62e647b9d0a62397d41022e44a16b7c3",
+   "bytes": 711036,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v279_l1.glb",
+   "md5": "be7a0acf2fbc51c0efd096176c408619",
+   "bytes": 267280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v279_l2.glb",
+   "md5": "a1ef793cbfcc64d64a386e0e9ba9b73d",
+   "bytes": 169212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v279_l3.glb",
+   "md5": "f7587e2cf9622788f4d741d75733c686",
+   "bytes": 42044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v279_l4.glb",
+   "md5": "8a0866d5321b490b09efa55b88ec8add",
+   "bytes": 20836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279.glb",
+   "md5": "e6a18360940393d68972cd5d07a3bd3d",
+   "bytes": 691808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279_fine.glb",
+   "md5": "e064d6b311413f1d359be30adf63b705",
+   "bytes": 2240976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279_l1.glb",
+   "md5": "364451265d619f90f6b56df455da8039",
+   "bytes": 274188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279_l2.glb",
+   "md5": "74d8ad1a3f6d282ecd42dc1f475560eb",
+   "bytes": 172008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279_l3.glb",
+   "md5": "935109ed04b9182d50dfce94cdc53e13",
+   "bytes": 44060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v279_l4.glb",
+   "md5": "17c2ea61a0d64d41c23a63d75106de1e",
+   "bytes": 23276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b1_lavender_v279.glb",
+   "md5": "1e179f4c4200dfaaa462afcc7e90051d",
+   "bytes": 672752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b1_lavender_v279_l1.glb",
+   "md5": "e575d7c05f226e318ae63a123b768ed4",
+   "bytes": 153236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b1_lavender_v279_l2.glb",
+   "md5": "1b464ae5d0a197a1939e4ef8a5bbfc32",
+   "bytes": 95792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b1_lavender_v279_l3.glb",
+   "md5": "ebbec8643a172a449bf551f54b647f67",
+   "bytes": 25472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b1_lavender_v279_l4.glb",
+   "md5": "f977c237914206b43a6bca8bd89c4623",
+   "bytes": 14640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b2_lavender_v279.glb",
+   "md5": "65be0acdbbe1937c88e8e259790918f0",
+   "bytes": 662484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b2_lavender_v279_l1.glb",
+   "md5": "4d85bff07679920500775590b15d17ff",
+   "bytes": 141140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b2_lavender_v279_l2.glb",
+   "md5": "a8dc5f5faef3cbc03fde1b5b309d1bbb",
+   "bytes": 85412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b2_lavender_v279_l3.glb",
+   "md5": "1cbbddee5931984b5c31610d2bb3b38b",
+   "bytes": 20568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b2_lavender_v279_l4.glb",
+   "md5": "9d17d4ca6ef3536242045db0c81ec898",
+   "bytes": 13524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b3_lavender_v279.glb",
+   "md5": "a73df9b490edb3ae81550c9fc37fec1f",
+   "bytes": 667940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b3_lavender_v279_l1.glb",
+   "md5": "44f2d8204c418b66f182530eeb8715fe",
+   "bytes": 150848,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b3_lavender_v279_l2.glb",
+   "md5": "438c0f775a812d7d26167317c550fbfd",
+   "bytes": 90736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b3_lavender_v279_l3.glb",
+   "md5": "8e08eee842f89a64ff459460c9d0a5ed",
+   "bytes": 25456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_b3_lavender_v279_l4.glb",
+   "md5": "677ace9f6cd98777303b965f47723f27",
+   "bytes": 13968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v279.glb",
+   "md5": "497de96cbfd34b5e9726f34cc1528af9",
+   "bytes": 2406428,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v279_l1.glb",
+   "md5": "8135e4555e6344b69adc6d5cda1f56d0",
+   "bytes": 1067364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v279_l2.glb",
+   "md5": "9f4c7f06313f532e8b0cf8eecfa7c149",
+   "bytes": 670160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v279_l3.glb",
+   "md5": "7f1f6320a49f1b930ba536929273176b",
+   "bytes": 163888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_amber_v279_l4.glb",
+   "md5": "e78c5c65a8eac0bd6bb3e70b64179653",
+   "bytes": 72636,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_lavender_v279.glb",
+   "md5": "f6f801288baf4a1d1c854a5158b0a681",
+   "bytes": 2406488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_lavender_v279_l1.glb",
+   "md5": "d358dbc5f031ab74a0589a40c273823d",
+   "bytes": 1067368,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_lavender_v279_l2.glb",
+   "md5": "5e138ffa73b462370b78752fccd03958",
+   "bytes": 670164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_lavender_v279_l3.glb",
+   "md5": "689eeabd2fa42646a0af92c067bb8c05",
+   "bytes": 163896,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_lavender_v279_l4.glb",
+   "md5": "98b291c0d8d56a5f5b3e10f23a37ee22",
+   "bytes": 72640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v279.glb",
+   "md5": "123aa1b970654807a73e82402b7dc227",
+   "bytes": 2406408,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v279_l1.glb",
+   "md5": "ddd706af94cd658037d5b1fa4d006ec0",
+   "bytes": 1067360,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v279_l2.glb",
+   "md5": "c08f6fe4bcdd126c40f8503e386b0889",
+   "bytes": 670156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v279_l3.glb",
+   "md5": "006d8c798718320febdf17fe8385bf86",
+   "bytes": 163888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v279_l4.glb",
+   "md5": "5f5a5a750373546f2531434e37255e8a",
+   "bytes": 72632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_lavender_v279.glb",
+   "md5": "ef4c761e2279ba14b29231b4e301dbdb",
+   "bytes": 2402148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_lavender_v279_l1.glb",
+   "md5": "1cf4500ef469483ea81daab048189d7f",
+   "bytes": 1038280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_lavender_v279_l2.glb",
+   "md5": "d372f26d7cab6c2bba97540e0c212725",
+   "bytes": 649308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_lavender_v279_l3.glb",
+   "md5": "ea8ff8720edb87b649d341acad81f1d1",
+   "bytes": 158844,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_lavender_v279_l4.glb",
+   "md5": "49e8d4e8d8570e437e2b59f1f1d98407",
+   "bytes": 73988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v279.glb",
+   "md5": "5528f806e11ff943e8675b3134538ded",
+   "bytes": 2402068,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v279_l1.glb",
+   "md5": "45f67f4c56e71af4972910c069e74fd2",
+   "bytes": 1038272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v279_l2.glb",
+   "md5": "640ae874ea036981378f19b4f0fb07bc",
+   "bytes": 649300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v279_l3.glb",
+   "md5": "9eee8c072b3ea82691e8e0aee9fe447a",
+   "bytes": 158836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v279_l4.glb",
+   "md5": "11e3bb26459a1a9794f98a1d8d9af5cb",
+   "bytes": 73980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v279.glb",
+   "md5": "852375a9a17c898e41a14406bfb14ea1",
+   "bytes": 2363300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v279_l1.glb",
+   "md5": "81e12720645851f6b22794f0dc3f9b62",
+   "bytes": 1278464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v279_l2.glb",
+   "md5": "9c0540d4f359593a4481ebad306953e1",
+   "bytes": 801488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v279_l3.glb",
+   "md5": "358fdf0743cb999a8b6ae107f1260cb0",
+   "bytes": 192388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_amber_v279_l4.glb",
+   "md5": "2172768276c374d0a61b3e27735f88a5",
+   "bytes": 84616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_lavender_v279.glb",
+   "md5": "8bcde301ed86b17a5a74abee0c6f3dac",
+   "bytes": 2363360,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_lavender_v279_l1.glb",
+   "md5": "6df9a9da4ac3713b686f9ecc46f5d4a7",
+   "bytes": 1278468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_lavender_v279_l2.glb",
+   "md5": "5ffb86ffe2c7502c69e4b487d7eff0f1",
+   "bytes": 801496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_lavender_v279_l3.glb",
+   "md5": "745fc97d42dbb5c2d6e7059f50cc8fa6",
+   "bytes": 192396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_lavender_v279_l4.glb",
+   "md5": "bf1307720e20a7e18498bf667f605a1a",
+   "bytes": 84620,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v279.glb",
+   "md5": "d77f38db6b75144e6245f26a46d9b719",
+   "bytes": 2363280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v279_l1.glb",
+   "md5": "135743ea8c880ce31e2c9d90fb8b715b",
+   "bytes": 1278460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v279_l2.glb",
+   "md5": "2ca2861fe10f67ef7c1ec4f80fd21e84",
+   "bytes": 801488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v279_l3.glb",
+   "md5": "1262909267282b99e1e80cc072a5cfca",
+   "bytes": 192388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v279_l4.glb",
+   "md5": "d25e305c285af3a338d31c3314653e4e",
+   "bytes": 84612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/sea_fans_v279.tar",
+   "built_by": "engine/godot/tools/reef/kit/fan_foot.py 0.1.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278.glb",
+   "md5": "b7f0585f0249bceb5adc86d608ab7948",
+   "bytes": 1496588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l1.glb",
+   "md5": "c06ba27da3b2ab2adc0f31bda34e7f9a",
+   "bytes": 433464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l2.glb",
+   "md5": "2bcf267ccf2b135d302f3452a6e1a4e1",
+   "bytes": 123956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l3.glb",
+   "md5": "092f51012565e422ae282d8bb4c1a5f5",
+   "bytes": 58520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l4.glb",
+   "md5": "5c319151850ac239eafc7a4cdd6b7b94",
+   "bytes": 21916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278.glb",
+   "md5": "6e8e72f7ea0770a048445359ab23cc03",
+   "bytes": 1498320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l1.glb",
+   "md5": "20632784f96eb1dff5d446a4bb45a129",
+   "bytes": 433220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l2.glb",
+   "md5": "5d236adbac522c6dad7dfde4f218ca75",
+   "bytes": 123760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l3.glb",
+   "md5": "6a739b594b697accf70ea11018724f24",
+   "bytes": 49876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l4.glb",
+   "md5": "db837fe9f8ebed0b48a86730b8f4839e",
+   "bytes": 17472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278.glb",
+   "md5": "5830a2e1b66a3aeb9d781bfe293b5aec",
+   "bytes": 1501356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l1.glb",
+   "md5": "1a66bd89d55e441f50dc3e2650d01392",
+   "bytes": 433372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l2.glb",
+   "md5": "9a0c573b368a23cffcd1edc5645c25b2",
+   "bytes": 123816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l3.glb",
+   "md5": "baa2ee33691798ec168a0be87d1b1dec",
+   "bytes": 44120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l4.glb",
+   "md5": "7a2649d54acd24cdc79424230ba75234",
+   "bytes": 17920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_b_peach_v277.glb",
    "md5": "b8948b48f69eff419c18692f77439622",
    "bytes": 1802612,
@@ -39581,247 +40253,247 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "63065a474d237773747ef662958703c1",
-   "bytes": 19329188,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "a67576bdb06be00a7a286f422dc29579",
+   "bytes": 19343892,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "28f17d193a3982066757bd6472c912ca",
-   "bytes": 2527852,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "c8a50b377543d9a81ab7ed4f8a7ff109",
+   "bytes": 2531228,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "fb4721c00b9ec94fb60d5d0dec0a9e18",
-   "bytes": 496632,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "3478b1f3af0be6b8274f808ff0a915df",
+   "bytes": 498432,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "620b3ddd4b817f93f80b6a6432d9ab73",
-   "bytes": 390920,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "19cea082703d51f11f806e9d5c21ad93",
+   "bytes": 391508,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "7b778594e2d7f6c3f715068398d78bc8",
-   "bytes": 265957,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "93b0c8ae83a788d711cb4d1976338aa4",
+   "bytes": 265360,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "3f08d06911b57162f7695ab3e92a9ecf",
-   "bytes": 102347,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "05a7f90b96122c9b6b62275024bfc46a",
+   "bytes": 102307,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "04a158cc0ba38e5aae0c8eb93f78a2fd",
-   "bytes": 50333,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r19_dec27/",
+   "md5": "d42ec0f7378a3dd923893deea45d7b42",
+   "bytes": 50298,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r20_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
-   "md5": "e719a01d767b940e093aa71346efd4fb",
-   "bytes": 11908268,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "d4aa4ab3fbde2ec5ce6502f510fd1ef4",
+   "bytes": 11725800,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
-   "md5": "14d7bbd8bfdd42ecc7e661c16587491f",
-   "bytes": 2481316,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "5c4102352dd0326e40671dfeeed79f42",
+   "bytes": 2562784,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
-   "md5": "4ca820eb52bd7ec3c9027c262fa07079",
-   "bytes": 480880,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "095c99e77fdcb720635b2eff7ca1c930",
+   "bytes": 482040,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
-   "md5": "f341591ba662add50d0f5853c607b6e8",
-   "bytes": 378116,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "c71a7f91c2f8328d7a07073c56f9805a",
+   "bytes": 378520,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
-   "md5": "32b1171d65243923836106e469769c44",
-   "bytes": 10807,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "95f7ede475f346868864e45e53841e71",
+   "bytes": 10822,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
-   "md5": "9d6f17f2733261655b4fc58914403ad2",
-   "bytes": 3360,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "md5": "fe8e4bbd8de3469c59356cf5b5e8de6b",
+   "bytes": 3441,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
    "md5": "be3647e6cbb10cdcedf5d9a43953a65d",
    "bytes": 2037,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r15_dec27/",
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r16_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "7eff8e8061ee37f9ec812082b7e78f71",
-   "bytes": 11406400,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "d8cd8bbc3b5af3ab4932e719a04b6c40",
+   "bytes": 11433464,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "ddcad85d671213d04ad027516bf522ad",
-   "bytes": 2661028,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "42d9753fd82f3a47454e6fc3c65db7cf",
+   "bytes": 2663072,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "e7add409db3d7442d007cfed53023c8e",
-   "bytes": 473564,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "3889251ab9955831e47d7dc348c8ee66",
+   "bytes": 475096,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "106fde7f3f867ea5aef4c694b4ab4b00",
-   "bytes": 377404,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "09f3b8e063325d7069f3658f7b628061",
+   "bytes": 378180,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "530516e75431c900be9196cf9fb9440f",
-   "bytes": 25023,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "8c4b3ba438d2dbd33d3c5e98d18362ab",
+   "bytes": 25048,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
    "md5": "cf1c746976332c75438a7d867384fa3a",
    "bytes": 7452,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
-   "md5": "4e25beebd575b83e5fd92554e77baae3",
-   "bytes": 8106,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r8_dec27/",
+   "md5": "74c7275dc286a6632d749e490267ddf0",
+   "bytes": 8105,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r9_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "3f578cb764cf46942f25e866af2f0816",
-   "bytes": 13610564,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "6c97d94daecd9f8fe742b94ef712cd75",
+   "bytes": 13628464,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "5614b3566b6fa4d66bab41ccbc3ade7a",
-   "bytes": 2610344,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "9cd551c307194d27dea3f5759c7712ba",
+   "bytes": 2611636,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "62a39921f970117ee2364a4901be8d57",
-   "bytes": 485344,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "d12911caa9f1c8f558381240b00b890e",
+   "bytes": 486464,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "99dc90c8e64e4a8bf10c64fe94d641cf",
-   "bytes": 379180,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "7dd51dc8a25c57c8102812a33e303ae1",
+   "bytes": 380916,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "f16335b52af280fa07f7838f7ef144d1",
-   "bytes": 52113,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "2abeebc0a362d611e56c6324cf33aaab",
+   "bytes": 52048,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
-   "md5": "d503399f88d9f217fd678958274913c4",
-   "bytes": 21437,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "b4a1a4718c0f8e5bea2cc86bddf419b6",
+   "bytes": 21423,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "8561edee04ff97699d3956e3dde4f547",
-   "bytes": 17603,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r20_dec27/",
+   "md5": "ab33a52002f480dcb0ef3b85cfa17857",
+   "bytes": 17599,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r21_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "cc36c477497a52d5275b34043218c69a",
-   "bytes": 11897712,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "13311bece5ca28bd23dbe99965ec853e",
+   "bytes": 11910608,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "c468f9735c85896232a085a234929bae",
-   "bytes": 2948224,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "74638e9869d4745311432981003183e9",
+   "bytes": 2948616,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "1d6a2b8f4340cc63db661b238b22965b",
-   "bytes": 421356,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "bad446edfc33c0d7a8b7460784ac43b9",
+   "bytes": 422928,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "8af64aab7f0af929ab7e79a54649f3ce",
-   "bytes": 327612,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "dc2ffef7dc9d50ea74ed579ca65039c3",
+   "bytes": 328332,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "8af1960f6475c90f7c7b8bbecbf4e42b",
-   "bytes": 24836,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "2e4ce030d826019224dcd44f9b6fecfe",
+   "bytes": 24763,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
-   "md5": "f908364ba1567414217e85ff5b892c2b",
-   "bytes": 9109,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "b1bd4c1c372c14071c21eb9574e5f1ab",
+   "bytes": 9096,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
-   "md5": "a1ba70f359c543e0cbe0dc578dcb7bf1",
-   "bytes": 10774,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r9_dec27/",
+   "md5": "28dc167889616bd47eb6a9148949b701",
+   "bytes": 10776,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r10_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -43241,6 +43913,139 @@
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_amber41_v279.glb",
+   "md5": "85e1a9d3d74c80e3f32179f71e74fced",
+   "bytes": 45272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_amber42_v279.glb",
+   "md5": "f647d97b61ebc61f0630697478d6ffd1",
+   "bytes": 45268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender10_v279.glb",
+   "md5": "cd8b5f5ca3b8a51f05ab2e7898046bec",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender14_v279.glb",
+   "md5": "034f74843329c37201a1279988b2aa72",
+   "bytes": 45280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender17_v279.glb",
+   "md5": "35ae7f496dd649b28b6c9521ca4fe5b6",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender1_v279.glb",
+   "md5": "23b467163f05a1e29d6b3e087565cb67",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender30_v279.glb",
+   "md5": "97deb86d0ea065139adaca424d4419e9",
+   "bytes": 45280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender31_v279.glb",
+   "md5": "93fbe6d7361bf171697f1ea4937d5448",
+   "bytes": 45280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender35_v279.glb",
+   "md5": "c8eda03da24f50b2de5478a2916ff124",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender36_v279.glb",
+   "md5": "22c6d67f1b186f7902326ffb1e4c7a56",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender37_v279.glb",
+   "md5": "8e8b7e8379cff66a2bf89f393fc9181d",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender40_v279.glb",
+   "md5": "541a3b645483080d5cd4611e8dea0706",
+   "bytes": 45280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender6_v279.glb",
+   "md5": "ef9865ae05102d8f6677c3c53afa232e",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_lavender8_v279.glb",
+   "md5": "db5cbc97214be68927c49aaea7f8cd68",
+   "bytes": 45276,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_pink21_v279.glb",
+   "md5": "78c03288c08b9a4fb82b1144ea1e0fe1",
+   "bytes": 45272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_pink22_v279.glb",
+   "md5": "b84120464747ed62adf4f20939d09d05",
+   "bytes": 45268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_pink23_v279.glb",
+   "md5": "bb4f04e8ed41dcaa69956cc743d04965",
+   "bytes": 45272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_pink25_v279.glb",
+   "md5": "6efcf054b9b030341ad40a27251433a9",
+   "bytes": 45268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_crust_pink26_v279.glb",
+   "md5": "7736669d310893dd295a4ea20775afd1",
+   "bytes": 45268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fan_crusts_start7.tar",
+   "built_by": "engine/godot/tools/reef/fan_crust.py 0.2.0"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_fine.glb",
    "md5": "50e4f4fadd6aa6eb43b6b850e99d140a",
    "bytes": 3168236,
@@ -43505,6 +44310,146 @@
    "bytes": 3740,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/star_coral_v274.tar",
    "built_by": "tools/reef/kit/hero_star.py 0.1.0 (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_crest_start7.glb",
+   "md5": "18d6e3e273d14376435b20879a3bd29c",
+   "bytes": 6162272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_crest_start7.glb",
+   "md5": "18d6e3e273d14376435b20879a3bd29c",
+   "bytes": 6162272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_crest_start7_RC4.png",
+   "md5": "2817110631c78630d588133cb14b02f4",
+   "bytes": 13699193,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_crest_start7_N4.png",
+   "md5": "79b2ccdf8224cdbf3a3c056131d94670",
+   "bytes": 25728571,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_crest_start7_ORM4.png",
+   "md5": "1164262ca80e114ce0f5ff301f796aef",
+   "bytes": 9721416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278.glb",
+   "md5": "b7f0585f0249bceb5adc86d608ab7948",
+   "bytes": 1496588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l1.glb",
+   "md5": "c06ba27da3b2ab2adc0f31bda34e7f9a",
+   "bytes": 433464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l2.glb",
+   "md5": "2bcf267ccf2b135d302f3452a6e1a4e1",
+   "bytes": 123956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l3.glb",
+   "md5": "092f51012565e422ae282d8bb4c1a5f5",
+   "bytes": 58520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l4.glb",
+   "md5": "5c319151850ac239eafc7a4cdd6b7b94",
+   "bytes": 21916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278.glb",
+   "md5": "6e8e72f7ea0770a048445359ab23cc03",
+   "bytes": 1498320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l1.glb",
+   "md5": "20632784f96eb1dff5d446a4bb45a129",
+   "bytes": 433220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l2.glb",
+   "md5": "5d236adbac522c6dad7dfde4f218ca75",
+   "bytes": 123760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l3.glb",
+   "md5": "6a739b594b697accf70ea11018724f24",
+   "bytes": 49876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l4.glb",
+   "md5": "db837fe9f8ebed0b48a86730b8f4839e",
+   "bytes": 17472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278.glb",
+   "md5": "5830a2e1b66a3aeb9d781bfe293b5aec",
+   "bytes": 1501356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l1.glb",
+   "md5": "1a66bd89d55e441f50dc3e2650d01392",
+   "bytes": 433372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l2.glb",
+   "md5": "9a0c573b368a23cffcd1edc5645c25b2",
+   "bytes": 123816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l3.glb",
+   "md5": "baa2ee33691798ec168a0be87d1b1dec",
+   "bytes": 44120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l4.glb",
+   "md5": "7a2649d54acd24cdc79424230ba75234",
+   "bytes": 17920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
   }
  ]
 }

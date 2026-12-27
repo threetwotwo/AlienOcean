@@ -44,6 +44,9 @@ func _to(s: int) -> void: state = s; t = 0.0
 func answers() -> void: _answer = 0.0; if state == ASLEEP: _to(WAKING); _gone = 0.0
 func arrives() -> void: _nod = 0.0; nods += 1; met = true; if state != CARRIES: _to(WAITS)
 func refuses() -> void: _balk = 0.0
+## does it make a gesture now, one that needs every moment to look smooth?
+func lively() -> bool: return state == WAKING or _nod < NOD_S or _answer < ANSWER_S or _bye < BYE_S or _hurt < FLINCH_S or _balk < BALK_S * 1.5 or _perks > 0.12
+var _perks := 0.0      # rad its rings still have to go
 ## the way to a point, from the nose: yaw, pitch
 static func way(f: Transform3D, p: Vector3) -> Vector2: var d := f.affine_inverse() * p; return Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 
@@ -102,7 +105,7 @@ func step(dt: float, w: Dictionary) -> void:
 	if _bye < BYE_S: l -= 0.42 * _bump(_bye / BYE_S); r -= 0.42 * _bump(_bye / BYE_S)
 	if state == CARRIES and inside: l = 0.0; r = 0.0
 	if what == "rock" or _hurt < 1.2 or _balk < 1.5: l = -0.30; r = -0.30
-	ears += (Vector2(l, r) - ears) * _k(1.6 if state == ASLEEP else 7.0, dt)
+	_perks = (Vector2(l, r) - ears).length() if state != ASLEEP else 0.0; ears += (Vector2(l, r) - ears) * _k(1.6 if state == ASLEEP else 7.0, dt)
 	# --- the lamps, a moment later: they brighten and swing to what it attends to; low asleep; one slow dip is its goodbye
 	var lit := 0.08 if state == ASLEEP or (state == WAKING and t < 0.35) else 1.0 if inside or called > 0 or _answer < ANSWER_S else 0.45 if state == WAITS else 0.75
 	_lamp = move_toward(_lamp, lit, dt / (2.5 if state == ASLEEP else 0.9)); var flash := maxf(_bump(_answer / 0.4), _bump((_answer - 0.55) / 0.4)) if _answer < ANSWER_S else 1.0

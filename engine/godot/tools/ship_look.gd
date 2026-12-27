@@ -1,7 +1,7 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
-## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Three more may follow: straight up or down (1 .. -1), boost (1), ahead (1 .. -1). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
 ## LANE="34.5,38,-5.5;40.5,40.2,-3.6" in a real place: instead of DRIVE she drives from place to place (x right, y away, z over the sea)
 ## REACH=sonar:1.0 (or lamps, call) = at that second her hand goes there and stays on it, to look at (views eyes, console); sonar:1.0:pass = there and back, as in play
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
@@ -36,7 +36,11 @@ func _inp(_t: float):
 			var a_ := Vector3(lane[leg_][0], lane[leg_][2] + LagoonWaterField.SURFACE_Y, -lane[leg_][1]); if Vector2(a_.x - v.sub.pos.x, a_.z - v.sub.pos.z).length() < 4.0: leg_ += 1
 			var on: Vector3 = a_ - v.sub.pos; var turn := wrapf(atan2(-on.x, -on.z) - s.target_yaw, -PI, PI); var up_: float = clampf(atan2(on.y, Vector2(on.x, on.z).length()), -0.7, 0.7) - s.target_pitch
 			k.look = Vector2(clampf(-turn * 2.0, -1.2, 1.2), clampf(up_ * 2.0, -0.8, 0.8)); k.move = Vector2(0, 1) if absf(turn) < 0.8 else Vector2.ZERO; return k
-		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0)
+		for leg in _env("DRIVE", "").split(";", false):
+			var e := leg.split_floats(",")
+			if t >= e[0] and t < e[1]:
+				k.move = Vector2(0, e[6] if e.size() > 6 else 1.0); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0); k.thrust = e[5] if e.size() > 5 else 0.0
+				if e.size() > 4: k.ascend = e[4] > 0.5; k.descend = e[4] < -0.5; k.descend_amount = maxf(-e[4], 0.0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
 	var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5) - s.target_pitch
