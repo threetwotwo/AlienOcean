@@ -7,6 +7,8 @@
 - Fresh breaks have the sand's own colour, a little darker, instead of the overgrown rock's palest one (which came out dark in shade); old rubble is a third as bare.
 - New `crest_grow.py`: one buried rock grown for the feet of corals that already stand on bare sand. `level_stills.gd`: a look can name the places it is for.
 
+## 0.6.0-dev (26 Dec 2026, animal thread): five squirrelfish in the calm garden, and fish that stand in the shade
+- Told in the project's CHANGELOG.md. New: `core/m35_lives/shade.gd`, `digger.gd`, `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd`; checks `tests/run_grey_dwell.sh`, `tests/test_fish_shade.gd`.
 
 ## 0.6.0-dev (27 Dec 2026, speed thread): the calm garden no longer breaks off as its first picture is drawn (Mac)
 - What you will see: nothing new. On a Mac the garden loaded and then the game was gone, each time; it loads now in a few goes, which takes a moment longer.
