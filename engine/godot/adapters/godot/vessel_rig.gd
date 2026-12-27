@@ -148,8 +148,9 @@ var _was_on := false
 var _drop: PhysicsShapeQueryParameters3D; const DROP := 90.0; const DROP_R := Comes.FEELER
 func _feel_down(x: float, z: float, top: float) -> float:
 	if _drop == null: _drop = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = DROP_R; _drop.shape = s; _drop.collision_mask = 1; _drop.exclude = _wq.exclude
-	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -DROP, 0)
-	var k := get_world_3d().direct_space_state.cast_motion(_drop); return top + DROP_R - DROP * k[1] - 0.2 if k[1] < 1.0 else -INF
+	var low: Dictionary = _wq.ray_down(x, z, top, DROP); var deep: float = top - (low.position as Vector3).y + DROP_R if not low.is_empty() else DROP      # only as far as a ray gets: what lies under that ground need not be felt (a fifth quicker at worst)
+	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -deep, 0)
+	var k := get_world_3d().direct_space_state.cast_motion(_drop); return top + DROP_R - deep * k[1] - 0.2 if k[1] < 1.0 else (-INF if low.is_empty() else (low.position as Vector3).y)
 func _way_world() -> Dictionary:
 	var w = game.services.water; var top: float = w.level if w != null and w.level > -999.0 else sub.pos.y + 20.0
 	return {"pos": sub.pos, "vel": sub.vel, "yaw": sub.yaw, "aim_yaw": sub.aim_yaw, "aim_pitch": sub.aim_pitch, "her": _girl.body.motor.swimmer.pos, "water": top, "keep": doors.map(func(d) -> Array: return [d.at, float(d.r) + DOOR_ROOM + 1.0]),
