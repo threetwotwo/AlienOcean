@@ -21,6 +21,8 @@
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
+##   beside   [files of the same kind]: parts of the place that belong to others than the picture's lead, each with its own stones, rubble, drifted sand ("ground"), "ways" (they win over the record's of that name) and "pools" of sun
+##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are
 ##   swimmer  "girl" = she swims here as the finished girl (without it the grey stand-in; core/m04_body/body_lengths.gd choose)
 ##   doors    [{at: [x, y, z], r: m, to: a scene, arrive: {at, yaw}}]: swim there and the next place opens; arrive = where she comes out in it (adapters/godot/place_door.gd)
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
@@ -50,7 +52,14 @@ static func load_record(path: String) -> Dictionary:
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		return b
 	rec["_dir"] = path.get_base_dir()
+	for q: String in rec.get("beside", []): _beside(rec, String(rec["_dir"]).path_join(q))
 	return rec
+
+## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
+static func _beside(rec: Dictionary, file: String) -> void:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(file)); if not d is Dictionary: push_error("BlockoutLevel: no part at " + file); return
+	var ways: Dictionary = rec.get("ways", {}); ways.merge(d.get("ways", {}), true); rec["ways"] = ways
+	if d.has("pools"): var sun: Dictionary = rec.get("sun", {}); sun["places"] = Array(sun.get("places", [])) + Array(d.pools); rec["sun"] = sun
 
 ## Record coordinates -> world: east = +x, north = -z, up = +y, the surface at surface_y.
 static func world(p: Array, surface_y: float) -> Vector3: return Vector3(float(p[0]), float(p[2]) + surface_y, -float(p[1]))
@@ -86,7 +95,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
 	if rec.has("place"):
-		var n := ScenePlaceS.new(); parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
+		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n; out.beside = []
+		for q: String in rec.get("beside", []): var b := ScenePlaceS.new(); b.field = fp; b.stone_paint = n.stone_paint; b.at_side_of = n; parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
