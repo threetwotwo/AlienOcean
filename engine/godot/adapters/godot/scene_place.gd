@@ -52,6 +52,12 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
+	return Kept.thing("read %s %s %s" % [file, tangents, GlbLoader.lods], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
+## What is worked out from a stone's file is kept on disk (adapters/godot/kept.gd), until the file or one of these is another. what: with its scale, and all that is asked
+const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd"]
+static func _of_stone(mi: MeshInstance3D, what: String, make: Callable) -> Variant:
+	var from: Array = mi.get_meta("from"); return Kept.thing("%s %s %d %s %.6f" % [what, from[0], from[1], GlbLoader.lods, mi.transform.basis.x.length()], [from[0]] + BY, make)
+static func _read_now(file: String, tangents: bool) -> Dictionary:
 	var out := {"drawn": [], "blocks": []}; var sc := GlbLoader.load_scene(file, tangents)
 	if sc == null: push_error("ScenePlace: no file %s: run tools/fetch_assets.py" % file); return out
 	for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
@@ -105,8 +111,8 @@ func _stones(list: Array, rubble: Array) -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = _skin_of(rocks, s.piece, s.get("coat", ""), mi.mesh.get_aabb().size.length() * mi.transform.basis.x.length(), sand, bank)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
-			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
+			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
+			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:
@@ -185,7 +191,7 @@ static func _block(f: String) -> Array:
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
-	var m := ShadowCopy.for_maps(mi.mesh, mi.transform.basis.x.length()) if MAP_COPIES else null; if m == null: return
+	var m: ArrayMesh = _of_stone(mi, "maps", ShadowCopy.for_maps.bind(mi.mesh, mi.transform.basis.x.length())) if MAP_COPIES else null; if m == null: return
 	var q := MeshInstance3D.new(); q.name = "Copy_map"; q.mesh = m; q.material_override = mi.material_override; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	q.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1); mi.add_child(q)
 
@@ -195,7 +201,7 @@ const SCREEN_ERR := 0.18
 const BENDS := 0.15            # each colony is bent on its own, no point by more than this share of its size (look/coral_own.gdshaderinc)
 var _screen := PackedVector3Array()
 func _to_screen(mi: MeshInstance3D) -> void:
-	_screen.append_array(mi.transform * ShadowCopy.inner(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR))
+	var it: PackedVector3Array = _of_stone(mi, "screen %s" % SCREEN_ERR, ShadowCopy.inner.bind(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR)); _screen.append_array(mi.transform * it)
 
 func _reef(list: Array) -> void:
 	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
