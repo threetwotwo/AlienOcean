@@ -1214,7 +1214,7 @@ def _smooth_ring(P, reach=0.012, step=0.002):
 # major, moon wrasse; landmarks: kit w/lobes.py): the longer lobe is longer by 4 to 9 % where no lobe is turned away from the camera, the fan leans 1 to 8 degrees off the stalk's own way and more in a
 # turn, the fork's foot lies 1 to 9 degrees off the middle, and the upper lobe ends in a point where the lower one is blunt.
 LOBES = dict(long=1.06, lean=-4.0, fork=-2.5, blunt=0.6)      # DEFAULT for a tail whose record says nothing (skeleton.median.caudal.lobes): the upper lobe's length over the lower one's; which way the fan leans (degrees, + up); how far off its middle the fork's foot lies (degrees, + up); how blunt the lower lobe ends (0 as traced .. 1)
-LOBE_FROM = 0.25, 0.75      # DEFAULT: ... all of it comes in between these shares of a lobe's length, so the fan still leaves the stalk along its skin
+LOBE_FROM = 0.1, 1.0       # DEFAULT: ... all of it comes in between these shares of a lobe's length: from past the root, so the fan still leaves the stalk along its skin, and over the whole lobe, one clean sweep (from 0.25 to 0.75 each lobe had a knee half way, the moon wrasse, 27 Dec)
 LOBE_BLUNT = 0.016          # DEFAULT (SL): at 1 the lower lobe's tip is rounded over this much of its outline
 
 
