@@ -5,6 +5,7 @@
 - `core/m04_body/hand_grip.gd` closes on the palm's measured skin, finds where the thumb waits while the thing comes in and its way round it, and keeps the hand between a bar's feet (`slide`); `core/m04_body/arm_hold.gd` works it out beside the game and plays it finger by finger; `core/m04_body/hand_rig.gd` free fingers trail; `core/m04_body/body_lengths.gd` takes the hand's joints from `girl_bind.json` where the hand brought its own.
 - `look/girl_light.gdshader` fold_soft, set for her hands in `adapters/godot/girl_model.gd`.
 - Tools: `tools/hand_moves.gd` (every step of a way without a picture), `tools/girl_hold_film.gd` CAM=at_l (a still camera at the thing), `tools/girl_film.gd` CAM=hand_l (swims along with her hand; BONE=foot her foot).
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): all bubbles, shape, breath, froth, rings and the jets' trail
 - What you will see: her breath leaves in soft gulps by the flower grilles on her ears, a few big silver bubbles that wobble and small ones trailing after, not a thread of dots through the glass. A dive drags a white cloud down with her that breaks up and rises. Where a bubble opens at the surface it leaves a ring.
 - Cause of the old look: every bubble was a clean egg, so big ones read as marbles; bubbles of 1 to 3 mm cannot be seen from the player's camera; a dive let go of ten bubbles, where real water takes down more air than can be counted.
