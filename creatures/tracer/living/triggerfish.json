@@ -11914,7 +11914,7 @@
     "reach": 0.2,
     "soft": 0.15
    },
-   "film": 0.62,
+   "film": 0.7,
    "ray_film": 0.97,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
@@ -11977,7 +11977,7 @@
   ],
   "skeleton.median.d2.rays_show": 0.4,
   "skeleton.median.an.rays_show": 0.4,
-  "skeleton.median.caudal.rays_show": 1.0
+  "skeleton.median.caudal.rays_show": 0.7
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)",
  "living": {
