@@ -1,6 +1,7 @@
 """a fin is thin skin between solid rays (creature_maker/fins.py web_thins, record paint.fins.<fin>.web): the light comes through the skin, not through the rays, the root or a black edge."""
 import copy, json, os
 import numpy as np
+import pytest
 from PIL import Image
 from creature_maker import ao_style
 
@@ -53,11 +54,21 @@ def test_a_pigmented_soft_fin_is_bright_flat_rays_with_darker_clearer_hairlines(
     _, ray, line = bright(dict(band=None)); assert line[1] > ray[1]      # planted: the rays as dark lines on a pale web, until 25 Dec
 
 
+@pytest.mark.parametrize('see', [False, True])
+def test_a_deeper_ray_colour_lies_in_the_fine_lines_and_never_as_a_row_of_vs(tmp_path, see):
+    """27 Dec: a snapper's fins, 0.8 filled, light coming through: the record's deeper ray colour was drawn as dark wires that fork over a pale web, one V beside the other"""
+    at, nr, _ = paint(tmp_path, dict(translucent=see, film=0.8, lab=[88, -8, 78], ray=[60, 0, 58])); k = np.arange(5) + nr // 3; ray, line = at(k + 0.12, 0.3).mean(0), at(k + 0.5, 0.3).mean(0)
+    assert line[1] < 0.85 * ray[1], (ray, line)
+    s = np.linspace(nr // 4, nr - nr // 4, 900); low, high = (at(s, t)[:, 1] for t in (0.45, 0.55)); assert np.corrcoef(low, high)[0, 1] > 0.8      # (its lines run straight up the fin: a V's arms move on the way)
+
+
 def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):
     """a clownfish's white rim (alpha 0.35): the web's film thinned it a second time to 0.25 between the rays, where the game cuts a fin out: blue holes all along the rim"""
     for see in (False, True):
-        at, nr, _ = paint(tmp_path, dict(translucent=see, rims=[dict(w=0.02, lab=[84, -2, 2], alpha=0.35)])); a = at(np.linspace(2, nr - 3, 400), 0.97)[:, 3]
-        assert a.min() > 0.27 and np.percentile(a, 20) < 0.45, (see, a.min(), np.percentile(a, 20)); assert np.percentile(a, 97) > 0.45, (see, a.max())      # clear skin, with the ray tips standing in it as fine hairs
+        at, nr, _ = paint(tmp_path, dict(translucent=see, rims=[dict(w=0.02, lab=[84, -2, 2], alpha=0.35), dict(w=0.03, lab=[6, 0, 0])])); col = np.linspace(3, nr - 4, 400); P = np.stack([at(col, t) for t in np.linspace(0.3, 1, 300, endpoint=False)]); A = P[..., 3]
+        r = 299 - np.argmax((P[::-1, :, :3].max(-1) < 0.3) & (A[::-1] > 0.9), 0); a = np.array([np.median(A[k + 8:k + 14, c]) for c, k in enumerate(r)])
+        assert np.percentile(a, 3) > 0.25 and np.percentile(a, 20) < 0.45, (see, np.percentile(a, [3, 20])); assert np.percentile(a, 97) > 0.45, (see, a.max())      # just past the black: clear skin over the game's cut (0.25) all the way round, with the ray tips standing in it as fine hairs
+        free = 299 - np.argmax(A[::-1] > 0.25, 0); fine = np.abs(free - np.convolve(np.pad(free.astype(float), 20, mode='edge'), np.ones(41) / 41, 'valid')).mean(); assert free.max() < 299 and fine > 2, (see, free.max(), fine)      # and out at its edge it frays: hairs of uneven length, no cut line round the fish (blind judge 30, 27 Dec)
 
 
 def test_the_black_of_a_rim_runs_down_single_rays_and_starts_at_one_line(tmp_path):

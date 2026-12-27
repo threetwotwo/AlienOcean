@@ -22,3 +22,12 @@ ridges (`tools/blockout/tree_grain.gd` + `.py`, run once after every bake of the
 Run these three again when a tree moves or "base", "fill" or "turn" in `world_dress/light/coral_trees.json` change. The picture: `tools/blockout/place_keyframe.gd -- --shot res://world_dress/keyframes/forest_gate.json`.
 
 Round 6 (24 Dec 2026): the 36 cliffs of the ground are layered rock (`tools/blockout/forest_cliffs.py <work folder>`, after `forest_gate.py`, before the bake; run it once per layout, it moves the corals that stood there). The sun stands at "turn" 4, to the right of the gate: it lights the whole girl of the key frame and still leaves shadows on the sand.
+
+The new Grandmother (27 Dec 2026; Gary, on the pictures and the film: "Much better", then yes to putting her in). She alone of the giants is grown by the tools in `tools/reef/kit/giants/`: about 31,000 living cords in one
+skin, violet old wood with young gold and apricot strands climbing it, a crown in separate clouds of small heads, a hollow lined with small blue-green polyps. Two doors on the sand, and up her chimney into the crown: she is a crossing of ways.
+1. `grandmother.py` grows the cords and lays the ways through her (`grow.py`, `settle.py`, `cords.py`), `finish.py` paints and thins them (1.3 million triangles in 16 blocks, each with its own coarser levels) and finds the polyps' places,
+   `tools/blockout/coral_trees_bake.gd` bakes them to `assets/world/giants_r1`, `check.py` measures her (one closed body, free ways, clouds in the crown).
+2. `tools/blockout/giant_in_place.py old.json new.json grandmother look.npz homes.json ../giants_r1/grandmother` writes the level with her in it and moves the small corals from her old feet to her new ones (none in the hollow).
+3. The forest's light is worked out anew (the three commands of round 5, `--rock=.44,.22,.28`, out to `assets/world/giants_r1/light.res`).
+Drawn by `CoralForest._drawn` (a tree that comes in blocks), `look/giant_coral.gdshaderinc` and `adapters/godot/giant_polyps.gd`. Pictures and films: `tools/blockout/giant_look.gd`. The water is clearer since she came ("silt" 1.5, before 2.4; "deep" .6, before .72).
+To go back to the old Grandmother: in `profile.json` tree 0 is again `grandmother`, `light_grid` again `res://assets/world/coral_trees/light.res` (both files stay in the store), or take `profile.json` and `world_dress/light/coral_trees.json` from before this change.

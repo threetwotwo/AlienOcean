@@ -55,7 +55,9 @@ var corners := PackedVector3Array()
 static var behind := OS.get_environment("AO_REEF_BEHIND") != "0"
 var _alone := PackedByteArray()                      # per entry: only the eye sees its batch (its shadow and the mirror's picture come from copies), so rows may be left out
 var _hid := PackedByteArray()                        # per colony: 1 = behind a stone. The picks read it, so it is only changed while none runs
+var _aside := PackedByteArray()                      # worker only: per colony 1 = beside the picture, 3 = its shadow too (_set_aside)
 var _eye_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows the eye was given
+var _lit_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows whose light copies throw a shadow
 var _look_task := -1; var _look_parts := []; var _look_us := []; var _look_eye := Vector3(1e9, 1e9, 1e9); var _look_fwd := Vector3.ZERO; var _hid_eye := Vector3(1e9, 1e9, 1e9)
 var _look_all := false; var _still_eye := Vector3(1e9, 1e9, 1e9); var _dear := PackedFloat32Array()      # per colony: the distance (squared) within which it is drawn with DEAR triangles or more; empty = to be worked out again
 var behind_ms := 0.0      # what the last job took on all its threads together (checks)
@@ -285,6 +287,7 @@ func _eye() -> Vector3:
 
 ## The pick view: the camera's frustum widened by margin_deg on every side, as [right, up, forward, tan half-width, tan half-height]
 ## ([] = everything round the eye). A frustum, not a cone: a cone round the screen's diagonal gave the GPU 2x what it drew.
+## Its last two numbers are a tighter frustum, for what the eye alone is given (eye_margin).
 static func view_of(cam: Camera3D, margin_deg: float, shrink := 1.0) -> Array:
 	if cam == null: return []
 	var vp := cam.get_viewport().get_visible_rect().size
@@ -292,8 +295,20 @@ static func view_of(cam: Camera3D, margin_deg: float, shrink := 1.0) -> Array:
 	var hh := atan(tan(hv) * vp.x / maxf(1.0, vp.y))
 	var m := deg_to_rad(margin_deg)
 	if WorldRoot.sea_air > 0.0: hv += deg_to_rad(SEA_LIFT_DEG)      # from the air: the sea's bend lifts what stands under it into the picture
-	var b := cam.global_transform.basis
-	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5)), SHADE_REF_H * 0.5 / tan(deg_to_rad(cam.fov * 0.5))]
+	var b := cam.global_transform.basis; var e := minf(m, deg_to_rad(eye_margin(cam.fov)))
+	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5)), SHADE_REF_H * 0.5 / tan(deg_to_rad(cam.fov * 0.5)), tan(minf(hh + e, 1.5)), tan(minf(hv + e, 1.5))]
+
+## Through the glass she holds up the picture narrows to 32 degrees and she turns slower by as much (ObserveCamera.look_scale), but the corals within TURN_DEG round it were still given to the eye, at the
+## fine levels of a long lens: at full zoom beside the domes 7.8 million triangles in every frame, half of them outside the picture (26 Dec 2026). The eye's own batches (_alone) now get a margin that narrows
+## with the lens, and nothing that lies behind her; the shadows and the mirror keep the wide one, for they come from outside the picture too. Same picture. AO_REEF_EYE_TIGHT=0 = the wide one for all.
+static var eye_tight := OS.get_environment("AO_REEF_EYE_TIGHT") != "0"
+const EYE_MIN_DEG := 5.0
+static func eye_margin(fov: float) -> float:
+	return clampf(TURN_DEG * tan(deg_to_rad(fov * 0.5)) / tan(deg_to_rad(37.0)), EYE_MIN_DEG, TURN_DEG) if eye_tight else TURN_DEG
+## How far she may turn before the next pick, as a cosine: half of what the eye's margin holds
+func _turn_cos() -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cos(deg_to_rad((eye_margin(cam.fov) if cam != null else TURN_DEG) * 0.5))
 
 ## A level's window per metre of radius with the shading floor (SHADE_K): it starts no nearer than where the colony is SHADE_K
 ## sqrt(tris) px wide, and ends where the next level may start. The finest level always starts at 0 (no hole).
@@ -347,6 +362,7 @@ func _view() -> Array:
 	if v.size() >= 5 and is_inside_tree():     # the view's axes in this cell's frame too (see _eye)
 		var ib := global_transform.basis.orthonormalized().inverse()
 		v[0] = ib * v[0]; v[1] = ib * v[1]; v[2] = ib * v[2]
+		if sun_way != Vector3.ZERO and v.size() == 8: v.append(ib * sun_way); v.append(water_at - global_position.y)
 	return v
 
 func _sort(eye: Vector3) -> void:
@@ -393,13 +409,47 @@ func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:     
 				if d[i] < minf(win.x * r, END) - PICK_MARGIN or d[i] >= minf(win.y * r, END) + PICK_MARGIN: continue
 			keep.append(j)
 		_wide[m] = keep
+	_set_aside(eye, view, d)
 	_pick_fine(eye, slack)
+
+## Which of the corals given stand wholly beside the picture (1), and throw their shadow beside it too (3): for the batches of the eye alone and of the sun alone (_alone). Judged by the coral's own box
+## (`corners`; without one: never left out), the shadow by that box drawn down the sun's way, in the picture and in the water's mirror. Worker thread, after the wide pass.
+const SHADE_FAR_M := 14.0      # so far a shadow is followed: from the highest coral to the lowest sand
+const SHADE_SOFT_M := 0.4      # ... and so much wider it is there, for the sun is 3 degrees wide
+static var sun_way := Vector3.ZERO      # to the sun, world space (WorldRoot sets it, and where the water's face lies); none = every shadow is kept
+static var water_at := 0.0
+func _set_aside(eye: Vector3, view: Array, d: PackedFloat32Array) -> void:
+	var n := seat.size(); var on := eye_tight and view.size() >= 8 and not pick_all and WorldRoot.sea_air <= 0.0 and corners.size() == n * 8 and not _alone.is_empty()
+	_aside.resize(n if on else 0)
+	if not on: return
+	_aside.fill(0); var done := PackedByteArray(); done.resize(n)
+	var x: Vector3 = view[0]; var y: Vector3 = view[1]; var z: Vector3 = view[2]; var th: float = view[6]; var tv: float = view[7]
+	var sides: Array[Vector3] = [(x - z * th).normalized(), (-x - z * th).normalized(), (y - z * tv).normalized(), (-y - z * tv).normalized(), -z]      # out of the picture through each side
+	var sun: Vector3 = view[8] if view.size() >= 10 else Vector3.ZERO; var glass: float = view[9] if view.size() >= 10 else 0.0; var seen_in := sides.map(func(q: Vector3) -> Vector3: return Vector3(q.x, -q.y, q.z)); var eye2 := Vector3(eye.x, 2.0 * glass - eye.y, eye.z)
+	var down := -sun * SHADE_FAR_M
+	for m in draw_mm.size():
+		if _alone[m] == 0: continue
+		var ids: PackedInt32Array = draw_ids[m]
+		for j: int in _wide[m]:
+			var i := ids[j]; if done[i] == 1: continue
+			done[i] = 1; var a := i * 8; if corners[a] == corners[a + 7]: continue
+			if not _beside(a, eye, sides, Vector3.ZERO, 0.0): continue
+			_aside[i] = 1
+			if sun != Vector3.ZERO and _beside(a, eye, sides, down, SHADE_SOFT_M) and _beside(a, eye2, seen_in, down, SHADE_SOFT_M): _aside[i] = 3
+
+## Is box `a` (drawn out along `way`) wholly beyond one side of a view?
+func _beside(a: int, eye: Vector3, sides: Array, way: Vector3, soft: float) -> bool:
+	for s: Vector3 in sides:
+		var least := minf(0.0, way.dot(s)) - s.dot(eye) - soft; var out := true
+		for k in 8: if corners[a + k].dot(s) + least <= 0.0: out = false; break
+		if out: return true
+	return false
 
 ## The wide pass's survivors against each one's exact window, slack metres wider at both ends. Worker thread, as _pick.
 func _pick_fine(eye: Vector3, slack: float) -> void:
 	var nm := draw_mm.size()
 	var first := _rows.size() != nm
-	if first: _rows.resize(nm); _eye_rows.resize(nm)
+	if first: _rows.resize(nm); _eye_rows.resize(nm); _lit_rows.resize(nm)
 	var out := _fresh.duplicate() if _fresh.size() == nm else []; out.resize(nm)
 	var changed := PackedInt32Array()
 	for m in nm:
@@ -411,13 +461,16 @@ func _pick_fine(eye: Vector3, slack: float) -> void:
 				var i := ids[j]; var r := radius[i]; var l := seat[i].distance_to(eye)
 				if l >= minf(win.x * r, END) - slack and l < minf(win.y * r, END) + slack: near.append(j)
 			keep = near
-		var seen := keep
-		if not _hid.is_empty() and m < _alone.size() and _alone[m] == 1:
-			seen = PackedInt32Array()
-			for j in keep: if _hid[ids[j]] == 0: seen.append(j)
-		if not first and keep == _rows[m] and seen == _eye_rows[m]: continue
-		_rows[m] = keep; _eye_rows[m] = seen; changed.append(m)
-		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, keep, eye, all) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen))
+		var seen := keep; var lit := keep      # what the eye is given, and what throws a shadow
+		if not (_hid.is_empty() and _aside.is_empty()) and m < _alone.size() and _alone[m] == 1:
+			seen = PackedInt32Array(); var hid := not _hid.is_empty(); var aside := not _aside.is_empty()
+			for j in keep: if not (hid and _hid[ids[j]] == 1 or aside and _aside[ids[j]] > 0): seen.append(j)
+			if aside:
+				lit = PackedInt32Array()
+				for j in keep: if _aside[ids[j]] < 3: lit.append(j)
+		if not first and keep == _rows[m] and seen == _eye_rows[m] and lit == _lit_rows[m]: continue
+		_rows[m] = keep; _eye_rows[m] = seen; _lit_rows[m] = lit; changed.append(m)
+		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, lit, eye, all if lit.size() == keep.size() else _packed(m, lit)) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen))
 		out[m] = all
 	_fresh = out; _fresh_new = changed
 
@@ -712,7 +765,7 @@ func _process(dt: float) -> void:
 		var v := _view()
 		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 		var ch := _set_fpx(v)
-		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
+		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < _turn_cos():
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
 			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
 		elif new or fine_pick and eye.distance_to(_fine_eye) > FINE_M:
@@ -729,7 +782,7 @@ func idle() -> bool:
 	var v := _view()
 	var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 	if v.size() >= 6 and _fpx > 0.0 and absf(float(v[5]) / _fpx - 1.0) >= 0.05: return false
-	return _eye().distance_to(_fine_eye if fine_pick else _last_eye) <= (FINE_M if fine_pick else MOVE_M) and f.dot(_last_fwd) >= cos(deg_to_rad(TURN_DEG * 0.5))
+	return _eye().distance_to(_fine_eye if fine_pick else _last_eye) <= (FINE_M if fine_pick else MOVE_M) and f.dot(_last_fwd) >= _turn_cos()
 
 ## Adds collision shapes for up to budget_ms (nearest the eye first); returns true when all are in. budget_ms < 0: all now.
 ## One static body and one area per 16 m chunk, its shapes added while it is out of the space and put in the space once (adding

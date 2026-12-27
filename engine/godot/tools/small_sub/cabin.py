@@ -60,4 +60,4 @@ def console(X,Y,Z):      # a tongue that grows out of the sill between the scree
 def dash_all(X,Y,Z): return smin(dash(X,Y,Z),console(X,Y,Z),.05)
 FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,pilot=pilot,pilot_shell=pilot_shell)
 HINGE=(-.80,0.,Z0-.03)
-def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step)
+def build(name,step=.0105): return made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step,half=False)

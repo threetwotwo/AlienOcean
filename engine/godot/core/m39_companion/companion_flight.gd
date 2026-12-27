@@ -30,7 +30,7 @@ var swap_t := 0.0; var bob := 0.0; var lost := false
 var look_at = null            # Vector3 it looks at, null = where she goes
 var errand = null             # Vector3 it goes to and waits at instead of its place beside her, null = none
 
-func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false
+func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF
 
 ## critically damped spring, exact for any dt -> [x, v]
 static func _spring(x: float, v: float, goal: float, half: float, dt: float) -> Array:
@@ -55,7 +55,7 @@ func _ask_rock(dt: float, her: Dictionary, env) -> void:
 	ask_t += dt
 	while ask_t > ASK / SIDES.size() - 1e-6 or rock_at.size() < SIDES.size():
 		var s: float = SIDES[ask_i]; ask_i = (ask_i + 1) % SIDES.size(); ask_t = maxf(0.0, ask_t - ASK / SIDES.size()); var p := seat(her, s); var c := 0.0
-		if s != 0.0: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
+		if s != 0.0 and her.vel.length() > 0.03: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
 		rock_at[s] = c + _in_rock(p, her, env)
 
 func _in_rock(p: Vector3, her: Dictionary, env) -> float:
@@ -72,6 +72,8 @@ const SEE := 1.3      # m: how far round himself he asks for rock at most: the b
 const FREE := RADIUS + 0.12      # m: rock beyond this does not make a place worse
 const ASK := 0.1; const SIDES := [1.0, -1.0, 0.0]      # s between two looks for rock on the same side
 var rock_at := {}; var ask_t := 0.0; var ask_i := 0
+var errand_vel := Vector3.ZERO; var lands := false      # the errand moves with a ship; it is that ship's lid (atlas_perch.gd): over it the ship's ball no longer keeps him off
+const OVER_LID := 0.94      # he is over the lid within 20 degrees of straight up
 var ship_yaw := NAN      # which way the ship faced a tick ago
 func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vector3.ZERO) -> void:
 	bob += dt
@@ -87,16 +89,16 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	if errand == null and side != 0.0 and Vector2(rel.x, rel.z).dot(Vector2(to.x, to.z)) < 0.0 and rel.length() < 2.2 and not her.get("busy", false) and not her.has("hull"):
 		goal = her.pos + Vector3(-sin(her.yaw), 0, -cos(her.yaw)) * LEAD + Vector3.UP * 0.35
 	var ships: Array = her.get("others", []).duplicate()
-	if her.has("hull"): ships.append({"pos": her.pos, "vel": her.vel, "r": her.hull})
+	if her.has("hull") and not (lands and (pos - her.pos).normalized().y > OVER_LID): ships.append({"pos": her.pos, "vel": her.vel, "r": her.hull})
 	if not her.has("hull"): goal = _round(goal, her.pos, ROUND_HER)      # his way never leads through her
 	for o: Dictionary in ships: goal = _round(goal, o.pos, o.r + SHIP_CLEAR)
 	# rock cannot be nearer to a point than to him less the way between them: often that alone says it is free, without asking again
 	var see := clampf(snappedf(FREE + (her.vel.length() + pos.distance_to(goal) * PULL + 0.5) / YIELD_ROCK + 0.05, 0.1), 0.6, SEE)      # as far as he needs to stop
-	var wall: Dictionary = env.nearest_surface(pos, see) if env != null else {}; var room: float = see if wall.is_empty() else wall.dist
+	var wall: Dictionary = _wall(see, env) if env != null else {}; var room: float = see if wall.is_empty() else wall.dist
 	if env != null and room - pos.distance_to(goal) < RADIUS + 0.12: goal = _free(goal, env, 3)
 	goal.y = minf(goal.y, water_top - RADIUS - 0.1)
 	lost = goal.distance_to(pos) > LOST
-	var hv: Vector3 = her.vel if errand == null else Vector3.ZERO; var soft := Vector3.ZERO
+	var hv: Vector3 = her.vel if errand == null else errand_vel; var soft := Vector3.ZERO
 	if not wall.is_empty() and wall.dist < RADIUS + 0.12: soft = wall.normal * (RADIUS + 0.12 - wall.dist) * 14.0
 	# his seat before a ship swings round with its nose: without that part of the speed he drifts out sideways in every bend
 	if her.has("hull"):
@@ -106,6 +108,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	var p0 := pos
 	# the flight itself in steps of 1/120 s at most, so it is the same at every tick rate; her place and the goal glide on with her
 	var fast: float = SHIP_SPEED if her.has("hull") else MAX_SPEED; var most: float = SHIP_THRUST if her.has("hull") else THRUST
+	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO      # over a lid he stands against the water at the ship's own speed, or he would hang half a metre behind it
 	var n := maxi(1, ceili(dt * 120.0 - 1e-6)); var h := dt / n; goal -= hv * dt
 	for i in n:
 		goal += hv * h; var want := (hv + (goal - pos) * PULL).limit_length(maxf(fast, vel.length() * 0.98))
@@ -115,18 +118,22 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		if not wall.is_empty():      # and never faster toward rock than he can stop
 			var into: float = -want.dot(wall.normal); var may: float = maxf(0.0, wall.dist + (pos - p0).dot(wall.normal) - RADIUS - 0.08) * YIELD_ROCK
 			if into > may: want += wall.normal * (into - may)
-		var thrust := ((want - vel) * sharp + soft).limit_length(most * (1.0 + (HASTE - 1.0) * (sharp - 4.0) / maxf(DODGE, 0.01))); var w := vel - now; var v0 := vel
+		var thrust := ((want - vel) * sharp + soft + hold).limit_length(most * (1.0 + (HASTE - 1.0) * (sharp - 4.0) / maxf(DODGE, 0.01))); var w := vel - now; var v0 := vel
 		push = push.lerp(thrust, 1.0 - exp(-h / RAMP)); vel = (vel + (push - w * (DRAG_LIN + DRAG_QUAD * w.length())) * h).limit_length(SHIP_SPEED); pos += (v0 + vel) * 0.5 * h
 	if env != null and room - pos.distance_to(p0) < RADIUS: _stay_out(env)
 	if pos.y > water_top - RADIUS: pos.y = water_top - RADIUS; vel.y = minf(vel.y, 0.0)
+	face(dt, her, hv)
+
+## Where he faces. level = 1: he stands on something, no leaning
+func face(dt: float, her: Dictionary, hv: Vector3, level := 0.0) -> void:
 	# where it faces: what it looks at, else where she goes (Thalassa: yaw spring, thrust lean, bank into the turn)
 	var l: Vector3 = (look_at - pos) if look_at != null else (hv if hv.length() > 0.3 else her.look)
 	if Vector2(l.x, l.z).length() > 0.05:
 		yaw_to += clampf(wrapf(atan2(-l.x, -l.z) - yaw_to, -PI, PI), -TURN_MAX * dt, TURN_MAX * dt)      # a big turn is taken calmly
 		var ty := yaw + wrapf(yaw_to - yaw, -PI, PI); var s := _spring(yaw, yaw_v, ty, TURN_HALF, dt); yaw = wrapf(s[0], -PI, PI); yaw_v = s[1]
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw)); var right := Vector3(-fwd.z, 0, fwd.x)
-	var s2 := _spring(pitch, pitch_v, clampf(asin(clampf(l.normalized().y, -0.82, 0.82)) - push.dot(fwd) * 0.022, -0.62, 0.52), LEAN_HALF, dt); pitch = s2[0]; pitch_v = s2[1]
-	var s3 := _spring(roll, roll_v, clampf(yaw_v * 0.22 - push.dot(right) * 0.028, -0.34, 0.34), LEAN_HALF, dt); roll = s3[0]; roll_v = s3[1]
+	var s2 := _spring(pitch, pitch_v, clampf(asin(clampf(l.normalized().y, -0.82, 0.82)) - push.dot(fwd) * 0.022, -0.62, 0.52) * (1.0 - level), LEAN_HALF, dt); pitch = s2[0]; pitch_v = s2[1]
+	var s3 := _spring(roll, roll_v, clampf(yaw_v * 0.22 - push.dot(right) * 0.028, -0.34, 0.34) * (1.0 - level), LEAN_HALF, dt); roll = s3[0]; roll_v = s3[1]
 
 ## The speed he asks for never closes on her faster than he can still give way: when she turns into him he slides out with her, before they meet.
 func _clear_of_her(want: Vector3, her: Dictionary, ago: float) -> Vector3:
@@ -147,7 +154,23 @@ func _round(goal: Vector3, c: Vector3, keep: float) -> Vector3:
 	if o.length() >= keep - 0.02 or q.distance_to(goal) < 0.05 or q.distance_to(pos) < 0.05: return goal
 	o += Vector3.UP * 0.25 * keep; return c + o.normalized() * keep * 1.25
 
+## The nearest rock within `see`. The rock that was nearest a moment ago is still there: a ball that just holds it finds the nearest one now, and touches far less coral than the whole of `see`
+## (beside the grazers' stone in the calm garden .03 ms instead of .26, in every tick that he stands close to it).
+var wall_at = null      # the point of rock that was nearest, null = none known
+func _wall(see: float, env) -> Dictionary:
+	if wall_at != null:
+		var r := ceilf((pos.distance_to(wall_at) + 0.02) * 20.0) / 20.0
+		if r < see:
+			var n: Dictionary = env.nearest_surface(pos, r)
+			if not n.is_empty(): wall_at = n.point; return n
+	var w: Dictionary = env.nearest_surface(pos, see); wall_at = null if w.is_empty() else w.get("point"); return w
+
+var free_of := Vector3.INF; var free_to := Vector3.INF      # the last place asked for and what it became: within a centimetre of it the answer is the same
 func _free(p: Vector3, env, times: int) -> Vector3:
+	if p.distance_to(free_of) < 0.01: return p + free_to - free_of
+	free_of = p; free_to = _freed(p, env, times); return free_to
+
+func _freed(p: Vector3, env, times: int) -> Vector3:
 	for i in times:
 		var n: Dictionary = env.nearest_surface(p, FREE)
 		if n.is_empty() or n.dist >= RADIUS + 0.12: break
@@ -157,7 +180,7 @@ func _free(p: Vector3, env, times: int) -> Vector3:
 func _stay_out(env) -> void:
 	for i in 3:
 		var n: Dictionary = env.nearest_surface(pos, RADIUS + 0.1)
-		if n.is_empty() or n.dist >= RADIUS: return
+		if n.is_empty() or n.dist >= RADIUS - 0.0005: return      # (pushed out to just there, it would else ask twice more for a hair's breadth)
 		pos += n.normal * (RADIUS - n.dist); vel -= n.normal * minf(vel.dot(n.normal), 0.0)
 
 func basis() -> Basis: return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)

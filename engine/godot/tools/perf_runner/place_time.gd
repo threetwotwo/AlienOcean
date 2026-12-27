@@ -1,14 +1,18 @@
-## Place time 0.3.0 (60 fps thread, 25 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
+## Place time 0.4.0 (60 fps thread, 27 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
 ## game stands still, vsync off; then parts are left out in turn, each between two untouched readings. Run by mac_session.sh (step garden_level) or
 ##   godot --path . --script res://tools/perf_runner/place_time.gd -- --record <profile.json> --views views.json --out DIR [--secs 4] [--questions "mirror,corals"] [--windowed] [--count] [--ride 1.5]
+## --only a,b: these views alone. --water net_long=0,net_soft=1: the level's water with other settings than its record's.
 ## --ride: afterwards she is carried along the record's way in at so many metres a second, with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
 ## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
-## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
+## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; "life" = the game runs on and each of what lives here is taken out in turn, drawing and thinking (Atlas, the small sub, the schools, she herself); "glass" = through her glass at its full zoom, with the questions about what it is given; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
 extends SceneTree
 
-var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "4", "--questions": "", "--ride": "0"}
+var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "4", "--questions": "", "--ride": "0", "--water": "", "--only": ""}
 const Clock := preload("res://tools/perf_runner/perf_runner.gd")
 var m: KitPlay; var g: GameRoot; var at_ := Vector3.ZERO; var to_ := Vector3.FORWARD
+const O := preload("res://core/m06_observe/observe_camera.gd"); var glass := false
+const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife"}      # what lives here -> its node's name (the subs are a group)
+const GLASS_ASKS := ["corals", "sand", "stones", "sun_shadows", "glass_cut", "sand_tiles", "behind_stones"]
 var rows := []; var count := "--count" in OS.get_cmdline_user_args()      # triangles only, for a slow machine: a few frames a question and no times
 
 func _initialize() -> void:
@@ -24,12 +28,23 @@ func _v(q: Array) -> Vector3: return Vector3(q[0], q[2] + LagoonWaterField.SURFA
 var stand_ := Vector3.ZERO; var hold := false      # she stays where the view puts her: her drift moved the ledge's triangles by .1 million from one run to the next (25 Dec)
 func _aim() -> void:
 	if hold: g.girl.body.global_position = stand_; g.girl.body.velocity = Vector3.ZERO; g.girl.body.motor.swimmer.vel = Vector3.ZERO
+	if m.kit != null: m.kit.want_up = glass
+	if glass: Input.action_press("thrust")
 	var d := to_ - at_; g.cam.yaw = atan2(-d.x, -d.z); g.cam.pitch = atan2(d.y, Vector2(d.x, d.z).length())
 
 func _wait(s: float, frames := 10) -> void:
 	var t := Time.get_ticks_usec() + int(s * 1e6); var n := 0
 	if count: t = 0; frames = mini(frames, 16 if frames >= 20 else 2)
 	while Time.get_ticks_usec() < t or n < frames: _aim(); await process_frame; n += 1
+
+## Through the glass the lens itself is set, after the camera's own step: moved by moving her, it swung 1.6 to 9 m off its place (27 Dec)
+var pinned := false
+func _pin(_tick = 0) -> void:
+	if pinned: g.cam.look_at_from_position(at_, to_)
+
+func _glass_down() -> void:
+	hold = false; pinned = false
+	if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)
 
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
 func _clock(secs: float) -> Dictionary:
@@ -54,8 +69,18 @@ func _run() -> void:
 	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace: place = q
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
-		"deep_net": [func(): CausticsMap.DEEP = false, func(): CausticsMap.DEEP = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
+		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),
+		"spray_hidden": [func(): SeaSpray.UNDER = false, func(): SeaSpray.UNDER = true], "sand_tiles": [func(): SandTiles.on = false, func(): SandTiles.on = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
 	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
+	if a["--water"] != "":      # other settings of this level's water than its record has: all programs are built anew with their numbers, once
+		var by: Object = instance_from_id(WorldRoot.level_water.by); var now_ := WorldRoot.level_water.duplicate(); for k in ["by", "id"]: now_.erase(k)
+		for p in a["--water"].split(","): now_[p.get_slice("=", 0)] = float(p.get_slice("=", 1))
+		WorldRoot.set_level_water(now_, by); g._applied_hours = -99.0; print("PLACE water ", a["--water"]); await _wait(15.0 if float(a["--secs"]) >= 1.0 else 1.0, 20)
+	for n: String in LIFE:
+		var those: Array = get_nodes_in_group("vessels") if n == "small_sub" else root.find_children(LIFE[n], "Node", true, false)
+		if not those.is_empty(): ask[n] = [_life.bind(those, false), _life.bind(those, true)]
+	if g.girl.mq != null: ask["her drawing"] = fx.call(g.girl.mq, "visible", false, true)
+	if place: ask["glass_cut"] = [_pick.bind(place.cell, false), _pick.bind(place.cell, true)]
 	if place and place.cell.screen: ask["behind_stones"] = [func(): ReefCell.behind = false, func(): ReefCell.behind = true; place.cell._look_eye = Vector3(1e9, 1e9, 1e9)]      # "without" = the corals behind the stones given too: it saves less than nothing
 	if place:
 		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
@@ -64,16 +89,26 @@ func _run() -> void:
 	var share := root.scaling_3d_scale; ask["a quarter of the pixels"] = fx.call(root, "scaling_3d_scale", share * 0.5, share)
 	if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT and Graphics.wanted() == "quality":      # what the smaller finished picture brings (Gary's pick B): this one saves less than nothing
 		ask["enlarged to every line"] = [func(): Graphics.picture_lines(root, 0); root.scaling_3d_scale = Graphics.QUALITY_SCALE, func(): Graphics.canvas(root, "quality"); root.scaling_3d_scale = share]
-	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys() + ["suit_room", "redraw"]
+	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys().filter(func(n): return not LIFE.has(n) and not n in ["her drawing", "glass_cut"]) + ["suit_room", "redraw"]
 	var secs := float(a["--secs"])
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
+		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
+		if view[0] == "life_school": _to_school()
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
-		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; hold = false      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
+		var how: String = view[3] if view.size() > 3 else ""; var eyes := how == "eyes"; await _glass_down()      # "eyes" = as she sees it herself, "brief" = how fast it runs, no questions
 		g.cam.shot = "first_person" if eyes else "explore"
 		if eyes: for i in 3: await _wait(1.0, 12); b.global_position += at_ - g.cam.global_position      # her head stands before her middle
-		stand_ = b.global_position if eyes else at_; hold = true
+		if how == "glass":
+			glass = true; stand_ = at_; hold = true; var tries := 0
+			while (m.kit.cam_core.zoom < O.ZOOM_MAX - 0.05 or m.kit.cam_core.blend < 0.99) and tries < 300: tries += 1; m.kit.cam_core._zoom_spr.reset(O.ZOOM_MAX); await _wait(0.02, 1)      # (turned up at once: on a slow machine the way there took minutes)
+			if not g.ticked.is_connected(_pin): g.ticked.connect(_pin)
+			pinned = true; await _wait(1.0, 10)
+			print("PLACE %-8s the lens stands %.2f m from its place" % [view[0], g.cam.global_position.distance_to(at_)])
+			if tries >= 300: print("PLACE %-8s the glass did not zoom in: %.2f" % [view[0], m.kit.cam_core.zoom])
+		stand_ = b.global_position if eyes else stand_ if glass else at_; hold = true
+		print("PLACE at %s, %d s" % [view[0], Time.get_ticks_msec() / 1000])
 		await _wait(6.0 if secs >= 1.0 else 1.0, 20)      # the maps round her are drawn anew, the light settles, the programs are built
 		if eyes and place and place.bodies and PolypField.on:
 			var tries := 0
@@ -83,7 +118,8 @@ func _run() -> void:
 			while not place.cell.idle(): _aim(); await process_frame
 		var run := await _clock(secs)      # the game running
 		if "suit_room" in names and view[0] in ["arrival", "ledge"]: await _suit_room(secs)
-		g.clock.paused = true; await _wait(1.0); var base := await _clock(secs)
+		var asks: Array = [] if how == "brief" or names.is_empty() else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
+		g.clock.paused = how != "life"; await _wait(1.0); var base := await _clock(secs)
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(view[0] + ".jpg"), 0.92)
 		var R := RenderingServer; var tris := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "eye": _eye(), "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
@@ -91,7 +127,8 @@ func _run() -> void:
 		var steps: Array = base.get("passes", {}).keys(); steps.sort_custom(func(x, y): return base.passes[x] > base.passes[y])
 		for k in steps.slice(0, 24): print("PLACE %-8s on the card %-44s %6.2f ms" % [view[0], k, base.passes[k]])
 		if "redraw" in names and view[0] == "ledge": await _redraw(w, 1 if count else 8)
-		for n: String in names if how != "brief" else []:
+		if how == "life" and not asks.is_empty() and view[0] == "life_garden": await _thinks(maxf(secs * 2.0, 1.0))
+		for n: String in asks:
 			if not ask.has(n): continue
 			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
 			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
@@ -99,8 +136,39 @@ func _run() -> void:
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left, the eye's %s)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000, row.parts[-1].eye_left]); base = again
 			_save()
 		_save()
-	if float(a["--ride"]) > 0.0: await _ride(float(a["--ride"]))
+	if float(a["--ride"]) > 0.0: await _glass_down(); await _ride(float(a["--ride"]))
 	print("PLACE done"); quit()
+
+## To where the grazing school is now, 3 m from its middle on a side with open water between
+func _to_school() -> void:
+	var q: Node = root.find_child("Graze", true, false)
+	if q == null or q.graze.fish.is_empty(): return
+	var mid := Vector3.ZERO; for f in q.graze.fish: mid += f.pos / q.graze.fish.size()
+	for up: float in [0.5, 1.2]:
+		for k in 12:
+			var p := mid + Vector3(cos(k * TAU / 12.0) * 3.0, up, sin(k * TAU / 12.0) * 3.0)
+			if q.graze.clear.call(p, mid + Vector3.UP * 0.3) and q.graze.clear.call(p, p - Vector3.UP * 0.8): at_ = p; to_ = mid; return
+	print("PLACE life_school: no open side, so from where the list says")
+
+## Something alive taken out of the running game and put back: neither drawn nor thinking
+var _all := []
+func _life(those: Array, on: bool) -> void:
+	for q: Node in those: q.visible = on
+	if not on: _all = g._plugs.duplicate(); g._plugs = _all.filter(func(p): return not p[0] in those)
+	elif not _all.is_empty(): g._plugs = _all
+
+## What each thing with a mind of its own thinks a tick, on the processor: every plug stands behind a clock for a while
+class Clocked extends RefCounted:
+	var of: Node; var us := 0; var n := 0
+	func plug_tick(dt: float, services) -> void: var t := Time.get_ticks_usec(); of.plug_tick(dt, services); us += Time.get_ticks_usec() - t; n += 1
+
+func _thinks(secs: float) -> void:
+	var own: Array = g._plugs; var by := own.map(func(p): var c := Clocked.new(); c.of = p[0]; return [c, p[1]]); g._plugs = by; await _wait(secs, 60); g._plugs = own; var got := {}; var sum := 0.0
+	for c in by: var ms: float = c[0].us / 1000.0 / maxi(c[0].n, 1); sum += ms; if ms >= 0.005: got[String(c[0].of.name)] = got.get(String(c[0].of.name), 0.0) + snappedf(ms, 0.001)
+	rows.append({"view": "thinks", "ms_a_tick": got, "sum": sum, "ticks": by[0][0].n}); _save(); print("PLACE thinks, ms a tick: ", got, " together %.2f (%d ticks)" % [sum, by[0][0].n])
+
+## The corals picked by the lens (on) or by the wide pass, at once
+func _pick(c: ReefCell, on: bool) -> void: ReefCell.eye_tight = on; c._last_eye = Vector3(1e9, 0, 0)
 
 ## What the thick suit's say in her pose costs (core/m04_body/suit_room.gd): its own time on the processor, a call, and the frame with and without it. The game runs, or she is not posed
 class Timed extends RefCounted:

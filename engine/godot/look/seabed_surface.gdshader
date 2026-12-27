@@ -12,7 +12,6 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
-varying vec3 v_gap;   // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
 varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
@@ -74,11 +73,10 @@ uniform float fluor_night = 0.0;      // the same pigments under the glow of the
 #include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
 #include "res://look/coral_own.gdshaderinc"      // each coral a little bent and stretched on its own (0 = not)
 #include "res://look/coral_macro.gdshaderinc"
-varying float v_turn;      // how much a wet skin turns inside this pixel
+varying vec3 v_skin;      // three in one, fragment() to light(): how much a wet skin turns inside this pixel, its velvet, the screen's shade here (for "gap_dark"). A Mac's shader has 31 slots, the cloud's 32, 16 of them Godot's own (tests/test_shader_slots.gd)
 #include "res://look/coral_skin.gdshaderinc"      // stone, flesh, fan, sponge: how a coral answers light
 #include "res://look/coral_tones.gdshaderinc"
 uniform float velvet_k = 0.0;      // 1 = this place's corals wear a soft rim of light (look/coral_skin.gdshaderinc velvet_rim)
-varying float v_velvet;
 varying vec3 skin_f;     // the paint of its fuzz
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 #include "res://look/hide_skin.gdshaderinc"       // a big shark's skin (off unless hide_k); its place on the straight body travels in CUSTOM0
@@ -119,7 +117,7 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
-	float v_tip = 0.0;      // the living end of an arm (look/coral_life.gdshaderinc); not a varying: a shader may have 32
+	float v_tip = 0.0;      // the living end of an arm (look/coral_life.gdshaderinc); not a varying: a Mac has room for 31
 	if (sheet_k > 0.0 && v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
 		// 22 Dec: the noise steps on each frame wherever frames are averaged (sea_god.y, 0 without TAA), so the veil comes out as a
 		// veil. It stood still on the screen before, and every fan's skin was drawn as a sieve of dots.
@@ -150,10 +148,10 @@ void fragment() {
 		vec3 lf_n = NORMAL, lf_a = ALBEDO; coral_life_relief(2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
 		NORMAL = lf_n; ALBEDO = lf_a;
 	}
-	float s_ao = screen_ao(SCREEN_UV); v_gap = vec3(1.0);
+	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0);
-	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_velvet = coral_fuzz(dot(NORMAL, VIEW)) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_velvet) * mix(0.55, 1.0, s_ao); }
+	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(NORMAL, VIEW)) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = w_up(wnorm);
@@ -162,7 +160,7 @@ void fragment() {
 		v_fr = w_fill_here(wpos, wnorm, z, up);
 		AO = ao_reef(min(AO, s_ao), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		v_fr *= ao_own(AO, ALBEDO, reef_tier >= 0 ? 1.0 : 0.0);
-		if (reef_gap_dark > 0.0) v_gap = sun_in(s_ao, vec2(0.25, 0.9), reef_gap_dark, ALBEDO, 1.0);
+		v_skin.z = s_ao;
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up);   // nits; Godot applies the exposure
@@ -172,9 +170,9 @@ void fragment() {
 	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
 	EMISSION += nemo_b * s_ao;
 	vec3 fill_side = w_fill_at(z, 0.5);
-	if (fuzz) EMISSION += mix(1.0, 0.35, life_lit) * v_velvet * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * (reef_fill_form > 0.0 ? w_fill_at(z, up) : fill_side);
-	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_velvet : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
-	v_turn = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_turn);
+	if (fuzz) EMISSION += mix(1.0, 0.35, life_lit) * v_skin.y * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * (reef_fill_form > 0.0 ? w_fill_at(z, up) : fill_side);
+	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_skin.y : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
+	v_skin.x = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_skin.x);
 	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * fill_side * s_ao;
 }
 void light() {
@@ -189,13 +187,13 @@ void light() {
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
-	if (LIGHT_IS_DIRECTIONAL) sun_k *= v_gap;
+	if (LIGHT_IS_DIRECTIONAL && reef_gap_dark > 0.0) sun_k *= sun_in(v_skin.z, vec2(0.25, 0.9), reef_gap_dark, ALBEDO / fr, 1.0);      // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
-	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_velvet * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), life_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
+	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), life_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
-	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
+	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_skin.x) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
 	if (sheet_k > 0.0 && v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
 		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;

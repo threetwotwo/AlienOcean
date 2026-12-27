@@ -35,8 +35,8 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 	var dir := String(rec.dir)
 	for t: Array in rec.trees:
 		var at := Vector3(float(t[1][0]), float(t[1][2]) + surface_y, -float(t[1][1])); var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(float(t[3]))).scaled(Vector3.ONE * float(t[2])), at)
-		var mi := MeshInstance3D.new(); mi.mesh = load(dir.path_join(t[0] + ".res")); mi.material_override = mat; mi.transform = xf; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_instance_shader_parameter("tree_hue", HUES[int(t[4]) % HUES.size()]); add_child(mi)
+		var mi := MeshInstance3D.new(); mi.transform = xf; add_child(mi)
+		for one: MeshInstance3D in _drawn(mi, dir.path_join(t[0])): one.material_override = mat if mi.mesh != null else _giant(); one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; one.set_instance_shader_parameter("tree_hue", HUES[int(t[4]) % HUES.size()])
 		var sh := MeshInstance3D.new(); sh.mesh = load(dir.path_join(t[0] + "_shade.res")); sh.transform = xf; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
 		each.append(mi)
@@ -62,6 +62,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 	_far = _life.duplicate(); _far.set_shader_parameter("reef_end_m", FAR_END); _far.set_shader_parameter("fluor_k", _own_glow)      # (these wear their own paint, which already is the colour seen)
 	if skin > 0.0:      # "skin": 1 = the picture's corals wear the calm garden's living skin (look/coral_life.gdshaderinc): each colony its own tone, a dark heart, a pale growing edge, relief up close
 		_skin = _far.duplicate(); _skin.set_shader_parameter("life_k", skin); _skin.set_shader_parameter("velvet_k", skin); _skin.set_shader_parameter("life_heart", Vector2(0.10, 0.15)); _skin.set_shader_parameter("life_root", 0.3)      # (their dark hearts are traced, tools/blockout/coral_depth.gd: the skin's own guess on top made the roots black)
+		_skin.set_shader_parameter("life_fuzz", 0.0); _skin.set_shader_parameter("life_glow", 0.0)      # no velvet in here: it darkens the skin to under half and gives the light back only where the sun shines on its hairs. In these caves nothing did, and every coral went dark and blue (26 Dec)
 	for q: Array in rows:
 		if kit.has(q[0]): group.get_or_add("%s|%d|%d" % [q[0], floori(float(q[1][0]) / CHUNK), floori(float(q[1][1]) / CHUNK)], []).append(q)
 	for k: String in group:      # a bed: one kind of coral in one block of water, with one batch for each of its levels
@@ -132,9 +133,29 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 		_shapes[key] = s
 	return _shapes[key]
 
+var polyps := {}               # a giant's tree -> its open polyps near the eye
+var giant: ShaderMaterial      # the skin of the giants that come in blocks (look/giant_coral.gdshader)
+func _giant() -> ShaderMaterial:
+	if giant == null: giant = ShaderMaterial.new(); giant.shader = load("res://look/giant_coral.gdshader")
+	return giant
+## A tree as it is drawn. The largest come in blocks (<name>_parts.res, meta "parts": [mesh, ...]; tools/reef/kit/giants/finish.py): inside a crown 40 m wide only the blocks near her need their finest level, and those behind her none.
+func _drawn(mi: MeshInstance3D, path: String) -> Array[MeshInstance3D]:
+	if not ResourceLoader.exists(path + "_parts.res"): mi.mesh = load(path + ".res"); return [mi]
+	var out: Array[MeshInstance3D] = []
+	for m: Mesh in load(path + "_parts.res").get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = m; mi.add_child(one); out.append(one)
+	if GiantPolyps.on and ResourceLoader.exists(path + "_polyps.res"): var q := GiantPolyps.new(); q.setup(path + "_polyps.res", _giant()); add_child(q); q.transform = mi.transform; polyps[mi] = q
+	return out
+## The meshes of one tree (its number or name): one, or one for each block.
+func meshes(who: Variant) -> Array[Mesh]:
+	var mi: MeshInstance3D = named[who] if who is String else each[int(who)]; var out: Array[Mesh] = []
+	if mi.mesh != null: out.append(mi.mesh)
+	for c in mi.get_children(): out.append((c as MeshInstance3D).mesh)
+	return out
+
 func mood(who: Variant, k: float) -> void:
 	var mi: MeshInstance3D = each[int(who)] if not who is String else named.get(who)
-	if mi != null: mi.set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
+	if mi == null: return
+	for one in ([mi] if mi.mesh != null else mi.get_children()): one.set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
 
 ## The young tree in the lit sand by the stump: how tall it stands, m (0.15 after the night of the eggs, then 0.5, 1.2); 0 = not there yet.
 func sapling(tall: float) -> void:
@@ -153,7 +174,10 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 		if game == null: set_process(false); return
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
-	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
+	if n != _night:
+		_night = n; var skins: Array[ShaderMaterial] = [mat]; if giant != null: skins.append(giant)
+		for t in polyps: skins.append(polyps[t].material_override)
+		for m in skins: m.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
 	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n); _far.set_shader_parameter("fluor_night", n); if _skin != null: _skin.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
