@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""hero_upright.py 0.2.0 (hero corals thread, 26 Dec 2026): four tall corals of clearly different build. Gary, 26 Dec: "See in which ways you can lessen the copy and paste look. Complexity and grouping and
+"""hero_upright.py 0.3.0 (hero corals thread, 26 and 27 Dec 2026): four tall corals of clearly different build. Gary, 26 Dec: "See in which ways you can lessen the copy and paste look. Complexity and grouping and
 verticality etc". Three round thickets of one build made up two thirds of the garden's lilac, so any two neighbours had the same outline whatever their turn and size. Each shape here follows a growth of its own:
   g  antler   few long arms, wide apart, that fork seldom and reach to one side (Acropora on open sand, in still water)      h  tower   one leaning column with side arms all round, long below, short above (Acropora loripes, Seriatopora towers)
   i  shelves  a bare stem that opens into three level shelves of arms grown together, each out to another side (Acropora clathrata)      j  worn   an old crown, one half alive and tall, the other broken off to stubs, with young shoots and the fallen arm at its foot
+  k  mound    a broad crown of many arms, higher on one side      l  hill  a tall leaning one      m  bank  a long low one, open in the middle      = the LARGE finger bushes, 1.4 to 1.8 m, that replace small thickets laid over 2.2 times their size (their
+     arms came out as thick six-sided posts). They grow as the small ones do (hero_staghorn.grow: all shoots at once, each stops where a neighbour stands), with the small ones' arms: a larger bush has more arms, not thicker ones
 Arms are as thick as a thicket's (1.3 times shape e of hero_staghorn.py, the size most stand at), so a tall one is more coral and not a small one blown up. Stand them at .8 to 1.2 times their size.
 usage: hero_upright.py <out dir> <version> [g_lilac ...]      -> kf_thicket_<shape>_<paint>_<version>.glb and four coarser levels      (option --grey: the bare forms only, as .npz)
 """
@@ -14,12 +16,16 @@ from calm_tips import calm
 
 ST = .014      # one step of growth
 UP = np.array([0, 1.0, 0])
-WAYS = {**H.WAYS, "violet": ("#5a3684", "#a27dcc", "#dfc4ee"), "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0"), "teal": ("#236a70", "#3c9f98", "#a4dccb")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
-FAR = {3: (4, .030, 1.0), 4: (3, .055, .88)}      # the two farthest levels: sides of an arm, how far its line may be straightened (m), share of the arms kept
+WAYS = {**H.WAYS, "violet": ("#5a3684", "#a27dcc", "#dfc4ee"), "bluebell": ("#5b4ba8", "#8b78d6", "#beaef0"), "orchid": ("#9c66c4", "#c692d8", "#e8c2e8"), "teal": ("#236a70", "#3c9f98", "#a4dccb")}      # bluebell as the garden's lead dyed the staghorns of the same hill, 26 Dec
+FAR = {3: (4, .030, 1.0), 4: (3, .055, .88), "crown": {3: (4, .050, .88), 4: (3, .11, .66)}}      # the two farthest levels: sides of an arm, how far its line may be straightened (m), share of the arms kept
 BUMPS = {"g": .0215}      # metres between the small cups on its arms: at 4 m against open water the smooth antler looked too clean (a judge and the garden's threads, 26 Dec)
-SEED = {"g": 5, "h": 9, "i": 4, "j": 12}
+SEED = {"g": 5, "h": 9, "i": 4, "j": 12, "k": 3, "l": 5, "m": 8}
 TRIS = (12000, 6000, 2000, 0, 0)      # of the skin itself; then far()
-FINE = {"g": (24000, 9000, 2400, 0, 0)}      # bumps need them
+CROWN = {"k": dict(W=.92, D=.84, H=.98, stems=17, flat=1.0, bud=.083, room=.076, seed=27, clear=.45, keep=.06, free=.20, first=.16, lift=.6, lobe=.12, base=.17),
+         "l": dict(W=.74, D=.70, H=1.34, stems=12, flat=1.0, bud=.083, room=.076, seed=58, clear=.35, keep=.06, free=.22, first=.18, lift=.4, lobe=.16, base=.08),
+         "m": dict(W=1.25, D=.82, H=.78, stems=19, flat=1.12, bud=.083, room=.076, seed=20, clear=.45, keep=.06, free=.20, first=.16, lift=.6, lobe=.14, base=.19)}
+LEAN = {"k": (.12, .05), "l": (.24, -.08), "m": (-.06, .10)}      # how far the crown leans for each metre of height
+FINE = {"g": (24000, 9000, 2400, 0, 0), **{k: (36000, 12000, 3400, 0, 0) for k in CROWN}}      # bumps, and three times the arms, need them
 
 
 class Colony:
@@ -112,8 +118,22 @@ def bumps(S, SH, RR, gap, g):      # every arm carries small cups all round, lar
         P, r = SH[j]["P"], RR[j]; i = int(len(P) * g.uniform(.30, .62)); t = K.unit(P[i + 1] - P[i - 1]); o = K.unit(np.cross(t, g.normal(size=3))); o = K.unit(o + UP * .3 + t * .4); L = g.uniform(.080, .125); S.cone(P[i] + o * r[i] * .6, P[i] + o * (r[i] + L), .021, .017, .010)
 
 
-GROW = {"g": antler, "h": tower, "i": shelves, "j": worn}
-FOOT = {"g": .150, "h": .165, "i": .160, "j": .27}      # narrow and flat: on a sloping rock a wide one shows its underside like a skirt
+def crown(shape):
+    def f(c):
+        S, st = H.grow(**CROWN[shape]); A = H.age(S, st); g = c.g; lx, lz = LEAN[shape]; side_ = g.uniform(0, 6.28); hurt = set()
+        for j, (s, a) in enumerate(zip(S, A)):
+            P = s["P"] + np.c_[lx * np.maximum(s["P"][:, 1], 0) ** 1.3, 0 * a, lz * np.maximum(s["P"][:, 1], 0) ** 1.3]; q = P[-1] - P[0]; low = P[-1][1] < .62 * CROWN[shape]["H"]
+            lost = s["par"] in hurt; broke = not lost and s["order"] == 1 and low and np.cos(np.arctan2(P[-1][2], P[-1][0]) - side_) > .45 and g.random() < .45      # one side of the skirt took a blow: stubs, and what they carried is gone
+            r = np.interp(a, [0, .10, .45, 1.1], [.0225, .0265, .036, .056]) * g.uniform(.92, 1.08)
+            if lost: hurt.add(j); P, r = P[:0], r[:0]
+            elif broke: hurt.add(j); k = max(int(len(P) * g.uniform(.35, .6)), 6); P, r = P[:k], r[:k]
+            c.S.append(dict(P=P, r=r, par=s["par"], dead=float(broke), end=True))
+        k = np.cumsum([len(s["P"]) > 4 for s in c.S]) - 1; c.S = [{**s, "par": int(k[s["par"]]) if s["par"] >= 0 else -1} for s in c.S if len(s["P"]) > 4]
+    return f
+
+
+GROW = {"g": antler, "h": tower, "i": shelves, "j": worn, **{k: crown(k) for k in CROWN}}
+FOOT = {"g": .150, "h": .165, "i": .160, "j": .27, "k": .30, "l": .21, "m": .30}      # narrow and flat: on a sloping rock a wide one shows its underside like a skirt
 
 
 def build(shape, way="lilac"):
@@ -143,8 +163,8 @@ def paint(V, F, N, S, W, shape, way):      # as a thicket's: the open water a po
     L = build.lines; g = np.random.default_rng(SEED[shape] + 60); allP = np.concatenate([p for p, _ in L]); back = np.concatenate([np.arange(len(p) - 1, -1, -1) * ST for p, _ in L]); thick = np.concatenate([r for _, r in L]); dead = np.concatenate([np.full(len(s["P"]), s["dead"]) for s in build.shoots])
     de, i = cKDTree(allP).query(V); new = np.exp(-(back[i] / .058) ** 1.5) * (de < thick[i] + .022) * (1 - dead[i]) * np.clip(V[:, 1] / .05 - 1, 0, 1); sky = H.open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (W @ sky); new = .5 * new + .5 * (W @ new)
-    heart, live, tip = map(K.srgb, WAYS[way]); young = 1 - np.clip((back[i] - .10) / .75, 0, 1) * .55      # old wood is deeper in colour than this year's arms
-    a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.34 + V[:, 1] / .55, 0, 1) * (.55 + .45 * young); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; C = C * (1 + .07 * K.mottle(V))[:, None]
+    heart, live, tip = map(K.srgb, WAYS[way]); young = 1 - np.clip((back[i] - .10) / .75, 0, 1) * .55      # a crown has so many ends that full pale ones turned the whole bush cream in the sun (t, two lines down); old wood is deeper in colour than this year's arms
+    a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.34 + V[:, 1] / .55, 0, 1) * (.55 + .45 * young); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None] * (.65 if shape in CROWN else 1.); C = C * (1 - t) + tip * t; C = C * (1 + .07 * K.mottle(V))[:, None]
     spots = [(p, .055) for s in build.shoots if s["dead"] for p in s["P"][3::3]] + [(s["P"][min(8, len(s["P"]) - 1)], .08) for s in build.shoots if s["par"] < 0 and not s["dead"] and g.random() < .3]      # what broke is dead to its foot; elsewhere a patch crept up from below
     gone = CW.patches(V, N, spots, g) if spots else np.zeros(len(V)); V, N, gone = CW.erode(V, F, N, gone, .0030, .0018, W, g); C = CW.paint(C, gone, V, N, g)
     old = np.clip((.035 - V[:, 1]) / .06, 0, 1)[:, None]; C = C * (1 - old) + K.srgb("#8f8276") * (.42 + .30 * sky[:, None]) * old      # the crust over the stone is old and bare
@@ -152,7 +172,7 @@ def paint(V, F, N, S, W, shape, way):      # as a thicket's: the open water a po
 
 
 def far(V, F, at, lv, shape):      # the coral from its own lines, as much of it on the screen as the full skin has. A skin cut down to 600 triangles ends in torn spikes
-    sides, tol, share = FAR[lv]; R = FOOT[shape]; foot = [(np.array([[0, -.07, 0], [0, 0, 0], [0, .05, 0]]), np.array([R * 1.1, R * .85, R * .4]))]; L = build.lines; sheets = []
+    sides, tol, share = (FAR["crown"] if shape in CROWN else FAR)[lv]; R = FOOT[shape]; foot = [(np.array([[0, -.07, 0], [0, 0, 0], [0, .05, 0]]), np.array([R * 1.1, R * .85, R * .4]))]; L = build.lines; sheets = []
     if build.floor: L = L[:1]
     for mids in build.floor:      # a shelf is one thin sheet from here on, its rim going in and out with the arms' ends
         m = mids[::1 if lv == 3 else 3]; n = len(m); q = np.array([Q[int(len(Q) * .28)] for Q in m]); e = np.array([Q[-1] - (Q[-1] - Q[0]) * .10 * (k % 2) for k, Q in enumerate(m)]); c = m[0][0]; t = np.array([0, .040, 0]); x = np.r_[q + t, e + t, e - t * .3, [c + t * .5, c - UP * .07]]
