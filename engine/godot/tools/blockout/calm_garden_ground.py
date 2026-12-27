@@ -125,7 +125,7 @@ def meet(X, Y, Z, canyons, slide=None):
 
 
 def main():
-    """python3 tools/blockout/calm_garden_ground.py: lays meet() into the ground as it stands (sandboxes/calm_garden/ground.b64 and ground_far.glb) without making the garden anew"""
+    """python3 tools/blockout/calm_garden_ground.py: lays meet() into the ground as it stands (sandboxes/calm_garden/ground.b64 and ground_far.glb) without making the garden anew. Once only: it starts from the ground as it was before (git show <commit>:.../ground.b64)"""
     import base64, json, os, struct, types
     G = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); rec = os.path.join(G, 'sandboxes/calm_garden/profile.json'); Z, x0, y0 = sand_of(rec); X, Y = np.meshgrid(np.arange(Z.shape[1]) + x0, np.arange(Z.shape[0]) + y0)
     N = meet(X, Y, Z, os.path.join(G, 'sandboxes/canyons/profile.json'), lambda z: Ground._slide(types.SimpleNamespace(cell=1.0), z)); D = N - Z; print('ground: %d m2 moved, %.1f to %.1f m' % ((np.abs(D) > .02).sum(), D.min(), D.max()))
@@ -133,7 +133,7 @@ def main():
     f = os.path.join(G, 'assets/world/calm_garden/ground_far.glb'); b = bytearray(open(f, 'rb').read()); k = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + k]); has = j['meshes'][0]['primitives'][0]['attributes']
     def corners(what): a = j['accessors'][has[what]]; return np.frombuffer(b, '<f4', a['count'] * 3, 28 + k + j['bufferViews'][a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)
     v, n = corners('POSITION'), corners('NORMAL'); at = lambda A: map_coordinates(A, [-v[:, 2] - y0, v[:, 0] - x0], order=1, mode='nearest')
-    d = at(D); moved = np.abs(d) > .005; gy, gx = np.gradient(N); q = np.c_[-at(gx), np.ones(len(v)), at(gy)]; q /= np.linalg.norm(q, axis=1)[:, None]; v[:, 1] += d; n[moved] = q[moved]
+    w = v[:, 0] * LEG[0] - v[:, 2] * LEG[1] > MEET; d = np.where(w, at(N) - v[:, 1], 0); moved = np.abs(d) > .005; gy, gx = np.gradient(N); q = np.c_[-at(gx), np.ones(len(v)), at(gy)]; q /= np.linalg.norm(q, axis=1)[:, None]; v[:, 1] += d; n[moved] = q[moved]
     a = j['accessors'][has['POSITION']]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist(); t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); rest = bytes(b[20 + k:])
     open(f, 'wb').write(struct.pack('<4sIIII', b'glTF', 2, 20 + len(t) + len(rest), len(t), 0x4E4F534A) + t + rest)
     open(os.path.join(G, 'sandboxes/calm_garden/ground.b64'), 'w').write(base64.b64encode(np.round(N * 100).astype('<i2').tobytes()).decode()); print('%d of %d corners of the drawn ground moved' % (moved.sum(), len(v)))

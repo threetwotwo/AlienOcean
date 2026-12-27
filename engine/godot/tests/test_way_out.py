@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""The big rocks on the way out of the calm garden (sandboxes/calm_garden/way_out.json, tools/rock_cast/way_part.py), asked without the game. 27 Dec 2026, about 10 s.
+W1 both ways are open: rock no nearer than 1.5 m, 1.2 m of water under her   W2 the fallen stones lie on the sand as it is drawn, not under it (215 of 303 did)   W3 no drift is steeper than sand can stand, or the ground's surface paints it as bare hard ground
+W4 the small sub has 3.5 m of free water round it   W5 every file it names is there
+Usage: test_way_out.py [--fault under|steep|sub]      the fault must fail"""
+import json, os, sys
+import numpy as np
+G = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); sys.path[:0] = [os.path.join(G, "tools/rock_cast"), os.path.join(G, "tools/reef_rock")]
+from isle_build import Rock
+from rock_fall import Drifted
+from rock_way import Sand, read_glb
+FAULT = sys.argv[sys.argv.index("--fault") + 1] if "--fault" in sys.argv else ""; BOX = os.path.join(G, "sandboxes/calm_garden"); A = os.path.join(G, "assets/world/lagoon_keyframe/style_nemo"); fails = []
+def say(k, ok, text): fails.append(k) if not ok else None; print("PASS" if ok else "FAIL", k, text)
+D = json.load(open(os.path.join(BOX, "way_out.json"))); P = json.load(open(os.path.join(BOX, "profile.json"))); files = [os.path.join(G, f[6:]) for f in D["ground"]]; need = files + [os.path.splitext(f)[0] + ".sand" for f in files] + [os.path.join(A, q, s["piece"] + e) for s in D["stones"] for q in ("", "baked") for e in (".glb", ".sdf")]
+gone = [f for f in need if not os.path.exists(f)]; say("W5", not gone and "way_out.json" in P.get("beside", []), "files: %d of %d, named by the profile" % (len(need) - len(gone), len(need)))
+if gone: sys.exit("run tools/fetch_assets.py: " + ", ".join(gone[:3]))
+ground = Sand(BOX); sand = Drifted(ground, need[len(files)]); have = {}; rows = [(have.setdefault(s["piece"], Rock(os.path.join(A, s["piece"] + ".sdf"))), np.array(s["at"], float).reshape(3, 4)) for s in D["stones"]]; room = lambda p: np.min([k.far(p, M[:, :3], M[:, 3]) for k, M in rows], axis=0)
+for n, w in D["ways"].items():
+    w = np.array(w)[:, :3]; w = np.concatenate([a + (b - a) * np.linspace(0, 1, 12)[:, None] for a, b in zip(w[:-1], w[1:])]); r, u = room(w), w[:, 2] - sand(w[:, 0], w[:, 1]); say("W1", r.min() > 1.5 and u.min() > 1.2, "%s: rock %.1f m away at least, %.1f m of water under her" % (n, r.min(), u.min()))
+under = total = 0
+for r in D["rubble"]:
+    V = read_glb(os.path.join(A, r["piece"] + ".glb"))[0].astype(float)[::7]
+    for m in r["at"]: M = np.array(m).reshape(3, 4); v = V @ M[:, :3].T + M[:, 3]; total += 1; under += (v[:, 2] - sand(v[:, 0], v[:, 1]) + (1.0 if FAULT == "under" else 0) * -1).max() < 0
+say("W2", under <= 0.05 * total, "%d of %d stones lie wholly under the sand" % (under, total))
+g = sand.R.copy(); y, x = np.mgrid[:g.shape[0], :g.shape[1]]; Z = sand(sand.at[0] + x * sand.c, sand.at[1] + y * sand.c); Z = Z + g * (1.0 if FAULT == "steep" else 0); dy, dx = np.gradient(Z, sand.c); gy, gx = np.gradient(Z - g, sand.c); s = np.degrees(np.arctan(np.hypot(dx, dy))); bare = np.degrees(np.arctan(np.hypot(gx, gy))); q = np.stack([sand.at[0] + x * sand.c, sand.at[1] + y * sand.c, Z + 0.05], -1).reshape(-1, 3)
+on = (g > 0.03) & (room(q).reshape(g.shape) > 0.3) & (bare < 34); steep = (s[on] > 37).mean(); say("W3", steep < 0.01, "%.1f %% of the drift is steeper than 37 degrees (steepest hundredth: %.0f)" % (100 * steep, np.percentile(s[on], 99)))
+for v in P["vessels"]: at = np.array(v["at"], float) - ([-25, 14, 0] if FAULT == "sub" else [0, 0, 0]); far = min(np.linalg.norm(k.body @ M[:, :3].T + M[:, 3] - at, axis=1).min() for k, M in rows); up = at[2] - sand(at[:1], at[1:2])[0]; say("W4", far > 3.5 and up > 1.5, "%s: %.1f m to the nearest big rock, %.1f m over the sand" % (v["kind"], far, up))
+sys.exit(bool(fails))
