@@ -8364,7 +8364,8 @@
    "film": 0.93,
    "web": 1.0,
    "ray_film": 0.98,
-   "split": 0.5
+   "split": 0.5,
+   "hem": 0
   },
   "pectoral": {
    "lab": [

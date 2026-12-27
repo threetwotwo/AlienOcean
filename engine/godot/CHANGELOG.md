@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, fish maker thread): the Moorish idol
+- What you will see: nothing yet; no place casts it.
+- `core/m31_school/school_species.json` `moorish_idol` (a few together, ranging over the reef); assets/creatures/zanclus_cornutus_nemo r1_dec27 (new). tests/test_school.gd holds it to what the other close fish are held to.
+
 ## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
 - What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
 - Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.

@@ -43302,6 +43302,55 @@
    "bytes": 1729332,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_near.glb",
+   "md5": "f4f63b5c29914bf02f48d1a7ec01225a",
+   "bytes": 13480640,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish.glb",
+   "md5": "31aa6d7ec1a02c23409af790dbf24f9b",
+   "bytes": 3142524,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_LOD1.glb",
+   "md5": "50ae186026dbd2b1b7f928f0aee44400",
+   "bytes": 417688,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_LOD2.glb",
+   "md5": "57a81a4f379b75cf4e08bfe91573bb5b",
+   "bytes": 306920,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_base.png",
+   "md5": "bd056c8990d92f7a7fa0b5d6b1dca9c3",
+   "bytes": 86381,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_normal.png",
+   "md5": "22f06b503069709f1af0fb25447bf0cf",
+   "bytes": 29201,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_orm.png",
+   "md5": "66350f4af7425066414280522c915617",
+   "bytes": 13559,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }
