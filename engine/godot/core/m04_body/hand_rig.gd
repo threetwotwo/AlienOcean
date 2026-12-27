@@ -80,6 +80,7 @@ const FREE_MAX := 0.55                     # and the back of the hand leading ne
 const FREE_MIN := 0.20                     # a hand in the water is never the flat mitt: the drag opens it this far at most
 const HL := 0.11                           # s: the curl / spread springs
 const HL_OPEN := 0.075                     # s: opening into a reach is quicker
+const HL_WORK := 0.055                     # s: a hand at work on the water
 const HL_SETTLE := 0.16                    # s: on the surface the fingers settle into it more slowly
 const RELEASE_HYST := 0.0015              # m: (lever 1b) ... and only once its points are this far off the surface (no tick-to-tick see-saw on it)
 const RELEASE_RATE := 420.0               # deg/s: a finger the surface bent springs back at most this fast once it is free
@@ -148,6 +149,7 @@ var wander_wv := {"L": 0.0, "R": 0.0}
 var seek_v := {"L": 0.0, "R": 0.0}
 var stroke_w := {"L": 0.0, "R": 0.0}     # the stroke weight, eased (a stroke is a phase of the whole arm, not each jink of the hand)
 var stroke_wv := {"L": 0.0, "R": 0.0}
+var cup := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # deg at the knuckles: all fingers, and more toward the little finger (hand_water.gd)
 var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for or lay on a surface
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0
@@ -324,6 +326,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		var want := RELAX_WATER.lerp(RELAX_LAND, smoothstep(0.2, 0.8, gw))
 		var state := "free"
 		var hl := HL
+		var work: Array = (pose.get("work", {}) as Dictionary).get(k, [])
 		var wander := 0.0     # how much each finger drifts on its own (the free hand), eased (no step at a change of state)
 		if mode.begins_with("ride"):
 			want = GRIP; state = "grip"
@@ -343,6 +346,8 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			if sk > 0.25 and state == "free": state = "stroke"
 			var sc: Vector2 = (pose.get("scull", {}) as Dictionary).get(k, Vector2.ZERO)      # (27 Dec) the scull that turns her: the hand opens for the water, then its fingers come together and press
 			if sc != Vector2.ZERO: want = want.lerp(SCULL_OPEN, sc.y).lerp(SCULL_PRESS, sc.x); sk = maxf(sk, maxf(sc.x, sc.y)); state = "stroke"; hl = HL_OPEN
+			# (28 Dec, hand_water.gd) a hand at work on the water: open to take it, a shallow cup while it presses, and it lets go of it finger by finger
+			if not work.is_empty(): want = want.lerp(Vector2(work[1], work[2]), work[0]); sk = maxf(sk, work[0]); hl = lerpf(hl, HL_WORK, work[0]); state = "stroke"
 			# the free hand drifts on slow sines of its own (the two hands never mirror)
 			var ph := 0.0 if k == "L" else 2.3
 			want.x += (0.035 * sin(t * 0.61 + ph) + 0.02 * sin(t * 1.73 + 1.7 * ph)) * (1.0 - sk)
@@ -351,14 +356,14 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		# the water on the fingers: the palm leading opens them, the back of the hand leading closes them
 		if gw < 1.0 and state in ["free", "stroke", "release"]:
 			var pn := -hx.basis.z
-			want.x += clampf(-DRAG_K * hvs.dot(pn), -DRAG_MAX, DRAG_MAX) * (1.0 - gw)
+			want.x += clampf(-DRAG_K * hvs.dot(pn), -DRAG_MAX, DRAG_MAX) * (1.0 - gw) * (1.0 - (float(work[0]) if not work.is_empty() else 0.0))
 		since_touch[k] = 0.0 if state in ["reach", "surface", "grip"] else since_touch[k] + dt
 		# a hand tipped onto its fingertips (limb_reflex's tip hand, ~30-40 deg) holds its fingers long, pads down: the
 		# curled surface hand is the flat palm's
 		if state == "surface" and not plane.is_empty():
 			var steep := clampf(-hx.basis.y.normalized().dot(plane[1]) / 0.6, 0.0, 1.0)
 			want.x = lerpf(want.x, TIP_CURL, steep)
-		want.x = clampf(want.x, FREE_MIN if state in ["free", "stroke", "release"] else 0.0, FREE_MAX if state in ["free", "stroke", "release"] else 1.0); want.y = clampf(want.y, 0.0, 1.0)
+		want.x = clampf(want.x, FREE_MIN * (1.0 - (float(work[0]) if not work.is_empty() else 0.0)) if state in ["free", "stroke", "release"] else 0.0, FREE_MAX if state in ["free", "stroke", "release"] else 1.0); want.y = clampf(want.y, 0.0, 1.0)
 		var r1 := BM.Crit.step(curl[k], curl_v[k], want.x, 0.0, hl, dt)
 		curl[k] = r1.x; curl_v[k] = r1.y
 		var r2 := BM.Crit.step(spread[k], spread_v[k], want.y, 0.0, hl, dt)
@@ -367,6 +372,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		wander_w[k] = clampf(rw2.x, 0.0, 1.0); wander_wv[k] = rw2.y
 		var rs := BM.Crit.step(seek[k], seek_v[k], 1.0 if state == "surface" else 0.0, 0.0, HL, dt)
 		seek[k] = clampf(rs.x, 0.0, 1.0); seek_v[k] = rs.y
+		cup[k] = (cup[k] as Vector2).lerp(Vector2(work[3], work[4]) * float(work[0]) if not work.is_empty() and state == "stroke" else Vector2.ZERO, 1.0 - exp(-dt / 0.06))
 		# ---- the fingers
 		var n := -hx.basis.z      # the palm's side: flexion bends toward it
 		var info := {"state": state, "curl": curl[k], "spread": spread[k], "mcp": [], "pip": [], "dip": [], "abd": [], "flex": [],
@@ -383,6 +389,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var cj := _trail(k + nm, c, float(PLACE[nm]), dt) if own_thumb else Vector3.ONE * c
 			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, cj.y), 0.0)
 			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, cj.z)
+			a.x += cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
 			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
 			var d0 := hx.basis * (Basis(Vector3(0, 0, 1), deg_to_rad(-abd * ts)) * Vector3(0, 1, 0))

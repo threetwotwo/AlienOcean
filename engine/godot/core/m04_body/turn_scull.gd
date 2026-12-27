@@ -34,6 +34,7 @@ const TURN := Vector2(0.0, 3.05)       # rad: the forearm's roll at most, from t
 const ROLL := 14.0                     # rad/s it turns at most
 const LAG := 0.30                      # rad: the hand trails behind its wrist while it pushes, and flicks through after
 
+var leads := OS.get_environment("AO_GIRL_HANDS_WORK") != "0"      # (28 Dec) her hands lead (hand_water.gd bends the wrists); without: they trail
 var on := false
 var u := 0.0
 var side := 1.0            # +1: she turns to her left, her right arm is the outer one
@@ -132,7 +133,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 			if not _phi.has(s): _phi[s] = f0
 			_phi[s] = float(_phi[s]) + clampf((to - float(_phi[s])) * (1.0 - exp(-dt / 0.035)), -ROLL * dt, ROLL * dt)
 			var free := smoothstep(0.86, 1.0, u)      # its own hand again
-			hb = _hand(lerpf(_phi[s], f0, free), hinge, bent, fd, sg) * Basis(Quaternion().slerp(rest.orthonormalized().get_rotation_quaternion(), 1.0 - 0.8 * press) * Quaternion(Vector3.RIGHT, LAG * _flick() * press))
+			hb = _hand(lerpf(_phi[s], f0, free), hinge, bent, fd, sg) * Basis(Quaternion().slerp(rest.orthonormalized().get_rotation_quaternion(), 1.0 - 0.8 * press) * Quaternion(Vector3.RIGHT, (0.0 if leads else LAG) * _flick() * press))
 		out["hand" + s + "Mat"] = Transform3D(hb, ik.eff)
 		fingers[s] = Vector2(press, smoothstep(0.02, 0.12, u) * (1.0 - smoothstep(SWEEP.x, SWEEP.x + 0.12, u)) * k)
 	return out
