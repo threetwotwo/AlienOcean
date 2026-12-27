@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crest_grow.py 0.3.0 (rock cast, 27 Dec 2026): one buried rock under a group of corals that stands already. It comes out of the sand only where they grow, as a few broken crests; between them its beds run on under the sand.
+"""crest_grow.py 0.4.0 (rock cast, 27 Dec 2026): one buried rock under a group of corals that stands already. It comes out of the sand only where they grow, as a few broken crests; between them its beds run on under the sand.
 
 Gary, 26 Dec: "Corals are growing on the sand bed again n they aren't supposed to do?" The corals of a finished picture must not move, so here the rock is grown for their feet, not the corals set on a rock.
   1. WANTED  every foot asks for rock at its own height, a hand's breadth wider than the coral; feet that belong together (`groups`) make one crest, and between two crests stays sand (`apart`).
@@ -8,7 +8,9 @@ Gary, 26 Dec: "Corals are growing on the sand bed again n they aren't supposed t
   4. FEET    where a bed's top misses a foot by a few centimetres it swells to meet it.
   5. WEAR    seams wash out, chips and pits are cast_grow.py's.
 Record: {"seed", "feet": [[x, y, z, wide], ...] in the level's frame, "groups": [[numbers of feet], ...], "keep": [[x0, y0, x1, y1, metres to its left, to its right], ...] lanes that stay sand, "clear": [[x, y, r], ...] circles that stay sand,
-         "dip": deg, "toward": bearing the beds dip to (deg), "thick": [least, most], "apart": m of sand between two crests, "wide": how far past a coral its rock goes, "past": {"0": the same for one crest}, "most": m over the sand, "show": m of rock over the sand at the foot of a coral that is sunk in it}
+         "dip": deg, "toward": bearing the beds dip to (deg), "thick": [least, most], "apart": m of sand between two crests, "wide": how far past a coral its rock goes, "past": {"0": the same for one crest}, "slant": how far the second family of joints is from square to the first (.15 = 62 degrees), "wild": share of the joints that never opened (.4), "warp": how much the joints wander (1), "small": m2, a block smaller than this belongs to its neighbour, "most": m over the sand, "show": m of rock over the sand at the foot of a coral that is sunk in it}
+Or the outline comes from the island rock ("isle", 0.4.0): an island buried here shows a few square metres of its back, and that close its own relief, made for a rock 40 m long, is a smooth hump: it read as dough, and from behind as a crocodile (27 Dec, the garden's start). What shows of it is broken here once more, in beds and joints a hand and a foot wide: where it comes out, how high and which way it falls stays the island's.
+        "isle": {"stones": [{"piece", "at"}, ...], "from": folder of the pieces, "least": m over the sand that counts as out (.04)}; "groups" is then not needed: every patch that comes out is one, and feet that stand on none are left out
 usage: crest_grow.py <record.json> <level folder> <out.npz> [--cell 0.03]        prints how many feet touch rock. The piece's own frame is the level's, its origin at "at" in the file.
 """
 import argparse, json, math, os, sys, time
@@ -22,13 +24,43 @@ from scipy.ndimage import gaussian_filter, map_coordinates, label
 UNDER = 0.42      # m under the sand the beds go on, where they can never be seen
 
 
-def blocks(u, v, size, seed):      # the plan cut by two families of joints: a number for every block. Joints are not evenly spaced, rows are shifted
-    rng = np.random.default_rng(seed); a = np.cumsum(rng.uniform(0.55, 1.6, 200)) * size - 60 * size; i = np.searchsorted(a, u.ravel()); off = rng.uniform(0, 1, 400)[i] * size; j = np.floor((v.ravel() + off) / (size * rng.uniform(0.7, 1.7, 400)[i])).astype(int); return np.unique(i * 100003 + j, return_inverse=True)[1].reshape(u.shape)
+def blocks(u, v, size, seed, wild=0.0):      # the plan cut by two families of joints: a number for every block. Joints are not evenly spaced, rows are shifted. (Counted from the place itself: from the level's middle the rows ended 30 m out, and the garden's start broke in strips 4 m long)
+    rng = np.random.default_rng(seed); a = np.cumsum(rng.uniform(0.55, 1.6, 200)) * size + u.min() - 2 * size; i = np.searchsorted(a, u.ravel())
+    if wild: i = np.maximum.accumulate(np.where(np.random.default_rng(seed + 1).random(400) < wild, -1, np.arange(400)))[i]      # some joints were never opened: rows of one height and blocks of one size are a wall somebody built
+    off = rng.uniform(0, 1, 400)[i] * size; j = np.floor((v.ravel() + off) / (size * rng.uniform(0.7, 1.7 + 1.6 * wild, 400)[i])).astype(int); return np.unique(i * 100003 + j, return_inverse=True)[1].reshape(u.shape)
+
+
+def shown(r, isle, sand, P, wide, h):      # what of the buried island comes near the sand: its corners and triangles; and the feet that stand on it, at the height it has there
+    from scipy.spatial import cKDTree
+    from finish_head import read_glb
+    V, T = [], []; n = 0
+    for s in isle['stones']:
+        m = np.array(s['at'], float).reshape(3, 4); v, f = read_glb(os.path.join(isle['from'], s['piece'] + '.glb'))[:2]; v = v.astype(float) @ m[:, :3].T + m[:, 3]; k = (v[:, 2] > sand(v[:, 0], v[:, 1]) - 0.5)[f].any(1); u, q = np.unique(f[k], return_inverse=True); V.append(v[u]); T.append(q.reshape(-1, 3) + n); n += len(u)
+    V, T = np.concatenate(V), np.concatenate(T); z = np.array([max(V[i, 2]) if i else -99.0 for i in cKDTree(V[:, :2]).query_ball_point(P[:, :2], 0.09)]); on = z > sand(P[:, 0], P[:, 1]) + isle.get('least', 0.04); P = np.c_[P[on, :2], z[on]]; out = V[V[:, 2] > sand(V[:, 0], V[:, 1])]; at = np.array([*(out[:, :2].min(0) + out[:, :2].max(0)) / 2, 0.0]); at[2] = float(sand(at[:1], at[1:2])[0])
+    return dict(r), P, wide[on], at, (out[:, :2], V, T)
+
+
+def patches(skin, lo2, h, X, S, least, P, r):      # for every patch of rock that comes out: how far each place is from it (< 0 inside); and the height of the rock there
+    from rock_way import lay_down
+    hi = np.full(X.T.shape, -99.0); lay_down(skin[1], skin[2], lo2[0], lo2[1], h, np.full(hi.shape, 99.0), hi); hi = hi.T; lab, n = label(ND.binary_opening(hi - S > least, iterations=2)); size = np.bincount(lab.ravel()); keep = [k for k in range(1, n + 1) if size[k] * h * h > 0.15]; near = [np.where(lab == k, -ND.distance_transform_edt(lab == k), ND.distance_transform_edt(lab != k)) * h for k in keep]
+    q = ((P[:, :2] - lo2) / h).round().astype(int); mine = np.argmin([d[q[:, 0], q[:, 1]] for d in near], 0) if len(P) else np.zeros(0, int); r['groups'] = [np.flatnonzero(mine == g).tolist() for g in range(len(keep))]; return near, np.where(hi - S > least / 2, hi, -99.0)
+
+
+def grouped(B, few):      # splinters between two joints belong to the block they touch most: alone and a hand higher than what is round them they stand there like a fist
+    for _ in range(3):
+        n = np.bincount(B.ravel()); small = n[B] < few; out = B.copy()
+        if not small.any(): break
+        for b in np.unique(B[small]):
+            w = np.argwhere(B == b); lo, hi = np.maximum(w.min(0) - 1, 0), w.max(0) + 2; c = B[lo[0]:hi[0], lo[1]:hi[1]]; e = c[ND.binary_dilation(c == b) & (c != b)]
+            if len(e): out[B == b] = np.bincount(e).argmax()
+        B = np.unique(out, return_inverse=True)[1].reshape(B.shape)
+    return B
 
 
 def grow(r, level, h=0.03, log=print):
-    t0 = time.time(); rng = np.random.default_rng(r['seed']); sand = Sand(level); F = np.array(r['feet'], float); P, wide = F[:, :3], np.clip(F[:, 3], 0.15, 1.6); at = np.array([*P[:, :2].mean(0), 0.0]); at[2] = float(sand(at[:1], at[1:2])[0])
-    lo2 = P[:, :2].min(0) - 2.2; n2 = np.ceil((P[:, :2].max(0) + 2.2 - lo2) / h).astype(int); X, Y = np.meshgrid(lo2[0] + np.arange(n2[0]) * h, lo2[1] + np.arange(n2[1]) * h, indexing='ij'); S = sand(X.ravel(), Y.ravel()).reshape(X.shape); q = ((P[:, :2] - lo2) / h).T; over = P[:, 2] - map_coordinates(S, q, order=1); P[:, 2] += np.clip(r.get('show', 0.0) - over, 0, None)      # a coral sunk in the sand met its rock down there, where nobody sees it: the rock comes up to `show` over the sand and takes the sand's place round its foot
+    t0 = time.time(); rng = np.random.default_rng(r['seed']); sand = Sand(level); F = np.array(r['feet'], float); isle = r.get('isle'); P, wide = F[:, :3], np.clip(F[:, 3], 0.15, 1.6); at = np.array([*P[:, :2].mean(0), 0.0]); at[2] = float(sand(at[:1], at[1:2])[0])
+    if isle: r, P, wide, at, skin = shown(r, isle, sand, P, wide, h)
+    lo2 = (P[:, :2] if not isle else skin[0]).min(0) - 2.2; n2 = np.ceil(((P[:, :2] if not isle else skin[0]).max(0) + 2.2 - lo2) / h).astype(int); X, Y = np.meshgrid(lo2[0] + np.arange(n2[0]) * h, lo2[1] + np.arange(n2[1]) * h, indexing='ij'); S = sand(X.ravel(), Y.ravel()).reshape(X.shape); q = ((P[:, :2] - lo2) / h).T; over = P[:, 2] - map_coordinates(S, q, order=1); P[:, 2] += np.clip(r.get('show', 0.0) - over, 0, None)      # a coral sunk in the sand met its rock down there, where nobody sees it: the rock comes up to `show` over the sand and takes the sand's place round its foot
     # sand that stays
     free = np.full(X.shape, 9.0)
     for x0, y0, x1, y1, left, right in r.get('keep', []): a, b = np.array([x0, y0]), np.array([x1, y1]); d = b - a; L = np.linalg.norm(d); d /= L; s = (X - a[0]) * d[0] + (Y - a[1]) * d[1]; t = (X - a[0]) * -d[1] + (Y - a[1]) * d[0]; e = np.maximum(np.maximum(-s, s - L), 0); free = np.minimum(free, np.hypot(np.where(t > 0, np.maximum(t - left, 0), np.maximum(-t - right, 0)), e) - ((e == 0) & (t < left) & (t > -right)) * 0.3)
@@ -37,19 +69,23 @@ def grow(r, level, h=0.03, log=print):
     a = math.radians(r.get('toward', 215)); dip = np.array([math.cos(a), math.sin(a)]); st = np.array([-dip[1], dip[0]]); tilt = math.tan(math.radians(r.get('dip', 11))); u, v = X * dip[0] + Y * dip[1], X * st[0] + Y * st[1]; N = soft(0.5, 1); pu, pv = P[:, :2] @ dip, P[:, :2] @ st
     # which ground each crest asks for: a little past its corals, farther on its high side, where the bed ends in a step
     near = []
-    for g_, g in enumerate(r['groups']):
+    for g_, g in enumerate(r['groups'] if not isle else []):
         past = r.get('past', {}).get(str(g_), r.get('wide', 0.2)); m = np.full(X.shape, 9.0)
         for i in g: du, dv = u - pu[i], v - pv[i]; m = np.minimum(m, np.hypot(np.where(du < 0, np.maximum(-du - r.get('lip', 0.22), 0), du), dv) - 0.30 * wide[i] - past)
         near.append(m)
+    if isle: near, back = patches(skin, lo2, h, X, S, isle.get('least', 0.04), P, r)
     near = np.array(near); one = near.argmin(0); m = near.min(0); two = np.sort(near, 0)[1] - m if len(near) > 1 else np.full(X.shape, 9.0); edge = np.maximum(np.maximum(m + 0.06 * N, r.get('apart', 0.35) / 2 - two / 2), 0.10 - free)
     # beds broken into blocks: a block is there or gone, whole, and its top is one flat face that dips with all the others
-    ju, jv = u + 0.36 * v + 0.10 * soft(0.9, 3) + 0.045 * soft(0.28, 6), v - 0.22 * u + 0.12 * soft(0.8, 4) + 0.045 * soft(0.28, 7); B = blocks(ju, jv, r.get('block', 0.5), r['seed'] + 5) * len(near) + one; B = np.unique(B, return_inverse=True)[1].reshape(X.shape); nb = B.max() + 1; cnt = np.bincount(B.ravel()); mean = lambda f: np.bincount(B.ravel(), f.ravel(), nb) / cnt
+    w_ = r.get('warp', 1.0); ju, jv = u + 0.36 * v + w_ * (0.10 * soft(0.9, 3) + 0.045 * soft(0.28, 6)), v + r.get('slant', -0.22) * u + w_ * (0.12 * soft(0.8, 4) + 0.045 * soft(0.28, 7)); B = blocks(ju, jv, r.get('block', 0.5), r['seed'] + 5, r.get('wild', 0.0)) * len(near) + one; B = np.unique(B, return_inverse=True)[1].reshape(X.shape); B = grouped(B, r['small'] / h ** 2) if r.get('small') else B; nb = B.max() + 1; cnt = np.bincount(B.ravel()); mean = lambda f: np.bincount(B.ravel(), f.ravel(), nb) / cnt
     grp, bu, bx, by = mean(one.astype(float)).round().astype(int), mean(u), mean(X), mean(Y); fb = B[tuple(np.clip(q.round().astype(int), 0, np.array([B.shape]).T - 1))]; there = mean(edge) < 0.0; level_ = P[:, 2] - 0.015 + tilt * pu      # (each foot's own bed: the height that plane has at u = 0)
+    own = isle and np.bincount(B.ravel(), np.where(back > -90, back + tilt * u, 0).ravel(), nb) / np.maximum(np.bincount(B.ravel(), (back > -90).ravel(), nb), 1)      # the height the island's back has over a block, along the beds
     top = np.zeros(nb); th = r.get('thick', [0.07, 0.18]); jump = rng.normal(0, 1, nb); lean = rng.normal(0, r.get('lean', 0.035), (nb, 2))
     for b in range(nb):
-        g = np.array(r['groups'][grp[b]]); on = np.flatnonzero(fb == b)
+        g = np.array(r['groups'][grp[b]], int); on = np.flatnonzero(fb == b)
         if len(on): top[b] = np.median(level_[on]); there[b] = True
-        else: k = np.exp(-((P[g, 0] - bx[b]) ** 2 + (P[g, 1] - by[b]) ** 2) / (2 * 0.45 ** 2)) + 1e-9; top[b] = (k * level_[g]).sum() / k.sum() + (np.clip(jump[b], -1.4, 1.2) * rng.uniform(*th) if rng.random() < r.get('steps', 0.45) and cnt[b] * h * h > 0.12 else 0.0)      # (most joints are closed: a step at every one is a pavement, and a small block that stands up alone is a loaf)
+        else: k = np.exp(-((P[g, 0] - bx[b]) ** 2 + (P[g, 1] - by[b]) ** 2) / (2 * 0.45 ** 2)) + 1e-9; top[b] = (own[b] if isle else (k * level_[g]).sum() / k.sum()) + (np.clip(jump[b], -1.4, 1.2) * rng.uniform(*th) if rng.random() < r.get('steps', 0.45) and cnt[b] * h * h > 0.12 else 0.0)      # (most joints are closed: a step at every one is a pavement, and a small block that stands up alone is a loaf)
+    if isle:      # a crumb of it that comes out alone lies there like something dropped
+        lab, k = label(there[B]); lone = np.bincount(lab.ravel()) * h * h < 0.5; lone[0] = False; lone[np.unique(lab[tuple(np.clip(q.round().astype(int), 0, np.array([lab.shape]).T - 1))])] = False; there[np.unique(B[lone[lab]])] = False
     H = top[B] - tilt * u + lean[B, 0] * (u - bu[B]) + lean[B, 1] * (v - mean(v)[B]) + 0.012 * N; o = H - S; most = r.get('most', 0.9); H = np.where(o > most, S + most + 0.25 * (o - most), H)
     bare = mean(np.maximum(H - S, 0)); there &= (bare > r.get('least', 0.05)) | np.isin(np.arange(nb), fb)      # (rock a finger over the sand looks like spilt dough: it is there with its edge, or gone)
     R = np.where(there[B] & (free > 0.02), H - S, -UNDER * 0.35 - 0.1 * np.clip(m, 0, 2)); R = np.where(m > 1.6, -9.0, R); e = P[:, 2] - 0.015 - map_coordinates(S + R, q, order=1)
