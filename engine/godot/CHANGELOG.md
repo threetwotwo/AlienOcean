@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): a parked ship costs next to nothing
+- What you will see: nothing new. It still hears her, wakes, bows, turns to her and dips its lamps, at the same moments.
+- In the garden's rushed visit, where she only swims past it, the ship took 394 us a tick, as much as Atlas; now 60, and 36 while it sleeps (same slow cloud machine). `adapters/godot/vessel_rig.gd` _alone(): with nobody in it or at it, it works in every 2nd to 12th tick, the further she is the seldomer, in every one while it makes a gesture; _process() glides from one step to the next. Its place is worked out only while it turns or drifts.
+- For every ship, driven ones too: _roomy() feels once with a drum round the whole hull, and only if something is in it do the 18 balls feel for themselves. The hull's 189 balls in the physics are shapes of one body now, not 189 nodes that hear of every move, and it is moved only when it stands somewhere else.
+- `core/m09_vessel/ship_body.gd` divides a long step, its soft tail swung up in steps over 0.1 s. AO_SHIP_THRIFT=0 works out everything every tick, to compare with. Test: test_ship_thrift.gd (the same swim past it twice; fault deaf).
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship picks her up, and its cabin has a back
 - What you will see: she asks to get in and the ship glides to her; she sits 3 to 5 s later in deep water, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in. The back of the sofa, which one always looks at, is a dark shell that carries pale cushions.
 - How: `core/m09_vessel/aboard.gd` _meet() drives the ship so that her next point round the hull comes to her; her place is kept in the ball's frame, not the hull's (her eye jumped 170 to 600 mm when the ship moved).
