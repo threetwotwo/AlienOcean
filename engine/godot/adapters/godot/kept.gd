@@ -1,4 +1,4 @@
-## Kept 0.1.0 (27 Dec 2026, speed thread): what a place works out each time it loads, though its files never changed, is worked out once and kept on disk (user://kept). Half of the calm garden's loading was such work:
+## Kept 0.1.1 (27 Dec 2026, speed thread): what a place works out each time it loads, though its files never changed, is worked out once and kept on disk (user://kept). Half of the calm garden's loading was such work:
 ## pictures of 4096 shrunk and packed for the graphics card (2 s each), stones simplified for their shadows and for the maps.
 ##   Kept.map(path, normal)          a picture as the card takes it
 ##   Kept.thing(what, files, make)   any answer of make() that Godot can store (meshes too)
@@ -44,9 +44,19 @@ static func thing(what: String, files: Array, make: Callable) -> Variant:
 	var at := file_of(what) + ".res"; var stamp := stamp_of(files)
 	if FileAccess.file_exists(at):
 		var r := ResourceLoader.load(at, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
-		if r != null and r.get_meta("stamp", "") == stamp: kept += 1; return r.get_meta("it")
+		if r != null and r.get_meta("stamp", "") == stamp: kept += 1; return _nameless(r.get_meta("it"))
 	var it: Variant = make.call(); made += 1; var box := Resource.new(); box.set_meta("stamp", stamp); box.set_meta("it", it)
 	DirAccess.make_dir_recursive_absolute(DIR); var side := at.get_basename() + ".%d.res" % OS.get_process_id(); _move(side, at, ResourceSaver.save(box, side, ResourceSaver.FLAG_COMPRESS) == OK); return it
+
+## What is read out of a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"), a made one has none; and the reef knows a coral's skin, shade and sway by its mesh's path, or by its name
+## where it has no path (ReefCell._file). So from the second start on every coral was of no kind: sea fans dull, no slime on the soft ones (27 Dec). The path goes, the name stays.
+static func _nameless(v: Variant) -> Variant:
+	if v is Array: for q in v: _nameless(q)
+	elif v is Dictionary: for q in v.values(): _nameless(q)
+	elif v is Resource:
+		if v.resource_path.begins_with(DIR): v.resource_path = ""
+		if v is Mesh: for i in v.get_surface_count(): _nameless(v.surface_get_material(i))
+	return v
 
 static func _move(side: String, at: String, ok: bool) -> void:
 	if not ok or DirAccess.rename_absolute(side, at) != OK: DirAccess.remove_absolute(side)
