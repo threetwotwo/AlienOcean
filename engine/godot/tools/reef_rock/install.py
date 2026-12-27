@@ -24,7 +24,7 @@ def main():
     for w in rows:
         n = w['piece']; d = next((q for q in a.pieces if os.path.exists(os.path.join(q, n + '.glb'))), None)
         if d is None: sys.exit('no finished piece ' + n)
-        if not (a.skin and os.path.exists(os.path.join(a.store, KEY + n + '.glb'))): todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')]
+        if not (a.skin and os.path.exists(os.path.join(a.store, KEY + n + '.glb'))): todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')] + [(os.path.join(d, n + '.sdf'), KEY + q + n + '.sdf') for q in ('', 'baked/') if os.path.exists(os.path.join(d, n + '.sdf'))]      # (.sdf: a big rock's block of distances, tools/rock_cast/rock_field.py)
         todo += [(os.path.join(d, 'T_%s_%s.png' % (n, t)), KEY + 'baked/T_%s_%s.png' % (n, t)) for t in (q + (LIVING if w.get('living') or w.get('cast') or 'stone_own.py' in w.get('grow', []) else SKIN) for q in ('RC' if w.get('cast') else 'BC', 'N', 'ORM'))]
         todo += [(os.path.join(d, 'T_%s_BC%s_%s.png' % (n, LIVING, q)), KEY + 'baked/T_%s_BC%s_%s.png' % (n, LIVING, q)) for q in w.get('rec_keys', {}).get('coats', [])]   # its colours for other places
     clash = [k for s, k in todo if os.path.exists(os.path.join(a.store, k)) and (k.endswith('.png') or md5(os.path.join(a.store, k)) != md5(s))]

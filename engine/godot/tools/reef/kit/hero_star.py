@@ -5,7 +5,7 @@ Here the cups live on the coral's own skin. It is shared out among them evenly, 
 every vertex knows where in its cup it lies: UV2 = the way from the cup's middle, length 1 at the cell's corners. The shader draws mound, rim, dish and blades from that (UV.y 7 to 8; 9 to 10 = the
 cup's frame is laid off x and not off z, for skins that look along z). No cup is cut, none is missing, and they lie on the form like the heads do.
 Near level: every cup's rim really stands out. Second level: flat fans. From 4.5 m on: the dome's own far levels.
-usage: hero_star.py <seed_way> <out dir> <name> [cup m, .0185]"""
+usage: hero_star.py <shape_way, as b_salmon; b12 = its 12th throw> <out dir> <name> [cup m, .0185]"""
 import os, sys
 import numpy as np, fast_simplification
 from scipy.sparse import coo_matrix
@@ -17,19 +17,20 @@ RIM, RISE = .52, .24      # where in its cell a cup's rim stands, and how high o
 
 WAYS = {"salmon": ("#7d5a49", "#d08a5a", "#f0c593"), "olive": ("#5b5a2f", "#a79a4e", "#d3c684")}
 
-def body(seed, way):
+def body(shape, way):
     """a broad boulder that grew in a few big soft swells, wide where it meets the rock (close round heads all over made a raspberry of it, and that reads as a cell under a microscope)"""
-    g = np.random.default_rng(seed); h = .0056; S = K.Skin([-.40, -.10, -.40], [.40, .46, .40], h); X = S.axes([0, 0, 0], S.D.shape); al = np.s_[:, :, :]
+    o = SHAPES[shape[0]]; g = np.random.default_rng(o["seed"] if len(shape) == 1 else int(shape[1:])); h = .0056; S = K.Skin([-.40, -.10, -.40], [.40, .46, .40], h); X = S.axes([0, 0, 0], S.D.shape); al = np.s_[:, :, :]
     def swell(c, r, t, k):      # an egg r wide and t tall
         q = np.sqrt(((X[0] - c[0]) / r) ** 2 + ((X[1] - c[1]) / t) ** 2 + ((X[2] - c[2]) / r) ** 2); S.join(al, ((q - 1) * min(r, t) * .9).astype(np.float32), k)
-    swell((0, .06, 0), .245, .225, .01); a0 = g.uniform(0, 6.28); n = int(g.integers(17, 22))
-    for i in range(n): a = a0 + 2.4 * i + g.uniform(-.4, .4); e = np.arcsin(np.clip((i + .4) / n * .92, 0, 1)); r = g.uniform(.055, .115); d = .235 - r + g.uniform(.014, .042); swell((d * np.cos(e) * np.cos(a), .06 + d * np.sin(e), d * np.cos(e) * np.sin(a)), r, r * g.uniform(.9, 1.1), .014)
+    swell((0, .06, 0), .245, .225, .01); a0 = g.uniform(0, 6.28); n = int(g.integers(*o["n"]))
+    for i in range(n): a = a0 + 2.4 * i + g.uniform(-.4, .4); e = np.arcsin(np.clip((i + .4) / n * .92, 0, 1)); r = o["r"][0] + (o["r"][1] - o["r"][0]) * g.uniform() ** (1.0 if shape[0] == "a" else 1.8); d = .235 - r + g.uniform(*o["out"]); swell((d * np.cos(e) * np.cos(a), .06 + d * np.sin(e), d * np.cos(e) * np.sin(a)), r, r * g.uniform(.9, 1.1), .014)
     swell((0, -.05, 0), .265, .075, .05); S.D = np.maximum(S.D, -(X[1] + .088)).astype(np.float32); V, F = S.mesh(); V, F = K.biggest(V, F)
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]
     V, W = K.relax(V, F, 8); N = K.normals(V, F); V = V + N * (.007 * CW.noise(V, .11, g, 2))[:, None]; V, W = K.relax(V, F, 3); N = K.normals(V, F); near = K.deep(S, V, .045); sky = K.deep(S, V, .10)
     up = np.clip(V[:, 1] / V[:, 1].max(), 0, 1); v = np.clip(1.5 - 1.6 * near + .25 * (N[:, 1]) + .22 * CW.noise(V, .16, g) - .20 * (1 - up) ** 3, .34, 1)[:, None]      # hollows and foot deep, swells light
     heart, live, tip = map(K.srgb, WAYS[way]); w = np.clip((v - .62) / .38, 0, 1); v = np.maximum(v - .55 * np.clip((.045 + .03 * CW.noise(V, .10, g)[:, None] - V[:, 1:2]) / .05, 0, 1), .06); C = heart * (1 - np.minimum(v / .55, 1)) + live * np.minimum(v / .55, 1); C = C * (1 - w) + tip * w
     return dict(V=V, F=F, N=N, C=C, v=v[:, 0])
+SHAPES = {"a": dict(seed=6, n=(17, 22), r=(.055, .115), out=(.014, .042)), "b": dict(seed=3, n=(20, 26), r=(.034, .150), out=(.012, .046))}      # b: swells of very uneven size, for a seat close to her way (the garden's lead, 27 Dec: even ones read as a heap of eggs)
 LIVING = K.srgb("#8fae78")      # the animal in the cup: soft green flesh in a warm skeleton, as on a great star coral
 
 def finer(V, F):      # every triangle into four
@@ -84,7 +85,7 @@ def build(z, gap):
 def only(F, *a): k, i = np.unique(F, return_inverse=True); return (i.reshape(-1, 3),) + tuple(x[k] for x in a)
 
 if __name__ == "__main__":
-    shape, out, name = sys.argv[1:4]; gap = float(sys.argv[4]) if len(sys.argv) > 4 else .0185; seed, way = shape.split("_"); z = body(int(seed), way); os.makedirs(out, exist_ok=True); V, N, C = z["V"], z["N"], z["C"]; tree = cKDTree(V)
+    shape, out, name = sys.argv[1:4]; gap = float(sys.argv[4]) if len(sys.argv) > 4 else .0185; z = body(*shape.split("_")); os.makedirs(out, exist_ok=True); V, N, C = z["V"], z["N"], z["C"]; tree = cKDTree(V)
     from hero_export import hulls
     P, n, c, uv2, uv, fine, flat = build(z, gap); up = lambda F: F[P[F][:, :, 1].max(1) > -.075]; uv[:, 1] += .999
     for sfx, F in (("", fine), ("_l1", flat)):
