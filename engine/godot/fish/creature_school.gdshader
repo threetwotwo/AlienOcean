@@ -551,11 +551,12 @@ const float TAIL_TIP_LAG = 0.06;         // ESTIMATE: ... and what every tip tra
 const float TAIL_LEAD = 0.16;            // MEASURED (above): the upper lobe swings this much farther than the wave, the lower one this much less
 const float TAIL_BREATH = 0.28;          // MEASURED (above), as a share of the way it folds: from mid stroke, where it stands widest, to where it turns back
 const vec2 TAIL_BOW = vec2(0.35, 1.45);  // ESTIMATE from photos of swimming snappers (27 Dec): a ray bends as the fan draws in: near its root it turns this much of the way, at its tip this much, so the lobes end in a curve. Turned whole, the leading edges stayed two straight sticks
+const float TAIL_LATE = 0.16;           // ESTIMATE: ... and nothing of it trails by more than this share of a beat: the thin middle of a square tail is as long as its edges, and at 0.28 it swung against them, bent like an S
 const float TAIL_BEND = 0.45;            // ESTIMATE: ... and however hard the tail beats, a ray gives way by no more than this much of its own length (its slope against the stiff ray it would be). The lags above are shares of a beat, so what they
 //   bend a ray by grew with the swing and had no end: in a hard start the lobes of a triggerfish's broad tail rolled right over and showed their backs (fish maker thread, 27 Dec)
 vec3 tail_wave(vec2 p, vec2 hinge, float ph, float U, float amp) {      // how far aside this point of the fan stands; how much of the give it has; its place across the fan, -1 lower edge .. 1 upper edge
 	vec2 e = p - hinge; float q = clamp((length(e) - tail_flex.y) / max(tail_flex.x - tail_flex.y, 1e-4), 0.0, 1.0), u = clamp(atan(e.y, max(-e.x, 1e-4)) / tail_flex.z, -1.0, 1.0); q *= sqrt(q);
-	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q), stiff = amp * lateral(0.5 - p.x, ph, U).x;
+	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q), stiff = amp * lateral(0.5 - p.x, ph, U).x; lag /= sqrt(1.0 + lag * lag / (TAIL_LATE * TAIL_LATE));
 	float give = amp * (1.0 + TAIL_LEAD * u * q) * lateral(0.5 - p.x, ph - 6.2831853 * lag, U).x - stiff, most = TAIL_BEND * max(length(e) - tail_flex.y, 1e-4);
 	return vec3(stiff + give / sqrt(1.0 + give * give / (most * most)), q, u);
 }
