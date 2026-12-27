@@ -383,6 +383,7 @@ AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --scrip
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --sink >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED SINKING NOT CAUGHT"; rc=1; } || echo "Suit room planted sinking caught"
 echo "== The girl's baggy suit moves by itself (never farther than its slack, no hop, flat in the stream)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd > "$OUT/suit_cloth.txt" 2>&1 || rc=1; grep -E "FAIL|suit cloth" "$OUT/suit_cloth.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_cloth.gd -- --fault >/dev/null 2>&1 && { echo "SUIT CLOTH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit cloth planted fault caught"

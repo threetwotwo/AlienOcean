@@ -8,7 +8,7 @@ day the milestone was reached.
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
 - NOW that step knows the ground or rock by each hand (`ground`, from `actor_rig.gd` _by_her_hands): an arm near it gives way along it, a palm stays as high and as flat as the reflex laid it, no fingertip goes in, and a palm that rests keeps its place.
-- Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin: 3 mm at most, was 312.
+- Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin, resting, turning and creeping along the sand: 12 mm at most for a moment at two fingertips (3 mm with the new hands of PR 814), was 312.
 - Still open, older: if you turn the view while she rests and then swim off, her body swings round too fast, in a quarter of a second.
 
 ## In a narrow place the camera comes close behind her (27 Dec, girl's body thread; Gary: "This camera work is a product of thalassa. Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect")
