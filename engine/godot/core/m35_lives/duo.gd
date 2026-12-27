@@ -11,7 +11,7 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 enum State {REST, EAT, DOOR, GREET, WARD, BACK}
 const DOING := ["standing beside its mate", "eating", "keeping the door", "greeting its mate", "holding up its claws at you", "hiding behind its claws"]
-const DEF := {"fid_m": 0.55, "calm_v": 1.2, "still_k": 0.4, "rush_k": 3.0, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 1.1, "trust_loss": 0.5, "pace": 0.028, "turn": 1.5, "table_r": 0.075, "span": 0.075, "ward_m": 0.9}
+const DEF := {"fid_m": 0.8, "calm_v": 1.2, "still_k": 0.4, "rush_k": 3.0, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 1.1, "trust_loss": 0.5, "pace": 0.028, "turn": 1.5, "table_r": 0.075, "span": 0.075, "ward_m": 0.9}
 
 class One:
 	extends RefCounted

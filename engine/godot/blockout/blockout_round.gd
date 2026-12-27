@@ -19,8 +19,18 @@ func room_at(q: Vector3) -> float:            # the largest ball of free water r
 		if sp.intersect_shape(par, 1).is_empty(): lo = s.radius
 		else: hi = s.radius
 	return lo
+## The wood as it stands by the point the record names: the highest of a hand's breadth round it, so that no ridge is rubbed through.
+func _cheek(p: Vector3, n: Vector3) -> Dictionary:
+	var u := n.cross(Vector3.UP).normalized(); var v := u.cross(n); var ray := PhysicsRayQueryParameters3D.new(); ray.collision_mask = 1; var at := []
+	for q in [[0, 0], [-0.2, 0], [0.2, 0], [0, -0.15], [0, 0.15], [-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]:
+		ray.from = p + u * q[0] + v * q[1] + n * 0.6; ray.to = ray.from - n * 1.2; var h := get_world_3d().direct_space_state.intersect_ray(ray); if h.is_empty(): at.append(null); continue
+		at.append(h.position)
+	if at[0] == null: push_warning("Round: no wood where they would rub"); return {}
+	if at[1] != null and at[2] != null and at[3] != null and at[4] != null: var m: Vector3 = (at[2] - at[1]).cross(at[4] - at[3]).normalized(); n = m if m.dot(n) > 0.0 else -m
+	var off := 0.0; for q in at: if q != null: off = maxf(off, (q - at[0]).dot(n))
+	return {"p": at[0] + n * off, "n": n}
 func feel() -> void:
-	_set = true; round_.long = float(rec.get("long", 0.45)); round_.rubs = rec.get("rubs", []).map(func(q): return {"p": _w(q.p), "n": Vector3(q.n[0], q.n[2], -float(q.n[1])).normalized()}); round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
+	_set = true; round_.long = float(rec.get("long", 0.45)); round_.rubs = rec.get("rubs", []).map(func(q): return _cheek(_w(q.p), Vector3(q.n[0], q.n[2], -float(q.n[1])).normalized())).filter(func(q): return not q.is_empty()); round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
 
 func _ready() -> void:
 	name = "Round"; add_to_group("observe_subjects"); if rec.has("body"): _body(); return

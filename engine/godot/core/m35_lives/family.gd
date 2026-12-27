@@ -37,6 +37,7 @@ var p := {}
 var fish: Array = []
 var mid := Vector3.ZERO                         # the middle of the anemone's crown
 var r_crown := 0.3; var eggs := Vector3.ZERO; var flow := Vector3.LEFT      # where the water goes
+var room := Callable()                        # (p) -> how far and which way a small fish there must move to be clear of the wood round their home; not set = open ground, as in the garden
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []
 var gone := -1.0; var lead := 1.0; var nurse := 1.0      # days since the mother has been gone (under 0: she is here); how far the first has grown into her place, and the second into the father's
 var out_ := OUT.duplicate(); var knows_ := KNOWS.duplicate(); var back_ := BACK.duplicate(); var bed_ := BED_AT.duplicate(); var last := 3
@@ -266,6 +267,9 @@ func _swim(f: One, dt: float) -> void:
 		var off: Vector3 = f.pos - g.pos; var room: float = 0.65 * (f.len + g.len); var o := off.length()
 		if o < room and o > 1e-4: want += off / o * maxf(0.5, 0.6 * f.vel.length()) * 1.6 * (1.0 - o / room) * (1.0 if g.len > f.len else 0.4)
 	f.vel += (want - f.vel).limit_length(push * dt); f.pos += f.vel * dt
+	if room.is_valid():                             # it swims along the wood, not into it
+		var off: Vector3 = room.call(f.pos); var o := off.length()
+		if o > 1e-5: var n := off / o; f.pos += n * minf(o, 1.0 * dt); f.vel -= n * minf(f.vel.dot(n), 0.0)
 	for g in fish:                                  # and never through one another: the smaller one gives
 		var off: Vector3 = f.pos - g.pos; var least: float = 0.56 * maxf(f.len, g.len)
 		if f.i > g.i and off.length() < least: f.pos += off.normalized() * minf(least - off.length(), 0.6 * dt)

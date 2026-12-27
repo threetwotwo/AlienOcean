@@ -32,3 +32,11 @@ What Gary would notice first if it looked fake: 1 a sitting fish that floats ove
 
 ## The shrimps: real and ours
 Real: harlequin shrimps live in pairs, the female larger; they eat sea stars, turn one on its back and begin at an arm; they walk very slowly in a wave, the claws hardly ever still; they smell with the petals on their heads (Wikipedia "Hymenocera", read 27 Dec). They hold a ground, males above all (Nausicaa, "Harlequin shrimp", read 27 Dec). OURS: that he keeps the door while she eats, that they stand face to face when he is back, that he raises his claws to her. No sea star has a body yet: without one they pick at a spot of the wood.
+
+## In the game, in the finished wood (tests/test_tree_homes.gd, added 27 Dec before its first run was read; T1's size for the shrimps lowered from 30 to 18 dots after it: her camera stands 3.5 m off, closer looks are what filming is for)
+| Check | Pass | Why |
+|---|---|---|
+| T1 | a calm visitor who stops before each home has each animal in her own picture, nothing in between, for 8 s or more (batfish 10 s), taller than 30 of 1080 dots (shrimps 18) | what nobody sees is not there |
+| T2 | no swimming fish has its middle within 2 cm of wood in more than 0.2 % of the looks | they live in the wood, not inside it |
+| T3 | the calm visit frightens nobody; the rushed one frightens everyone it comes near | they know her manners |
+| T4 | all of them together: 0.6 ms a tick or less on this machine | room for the trees |

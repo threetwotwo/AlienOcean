@@ -13,6 +13,7 @@ const WHO := ["Clownfish, the mother", "Clownfish, the father", "Clownfish, the 
 const HEIRS := ["Clownfish, once the father", "Clownfish, once the third", "Clownfish, once the smallest", "Clownfish, the newcomer"]
 const DARK := 60.0                      # lux on the sea: above this no eye would see the stirred light (as blockout_shift.gd)
 const NEAR_PX := 14.0                   # DEFAULT: four small fish may wear their finest bodies and faces from this length on screen (a school: 450)
+const WALL := 0.05                      # m of water between the middle of one of them and the wood
 var family = Family.new(); var rec := {}; var school: FishSchool; var clutch; var _top := 0.0; var soft: SoftLife; var movers = LeafMovers.new()
 var stir = preload("res://blockout/blockout_stir.gd").new()      # the light they and she stir up by night, as in every night of this place
 var heir = null; var keep := ""; var _saved := 0.0
@@ -22,7 +23,8 @@ var _at := Vector3.ZERO; var _k := 1.1; var _game: Node = null; var _eye := Vect
 
 func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
 	rec = rec_.duplicate(true); _top = surface_y; _heir(); family.age = float(rec.get("eggs_days", 3.0)); _k = float(rec.get("size", 1.1)); _at = Vector3(float(rec.at[0]), 0, -float(rec.at[1])); _at.y = _top + float(rec.z) if rec.has("z") else float(height.call(_at.x, _at.z)) + float(rec.stone); var a := deg_to_rad(float(rec.get("eggs_deg", 90.0))); var w := deg_to_rad(float(rec.get("flow_deg", 90.0)))
-	var mid := _at + Vector3.UP * 0.17 * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * float(rec.get("eggs_out", 0.36)) - Vector3.UP * float(rec.get("eggs_down", 0.20)), -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); _box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
+	var mid := _at + Vector3.UP * 0.17 * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * float(rec.get("eggs_out", 0.36)) - Vector3.UP * float(rec.get("eggs_down", 0.20)), -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); if rec.get("walls", false): family.room = _clear_of
+	_box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
 
 ## What she has seen of them, and so how long the mother has been gone today.
 func _heir() -> void:
@@ -53,6 +55,12 @@ func _ready() -> void:
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
 	movers.schools = [school]
 	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top, float(rec.get("eggs_up", 0.55))); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
+## In a cup of wood (record "walls"): how a ball round one of them must move to be clear of it.
+var _fit: PhysicsShapeQueryParameters3D
+func _clear_of(p: Vector3) -> Vector3:
+	if _fit == null: _fit = PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = WALL; _fit.shape = b; _fit.collision_mask = 1
+	_fit.transform.origin = p; var h := get_world_3d().direct_space_state.get_rest_info(_fit); if h.is_empty(): return Vector3.ZERO
+	var d: Vector3 = p - h.point; var l := d.length(); return d / l * (WALL - l) if l > 1e-4 else h.normal * WALL
 func _find() -> void:                   # the game, once she is in it (her eyes and limbs are asked of her)
 	var n := get_parent()
 	while n != null and n.get("girl") == null: n = n.get_parent()

@@ -1,0 +1,70 @@
+## Tree homes in the game 0.1.0 (ecosystem thread, 27 Dec 2026): a visitor to who lives in the skin of the two leaning trees (sandboxes/grey_tree_homes), through the game's own input and her own camera. T1 to T4 of PASS.md there.
+##   calm     swims slowly up to each home, hangs still before it and looks       rushed   goes at each at full speed
+## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 420 [--out x.json]
+extends "res://tests/test_grey_garden.gd"
+const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
+	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [37.1, 12.9, -18.6]], 2.8]}
+const WHO := {"hawkfish": "limb", "squirrelfish": "limb", "shrimps": "fallen", "sergeant": "lawn", "clownfish": "cup", "batfish": ""}
+var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
+func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
+func _p3(q: Array) -> Vector3: return w(q[0], q[1], q[2])
+func _plug(what: String):
+	for n in g.level.plugs.filter(func(q): return is_instance_valid(q)):
+		match what:
+			"batfish": if n.get("round_") != null: return n
+			"shrimps": if n.get("duo") != null: return n
+			"clownfish": if n.get("family") != null: return n
+			_: if n.get("mind") != null and String(n.rec.get("mind", "")) == {"hawkfish": "perch", "squirrelfish": "shade", "sergeant": "nest"}[what]: return n
+	return null
+func _fish(what: String) -> Array: var n = _plug(what); return [] if n == null else n.round_.fish if what == "batfish" else n.duo.fish if what == "shrimps" else n.family.fish if what == "clownfish" else n.mind.fish
+func _calm() -> Array:
+	var l := []
+	for h in HOMES:
+		l.append(["mark", h])
+		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.6, 0.6 if q == HOMES[h][0][-1] else 1.5])
+		l.append(["look_home", h, 32.0]); l.append(["mark", h + " done"])
+	l.append(["end"]); return l
+func _rushed() -> Array:
+	var l := []
+	for h in HOMES:
+		l.append(["mark", h])
+		for q in HOMES[h][0]: l.append(["go", _p3(q), 2.0, 0.6 if q == HOMES[h][0][-1] else 2.0])
+		l.append(["look_home", h, 3.0]); l.append(["mark", h + " done"]); l.append(["go", _p3([44, 8, -15]), 1.0, 3.0])
+	l.append(["end"]); return l
+func _at_home(h: String) -> Vector3:
+	var c := Vector3.ZERO; var n := 0;
+	for k in WHO: if WHO[k] == h: for f in _fish(k): c += f.pos; n += 1
+	return c / maxi(n, 1)
+func _pad(t: float):
+	if m.kit == null or not g.ready_done or done or i >= plan.size() or plan[i][0] != "look_home": return super._pad(t)
+	var inp = Packet.new(); step_t += 1.0 / 60.0; _aim(inp, _at_home(plan[i][1]), 0.5); if step_t > float(plan[i][2]): _next()
+	return inp
+func _row() -> Array:
+	var cam: Camera3D = g.cam; var v := cam.get_viewport().get_visible_rect().size; var her: Vector3 = g.girl.centre()
+	for k in WHO:
+		var one := 0.0
+		for f in _fish(k):
+			looks[k] = looks.get(k, 0) + 1; nearest[k] = minf(nearest.get(k, 99.0), f.pos.distance_to(g.girl.eye_point()))
+			if k in ["squirrelfish", "sergeant", "clownfish", "batfish"]:      # the middle of a fish that swims is never within a finger's breadth of the wood, unless it rubs on it
+				if _ball.shape == null: var b := SphereShape3D.new(); b.radius = 0.02; _ball.shape = b; _ball.collision_mask = 1
+				_ball.transform.origin = f.pos; if not g.get_world_3d().direct_space_state.intersect_shape(_ball, 1).is_empty(): contact[k] = contact.get(k, 0) + 1; if contact[k] < 4: log_.append("%s in the wood at %s, %.1f s" % [k, f.pos, g.clock.t])
+			if f.quiet < 0.09 and k != "clownfish" or k == "clownfish" and f.state == 8 and f.quiet < 0.09: fear[k] = fear.get(k, 0) + 1
+			var p: Vector3 = f.pos; if cam.is_position_behind(p): continue
+			var u := cam.unproject_position(p); if u.x < 0 or u.y < 0 or u.x > v.x or u.y > v.y or cam.global_position.distance_to(p) > 14.0: continue
+			if not g.services.world.ray(cam.global_position, p + (cam.global_position - p).normalized() * 0.07).is_empty(): continue
+			var tall: float = {"hawkfish": 0.15, "squirrelfish": 0.3, "shrimps": 0.09, "sergeant": 0.17, "clownfish": 0.09, "batfish": 0.45}[k]; one = maxf(one, tall / cam.global_position.distance_to(p) / (2.0 * tan(deg_to_rad(cam.fov) / 2.0)) * 1080.0)
+		if one > (30.0 if k != "shrimps" else 18.0): seen_s[k] = seen_s.get(k, 0.0) + 0.1; biggest[k] = maxf(biggest.get(k, 0.0), one)
+	return []
+func _finish() -> void:
+	var bad := 0; var say := func(id: String, ok: bool, what: String) -> int: print("%s %s %s: %s" % ["PASS" if ok else "FAIL", id, who, what]); return int(not ok)
+	for k in WHO:
+		var s: float = seen_s.get(k, 0.0)
+		if who == "calm": bad += say.call("T1 " + k, s >= (8.0 if k != "batfish" else 10.0), "in her picture and larger than %d of 1080 dots for %.0f s, %.0f dots at most; nearest %.1f m" % [30 if k != "shrimps" else 18, s, biggest.get(k, 0.0), nearest.get(k, 99.0)])
+		bad += say.call("T2 " + k, contact.get(k, 0) <= 0.002 * looks.get(k, 1) and looks.get(k, 0) > 0, "in the wood in %d of %d looks" % [contact.get(k, 0), looks.get(k, 0)])
+		if who == "calm": bad += say.call("T3 " + k, fear.get(k, 0) == 0, "%d frights" % fear.get(k, 0))
+		elif k != "batfish": bad += say.call("T3 " + k, fear.get(k, 0) > 0, "%d frights" % fear.get(k, 0))
+	var ms := {}; for k in WHO: var n = _plug(k); if n != null and n.get("ticks") != null and n.ticks > 0: ms[k] = snappedf(n.tick_ms / n.ticks, 0.001)
+	var all := 0.0; for k in ms: all += ms[k]
+	bad += say.call("T4", all < 0.6, "%.2f ms a tick, the batfish as grey shapes not counted" % all)
+	print("ms a tick ", ms); for q in log_: print("  ", q)
+	print("marks ", marks); print("ALL PASS" if bad == 0 else "FAILED %d" % bad); super._finish()
