@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, girl's model thread): an artist's hand, and fingers that move one after the other
+- What you will see and why: `CHANGELOG.md` of the repository. The hand is OKgamedev's (CC BY 4.0, `assets/girl/light/CREDITS.md`).
+- `core/m04_body/hand_grip.gd` closes on the palm's measured skin and finds the thumb's way round; `core/m04_body/arm_hold.gd` works it out beside the game and plays it finger by finger; `core/m04_body/hand_rig.gd` free fingers trail; `core/m04_body/body_lengths.gd` takes the hand's joints from `girl_bind.json` where the hand brought its own.
+- `look/girl_light.gdshader` fold_soft, set for her hands in `adapters/godot/girl_model.gd`.
+- Tools: `tools/hand_moves.gd` (every step of a way without a picture), `tools/girl_hold_film.gd` CAM=at_l (a still camera at the thing), `tools/girl_film.gd` CAM=hand_l (swims along with her hand; BONE=foot her foot).
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
 

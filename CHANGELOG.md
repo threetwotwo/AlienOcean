@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands are an artist's, and they move like a hand (27 Dec, girl's model thread; Gary: "Broken thumb", "Ok you can use it but careful of thumb clipping", "Stress test with hand holding various grips", "And elegant hand and fingers motion")
+- What you will see: a soft, rounded child's hand with a straight thumb. She opens it a little wider than the thing before she takes it, closes it finger by finger from the little finger to the index finger, the thumb last, and lets go the other way round. Now and then a finger lifts and lies down again while she holds on. While she swims her fingers trail one after the other.
+- THE HAND is "Hand Low-Poly Stylized VR (Rigged)" by OKgamedev (CC BY 4.0, must be named: `assets/girl/light/CREDITS.md`). `tools/girl_light/hands.py` puts it on her with joints found in its own fingers. Supersedes MakeHuman's child hand (`hand_child.py`, `hand_source.npz` are gone).
+- CAUSE of the broken thumb: that hand hung on joints whose thumb rests bent, and poses bent it again. A hand and its joints belong together; `girl_bind.json` now says for this hand where the joints rest (`bones`, `hand_rig`) and where the palm's skin is (`palm_skin`).
+- HOLDING, `core/m04_body/hand_grip.gd`: a bar lies as deep as her palm's skin lets it, each finger's knuckle bends so that all three bones lie on the thing, neighbours step aside for each other, and the thumb is kept out of fingers, palm and thing in one search, which also finds its way round the thing. New kinds "fist" and "point". It is worked out beside the game while her arm is on its way (`arm_hold.gd`), so no picture waits for it.
+- MEASURED on her bent skin (`tools/hand_moves.gd` for the way there and back): twelve grips from an 8 mm rod to a 52 mm pole, thumb and fingers press each other by 0.8 mm at most, skin in the thing by 2.4 mm at most.
+- LOOK: dirty dark streaks between her fingers from close were the screen's shade in slits a few pixels wide; hands leave most of it out (`girl_light.gdshader` fold_soft).
+
 ## Tools: her padded suit, child's hands and backpack on a key picture's film model (27 Dec, girl's model thread)
 - Nothing changes in the game. `tools/girl_light/key_suit.py` and `tools/girl_pack/pack_film.py` dress the fine film model of a key picture like the girl who is in the game since PR 793, so the garden's meeting picture can show her as she is today. How: README of both folders.
 - `key_look.json`: the wide open eyes that Gary refused on 26 December are gone; brows and smile a little gentler. Supersedes the look of the sixth picture package.

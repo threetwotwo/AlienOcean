@@ -91,9 +91,9 @@ func _process(_d: float) -> bool:
 		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 		return false
-	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV
-		var g = rig.mq.skin_body; var s := _env("CAM", "q").right(1); var x: Transform3D = g.skel.global_transform * g._pose("hand_" + s); var at := x * Vector3(0, 0.07, 0); var b := Basis(Vector3.UP, rig.body.motor.facing_yaw)
-		beside = at if beside == Vector3.INF else beside + (rig.centre() - was) + (at - beside - (rig.centre() - was)) * 0.06; was = rig.centre()
+	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV; BONE=foot: the same with her foot
+		var g = rig.mq.skin_body; var s := _env("CAM", "q").right(1); var x: Transform3D = g.skel.global_transform * g._pose(_env("BONE", "hand") + "_" + s); var at := x * Vector3(0, 0.07, 0); var b := Basis(Vector3.UP, rig.body.motor.facing_yaw)
+		beside = at if beside == Vector3.INF else beside + (rig.centre() - was) + (at - beside - (rig.centre() - was)) * float(_env("AFTER", "0.18")); was = rig.centre()
 		cam.look_at_from_position(beside + b * Vector3(float(_env("CX", "0.45")) * (-1.0 if s == "l" else 1.0), float(_env("CY", "0.12")), float(_env("CZ", "-0.25"))), beside, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
 		if t >= to_: quit(); return true
 		return false
