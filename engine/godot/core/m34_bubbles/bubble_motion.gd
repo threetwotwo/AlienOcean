@@ -44,13 +44,13 @@ const EDDY_P := [1.3, 4.1, 2.2, 5.9]
 
 ## terminal rise speed (m/s) of a bubble of radius a_mm
 static func rise(a_mm: float) -> float:
+	if _la.is_empty():
+		for q in RISE_A.size(): _la.append(log(float(RISE_A[q]))); _lw.append(log(float(RISE_W[q])))
 	var la := log(clampf(a_mm, RISE_A[0], RISE_A[-1]))
-	for i in RISE_A.size() - 1:
-		var l0 := log(float(RISE_A[i])); var l1 := log(float(RISE_A[i + 1]))
-		if la <= l1:
-			var f := (la - l0) / (l1 - l0)
-			return 0.01 * exp(lerpf(log(float(RISE_W[i])), log(float(RISE_W[i + 1])), f))
+	for q in range(1, _la.size()):
+		if la <= _la[q]: return 0.01 * exp(lerpf(_lw[q - 1], _lw[q], (la - _la[q - 1]) / (_la[q] - _la[q - 1])))
 	return 0.01 * float(RISE_W[-1])
+static var _la := PackedFloat64Array(); static var _lw := PackedFloat64Array()      # the table's logarithms, taken once: this runs for every bubble born
 
 ## the jet's settling time (s): art stand-in, see the header
 static func jet_tau(a_mm: float) -> float:
@@ -125,6 +125,7 @@ static func time_to_cap(y0: float, v0y: float, a_cap: float, w: float, tau: floa
 	for i in 12:
 		var f := base_y(y0, v0y, w, tau, t, draft) - target
 		var df := w + (v0y - w) * exp(-t / tau) + draft * exp(-t / DRAFT_S)
+		if absf(f) < 1e-6: break      # there: the first guess is, unless the cap is near
 		if absf(df) < 1e-5: df = w
 		t = maxf(0.0, t - f / df)
 	return t
