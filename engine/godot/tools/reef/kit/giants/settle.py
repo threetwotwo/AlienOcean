@@ -132,4 +132,31 @@ def fallen(T, way_, R, rng, tag=0):
     T.cord(X[:int(.88 * n)], (w * .62)[:int(.88 * n)], k=.3, tag=tag)
     for at, turn, long, r0, lift in ((.0, .22, .9, .80, -.16), (.12, -.62, 1.0, .66, .05), (.36, .80, .74, .56, .95), (.40, -.95, .85, .50, .16)):      # and its branches, snapped short: one still stands up like a horn, the rest lie on the sand or end in it
         i = int(at * n); r0 = r0 * w[i]; e = -D[i] * math.cos(turn) + unit(np.cross(up, D[i])) * math.sin(turn); m_ = max(8, int(long / .08)); u = np.linspace(0, 1, m_); Y = X[i] + e * (long * u)[:, None] + up * (lift * long * u ** 1.5)[:, None] + (np.cross(up, e) * wander(m_, rng, .5, .08)[:, None] + up * wander(m_, rng, .6, .08)[:, None]) * (.16 * long * np.sin(np.pi * u))[:, None]; T.cord(Y, r0 * np.interp(u, [0, .15, .7, .94, 1], [1.25, 1, .74, .62, .25]), k=.35, fold=(4, .24), tag=tag)
-    T.kin(since); T.downed = getattr(T, "downed", []) + list(range(since, len(T.C))); d = D[-3]; mouth = X[-1]; r = R * .38; return (mouth + d * .5, mouth - d * .75, r * 1.05, r * .75, .05), dict(mouth=mouth, way=d, r=r, deep=.75)
+    T.kin(since); T.downed = getattr(T, "downed", []) + list(range(since, len(T.C))); T.torn = getattr(T, "torn", []) + [dict(X=X, w=w, first=since, m=m, up=unit(V(.3, 1, 0)))]; d = D[-3]; mouth = X[-1]; r = R * .38; return (mouth + d * .5, mouth - d * .75, r * 1.05, r * .75, .05), dict(mouth=mouth, way=d, r=r, deep=.75)
+
+def torn(T, seed=5, thick=.026, apart=.034):
+    """the torn ends of what fell, as wood breaks: along its grain. The end is a bundle of fibres side by side, and each let go where it was weakest: neighbours nearly together, so they stay slabs; slab beside slab at quite another length, slanting to a point at one edge; longest on the side it was bent to, thin on the face, stepped toward the heart. (Round strands that each ran out to a tip of its own were the fingers of a dead hand; loose thin splinters round the hole were the teeth of a mouth.)
+    To be called when all else has settled: it changes cords where they lie and adds the others behind the last, so nothing that was picked by chance elsewhere falls differently. -> how many it added"""
+    rng = np.random.default_rng(seed); had = len(T.C); slab = {}
+    for t in getattr(T, "torn", []):
+        X, w, up = t["X"], t["w"], t["up"]; D, E, F = across(X); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))] ; s -= s[-1]; R = w[-1]; back = .80; i0 = int(np.searchsorted(s, -back)); at = lambda q: np.stack([np.interp(q, s, X[:, i]) for i in range(3)], 1) + D[-1] * np.maximum(q, 0)[:, None]; side = lambda A, q: np.stack([np.interp(q, s, A[:, i]) for i in range(3)], 1)
+        for i in range(t["first"], t["first"] + t["m"]):      # the strands themselves end inside the bundle
+            c = T.C[i]; k = c.P[:, :] @ D[-1] < (X[-1] @ D[-1] - .22); k[:4] = True; full = c.r[: int(.75 * len(c.r))][-1]; P = c.P[k]; r = np.maximum(c.r[k], .92 * full * np.linspace(1, .86, k.sum())); r[-3:] *= [.9, .7, .45]; new = type(c)(P, r, c.k, c.fold, c.flat, None, c.tag, c.seed); new.kin = c.kin; T.C[i] = new
+        n = 9; b = np.cumsum(rng.uniform(.5, 1.5, n)); b = b / b[-1] * 6.2832; b0 = np.r_[0, b[:-1]]; mid = (b + b0) / 2; o = E[-1] * np.cos(mid)[:, None] + F[-1] * np.sin(mid)[:, None]; g = np.clip(o @ up, 0, 1); tall = .04 + .50 * g ** 1.2 * rng.uniform(.35, 1., n) + rng.uniform(0, .08, n); low = rng.uniform(-.26, -.05, n); skew = np.where(rng.random(n) < .5, rng.uniform(.06, .25, n), rng.uniform(.75, .94, n)); step = rng.uniform(.35, .80, n); rough = np.where(rng.random(97) < .28, rng.uniform(.70, .84, 97), rng.uniform(.95, 1.12, 97)); c_ = np.sort(rng.uniform(0, 6.2832, 34)); small = rng.uniform(0, .075, 35); lean = rng.random(35) < .5; free = list(range(t["first"] + t["m"], t["first"] + t["m"] + 15))
+        for f in np.arange(R - thick, .40 * R, -apart * .92):
+            many = int(round(6.2832 * f / apart)); a0 = rng.uniform(0, 6.28)
+            for i in range(many):
+                a = (a0 + 6.2832 * i / many) % 6.2832; j = min(int(np.searchsorted(b, a)), n - 1); x = (a - b0[j]) / (b[j] - b0[j]); tri = x / skew[j] if x < skew[j] else (1 - x) / (1 - skew[j]); e = low[j] + (tall[j] - low[j]) * tri ** 1.15 - (1 - f / R) * step[j] + rng.normal(0, .006); v = int(np.searchsorted(c_, a)); lo_, hi_ = (c_[v - 1] if v else c_[-1] - 6.2832), (c_[v] if v < 34 else c_[0] + 6.2832); u = (a - lo_) / (hi_ - lo_ + 1e-9); e += small[v] * ((u if lean[v] else 1 - u) - .5); e = max(e, -.42); q = np.linspace(-back, e, 14); wind = a + .10 * (q / back); y = f - .07 * np.clip((-.45 - q) / .35, 0, 1) + .02 * np.maximum(q, 0); P = at(q) + (side(E, q) * np.cos(wind)[:, None] + side(F, q) * np.sin(wind)[:, None]) * y[:, None]; r = thick * rough[(i * 7 + int(f * 1000)) % 97] * np.interp(np.linspace(0, 1, 14), [0, .25, .86, 1], [.55, 1, 1, .72])
+                new = dict(k=.42, fold=(0, 0), tag=0)
+                if free: q_ = free.pop(0); c = Cord(P, r, seed=T.C[q_].seed, **new); c.kin = T.C[q_].kin; T.C[q_] = c
+                else: T.cord(P, r, **new).kin = T.C[t["first"]].kin; q_ = len(T.C) - 1
+                slab.setdefault((t["first"], j), []).append((e, q_))
+    T.downed = getattr(T, "downed", []) + list(range(had, len(T.C))); T.slab = np.arange(len(T.C)); [T.slab.__setitem__([q for _, q in b_], max(b_)[1]) for b_ in slab.values()]; return len(T.C) - had      # slab: whose lines a fibre wears: those of the longest in its slab (each with its own, their borders lay 3 cm apart and the wood was black)
+
+def lay_again(T, V_, F, N, W, S, h, holes):
+    """the fallen wood skinned anew, on its own and twice as fine, in place of what lay there. All other points of the skin keep their place and their order"""
+    import cords
+    old = np.isin(W, T.downed); more = torn(T); ids = np.array(T.downed); L = [T.C[i] for i in ids]; seeds = [c.seed for c in L]
+    for j, c in enumerate(L): c.seed += 7919 * int(ids[j] - j)      # (a cord's folds hang on its number)
+    v, f, n, w, s = cords.skin(L, h * .45, holes=holes, floor=-1.4); [setattr(c, "seed", q) for c, q in zip(L, seeds)]; v = cords.relax(v, f, 6); at = np.cumsum(~old) - 1; F = at[F[~old[F].any(1)]]; m = int((~old).sum())
+    return np.vstack([V_[~old], v]), np.vstack([F, f + m]), np.vstack([N[~old], n]), np.r_[W[~old], T.slab[ids[w]]], np.r_[S[~old], s], more

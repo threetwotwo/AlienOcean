@@ -35,4 +35,4 @@ Triangles in a picture 5.9 to 13.1 million (before 7.2 to 12.5, both with shadow
 
 The new Sisters (27 Dec 2026): 11 of 11; who lives in the giants 8 of 8 with the visits through the real game (the batfish round goes through the new gate, all seven within 4.8 s; no animal had to move); the night of the eggs all passed. Their own checks: one closed body, every way free; G1 (four clouds or
 more from six of eight sides) is not met: 3 to 5 clouds from most sides, 2 from two; the number was set for one single crown. One blind judge on the version before the last pass: new 6.8, the old pair 6.6; then one full pass on the ten notes, not scored again. Not checked: speed on a real GPU.
-The Sisters show their age (27 Dec 2026, giants_r5, the same with r4): 8 of 8, P1 to P3 pass; gate 1.95 m free, window .92, behind the veil .94, the level's way 1.29 (.93 in a rush). run_grey_giants and run_grey_bloom pass on it.
+The Sisters show their age (27 Dec 2026, giants_r6): 8 of 8, P1 to P3 pass; gate 1.95 m free, window .92, behind the veil .94, the level's way 1.29 (.93 in a rush). run_grey_giants and run_grey_bloom pass on it.

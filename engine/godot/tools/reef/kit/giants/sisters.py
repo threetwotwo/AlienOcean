@@ -25,6 +25,7 @@ CURTAIN = [(-4.2, 3.0, 9.5), (-7.6, 3.2, 4.2), (-9.2, 3.2, -1.5), (-10.0, 3.0, -
 WAYS = [(GATE, 1.9), (WINDOW, .95), (CURTAIN, 1.05), *((w, .95) for w in ROUTES)]      # what stays free, and how far from its middle
 
 def upper(a, b): return np.vstack([np.linspace(p, q, 24) for p, q in zip(a, a[1:])]), b
+PERCHES = V(3.95, 2.91, .59), V(4.54, 4.21, .16)      # ledges promised to somebody (the boxer crab): nothing moves there any more
 def clear_of(P, more=0.): return np.min([cKDTree(X).query(P)[0] - r for X, r in (upper(*w) for w in WAYS)], axis=0) - more      # m of water left between a point and the edge of the nearest way
 def open_ways(T, since=0):
     for X, r in (upper(*w) for w in WAYS):
@@ -117,7 +118,7 @@ def sisters(seed=37, sand=True):
     T.who.append((since, len(T.C), 1)); T.cuts = []; T.place = {}; r_ = np.random.default_rng(23); at = lambda k, y: (lambda X, i: (X[i], T.trunk[k][1][i]))(T.trunk[k][0], int(np.argmin(np.abs(T.trunk[k][0][:, 1] - y))))      # homes: what happened to them, and who lives there since
     since = len(T.C); c, w_ = at(0, 1.95); d = unit(V(.10, .62, .85)); cut, h_ = settle.broken(T, c + V(0, 0, w_ * .25), d, w_ * .75 + 1.95, .37, (.175, .80), r_, long_side=V(-.7, -.7, .1), perch_side=1); T.cuts.append(cut); T.place["broken_limb"] = h_; T.who.append((since, len(T.C), 0))
     since = len(T.C); cut, h_ = settle.fallen(T, ((-7.5, 4.75), (-6.2, 4.95), (-4.8, 5.25), (-3.4, 6.0)), .37, ry); T.cuts.append(cut); T.place["fallen_limb"] = h_; T.who.append((since, len(T.C), 0))
-    since = len(T.C); c, w_ = at(1, 2.0); n_ = unit(V(.42, 0, 1.)); cut, h_ = settle.cup(T, c + n_ * w_ * 1.0 + V(0, .15, 0), n_, .50, r_); T.cuts.append(cut); T.place["cup"] = h_; T.who.append((since, len(T.C), 1)); T.posts = props(T, rng); T.hung = veil(T, rng); open_ways(T); open_ways(T); T.lying = drape(T, rock_at(STANDS, ROCKS)[1]) if sand and os.path.exists(ROCKS) else 0; T.info = dict(roots_on_rock=T.lying, veil=T.hung, cords=len(T.C)); return T
+    since = len(T.C); c, w_ = at(1, 2.0); n_ = unit(V(.42, 0, 1.)); cut, h_ = settle.cup(T, c + n_ * w_ * 1.0 + V(0, .15, 0), n_, .50, r_); T.cuts.append(cut); T.place["cup"] = h_; T.nest = (since, len(T.C)); T.who.append((since, len(T.C), 1)); T.posts = props(T, rng); T.hung = veil(T, rng); open_ways(T); open_ways(T); T.lying = drape(T, rock_at(STANDS, ROCKS)[1]) if sand and os.path.exists(ROCKS) else 0; T.info = dict(roots_on_rock=T.lying, veil=T.hung, cords=len(T.C)); return T
 
 def who_of(T): w = np.full(len(T.C), -1, "i1"); [w.__setitem__(slice(a, b), k) for a, b, k in T.who]; return w
 def homes(T):
@@ -186,4 +187,9 @@ if __name__ == "__main__":
     if len(late): w[late] = own[W0[cKDTree(P0).query(np.array([T.C[i].P[0] for i in late]))[1]]]
     say(len(T.C), "cords"); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-1.4); V_ = cords.relax(V_, F, 6); say("skin", len(V_), len(F), "size", np.ptp(V_, 0).round(1))
     more = net(T, V_, N, W, w); say("net and twigs", len(more["tF"]), "triangles"); json.dump(dict(homes=T.homes, place={k: {a: np.round(b, 3).tolist() for a, b in v.items()} for k, v in T.place.items()}, info=T.info, ways=dict(zip(("gate", "window", "curtain", "her way", "her way in a rush"), WAYS))), open(os.path.join(out, "sisters.json"), "w"), indent=1)
+    if os.path.exists(ROCKS):      # and the last hand on the roots over the rock, now that all has settled on them: what lay on one goes along with it
+        moved = ease(T, rock_at(STANDS, ROCKS)[1], stay=(*T.downed, *range(*T.nest)), quiet=[(np.asarray(v.get("mouth", v.get("mid", v.get("bed"))), float), v["r"] + .35) for v in T.place.values()] + [(np.asarray(q, float), .45) for q in PERCHES])
+        for c in T.C[n:]: c.P = c.P + carried(moved, c.P)
+        more["nX"] = (more["nX"] + carried(moved, more["nX"])).astype("f4"); more["eX"], more["er"], more["ed"] = (np.concatenate([m[k] for m in moved.values()]).astype("f4") for k in range(3)); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-1.4); V_ = cords.relax(V_, F, 6); say("roots eased", len(moved), "skin", len(V_))
+    V_, F, N, W, S, extra = settle.lay_again(T, V_, F, N, W, S, h, holes); w = np.r_[w, np.zeros(extra, w.dtype)]; say("what fell, laid again: cords", extra, "points", len(V_))      # (after the net: it was picked by chance off a skin that must stay as it was)
     np.savez(os.path.join(out, "sisters.npz"), **more, dead=np.array([[*c, r] for c, r in DEAD]), **{"strip_%d" % i: q.astype("f4") for i, q in enumerate(T.strips)}, lips=np.array(T.lips), downed=np.array(T.downed), **{"at_" + k: np.r_[v.get("mid", v.get("mouth", v.get("bed"))), v["r"]] for k, v in T.place.items()}, **{"home_" + k: np.r_[v.get("mouth", v.get("mid")), v["way"], v["r"], v.get("deep", 2 * v["r"])] for k, v in T.place.items() if k in ("broken_limb", "fallen_limb", "knot")}, V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=np.full((len(V_), 3), .5, "f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), who_of=w, stand=np.array(STANDS, "f4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"))
