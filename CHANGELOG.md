@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden starts without a stutter; the crossing surgeonfish come nearer to a slow swimmer (27 Dec, animal thread; found by the garden's thread)
+- What you will see: no hitch in the first moment of the calm garden (the surgeonfish school took 64 ms of the first tick, now 0.02: it is made ready while the garden loads, `blockout_graze.gd` plug_ready).
+- Swim in slowly and the school crosses closer before you, so that its stripes read again: her new, higher camera had made them smaller. Before a faster swimmer it crosses a good second earlier, so no timid fish takes fright and scatters the rest (`core/m35_lives/graze.gd` EASE, BERTH; the garden's `graze.cross.ahead` 3.2). Tried against eight different schools.
+- `tests/run_grey_graze.sh` and `run_grey_dwell.sh` run two gardens at a time and say so when one is broken off for lack of memory.
+- Not checked: the Mac.
 ## The two leaning trees grow anew (27 Dec, giant trees thread; Gary: "Yes, put them in")
 - What you will see in the Coral Trees: the gate beside the hollow giant is now two different trees. The tall one is a wrung rope of indigo strands with gold ones climbing it, a windblown crown in tiers, and long roots behind her that hold her like stays. The low one bows over: plum wood, a round coral red crown, thin strands hanging in locks, two braided roots let down from her limb. They touch once, at the crossing. By night their tips, young strands and small patches on the trunks glow blue-green. The gate, the window above the crossing and the way behind the hanging strands are free to swim.
 - HOW: `tools/reef/kit/giants/sisters.py` (the kit of the hollow giant, two records, a palette for each). `giants_r3` = both trees with the forest's new light grid. Way back: `engine/godot/sandboxes/coral_trees/README.md`.
