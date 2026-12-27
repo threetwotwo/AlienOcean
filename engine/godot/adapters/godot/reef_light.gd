@@ -34,6 +34,11 @@ var _centre := Vector2(INF, INF)
 var _version := -1
 var _light := PackedFloat32Array()
 var _ref := Vector3.ZERO        # open sand's light (nits) the grid's values belong to
+## Rows at the grid's rim (points: -x, -z, +x, +z) that came in empty when it moved and have no light yet: materials let go of the grid before them (reef_light_rim). They took them for cracks no
+## light gets into, and a fast ship, whose grid moved on before a round was through, flew over a dark zigzag of cells (27 Dec 2026)
+var rim := Vector4.ZERO
+var _empty := Vector4.ZERO      # those that are empty now; rim closes in on them softly
+const RIM_BACK := Vector2(0.5, 0.08)      # points a picture, and what share of the way
 static func _since(ref: Vector3, then: Vector3) -> Vector3: return ref / then.max(Vector3.ONE * 1e-6)
 var _p := {}                    # what the passes of this round are drawn with
 
@@ -75,6 +80,9 @@ func _rescale(ref: Vector3, ratio: Vector3) -> void:   # the whole grid x ratio:
 
 ## main thread, each frame. fm: the floor map; eye; s: water_y, floor_y, sun (toward it, refracted), sun_e, sun_loss, sky_e, loss, sand_nits
 func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
+	if ready and rim != _empty:
+		var r := rim; for i in 4: r[i] = move_toward(rim[i], _empty[i], RIM_BACK.x + RIM_BACK.y * absf(rim[i] - _empty[i]))
+		_set_rim(r)
 	if not ready or fm == null or fm.version == 0 or fm.light_of == Vector3.ZERO: return   # (a map drawn before the world had its light tells nothing)
 	var cell := spacing * SNAP
 	var c := (Vector2(eye.x, eye.z) / cell).round() * cell
@@ -91,13 +99,14 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		return
 	_jumped = false
 	var moved := c.distance_to(_centre) > 0.5 * cell
+	var far := _light.is_empty() or c.distance_to(_centre) > 0.5 * NX * spacing
+	if moved and not far and not jump and _layer + _slice > 0: moved = false; c = _centre      # the round that runs comes first: begun anew at each step, none was ever through at a ship's speed
 	if moved or changed or jump or fm.version != _version:
 		var maps := fm.rd_maps()
 		if maps.is_empty() or fm.centre.x == INF: return
-		var far := _light.is_empty() or c.distance_to(_centre) > 0.5 * NX * spacing
 		if moved:
-			if far: RenderingServer.call_on_render_thread(_scroll.bind(NX, NX))
-			else: RenderingServer.call_on_render_thread(_scroll.bind(roundi((c.x - _centre.x) / spacing), roundi((c.y - _centre.y) / spacing)))
+			var dx := NX if far else roundi((c.x - _centre.x) / spacing); var dz := NX if far else roundi((c.y - _centre.y) / spacing)
+			RenderingServer.call_on_render_thread(_scroll.bind(dx, dz)); _empty = _shift(_empty, dx, dz); _set_rim(_shift(rim, dx, dz))
 		_centre = c; _version = fm.version; _light = l
 		if moved or jump: _layer = 0; _slice = 0          # (a light that only drifts lets the round run on: time running fast must not hold the upper layers back)
 		if far or jump: _fresh = PASSES; _pass = 0
@@ -119,7 +128,12 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 	else:
 		RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, _layer, 1, _slice)); _slice += 1
 		if _slice >= SLICES: _slice = 0; _layer += 1
-	if _layer >= layers: _layer = 0; _pass += 1
+	if _layer >= layers:
+		_layer = 0; _pass += 1; _empty = Vector4.ZERO
+		if _fresh > 0: _set_rim(_empty)
+
+static func _shift(r: Vector4, dx: int, dz: int) -> Vector4: return (r + Vector4(-dx, -dz, dx, dz)).clamp(Vector4.ZERO, Vector4.ONE * NX)
+func _set_rim(r: Vector4) -> void: rim = r; RenderingServer.global_shader_parameter_set("reef_light_rim", r)
 
 ## every light of the grid worked out again (a lever changed how the water carries it)
 func again() -> void: _light = PackedFloat32Array(); _version = -1

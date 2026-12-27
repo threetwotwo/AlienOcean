@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No more zigzag of dark squares under a fast ship (27 Dec, water and light thread; seen by the ships thread, cause read by the rock thread)
+- What you will see: from the moving ship the shade on the sand stays soft; no squares 0.7 m wide, brown on one side and blue on the other.
+- CAUSE: the bounced light's grid (`adapters/godot/reef_light.gd`) moves on with the eye, and began its round anew at each step. A round takes 16 pictures, so at a ship's speed none was ever finished, and the rows that came in empty were read as cracks no light gets into.
+- Now a round is finished before the grid moves, and materials let go of the grid before its empty rows (global `reef_light_rim`): the open water's light stands there until they are filled. At rest nothing is different. New test `tests/test_reef_light_moving.gd`.
+
 ## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
 - What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
 - `look/coral_life.gdshaderinc`: `life_grain` (0 = today's skin, 1 = new) and `life_grain_m`; `life_lit` from the light thread's d282997a (use .6 with its soft light with a side). No new varyings. Blind judge, new skin and light against today: cell look 4 to 9, real coral 6.5 to 3; its notes (bumps too steep in the shade) are worked in since.
