@@ -28,10 +28,10 @@ def suit(worn,L,R,t):
     for p in worn:
         p=list(p); n=p[0]; 
         if n=='suit':
-            V,T,C=np.asarray(p[1],float),np.asarray(p[2]),np.asarray(p[3],float)[:,:3]; N=B.normals(V,T); N=N if outward(V,N) else -N; parts=np.array_split(np.arange(len(V)),12); r=[bk.at(V[i],N[i]) for i in parts]; x,A,W=[np.concatenate([q[k] for q in r]) for k in range(3)]; say('suit back at rest; off the slim game suit mm',np.percentile(cKDTree(V0).query(x[::20])[0]*1e3,[50,95]).round(1))
+            V,T,C=np.asarray(p[1],float),np.asarray(p[2]),np.asarray(p[3],float)[:,:3]; N=B.normals(V,T); N=N if outward(V,N) else -N; parts=np.array_split(np.arange(len(V)),60); r=[bk.at(V[i],N[i]) for i in parts]; x,A,W=[np.concatenate([q[k] for q in r]) for k in range(3)]; say('suit back at rest; off the slim game suit mm',np.percentile(cKDTree(V0).query(x[::20])[0]*1e3,[50,95]).round(1))
             nr=np.einsum('nji,nj->ni',A,N); g=baggy.group(W); Y,_,hd,ha=put('suit',x,nr,g,True); D=np.einsum('nij,nj->ni',A,(Y-x)*slim(x,Y,g,L)[:,None]); say('padding mm',np.percentile(np.linalg.norm(D,axis=1)*1e3,[50,95,100]).round(1))
             C=baggy.worn_off(x,g,C); q=np.maximum(C[:,0],1e-4); yel=(C[:,2]/q<.12)&(C[:,1]/q>.18)&(q>.3); crm=(C[:,2]/q>.45)&(C[:,2]/q<1.1)&(q>.3); k=(np.exp(-(hd/.0017)**2)*(ha>2.5e-3))[:,None]; C=np.where(yel[:,None],C*(1-k)+k*np.array([.80,.235,.004]),np.where(crm[:,None],C*(1-.25*k),C))
-            T=np.vstack([T[:,[0,1,2]],T[:,[0,2,3]]]) if T.shape[1]==4 else T; V,D=pit(V,D,T,x,g); V=V+D
+            T=np.vstack([T[:,[0,1,2]],T[:,[0,2,3]]]) if T.shape[1]==4 else T; V,D=pit(V,D,T,x,g); D=even(V,D,T,120,.35); V=V+D
             p[1],p[2],p[3]=V,sew.trim(x,T,[np.asarray(r[1],float) for r in RINGS]),C; hold=(cKDTree(V-D),V,D,A)
         elif n in ('jacket','hem','cord','belt'):      # the same points as at rest: baggy.py's way out, turned as the cloth round the point is turned
             P0=np.asarray(REST[n],float); V=np.asarray(p[1],float); assert len(P0)==len(V),n
@@ -39,7 +39,7 @@ def suit(worn,L,R,t):
             if n!='belt':
                 nr=np.asarray(q['hi'][1],float); y,_,hd,ha=put(n,y,unit(nr),g,True)
                 if n=='jacket': c=baggy.under_belt(P0,c); r=np.maximum(c[:,0],1e-4); yel=(c[:,2]/r<.12)&(c[:,1]/r>.18)&(r>.3); k=(np.exp(-(hd/.0017)**2)*(ha>2.5e-3))[:,None]; c=np.where(yel[:,None],c*(1-k)+k*np.array([.80,.235,.004]),c)
-            D=np.einsum('nij,nj->ni',A,y-P0); p[1]=V+D; p[3]=c; print('%-7s moves mm'%n,np.percentile(np.linalg.norm(D,axis=1)*1e3,[50,95,100]).round(1))
+            D=np.einsum('nij,nj->ni',A,y-P0); D=even(V,D,p[2],30,.90) if n=='jacket' else D; p[1]=V+D; p[3]=c; print('%-7s moves mm'%n,np.percentile(np.linalg.norm(D,axis=1)*1e3,[50,95,100]).round(1))
             if n in ('jacket','hem'): SK.append((P0,V,A,D))
         elif n=='strap':
             V=np.asarray(p[1],float); N=B.normals(V,np.asarray(p[2])); N=N if outward(V,N) else -N; x,A,W=bk.at(V,N); y,_,_,_=put('strap',x,np.einsum('nji,nj->ni',A,N),baggy.group(W),True); p[1]=V+np.einsum('nij,nj->ni',A,y-x)
@@ -51,6 +51,16 @@ def suit(worn,L,R,t):
     P0,V,A,D=[np.concatenate([s[k] for s in SK]) for k in range(4)]; v=np.asarray(tape['hi'][0],float); d,j=cKDTree(P0).query(v,k=60,workers=-1); w=np.exp(-(d/(d[:,-1:]*.6))**2); w/=w.sum(1)[:,None]; y,_,_,_=put('cord',v,np.asarray(tape['hi'][1],float),np.tile([1.,0,0,0,0],(len(v),1)),True); a=A[j]; q=((V[j]+np.einsum('nkij,nkj->nki',a,y[:,None]-P0[j]))*w[...,None]).sum(1); m,k=len(v),480
     i,j=np.meshgrid(np.arange(k),np.arange(12),indexing='ij'); T=np.stack([i*12+j,(i+1)%k*12+j,(i+1)%k*12+(j+1)%12,i*12+(j+1)%12],-1).reshape(-1,4); T=np.vstack([T[:,[0,1,2]],T[:,[0,2,3]]]); out.append(['cord',q,T,np.asarray(tape['hi'][2],float),np.zeros(m),'suit']); return out
 SK=[]; REST={}; RINGS=[]
+def even(V,D,T,n=30,deep=.72):      # the film's cloth has its folds already: the padding gives it volume, not a second set of fine folds. Its way out is evened over about a finger's width, and where two pads would lie into each other in one groove the groove is opened
+    T=np.asarray(T); f,iv=sew.weld(V,T); t=iv[T]; t=np.vstack([t[:,[0,1,2]],t[:,[0,2,3]]]) if t.shape[1]==4 else t; t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; _,L=sew.lap(t,len(f)); E=D[f].copy()
+    for _ in range(n): E=.4*E+.6*(L@E)
+    X=V[f]+E; N=sew.vn(X,t); S=N.copy()
+    for _ in range(25): S=.3*S+.7*(L@S)
+    w=((unit(S)*N).sum(1)<deep).astype(float)
+    for _ in range(12): w=np.maximum(w,.92*(L@w))
+    w=np.minimum(w*1.4,1)[:,None]; Y=X.copy()
+    for _ in range(25): Y=Y*(1-.5*w)+.5*w*(L@Y)
+    print('evened: edge %.1f mm, %d of %d points in grooves, opened by up to %.1f mm'%(1e3*np.median(np.linalg.norm(V[f][t[:,0]]-V[f][t[:,1]],axis=1)),(w>.3).sum(),len(f),1e3*np.linalg.norm(Y-X,axis=1).max())); return Y[iv]-V
 def pit(V,D,T,x,g):      # where the film's cloth is folded on itself (armpit, inner side of the elbow) two sheets lie on each other and the padding of the one is not that of the other: there the way out is shared with the cloth round it, and the crumbs of the fold are ironed
     a=g[:,1]+g[:,2]; m=(x[:,2]>.98)&(x[:,2]<1.14)&(np.abs(x[:,0])>.10)&(np.abs(x[:,0])<.24)&(a>.05)&(a<.95); f,iv=sew.weld(V,T); t=iv[T]; t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; _,L=sew.lap(t,len(f)); N=sew.vn(V[f],t); S=N.copy()
     for _ in range(40): S=.3*S+.7*(L@S)

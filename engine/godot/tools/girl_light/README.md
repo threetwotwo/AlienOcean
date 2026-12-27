@@ -73,6 +73,7 @@ Not faults: the crease in the armpit, at the elbow and behind the knee; hair tha
 Today's padded suit, child's hands and backpack on a key picture's film model: `key_suit.py WORN_POSE.pkl LOW.pkl OUT.pkl LIGHT_DIR PACK.npz` (50 s; WORN_POSE has been through regear.py and newface.py, PACK from `../girl_pack/pack_film.py`, the environment's PACK = the coarse `hull.npz` for baggy.py).
 - The film's cloth has its own folds and other points than the game's, so nothing can be copied over point by point. Every point of the posed cloth is asked where it lies at rest (the game's weights, turned back), baggy.py says there how far the padding stands out and what the paint is, and that way out is turned into the pose again. Her folds stay, the padding comes on top.
 - Where two sheets of cloth lie on each other (armpit, inner elbow) neighbours come back to different places at rest: there the way out is shared with the cloth round it (`pit`), or the fold tears into strips. Trousers under the knitted hem are pressed in a little and take the cloth below along (`tuck`).
+- The film's cloth has fine folds already, so the padding gives volume only: its way out is evened over a finger's width (`even`). Without that the jacket showed a hard ledge at her side and dark crumbs along its seam in the garden's light, which a plain light had hidden.
 - Look at the result with a camera of its own before the garden is drawn: 1 minute against 5.
 
 Measured here
