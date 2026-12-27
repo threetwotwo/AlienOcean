@@ -34,11 +34,11 @@ FOLD_WAYS = 8              # DEFAULT: ways looked round each point
 FOLD_GAIN = 5.0            # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
 RIM_WAVES = (2, 4)        # DEFAULT: the orbit's rim is an ellipse (a line of this many waves at most round the eye), the rings outside it of the second
-ORBIT_LEAN, ORBIT_LIP = (0.0, 0.13), (0.045, 0.15)      # DEFAULT (eye radii; under the eye, over it): how far the skin lies in over the ball, how high it stands beside it: a soft brow over the eye, next to nothing under it.
+ORBIT_LEAN, ORBIT_LIP = (0.055, 0.14), (0.045, 0.15)      # DEFAULT (eye radii; under the eye, over it): how far the skin lies in over the ball, how high it stands beside it: a soft brow over the eye, next to nothing under it.
                           # (One height and one width all round, first try 27 Dec, was a rubber ring: a porthole)
 ORBIT_CREST, ORBIT_OUT = (1.05, 1.17), (1.30, 1.85)      # DEFAULT (eye radii from the eye's middle; under, over): where it stands highest, where the head's own skin goes on
 ORBIT_FOLD = (0.0, 0.035, 1.45, 0.13)      # DEFAULT (eye radii): the fold between that skin and the forehead: its depth under and over the eye, where it lies, its half width
-ORBIT_NOTCH = (0.05, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low, and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
+ORBIT_NOTCH = (0.045, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low (never past the clear eye's own foot: there one looked in behind it, clownfish, 27 Dec), and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
 ORBIT_SEAT = 0.02         # DEFAULT (eye radii): the skin's edge lies this far over the clear eye
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
 
@@ -255,7 +255,7 @@ def orbit_skin(C, V, on_skin, much=1.0):
         way = flat[k] / (rho[k, None] * r); a = way @ up; t = np.clip((a + 0.35) / 1.25, 0, 1); t = t * t * (3 - 2 * t); mix = lambda p: p[0] + (p[1] - p[0]) * t
         fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
         s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((rho[k] - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
-        lean, crest, end = much * (mix(ORBIT_LEAN) - notch), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
+        lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
         out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((rho[k] - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
         V[k] += r * (out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way); made[k] = True
     return V, made

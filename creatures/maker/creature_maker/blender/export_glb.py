@@ -394,13 +394,20 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
 if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how far out the iris goes, the skin seen through the clear layer past it
-    def socket_rgb():      # the rim's own coat, linear: the median over its vertices; or what the record's eye look says (look.socket: a living snapper's eye sits in a dark ring, whatever the coat round it: painted from its yellow cheek the ring was a pale goggle, blind judge 26 Dec)
+    _el = next(e for e in C['eyes'] if e['side'] > 0)
+    def socket_ring(n=12):      # the rim's own coat, linear, at n turns round the eye (0 = toward the snout, on over the brow): the soft ring round the iris carries it in, so a bar through the eye runs on to the iris as on a
+        # living butterflyfish (one colour all round cut it off at a round glass: Gary 27 Dec). look.socket in the record's eye says one colour instead.
         own = ((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}
-        if own.get('socket'): return [round(float(v), 4) for v in __import__("creature_maker.ao_style", fromlist=["srgb_lin"]).srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]
-        im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2])
-        uv = np.array([t for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]); px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)]
-        return [round(float(v), 4) for v in np.median(px, 0) ** 2.2]
-    _el = next(e for e in C['eyes'] if e['side'] > 0); MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=socket_rgb(),
+        if own.get('socket'): return [[round(float(v), 4) for v in ao_style.srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]] * n
+        from creature_maker.cage.eye import frame
+        im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; e1, e2, ax = frame(_el['n']); P = np.asarray(C['V'], float); rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2] if P[v][2] * _el['c'][2] > 0)
+        at = [(v, t) for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]; uv = np.array([t for _, t in at]); d = P[[v for v, _ in at]] - np.asarray(_el['c'], float); turn = np.arctan2(d @ e2, d @ e1)
+        px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)] ** 2.2; out = []
+        for k in range(n):
+            off = np.angle(np.exp(1j * (turn - 2 * np.pi * k / n))); w = np.exp(-(off / 0.3) ** 2) + 1e-6; out.append([round(float(v), 4) for v in (w[:, None] * px).sum(0) / w.sum()])
+        return out
+    RING = socket_ring()
+    MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=[round(float(v), 4) for v in np.median(RING, 0)], socket_ring=RING,
         catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
