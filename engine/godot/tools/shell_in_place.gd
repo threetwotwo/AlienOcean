@@ -34,13 +34,13 @@ func _stand_shells(L: Array) -> void:
 		if hit.is_empty(): print("STAND nothing under ", q.at)
 		else: at = hit.position; up = Vector3.UP.slerp(hit.normal, 0.7); print("STAND ", q.kind, " drop ", p(q.at).y - at.y, " on ", hit.collider.name, " slope ", rad_to_deg(hit.normal.angle_to(Vector3.UP)))
 		_shells.append([h, at, d(q.face), up, String(q.get("mood", "calm"))])
-## what is drawn, not what is touched: a tree's touch mesh lies up to some centimetres off its skin, and an animal of 9 cm would float or sink
+## what is drawn, not what is touched: a tree's touch mesh lies up to some centimetres off its skin, and an animal of 9 cm would float or sink. Only what is drawn close up: the coarse skins for far off lie elsewhere (one held a shrimp in mid-water), as do those that only throw shade
 var _drawn := {}
 func _ray(a0: Vector3, b0: Vector3) -> Dictionary:
 	var best := {}; var far := INF; var box := AABB(a0, Vector3.ZERO).expand(b0)
 	if _drawn.is_empty():
 		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-			if mi.mesh != null and mi.is_visible_in_tree() and not (mi.get_parent() is Skeleton3D) and absf(mi.global_basis.determinant()) > 1e-9: _drawn[mi] = [mi.global_transform * mi.mesh.get_aabb(), null]
+			if mi.mesh != null and mi.is_visible_in_tree() and mi.visibility_range_begin < 0.5 and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and mi.layers & g.cam.cull_mask != 0 and not (mi.get_parent() is Skeleton3D) and absf(mi.global_basis.determinant()) > 1e-9: _drawn[mi] = [mi.global_transform * mi.mesh.get_aabb(), null]
 	for mi in _drawn:
 		if not is_instance_valid(mi) or not (_drawn[mi][0] as AABB).intersects(box.grow(0.001)) or not mi.is_visible_in_tree(): continue
 		if _drawn[mi][1] == null: _drawn[mi][1] = mi.mesh.generate_triangle_mesh()
