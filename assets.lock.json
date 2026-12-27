@@ -38614,6 +38614,76 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v280.glb",
+   "md5": "8ab5b184c4c060f2121b80f882a27ac0",
+   "bytes": 3450232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v280_l1.glb",
+   "md5": "e8bc0d3fa9dbcc895a82d603d42d65aa",
+   "bytes": 1582316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v280_l2.glb",
+   "md5": "bbab922ae676e8273c7580355dd74258",
+   "bytes": 196824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v280_l3.glb",
+   "md5": "1b6168a3b84d8057ce9c659adf93dbb9",
+   "bytes": 57072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v280_l4.glb",
+   "md5": "cb9d6e09435a62445f8e0113fc7d14e5",
+   "bytes": 10184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v280.glb",
+   "md5": "2cc485a6bfa7c7ea2160489cf28ab431",
+   "bytes": 4820728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v280_l1.glb",
+   "md5": "e4b0627d4219606a267a26a8aac14e79",
+   "bytes": 2018312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v280_l2.glb",
+   "md5": "bf02f0ffe8d446c13db39fd2a0baa6ba",
+   "bytes": 197240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v280_l3.glb",
+   "md5": "ab918e8d4a2e5e900660f5a6ded55235",
+   "bytes": 57236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v280_l4.glb",
+   "md5": "69c89fe3754310a9a22ab60adc952042",
+   "bytes": 10184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v280.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.0 (c3_golden, c4_golden, .050, star_seats.json)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279.glb",
    "md5": "04e89ad722e9b893f7bbc947ff3a3229",
    "bytes": 701688,
