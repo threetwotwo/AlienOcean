@@ -576,16 +576,18 @@
  "mouth_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): a tiny mouth at the tip of the snout, open a little",
  "ground_tone": {
   "back": [
-   87,
-   -7,
+   76,
+   3,
    84
   ],
   "belly": [
-   86,
+   88,
    -5,
-   80
+   72
   ],
-  "from": "iNaturalist 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow"
+  "from": "iNaturalist 715645527, 559191155, 429712978: wild fish on the reef are lemon yellow",
+  "line": -0.1,
+  "soft": 1.0
  },
  "marks_read": {
   "keep": false,
@@ -597,8 +599,8 @@
    "fins": false,
    "lab": [
     82,
-    2,
-    82
+    2.1,
+    86.6
    ],
    "outlines": [
     [
@@ -772,8 +774,8 @@
    "fins": false,
    "lab": [
     79,
-    -9,
-    78
+    -9.5,
+    82.4
    ],
    "outlines": [
     [
@@ -947,8 +949,8 @@
    "fins": true,
    "lab": [
     84,
-    2,
-    84
+    2.1,
+    88.7
    ],
    "outlines": [
     [
@@ -1041,9 +1043,9 @@
    "name": "white head and breast",
    "fins": false,
    "lab": [
-    89,
-    0,
-    -5
+    88,
+    -1,
+    -4
    ],
    "outlines": [
     [
@@ -1234,15 +1236,19 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)"
+   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "a breath of yellow behind the side fin",
    "fins": false,
    "lab": [
     93,
-    -4,
-    26
+    -4.2,
+    27.5
    ],
    "outlines": [
     [
@@ -1532,7 +1538,22 @@
      ]
     ]
    ],
-   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)"
+   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   },
+   "heart": {
+    "lab": [
+     14,
+     3,
+     -11
+    ],
+    "down": [
+     0.7,
+     -0.6
+    ]
+   }
   },
   {
    "name": "white blaze down the forehead",
@@ -1662,15 +1683,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)"
+   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "yellow along the blaze",
    "fins": false,
    "lab": [
     86,
-    -6,
-    86
+    -6.3,
+    90.8
    ],
    "outlines": [
     [
@@ -1832,7 +1857,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)"
+   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "black breast band behind the cheek",
@@ -2030,7 +2059,22 @@
      ]
     ]
    ],
-   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)"
+   "from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   },
+   "heart": {
+    "lab": [
+     14,
+     3,
+     -11
+    ],
+    "down": [
+     0.7,
+     -0.6
+    ]
+   }
   },
   {
    "name": "fine dark freckles behind the mask",
@@ -16479,13 +16523,13 @@
   "dorsal2": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     85,
-    -4,
-    82
+    -4.3,
+    87.2
    ],
    "film": 0.88,
    "web": 1.0,
@@ -16494,13 +16538,13 @@
   "anal": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     85,
-    -4,
-    82
+    -4.3,
+    87.2
    ],
    "film": 0.88,
    "web": 1.0,
@@ -16509,18 +16553,18 @@
   "caudal": {
    "lab": [
     87,
-    -7,
-    84
+    -7.4,
+    89.4
    ],
    "tip_lab": [
     84,
-    -3,
-    80
+    -3.2,
+    85.1
    ],
    "ray": [
     89,
-    -4,
-    80
+    -4.3,
+    85.1
    ],
    "root": {
     "lab": [
@@ -16544,8 +16588,8 @@
    ],
    "tip_lab": [
     92,
-    -2,
-    20
+    -2.1,
+    21.3
    ],
    "film": 0.8,
    "web": 1.0,
@@ -16568,8 +16612,8 @@
   }
  },
  "iris": {
-  "iris": "#0e0c0c",
-  "iris_ring": "#1d1a19",
+  "iris": "#1a0f09",
+  "iris_ring": "#33200f",
   "_origin": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): as black as the mask, a faint paler thread at the pupil"
  },
  "cover": {
@@ -16675,13 +16719,13 @@
  },
  "cover_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length)",
  "hand": {
-  "style.pure": 0.35,
+  "style.pure": 0.9,
   "style.own": 0.15,
-  "style.vessels": 0.0,
+  "style.vessels": 0.3,
   "style.grain": 0.2,
-  "style.lean": 0.25,
-  "paint.ground.wet": 0.08,
-  "scales.show": 0.2,
+  "style.lean": 0.3,
+  "paint.ground.wet": 0.35,
+  "scales.show": 0.45,
   "skeleton.gills.show": [
    0.4,
    0.0
@@ -16694,17 +16738,40 @@
   "skeleton.eye.bulge": 0.05,
   "skeleton.eye.pupil": 0.55,
   "paint.eye.look": {
-   "bright": 0.03,
-   "ring": 0.08,
+   "bright": 0.1,
+   "ring": 0.14,
+   "iris2": "#35200f",
    "inner": 0.08,
-   "edge": 0.9,
-   "strands": 0.4
-  }
+   "edge": 0.88,
+   "strands": 0.5
+  },
+  "scales.rows": 64,
+  "skin.type": "satin",
+  "style.face": 0.12,
+  "style.clouds": 0.08,
+  "style.flesh": 0.25
  },
  "hand_from": "minute scales, velvet to the eye (iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length))",
  "living": {
   "cell": 0.0024,
   "calm": 0.35
  },
- "living_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): small scales, clean black edges, a little toothed at the white"
+ "living_from": "iNaturalist 486658250 (flat side-on, sharp to the freckle, 1048 px a body length): small scales, clean black edges, a little toothed at the white",
+ "scale_lines": {
+  "lab": [
+   67,
+   3,
+   84
+  ],
+  "reach": [
+   0.4,
+   0.3
+  ],
+  "soft": 0.35,
+  "share": [
+   0.22,
+   0.12
+  ],
+  "from": "design: the free edge of each scale, as on our snapper and sergeant"
+ }
 }

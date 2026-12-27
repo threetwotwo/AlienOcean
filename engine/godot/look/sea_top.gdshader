@@ -21,6 +21,7 @@ render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disa
 #include "res://look/sky_dome.gdshaderinc"
 #define SEA_READ 1.0
 #include "res://look/sea_waves.gdshaderinc"
+#include "res://look/pop_rings.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_floor_map.gdshaderinc"
@@ -89,6 +90,7 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	{ vec3 pg = sea_gdt(wi); vec2 ps = pop_slope(pg.xz, length(wi - cam) * 0.0012); S.xy += vec2(ps.x, -ps.y); }      // the rings bubbles leave as they open
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)

@@ -1132,6 +1132,7 @@ STREAK = 7.0, 3.0   # ESTIMATE from photos: fine lines from one ray to the next,
 TAIL_SHUT = (0.05, 0.12), (0.55, 0.72), (1.0, 0.93)      # ESTIMATE from those photos: up the ray (0 root .. 1 margin), how far out from the fan's middle (0 .. 1 at the leading edges) the solid part begins ...
 TAIL_SHUT_SOFT = 0.34       # ESTIMATE: ... and over how much of the way it thins into the open part
 TAIL_FROM = 0.10, 0.42      # ESTIMATE: the open part begins over this stretch of the rays, past the foot
+INK_LETS = 0.06         # ESTIMATE from photos of moorish idols against the light: the black band stays black in a back fin whose yellow and white glow; from this much light sent back (linear) a band's pigment stops none
 TAIL_SEE = 0.25, 1.6        # ESTIMATE: what the solid part and the open part let through, x what the record says of the fin as a whole
 TAIL_STRAND = 0.35          # ESTIMATE from the same: ... and a strand there holds this much of it back: gold strands, clear lines
 TAIL_LEAST = 0.50           # DEFAULT: ... and no skin there is thinner than this: under about 0.4 the game draws it as clear glass, without the fin's own colour in it (and cuts a fin out under 0.25)
@@ -1247,6 +1248,7 @@ def _run_on(rec):
 
 
 RUN_SOFT = 0.014  # DEFAULT (SL): over this a bar that runs on into a fin's foot melts into the fin, and as far its side goes in and out by the fine lines between the rays
+OWN_OFF = 0.95    # DEFAULT: a mark with this share of its outline beside the body is the fin's own
 STANDS = 0.3      # DEFAULT: a fin stands in a band of the coat when it is rooted over this share of its length along the fish
 
 
@@ -1254,6 +1256,12 @@ def _stands_in(roots, band):
     """does a fin stand in this band of the coat? roots: where the rays of the fin (and of the one it is joined to) leave the skin. A band runs on up the rays that are rooted in it. The last rays of a clownfish's
     back fin only lean over the white band of its stalk, and that band's dark line lay scribbled over the fin's clear rim (coat of clown38, 27 Dec)."""
     r, b = np.asarray(roots, float)[:, 0], np.asarray(band, float)[:, 0]; return bool(min(r.max(), b.max()) - max(r.min(), b.min()) > STANDS * np.ptp(b))
+
+
+def _off_body(form, band):
+    """is this mark the fin's own: drawn wholly beside the body, on the fin alone? Then it need not be rooted anywhere (a threadfin butterflyfish's black eye spot and rim, at the free rear corner of its back fin,
+    were dropped with the bands that only lean over a fin, 27 Dec)."""
+    b = np.asarray(band, float); x = np.clip(b[:, 0], 0.002, form.XEND - 0.002); off = (b[:, 0] > form.XEND) | (b[:, 1] > form.TOP(x)) | (b[:, 1] < form.BOT(x)); return bool(off.mean() > OWN_OFF)
 
 
 def streaks(ph, tv, seed, fine=STREAK[0], long=STREAK[1]):
@@ -1527,14 +1535,16 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
+        ink_ = np.zeros_like(tv)      # (how much of the light a band's own pigment stops: black all of it, white and yellow none)
         for poly, rgb, rgb_edge, w_, soft_, up_, top_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             soft_ = soft_ if up_ > 1 else max(soft_, RUN_SOFT); d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
-            if not g_.any() or not (key == 'caudal' or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
+            if not g_.any() or not (key == 'caudal' or _off_body(form, O_) or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
             if up_ <= 1:      # (a bar that runs on into a fin's foot only lies between its rays: it goes by their lines, keeps their light and dark and melts into the fin. Laid flat with an edge it was a blue disc on a sergeant major's back fin, 27 Dec)
                 rgb = top_ if key.startswith('dorsal') else rgb; lit_ = col.sum(-1); near_ = m & (tv < up_ + 0.2); rgb = rgb * np.clip(lit_ / max(float(np.median(lit_[near_])) if near_.any() else 1.0, 1e-4), 0.6, 1.6)[..., None]; rgb_edge = rgb
             d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])
+            ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * np.clip(1.25 - (rgb @ np.array([0.2126, 0.7152, 0.0722])) / INK_LETS, 0, 1)
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
@@ -1542,6 +1552,7 @@ def build_fins(form, rec, out, tris_left=None):
         # the colour seen (record.py fins_see)
         film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         own_ = (rec['paint'].get('fins_film') or {}).get(key)
+        held = np.maximum(held, ink_)
         if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * by_ * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
         if fan is not None: see = (1 - film) * (TAIL_SEE[0] + (TAIL_SEE[1] - TAIL_SEE[0]) * fan) * np.where(shut < 1, 1, 0) * (1 - fan * TAIL_STRAND * (1 - hair_l) * flat); q_ = hem_ * np.where(shut < 1, 1, 0) * (film < 1); see = see + np.maximum(TAIL_HEM[2] - see, 0) * q_; film = np.maximum(1 - see, TAIL_LEAST); col = col * (1 - (1 - TAIL_HEM[1]) * hem_)[..., None] if np.any(hem_) else col; col = col * (1 + TAIL_FOLDS * folds_ * np.clip(tv / 0.3, 0, 1) * (1 if tail_ else soft__))[..., None]
         alpha = alpha * np.maximum(np.maximum(film, ray * (1 - flat)), sh[..., 0])
