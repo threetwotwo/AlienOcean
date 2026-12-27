@@ -3,7 +3,7 @@
 Gary, 26 Dec, on a Moorish idol and a Picasso triggerfish: their coats do "not look grown". Their marks were flat shapes: one colour from edge to edge, one even edge. A living triggerfish close up
 (iNaturalist 473649583, Darren Obbard, CC BY) shows what lies there instead: cells a two hundredth of the body across, each holding pigment or not, so an edge is toothed cell by cell; black that is dense
 at a mark's heart, warm brown where it thins, ochre where it has nearly gone, with the pale middles of the cells showing through first; and pale skin whose tone drifts between cream, rose and blue.
-Asked for by the record: paint.marks layer `living` (true, or {thin: [[s, h, reach, how much], ...], under: [Lab, Lab], calm: 0..1}), paint.ground.living (true or {cell, calm, seams})."""
+Asked for by the record: paint.marks layer `living` (true, or {thin: [[s, h, reach, how much], ...], under: [Lab, Lab], calm: 0..1..1, clean: true, the edge as drawn, with no teeth}), paint.ground.living (true or {cell, calm, seams})."""
 import numpy as np
 from .skin import _toss, bare_cells, field, grid_noise, smooth, to_lab, to_rgb
 
@@ -65,6 +65,7 @@ def lay(core, lab, H, fade=0.0, words=None):
     if len(near) < 0.7 * len(P): a, o = c.copy(), np.repeat(to_rgb(lab[None]), len(P), 0); a[near], o[near] = lay(c[near], lab, H.part(near), fade, words); return a, o
     soft = float(np.clip((fade or 0) / SOFT_AT, 0, 1)); v = lowpass(P, c, 0.55 * H.cell); edge = 4 * v * (1 - v); v = v + edge * calm * (0.05 * H.some + 0.07 * soft * H.streak)
     k = 0.14 + 0.2 * soft; on = smooth(0.5 - k, 0.5 + k, H.mean(v) + calm * (LINED if w.get('lined') else 1) * (JAG[0] + JAG[1] * soft) * (H.toss(11) - 0.5) * smooth(0, 0.25, edge)); m_ = 0.8 - 0.4 * soft - 0.25 * float(np.clip((fade or 0) / SOFT_AT - 1, 0, 1)); a = np.clip(m_ * on + (1 - m_) * v, 0, 1); a = np.where(edge > 0.02, np.clip(lowpass(P, a, SEAM * H.cell), 0, 1), a)
+    if w.get('clean'): a = c.copy()      # (Gary, 27 Dec, on a Moorish idol's bands and the line under its cheek, toothed cell by cell: "Can be cleaner". From an arm's length a living one's are ruled clean: the edge stays as drawn, the pigment inside keeps its tones)
     thin = np.zeros(len(P))
     for x, y, reach, much in w.get('thin') or []: thin = np.maximum(thin, much * np.exp(-2 * ((P[:, 0] - x) ** 2 + (P[:, 1] - y) ** 2) / reach ** 2))
     own = np.repeat(lab[None], len(P), 0)
