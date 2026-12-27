@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rock_fall.py 0.3.0 (rock cast, 27 Dec 2026): the rubble of a place. Every stone in it broke off a rock that stands there, and lies where it fell.
+"""rock_fall.py 0.4.0 (rock cast, 27 Dec 2026): the rubble of a place. Every stone in it broke off a rock that stands there, and lies where it fell.
 
 Gary, 27 Dec, on "a good rock shows how it was made": "For number two make a accompanying robust rubble system".
 Our own older rubble lost seven blind comparisons for one reason (LESSONS.md, floor, 22 Dec: "rubble needs a parent"): stones were strewn, so they came from nowhere. Here nothing is strewn:
@@ -11,7 +11,8 @@ Our own older rubble lost seven blind comparisons for one reason (LESSONS.md, fl
   6. SCAR     where a young block broke off the rock is fresh: "scars" on that rock (place and size), pale and bare in the game (look/rock_surface.gdshader).
 Pieces are the loose rocks of the cast, any side up, and thin slabs: the same few, never seen as the same.
 
-usage: rock_fall.py <place.json from isle_build.py, or a scene with "stones"> <level folder> <folder with the big rocks' .sdf> <folder with the pieces' .glb or .sdf> <out.json> [--pieces a,b,c] [--of v8_head_isle] [--much 1.0] [--seed 1] [--drift bank.sand]
+usage: rock_fall.py <place.json from isle_build.py, or a scene with "stones"> <level folder> <folder with the big rocks' .sdf> <folder with the pieces' .glb or .sdf> <out.json> [--pieces a,b,c] [--of v8_head_isle] [--much 1.0] [--seed 1] [--drift bank.sand] [--walls walls.f32 from level_walls.gd] [--ask x,y,size[,coat]]
+A place may stand against walls that are not its own (the Canyons', behind the end of the first way): with --walls no stone lies in them, and --ask wants one more heap at a place, broken off the wall above it, its block (size in m) at the very spot, half in the wall if need be: it stands high there and closes a wall's torn foot.
 Adds "rubble": [{"piece", "coat", "at": [3 x 4, ...]}] to the place, "scars": [[x, y, z, size]] to its rocks and "falls": where each came from. Prints its pass numbers (CHECKS) and says which is missed. The sand drifts first, the stones fall on it: sand_bank.py for the big rocks, then this with its .sand. Laid on the bare ground, 215 of 303 stones of the first way were under a drift that came later (27 Dec). Then way_clay.py to lookst the larger ones.
 """
 import argparse, json, math, os, sys
@@ -32,13 +33,26 @@ class Drifted:
     def __call__(s, x, y): from scipy.ndimage import map_coordinates; return s.ground(x, y) + map_coordinates(s.R, [(np.ravel(y) - s.at[1]) / s.c, (np.ravel(x) - s.at[0]) / s.c], order=1, mode='constant').reshape(np.shape(x))
 
 
+class Wall:
+    """Rock that belongs to the level: open sheets of triangles. How far a point is from it (> 0 = in the water), and where something is about to fall off it."""
+    def __init__(s, path):
+        T = np.fromfile(path, '<f4').reshape(-1, 3, 3).astype(float); n = np.cross(T[:, 2] - T[:, 0], T[:, 1] - T[:, 0]); l = np.linalg.norm(n, axis=1); T, n, l = T[l > 1e-9], n[l > 1e-9], l[l > 1e-9]; rng = np.random.default_rng(0); i = np.repeat(np.arange(len(T)), np.ceil(0.5 * l / 0.012).astype(int)); u = np.sort(rng.random((len(i), 2)), 1); w = np.c_[u[:, 0], u[:, 1] - u[:, 0], 1 - u[:, 1]]; s.P = (T[i] * w[:, :, None]).sum(1); s.N = (n / l[:, None])[i]; s.tree = cKDTree(s.P)
+    def far(s, p, M=None, at=None): d, i = s.tree.query(p, 4); return d[..., 0] * np.where(((np.asarray(p)[..., None, :] - s.P[i]) * s.N[i]).sum(-1).sum(-1) >= 0, 1, -1)
+    def over(s, xy, sand, rng):      # the best source for a heap whose block shall lie at xy
+        k = (np.linalg.norm(s.P[:, :2] - xy, axis=1) < 5) & (s.N[:, 2] < 0.4); P, N = s.P[k], s.N[k]; h = P[:, 2] - sand(P[:, 0], P[:, 1]); k = (h > 2 * HIGH) & (h < 6); P, N, h = P[k], N[k], h[k]; best = (9e9, None)
+        for i in rng.permutation(len(P))[:400]:
+            x, f, z = land(s, None, None, P[i], N[i], sand)
+            if x is not None: best = min(best, (np.linalg.norm(x + 0.4 * h[i] * f - xy), (P[i], N[i], h[i])), key=lambda q: q[0])
+        return best[1]
+
+
 class Piece:
     """A loose rock: its points about its middle, the sides it can lie on, how wide it is."""
     def __init__(s, name, V):
         s.name = name; h = ConvexHull(V); s.V = V[h.vertices]; s.all = V[:: max(1, len(V) // 1500)]; s.mid = V.mean(0); s.wide = 2 * np.sqrt(((V - s.mid) ** 2).sum(1)).max(); n, i = np.unique(np.round(h.equations[:, :3], 1), axis=0, return_inverse=True); i = i.ravel(); area = np.bincount(i, 0.5 * np.linalg.norm(np.cross(*(V[h.simplices[:, k]] - V[h.simplices[:, 0]] for k in (1, 2))), axis=1)); s.down = []
         for k in np.argsort(-area)[:14]:
             u = np.average(h.equations[i == k, :3], axis=0, weights=np.ones((i == k).sum())); u /= np.linalg.norm(u); C = V[np.unique(h.simplices[i == k])]; low = (V @ u).max() - (s.mid @ u); s.down.append((u, area[k] / max(low, 1e-3) ** 2))      # a wide face near the middle holds best
-        w = np.array([q[1] for q in s.down]); s.p = w / w.sum()
+        w = np.array([q[1] for q in s.down]); s.p = w / w.sum(); s.tall = np.array([np.ptp(s.V @ q[0]) for q in s.down]) / s.wide      # (how high it stands on each)
 
 
 def turn(a, b):      # the shortest turn that brings a onto b
@@ -72,10 +86,12 @@ class Heap:
         c = s.cell(V); t = np.full(s.z.shape, -99.0); np.maximum.at(t, c, V[:, 2]); i0, i1, j0, j1 = c[0].min(), c[0].max() + 1, c[1].min(), c[1].max() + 1; q = np.pad(t[i0:i1, j0:j1], 4, constant_values=-99.0); q = grey_closing(q, 7)[4:-4, 4:-4]; s.z[i0:i1, j0:j1] = np.maximum(s.z[i0:i1, j0:j1], q)
 
 
-def fall(k, M, at, src, kinds, sand, lines, taken, rng, much, young=None):
+def fall(k, M, at, src, kinds, sand, lines, taken, rng, much, young=None, rocks=(), ask=None):
     p, n, h = src; x, f, z = land(k, M, at, p, n, sand)
     if x is None: return []
-    e = 0.8; dn = -np.array([float(sand(x[:1] + e, x[1:])[0] - sand(x[:1] - e, x[1:])[0]), float(sand(x[:1], x[1:] + e)[0] - sand(x[:1], x[1:] - e)[0])]) / (2 * e); go = f + 1.4 * dn; go /= np.linalg.norm(go); side = np.array([-go[1], go[0]]); H = p[2] - z; big = float(np.clip(0.26 * H * rng.uniform(0.75, 1.3), 0.45, 2.3)); old = rng.uniform(0, 1) if young is None else rng.uniform(0, 0.1) if young else rng.uniform(0.4, 1); kinds = [q for q in kinds if q.sharp == bool(young)] or kinds; out = []; first = None; heap = Heap(x + go * 0.3 * H, sand)
+    e = 0.8; dn = -np.array([float(sand(x[:1] + e, x[1:])[0] - sand(x[:1] - e, x[1:])[0]), float(sand(x[:1], x[1:] + e)[0] - sand(x[:1], x[1:] - e)[0])]) / (2 * e); go = f + 1.4 * dn; go /= np.linalg.norm(go); side = np.array([-go[1], go[0]]); H = p[2] - z; big = float(np.clip(0.26 * H * rng.uniform(0.75, 1.3), 0.45, 2.3)); old = rng.uniform(0, 1) if young is None else rng.uniform(0, 0.1) if young else rng.uniform(0.4, 1); kinds = [q for q in kinds if q.sharp == bool(young) or ask is not None] or kinds; out = []; first = None; high = H
+    if ask is not None: b = k.P[k.tree.query(np.r_[ask[:2], z + 0.5 * ask[2]])[1]]; go = ask[:2] - b[:2]; go /= max(np.linalg.norm(go), 1e-6); side = np.array([-go[1], go[0]]); big = ask[2]; H = 1.7 * big; x = ask[:2] - 0.3 * go * H; old = 0.1      # (its spread follows the block, not the wall's height)
+    heap = Heap(x + go * 0.3 * H, sand, max(7.0, 3.5 * big))
     def foot(y, near):      # back towards the rock, until a stone there lies against it
         q = y
         for _ in range(24):
@@ -86,18 +102,19 @@ def fall(k, M, at, src, kinds, sand, lines, taken, rng, much, young=None):
     for c, (count, a, b) in enumerate(SHARES):
         for _ in range(count if c == 0 else max(1, round(count * much * rng.uniform(0.7, 1.3)))):
             for _ in range(30):
-                s = big * rng.uniform(a, b); q = kinds[rng.integers(len(kinds))]; r = 0.5 * s
-                if c < 2: y = x + go * H * ((0.28 + 0.27 * rng.random()) if c == 0 else (0.12 + 0.28 * rng.random())) + side * rng.normal(0, 0.10 + 0.07 * c) * H
-                elif rng.random() < 0.55 or first is None: y = foot(x + side * rng.normal(0, 0.24) * H, max(0.30 * s, 0.08)) + go * abs(rng.normal(0, 0.06)) * H * (rng.random() < 0.6)      # crumbs at the rock's foot, many right against it; the heavy block rolls farthest
+                s = big * rng.uniform(a, b); q = kinds[rng.integers(len(kinds))] if c or ask is None else max(kinds, key=lambda q: q.tall.min()); r = 0.5 * s
+                if ask is not None and c == 0: y = ask[:2]
+                elif c < 2: y = x + go * H * ((0.28 + 0.27 * rng.random()) if c == 0 else (0.12 + 0.28 * rng.random())) + side * rng.normal(0, 0.10 + 0.07 * c) * H
+                elif rng.random() < 0.55 or first is None: y = foot(x + (ask is not None) * 0.6 * go * H + side * rng.normal(0, 0.24) * H, max(0.30 * s, 0.08)) + go * abs(rng.normal(0, 0.06)) * H * (rng.random() < 0.6)      # crumbs at the rock's foot, many right against it; the heavy block rolls farthest
                 else: t = rng.uniform(0, 2 * math.pi); y = first[0] + (first[1] * rng.uniform(0.9, 1.7) + r) * np.array([math.cos(t), math.sin(t)])      # and what broke when the block came down
                 if np.linalg.norm(y - x) > CHECKS['reach'] * H: continue
                 g = float(sand(y[:1], y[1:])[0]); m = np.array([y[0], y[1], g + 0.25 * s])
-                if k.far(m[None], M, at)[0] < 0.28 * s or (lines.query(m)[0] < CLEAR + 0.5 * s if lines else False): continue
+                if not (ask is not None and c == 0) and min(o.far(m[None], A, b)[0] for o, A, b in [(k, M, at), *rocks]) < 0.28 * s or (lines.query(m)[0] < CLEAR + 0.5 * s if lines else False): continue
                 gap = [np.linalg.norm(y - u) / (r + v) for u, v in taken]; on = min(gap, default=9) < 0.70
                 if on and (c == 0 or min(gap) < 0.30 or rng.random() > 0.35): continue      # most find room beside the others, some come to lie on them
                 gx, stone = heap.lie(y, max(0.12, 0.8 * r)); steep = np.linalg.norm(gx); gx = gx * min(1, 0.75 / max(steep, 1e-6)); up = np.array([-gx[0], -gx[1], 1.0]) + np.r_[rng.normal(0, 0.10, 2), 0]; up /= np.linalg.norm(up)
-                u = q.down[rng.choice(len(q.down), p=q.p)][0]; t = rng.uniform(0, 2 * math.pi); R = turn(np.array([0, 0, 1.0]), up) @ np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ turn(u, np.array([0, 0, -1.0])); T = R * (s / q.wide); V = (q.all - q.mid) @ T.T; lo, hi = V[:, 2].min(), V[:, 2].max(); sunk = float(np.clip(0.22 + 0.22 * old + rng.normal(0, 0.04), *CHECKS['sunk'])); W = V + np.r_[y, 0]; under = heap.z[heap.cell(W)]; rest = (under - W[:, 2]).max() - 0.04 * (hi - lo); flat = g - lo - sunk * (hi - lo); lean = bool(stone > 0.08 and rest > flat); z = rest if lean else min(flat, rest)      # it comes down until it touches a stone; on sand alone it sinks in
-                o = np.array([y[0], y[1], z]) - T @ q.mid; W[:, 2] += z; heap.add(W); air = float((W[:, 2] - under).min()); taken.append((y, r)); out.append(dict(piece=q.name, at=[round(float(v), 5) for v in np.c_[T, o].reshape(-1)], xy=y, r=r, sunk=float(np.clip((g - lo - z) / (hi - lo), 0, 1)) if not lean else None, lean=lean, air=air, size=s, src=p, H=H, x=x)); first = first or (y, r); break
+                w = q.p * (q.tall > 0.7) if ask is not None and c == 0 else q.p; u = q.down[rng.choice(len(q.down), p=w / w.sum())][0]; t = rng.uniform(0, 2 * math.pi); R = turn(np.array([0, 0, 1.0]), up) @ np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ turn(u, np.array([0, 0, -1.0])); T = R * (s / q.wide); V = (q.all - q.mid) @ T.T; lo, hi = V[:, 2].min(), V[:, 2].max(); sunk = float(np.clip(0.22 + 0.22 * old + rng.normal(0, 0.04), *CHECKS['sunk'])); W = V + np.r_[y, 0]; under = heap.z[heap.cell(W)]; rest = (under - W[:, 2]).max() - 0.04 * (hi - lo); flat = g - lo - sunk * (hi - lo); lean = bool(stone > 0.08 and rest > flat); z = rest if lean else min(flat, rest)      # it comes down until it touches a stone; on sand alone it sinks in
+                o = np.array([y[0], y[1], z]) - T @ q.mid; W[:, 2] += z; heap.add(W); air = float((W[:, 2] - under).min()); taken.append((y, r)); out.append(dict(piece=q.name, at=[round(float(v), 5) for v in np.c_[T, o].reshape(-1)], xy=y, r=r, sunk=float(np.clip((g - lo - z) / (hi - lo), 0, 1)) if not lean else None, lean=lean, air=air, size=s, src=p, H=H, high=high, x=x)); first = first or (y, r); break
     return out
 
 
@@ -111,28 +128,31 @@ def view(f, all_rocks, sand):
 
 
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('place', 'level', 'rocks', 'folder', 'out')]; ap.add_argument('--pieces', default='v8_head_cast_one,v8_head_cast_two,v8_head_cast_slab'); ap.add_argument('--sharp', default='v8_head_cast_shard,v8_head_cast_flake'); ap.add_argument('--of', default='v8_head_isle'); ap.add_argument('--much', type=float, default=1.0); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--drift'); a = ap.parse_args(); rng = np.random.default_rng(a.seed); sand = Sand(a.level); sand = Drifted(sand, a.drift) if a.drift else sand; d = json.load(open(a.place)); kinds = []
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('place', 'level', 'rocks', 'folder', 'out')]; ap.add_argument('--pieces', default='v8_head_cast_one,v8_head_cast_two,v8_head_cast_slab'); ap.add_argument('--sharp', default='v8_head_cast_shard,v8_head_cast_flake'); ap.add_argument('--of', default='v8_head_isle'); ap.add_argument('--much', type=float, default=1.0); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--drift'); ap.add_argument('--walls'); ap.add_argument('--ask', action='append', default=[]); a = ap.parse_args(); rng = np.random.default_rng(a.seed); sand = Sand(a.level); sand = Drifted(sand, a.drift) if a.drift else sand; d = json.load(open(a.place)); kinds = []
     for n in (a.pieces + ',' + a.sharp).split(','):
         f = os.path.join(a.folder, n + '.glb')
         if os.path.exists(f): from rock_way import read_glb; V = np.unique(read_glb(f)[0].astype(float), axis=0)[::3]
         else: V = Rock(os.path.join(a.folder, n + '.sdf'), 0.0).body
         kinds.append(Piece(n, V)); kinds[-1].sharp = n in a.sharp.split(',')
     lines = cKDTree(np.concatenate([np.array(d[w])[:, :3] for w in ('way', 'high') if d.get(w)])) if d.get('way') else None; stones = [s for s in d['stones'] if s['piece'].startswith(tuple(a.of.split(',')))]; R = {n: Rock(os.path.join(a.rocks, n + '.sdf'), 2.0) for n in {s['piece'] for s in stones}}; every, taken, turn_ = [], [], int(rng.integers(3))
+    wall = Wall(a.walls) if a.walls else None; all_rocks = [(R[s['piece']], np.array(s['at'], float).reshape(3, 4)[:, :3], np.array(s['at'], float).reshape(3, 4)[:, 3]) for s in stones] + [(wall, None, None)] * bool(wall)      # no stone lies in any of them
+    for ask in a.ask:
+        *xy, coat = (ask.split(',') + ['earth'])[:4]; xy = np.array(xy, float); got = max((fall(wall, None, None, src, kinds, sand, lines, [], rng, a.much, None, all_rocks, xy) for _ in range(6) if (src := wall.over(xy[:2], sand, rng))), key=len, default=[]); assert len(got) >= 6, 'no room or no wall for a heap at ' + ask; [q.update(coat=coat, young=False) for q in got]; taken += [(q['xy'], q['r']) for q in got]; every.append(got); print('%-20s 1 fall, %d stones, %.1f m high, the largest %.1f m' % ('asked for at ' + ask, len(got), got[0]['high'], got[0]['size']))
     for s in stones:
         A = np.array(s['at'], float).reshape(3, 4); M, at = A[:, :3], A[:, 3]; k = R[s['piece']]; P, N, h, w = loose(k, M, at, sand, rng); mine = []
         if len(P) == 0 or w.sum() == 0: continue
         many = int(np.clip(np.ptp(P[:, :2], axis=0).sum() / 14, 1, 5))
         for _ in range(12 * many):
             if len(mine) >= many or w.sum() <= 0: break
-            i = rng.choice(len(P), p=w / w.sum()); w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > 1.0); got = fall(k, M, at, (P[i], N[i], h[i]), kinds, sand, lines, taken, rng, a.much, young := (turn_ := turn_ + 1) % 3 == 1)
+            i = rng.choice(len(P), p=w / w.sum()); w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > 1.0); got = fall(k, M, at, (P[i], N[i], h[i]), kinds, sand, lines, taken, rng, a.much, young := (turn_ := turn_ + 1) % 3 == 1, all_rocks)
             if len(got) < 6: turn_ -= 1; taken = taken[:len(taken) - len(got)] if got else taken; continue      # it came to nothing: no room, or it fell on the rock itself
             w = w * (np.linalg.norm(P[:, :2] - P[i, :2], axis=1) > APART); mine.append(got); [q.update(coat=s.get('coat', ''), young=young) for q in got]
         s['scars'] = [[round(float(v), 2) for v in (*f[0]['src'], 0.62 * f[0]['size'])] for f in mine if f[0]['young']]; every += mine; print('%-20s %d falls, %d stones, the highest %.1f m, the largest %.1f m' % (s['piece'], len(mine), sum(map(len, mine)), max([f[0]['H'] for f in mine] or [0]), max([q['size'] for f in mine for q in f] or [0])))
-    all_rocks = [(R[s['piece']], np.array(s['at'], float).reshape(3, 4)[:, :3], np.array(s['at'], float).reshape(3, 4)[:, 3]) for s in stones]; S = [q for f in every for q in f]; X = np.array([q['xy'] for q in S]); big = X[[q['size'] > 0.3 for q in S]]; lo, hi = X.min(0) - 6, X.max(0) + 6; near = cKDTree(X); G = np.stack(np.meshgrid(*[np.arange(lo[i], hi[i], 0.5) for i in (0, 1)]), -1).reshape(-1, 2); z = sand(G[:, 0], G[:, 1]); wet = np.ones(len(G), bool); close = np.zeros(len(G), bool)
+    S = [q for f in every for q in f]; X = np.array([q['xy'] for q in S]); big = X[[q['size'] > 0.3 for q in S]]; lo, hi = X.min(0) - 6, X.max(0) + 6; near = cKDTree(X); G = np.stack(np.meshgrid(*[np.arange(lo[i], hi[i], 0.5) for i in (0, 1)]), -1).reshape(-1, 2); z = sand(G[:, 0], G[:, 1]); wet = np.ones(len(G), bool); close = np.zeros(len(G), bool)
     for s in stones: A = np.array(s['at']).reshape(3, 4); q = R[s['piece']].far(np.c_[G, z + 0.3], A[:, :3], A[:, 3]); wet &= q > 0; close |= (np.linalg.norm(G - (R[s['piece']].body @ A[:, :3].T + A[:, 3])[:, None, :2][::40].reshape(-1, 1, 2), axis=2).min(0) < 14)
     ground = wet & close; crowd = near.query(X, 2)[0][:, 1].mean() / (0.5 / math.sqrt(len(X) / (0.25 * ground.sum()))); bare = 1 - sum(math.pi * q['r'] ** 2 for q in S) / (0.25 * ground.sum()); bare_near = (near.query(G[ground])[0] > 0.9).mean(); reach = max(np.linalg.norm(q['xy'] - q['x']) / q['H'] for q in S); sunk = [q['sunk'] for q in S if not q['lean']]; leans = np.mean([q['lean'] for q in S]); hangs = sum(q['air'] > 0.01 for q in S)
     for n, v, ok in (('farthest from under its source, in heights of its fall', reach, reach <= CHECKS['reach']), ('least and most sunk', '%.2f to %.2f' % (min(sunk), max(sunk)), min(sunk) > CHECKS['sunk'][0] - 0.005 and max(sunk) < CHECKS['sunk'][1] + 0.005), ('clumped (1 = strewn by chance)', crowd, crowd < CHECKS['crowd']), ('ground round the rocks with no stone within .9 m', bare_near, bare_near > CHECKS['open']), ('share that lies on or against another stone', leans, CHECKS['leans'][0] <= leans <= CHECKS['leans'][1]), ('stones that touch nothing', '%d' % hangs, hangs <= CHECKS['hangs'])): print('  %-58s %s  %s' % (n, v if isinstance(v, str) else '%.2f' % v, 'ok' if ok else 'MISSED'))
-    rows = {}; [rows.setdefault((q['piece'], q['coat'], int(q['young'])), []).append(q['at']) for q in S]; d['rubble'] = [{'piece': p, 'coat': c, 'fresh': 1 if y else WORN, 'at': v} for (p, c, y), v in sorted(rows.items())]; d['falls'] = [{'middle': [round(float(v), 2) for v in (*np.mean([q['xy'] for q in f[:6]], axis=0), float(sand(f[0]['xy'][:1], f[0]['xy'][1:])[0]) + 0.3)], 'from': [round(float(v), 2) for v in f[0]['src']], 'eye': view(f, all_rocks, sand), 'high': round(float(f[0]['H']), 1), 'stones': len(f), 'young': bool(f[0]['young']), 'largest': round(f[0]['size'], 2)} for f in every]; json.dump(d, open(a.out, 'w')); print('%d stones in %d falls, %s' % (len(S), len(every), a.out))
+    rows = {}; [rows.setdefault((q['piece'], q['coat'], int(q['young'])), []).append(q['at']) for q in S]; d['rubble'] = [{'piece': p, 'coat': c, 'fresh': 1 if y else WORN, 'at': v} for (p, c, y), v in sorted(rows.items())]; d['falls'] = [{'middle': [round(float(v), 2) for v in (*np.mean([q['xy'] for q in f[:6]], axis=0), float(sand(f[0]['xy'][:1], f[0]['xy'][1:])[0]) + 0.3)], 'from': [round(float(v), 2) for v in f[0]['src']], 'eye': view(f, all_rocks, sand), 'high': round(float(f[0]['high']), 1), 'stones': len(f), 'young': bool(f[0]['young']), 'largest': round(f[0]['size'], 2)} for f in every]; json.dump(d, open(a.out, 'w')); print('%d stones in %d falls, %s' % (len(S), len(every), a.out))
 
 
 if __name__ == '__main__': main()
