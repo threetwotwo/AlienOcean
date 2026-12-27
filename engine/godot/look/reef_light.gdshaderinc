@@ -5,6 +5,7 @@
 // the switch off (AO_REEF_LIGHT=0) this is w_fill_ratio, the fill of open water. Include after water_physics.
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/place_glow.gdshaderinc"      // the grid's place and size, and the light of the water itself
+global uniform vec4 reef_light_rim;   // rows at its rim (-x, -z, +x, +z) that no light has reached yet: the open water's fill stands there
 global uniform sampler3D reef_light_tex : filter_linear, repeat_disable;   // six facings (+x -x +y -y +z -z) as slices; irradiance / pi, nits; a = open
 // The eye in deep shade (24 Dec, "shade_white" of a level's light): under a ledge most light comes up from the water and is far bluer than the sky's, so rose and mauve stone read navy
 // there. 0 = as it falls; 1 = the shade keeps how bright it is and takes the hue of the light that comes down at this depth, which is what the eye holds for white.
@@ -25,7 +26,7 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
 	vec3 q = p + n * vec3(0.4 * sp, 0.25 * dy, 0.4 * sp);   // off the face, into the water it looks at
 	vec3 g = vec3((q.xz - reef_light_org.xy) / sp + 0.5 * nx, (q.y - reef_light_lay.x) / dy + 0.5);
-	vec2 e = min(g.xy, nx - g.xy);
+	vec2 e = min(g.xy - reef_light_rim.xy, nx - reef_light_rim.zw - g.xy);
 	float k = smoothstep(1.5, 6.0, min(e.x, e.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 	if (k <= 0.0) return shade_eye(fr, z);
 	g.z = clamp(g.z, 0.5, nl - 0.5);
@@ -52,7 +53,7 @@ void place_sides(vec3 p, out vec3 e[6]) {
 	float z = max(water_y - p.y, 0.0), nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
 	if (reef_light_k.w > 0.0) now *= place_lift(place_here(p), 1.0);
 	for (int i = 0; i < 6; i++) {      // each as in w_fill_here, which mixes three of them
-		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy, nx - g.xy);
+		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy - reef_light_rim.xy, nx - reef_light_rim.zw - g.xy);
 		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
 		vec3 fo = w_fill_at(z, 0.5 + 0.5 * n.y); e[i] = mix(fo, mix(reef_light_k.w < 0.0 ? 0.35 * fo : vec3(0.0), t.rgb / max(t.a, 1e-3) * now, smoothstep(0.0, 0.08, t.a)), k);
