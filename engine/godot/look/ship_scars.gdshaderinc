@@ -23,13 +23,13 @@ void ship_scars(vec3 at, vec3 n, float open, vec3 seen, inout vec3 face, inout v
 	vec4 s = textureLod(scar_box, (at - scar_lo) / scar_size + 0.5 / vec3(64.0, 44.0, 52.0), 0.0); float px = length(fwidth(at)); s.a *= smoothstep(0.30, 0.62, open); float high = 0.0;
 	if (s.a > 0.01) {
 		vec3 d = s.rgb * 2.0 - 1.0; float l = length(d); float drag = smoothstep(0.35, 0.8, l); d = l > 0.1 ? d / l : vec3(0.0, 0.0, 1.0);
-		float g = mix(scar_chip(at, n, 0.55), mix(scar_line(at, n, d, 3.2, 0.17), scar_line(at + 0.7, n, d, 1.9, 0.045), 0.36 * (1.0 - smoothstep(0.003, 0.009, px))), drag); float p = mix(0.10, 0.85, smoothstep(0.25, 0.75, g)); float soft = max(fwidth(p), 0.015); float a = s.a * 1.15;
+		float g = mix(scar_chip(at, n, 0.55), mix(scar_line(at, n, d, 3.2, 0.17), scar_line(at + 0.7, n, d, 1.9, 0.045), 0.36 * (1.0 - smoothstep(0.003, 0.009, px))), drag); float p = mix(0.10, 0.85, smoothstep(0.25, 0.75, g)); float soft = max(fwidth(p), 0.035); float a = s.a * 1.15;
 		// (the finest of the lines only from near by: farther off they would crawl)
-		float gone = clamp((a - p) / soft + 0.5, 0.0, 1.0); float bare = clamp((a - p - mix(0.17, 0.06, drag)) / soft + 0.5, 0.0, 1.0);
-		float far = smoothstep(0.006, 0.03, px); gone = mix(gone, smoothstep(0.1, 0.9, a), far); bare = mix(bare, smoothstep(0.2, 1.0, a), far);      // too far off to see single chips: their mean
+		float gone = clamp((a - p) / soft + 0.5, 0.0, 1.0); float bare = clamp((a - p - mix(0.20, 0.12, drag)) / soft + 0.5, 0.0, 1.0);
+		float far = smoothstep(0.006, 0.03, px); gone = mix(gone, smoothstep(0.1, 0.9, a), far); bare = mix(bare, 0.8 * smoothstep(0.25, 1.0, a), far);      // too far off to see single chips: their mean
 		float scuff = smoothstep(0.02, 0.40, s.a);
 		base = mix(base, base * 0.80 + 0.04, scuff * 0.6); rough = mix(rough, 0.62, scuff * 0.8);
-		base = mix(base, scar_primer, gone); rough = mix(rough, 0.8, gone); base = mix(base, scar_metal * (0.55 + 0.9 * g), bare); rough = mix(rough, 0.42, bare); metal = mix(metal, 0.6, bare); high = -(0.5 * gone + 0.5 * bare) * (1.0 - far);
+		base = mix(base, mix(base * 0.75, scar_primer, 0.55), gone); rough = mix(rough, 0.8, gone); base = mix(base, scar_metal * (0.55 + 0.9 * g), bare * 0.85); rough = mix(rough, 0.42, bare); metal = mix(metal, 0.6, bare); high = -(0.5 * gone + 0.5 * bare) * (1.0 - far);
 	}
 	{      // (after Mikkelsen, bumps without a map: only from how the height changes from point to point of the screen; near by only, farther off the edge would sparkle like a string of beads)
 		vec3 x = dFdx(seen); vec3 y = dFdy(seen); vec3 a = cross(y, face); vec3 b = cross(face, x); float k = dot(x, a); vec3 up = sign(k) * (dFdx(high) * a + dFdy(high) * b) * min(px * 0.3, 0.002) * (1.0 - smoothstep(0.0015, 0.004, px));

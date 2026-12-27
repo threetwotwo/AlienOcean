@@ -6,9 +6,10 @@ extends RefCounted
 const CELL := 0.07; const LO := Vector3(-2.24, -1.54, -0.56); const N := Vector3i(64, 44, 52)      # m; the box: the lowest corner in the hull's own axes, and how many points
 const SOFT := 0.45; const HARD := 4.0      # m/s straight into the rock: below, the rubber and the slow water take it; above, it can't get worse
 const DRAG := 0.6      # m/s along the rock from which it scratches
-const LONG := 0.52      # m: half a scratch
+const LONG := 0.42      # m: half a scratch
+const MUCH := 0.80      # the most paint one place loses (Gary's card, 28 Dec: "Yes, but fainter"): used, and looked after
 const MOST := 48      # places; after that a new knock deepens the nearest: a ship that has lived, never a wreck
-const WORN := 1.60      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const WORN := 0.80      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
 const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
 var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
 var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
@@ -26,10 +27,10 @@ func feels(into: float, along: float) -> bool: return into > SOFT and _calm <= 0
 func touch(at: Vector3, into: float, along: Vector3) -> bool:
 	var s := along.length()
 	if into > SOFT and _calm <= 0.0:
-		var a := 0.34 + 0.60 * pow(clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0), 0.7); _wait = 0.2; _calm = 0.3
-		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.15 + 0.13 * a, a, 1.0); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.19 + 0.14 * a, 0.5 + 0.5 * a); return true
+		var a := 0.26 + 0.50 * pow(clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0), 0.7); _wait = 0.2; _calm = 0.3
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.12 + 0.11 * a, a, MUCH); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.15 + 0.12 * a, 0.35 + 0.5 * a); return true
 	if s > DRAG and _wait <= 0.0:
-		_wait = 0.2; _add(at, along / s, 0.17, 0.12 * clampf(s / 2.5, 0.5, 2.0), 0.66); _lime(at, along / s, 0.20, 0.7); return true
+		_wait = 0.2; _add(at, along / s, 0.13, 0.10 * clampf(s / 2.5, 0.5, 2.0), 0.54); _lime(at, along / s, 0.15, 0.5); return true
 	return false
 
 func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:

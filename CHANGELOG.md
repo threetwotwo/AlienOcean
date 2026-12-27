@@ -4,8 +4,8 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The ship keeps its scars (27 Dec, ships thread)
-- What you will see: where she bumps the ship into rock, the yellow paint chips off down to the metal, and it stays that way. Dragging along a rock leaves long scratches. Fresh ones are pale with the reef's lime, which the sea washes off again. It always stays a yellow ship: after 600 knocks a tenth of the coat has lost much.
+## The ship keeps its scars (28 Dec, ships thread; Gary's card: "Yes, but fainter")
+- What you will see: where she bumps the ship into rock, the yellow paint is scuffed, and after a hard knock a little bare metal shows; it stays that way. Dragging along a rock leaves fine scratches. Fresh ones are pale with the reef's lime, which the sea washes off again. From some metres off it is a clean yellow ship: after 600 knocks 3 % of the coat has lost much.
 - How, cost and test: engine/godot/CHANGELOG.md.
 
 ## A pair of harlequin shrimps lives at the leaning trees (27 Dec, ecosystem thread; Gary's card: "Yes, all of them")
