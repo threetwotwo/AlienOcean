@@ -6,12 +6,13 @@ func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var from := u[0]; var to := u[1]; DirAccess.make_dir_recursive_absolute(to)
 	var parts := {}      # <name>.partNN.raw = the blocks of one large tree
 	for f in DirAccess.get_files_at(from) if not "life_only" in u else PackedStringArray():
-		if not f.ends_with(".raw") or f.begins_with("coral_"): continue
+		if not f.ends_with(".raw") or f.begins_with("coral_") or f.begins_with("flora_"): continue
 		var b := FileAccess.open(from.path_join(f), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
 		if b.get_length() - b.get_position() >= nv * 8: arr[Mesh.ARRAY_TEX_UV] = b.get_buffer(nv * 8).to_vector2_array()      # (the giants': polyps, depth)
 		var own := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES      # and each point in the measure of its own strand
 		if b.get_length() - b.get_position() >= nv * 16: arr[Mesh.ARRAY_CUSTOM0] = b.get_buffer(nv * 16).to_float32_array(); own |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if b.get_length() - b.get_position() >= nv * 8: arr[Mesh.ARRAY_TEX_UV2] = b.get_buffer(nv * 8).to_vector2_array()      # and what else lives on it: crust, wood without skin
 		var name_ := f.get_basename()
 		if name_.ends_with("_col"):
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var fs := PackedVector3Array(); fs.resize(ni)
@@ -25,6 +26,7 @@ func _initialize() -> void:
 			if ".part" in name_: parts.get_or_add(name_.get_slice(".part", 0), []).append(m)
 			else: ResourceSaver.save(m, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
 	for f in DirAccess.get_files_at(from): if f.ends_with("_polyps.bin"): _polyps(from.path_join(f), to.path_join(f.get_basename() + ".res"))
+	for f in DirAccess.get_files_at(from): if f.ends_with("_flora.json"): _flora(from, f, to.path_join(f.get_basename() + ".res"))
 	for k: String in parts: var r := Resource.new(); r.set_meta("parts", parts[k]); print("BAKED ", k, " in ", parts[k].size(), " blocks ", error_string(ResourceSaver.save(r, to.path_join(k + "_parts.res"), ResourceSaver.FLAG_COMPRESS)))
 	if "no_life" in u: quit(); return
 	_life(to.path_join("life.res"), u[2] if u.size() > 2 else "coral_trees")
@@ -39,6 +41,23 @@ func _polyps(from: String, to: String) -> void:
 		cells[c].append_array([x.x, y.x, z.x, p.x, x.y, y.y, z.y, p.y, x.z, y.z, z.z, p.z, a[k + 7], a[k + 8], a[k + 9], a[k + 10]])
 	for c: Vector3i in cells: cells[c] = PackedFloat32Array(cells[c])
 	var r := Resource.new(); r.set_meta("cells", cells); print("BAKED polyps ", n, " in ", cells.size(), " cells ", error_string(ResourceSaver.save(r, to, ResourceSaver.FLAG_COMPRESS)))
+
+## The plants that live on a giant (tools/reef/kit/giants/flora.py): their two levels as meshes, their places in blocks (adapters/godot/giant_flora.gd): 16 numbers each, place and turn, then a number of its own
+func _flora(dir: String, file: String, to: String) -> void:
+	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file))); var kinds := {}
+	for k: String in rec:
+		if k == "soft": continue
+		var ms := []; var cells := {}
+		for level in 2:
+			var b := FileAccess.open(dir.path_join("flora_%s_%d.raw" % [k, level]), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array(); arr[Mesh.ARRAY_TEX_UV] = b.get_buffer(nv * 8).to_vector2_array()
+			var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); ms.append(m)
+		for q: Array in rec[k]:
+			var t: Array = q[0] if q[0] is Array else q.slice(0, 12); var c := Vector3i((Vector3(t[3], t[7], t[11]) / GiantFlora.CELL).floor()); if not cells.has(c): cells[c] = []
+			cells[c].append_array(t + [q[-1], 0.0, 0.0, 0.0])
+		for c: Vector3i in cells: cells[c] = PackedFloat32Array(cells[c])
+		kinds[k] = {"mesh": ms, "cells": cells}; print("BAKED ", k, " ", rec[k].size(), " in ", cells.size(), " blocks, triangles ", ms.map(func(m): return m.surface_get_array_index_len(0) / 3))
+	var r := Resource.new(); r.set_meta("kinds", kinds); r.set_meta("soft", rec.soft.map(func(s): return [s.kind, s.at])); print("BAKED plants ", error_string(ResourceSaver.save(r, to, ResourceSaver.FLAG_COMPRESS)))
 
 ## The small corals the level stands on its trees' feet, taken out of the reef library (assets/world/reef/lib_kit, grown by tools/reef/kit) into one file: name -> {D, tilt, from: [m], mesh: [near to far]}
 func _life(to: String, level: String) -> void:

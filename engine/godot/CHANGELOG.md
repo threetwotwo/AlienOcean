@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- Not in the game before Gary has seen it (Gary, on the leaning trees: "Need rock work."). What it brings: a stepped bed under each of the two leaning trees, a long low spine from their gate toward the hollow giant, a tall mark of leaning layers off the way with 41 fallen stones, sand drifted against all of it: `sandboxes/coral_trees/rocks.json`, sand in assets/world/coral_trees_rocks_r4.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
 ## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
 - What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
 - Packs: lutjanus_kasmira_nemo r20_dec27 (kit snap71), caranx_melampygus_nemo r19_dec27 (trev71), abudefduf_vaigiensis_nemo r9_dec27 (serg60), thalassoma_lunare_nemo r8_dec27 (wr38); they supersede r19, r18, r8 and r7 of the same day. The clownfish keeps r15.

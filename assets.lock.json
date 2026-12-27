@@ -22822,39 +22822,46 @@
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r3/light.res",
-   "md5": "53f70e698fbcb6a13b28682f4b25498f",
-   "bytes": 15707781,
-   "store": "project files assets/world/giants/giants_r3.tar",
-   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+   "path": "engine/godot/assets/world/giants_r4/light.res",
+   "md5": "72cc7acdd06bcbcab1096bdb0cc63c48",
+   "bytes": 15696642,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r3/sisters_col.res",
-   "md5": "53f04137480ebe965e1e6eeff3378d33",
-   "bytes": 317472,
-   "store": "project files assets/world/giants/giants_r3.tar",
-   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+   "path": "engine/godot/assets/world/giants_r4/sisters_col.res",
+   "md5": "669f5039b97bcf07e4f8b578cd115bfe",
+   "bytes": 321339,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r3/sisters_parts.res",
-   "md5": "bcbff7df4d9e9f286a84192f870da966",
-   "bytes": 36765536,
-   "store": "project files assets/world/giants/giants_r3.tar",
-   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+   "path": "engine/godot/assets/world/giants_r4/sisters_flora.res",
+   "md5": "c07c96b1f09b5a79160eb331434a5d0e",
+   "bytes": 133056,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r3/sisters_polyps.res",
-   "md5": "589671be5f0a11f4b17c80168862b02f",
-   "bytes": 16072543,
-   "store": "project files assets/world/giants/giants_r3.tar",
-   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+   "path": "engine/godot/assets/world/giants_r4/sisters_parts.res",
+   "md5": "5b5c9f74127860b89d596e6ba9a8ed7f",
+   "bytes": 47952858,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r3/sisters_shade.res",
-   "md5": "cb25a8c6e9469e61db6b6eaa0a791ef5",
-   "bytes": 1890081,
-   "store": "project files assets/world/giants/giants_r3.tar",
-   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+   "path": "engine/godot/assets/world/giants_r4/sisters_polyps.res",
+   "md5": "ff92ba261f95c4175d808c37d677cea6",
+   "bytes": 11975947,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r4/sisters_shade.res",
+   "md5": "3e5699c3ae2d5d23cfd1b17880d7c6fb",
+   "bytes": 2962360,
+   "store": "project files assets/world/giants/giants_r4.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/sisters.py, finish.py, flora.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125.glb",
@@ -31013,10 +31020,10 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
+   "md5": "d4d8d63f44c113c41d30c4035aeebef3",
    "bytes": 1776320,
-   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
-   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+   "store": "project files assets/world/calm_garden_meet_r1/",
+   "built_by": "engine/godot/tools/blockout/calm_garden_ground.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
@@ -31027,16 +31034,16 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
-   "md5": "cf3388bea2055cb5bdbe603d20985032",
-   "bytes": 1809256,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "md5": "f95ce2d4171a5e557d82bd8246ec2953",
+   "bytes": 1795912,
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
-   "md5": "afe471f8fe0b06f68dd37396bf3f2388",
+   "md5": "a1ae740d98d93924711031da5ef9b89d",
    "bytes": 547556,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
@@ -43365,6 +43372,20 @@
    "bytes": 1729332,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r4/bank.glb",
+   "md5": "0316ce2dc9420d11a2ec2d3ba12f575a",
+   "bytes": 943080,
+   "store": "project files assets/world/coral_trees_rocks_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py 0.8.1"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r4/bank.sand",
+   "md5": "9dfa1ae6e21bf7cf2367ad3507e25b43",
+   "bytes": 268244,
+   "store": "project files assets/world/coral_trees_rocks_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py 0.8.1"
   }
  ]
 }

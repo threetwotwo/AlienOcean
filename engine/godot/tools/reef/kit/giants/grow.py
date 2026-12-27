@@ -44,6 +44,37 @@ def sand_at(stands):
     def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
     return at
 
+def rock_at(stands, file):
+    """the sand of sand_at() with the half-buried rocks on it (a height map of the rock thread: top = what a root lies on, sand or rock, rock = m of rock over the sand; level metres, rows along y): roots run over them and hold them. -> ground(x, z), rock(x, z) > 0 where rock shows"""
+    from scipy.ndimage import map_coordinates; q = np.load(file); sand = sand_at(stands); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); rock = np.nan_to_num(q["rock"], nan=-1.).astype(float); cell = float(q["cell"])
+    def over(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(rock, [(y0 + s * x - c * z - float(q["y0"])) / cell, (x0 + c * x + s * z - float(q["x0"])) / cell], order=1, mode="constant", cval=-1.)
+    return lambda x, z: sand(x, z) + np.maximum(over(x, z), 0), over
+
+def drape(T, rock):
+    """roots that meet a rock lie on its faces: every line that runs near one is stepped closely and held off the stone square to its face (held by height alone it cut through every steep side, and only slivers of it showed; sunk in by a fifth it drowned in the stone's own knobs and came out again under its brow as pegs)"""
+    e = .12; done = 0
+    for c in T.C:
+        if c.tag not in (0, 3) or len(c.P) < 4 or c.P[:, 1].min() > 3: continue
+        g = T.ground(c.P[:, 0], c.P[:, 2]); near = (rock(c.P[:, 0], c.P[:, 2]) > .03) & (c.P[:, 1] - g < .9) & (c.P[:, 1] - g > -1.2)
+        if near.sum() < 2: continue
+        k = np.linspace(0, len(c.P) - 1, 4 * len(c.P) - 3); i = np.arange(len(c.P)); f = lambda a: np.interp(k, i, a); X = np.stack([f(c.P[:, 0]), f(c.P[:, 1]), f(c.P[:, 2])], 1); r = f(c.r); m = f(near.astype(float))[:, None]; m = np.minimum(m * 2, 1); d = np.clip(f(c.P[:, 1] - g), -1.2, .9)
+        for turn in range(3):
+            h = T.ground(X[:, 0], X[:, 2]); n = np.stack([T.ground(X[:, 0] - e, X[:, 2]) - T.ground(X[:, 0] + e, X[:, 2]), np.full(len(X), 2 * e), T.ground(X[:, 0], X[:, 2] - e) - T.ground(X[:, 0], X[:, 2] + e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
+            Q = np.c_[X[:, 0], h, X[:, 2]] + n * np.where(d > -.38, np.maximum(d, .15 * r + .02), d)[:, None] if turn == 0 else X + n * np.clip((h + .10 * r + .015 - X[:, 1]) * n[:, 1], 0, .5)[:, None] * (d > -.38)[:, None]; X = X * (1 - m) + Q * m
+            for _ in range(5): X[1:-1] += .5 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1])
+        on = (m[:, 0] > .3) & (d > -.38)
+        g_ = np.random.default_rng(c.seed + 5); X[:, [0, 2]] += (np.c_[wander(len(X), g_, .55, .08), wander(len(X), g_, .55, .08)] * .05 * m)      # feeling its way (where the face falls steeply they hung as straight as pipes)
+        dy = np.diff(X[:, 1], prepend=X[0, 1]); dh = np.r_[0, np.linalg.norm(np.diff(X[:, [0, 2]], axis=0), axis=1)]; fell = np.cumsum(np.maximum(-dy - .6 * dh, 0) * m[:, 0]); go = unit((X[-1] - X[0]) * [1, 0, 1] + 1e-9); X += np.cross([0, 1, 0], go)[None] * (fell * g_.choice([-1, 1]) * g_.uniform(.20, .75) * (.7 + .3 * wander(len(X), g_, .6, .08)))[:, None]      # down a face she goes aslant, looking for a crack (plumb down she was wax that had run)
+        for turn in range(3): X[1:-1] += .25 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1]); h = T.ground(X[:, 0], X[:, 2]); X[:, 1] = np.where(on & (rock(X[:, 0], X[:, 2]) > .03), np.maximum(X[:, 1], h + .10 * r + .015), X[:, 1])      # and where the stone breaks off she goes over its edge and straight down its face (smoothed there, she cut the corner through the stone)
+        a_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; b_ = np.linspace(0, a_[-1], max(len(X), int(a_[-1] / .05) + 1)); X, r, on = np.stack([np.interp(b_, a_, X[:, q]) for q in range(3)], 1), np.interp(b_, a_, r), np.interp(b_, a_, on * 1.) > .5      # (asked every 5 cm: one long step down through the stone went unseen)
+        g_ = T.ground(X[:, 0], X[:, 2]); hid = on & (X[:, 1] < g_ - 1.0 * r) & (rock(X[:, 0], X[:, 2]) > .05); out_ = np.flatnonzero(~hid & on)
+        if c.tag == 3 and len(out_) and hid[:max(out_[0], 1)].any(): X[:, 1] -= 4; c.P, c.r = X[:4], r[:4] * .3; done += 1; continue      # a root that would begin inside the stone and come out of it with a cut top: there is none
+        deep_ = (X[:, 1] < g_ - .65 * r) & (rock(X[:, 0], X[:, 2]) > .05) & (X[:, 1] > -.3) & (r < .13) & (np.cumsum(np.linalg.norm(np.diff(X, axis=0, append=X[-1:]), axis=1)[::-1])[::-1] < 3.4); hid = hid | deep_ & np.roll(deep_, -1)      # (a thin one near its end too that ran through the stone and showed once more, cut off, in its side)
+        end = np.flatnonzero(hid & (np.arange(len(X)) > (out_[0] if len(out_) else len(X)))); X, r = (X[:end[0] + 2], r[:end[0] + 2]) if len(end) and end[0] > 6 else (X, r)      # and one that goes in does not come out again
+        left = np.cumsum(np.linalg.norm(np.diff(X, axis=0, append=X[-1:]), axis=1)[::-1])[::-1]; X[:, 1] -= (1.5 * r + .03) * np.clip(1 - left / min(.9, .2 * left[0] + .01), 0, 1) ** 1.5; c.k = min(c.k, .10)      # its end sinks in, over the last hand's breadths only (a fifth of a long root sank into the boulder it was to hang from); and side by side they stay round (melted into each other they were slabs)
+        c.P, c.r = even(X, .11, r); c.out = None; done += 1
+    return done
+
 # ---- crowns
 def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
     """One cloud of a crown: living ends on a low dome round c (its middle, at the rim's height), closer grown in the middle, its outline uneven."""
@@ -52,7 +83,7 @@ def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
     return np.c_[c[0] + Q[:, 0], c[1] + y, c[2] + Q[:, 1]], q
 
 class Tree:
-    def __init__(s, seed): s.rng = np.random.default_rng(seed); s.kind = np.random.default_rng(seed + 100); s.C = []; s.ends = []; s.heads = []; s.ground = lambda x, z: 0 * np.asarray(x, float)      # ground: how high the sand lies there (m, the tree's foot = 0)
+    def __init__(s, seed, fine=False): s.fine, s.tops = fine, []; s.rng = np.random.default_rng(seed); s.kind = np.random.default_rng(seed + 100); s.C = []; s.ends = []; s.heads = []; s.ground = lambda x, z: 0 * np.asarray(x, float)      # ground: how high the sand lies there (m, the tree's foot = 0)
     def cord(s, *a, **k): k.setdefault("seed", len(s.C)); s.C.append(Cord(*a, **k)); return s.C[-1]
     def kin(s, since, name=None):      # all cords grown since then are of one kind of flesh: they share a tone
         s.n_kin = getattr(s, "n_kin", -1) + 1; [setattr(c, "kin", s.n_kin) for c in s.C[since:] if c.kin < 0]
@@ -63,7 +94,7 @@ class Tree:
         else:
             reach = np.linalg.norm(c - p); spread = max(np.linalg.norm((Q - c)[:, [0, 2]], axis=1).max(), .3); f = np.clip(1 - .95 * spread / (reach + .3 * spread), .22, .80); q = p + (c - p) * f; q[1] -= .10 * spread; q += rng.normal(0, .05, 3) * np.linalg.norm(q - p)      # it runs bare for as long as its ends lie close together, seen from where it stands
         L = np.linalg.norm(q - p); d = unit(q - p); t1 = unit(d * .8 + V(0, .30 if n > 3 else .9, 0) + t * .15); u = np.linspace(0, 1, max(4, int(L / .2) + 2))[:, None]; h = [(1 + 2 * u) * (1 - u) ** 2, u * (1 - u) ** 2, u * u * (3 - 2 * u), u * u * (u - 1)]
-        X = h[0] * p + h[1] * t * L * .9 + h[2] * q + h[3] * t1 * L * .9; X = crook(X, rng, min(.16 * L ** .8, .30), 1.6) if L > .8 else even(X); r1 = size(n * .66) if n > 1 else R_END * .92; w = np.linspace(r, r1, len(X)); w = w * (1 + .10 * wander(len(w), rng, .9, .22)); s.cord(X, w, k=.42, fold=(4, .16) if r > .20 else (0, 0.), tag=1)
+        X = h[0] * p + h[1] * t * L * .9 + h[2] * q + h[3] * t1 * L * .9; X = crook(X, rng, min(.16 * L ** .8, .30), 1.6) if L > .8 else even(X); r1 = size(n * .66) if n > 1 else R_END * (.92 if not s.fine else .58); w = np.linspace(r, r1, len(X)); w = w * (1 + .10 * wander(len(w), rng, .9, .22)); s.cord(X, w, k=.42, fold=(4, .16) if r > .20 else (0, 0.), tag=1)
         if n == 1: s.heads.append((X, t1)); return
         P2 = Q[:, [0, 2]] - c[[0, 2]]
         if n >= 10 and depth == 0: m = 3 + (n > 26) + (n > 60); a = np.arctan2(P2[:, 1], P2[:, 0]) + rng.uniform(0, 6.28); o = np.argsort(a % 6.2832); parts = np.array_split(o, np.cumsum(rng.dirichlet(np.full(m, 9.)) * n).astype(int)[:-1])      # under a cloud the ribs part like those of an umbrella
@@ -71,6 +102,7 @@ class Tree:
         for g in parts:
             if len(g): s.branch(q, unit(t1 + .8 * unit(Q[g].mean(0) - q)), E, idx[g], depth + 1)
     def head(s, q, t, mid, big=1.):      # the living end: a cluster of round knobs, largest at its crown, a few loose ones down its stem; or, a patch of the crown at a time, short fingers or a low notched palm (all of them knobs looked like popcorn)
+        if s.fine: d = unit((X_ := np.asarray(q))[-1] - np.asarray(mid)); s.tops.append((X_[-min(len(X_), 4):].copy(), unit(np.asarray(t, float)), unit(d * [1, .4, 1]), big, len(s.C))); s.ends.append((X_[-1], .22)); return      # (a fine giant: her ends are sprays of twigs, veins.py twigs(); as clusters of knobs they were cauliflower against the light)
         X = q; q = X[-1]; kind = .5 + .30 * math.sin(1.7 * q[0] + .9 * q[1]) * math.cos(1.5 * q[2] - .6 * q[1]) + s.kind.uniform(-.34, .34); rng = s.rng if .30 < kind < .66 else s.kind; out = unit((q - mid) * [1, .4, 1]); up = unit(V(0, 1, 0) + .45 * out + .4 * t); R = max(big * HEAD * .74 * 3.2 ** rng.power(.8), .125); c = q + up * R * .55; n = int(rng.integers(7, 12)) if R > .17 else 6; e1 = unit(np.cross(up, [.3, .2, .9])); e2 = np.cross(up, e1)
         if kind <= .30:      # a small bush: stems all round it, each with a bead at its end, none as long as the next (five long ones side by side were a hand)
             m = 6 + int(R > .17) + int(R > .25) + int(rng.integers(0, 3)); a0 = rng.uniform(0, 6.28)
@@ -110,7 +142,7 @@ class Tree:
     def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0., far=False):
         """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it; far: one of the great ones, that comes down from higher in a long slope and lies on the sand for most of its way"""
         rng = s.rng; n = max(8, int(reach / .2)); u = np.linspace(0, 1, n); st = reach / n; a = a + bend * (rng.choice([-1, 1]) * rng.uniform(.10, .45) * u ** 1.4 + (.20 * wander(n, rng, 1.7, st) if not far else .62 * np.minimum(3 * u, 1) * wander(n, rng, 3.0, st))); d = np.c_[np.cos(a), 0 * a, np.sin(a)] * st; X = np.array(p, float) + np.r_[np.zeros((1, 3)), np.cumsum(d[:-1], 0)]; w = r * ((1.30 - .78 * u ** .9) if far else (1 - .72 * u ** .9)) * (1 - (.82 if far else .55) * u ** 5)
-        low = -(.10 if far else .35) * w - min(.62, .15 * reach) * u ** (4.5 if far else 2.2) + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]) * (2.3 if far else 1.); g = s.ground(X[:, 0], X[:, 2]); g = g + (p[1] * .4 - g[0]) * (1 if g[0] > p[1] * .4 else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); X[:, 1] -= (.55 * w * np.clip(wander(n, rng, 2.4, st), -.3, 1.2) * np.clip(4 * u - .8, 0, 1) if far else 0.); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
+        low = -(.10 if far else .35) * w - min(.62, .15 * reach) * u ** (4.5 if far else 2.2) + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]) * (2.3 if far else 1.); g = s.ground(X[:, 0], X[:, 2]); ref = p[1] * .4 if p[1] < .35 else p[1] - .05; g = g + (ref - g[0]) * (1 if g[0] > ref else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); X[:, 1] -= (.55 * w * np.clip(wander(n, rng, 2.4, st), -.3, 1.2) * np.clip(4 * u - .8, 0, 1) if far else 0.); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
         if not give: s.cord(X, w, k=k, fold=(3, .18) if r > .3 else (0, 0.), tag=tag)
         if far and len(X) > 12:      # a great root is a rope, not a pipe: strands of its own wind along it and leave it one after another, each on its own way into the sand
             up = np.gradient(X, axis=0); up /= np.linalg.norm(up, axis=1)[:, None]; side = np.cross(up, [0, 1, 0]); side /= np.linalg.norm(side, axis=1)[:, None]; top = np.cross(side, up); m = len(X)
