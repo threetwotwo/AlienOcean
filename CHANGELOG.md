@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
+- What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
+- How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.
+
 ## Her arms, hands and fingers turn her (27 Dec, girl's body thread; Gary on her turn from rest: "arms elbows hands and fingers need to move too. That's where some of the thrust is from")
 - What you will see: she rests, you look to the side, she swims off that way. Her outer arm reaches ahead with a high elbow and sweeps the water wide out and back to her hip, her inner hand sweeps in under her chin, and that is what brings her round. Her fingers open for the water, close a little as they press, and her hands flick through at the end into her first stroke. Low over the sand the inner hand stays out from under her.
 - NOW (`core/m04_body/turn_scull.gd`): one sweep, started when she is asked to turn more than 14 degrees from rest; it tells the motor how hard the hands push (`swimmer_locomotion.gd` feel_turn), so without a sweep there is next to no turn. As the hands let the water go her strokes steer her as before. As quick as before: a quarter turn is half done after 0.7 s. `AO_GIRL_SCULL=0` = before.
