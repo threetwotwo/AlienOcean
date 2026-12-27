@@ -12,7 +12,7 @@ What would look fake first: 1 two fish that move as one, as if on a stick; 2 a f
 | I3 | 0.12 of the time or more both are 45 cm or more off the face; every crack is visited in 6 minutes | seen against the blue |
 | I3b | with a place against the blue (`blue` in the file, seeds 5 to 8): 0.25 of the time or more | the moment she sees them by |
 | I4 | nobody turns faster than 200 degrees/s outside a fright; no change of speed over 0.35 m/s in 1/30 s outside it; never in the rock | no sign on a stick |
-| I5 | times at a crack: the longest is three times the shortest or more; no two rounds within 5 % of each other's length | no clock |
+| I5 | times at a crack: the longest is three times the shortest or more; the rounds differ by 0.12 of their mean length or more, as a standard deviation (changed 27 Dec: the first number, "no two in a row within 5 %", is broken by pure chance in any ten rounds) | no clock |
 | I6 | she comes calmly to 2 m and stays 60 s: no fright, neither ever nearer than 0.7 m to her, and they go on picking | they let her watch |
 | I7 | she rushes: both off within 0.3 s, out of sight behind the shoulder within 4 s, less than 1.6 m apart there, back at the face 8 to 45 s after she has gone | |
 | I8 | 30, 60 and 120 steps a second: every number holds | no jitter |

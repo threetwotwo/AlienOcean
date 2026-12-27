@@ -35,12 +35,12 @@ func _day(sd: int, dt: float) -> void:
 		if e[2] == "wait" and from.has(e[1]): holds.append(e[0] - from[e[1]]); from.erase(e[1])
 		if e[2] == "turn": rounds.append(e[0])
 	holds.sort(); var laps := []; for k in range(1, rounds.size()): laps.append(rounds[k] - rounds[k - 1])
-	var same := 0; for k in range(1, laps.size()): same += int(absf(laps[k] - laps[k - 1]) < 0.05 * laps[k])
+	var mean: float = laps.reduce(func(q, x): return q + x, 0.0) / maxf(laps.size(), 1); var wide: float = sqrt(laps.reduce(func(q, x): return q + (x - mean) * (x - mean), 0.0) / maxf(laps.size() - 1, 1)) / mean
 	check("I1 seed %d" % sd, near > 0.95 * n and least > 0.11, "within 1.4 m %.3f of the time, %.2f to %.2f m apart" % [float(near) / n, least, most])
 	check("I2 seed %d" % sd, minf(pick[0], pick[1]) > 0.20 * n and pecks > 60 and both < 0.5 * minf(pick[0], pick[1]) and long < 20.0, "longest swim to a crack %.0f s; they pick %.2f and %.2f of the time, %.2f both; %d pecks at the rock" % [long, float(pick[0]) / n, float(pick[1]) / n, float(both) / n, pecks])
 	check("I3 seed %d" % sd, out > (0.12 if sd < 5 else 0.25) * n and seen.size() == g.spots.size(), "both out in the blue %.2f of the time; %d of %d cracks in 6 minutes" % [float(out) / n, seen.size(), g.spots.size()])
 	check("I4 seed %d" % sd, rad_to_deg(spin) < 200 and jerk < 0.35 and deep > 0.03, "%.0f degrees/s, change of speed %.2f (%s), middle %.0f mm off the rock at least" % [rad_to_deg(spin), jerk, worst, deep * 1000])
-	check("I5 seed %d" % sd, holds.size() > 5 and holds[-1] > 3.0 * holds[0] and same * 4 <= laps.size(), "%d stays of %.1f to %.1f s; laps %s" % [holds.size(), holds[0], holds[-1], str(laps.map(func(q): return roundi(q)))])
+	check("I5 seed %d" % sd, holds.size() > 5 and holds[-1] > 3.0 * holds[0] and wide > 0.12, "%d stays of %.1f to %.1f s; laps spread by %.2f of their length: %s" % [holds.size(), holds[0], holds[-1], wide, str(laps.map(func(q): return roundi(q)))])
 	# she comes calmly, and stays
 	g.events.clear(); var her := Vector3(0.3, 0.2, 7.0); var goal := Vector3(0.0, 0.2, 2.25); var close := 9.0; var peck := 0
 	for k in int(75 / dt):

@@ -35,7 +35,7 @@ func _take() -> void:
 	for x in root.find_children("*", "CanvasLayer", true, false): x.visible = false
 	for p in g.level.plugs.filter(func(x): return is_instance_valid(x)):
 		if q.get("hide", "") == "round" and p.get("round_") != null: p.visible = false
-		if p.get("mind") != null and p.get("rec") is Dictionary and p.rec.has("mind"): p.process_mode = Node.PROCESS_MODE_INHERIT; p.scale = Vector3.ONE * (0.001 if q.get("hide", "") == String(p.rec.mind) else 1.0)      # hide "couple": the same view without them
+		if p.get("mind") != null and p.get("rec") is Dictionary and p.rec.has("mind"): p.visible = q.get("hide", "") != String(p.rec.mind)      # hide "couple": the same view without them
 	lens.fov = float(q.get("fov", 45)); _to = spot()
 func _draws(on: bool) -> void: root.disable_3d = not on; for v in root.find_children("*", "SubViewport", true, false): RenderingServer.viewport_set_active(v.get_viewport_rid(), on)
 func _physics_process(dt: float) -> bool:

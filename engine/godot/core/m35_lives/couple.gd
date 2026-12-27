@@ -32,7 +32,7 @@ var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6
 func setup(spots_: Array, back_: Vector3, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); spots = spots_; back = back_; _rng.seed = seed_; var g := Nature.group(seed_, 2, p.get("named", {}))
 	for i in 2:
-		var f := One.new(); f.i = i; f.bold = g.bold[i]; f.lively = g.lively[i]; f.curious = g.curious[i]; f.len = float(p.len) * [1.0, 0.92][i]; f.ph = _rng.randf() * TAU; f.spot = 1 - i; f.body.half = 0.06; f.body.gap = 0.0; f.body.turn = 2.4; f.body.arrive = 1.8; f.body.trail_len = 0.1; f.body.over = false
+		var f := One.new(); f.i = i; f.bold = g.bold[i]; f.lively = g.lively[i]; f.curious = g.curious[i]; f.len = float(p.len) * [1.0, 0.86][i]; f.ph = _rng.randf() * TAU; f.spot = 1 - i; f.body.half = 0.06; f.body.gap = 0.0; f.body.turn = 2.4; f.body.arrive = 1.8; f.body.trail_len = 0.1; f.body.over = false
 		f.body.place(_before(f.spot), _along(f.spot)); f.pos = f.body.pos; f.face = f.body.fwd(); f.glide.place(f.pos, f.face); f.react = _rng.randf_range(0.03, 0.22); fish.append(f)
 	_to(fish[0], State.PICK); _to(fish[1], State.GO)
 
@@ -78,7 +78,12 @@ func _off(i: int, first: bool) -> int:
 	if sky.is_empty() or i in sky.from: return i
 	var l: Array = sky.from.duplicate(); l.sort_custom(func(x, y): return absi(x - i) < absi(y - i)); return l[0] if first or l.size() < 2 else l[1]
 func _hung() -> Vector3: return (sky.side as Vector3) * dir if not sky.is_empty() else _along(clampi(fish[0].spot, 0, spots.size() - 1))
-func _place(f: One) -> Vector3: var a := _hung(); return blue_at + a * (0.16 if f.i == front else -0.17) + Vector3.UP * (0.05 if f.i == front else -0.06) + Vector3(sin(0.7 * t + f.ph), 0.7 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph)) * 0.025
+## Where it looks out there: side-on, each turning a little by its own clock; the more curious one now and then halfway to her, the other to its mate.
+func _gaze(f: One) -> Vector3:
+	var a := _hung(); var other: Vector3 = (_her if f.curious >= fish[1 - f.i].curious and f.far < 8.0 else fish[1 - f.i].pos) - f.pos; other.y = 0.0
+	var k := 0.5 * smoothstep(0.45, 0.8, sin((0.31 + 0.07 * f.i) * t + 1.7 * f.ph)); a = a.lerp(other.normalized(), k if a.dot(other.normalized()) > -0.6 else 0.0).normalized()
+	return a.rotated(Vector3.UP, 0.26 * sin((0.43 + 0.12 * f.i) * t + f.ph))
+func _place(f: One) -> Vector3: var a := _hung(); return blue_at + a.cross(Vector3.UP) * (0.09 if f.i == 0 else -0.09) + a * (0.16 if f.i == front else -0.17) + Vector3.UP * (0.05 if f.i == front else -0.06) + Vector3(sin(0.7 * t + f.ph), 0.7 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph)) * 0.025
 
 func _mind(f: One, _dt: float) -> bool:
 	var o: One = fish[1 - f.i]; var rush: bool = f.far < _reach * Nature.mine(trust, float(p.trust_k), f.bold, f.curious) and _her_v > float(p.calm_v)
@@ -129,7 +134,7 @@ func _swim(f: One, dt: float) -> void:
 			var look := (-n + al * 1.1); look.y = 0.0; look = look.normalized(); face = look; nose = -0.42; var nose_way := Vector3(look.x * cos(nose), sin(nose), look.z * cos(nose))
 			goal = s.p - nose_way * (f.len * 0.5 + (0.004 if f.deep > 0.0 else 0.055)); v = 0.22
 		State.WAIT: goal = _before(f.spot, float(p.off) + 0.06) + Vector3(0, 0.02 * sin(1.3 * t + f.ph), 0); face = al
-		State.OUT: goal = _place(f); face = _hung() if blue_t > 0.0 or f.pos.distance_to(goal) < 0.3 else Vector3.ZERO; v *= 1.25 if sky.is_empty() else 1.6
+		State.OUT: goal = _place(f); face = _gaze(f) if blue_t > 0.0 or f.pos.distance_to(goal) < 0.3 else Vector3.ZERO; v *= 1.25 if sky.is_empty() else 1.6
 		State.FLEE:
 			goal = _shelter(f); var on := f.pos.distance_to(f.path[0]) if not f.path.is_empty() else f.pos.distance_to(goal); for i in f.path.size(): on += f.path[i].distance_to(f.path[i + 1] if i + 1 < f.path.size() else goal)
 			v = clampf(1.6 * on, 0.3, 2.1); hurry = f.t < 0.5 or not f.path.is_empty()
