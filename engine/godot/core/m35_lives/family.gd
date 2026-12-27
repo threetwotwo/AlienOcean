@@ -229,8 +229,11 @@ func _spot(f: One) -> Vector3:
 	elif f.state == State.PEEK: q = mid.lerp(q, 0.55) + Vector3.UP * 0.06
 	var out: Vector3 = q - mid; q = mid + out.limit_length(float(p.leash)); q.y = maxf(q.y, mid.y + 0.04); return q
 
+## Which way the eggs' place faces: away from the anemone, as the side of its stone does; `face`, set from outside, for a wall behind it.
+var face := Vector3.ZERO
+func faces() -> Vector3: return _flat(eggs - mid) if face == Vector3.ZERO else _flat(face)
 ## Where each parent stands at the eggs: father before them, mother beside him.
-func _side(f: One) -> Vector3: var o := _flat(eggs - mid); return eggs + o * (0.05 if f.i == 1 else 0.09) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
+func _side(f: One) -> Vector3: var o := faces(); return eggs + o * (0.05 if f.i == 1 else 0.09) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
 
 func _swim(f: One, dt: float) -> void:
 	var goal := f.pos; var top := 0.26 * Nature.pace_k(f.lively); var push := 1.1; var k := 1.8; var see := -flow
@@ -258,6 +261,7 @@ func _swim(f: One, dt: float) -> void:
 		State.PEEK, State.GREET: goal = _spot(f); see = _her - f.pos; top = 0.32 if f.again == 0.0 else 0.2
 	# to the eggs and back it goes round the edge of the anemone, not through its foot
 	var low := f.pos.y < mid.y - 0.03; var rim := mid + _flat(eggs - mid) * (r_crown + 0.10) + Vector3.UP * 0.05
+	if face != Vector3.ZERO: rim = eggs + faces() * 0.09      # a wall: straight before them
 	var down: bool = f.state == State.EGGS or f.state == State.FAN
 	if f.i < 2 and (down or low) and Vector2(goal.x - f.pos.x, goal.z - f.pos.z).length() > (0.09 if f.i == 1 else 0.17) and f.pos.distance_to(rim) > 0.07 and (low or not f.past): goal = rim
 	f.past = down and (f.past or f.pos.distance_to(rim) < 0.09)

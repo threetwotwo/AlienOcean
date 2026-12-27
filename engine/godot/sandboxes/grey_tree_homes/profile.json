@@ -76,20 +76,19 @@
  },
  "family": {
   "at": [
-   35.36,
-   12.98
+   35.04,
+   13.05
   ],
-  "z": -19.21,
-  "eggs_deg": 180,
-  "eggs_out": 0.36,
-  "eggs_down": -0.11,
-  "flow_deg": 250,
+  "z": -19.24,
+  "flow_deg": 90,
   "seed": 5,
-  "size": 1.0,
+  "size": 1.35,
   "params": {
    "pair": true
   },
-  "walls": true
+  "walls": true,
+  "eggs_on": "res://sandboxes/grey_tree_homes/cup.json",
+  "grown": true
  },
  "dwell": [
   {

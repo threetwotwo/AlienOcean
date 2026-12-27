@@ -38,5 +38,6 @@ Real: harlequin shrimps live in pairs, the female larger; they eat sea stars, tu
 |---|---|---|
 | T1 | a calm visitor who stops before each home has each animal in her own picture, nothing in between, for 8 s or more (batfish 10 s), taller than 30 of 1080 dots (shrimps 18) | what nobody sees is not there |
 | T2 | no swimming fish has its middle within 2 cm of wood in more than 0.2 % of the looks | they live in the wood, not inside it |
+| | (added later on 27 Dec: the clownfish's own anemone is not counted as wood; its firm foot stands where they live) | |
 | T3 | the calm visit frightens nobody; the rushed one frightens everyone it comes near | they know her manners |
 | T4 | all of them together: 0.6 ms a tick or less on this machine | room for the trees |

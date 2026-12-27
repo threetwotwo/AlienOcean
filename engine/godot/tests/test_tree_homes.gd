@@ -3,7 +3,7 @@
 ## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 420 [--out x.json]
 extends "res://tests/test_grey_garden.gd"
 const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
-	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [37.1, 12.9, -18.6]], 2.8]}
+	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [36.75, 12.9, -18.6]], 2.8]}
 const WHO := {"hawkfish": "limb", "squirrelfish": "limb", "shrimps": "fallen", "sergeant": "lawn", "clownfish": "cup", "batfish": ""}
 var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
 func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
@@ -47,7 +47,7 @@ func _row() -> Array:
 			looks[k] = looks.get(k, 0) + 1; nearest[k] = minf(nearest.get(k, 99.0), f.pos.distance_to(g.girl.eye_point()))
 			if k in ["squirrelfish", "sergeant", "clownfish", "batfish"]:      # the middle of a fish that swims is never within a finger's breadth of the wood, unless it rubs on it
 				if _ball.shape == null: var b := SphereShape3D.new(); b.radius = 0.02; _ball.shape = b; _ball.collision_mask = 1
-				_ball.transform.origin = f.pos; if not g.get_world_3d().direct_space_state.intersect_shape(_ball, 1).is_empty(): contact[k] = contact.get(k, 0) + 1; if contact[k] < 4: log_.append("%s in the wood at %s, %.1f s" % [k, f.pos, g.clock.t])
+				_ball.exclude = _plug(k).own_bodies() if k == "clownfish" else [] as Array[RID]; _ball.transform.origin = f.pos; if not g.get_world_3d().direct_space_state.intersect_shape(_ball, 1).is_empty(): contact[k] = contact.get(k, 0) + 1; if contact[k] < 4: log_.append("%s in the wood at %s, %.1f s" % [k, f.pos, g.clock.t])
 			if f.quiet < 0.09 and k != "clownfish" or k == "clownfish" and f.state == 8 and f.quiet < 0.09: fear[k] = fear.get(k, 0) + 1
 			var p: Vector3 = f.pos; if cam.is_position_behind(p): continue
 			var u := cam.unproject_position(p); if u.x < 0 or u.y < 0 or u.x > v.x or u.y > v.y or cam.global_position.distance_to(p) > 14.0: continue

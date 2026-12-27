@@ -1,18 +1,21 @@
 ## Blockout duo 0.1.0 (blockout kit, ecosystem thread, 27 Dec 2026): two small walkers in their hollow (core/m35_lives/duo.gd) in the bodies of fish/shell_animal.gd. A GameRoot plug, and things she can film.
-## Record "duo": [{species, body: "harlequin_shrimp", label, seed, file: {table, door, deep: {p, up}} in engine metres, params: {..}}, ...]
+## Record "duo": [{species, body: "harlequin_shrimp", label, seed, file: {table, door, deep: {p, up}, relief: the wood they walk on (blockout/drawn_skin.gd)} in engine metres, params: {..}}, ...]
 extends Node3D
 
 const Duo := preload("res://core/m35_lives/duo.gd")
+const Drawn := preload("res://blockout/drawn_skin.gd")
 const FAR := 9.0                          # m from her eye: a shrimp of 9 cm is under ten pixels there: not drawn, and they wait
 const REACH := 0.06                       # m over and under where one stands that the wood is looked for
-var duo = Duo.new(); var rec := {}; var bodies: Array = []; var tick_ms := 0.0; var ticks := 0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _live := false; var _mid := Vector3.ZERO
+var duo = Duo.new(); var rec := {}; var bodies: Array = []; var tick_ms := 0.0; var ticks := 0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _live := false; var _mid := Vector3.ZERO; var _relief = null
 
 func setup(rec_: Dictionary, _surface_y: float, dir := "res://") -> void: rec = rec_; _dir = dir; _ray.collision_mask = 1; name = "Duo"
-func _wood(q: Vector3, up: Vector3) -> Dictionary: _ray.from = q + up * REACH; _ray.to = q - up * REACH; var h := get_world_3d().direct_space_state.intersect_ray(_ray); return {} if h.is_empty() else {"p": h.position, "n": h.normal}
+func _wood(q: Vector3, up: Vector3) -> Dictionary:
+	if _relief != null: return _relief.at(q, 0.02)
+	_ray.from = q + up * REACH; _ray.to = q - up * REACH; var h := get_world_3d().direct_space_state.intersect_ray(_ray); return {} if h.is_empty() else {"p": h.position, "n": h.normal}
 func _ready() -> void:
 	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).is_absolute_path() else _dir.path_join(rec.file))); var v := func(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 	for k in ["table", "door", "deep"]: d[k] = {"p": v.call(d[k].p), "up": v.call(d[k].up).normalized()}
-	_mid = d.table.p; rec["_place"] = d
+	_mid = d.table.p; rec["_place"] = d; _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null
 	for i in 2:
 		var b: ShellAnimal = {"harlequin_shrimp": HarlequinShrimp}[rec.body].new(); add_child(b); b.top_level = true
 		if not b.dress("", int(rec.get("seed", 1)) * 2 + i, [1.0, 0.86][i]): push_warning("Duo: no body for " + String(rec.body))

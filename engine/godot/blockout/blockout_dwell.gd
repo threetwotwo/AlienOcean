@@ -8,6 +8,7 @@ extends Node3D
 
 const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "perch": preload("res://core/m35_lives/perch.gd"), "nest": preload("res://core/m35_lives/nest.gd")}
 const Sim := preload("res://blockout/family_sim.gd")
+const Drawn := preload("res://blockout/drawn_skin.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
@@ -15,7 +16,7 @@ const FAR_LEN := 100.0                  # farther off than so many of its length
 const SILT_DIM := 0.12                  # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
 const EGG := 0.0038                     # m from egg to egg (real ones: about 1 mm; so small they would be one flat colour from half a metre on): art direction
 const JET_S := 0.25                     # s: how long a jet of water takes
-var mind = null; var _net = null; var _near_net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
+var mind = null; var _relief = null; var _net = null; var _near_net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
 
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
@@ -30,7 +31,7 @@ func _ready() -> void:
 	elif rec.mind == "perch":
 		ball.radius = 0.035; n = int(rec.get("count", 1)); mind.setup(d.seats.map(func(q): return {"p": _v(q.p), "up": _v(q.up).normalized(), "out": _v(q.out), "hide": q.get("hide", false)}), n, seed_, params)
 	elif rec.mind == "nest":
-		ball.radius = 0.05; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])}); mind.setup({"p": _v(d.nest.p), "up": _v(d.nest.up), "out": _v(d.nest.out)}, seed_, params); _near_net = Ground.new(_wood); mind.floor_y = _near_net.y; _lay.call_deferred()
+		ball.radius = 0.05; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])}); mind.setup({"p": _v(d.nest.p), "up": _v(d.nest.up), "out": _v(d.nest.out)}, seed_, params); _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null; _near_net = Ground.new(_wood); mind.floor_y = _near_net.y; _lay.call_deferred()
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()
@@ -53,14 +54,19 @@ func _strangers() -> Array:
 ## What is under him: the branch or the shoulder his eggs lie on, no farther down than he ever goes.
 func _wood(x: float, z: float) -> float: _ray.from = Vector3(x, mind.eggs.y + 0.7, z); _ray.to = Vector3(x, mind.eggs.y - 1.5, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else mind.eggs.y - 1.5
 
+## Where an egg lies: on the skin one sees, if the record holds it, else on the one that stops bodies.
+func _under(q: Vector3, up: Vector3) -> Dictionary:
+	if _relief != null: return _relief.at(q)
+	_ray.from = q + up * 0.15; _ray.to = q - up * 0.15; var h := get_world_3d().direct_space_state.intersect_ray(_ray); return {} if h.is_empty() else {"p": h.position, "n": h.normal}
+
 ## The eggs: a crust one egg thick, glued to the wood, with an edge like a coast and a few bare spots where he has picked bad ones out. Wine red, as this kind's are when fresh.
 func _lay() -> void:
 	var noise := FastNoiseLite.new(); noise.seed = int(rec.get("seed", 1)); noise.frequency = 7.0; var r: float = mind.p.patch; var rng := RandomNumberGenerator.new(); rng.seed = noise.seed; var at: Array[Transform3D] = []; var cs := PackedColorArray(); var up: Vector3 = mind.up
 	for a in range(-46, 47): for b in range(-52, 53):
 		var u := (a + 0.5 * (b & 1)) * EGG * 0.92; var w := b * EGG * 0.80; var edge := 1.0 - Vector2(u, w).length() / r + 0.35 * noise.get_noise_2d(u * 1.0, w * 1.0)
 		if edge < 0.12 or noise.get_noise_2d(u * 4.0 + 9.0, w * 4.0) > 0.42: continue
-		var from: Vector3 = mind.eggs + mind._u * (u + rng.randf_range(-0.26, 0.26) * EGG) + mind._w * (w + rng.randf_range(-0.26, 0.26) * EGG); _ray.from = from + up * 0.15; _ray.to = from - up * 0.15; var h := get_world_3d().direct_space_state.intersect_ray(_ray); if h.is_empty(): continue
-		var s := EGG * rng.randf_range(0.50, 0.66) * smoothstep(0.10, 0.2, edge); var nn: Vector3 = h.normal; at.append(Transform3D(Basis(Quaternion(Vector3.UP, nn)).scaled(Vector3(s, s * 1.25, s)), h.position + nn * s * 0.2)); var k := noise.get_noise_2d(u * 1.7 + 30.0, w * 1.7); cs.append(Color(0.040, 0.006, 0.024).lerp(Color(0.125, 0.018, 0.050), clampf(0.5 + k + rng.randf_range(-0.2, 0.2), 0.0, 1.0)))
+		var from: Vector3 = mind.eggs + mind._u * (u + rng.randf_range(-0.26, 0.26) * EGG) + mind._w * (w + rng.randf_range(-0.26, 0.26) * EGG); var h := _under(from, up); if h.is_empty(): continue
+		var s := EGG * rng.randf_range(0.50, 0.66) * smoothstep(0.10, 0.2, edge); var nn: Vector3 = h.n; at.append(Transform3D(Basis(Quaternion(Vector3.UP, nn)).scaled(Vector3(s, s * 1.25, s)), h.p + nn * s * 0.2)); var k := noise.get_noise_2d(u * 1.7 + 30.0, w * 1.7); cs.append(Color(0.040, 0.006, 0.024).lerp(Color(0.125, 0.018, 0.050), clampf(0.5 + k + rng.randf_range(-0.2, 0.2), 0.0, 1.0)))
 	var dome := []; dome.resize(Mesh.ARRAY_MAX); var vs := PackedVector3Array([Vector3.UP]); var ix := PackedInt32Array()      # six triangles an egg: the upper half of a ball, lit as one
 	for k in 6: vs.append(Vector3(cos(TAU * k / 6), 0, sin(TAU * k / 6))); ix.append_array([0, 1 + k, 1 + (k + 1) % 6])
 	dome[Mesh.ARRAY_VERTEX] = vs; dome[Mesh.ARRAY_NORMAL] = vs; dome[Mesh.ARRAY_INDEX] = ix; var ball := ArrayMesh.new(); ball.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dome)
