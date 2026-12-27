@@ -357,6 +357,15 @@ var stroke_rate := 0.0     # 1/s
 var pace := 0.0            # m/s: her speed over the last stroke or so
 var stroke_lack := 0.0     # 0..1: how far her pace is under what she asks for
 
+## (27 Dec 2026) From rest she turned like a compass needle: round her own head, from nothing to 120 deg a second in a fifth of a second, her boots swinging
+## 0.8 m round it. A body in a thick suit has to be set turning, and it turns about its middle: her head goes into the turn as her legs go out of it.
+const HEFT_TURN := Vector2(4.5, 2.6)         # rad/s2 she can be set turning with at rest (stopping is the servo's, as before), rad/s at most
+const HEFT_STILL := Vector2(0.3, 1.5)        # m/s: at rest under x; over y her turn is her swimming's, as before
+var heft := false          # a body with weight (body_rig.gd); false leaves every line as it was
+
+## 0..1: how far she turns from rest
+func heft_still() -> float: return 1.0 - smoothstep01(HEFT_STILL.x, HEFT_STILL.y, vel.length()) if heft else 0.0
+
 func feel_stroke(w: float, u: float, rate: float) -> void:
 	stroke_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); stroke_u = u; stroke_rate = rate
 
@@ -906,6 +915,7 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 	var free := 1.0 - smoothstep01(0.0, ATT_TURN_FREE, share)
 	var kc := lerpf(ATT_TURN_CATCH, 0.5 * ATT_YAW_K, free)
 	att_turn_auth = 1.0
+	var still := heft_still()
 	for i in n:
 		# the view's heading at this sub-step's end (swim r10: view_yaw is its value at the step's start, and it turns at
 		# view_rate through the step; round 9 took it as the step's end, a tick late, so her heading's goal lagged by a tick)
@@ -921,7 +931,11 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 			var need := maxf(absf(goal), 0.05)
 			var held := clampf((-att_roll * signf(intent) + 0.05) / (need + 0.05), 0.0, 1.0) if absf(goal) > 1e-4 else 1.0
 			var auth := lerpf(ATT_TURN_BANK.x + (1.0 - ATT_TURN_BANK.x) * smoothstep01(0.0, ATT_TURN_BANK.y, held), 1.0, free)
-			ay += steer * 2.0 * ATT_YAW_K * (auth * intent - att_yaw_rate)
+			var by := steer * 2.0 * ATT_YAW_K * (auth * intent - att_yaw_rate)
+			if still > 0.0:
+				by = steer * 2.0 * ATT_YAW_K * (auth * lerpf(intent, clampf(intent, -HEFT_TURN.y, HEFT_TURN.y), still) - att_yaw_rate)
+				if by * att_yaw_rate >= 0.0: by = clampf(by, -HEFT_TURN.x * steer / still, HEFT_TURN.x * steer / still)
+			ay += by
 			att_turn_auth = lerpf(1.0, auth, steer)
 		att_yaw_rate += ay * h
 		att_yaw += att_yaw_rate * h
@@ -2438,6 +2452,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# head_rate_rise 1.19 at 120 Hz against 1.15. B44's arm solver is touchy to these: at 0.04 / 0.04, 0.06 / 0.04 and
 			# 0.10 / 0.05 its left elbow's bend flips for one tick at 6.80 s at 20 Hz, J3; a latent fault of the arm's)
 			_steer_w += (att_steer - _steer_w) * (1.0 - exp(-h / (ATT_STEER_S.x if att_steer > _steer_w else ATT_STEER_S.y)))
+			var yaw_a := att_yaw
 			_att_turn_step(h, _steer_w, yaw_i, _view_rate, underwater)
 			# (swim r8) she turns about her centre of mass, ATT_PIVOT behind her eye (the motor's place) along her body: in
 			# open water, where the rig draws her pitch from this attitude (off the sand and the surface's tread it levels
@@ -2452,6 +2467,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			if _tip_t < 0.0: att_pivot_w *= 1.0 - k_att
 			var fh0 := forward(yaw_i, 0.0)
 			pos += (fh0 * (cos(att_pitch) - cos(att0)) + Vector3.UP * (sin(att_pitch) - sin(att0))) * (ATT_PIVOT * att_pivot_w)
+			if heft: pos += (forward(att_yaw, 0.0) - forward(yaw_a, 0.0)) * (cos(att_pitch) * ATT_PIVOT * att_live * (1.0 - clampf(surface_tread_blend, 0.0, 1.0)) * heft_still())
 		if wall_n != Vector3.ZERO and underwater:
 			var w_vn := -vel.dot(wall_n)
 			if w_vn > 0.0:

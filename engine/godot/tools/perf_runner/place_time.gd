@@ -70,12 +70,13 @@ func _clock(secs: float) -> Dictionary:
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
 		await _wait(8.0)
 		if DisplayServer.window_get_size().x < DisplayServer.screen_get_usable_rect().size.x: print("PLACE NOT_FULLSCREEN ", DisplayServer.window_get_size()); quit(4); return
 	var w := g.world_root; var place: ScenePlace = null
-	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and q.at_side_of == null: place = q      # (what stands beside it, way_out.json, is no garden of its own)
+	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and not q.part: place = q      # (what stands beside it, way_out.json, is no garden of its own)
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
 		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),

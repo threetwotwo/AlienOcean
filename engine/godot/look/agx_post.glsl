@@ -24,7 +24,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 p4;          // EmitKeep, EmitFrom, NightSky, Mode (0 AgX, 1 identity, 2 constant 0.5)
 	vec4 p5;          // width, height, grade far (m; 0 = grade everywhere), grade floor (0..1: camera depth weight)
 	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
-	vec4 p7;          // PSF weights 0-3; mode 3 (no bloom): x = the share of what distance alone brings in (far tint, deep darks lift), 0 in the lagoon
+	vec4 p7;          // PSF weights 0-3; mode 3 (no bloom): y, z = soft distance (far_soften); x = the share of what distance alone brings in (far tint, deep darks lift), 0 in the lagoon
 	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
 	vec4 f0;          // the look's film (mode 3): its share of the picture (0 = off, Godot's own film makes it), stops, contrast, colour strength
 	vec4 f1;          // its white balance rgb, how much of a colour's own hue it keeps
@@ -55,6 +55,29 @@ float agx_curve1(float x) {
 // HLSL float3x3(a..i) is row-major and mul(M, v) = rows . v; GLSL mat3 is column-major, so build with transpose().
 mat3 hm(float a, float b, float c, float d, float e, float f, float g, float h, float i) {
 	return transpose(mat3(a, b, c, d, e, f, g, h, i));
+}
+
+// SOFT DISTANCE (26 Dec, two critics: "far reefs keep every twig, so they look small instead of far"; the locked picture and the films have a soft background): water throws light a little
+// aside on its long way to the eye. A point past P.p7.z metres spreads over P.p7.y x (1 - from / its distance) radians. A look counts only if what it finds is itself spread that far, so a near
+// thing keeps its knife edge and never bleeds into the reef behind it; what stands behind counts no wider than the pixel's own thing. Open water and the sea overhead have no depth: they only
+// take in the edge of a far reef before them, their own ripples stay as they are. 12 looks, and none for what stands nearer
+float metres(ivec2 q, vec2 sz) {
+	float d = texelFetch(depth_tex, q, 0).r; if (d <= 0.0) return 0.0;
+	vec4 v = P.inv_proj * vec4((vec2(q) + 0.5) / sz * 2.0 - 1.0, d, 1.0); return length(v.xyz / v.w);
+}
+vec3 far_soften(ivec2 px, ivec2 sz, vec3 own) {
+	float most = P.p7.y * 0.5 * float(sz.y) / abs(P.inv_proj[1][1]), z = metres(px, vec2(sz));      // pixels
+	if (most < 0.5 || (z > 0.0 && z <= P.p7.z)) return own;
+	float r = z > 0.0 ? most * (1.0 - P.p7.z / z) : most; if (r < 0.4) return own;
+	vec3 sum = own; float n = 1.0;
+	for (int i = 0; i < 12; i++) {
+		float a = 2.39996 * float(i) + 0.7, o = r * sqrt((float(i) + 0.8) / 12.0); ivec2 q = clamp(px + ivec2(round(vec2(cos(a), sin(a)) * o)), ivec2(0), sz - 1);
+		float zq = metres(q, vec2(sz)), rq = zq > 0.0 ? most * max(1.0 - P.p7.z / zq, 0.0) : (z > 0.0 ? r : 0.0); if (z > 0.0 && zq > z) rq = min(rq, r);
+		float w = clamp(rq - o + 1.0, 0.0, 1.0);
+		vec3 cq = texelFetch(color_src, q, 0).rgb; if (any(isnan(cq)) || any(isinf(cq))) w = 0.0;
+		sum += mix(own, cq, w); n += 1.0;
+	}
+	return sum / n;
 }
 
 // THE LOOK'S FILM (23 Dec, water and light thread): the film of the picture Gary locked as the style (plans/look/dream_dec22/src/post.py film(), q3.py's
@@ -97,6 +120,7 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
+	if (mode > 2.5 && P.p7.y > 0.0 && P.SunT.w > 0.5) buf = far_soften(px, sz, buf);
 	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, P.h1.z)); return; }
 	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, P.h1.z)); return; }
 

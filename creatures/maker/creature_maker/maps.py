@@ -733,8 +733,10 @@ def bake_body(B, uvr, res, out, fins=None):
         rim_ = skin.free_rim(P, EDGES, (rec['eye']['x'], rec['eye']['y']))
         for L, g in zip(PA['grown'], G):
             if g['cls'] in ('spots',) and rim_.any(): g['core'] = np.r_[whole_off(g['core'][:nb], M, rim_), g['core'][nb:]]
+        from .face import Face
+        off = Face(form).off_lips(P) if any(L.get('flecks') for L in PA['grown']) else 1.0
         for L, g in zip(PA['grown'], G):
-            if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
+            if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, off * skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
         for L, g in zip(PA['grown'], G):
             if L.get('on') == 'lips':
                 on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
@@ -840,7 +842,7 @@ def bake_body(B, uvr, res, out, fins=None):
             Q_, (r_, c_i) = fin_points(fins, out)[2:]; at_ = os.path.join(out, 'fin_base.png'); fb = np.asarray(Image.open(at_).convert('RGBA'), float)[::-1] / 255.0
             q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); own_ = q_; hq_ = np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1); hq_ = np.where(on_fins(fins, PA.get('fins_own_hue') or (), r_, c_i), np.maximum(hq_, 0), hq_)      # (but a fin of a pigment of its own holds it whole below as well: a bluestripe snapper's belly fins are its strongest lemon, and in the belly's pale end they came out cream, 26 Dec)
             q_ = skin.living(q_, Q_, hq_, dict(LK['skin'], drift=0.0))
-            Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2]); q_ = skin.keep_hue(own_, q_, Q_)      # (as on the body: a clear yellow side fin leaned 15 deg to red and stood there as a brown plank, 25 Dec)
+            Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2]); q_ = skin.fin_tone(own_, skin.keep_hue(own_, q_, Q_))      # (as on the body: a clear yellow side fin leaned 15 deg to red and stood there as a brown plank, 25 Dec)
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
     else: own_c = col
     lay = both_alike(P, fins) if fins else None

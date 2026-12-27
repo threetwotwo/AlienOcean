@@ -161,9 +161,10 @@ def flecks(P, along, round_, zone, rec, texel, seed=0):
     some = np.random.default_rng(seed).choice(len(P), min(len(P), 200000), replace=False); q = np.quantile(group(along[some], round_[some], side[some]), 1 - float(share)); hash_ = np.random.default_rng(seed + 5).random(1 << 16)
     out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
     if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
+        vary = float(rec.get('vary', 0.0))      # (record flecks.vary, 0 .. 1: how unlike one another in strength: some black, some faint ones lying deeper under the shine; all equally black, a trevally's back was a printed pattern: blind judge, 27 Dec)
         for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
             Q = P[near] + np.array([*d_, 0.0]) * texel; u, k = np.unique(bare_cells(Q, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
-            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k] * round_in(Q, k, n, c * (0.34 + 0.26 * _toss(u, 41 + seed)), _toss(u, 53 + seed), texel)
+            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k] * round_in(Q, k, n, c * (0.34 + 0.26 * _toss(u, 41 + seed)), _toss(u, 53 + seed), texel) * (1 - 0.8 * vary * _toss(u, 67 + seed) ** 2)[k]
         return out
     for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
         x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
@@ -628,6 +629,16 @@ def keep_hue(before, after, P=None):
         from .grown import lowpass
         t = np.angle(np.exp(1j * (h - h0))); wide = lowpass(P, w * t, HUE_WIDE) / np.maximum(lowpass(P, w, HUE_WIDE), 0.05); r = np.radians(HUE_DRIFT); h = h - w * (wide - r * np.tanh(wide / r))
     return to_rgb(np.stack([B[:, 0], c * np.cos(h), c * np.sin(h)], -1))
+
+
+FIN_ACROSS = 0.15      # DEFAULT: how much of a colour across its own a dull fin takes from the layers under a skin
+
+
+def fin_tone(own, after):
+    """a fin is a web between rays: no scales, no muscle and little blood lie under it, so what mottles a body's coat has nothing to show there. A strong pigment held its hue against it (keep_hue), a dull
+    one did not: a sergeant major's silver blue tail was grey mauve with pink and green stains, "like dirty glass" (blind judge 35, 27 Dec). It plays lighter and darker and stronger and paler in its one colour."""
+    A, B = to_lab(own), to_lab(after); C = np.hypot(A[:, 1], A[:, 2]); u = A[:, 1:] / np.maximum(C, 1e-6)[:, None]; d = B[:, 1:] - A[:, 1:]; on = np.sum(d * u, 1)[:, None] * u * smooth(1, 6, C)[:, None]; w = (1 - smooth(25, 45, C))[:, None]
+    B[:, 1:] = A[:, 1:] + d * (1 - w) + (on + FIN_ACROSS * (d - on)) * w; return to_rgb(B)
 
 
 HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a patch is broad; how far such a patch may lean from its pigment's own hue (smaller blotches, scales and vessels play on)

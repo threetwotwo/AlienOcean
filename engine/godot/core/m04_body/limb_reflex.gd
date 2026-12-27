@@ -793,7 +793,10 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 						# hand flat for that one tick (wrist 57 mm down, back up the next; main: 0.4193, a partial yield of 6 mm). The
 						# limit is the reach the hand is let go at, the push's while it holds. Drop 38.1 -> 2.7 mm a frame
 						var lim: float = (h.L_s if h.L_s > 0.0 else L) * ((TOUCH_PUSH_REACH_OUT if h.hold_push else TOUCH_REACH_OUT) - 0.004)
-						if (h.tgt + h.tilt_off - shc).length() > lim:
+						# (27 Dec 2026) and when she turns away as she swims off, no tilt is within reach, not even the flat hand: the search
+						# then ended at its own floor, flat, for the one tick before the hand let go (wrist 5 cm down, 9 cm up again). Only a
+						# flat hand that is within reach is worth yielding to; else the tilt stays and the hand lets go from there
+						if (h.tgt + h.tilt_off - shc).length() > lim and (h.tgt - shc).length() <= lim:
 							var lo := 0.0
 							var hi := tilt
 							for _i in 10:

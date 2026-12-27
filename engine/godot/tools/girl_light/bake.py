@@ -2,6 +2,11 @@
 import sys,os,pickle,time,numpy as np,xatlas; from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt as edt; from PIL import Image
 T0=time.time(); S={'suit':2048,'skin':2048}; low=pickle.load(open(os.environ.get('LOW','/tmp/low.pkl'),'rb')); G={}
 def srgb8(c): c=np.clip(c,0,1); return (np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)*255+.5).astype(np.uint8)
+def soles(ps,dark='#1f5561',flower='#8fc9cc',now='#2b717d'):
+    """the film model's soles are so dark that in shade a boot seen from below read as a black hole with blue specks (27 Dec): a lighter teal between the flowers, the flowers as they were"""
+    D,L,N=[np.where((c:=np.array([int(q[k:k+2],16) for k in (1,3,5)])/255)<=.04045,c/12.92,((c+.055)/1.055)**2.4) for q in (dark,flower,now)]; up=lambda c:c+(N-D)*(1-np.clip((c-D)@(L-D)/((L-D)@(L-D)),0,1))[:,None]*((c[:,2]>c[:,0]*1.3)&(c[:,0]<.35))[:,None]
+    for p in ps:
+        if p['name'].startswith('sole') and not p['full']: hv,hn,hc=p['hi']; k=(hn[:,2]<-.45)[:,None]; p['hi']=(hv,hn,np.where(k,up(hc),hc)); p['C']=np.where((p['N'][:,2]<-.45)[:,None],up(p['C']),p['C'])
 def merge(ps):
     o=0; V=[];N=[];C=[];T=[];pid=[]
     for i,p in enumerate(ps): V.append(p['V']);N.append(p['N']);C.append(p['C']);T.append(p['T']+o);pid.append(np.full(len(p['T']),i)); o+=len(p['V'])
@@ -22,6 +27,7 @@ def unwrap(ps,V,N,T,pid,R):      # every zone is one mesh for the packer
     print('charts',at.chart_count,'sheets',at.atlas_count,'size',at.width,at.height,'use %.2f'%at.get_utilization(0)); W,H=at.width,at.height; S_=max(W,H)
     for j,m in enumerate(ids): vm,ix,u=at[j]; uv[m]=u[ix.astype(np.int64)].reshape(-1,3,2)*np.array([W,H])/S_
     return uv
+soles(low)
 for g in ('suit','skin'):
     ps=[p for p in low if p['skin']==(g=='skin')]; V,N,C,T,pid=merge(ps); uv=unwrap(ps,V,N,T,pid,S[g]); print(g,'unwrapped',len(T),round(time.time()-T0))
     # split points at the seams
