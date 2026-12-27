@@ -19,7 +19,7 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const LAMP_SEEN := 45.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMP_SEEN := 80.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
