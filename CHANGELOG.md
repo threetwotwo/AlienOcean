@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; waits for Gary's yes, no place asks for it yet)
+- What you will see: corals and rocks with a clear sun side and shade side; deep hollows blue green, not black.
+- ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.
+- New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "life_lit" in `look/coral_life.gdshaderinc` (0 = as before).
+- Tried for the garden: floor_sun .2, fill_form .8, shade_water 1, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
+- `tests/test_net_cells.gd` knows the net's newer numbers again. The corals' "gap_dark" uses no slot of its own (31 on a Mac).
+
 ## Corals and stones sit in the sand, and the gaps between them go dark (26 Dec, water and light thread; waits for Gary's look)
 - What you will see: a soft warm dark seam round the foot of every coral, stone and animal on the garden's sand, in full sun too; between and under corals the shade sinks into each coral's own deep colour.
 - ROOT: the screen's shade (CORTAO) dimmed the soft light alone, and the sun is most of what lies on this reef, so a gap stayed as light as its rim and sand met a foot in a knife line. Under water a good part of the sun comes scattered from all round it: a closed-in spot gets less of that, too. `look/reef_light.gdshaderinc` sun_in, read by the sand, corals and rock from the shade that is there already. No map, nothing baked.

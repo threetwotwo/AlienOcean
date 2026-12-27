@@ -66,6 +66,7 @@ global uniform float water_zref;
 global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
 global uniform float water_floor_sun;   // the share of the floor round a thing that lies in the sun and sends its light back up (a level's "floor_sun"); 1 = all of it
 global uniform float reef_fill_form;   // how far the water's soft light comes from the sun's side rather than from straight up (a level's "fill_form"); 0 = from straight up
+global uniform float reef_shade_water;   // how much of the water's own light a cast shadow still gets, however closed in (a level's "shade_water"); 0 = none on top
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
 global uniform float reef_shade_deep;   // how much faster than its openness the water's light falls off in a closed-in spot (look/reef_light ao_own); 0 = true
