@@ -1126,11 +1126,12 @@ TAIL_SHUT = (0.05, 0.12), (0.55, 0.72), (1.0, 0.93)      # ESTIMATE from those p
 TAIL_SHUT_SOFT = 0.34       # ESTIMATE: ... and over how much of the way it thins into the open part
 TAIL_FROM = 0.10, 0.42      # ESTIMATE: the open part begins over this stretch of the rays, past the foot
 TAIL_SEE = 0.25, 1.6        # ESTIMATE: what the solid part and the open part let through, x what the record says of the fin as a whole
-TAIL_STRAND = 0.55          # ESTIMATE from the same: ... and a strand there holds this much of it back: gold strands, clear lines
+TAIL_STRAND = 0.35          # ESTIMATE from the same: ... and a strand there holds this much of it back: gold strands, clear lines
 TAIL_LEAST = 0.50           # DEFAULT: ... and no skin there is thinner than this: under about 0.4 the game draws it as clear glass, without the fin's own colour in it (and cuts a fin out under 0.25)
 TAIL_LINES = 0.075, 0.6     # ESTIMATE from the same: in the open part the line between two strands is this wide (x the spacing of the rays), and each this much more or less
 TAIL_SLASH = 0.22, 2.2      # ESTIMATE from the same: hardly two are alike: most lines are faint (this much of a full one), some open wide for a stretch and close again, like slashes. All even and equally strong, thirty rays of them were combed hair
 TAIL_FRAY = 0.024, 0.055    # ESTIMATE from the same (a tail spread by hand, and three swimming): the strands end up to this share of a ray short of the margin, and the deepest split between two of them is this deep
+TAIL_FIRM = 0.7             # ESTIMATE from the same: toward the lobes' tips, where the rays lie close, the margin is this much less worn: as deep there as in the middle, it was a saw
 TAIL_CALM = (0.12, 0.60), 0.25      # ESTIMATE from the same: small scales and thick skin cover the first third of a tail, so its rays show little there (the second number: this share of their lines) and in full from here on. Lined from the stalk on, a tail is a comb
 TAIL_FOLDS = 0.10           # ESTIMATE: the fan never lies flat: rays stand in soft folds, a few to each, and take the light this much more and less
 TAIL_CLOSE = 0.45           # ESTIMATE from the same: its strands lie closed up here and open there: the lines between them are this much weaker where they do
@@ -1427,7 +1428,7 @@ def build_fins(form, rec, out, tris_left=None):
         fan = None; tail_ = key == 'caudal'
         if LF and LF['rays'] and key not in ('pectoral', 'pelvic') and nr - sp >= 5:      # (a tail, and the soft part of a back or belly fin: how open the fan is here, soft: behind its last spine)
             fs_ = np.clip((ph - max(sp - 1, 0)) / max(nr - 1 - max(sp - 1, 0), 1), 0, 1); soft__ = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else 1.0; fan = tail_open(fs_, tv, tail_) * soft__
-            short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * soft__ * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
+            short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the
