@@ -4,7 +4,7 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Rocks beside the two leaning trees (27 Dec, giant trees and rock threads; Gary: "Need rock work."; NOT in the game before he has seen it)
+## Rocks beside the two leaning trees (27 Dec, giant trees and rock threads; Gary: "Need rock work."; in the game on his card of 27 Dec, 22:37 Bangkok: "Yes, put them in")
 - What you would see: the two trees of today, untouched, every root in view. To their right a low shoulder of brown rock comes out of the sand beside the way, and behind it a taller one with its fallen stones, at the toe of the hill: together they lead the eye to the gate. Sand has drifted against both, and lies in one soft swell in the gate.
 - HOW: two island rocks (`engine/godot/tools/rock_cast/isle_under.py`: rock where it is asked for, none nearer than a metre to a root), `engine/godot/sandboxes/coral_trees/rocks.json`, sand and light grid in `coral_trees_rocks_r7`. Any level can take rocks "beside" it now, also one without a picture's place. Big rocks can be calmer close up ("stones": "pits", "shade") and wear a coat for violet places ("umber"): the canyon's pits lay on them as black specks, and their feet went black under the crowns. Way back: `engine/godot/sandboxes/coral_trees/README.md`.
 - Mended in the shared rock skin on the way (`look/rock_surface.gdshader`): the "wide" stone took a rock's own normal as if it stood unturned, so sun and shade came from the wrong side on a turned rock. In the Canyons, where they stand straight, and in the calm garden nothing changes.
