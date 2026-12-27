@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Five squirrelfish in the calm garden, and fish that stand in the shade (27 Dec, animal thread; asked for by the garden's thread; Gary's card: "Yes, put them in")
+- What you will see: under the pink table corals at the domes five red squirrelfish hang in the dark and turn their large eyes to her when she comes close. (A digging triggerfish for the sand by the pillar corals is built and tried in `sandboxes/grey_dwell/garden_digger.json`, not in the garden yet.)
+- FIXED at the root, for every fish: a fish under a coral or a ledge is as dark as the rock beside it. Until now three quarters of the sun reached it through any stone, and in the garden and the lagoon it kept the open water's light under a roof (`look/creature_light.gdshaderinc` creature_rock, live_sides in `look/reef_light.gdshaderinc`; the picture of the rock seen along the sun now follows her with the light shafts off too, `world_root.gd` _rock_feed). Animals with parts and comb jellies count as movers. Check: `tests/test_fish_shade.gd`.
+- `core/m35_lives/shade.gd`, `digger.gd` 0.2.0, `blockout/blockout_dwell.gd` (record key "dwell"); `pigment_full` in a species' look: its colour cells spread. Pass numbers: `engine/godot/sandboxes/grey_dwell/PASS.md`.
+- The surgeonfish school does the same for less: `graze.gd` keeps the four corners of a square of ground together and feels the sand of its crossing once, while the place is made ready.
+- Her new camera hangs higher and the plate hid three of the five: `tools/blockout/shade_place.gd` now takes the lens's place from the camera's own numbers; the fish hang a little lower and further forward. The triggerfish that digs is not in the game.
 ## The nightly installs what the new handover check needs (27 Dec, tests thread)
 - tests/nightly.sh installs libvulkan-dev when vk_layer.h is missing, so the handover suite (Mac first-picture buffer count) can build its counting layer in a fresh cloud box instead of failing HC0.
 
