@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's light has a sunny side, its corals a skin with a fine grain (27 Dec, garden picture thread with the light and big corals threads; Gary: GARYS_YES)
+- What you will see: in the calm garden corals and rocks are round: bright where the sun falls, darker and deeper in colour on the other side. The pale line along every coral's outline is gone, close corals carry a fine grain. The orange dome at the domes has no small rings any more, and the brain coral sits on the rock. Other places look as before.
+- WHY: Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting". Soft light from below was as strong as from above, and the corals' coat glowed along every outline in sun and shade alike.
+- LIGHT: `world_dress/light/calm_garden.json`: sun base 2.35, fill .46, "fill_form" .8, "floor_sun" .35, "gap_dark" .68, "sand_seam" .5, "shade_water" 1.4, "coral_lit" .6, "coral_grain" 1. "coral_lit" and "coral_grain" are a level's numbers (test T23), 0 where a level says nothing.
+- MENDED ON THE WAY: black dots (the coat's thickness belongs inside its law), jade spots on pale mints (light through the tips passes the coat), milky shade (the water's light only where little other light is left), jagged dark edges round lumps (bumps go flat where the sun leaves the round).
+- CORALS: a violet pair and a mint dome before the pink leaf coral, eight corals turned, seated anew or out. 2,109 corals, none on sand.
+- JUDGED blind twice (`next_round_dec25/round87/README.md`): 9 of 10 votes for it in five places, "cells" 3.7 against 6.3 of 10.
+
 ## The garden starts without a stutter; the crossing surgeonfish come nearer to a slow swimmer (27 Dec, animal thread; found by the garden's thread)
 - What you will see: no hitch in the first moment of the calm garden (the surgeonfish school took 64 ms of the first tick, now 0.02: it is made ready while the garden loads, `blockout_graze.gd` plug_ready).
 - Swim in slowly and the school crosses closer before you, so that its stripes read again: her new, higher camera had made them smaller. Before a faster swimmer it crosses a good second earlier, so no timid fish takes fright and scatters the rest (`core/m35_lives/graze.gd` EASE, BERTH; the garden's `graze.cross.ahead` 3.2). Tried against eight different schools.

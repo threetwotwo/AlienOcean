@@ -89,7 +89,7 @@ func _bounce(level: Node) -> void:
 	for w: Dictionary in [{"shade_water": 0.9}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); hollow.append(wr.of_level("shade_water", 0.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T22 the water's own light in the hollows of the place that asks: %s, in another's none: %s" % hollow, hollow == [0.9, 0.0])
 	var coat := []
-	for w: Dictionary in [{"coral_lit": 0.6, "coral_grain": 1.0}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); coat.append([wr.of_level("coral_lit", 0.0), wr.of_level("coral_grain", 0.0)])
+	for w: Dictionary in [{"coral_lit": 0.6, "coral_grain": 1.0}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); coat.append([wr.of_level("coral_lit", 0.0), wr.of_level("coral_grain", 0.0)]); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T23 the corals' new skin in the place that asks: %s, in another's none: %s" % coat, coat == [[0.6, 1.0], [0.0, 0.0]])
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
