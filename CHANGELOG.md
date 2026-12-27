@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
+- What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
+- CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
+- NOW that step knows the ground or rock by each hand (`ground`, from `actor_rig.gd` _by_her_hands): an arm near it gives way along it, a palm stays as high and as flat as the reflex laid it, no fingertip goes in, and a palm that rests keeps its place.
+- Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin: 3 mm at most, was 312.
+- Still open, older: if you turn the view while she rests and then swim off, her body swings round too fast, in a quarter of a second.
+
 ## In a narrow place the camera comes close behind her (27 Dec, girl's body thread; Gary: "This camera work is a product of thalassa. Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect")
 - What you will see: where the walls close in, a hallway, a crack in the reef, between sea fans, the camera eases in close behind her and the view narrows a little; when it opens up again the camera goes back out. It always stays behind her. The sudden jump at her head between sea fans is gone.
 - CAUSE: Thalassa's camera had this zoom (`cinematic-camera.js`, "context-aware intimate ease-in for hallways, doors & tight caves"), but the port of 27 Nov had left it out. In a hallway 1.5 m wide the camera stayed 2 m back; between fans the arm was only cut as by a wall, 2 m in a tenth of a second, down to 0.2 m from her eye.
@@ -11,6 +18,13 @@ day the milestone was reached.
 - Swimming and on foot (profile key "close"). Ships, rides and first person as before. AO_CAM_FORESEE=0 = the camera before.
 - Checks: `tests/test_camera_reef.gd` (new, 13 ways: hallway swimming and on foot, one wall, slalom and woods of fans; the camera before is the planted fault: 18.9 m/s and no zoom), `tests/test_camera.gd`, golden camera and golden swimmer.
 - `tools/girl_film.gd`: pictures that are not saved no longer make the sea work out its waves (0.8 s each on a cloud machine): a film of single pictures takes 40 s, was 4 minutes and more.
+
+## The Moorish idol joins the fish (27 Dec, fish maker thread; Gary: "Still looks like a toy/plastic", then "Better. Merge only when stable")
+- What you will see: nothing in a place yet. The Moorish idol (`moorish_idol`) is ready for places to cast: scales one can see, a body that shades from back to belly, clean black bands and a thin white line under the cheek, a taller, more swept shape than life.
+- WHY IT LOOKED LIKE PLASTIC: no visible scales, back and belly equally light, one flat black, no tone of its own. The cure is written down for every fish (`wear` in plans/handover/handlib.py); marks may now say `living: {clean: true}` (edge as drawn, living tones inside, `coat/pigment.py`).
+- `zanclus_cornutus_nemo` r1_dec27 (new). Tails: no ridge mesh on a tail's sheet, broad rays that pale from the root up; a tail whose coat draws its own edge says `hem: 0`.
+- Its back and lower fins let the sun through where they are yellow and white, black bands stay black (`fins.py` INK_LETS; check S45 failed on the first build).
+- Still rough: the black on the fins is plainer than on the body. Not seen on the Mac yet.
 
 ## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
 - What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
