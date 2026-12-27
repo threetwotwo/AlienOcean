@@ -553,7 +553,10 @@ func make_draws(budget_ms: float) -> bool:
 	var rs := RenderingServer
 	var scen := get_world_3d().scenario
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
+	var held := 0      # new batches since the last rest
 	while _made < _rids.size():
+		if budget_ms < 0.0 and held >= FirstPicture.SHARE: held = 0; FirstPicture.rest(get_tree())
+		held += 1 + (BANDS if _sh_rids[maxi(_made - 1, 0) * BANDS].is_valid() else 0) + 2      # (at most: what the one before has)
 		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
@@ -779,6 +782,11 @@ func _process(dt: float) -> void:
 			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
+
+## The pick for where the eye is now, at once (while a place loads: FirstPicture)
+func settle() -> void:
+	if _task < 0: _process(0.0)
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
 
 ## True when the cell draws its final picture for the current eye and view: every draw made, no pick running, and the last pick
 ## taken at this eye/view (so _process would not start another). Shot tools and checks wait on it (a shot taken before it showed
