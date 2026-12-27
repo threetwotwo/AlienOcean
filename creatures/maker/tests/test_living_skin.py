@@ -1,4 +1,6 @@
 """the living skin (creature_maker/coat/skin.py): no patch of a coat is one flat colour, and none of what makes it alive is noise."""
+import os
+import pytest
 import numpy as np
 from creature_maker import ao_style
 from creature_maker.coat import skin
@@ -85,10 +87,31 @@ def test_a_thin_line_between_two_marks_stays_open_on_bare_skin():
     assert open_(0.0) > 0.9 and open_(1.0) < 0.6
 
 
-def test_inside_a_mark_the_middle_of_a_scale_holds_less_pigment():
-    P, mid, SID, shp = scaled(); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, mid, one, K))
-    black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda q: q[mid > 0.7].mean(0) - q[mid < 0.05].mean(0)
-    assert mean(black)[0] > 5 and mean(gold)[2] < -10 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
+def plates(P, size=0.03):
+    """0 on the free edges of scaled()'s scales .. 1 on their plates"""
+    from creature_maker.maps import scale_lattice
+    return skin.plate(scale_lattice(P[:, 0] / size, P[:, 1] / (0.82 * size), free=True)[2])
+
+
+def test_inside_a_mark_a_scales_plate_holds_less_pigment_than_its_free_edge():
+    P = scaled()[0]; q = plates(P); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, q, one, K))
+    black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda v: v[q > 0.9].mean(0) - v[q < 0.1].mean(0)
+    assert mean(black)[0] > 5 and mean(gold)[2] < -6 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
+
+
+def test_the_pale_part_inside_a_mark_is_a_plate_not_a_spot():
+    """a sergeant major's bars had a pale dot in the middle of every scale: polka dots (blind judge, 26 Dec)"""
+    P = scaled()[0]; one = np.ones(len(P)); l = skin.to_lab(skin.net(np.tile([.012, .012, .02], (len(P), 1)), one, plates(P), one, K))[:, 0]; pale = l > (l.min() + l.max()) / 2
+    assert .7 < pale.mean() < .92 and l[pale].std() < .25 * np.ptp(l)
+
+
+def test_a_running_out_mark_with_step_ends_in_whole_scales():
+    """its last scales are taken whole, one here, one there; without step they were rings round white holes, lace (blind judge on the sergeant major, 26 Dec)"""
+    P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i); r = np.random.default_rng(1).uniform(-.4, .4, len(n))[i]; big = n > .8 * np.median(n)
+    def read(step):
+        a = skin.lace(P, c, None, mid + r, np.ones(len(P)), 0.03, K, fade=0.04, step=step, SIDS=[SID])[0]; m = np.bincount(i, a) / n; half = big & (m > .15) & (m < .85); at = big & (np.bincount(i, c) / n > .3) & (np.bincount(i, c) / n < .7)
+        return np.sqrt(np.bincount(i, (a - m[i]) ** 2) / n)[at].mean(), m[at]
+    (ragged, _), (whole, m) = read(0.0), read(1.0); assert whole < .3 * ragged and np.ptp(m) > .7          # each scale of one tone, and neighbours differ
 
 
 def test_the_skin_shows_more_than_one_pigment_up_close_and_keeps_its_mean():
@@ -126,6 +149,8 @@ def test_a_map_says_what_makes_each_fish_its_own():
     o = skin.own_range(col, P, uv, [dict(core=core, ring=None)], n, 1.2)
     assert np.allclose(o['uv_BL'], [0.72, -0.84], atol=0.01) and np.allclose(o['ground'], gold, atol=0.01) and np.allclose(o['mark'], blue, atol=0.01), o
     assert 0.6 * 0.02 / 1.2 < o['mark_half_BL'] < 1.1 * 0.02 / 1.2, o      # half the stripe's width: how far the engine may move its edges
+    line = (np.abs(P[:, 1] + 0.01) < 0.004).astype(float); assert skin.own_range(col, P, uv, [dict(core=core, ring=None), dict(core=line, ring=None)], n, 1.2)['mark_half_BL'] < 0.5 * o['mark_half_BL']      # a thin line beside it holds every edge back
+    y, x = np.mgrid[-0.03:0.03:0.0005, 0:0.2:0.002]; g = np.c_[x.ravel(), y.ravel(), 0 * x.ravel()]; assert skin.thinnest(g, [dict(core=(np.abs(g[:, 1]) < 0.0025).astype(float))], len(g)) == 0 < skin.thinnest(g, [dict(core=(np.abs(g[:, 1]) < 0.008).astype(float))], len(g))      # ... and a hairline stills them
     assert np.linalg.norm(col[core < 0.5].mean(0) - gold) > 0.2 and 'mark' not in skin.own_range(col, P, uv, None, n, 1.2)
 
 
@@ -323,8 +348,8 @@ def test_a_stripes_edges_fray_scale_by_scale_and_its_line_goes_with_them():
     c, r = skin.waver(P, core, ring, 0.0019, 0.0141); up, dn = edge(c)
     assert 0.0004 < up.std() < 0.0020 and abs(np.corrcoef(up, dn)[0, 1]) < 0.9, (up.std(), dn.std())      # both edges move, not as one
     assert abs((up + dn).mean() / (2 * edge(core)[0].mean()) - 1) < 0.08, (up + dn).mean()      # as wide as it was
-    line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.15, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
-    assert (line > 0.3 * line.mean()).mean() > 0.97      # ... and never broken into dashes
+    line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.08, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
+    assert (line > 0.7 * line.mean()).mean() > 0.97      # ... and never broken into dashes (0.3 and then 0.6 let them through: blind judges, 26 Dec)
     assert edge(core)[0].std() < 1e-6      # (planted: without it the edge is ruled)
 
 
@@ -364,6 +389,7 @@ def test_a_scale_of_two_tones_is_pale_along_its_own_free_edge():
     col = skin.scale_tone(red, up, one, one, T); assert np.allclose(col[up > .999], T['rgb'], atol=.01) and np.allclose(col[up < .001], red[0], atol=.01)
     far = skin.scale_tone(red, up, one, np.r_[np.zeros(len(a) // 2), np.ones(len(a) - len(a) // 2)], T); n = len(a) // 2; assert np.ptp(far[:n], axis=0).max() < 1e-9 and np.allclose(far[:n].mean(0), col.mean(0), atol=.02)          # too fine to draw: its mean
     assert np.allclose(skin.scale_tone(red, up, 0 * one, one, T), red)          # bare skin keeps its ground
+    two = dict(T, share=[.8, .1]); on = up > .999; back, belly = (np.abs(skin.scale_tone(red, up, one, one, two, v * one)[on] - red[on]).mean() for v in (1, -1)); assert abs(belly / back - .1 / .8) < .02          # (share [back, belly]: a snapper's yellow flank is a net of olive rims, its white belly hardly)
 
 
 def test_a_running_out_mark_leaves_no_ring_on_scales_it_does_not_reach():
@@ -502,3 +528,121 @@ def test_a_faces_scales_are_quieter_than_the_flanks_and_a_species_may_say_how_mu
     N = ao_style.PROFILES['nemo']['near_skin']; f = skin.face_scales
     assert f({}, N)[1] < 0.6 and f({}, N)[0] < 0.8 and f({}, N)[0] > f({}, N)[1]
     assert f(dict(face=1.0), N) == (1.0, 1.0) and f(dict(face=0.0), N) == (0.0, 0.0) and f(None, {}) == (1.0, 1.0)      # (planted: no word on faces, full strength)
+
+
+def test_a_fin_of_its_own_pigment_is_as_strong_under_the_belly_as_on_the_back():
+    """a bluestripe snapper's belly fins are its strongest lemon; shaded like the belly they came out cream (26 Dec)"""
+    from creature_maker.maps import on_fins
+    box = lambda u, v: dict(UV=[[u, v], [u + .3, v], [u + .3, v + .3], [u, v + .3]]); fins = {'anal': box(.05, .05), 'pelvic_L': box(.5, .05), 'pelvic_R': box(.5, .05), 'caudal': box(.05, .5)}
+    r, c = np.array([20, 20, 60, 90]), np.array([20, 65, 20, 90]); assert on_fins(fins, ('pelvic', 'caudal'), r, c, 100).tolist() == [False, True, True, False] and not on_fins(fins, (), r, c, 100).any()
+    from creature_maker.ao_style import profile
+    n = 4000; P = np.random.default_rng(0).uniform(-.05, .05, (n, 3)); K = dict(profile('nemo')['skin'], drift=0.0); c = skin.to_rgb(np.tile([84., -21., 82.], (n, 1))); below, whole = (np.median(skin.to_lab(skin.living(c, P, np.full(n, h), K)), 0) for h in (-1., 0.))
+    assert np.hypot(*whole[1:]) > np.hypot(*below[1:]) + 4 and whole[0] < below[0] - 2          # (what the pale end takes from a strong yellow)
+
+
+def test_skin_runs_on_past_the_edge_of_its_map():
+    """the last texel of skin before the edge of its island leans as the skin beside it, not as the wall down to the bare texels (a hard line down every forehead)."""
+    from creature_maker.maps import slopes
+    y, x = np.mgrid[:40, :40].astype(float); ok = y < 25; H = np.where(ok, 0.5 + 0.01 * y + 0.002 * x, 0.0)
+    gx, gy = slopes(H, ok, 10.0)
+    assert np.allclose(gx[ok & (x > 0) & (x < 39)], 0.02, atol=1e-6) and np.allclose(gy[1:24], 0.1, atol=1e-6)
+    assert np.abs(gy[24]).max() <= 0.1 + 1e-6 and np.abs(np.gradient(H, axis=0)[24] * 10).min() > 3      # (and the old way was a wall)
+
+
+def test_the_line_round_a_stripe_is_one_line_at_two_texels_wide():
+    # 26 Dec, a bluestripe snapper's cheek: a line laid by which texel of the stripe lies nearest jumped with the texels' own rows, dashes of ink along both sides
+    t = 0.0006; y, x = np.mgrid[:70, :300]; P = np.stack([x.ravel() * t, y.ravel() * t + 0.1, np.full(x.size, 0.05)], -1); off = P[:, 1] - 0.121 - 0.0015 * np.sin(P[:, 0] * 30)
+    core = 1 - skin.smooth(0.0039, 0.0051, np.abs(off)); a, r = skin.lace(P, core, np.zeros(len(P)), np.full(len(P), 0.5), np.zeros(len(P)), 0.02, {'lace': [0, 0]}, None, 0.003, 0.4, 0.3, (np.zeros(len(P)),))
+    wide = r.reshape(x.shape)[y[:, 0] > 35].sum(0)[20:-20] * t; assert 0.0015 < wide.mean() < 0.004 and np.abs(np.diff(wide)).max() < 0.12 * wide.mean(), (wide.mean(), np.abs(np.diff(wide)).max())
+
+
+def test_a_bare_silver_head_shimmers_scale_by_scale_and_not_as_a_woven_cloth():
+    # 26 Dec, blind judges 22 and 23 on the sergeant major: "a faint woven grid" over cheek and brow: a few plane waves crossing, a quarter up and down on a mirror
+    x, y = np.meshgrid(np.arange(0, 0.3, 0.0012), np.arange(0, 0.15, 0.0012)); P = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.05)]; n = len(P); one = np.ones(n)
+    ids = (np.floor(P[:, 0] / 0.012) * 100 + np.floor(P[:, 1] / 0.012)); where = np.arange(n)[P[:, 0] < 0.2]
+    b = skin.face_plates([(np.full(len(where), 0.6), where, [ids[where]], 0.012, False)], n); assert np.abs(b[P[:, 0] >= 0.2]).max() == 0 and np.abs(b).max() <= 0.6
+    assert max(b[ids == k].std() for k in np.unique(ids[where])[:60]) < 1e-9 and np.unique(b[where].round(6)).size > 100      # one tone to a scale, no two alike
+    K_ = dict(back=0.5, belly=0.5, uneven=0.5); m = skin.shine(P, K_, one, ids, 0 * one, one, 0.02, bare=b); old = skin.shine(P, K_, one, ids, 0 * one, one, 0.02)
+    peak = lambda v: (lambda F: F.max() / F.sum())(np.abs(np.fft.rfft2((v - v.mean()).reshape(x.shape))) ** 2); assert peak(m) < 0.5 * peak(old), (peak(m), peak(old))      # (planted: the waves' few sharp lines)
+
+
+def test_a_layers_marks_can_stand_in_clumps():
+    """26 Dec, blind judge 24 on the bluefin trevally: blue specks spread as evenly as confetti; living ones wear them in ragged groups with bare skin between (record layer clump: [size, share])."""
+    r = np.random.default_rng(3); P = np.c_[r.uniform(0.2, 0.9, 40000), r.uniform(-0.1, 0.1, 40000), np.where(r.random(40000) > 0.5, 0.05, -0.05)]
+    w = skin.clumps(P, 0.032, 0.24, seed=11); assert abs(w.mean() - 0.24) < 0.03 and (w > 0.98).mean() > 0.15 and (w < 0.02).mean() > 0.6
+    from scipy.spatial import cKDTree
+    near = lambda d: np.mean([abs(w[i] - w[j]) for i, j in list(cKDTree(P).query_pairs(d))[:20000]]); far = np.abs(w - w[r.permutation(len(w))]).mean(); assert near(0.002) < 0.3 * far      # groups, not grains
+    L, R = P[:, 2] > 0, P[:, 2] < 0; q = cKDTree(P[R][:, :2]).query(P[L][:, :2])[1]; assert abs(np.corrcoef(w[L], w[R][q])[0, 1]) < 0.3      # each side its own
+
+
+def test_the_muscle_under_the_skin_shows_by_the_species_share():
+    """26 Dec: pale zigzags ran up a trevally's dark back and a snapper's yellow flank, the sheets between blocks of muscle; living ones' pigment hides them (record.style.flesh)."""
+    K = AO.profile('nemo')['skin'] if 'AO' in globals() else __import__('creature_maker.ao_style', fromlist=['x']).profile('nemo')['skin']
+    assert skin.of_species(K, {})['flesh'] == K['flesh'] and skin.of_species(K, {'flesh': 0.2})['flesh'] == 0.2 * K['flesh'] and skin.of_species(K, {'flesh': 0.2})['vein'] == K['vein']
+
+
+def test_a_shade_round_a_mark_keeps_its_strength_where_every_scale_wears_its_own_paint():
+    """a line of 60 % ink came out at 36 % once each scale took one colour, and the line along a snapper's blue was a row of bristles (blind judge 25, 26 Dec)"""
+    t = 0.0006; y, x = np.mgrid[:80, :200]; P = np.stack([x.ravel() * t, y.ravel() * t, np.full(x.size, 0.05)], -1); ink = np.where(np.abs(P[:, 1] - 0.024) < 0.002, 0.6, 0.0); gold, dark = np.array([0.6, 0.45, 0.05]), np.array([0.02, 0.01, 0.03])
+    col = gold * (1 - ink)[:, None] + dark * ink[:, None]; ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; q = skin.own_paint(col, P, ids, 0.01, hard=ink)
+    assert np.abs(q[ink > 0] - col[ink > 0]).max() < 0.02 and np.abs(q[ink == 0] - gold).max() < 0.02      # (planted: 0.36 of ink would be 0.14 off)
+
+
+def test_flecks_are_whole_scales_in_ragged_groups():
+    """record layer `flecks` (26 Dec, the bluefin trevally's blue: grown as spots of a scale's size it ran together to flat splashes): every scale wears it whole or not at all, they stand in groups with bare skin between,
+    none where the zone is nought, and the two sides of the fish differ. Planted: the same number of scales strewn evenly has far less in groups."""
+    from creature_maker.coat import skin
+    n = 700; X, Y = np.meshgrid(np.linspace(0, 0.6, n), np.linspace(0, 0.2, n // 3)); z = np.where(X.ravel() < 0.5, 1.0, 0.0); rec = dict(size=0.006, group=[0.02, 0.3], fill=0.65, stray=0.02)
+    P = np.c_[X.ravel(), Y.ravel(), np.full(X.size, 0.1)]; look = lambda P_, r, s=3: skin.flecks(P_, P_[:, 0], P_[:, 1], z, r, 0.6 / n, s).reshape(X.shape)
+    k = look(P, rec); share = k.mean() / (z.mean()); assert 0.1 < share < 0.35 and k.reshape(-1)[z == 0].max() < 0.3
+    assert np.mean((k > 0.05) & (k < 0.95)) < 0.35 * share, 'scales half worn'
+    from scipy.ndimage import uniform_filter
+    lumpy = lambda a: float(np.std(uniform_filter(a[:, :int(0.48 / 0.6 * n)], 25))); even = look(P, dict(rec, fill=share, stray=share)); assert lumpy(k) > 1.5 * lumpy(even)
+    assert np.abs(look(P * [1, 1, -1], rec) - k).mean() > 0.5 * share
+
+
+def test_bare_flecks_are_round_on_a_steep_forehead():
+    """record layer `flecks` with `bare` (blind judge 28, 27 Dec: a trevally's specks were dashes on its forehead): the rows of scales are laid along and round the body, and on skin that climbs at 70 degrees
+    a step along the body is three steps on the skin. Planted: the same specks without the word."""
+    from creature_maker.coat import skin
+    from scipy.ndimage import label, find_objects
+    n = 420; T, W = np.meshgrid(np.linspace(0, 0.14, n), np.linspace(0.02, 0.16, n)); a = np.radians(70); P = np.c_[0.05 + T.ravel() * np.cos(a), T.ravel() * np.sin(a), W.ravel()]; z = np.ones(len(P))
+    def drawn_out(rec):
+        k = skin.flecks(P, P[:, 0], W.ravel(), z, rec, 0.14 / n).reshape(T.shape) > 0.5; o = [q for q in find_objects(label(k)[0]) if q[0].start > 0 and q[1].start > 0 and q[0].stop < n and q[1].stop < n]; assert len(o) > 8
+        return float(np.median([(q[1].stop - q[1].start) / (q[0].stop - q[0].start) for q in o]))
+    rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
+    k = skin.flecks(np.c_[T.ravel(), W.ravel(), 0 * T.ravel()], T.ravel(), W.ravel(), z, dict(rec, bare=True), 0.14 / n).reshape(T.shape) > 0.5; L = label(k)[0]; full = [float((L[q] == i + 1).mean()) for i, q in enumerate(find_objects(L)) if (L == i + 1).sum() > 40]
+    assert np.median(full) > 0.7 and np.std([np.sqrt((L == i + 1).sum()) for i in range(L.max())]) > 1.5          # a disc fills 0.79 of its box, a cut cell of skin about 0.6; and no two alike in size
+
+
+def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
+    """coat/grown.grow keeps each layer's pattern by what the solver was told of it: a mark in another colour, or a neighbour that changed, is read back; only the changed layer grows"""
+    import json, shutil, types
+    from creature_maker.coat import grown
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    rec = adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json')); form = Form(rec); P = np.random.default_rng(1).random((40, 3)); asked = []
+    def solver(cmd, **_):
+        i = int(cmd[-1]); L = json.load(open(cmd[-3]))['layers'][i]; asked.append(L['seed']); assert not {'lab', 'ring_lab', 'heart'} & set(L)
+        np.full(2 * len(P), L['seed'] / 10, np.float32).tofile(cmd[-2]); json.dump(dict(layers=[dict(cls='bars', cells=None, ringCells=None, ring=True, ms=1, info=None)], notes=[f"n{L['seed']}"]), open(cmd[-2] + '.json', 'w'))
+        return types.SimpleNamespace(returncode=0, stderr='')
+    monkeypatch.setattr(grown.subprocess, 'run', solver); tri = (np.eye(3), np.array([[0, 1, 2]])); run = lambda *L: grown.grow([dict(seed=s, lab=c, ring_lab=c, heart=dict(lab=c), size_SL=w) for s, c, w in L], *tri, P, form, None, rec, cache=str(tmp_path))
+    a = run((1, [50, 0, 0], .01), (2, [50, 0, 0], .01)); assert sorted(asked) == [1, 2] and [q['core'][0].round(3) for q in a] == [.1, .2]
+    asked.clear(); b = run((1, [80, 9, 9], .01), (2, [20, 0, 0], .02)); assert asked == [2] and [q['core'][0].round(3) for q in b] == [.1, .2]
+    asked.clear(); c = run((2, [20, 5, 0], .01)); assert asked == [] and c[0]['ring'][0].round(3) == .2
+
+
+def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
+    """27 Dec: the last rays of a clownfish's back fin lean over the white band of its stalk, whose dark line lay scribbled over the fin's rim."""
+    from creature_maker import fins as F
+    root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
+    assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))
+
+
+def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():
+    """27 Dec: a snapper's pale lips turn to slate within one field of its bare snout, and whole fields of lip stood in the slate as warts. Planted: the same skin as scales, which do meet scale by scale."""
+    from creature_maker.coat import skin
+    r = np.random.default_rng(3); P = np.c_[r.uniform(0, 0.1, 20000), r.uniform(0, 0.1, 20000), np.zeros(20000)]; w = np.clip((P[:, 0] - 0.045) / 0.01, 0, 1)[:, None]; col = np.array([[0.6, 0.45, 0.45]]) * (1 - w) + np.array([[0.05, 0.09, 0.2]]) * w
+    ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; far = lambda b: float(np.percentile(np.linalg.norm(skin.own_paint(col, P, ids, 0.01, bare=b) - col, axis=1) / np.linalg.norm(col, axis=1), 99))
+    assert far(True) < 0.101 and far(False) > 0.4, (far(True), far(False))
