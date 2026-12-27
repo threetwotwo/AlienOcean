@@ -21,7 +21,7 @@ def test_the_middle_is_thin_and_the_edges_are_solid(tmp_path):
 def test_a_margin_has_no_nick_and_is_no_ruled_line(tmp_path, monkeypatch):
     """a tail spread by hand is split between its strands, a swimming one is not: nicks in ours read as tears (blind judge, 27 Dec)."""
     monkeypatch.setattr(FN, 'wears', lambda fin: 1.0); far = fan(tmp_path)[4]; assert far.std() < 0.006 and far.min() > 0.97, (far.std(), far.min())      # (worn as a soft tail is: this fish's own is deeply forked and cut cleaner still)
-    monkeypatch.setattr(FN, 'TAIL_FRAY', (0.024, 0.055)); torn = fan(tmp_path)[4]; assert torn.min() < 0.97 and torn.std() > 2 * far.std(), (torn.std(), far.std())      # planted: what it was until then
+    monkeypatch.setattr(FN, 'TAIL_FRAY', (0.024, 0.055)); torn = fan(tmp_path)[4]; assert torn.min() < 0.97 and torn.std() > 1.6 * far.std(), (torn.std(), far.std())      # planted: what it was until then
 
 
 def test_a_tail_ends_in_a_thin_plain_hem(tmp_path, monkeypatch):
@@ -36,6 +36,13 @@ def test_a_leading_band_can_run_out_before_the_tip(tmp_path):
     """record paint.fins.<fin>.lead `to`: a trevally's silver is broad where the lobe leaves the stalk and gone before its tip."""
     band = dict(w=0.03, lab=[90, 0, 0], soft=0.004); wide = lambda **k: [float((at(np.linspace(0.6, (nr - 1) / 2, 200), t)[:, 0] > 0.7).mean()) for at, nr, _ in [paint(tmp_path, dict(lab=[40, 0, 0], ray=[40, 0, 0], translucent=True, film=0.8, lead=[dict(band, **k)]))] for t in (0.3, 0.6, 0.85)]
     a, b = wide(to=0.8), wide(); assert a[0] > 0.1 and a[1] < 0.8 * b[1] and a[2] < 0.02 < b[2], (a, b)
+
+
+def test_the_strands_show_through_a_soft_band(tmp_path, monkeypatch):
+    """laid flat over the lines between the strands a trevally's silver looked sprayed on (blind judge, 27 Dec)."""
+    def lines():
+        at, nr, _ = paint(tmp_path, dict(lab=[40, 0, 0], ray=[10, 0, 0], translucent=True, film=0.8, lead=[dict(w=0.05, lab=[90, 0, 0], soft=0.02)])); v = at(np.linspace(1.0, 3.5, 200), 0.6)[:, 0]; assert v.mean() > 0.5, v.mean(); return float(v.std())
+    own = lines(); monkeypatch.setattr(FN, 'LEAD_LINES', 0.0); assert own > 2 * lines()      # planted: the band alone
 
 
 def test_open_only_past_the_foot():

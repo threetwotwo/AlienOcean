@@ -1137,8 +1137,8 @@ TAIL_STRAND = 0.35          # ESTIMATE from the same: ... and a strand there hol
 TAIL_LEAST = 0.50           # DEFAULT: ... and no skin there is thinner than this: under about 0.4 the game draws it as clear glass, without the fin's own colour in it (and cuts a fin out under 0.25)
 TAIL_LINES = 0.10, 0.6     # ESTIMATE from the same: in the open part the line between two strands is this wide (x the spacing of the rays), and each this much more or less
 TAIL_SLASH = 0.45, 1.4      # ESTIMATE from the same: hardly two are alike: most lines are faint (this much of a full one), some open wide for a stretch and close again, like slashes. All even and equally strong, thirty rays of them were combed hair; at 0.22, 2.2 so few were left that from a metre off the tail was a flat yellow card (blind judge, 27 Dec)
-TAIL_FRAY = 0.008, 0.010    # ESTIMATE from the same: the strands end up to this share of a ray short of the margin, and the deepest split between two of them is this deep. (0.024, 0.055 was read off a tail spread by hand: swimming, no fish shows a nick in its edge, and on ours they looked torn; blind judge, 27 Dec)
-TAIL_HEM = (0.11, 0.07), 0.58, 0.42      # ESTIMATE from living snappers and trevallies swimming (27 Dec): past the last forks the strands lie side by side in one thin smooth hem: how deep it is (share of a ray, a little more at some strands than at others) and over how much it begins; its colour there, x the fin's own (linear); how much of the light it lets through. No line runs through it
+TAIL_FRAY = 0.012, 0.012    # ESTIMATE from the same: the strands end up to this share of a ray short of the margin, and the deepest split between two of them is this deep. (0.024, 0.055 was read off a tail spread by hand: swimming, no fish shows a nick in its edge, and on ours they looked torn; blind judge, 27 Dec)
+TAIL_HEM = (0.11, 0.07), 0.62, 0.60, 0.40      # ESTIMATE from living snappers and trevallies swimming (27 Dec): past the last forks the strands lie side by side in one thin smooth hem: how deep it is (share of a ray, a little more at some strands than at others) and over how much it begins; its colour there, x the fin's own (linear); how much of the light it lets through, and the least it keeps of its own (elsewhere TAIL_LEAST). No line runs through it
 TAIL_FIRM = 0.7             # ESTIMATE from the same: toward the lobes' tips, where the rays lie close, the margin is this much less worn: as deep there as in the middle, it was a saw
 TAIL_CALM = (0.12, 0.60), 0.25      # ESTIMATE from the same: small scales and thick skin cover the first third of a tail, so its rays show little there (the second number: this share of their lines) and in full from here on. Lined from the stalk on, a tail is a comb
 TAIL_FOLDS = 0.10           # ESTIMATE: the fan never lies flat: rays stand in soft folds, a few to each, and take the light this much more and less
@@ -1153,6 +1153,7 @@ def tail_open(su, tv, both=True):
 
 
 RAY_WEDGE = ((0.0, 0.3, 0.65, 1.0), (0.05, 0.10, 0.20, 0.24)), (0.66, 0.30)      # ESTIMATE from the same photo: a broad ray's half width, share of the way from ray to ray, by how far up; where it begins to melt into the skin, and over how much
+LEAD_LINES = 0.75    # DEFAULT: how far the lines between a tail's strands show through a soft band along its front edge
 SPLIT_LINE = 0.35    # ESTIMATE from the same: at split 0 the dark lines between two rays are this much of what they are at 1
 
 
@@ -1502,8 +1503,9 @@ def build_fins(form, rec, out, tris_left=None):
             way_ = np.sin(tv[m] * 11 + 1) * np.sin(tv[m] * 4.3); a_ = np.zeros(len(w3)); bands_ = []
             for r_ in lead:
                 b_ = a_ + r_['w'] * (1 + RIM_SWAY * way_) * (1 - np.clip(tv[m] / r_['to'], 0, 1) ** 1.5 if r_.get('to') else 1.0); e_ = b_ * (1 + 0.3 * line_[m] * (r_['soft'] > 0.004)); bands_.append((a_, e_, r_)); a_ = e_
+            dark_ = LEAD_LINES * np.clip(hair_l[m], 0, 1) * np.clip(tv[m] / 0.35, 0, 1) * (fan is not None); deep_ = (rec['paint'].get('fins_ray') or {}).get(key)      # (the dark lines between the strands run on through a soft band, in the rays' own colour or a deeper shade of the band's: laid flat over them a trevally's silver was sprayed on, blind judge, 27 Dec)
             for a_, e_, r_ in bands_[::-1]:
-                k_ = np.clip((e_ - dl) / r_['soft'] + 0.5, 0, 1); held[m] = np.maximum(held[m], k_ * (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if r_ is not lead[0] else 1.0) * (r_['soft'] > 0.004)); col[m] = col[m] * (1 - k_[:, None]) + np.array(r_['rgb']) * k_[:, None]
+                k_ = np.clip((e_ - dl) / r_['soft'] + 0.5, 0, 1); s_ = (dark_ * (r_['soft'] > 0.004))[:, None]; rgb_ = np.array(r_['rgb']) * (1 - s_) + (np.array(deep_) if deep_ is not None else 0.45 * np.array(r_['rgb'])) * s_; held[m] = np.maximum(held[m], k_ * (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if r_ is not lead[0] else 1.0) * (r_['soft'] > 0.004)); col[m] = col[m] * (1 - k_[:, None]) + rgb_ * k_[:, None]
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
             de = np.linalg.norm(q - e_, axis=-1); u_ = ph / max(nr - 1, 1); ends = RIM_ENDS + (1 - RIM_ENDS) * np.clip(np.minimum(u_, 1 - u_) / 0.14, 0, 1) ** 0.7; sway = ends * (1 + RIM_SWAY * np.sin(ph * 1.1 + 0.6) * np.sin(ph * 0.37 + 1))
@@ -1541,7 +1543,7 @@ def build_fins(form, rec, out, tris_left=None):
         film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         own_ = (rec['paint'].get('fins_film') or {}).get(key)
         if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * by_ * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
-        if fan is not None: see = (1 - film) * (TAIL_SEE[0] + (TAIL_SEE[1] - TAIL_SEE[0]) * fan) * np.where(shut < 1, 1, 0) * (1 - fan * TAIL_STRAND * (1 - hair_l) * flat); see = np.maximum(see, TAIL_HEM[2] * hem_ * np.where(shut < 1, 1, 0) * (film < 1)); film = np.maximum(1 - see, TAIL_LEAST); col = col * (1 - (1 - TAIL_HEM[1]) * hem_)[..., None] if np.any(hem_) else col; col = col * (1 + TAIL_FOLDS * folds_ * np.clip(tv / 0.3, 0, 1) * (1 if tail_ else soft__))[..., None]
+        if fan is not None: see = (1 - film) * (TAIL_SEE[0] + (TAIL_SEE[1] - TAIL_SEE[0]) * fan) * np.where(shut < 1, 1, 0) * (1 - fan * TAIL_STRAND * (1 - hair_l) * flat); see = np.maximum(see, TAIL_HEM[2] * hem_ * np.where(shut < 1, 1, 0) * (film < 1)); film = np.maximum(1 - see, TAIL_LEAST - (TAIL_LEAST - TAIL_HEM[3]) * hem_); col = col * (1 - (1 - TAIL_HEM[1]) * hem_)[..., None] if np.any(hem_) else col; col = col * (1 + TAIL_FOLDS * folds_ * np.clip(tv / 0.3, 0, 1) * (1 if tail_ else soft__))[..., None]
         alpha = alpha * np.maximum(np.maximum(film, ray * (1 - flat)), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & np.where(flat > 0.5, ray > 0.7, ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
