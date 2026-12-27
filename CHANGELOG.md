@@ -40,6 +40,15 @@ day the milestone was reached.
 - BALANCE (Gary: "Yes find the right balance"): 2 to 6 % darker than the light before it, measured at the same moment (`round88/README.md`); two more blind judges, 4 of 4 votes for it.
 - TOOL: `tools/blockout/level_stills.gd`: "rest" lets the soft light spread before a picture is taken, "live" takes one more list without loading again, a look without a light of its own gets the level's back.
 
+## The ship picks her up, and its cabin has a back (27 Dec, ships thread; Gary: "Are you happy with the current sub")
+- What you will see: she asks to get in and the ship glides to her. In deep water she sits 3 to 5 seconds later, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in; it dived at the glass and out again, twice.
+- THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
+- THE WATER TANKS, from behind, looked like two eyes: a metal valve stood in the middle of each round white end. The ends are plain now; the water comes in low on the tanks' flanks, as in a real boat.
+- CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
+- HER HAND ON THE BUTTONS: it stood on edge with a sharply bent wrist and the fingertip sank 9 mm into the sonar. Now each hand comes in at a slant from its own stick, the fingertip lies on top, the wrist is nearly straight and she still sees the button.
+- MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
+- Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
+
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
