@@ -74,7 +74,7 @@ const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a seco
 const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 
 # Each: spiny back fin, soft back fin, belly fin, tail; 0 = as the maker built it (spread), 1 = folded flat, RAISED = as far up as its muscles take it
-const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.12)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little
+const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.28)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little; the tail 0.85 to 1.05 x as tall as the body is deep on five of them (at 0.12 ours stood 1.1 x, a fan held open for show: 27 Dec)
 const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.0)         # DEFAULT: a slow fish steadies itself with them
 const FOLD_BURST := Color(1.0, 1.0, 1.0, 0.8)         # DEFAULT: a start is quickest with nothing standing out (perch, trout: Eaton et al.'s C-start films)
 const RAISED := -0.15
