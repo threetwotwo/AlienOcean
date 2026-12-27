@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
+- What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
+- Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
+- Pieces: the garden's 16 sea fans as v279; stem, net, origin and solid blocks unchanged.
+
 ## Large finger bushes that grew large (27 Dec, big corals thread; asked by the garden's picture thread)
 - What you will see: nothing yet. Where they are placed: large violet, orchid and lilac bushes with many arms, where small ones were laid over 2.2 to 2.9 times their size and had a few thick, six-sided ones.
 - Cause: the bush maker stopped at 90 cm, and twenty stems from one point starved each other. `hero_staghorn.grow` has `base` and `lobe`; `hero_upright.py` 0.3.0 has the crowns k (mound), l (hill), m (bank).

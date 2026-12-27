@@ -29,11 +29,11 @@ def crust(R, r0, sides, rings, seed, at=(0, 0)):      # -> points, faces, normal
     lobe = lambda w: np.max([f * np.exp(-(ang(w, m) / b) ** 2) for m, f, b in zip(mid, far, wide)], axis=0)
     L = lobe(w); reach = np.maximum(R * (1.55 + .75 * L) * (1 + .05 * np.sin(7 * w + ph[0]) + .035 * np.sin(11 * w + ph[1])), 1.6 * r0); s = np.linspace(0, 1, rings + 1) ** 1.35; P = []
     for u in s:      # steeper the farther out: whatever way the stone leans, a lobe runs INTO it. A wide foot of any one form hung in the air on the first steep stone (27 Dec): it stays slim here, and the crust that spreads over the stone is grown on the stone itself (tools/reef/fan_crust.py)
-        q = r0 * .97 + (reach - r0 * .97) * u; y = R * (.52 * np.exp(-u / .085) + (.10 + .34 * L) * (1 - u) - 4.6 * u ** 1.9 + .05 * np.sin(q / R * 5 + 2 * w + ph[2]) * np.sin(5 * w + ph[3]) * min(6 * u, 1))
+        q = r0 * .97 + (reach - r0 * .97) * u; y = R * (.52 * np.exp(-u / .085) + (.10 + .34 * L) * (1 - u) - 3.2 * u ** 1.9 + .05 * np.sin(q / R * 5 + 2 * w + ph[2]) * np.sin(5 * w + ph[3]) * min(6 * u, 1))
         P.append(np.c_[at[0] + q * np.cos(w), y * np.ones(sides), at[1] + q * np.sin(w)])
     V = np.concatenate(P); m = len(P); i = np.arange(sides); i2 = (i + 1) % sides
     F = np.concatenate([np.r_[np.c_[k * sides + i, (k + 1) * sides + i2, (k + 1) * sides + i], np.c_[k * sides + i, k * sides + i2, (k + 1) * sides + i2]] for k in range(m - 1)] + [np.c_[np.full(sides, m * sides), i2, i], np.c_[np.full(sides, m * sides + 1), (m - 1) * sides + i, (m - 1) * sides + i2]])
-    V = np.r_[V, [[at[0], V[:sides, 1].mean() + .3 * r0, at[1]], [at[0], -4.6 * R, at[1]]]]; N = K.normals(V, F)
+    V = np.r_[V, [[at[0], V[:sides, 1].mean() + .3 * r0, at[1]], [at[0], -3.2 * R, at[1]]]]; N = K.normals(V, F)
     if (N[sides // 2, [0, 2]] @ (V[sides // 2, [0, 2]] - at)) < 0: F = F[:, ::-1]; N = -N
     return V, F, N, np.r_[np.repeat(s, sides), 0, 1]
 
