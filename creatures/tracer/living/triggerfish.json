@@ -11914,7 +11914,8 @@
     "reach": 0.2,
     "soft": 0.15
    },
-   "film": 0.7,
+   "film": 0.72,
+   "split": 0.15,
    "ray_film": 0.97,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
