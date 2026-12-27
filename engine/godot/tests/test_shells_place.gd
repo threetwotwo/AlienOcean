@@ -4,7 +4,7 @@
 ##   P3 she stops 1.2 m away: it turns to her within 3 s (under 65 degrees off, or as far as its neck of 63 degrees allows), and is not frightened
 ##   P4 she rushes at it: it draws back within .3 s, moves farther from her, and is calm again within 12 s of her leaving
 ##   P5 all together, each where it lives, cost at most .4 ms a tick with her beside the first, .15 ms at 6 m from it, nothing from 14 m on
-## Run: godot --headless --path . --script res://tests/test_shells_place.gd -- [FILE]
+## Run: godot --headless --path . --script res://tests/test_shells_place.gd -- [FILE]     (-- --fault: its ground lies 4 mm over the drawn one, must FAIL)
 extends SceneTree
 var bad := 0
 class Who:
@@ -18,7 +18,9 @@ class Services:
 func _initialize() -> void: _run.call_deferred()
 func _res(k: String, ok: bool, m: String) -> void: bad += int(not ok); print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", k, m])
 func _run() -> void:
-	var u := OS.get_cmdline_user_args(); var n = load("res://blockout/blockout_shells.gd").new(); n.setup(u[0] if u.size() > 0 else "res://sandboxes/coral_trees/shells.json"); root.add_child(n)
+	var u := OS.get_cmdline_user_args(); var n = load("res://blockout/blockout_shells.gd").new(); var fault := "--fault" in u; n.setup(u[0] if u.size() > 0 and not fault else "res://sandboxes/coral_trees/shells.json"); root.add_child(n)
+	if fault:
+		for o in n.ones: o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p + o.up * 0.004
 	var w := Who.new(); var ac := Actors.new(); ac.who = w; var s := Services.new(); s.actors = ac; var dt := 1.0 / 60.0
 	for o in n.ones:
 		var name_: String = o.d.label; print("-- ", name_); var tilt: float = rad_to_deg(o.up.angle_to(Vector3.UP)); _res("P1 body and spot", o.body.skel != null and int(o.d.relief.gaps) == 0 and tilt < 25.0, "slope %.0f degrees, %d gaps" % [tilt, o.d.relief.gaps])

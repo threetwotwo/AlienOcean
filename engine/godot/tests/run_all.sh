@@ -410,6 +410,8 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
 fi
+echo "== Crab and shrimps: their steps, and those that live in a level (half a minute)"
+OUT="$OUT" bash tests/run_shells.sh || rc=1
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
 if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi
