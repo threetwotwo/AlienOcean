@@ -407,6 +407,7 @@ void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
 uniform vec4 lid_eye = vec4(0.0);       // the eye on the z side: its middle (the mesh's frame) and its rim's radius; radius 0 = no lids
 uniform vec3 lid_axis = vec3(0.0, 0.0, 1.0);
 uniform vec2 lid_oval = vec2(0.0);      // no eye's rim is a true circle: its radius is 1 + x cos 2a + y sin 2a (a from the snout, up); the lids are told on the circle and laid on the oval
+uniform float lid_soft = 0.0;           // 1 = the skin round this eye lies in over the ball (packed since 27 Dec: maker cage/near.py orbit_skin)
 uniform float lid_rise = 0.0;           // how far the dome stands over the rim (eye radii)
 const float LID_REACH = 1.35;           // DEFAULT (eye radii): skin further out stays where it is
 const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of the lids lie this far out, on the skin: on the rim itself the skin tore into small horns there
@@ -439,7 +440,7 @@ vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how 
 	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(6.0 * mix(0.32 * l, lid_down(a, shut, tilt), smoothstep(-0.2, 0.2, p.y)), 0.0, 1.0), be = (e - 1.17) / 0.13;
 	// (k, how thick the lid lies, runs from the lower lid's to the upper's round the corner: with a jump there the skin folded into a small dark tick at the eye's front and back, 25 Dec)
 	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
-	y += LID_LIFT * lift * b - q * min(yr, y + LID_LEAN) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
+	y += mix(0.35, LID_LIFT, lid_soft) * lift * b - q * min(yr, y + LID_LEAN * lid_soft) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
 	vec2 to = vec2(p.x, up ? y : -y); float en = length(to), d = lid_dome(en);
 	float skin = max(smoothstep(-0.22, -0.06, p.z), smoothstep(0.95, 1.02, e));      // (the rest is tucked under the rim: it goes along underneath)
 	float g = d + LID_THICK * (1.0 + 0.8 * smoothstep(0.0, 0.25, p.y)) * k * yr - p.z; g = 0.5 * (g + sqrt(g * g + 0.0012)) * smoothstep(1.22, 0.98, en) * k;
@@ -788,14 +789,14 @@ void fragment() {
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		vec2 dt = ep * eye_dome.y; dome_n = normalize(vec3(dt, sqrt(max(1.0 - dot(dt, dt), 0.01)))); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); float top = max(eye_cap(sqrt(e2), eye_dome.x), 0.0) + EYE_CHAMBER, down = top / max(-ed.z, 0.12);
-		vec2 at_iris = ep + vec2(0.0, EYE_LOW * (1.0 - eye_socket.a));
+		vec2 at_iris = ep + vec2(0.0, EYE_LOW * (1.0 - eye_socket.a) * eye_ring_on);
 		if (eye_socket.a < 1.0) {      // the swollen iris is a ball's cap too: where the ray enters that ball, over the rim's plane (exact; stepping towards it went behind the ray at the near rim)
 			float hi = EYE_FULL * eye_dome.x, ball = (eye_socket.a * eye_socket.a + hi * hi) / (2.0 * hi); vec3 o = vec3(at_iris, top - hi + ball); float b = dot(o, ed), q = b * b - dot(o, o) + ball * ball, hit = -b - sqrt(max(q, 0.0));
 			if (q > 0.0 && top + ed.z * hit > 0.0) down = hit; }
 		vec2 ip = at_iris + ed.xy * down;
 		// (does the ray leave through the ball's other side before it comes down to the iris? Then the water stands behind the clear layer there)
 		if (eye_socket.a < 1.0) { eye_clear = smoothstep(1.12, 0.88, -2.0 / eye_dome.y * dot(dome_n, ed) / down); eye_past = smoothstep(eye_socket.a * 0.92, eye_socket.a * 1.01, length(ip)); }
-		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, smoothstep(eye_foil_in * 0.97, mix(eye_foil_in, eye_socket.a, 0.8), eye_r));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
+		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, mix(1.0, smoothstep(eye_foil_in * 0.97, mix(eye_foil_in, eye_socket.a, 0.8), eye_r), eye_ring_on));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
 		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.42, 0.98, length(ip))      /* the iris narrows on the side it turns to, as a ball turning in its socket: x gaze it must never fold, so its slope stays under 1 */);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
@@ -858,10 +859,12 @@ void fragment() {
 		if (eye_socket.a < 1.0) {
 			// past the iris the clear layer stands alone: the socket's skin through it, a dark line where the iris ends, and at the bulge's edge the water behind (its light is added below)
 			float line = (eye_r - eye_socket.a) / 0.03; vec3 skin_c = eye_socket.rgb;
-			if (eye_ring_on > 0.0) { float t = fract(atan(ep.y, ep.x) / TAU) * 24.0; int k = int(t); skin_c = mix(eye_ring[k % 24], eye_ring[(k + 1) % 24], smoothstep(0.0, 1.0, fract(t))); }
-			vec3 gel = (skin_c * (0.7 + 0.4 * smoothstep(-0.3, 0.9, far)) + 0.01) * (1.0 - 0.35 * exp(-line * line)) * mix(EYE_GEL.y, EYE_GEL.x, smoothstep(-0.75, 0.65, ep.y));      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
-			if (eye_full > 0.0) { vec3 full = pow(gel, vec3(1.0 + eye_full)), lw = vec3(0.2126, 0.7152, 0.0722); gel = min(full * pow(dot(gel, lw) / max(dot(full, lw), 1e-5), PIGMENT_KEEP), vec3(1.0)); }
-			gel *= mix(EYE_FOOT / EYE_FOOT.r, EYE_FOOT, exp(-max(1.0 - length(ep), 0.0) / EYE_FOOT_TO));      // (the same warm shade the skin has beside it, deepest where the two meet)
+			vec3 gel = (skin_c * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.25 * exp(-line * line)) * (eye_foil.a > 0.0 ? 0.35 : 0.6);      // (packed before 27 Dec: a thin dark edge past a wide iris)
+			if (eye_ring_on > 0.0) { float t = fract(atan(ep.y, ep.x) / TAU) * 24.0; int k = int(t); skin_c = mix(eye_ring[k % 24], eye_ring[(k + 1) % 24], smoothstep(0.0, 1.0, fract(t)));
+				gel = (skin_c * (0.7 + 0.4 * smoothstep(-0.3, 0.9, far)) + 0.01) * (1.0 - 0.35 * exp(-line * line)) * mix(EYE_GEL.y, EYE_GEL.x, smoothstep(-0.75, 0.65, ep.y));      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
+				if (eye_full > 0.0) { vec3 full = pow(gel, vec3(1.0 + eye_full)), lw = vec3(0.2126, 0.7152, 0.0722); gel = min(full * pow(dot(gel, lw) / max(dot(full, lw), 1e-5), PIGMENT_KEEP), vec3(1.0)); }
+				gel *= mix(EYE_FOOT / EYE_FOOT.r, EYE_FOOT, exp(-max(1.0 - length(ep), 0.0) / EYE_FOOT_TO));      // (the same warm shade the skin has beside it, deepest where the two meet)
+			}
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
@@ -1080,12 +1083,12 @@ void fragment() {
 			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.85) * foil_c * foil; }
 		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x * eye_small);
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
-		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * (1.0 - 0.7 * eye_past) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
+		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * (1.0 - 0.7 * eye_past * eye_ring_on) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {
 			vec3 out_w = normalize((INV_VIEW_MATRIX * vec4(eye_out, 0.0)).xyz); vec2 low = normalize(eye_at + vec2(0.0, 1e-4)); float e = length(ep), rim_ = (e - 0.94) / 0.03, g2 = length(ep + 0.62 * low) / 0.08;
 			EMISSION += creature_water_env(cl_wpos, out_w) * 0.25 * eye_clear * (1.0 - eye_mirror);
 			// the slime: a little milky through its length, a bright line where it meets the skin on the side away from the light, a small second glint there (quiet over the ring of skin: there it is a wet film on tissue, and a pale edge all round read as a watch glass, 27 Dec)
-			EMISSION += lit * (1.0 - 0.75 * eye_past) * (eye_slime.x * smoothstep(0.55, 1.0, e) + eye_slime.y * exp(-rim_ * rim_) * smoothstep(0.25, 0.95, dot(ep / max(e, 1e-3), -low)) + 0.06 * exp(-g2 * g2)) * (1.0 - eye_mirror); }
+			EMISSION += lit * (1.0 - 0.75 * eye_past * eye_ring_on) * (eye_slime.x * smoothstep(0.55, 1.0, e) + eye_slime.y * exp(-rim_ * rim_) * smoothstep(0.25, 0.95, dot(ep / max(e, 1e-3), -low)) + 0.06 * exp(-g2 * g2)) * (1.0 - eye_mirror); }
 	}
 	if (mucus * skin > 0.0 && !dome) {
 		float mu = mucus * skin * (1.0 - LID_MATT * lid_skin);      // (not on a fin's rays, thinner than a pixel a metre away: the film's glints ran along them as beads)

@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
+- What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
+- THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
+- THE RING (`blender/export_glb.py` socket_ring, extras eye.dome.socket_ring; shader eye_ring): the coat's colour at 24 turns round the rim, in the pigment and the warm shade the skin beside it has. The glass's milk and mirror lie quieter over it. Record paint.eye.look.socket still says one colour instead.
+- THE IRIS (`ao_style.py` iris_share 0.96 to 0.80, living ones 0.65 to 0.8; record paint.eye.look.share): it ends sooner and lies lower (shader EYE_LOW); the pupil keeps the size read off the living fish.
+- LIDS: the upper one goes over the lower one, and a lifted brow no longer stands up as two horns from the front (LID_LIFT, LID_LEAN).
+- `tools/fish_close.gd`: AO_CLOSE_HEAD takes how far the lids are shut as its eighth number. Test: `tests/test_orbit_skin.py`. Looked at on six fish: clownfish, snapper, surgeonfish, batfish, butterflyfish, foxface.
+
 ## Fish faces: no black cut at the gill, a jack's jaw plate (27 Dec, faces thread)
 - What you will see once the close fish are packed again: a clownfish breathes without a black line flashing in its white band; a bluefin trevally's jaw plate reads from the side again.
 - Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
