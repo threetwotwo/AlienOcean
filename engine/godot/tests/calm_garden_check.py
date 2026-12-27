@@ -16,5 +16,7 @@ far = {e[2] for e in R["meeting"]}; say("G5", "hide" in far and not far & {"gree
 say("G6", 180 <= C["secs"] <= 360, f"the slow visit takes {C['secs'] / 60:.1f} minutes")
 ok, n = next(k for k in MC if k.startswith("solid")).split()[1::2]; say("G7", int(ok) >= .97 * int(n), f"{ok} of {n} corals stop a hand coming from above")
 st = json.loads(next(k for k in MC if k.startswith("place"))[6:]); want = [len(S["stones"]), sum(len(q["at"]) for q in S["reef"]), sum(len(q["at"]) for q in S["soft"])]; say("G8", [st["stones"], st["corals"], st["soft"]] == want, f"stones, corals and shells, soft corals standing: {st['stones']}, {st['corals']}, {st['soft']} of {want}")
+B = [json.load(open(os.path.join(D, q))) for q in P.get("beside", [])]; there = [json.loads(k[7:]) for k in MC if k.startswith("beside")]; want = [[len(q["stones"]), sum(len(k["at"]) for k in q["rubble"])] for q in B]; got = [[q["stones"], q.get("rubble", 0)] for q in there]
+say("G8", got == want and all(os.path.exists(os.path.join(D, "../..", g[6:])) for q in B for g in q["ground"]), f"rocks on the way out and what fell off them: {got} of {want}, with their sand")
 say("G10", C["place_ms"] < .6, f"the place's own work {C['place_ms']:.2f} ms a tick")
 say("G11", C["atlas_ms"] < .5, f"Atlas beside her {C['atlas_ms']:.2f} ms a tick more, {C['plugs_ms']:.2f} with the place" if C["atlas_ms"] else "no Atlas here"); print("fails:", fails); sys.exit(bool(fails))

@@ -86,11 +86,12 @@ static func _touch(got: Dictionary) -> Shape3D:
 	for b: PackedVector3Array in got.blocks: f.append_array(back * b)
 	var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); return sh
 
-## [texture, corner x, corner z, cell, 1] of the drawn sand over the ground's grid, from the little file beside a drifted sand mesh (tools/rock_cast/sand_bank.py rise()); [] where there is none.
+## [texture, (corner x, corner z, cell, 1), it knows its shade] of the drawn sand over the ground's grid, from the little file beside a drifted sand mesh (tools/rock_cast/sand_bank.py rise()); [] where there is none.
 func _bank() -> Array:
 	if rise == "" or not FileAccess.file_exists(rise): return []
 	var b := FileAccess.get_file_as_bytes(rise); var h := b.slice(0, 20).to_float32_array()
-	return [ImageTexture.create_from_image(Image.create_from_data(int(h[3]), int(h[4]), false, Image.FORMAT_RH, b.slice(20))), Vector4(h[0], h[1], h[2], 1.0)]
+	var lit := b.size() - 20 >= int(h[3]) * int(h[4]) * 4      # (a file from before 27 Dec holds the rise alone)
+	return [ImageTexture.create_from_image(Image.create_from_data(int(h[3]), int(h[4]), false, Image.FORMAT_RGH if lit else Image.FORMAT_RH, b.slice(20))), Vector4(h[0], h[1], h[2], 1.0), lit]
 
 func _stones(list: Array, rubble: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
@@ -106,7 +107,7 @@ func _stones(list: Array, rubble: Array) -> void:
 	_meet()
 	for r in rubble:
 		var got := _read(rocks._bake_dir(r.piece).path_join(r.piece + ".glb"), true); var skin := _skin_of(rocks, r.piece, r.get("coat", ""), 1.0, sand, bank)
-		if skin != null and not got.drawn.is_empty(): skin.set_shader_parameter("dust_dark", 1.0); skin.set_shader_parameter("blend_own", (got.drawn[0][0] as Mesh).get_aabb().get_longest_axis_size()); skin.set_shader_parameter("fresh_k", float(r.get("fresh", 0.0)))
+		if skin != null and not got.drawn.is_empty(): skin.set_shader_parameter("dust_dark", -1.0 if not bank.is_empty() and bank[2] else 1.0); skin.set_shader_parameter("blend_own", (got.drawn[0][0] as Mesh).get_aabb().get_longest_axis_size()); skin.set_shader_parameter("fresh_k", float(r.get("fresh", 0.0)))
 		_fallen(r, got, skin)
 	rocks.free()
 
@@ -117,7 +118,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
 	skin.set_shader_parameter("calm_k", 0.65 if wide > 16.0 else 0.0)
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
-	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", 0.58)
+	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;

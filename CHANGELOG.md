@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Big rocks lead her from the calm garden to the Canyons (27 Dec, rock system thread; Gary: "Helps to ground the scene as well as guide the player from point to point", "almost like an island. Big. Reliefs. Buried.", then "Yes, put them in")
-- What you will see: where the way out of the garden was empty sand, a layered tower of rock stands in the sun. Past it a cliff splits the way: low round its foot, or high over its shoulder. Both meet before an arch you swim through, with a long wall behind it. 303 fallen stones lie in eight heaps under the faces they broke off, and sand has drifted against all of it.
+- What you will see: where the way out of the garden was empty sand, a layered tower of rock stands in the sun. Past it a cliff splits the way: low round its foot, or high over its shoulder. Both meet before an arch you swim through, with a long wall behind it. 260 fallen stones lie in seven heaps under the faces they broke off, and sand has drifted against all of it.
 - They are three rocks, each as big as an island and mostly buried, turned and sunk differently: `v8_head_isle_s2`, `_r2`, `_p2`, broken along their own joints (`isle_grow.py` cleave).
 - WHERE: `sandboxes/calm_garden/way_out.json`, written by `tools/rock_cast/way_part.py`, named by one line in profile.json (`"beside"`, blockout_level.gd). The garden lead's scene.json is not touched and its stones keep their look.
 - The small sub waits at (28, 37), left of the way out: the tower stands where it was. It drives to the Canyons door over the cliff and the arch (`tests/test_sub_garden.gd`).

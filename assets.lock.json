@@ -30851,6 +30851,20 @@
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
+   "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
+   "md5": "cf3388bea2055cb5bdbe603d20985032",
+   "bytes": 1809256,
+   "store": "project files assets/world/calm_garden_way_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
+   "md5": "afe471f8fe0b06f68dd37396bf3f2388",
+   "bytes": 547556,
+   "store": "project files assets/world/calm_garden_way_r1/",
+   "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
    "md5": "411164a9a8ae9d81fa5d960065d87916",
    "bytes": 24676,
