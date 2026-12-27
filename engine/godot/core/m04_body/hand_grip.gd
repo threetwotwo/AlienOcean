@@ -15,6 +15,9 @@ const FN := ["index", "middle", "ring", "pinky"]
 const SOFT := 0.0010          # m: a pad gives that much
 const SOFT_ROOT := 0.0035     # m: the thick pad at a finger's root gives more
 const SOFT_WEB := 0.0010      # m: the skin between thumb and index finger under a bar
+const FOOT := 0.008           # m: a bar stands on feet, and they widen this far before its straight part ends: her hand stays off them
+const FLARE := 1.5            # and so steeply
+const SPAN := Vector2(0.050, 0.075)      # m: so much of a bar her hand takes, from the palm's middle down to the little finger's edge and up to the thumb's tip
 const SLANT := 4.0      # degrees more than the knuckles: a hand carries a bar on the slant, from under the index finger to the heel of the hand
 const LOW := Vector2(-0.45, -0.014)      # how far below the knuckles a bar lies: low enough that the fingers can fold round it
 const SOFT_PALM := 0.0020     # m: the palm under a bar
@@ -22,13 +25,14 @@ const LIM := [Vector2(-10.0, 88.0), Vector2(0.0, 108.0), Vector2(0.0, 72.0)]
 const THUMB_UP := 0.052       # m: a button on a stick's end may stand this far above the palm's middle for her thumb; the hand slides up a longer stick
 const THUMB_LIM := [Vector2(-22.0, 78.0), Vector2(-58.0, 34.0), Vector2(-15.0, 55.0), Vector2(-10.0, 58.0), Vector2(-12.0, 76.0)]      # over the palm (minus: away from it), up and down, round its own length, its two joints
 const THUMB_EASY := [12.0, 0.0, 8.0, 12.0, 14.0]      # where it likes to be
+const ASIDE := {"bar": 0.050, "stick": 0.050, "pull": 0.040, "button": 0.030}      # m: so far before the thing she waits with an open hand
 const SIDE := 0.0008          # m: fingers side by side press each other's skin that much
 
 var J := {}                   # finger -> {p: [knuckle, joint, joint, tip], palm: skin thickness at them, back}
 var TF: Basis                 # the thumb's first bone at rest: x its hinge, y along it, z the way it bends
 var tl := [0.03, 0.03, 0.03]
 var ok := false
-var web := []                 # places of the skin between thumb and index finger, and how much each goes with the thumb
+var web := []                 # places of the skin round the thumb's root and between thumb and index finger, and how much each goes with the thumb's three bones
 var palm := {}                # her palm's skin, measured on the mesh (tools/girl_light/hands.py): {x0, y0, step, nx, ny, z: m from the joints' plane, row by row along the hand}
 
 func _init(bind: Dictionary) -> void:
@@ -36,7 +40,7 @@ func _init(bind: Dictionary) -> void:
 	for f in bind.hand:
 		var h: Dictionary = bind.hand[f]
 		J[f] = {"p": h.p.map(func(q): return Vector3(q[0], q[1], q[2])), "palm": h.palm, "back": h.back, "half": h.half}
-	for q in bind.hand.thumb.web: web.append([Vector3(q[0], q[1], q[2]), float(q[3]), float(q[4])])
+	for q in bind.hand.thumb.web: web.append([Vector3(q[0], q[1], q[2]), float(q[3]), float(q[4]), float(q[5])])
 	var hb := _basis(bind.bones["hand_l"]); var tb := _basis(bind.bones["thumb_01_l"])
 	TF = (hb.inverse() * tb).orthonormalized()
 	var t: Array = J.thumb.p
@@ -70,12 +74,18 @@ func seat(kind: String, r: float) -> Array:
 			if absf(q.x - m.x) < 0.040: deep = maxf(deep, -skin_z(q.x, q.y) - SOFT_PALM + r * sqrt(1.0 - w * w))
 	return [Vector3(c.x, c.y, -deep), u, Vector3(0, 0, -1)]
 
+## how far her hand sits below the middle of a bar (minus), so that her thumb finds room above the index finger. All four fingers come first: on a short bar
+## the little finger stays off the lower foot and the thumb lies closer to the index finger
+static func slide(g: Dictionary) -> float:
+	if g.kind != "bar": return 0.0
+	var end := float(g.get("length", 0.1)) * 0.5 - FOOT; return minf(0.0, maxf(end - SPAN.y, minf(0.0, SPAN.x - end)))
+
 ## the wrist's frame for a record that stands in the world (at, axis, palm; side "L" or "R")
 func place(g: Dictionary, side: String) -> Transform3D:
 	var s := seat(g.kind, g.r); var k := 1.0 if side == "L" else -1.0
 	var c := Vector3(s[0].x * k, s[0].y, s[0].z); var u := Vector3(s[1].x * k, s[1].y, s[1].z); var n := Vector3(s[2].x * k, s[2].y, s[2].z)
 	var B := _pair(g.axis, g.palm) * _pair(u, n).inverse()
-	return Transform3D(B, (g.at as Vector3) + (g.axis as Vector3).normalized() * maxf(0.0, float(g.get("top", 0.0)) - THUMB_UP) - B * c)
+	return Transform3D(B, (g.at as Vector3) + (g.axis as Vector3).normalized() * (maxf(0.0, float(g.get("top", 0.0)) - THUMB_UP) + slide(g)) - B * c)
 
 static func _pair(u: Vector3, n: Vector3) -> Basis:
 	u = u.normalized(); n = (n - u * n.dot(u)).normalized(); return Basis(u, n, u.cross(n))
@@ -94,6 +104,11 @@ func _finger(f: String, a: Vector4) -> Array:
 
 static func _bar_gap(q: Vector3, th: float, g: Array) -> float:      # from the skin at q to the bar [middle, axis, r, half length]
 	var t := clampf((q - g[0]).dot(g[1]), -g[3], g[3]); return q.distance_to(g[0] + g[1] * t) - float(g[2]) - th
+
+## how deep the skin round q (so thick along the bar, so thick towards it) is in the bar's foot, which widens like a trumpet
+static func _in_foot(q: Vector3, tall: float, th: float, g: Array) -> float:
+	var h: float = (q - g[0]).dot(g[1]); var over: float = h + tall - g[4]
+	return minf(over, float(g[2]) + FLARE * over + th - (q - g[0] - g[1] * h).length()) if over > 0.0 else 0.0
 
 func _palm_gap(q: Vector3, th: float) -> float:
 	if q.y > J.middle.p[0].y + 0.004 or q.y < 0.0 or absf(q.x) > 0.05: return 1.0
@@ -156,12 +171,13 @@ func _apart(f: String, a: Vector4, f2: String, a2: Vector4) -> float:
 			m = minf(m, c[0].distance_to(c[1]) - lerpf(h[i], h[i + 1], 0.5) - lerpf(h2[j], h2[j + 1], 0.5))
 	return m
 
-## the hold: {fingers: {name: Vector4}, thumb: [five angles], round: how the thumb swings round the thing on its way (thumb_way), bare: the fingers no thumb lies on,
+## the hold: {fingers: {name: Vector4}, thumb: [five angles], ready: where the thumb waits while the thing comes into the hand, round: how it swings round it from there (thumb_way), bare: the fingers no thumb lies on,
 ## miss: {name: mm of air left}}. Takes some hundredths of a second, so arm_hold.gd lets it be worked out beside the game; it changes nothing here
 ## kinds without a thing: "fist" (closed on her own palm), "point" (index finger straight)
 func close(g: Dictionary) -> Dictionary:
 	var kind: String = g.kind; var free := kind in ["fist", "point", "button"]; var s := seat("bar" if kind in ["fist", "point"] else kind, g.get("r", 0.01)); var out := {"fingers": {}, "thumb": [], "miss": {}, "kind": kind}
-	var bar := [] if free else [s[0], s[1], float(g.r), float(g.get("length", 0.1)) * 0.5]
+	var bar := [] if free else [s[0], s[1], float(g.r), float(g.get("length", 0.1)) * 0.5, INF]
+	if kind == "bar": bar[4] = bar[3] - FOOT - slide(g)      # a pull's feet stand on its far side, where no thumb comes
 	var off := {"index": 1.5, "middle": 0.0, "ring": -1.0, "pinky": -2.5}
 	# the middle finger first, then its neighbours, each beside the one before: where two sides would share a place the outer one steps aside
 	for pair in [["middle", ""], ["index", "middle"], ["ring", "middle"], ["pinky", "ring"]]:
@@ -179,13 +195,14 @@ func close(g: Dictionary) -> Dictionary:
 		out.fingers[f] = a
 		if not free: out.miss[f] = snappedf(1000.0 * minf(_gap(f, a, 1, bar), _gap(f, a, 2, bar)), 0.1)
 	if not free: bar[2] = float(g.r)
+	var deep: float = g.get("through", 0.0); var come: Vector3 = Vector3(0, deep, 0) if deep > 0.0 else (s[2] as Vector3) * float(ASIDE.get(kind, 0.0))      # where the thing comes from (arm_hold.gd)
 	if g.has("top"):      # a button on the stick's end, m along the axis: her thumb's pad goes there
 		var u: Vector3 = s[1]; var goal := (s[0] as Vector3) + u * minf(float(g.top), THUMB_UP)
-		bar = [(s[0] as Vector3) - u * float(g.r), u, float(g.r), THUMB_UP]      # for the thumb it has a round end just under the button
-		var th := _thumb([[goal, -u, 0.0]], bar, out.fingers, false); out.thumb = th[0]; out["round"] = th[1]
+		bar = [(s[0] as Vector3) - u * float(g.r), u, float(g.r), THUMB_UP, INF]      # for the thumb it has a round end just under the button
+		var th := _thumb([[goal, -u, 0.0]], bar, out.fingers, false, come); out.thumb = th[0]; out["round"] = th[1]; out["ready"] = th[2]
 		var P := thumb_pose(out.thumb); var skin: Vector3 = _pad(P); out.miss["thumb"] = snappedf(1000.0 * ((skin - goal).dot(u)), 0.1); out.miss["aside"] = snappedf(1000.0 * (skin - goal - u * (skin - goal).dot(u)).length(), 0.1)
 	else:
-		var th := _thumb(_wishes(kind, out.fingers), bar, out.fingers, not free); out.thumb = th[0]; out["round"] = th[1]
+		var th := _thumb(_wishes(kind, out.fingers), bar, out.fingers, not free, come); out.thumb = th[0]; out["round"] = th[1]; out["ready"] = th[2]
 		out.miss["thumb"] = snappedf(1000.0 * _thumb_gap(out.thumb, bar), 0.1)
 	out["bare"] = FN.filter(func(f: String) -> bool: return not free and _bare(f, out))
 	return out
@@ -234,29 +251,41 @@ func _thumb_gap(a: Array, bar: Array) -> float:
 		for k in [0.3, 0.6, 0.9]: m = minf(m, _bar_gap((p[i] as Vector3).lerp(p[i + 1], k), lerpf(th[i], th[i + 1], k), bar))
 	return m
 
-## [its five angles, how it swings on its way there]. Its place is searched for: the pad on one of the wished places or, where they are out of its reach, on the thing itself from the other side (on_bar), no bone in the bar, in a finger or in the palm, as near to where it likes to be as that allows
-func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool) -> Array:
+## m: how deep a thumb (thumb_pose) stands in the bar, its soft root skin too, and how deep in the bar's foot. For the tests
+func thumb_in(P: Array, bar: Array) -> Vector2:
+	var T: Dictionary = J.thumb; var o := Vector2.ZERO; var r0 := thumb_pose([0.0, 0.0, 0.0, 0.0, 0.0]); var move := range(3).map(func(i: int) -> Transform3D: return Transform3D(P[1][i], P[0][i]) * Transform3D(r0[1][i], r0[0][i]).affine_inverse())
+	for q in web: o.x = maxf(o.x, -_bar_gap(q[0] * (1.0 - q[1] - q[2] - q[3]) + move[0] * (q[0] as Vector3) * q[1] + move[1] * (q[0] as Vector3) * q[2] + move[2] * (q[0] as Vector3) * q[3], 0.0, bar))
+	for i in [1, 2]:
+		for k: float in [0.25, 0.42, 0.6, 0.78, 0.95]:
+			var q: Vector3 = (P[0][i] as Vector3).lerp(P[0][i + 1], k); var B: Basis = P[1][i]; var pa := lerpf(T.palm[i], T.palm[i + 1], k); var ha := lerpf(T.half[i], T.half[i + 1], k); var ba := lerpf(T.back[i], T.back[i + 1], k)
+			var to: Vector3 = bar[0] + bar[1] * (q - bar[0]).dot(bar[1]) - q; o.x = maxf(o.x, -_bar_gap(q, _thick(to, B.x, B.z, ha, pa, ba), bar)); o.y = maxf(o.y, _in_foot(q, _thick(bar[1], B.x, B.z, ha, pa, ba), pa, bar))
+	return o
+
+## [its five angles, how it swings on its way there, where it waits before]. Its place is searched for: the pad on one of the wished places or, where they are out of its reach, on the thing itself from the other side (on_bar), no bone in the bar, in a finger or in the palm, as near to where it likes to be as that allows
+func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool, come: Vector3) -> Array:
 	var seg := []
 	for f in ["index", "middle", "ring"]:
 		var p := _finger(f, fingers[f]); var x := _root(fingers[f].x, fingers[f].y).x
 		for i in 3: var y: Vector3 = (p[i + 1] - p[i]).normalized(); var j: Dictionary = J[f]; seg.append([p[i], p[i + 1], x, x.cross(y), lerpf(j.half[i], j.half[i + 1], 0.5), lerpf(j.palm[maxi(i, 1)], j.palm[i + 1], 0.5), lerpf(j.back[maxi(i, 1)], j.back[i + 1], 0.5)])
-	var T: Dictionary = J.thumb; var best := []; var bc := 1e18; var z := Vector3.ZERO; var back := Vector3.ZERO; var along := 0.0
+	var T: Dictionary = J.thumb; var best := []; var z := Vector3.ZERO; var back := Vector3.ZERO; var along := 0.0
 	if on_bar: var u: Vector3 = bar[1]; along = (_finger("index", fingers.index)[2] - bar[0] as Vector3).dot(u); z = (Vector3(0, 0, 1) - u * u.z).normalized(); back = z.cross(u).normalized(); if back.y > 0.0: back = -back
-	var r0 := thumb_pose([0.0, 0.0, 0.0, 0.0, 0.0]); var rest := [Transform3D(r0[1][0], r0[0][0]).affine_inverse(), Transform3D(r0[1][1], r0[0][1]).affine_inverse()]
+	var r0 := thumb_pose([0.0, 0.0, 0.0, 0.0, 0.0]); var rest := range(3).map(func(i: int) -> Transform3D: return Transform3D(r0[1][i], r0[0][i]).affine_inverse())
 	var inside := func(P: Array) -> float:      # what its skin costs in the thing, in the fingers and in the palm
 		var p: Array = P[0]; var fr: Array = P[1]; var c := 0.0
 		for i in 3:
 			var B: Basis = fr[i]
 			for k in ([0.25, 0.6, 0.95] if i > 0 else [0.55, 0.9]):
 				var q: Vector3 = (p[i] as Vector3).lerp(p[i + 1], k); var pa := lerpf(T.palm[i], T.palm[i + 1], k); var ha := lerpf(T.half[i], T.half[i + 1], k); var ba := lerpf(T.back[i], T.back[i + 1], k)
-				if not bar.is_empty(): c += HARD * pow(minf(0.0, _bar_gap(q, pa, bar) + (SOFT if i > 0 else SOFT_ROOT)), 2.0)
+				if not bar.is_empty():
+					c += HARD * pow(minf(0.0, _bar_gap(q, pa, bar) + (SOFT if i > 0 else SOFT_ROOT)), 2.0)
+					if i > 0: c += HARD * pow(maxf(0.0, _in_foot(q, _thick(bar[1], B.x, B.z, ha, pa, ba), pa, bar) - SOFT), 2.0)
 				for s in seg:
 					var ab: Vector3 = s[1] - s[0]; var n := s[0] + ab * clampf((q - s[0]).dot(ab) / ab.length_squared(), 0.0, 1.0) - q as Vector3; var d := n.length()
 					if d < 0.034: c += HARD * pow(minf(0.0, d - _thick(n, B.x, B.z, ha, pa, ba) - _thick(-n, s[2], s[3], s[4], s[5], s[6]) + (SOFT * 0.5 if i > 0 else SOFT_ROOT)), 2.0)
 				if i > 0: c += HARD * pow(minf(0.0, _palm_gap(q, pa) + SOFT), 2.0)
 		if not bar.is_empty():
-			var g1: Transform3D = Transform3D(fr[0], p[0]) * rest[0]; var g2: Transform3D = Transform3D(fr[1], p[1]) * rest[1]
-			for q in web: c += 2.0 * HARD * pow(minf(0.0, _bar_gap(q[0] * (1.0 - q[1] - q[2]) + g1 * (q[0] as Vector3) * q[1] + g2 * (q[0] as Vector3) * q[2], 0.0, bar) + SOFT_WEB), 2.0)
+			var g1: Transform3D = Transform3D(fr[0], p[0]) * rest[0]; var g2: Transform3D = Transform3D(fr[1], p[1]) * rest[1]; var g3: Transform3D = Transform3D(fr[2], p[2]) * rest[2]
+			for q in web: c += WEB * HARD * pow(minf(0.0, _bar_gap(q[0] * (1.0 - q[1] - q[2] - q[3]) + g1 * (q[0] as Vector3) * q[1] + g2 * (q[0] as Vector3) * q[2] + g3 * (q[0] as Vector3) * q[3], 0.0, bar) + SOFT_WEB), 2.0)
 		return c
 	var cost := func(a: Array) -> float:
 		var P := thumb_pose(a); var fr: Array = P[1]; var pad := _pad(P); var look: Vector3 = (fr[2] as Basis).z; var c := 1e9
@@ -267,39 +296,53 @@ func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool) -> Arr
 		c += inside.call(P)
 		for i in 5: c += 0.004 * pow(a[i] - THUMB_EASY[i], 2.0)
 		return c
-	for st in THUMB_FROM:
-		var a: Array = st.duplicate(); var c: float = cost.call(a); var h := 14.0
-		while h > 0.8:
+	best = _down(cost, THUMB_FROM, 14.0, 0.8)
+	# it waits where the thing passes by it into the hand: beside the index finger, or down at the thing's near side, whence it can go round it without going
+	# through it. And it swings from there by as little as is needed
+	if bar.is_empty(): return [best, [0.0, 0.0, 0.0, 0.0, 0.0], THUMB_OPEN]
+	var ready := []; var swing := []; var least := INF; var on: Vector3 = bar[0]
+	for from: Array in ([THUMB_DOWN, THUMB_OPEN] if best[1] < -30.0 else [THUMB_OPEN, THUMB_DOWN]):
+		var wait := func(a: Array) -> float:
+			var P := thumb_pose(a); var c := 0.0
+			for k: float in [0.0, 0.12, 0.3, 0.5, 0.75, 1.0]: bar[0] = on + come * k; c += inside.call(P)
+			bar[0] = on
+			for i in 5: c += 0.02 * pow(a[i] - from[i], 2.0)
+			return c
+		var a := _down(wait, [from], 16.0, 1.5)
+		var way := func(v: Array) -> float:
+			var c := 0.0
+			for t: float in [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]: c += maxf(0.0, inside.call(thumb_pose(thumb_way(a, best, v, t))) - 4.0 * t)
+			for i in 5: c += 0.012 * v[i] * v[i]
+			return c
+		var v := _down(way, [[0.0, 0.0, 0.0, 0.0, 0.0]], 16.0, 3.0, [1, 3, 4, 0], 48.0); var c: float = way.call(v) + wait.call(a)
+		if c < least: least = c; ready = a; swing = v
+		if least < 60.0: break
+	return [best, swing, ready]
+
+## the five angles that cost least, looked for step by step from each of these places; free: no limit but this one to both sides
+static func _down(cost: Callable, from: Array, h0: float, h1: float, which := [0, 1, 2, 3, 4], free := 0.0) -> Array:
+	var best := []; var bc := INF
+	for st: Array in from:
+		var a := st.duplicate(); var c: float = cost.call(a); var h := h0
+		while h > h1:
 			var moved := false
-			for i in 5:
-				for sg in [1.0, -1.0]:
-					var b := a.duplicate(); b[i] = clampf(b[i] + sg * h, THUMB_LIM[i].x, THUMB_LIM[i].y); var cb: float = cost.call(b)
+			for i: int in which:
+				for sg: float in [1.0, -1.0]:
+					var b := a.duplicate(); b[i] = clampf(b[i] + sg * h, -free if free > 0.0 else THUMB_LIM[i].x, free if free > 0.0 else THUMB_LIM[i].y); var cb: float = cost.call(b)
 					if cb < c - 1e-6: a = b; c = cb; moved = true
 			if not moved: h *= 0.5
 		if c < bc: bc = c; best = a
-	# its way there: from the open hand straight to its place it would go through the thing, so it swings round it, by as little as is needed
-	var way := func(v: Array) -> float:
-		var c := 0.0
-		for t: float in [0.2, 0.4, 0.6, 0.8, 0.92]: c += maxf(0.0, inside.call(thumb_pose(thumb_way(best, v, t))) - 4.0 * t)
-		for i in 5: c += 0.012 * v[i] * v[i]
-		return c
-	var swing := [0.0, 0.0, 0.0, 0.0, 0.0]; var wc: float = way.call(swing); var wh := 16.0
-	while wh > 3.0:
-		var moved := false
-		for i in [1, 3, 4, 0]:
-			for sg in [-1.0, 1.0]:
-				var v := swing.duplicate(); v[i] = clampf(v[i] + sg * wh, -48.0, 48.0); var c: float = way.call(v)
-				if c < wc - 1e-6: swing = v; wc = c; moved = true
-		if not moved: wh *= 0.5
-	return [best, swing]
+	return best
 
-## the thumb between the open hand (t 0) and its place on the thing (1), swinging round by v
-static func thumb_way(to: Array, v: Array, t: float) -> Array:
+## the thumb between where it waits (t 0) and its place on the thing (1), swinging round by v
+static func thumb_way(from: Array, to: Array, v: Array, t: float) -> Array:
 	var o := []
-	for i in 5: o.append(clampf(lerpf(THUMB_OPEN[i], to[i], t) + v[i] * 4.0 * t * (1.0 - t), THUMB_LIM[i].x, THUMB_LIM[i].y))
+	for i in 5: o.append(clampf(lerpf(from[i], to[i], t) + v[i] * 4.0 * t * (1.0 - t), THUMB_LIM[i].x, THUMB_LIM[i].y))
 	return o
 const THUMB_OPEN := [-14.0, 0.0, 6.0, 10.0, 12.0]
+const THUMB_DOWN := [-14.0, -52.0, 10.0, 10.0, 12.0]
 const THUMB_FROM := [THUMB_EASY, [24.0, -50.0, 32.0, 40.0, 50.0], [-17.0, -51.0, 41.0, 51.0, 50.0], [-20.0, -56.0, 5.0, 45.0, 30.0], [-22.0, -56.0, 2.0, 22.0, 68.0], [40.0, -20.0, 10.0, 10.0, 10.0]]      # where the search sets out from
+const WEB := 1.0              # and one of the places of its soft root skin, against that
 const HARD := 12.0e6          # what a millimetre in something costs the thumb: far more than reaching its place gives
 
 ## every finger bone's frame in the left hand's own space, for the drawing and the lab: {bone name without side: Transform3D}

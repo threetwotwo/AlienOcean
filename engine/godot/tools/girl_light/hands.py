@@ -56,6 +56,11 @@ def frames(J):
     for i,f in enumerate(FN):
         for j in range(3): d=u(J[i,j+1]-J[i,j]); up=u(B[f]-d*(B[f]@d)); y,z=d@M_,-up@M_; o['%s_0%d'%(f,j+1)]=(J[i,j]@M_,np.stack([np.cross(y,z),y,z]))
     return o
+def thumb_skin(P,T,W,n=32):
+    """the soft skin round the thumb's root and between thumb and index finger, that no bone's thickness describes: n places of it, as far from each other as they can be (every other place is within 7 mm), and how much each goes with the thumb's three bones"""
+    w=W[:,[BN.index('thumb_0%d'%j) for j in (1,2,3)]]; k=np.flatnonzero((w.sum(1)>.25)&(w.sum(1)<.97)&(normals(P,T)[:,2]<=.35)); o=[k[P[k,0].argmax()]]
+    while len(o)<n: o.append(k[np.min([np.linalg.norm(P[k]-P[i],axis=1) for i in o],0).argmax()])
+    return [[*(P[i]@M_/1000).round(5).tolist(),*w[i].round(3).tolist()] for i in o]
 def grip_record(P,T,J,W):
     """what a grip must know, in metres: where the joints lie and how thick the skin is round them (palm side, back, half width); the palm's skin from below, 4 mm apart"""
     B=backs(J); own=np.stack([W[:,[BN.index('%s_0%d'%(f,j)) for j in (1,2,3)]].sum(1) for f in FN],1); o={}
@@ -64,9 +69,7 @@ def grip_record(P,T,J,W):
         for j in range(4):
             c=J[i,j] if j<3 else J[i,3]-u(J[i,3]-J[i,2])*9; d=u(J[i,min(j,2)+1]-J[i,min(j,2)]); up=u(B[f]-d*(B[f]@d)); sd=np.cross(d,up); q=P-c; t=q@d; r=np.linalg.norm(q-np.outer(t,d),axis=1); k=(abs(t)<2.)&((r<19)&(own[:,i]>.5) if j else (abs(q@sd)<6)&(r<24)); x,z=q[k]@sd,q[k]@up; th.append((-z.min(),z.max(),(x.max()-x.min())/2))
         th=np.array(th)/1000; th[0,2]=th[1,2]*1.08; th[0]=th[1] if f=='thumb' else th[0]; o[f]=dict(p=(J[i]@M_/1000).round(5).tolist(),palm=th[:,0].round(5).tolist(),back=th[:,1].round(5).tolist(),half=th[:,2].round(5).tolist())
-    d=u(J[4,2]-J[4,1]); t=(P-J[4,1])@d; r=np.linalg.norm(P-J[4,1]-np.outer(t,d),axis=1); w=W[:,[BN.index('thumb_01'),BN.index('thumb_02')]]; k=np.flatnonzero((w[:,1]>.25)&(w.sum(1)<.92)&(r>15)&(P[:,2]<-8)&((P-J[4,1])[:,1]>0)); web=[k[r[k].argmax()]]      # the skin between thumb and index finger: four places of it and how much they go with the thumb
-    for _ in range(3): web.append(k[np.min([np.linalg.norm(P[k]-P[i],axis=1) for i in web],0).argmax()])
-    o['thumb']['web']=[[*(P[i]@M_/1000).round(5).tolist(),*w[i].round(3).tolist()] for i in web]
+    o['thumb']['web']=thumb_skin(P,T,W)
     from scipy.ndimage import distance_transform_edt as edt
     q=P@M_/1000; n=normals(P,T); w=W[:,[BN.index('%s_0%d'%(f,j)) for f in FN for j in (1,2,3) if (f,j)!=('thumb',1)]].sum(1); q=q[(w<.5)&(q[:,1]>-.004)&(n[:,2]<-.25)]; x0,y0,st,nx,ny=-.048,0.,.004,25,24; z=np.full((ny,nx),np.nan)
     for j in range(ny):

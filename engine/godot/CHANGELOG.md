@@ -2,7 +2,7 @@
 
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): an artist's hand, and fingers that move one after the other
 - What you will see and why: `CHANGELOG.md` of the repository. The hand is OKgamedev's (CC BY 4.0, `assets/girl/light/CREDITS.md`).
-- `core/m04_body/hand_grip.gd` closes on the palm's measured skin and finds the thumb's way round; `core/m04_body/arm_hold.gd` works it out beside the game and plays it finger by finger; `core/m04_body/hand_rig.gd` free fingers trail; `core/m04_body/body_lengths.gd` takes the hand's joints from `girl_bind.json` where the hand brought its own.
+- `core/m04_body/hand_grip.gd` closes on the palm's measured skin, finds where the thumb waits while the thing comes in and its way round it, and keeps the hand between a bar's feet (`slide`); `core/m04_body/arm_hold.gd` works it out beside the game and plays it finger by finger; `core/m04_body/hand_rig.gd` free fingers trail; `core/m04_body/body_lengths.gd` takes the hand's joints from `girl_bind.json` where the hand brought its own.
 - `look/girl_light.gdshader` fold_soft, set for her hands in `adapters/godot/girl_model.gd`.
 - Tools: `tools/hand_moves.gd` (every step of a way without a picture), `tools/girl_hold_film.gd` CAM=at_l (a still camera at the thing), `tools/girl_film.gd` CAM=hand_l (swims along with her hand; BONE=foot her foot).
 

@@ -7,7 +7,7 @@ const HandRig := preload("res://core/m04_body/hand_rig.gd")
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var bind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1])); var A := ArmHold.new(bind); var n := int(a[3]) if a.size() > 3 else 24; var out := []
 	for g in JSON.parse_string(FileAccess.get_file_as_string(a[2])):
-		var s: Array = A.grip.seat(g.kind, g.r); var t0 := Time.get_ticks_usec(); var close: Dictionary = A.grip.close(g); print("MS ", g.kind, " ", g.r, " ", (Time.get_ticks_usec() - t0) / 1000); var rows := []; A.known["k"] = close; var deep: bool = float(g.get("through", 0.0)) > 0.0
+		var s: Array = A.grip.seat(g.kind, g.r); s[0] -= s[1] * A.grip.slide(g); var t0 := Time.get_ticks_usec(); var close: Dictionary = A.grip.close(g); print("MS ", g.kind, " ", g.r, " ", (Time.get_ticks_usec() - t0) / 1000); var rows := []; A.known["k"] = close; var deep: bool = float(g.get("through", 0.0)) > 0.0
 		for way in ["there", "hold", "back"]:
 			for i in n + 1:
 				var h := {"g": g, "key": "k", "way": way, "s": i / float(n), "held": i / float(n) * 6.5 * 3.0}

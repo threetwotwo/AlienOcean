@@ -13,7 +13,7 @@ const HandGrip := preload("res://core/m04_body/hand_grip.gd")
 const CURVES := "res://assets/girl/walk/hands.json"
 const ARRIVE := 0.80          # of the way's time: the wrist is there, the rest is for closing
 const LEAVE := 0.30           # the hand is open enough to go
-const ASIDE := {"bar": 0.050, "stick": 0.050, "pull": 0.040, "button": 0.030}      # m: so far before the thing she waits with an open hand
+const ASIDE := HandGrip.ASIDE
 const NEAR_FAR := Vector2(0.75, 1.25)      # a short way is quicker, a long one slower
 const REACH := 0.985          # of the straight arm; past 0.90 the shoulder comes along
 const GIRDLE := 0.035         # m the shoulder may come along
@@ -21,7 +21,7 @@ const SWIVEL := 1.4           # rad to both sides of an elbow that hangs down an
 const SWIVEL_RATE := 3.0      # rad/s
 const ROUND := {"bar": 60.0, "stick": 25.0, "pull": 40.0, "button": 0.0}      # deg: a round thing may be held turned about its axis by this much; the record can say its own ("turn")
 const LATE := {"there": {"pinky": 0.0, "ring": 0.035, "middle": 0.07, "index": 0.105, "thumb": 0.165}, "back": {"thumb": 0.0, "index": 0.03, "middle": 0.06, "ring": 0.09, "pinky": 0.12}}
-const OPEN := {"fingers": {"index": Vector4.ZERO, "middle": Vector4.ZERO, "ring": Vector4.ZERO, "pinky": Vector4.ZERO}, "thumb": HandGrip.THUMB_OPEN, "round": [0.0, 0.0, 0.0, 0.0, 0.0], "kind": ""}      # until the hand has to know the thing
+const OPEN := {"fingers": {"index": Vector4.ZERO, "middle": Vector4.ZERO, "ring": Vector4.ZERO, "pinky": Vector4.ZERO}, "thumb": HandGrip.THUMB_OPEN, "ready": HandGrip.THUMB_OPEN, "round": [0.0, 0.0, 0.0, 0.0, 0.0], "kind": ""}      # until the hand has to know the thing
 const LATE_JOINT := 0.03
 const LATE_ALL := 0.165
 const WIDE := Vector2(6.0, 9.0)            # deg: before it closes a hand opens a little wider than the thing: knuckle, middle joint,
@@ -48,7 +48,7 @@ func ready() -> bool: return grip.ok and not curves.is_empty()
 func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
 	var h: Dictionary = now[side]
 	if h.get("g") == g and h.get("part") == part and h.way != "back": return
-	var key := str([g.kind, g.r, g.get("length"), g.get("waves"), g.get("top"), g.get("trigger")])
+	var key := str([g.kind, g.r, g.get("length"), g.get("waves"), g.get("top"), g.get("trigger"), g.get("through")])
 	# how the hand closes on this thing takes some hundredths of a second to work out, once: that is done beside the game while the arm is on its way
 	if not known.has(key): var to := {}; known[key] = to; busy[key] = WorkerThreadPool.add_task(func() -> void: to.merge(grip.close(g)))
 	now[side] = {"g": g, "part": part, "way": "there", "s": 0.0, "dur": 0.0, "key": key, "sw": h.get("sw", 0.0)}; _carry(now[side], h)
@@ -114,8 +114,10 @@ func _hand(h: Dictionary) -> Dictionary:
 		var v := Vector4(lerpf(FAN[f] * wide, a.x, o[0]), m - WIDE.x * wide * (1.0 - o[0]), p - WIDE.y * wide * (1.0 - o[1]), lerpf(p2 * 0.5, a.w, o[2]))
 		if flat > 0.0: v = Vector4(lerpf(v.x, a.x, flat), lerpf(v.y, FLAT.x, flat * (1.0 - o[0])), lerpf(v.z, FLAT.y, flat * (1.0 - o[1])), lerpf(v.w, FLAT.z, flat * (1.0 - o[2])))
 		out.fingers[f] = v
-	var tx := clampf((s - late.thumb * k) / span, 0.0, 1.0); var t := smoothstep(0.52 if k < 1.0 else 0.46, 1.0, tx) if there else _on(h, tx, false)      # its way round is the longest: it sets out sooner than a finger
-	out.thumb = HandGrip.thumb_way(c.thumb, c.round, t)
+	# the thumb has the longest way: while the thing is still far it moves out of its way (ready), and only when it lies in the hand it closes round it; last to come, first to leave
+	var away := 1.0 - smoothstep(0.30, 0.50, s) if there else smoothstep(0.60, 0.92, s); var t := smoothstep(0.70, 1.0, s) if there else 1.0 - smoothstep(0.0, 0.30, s)
+	out.thumb = HandGrip.thumb_way(c.ready, c.thumb, c.round, t)
+	for i in 5: out.thumb[i] = lerpf(out.thumb[i], HandGrip.THUMB_OPEN[i], away)
 	return out
 static func _on(h: Dictionary, x: float, there: bool) -> float:      # how far a joint has left the recording for this thing
 	if float(h.g.get("through", 0.0)) > 0.0: return smoothstep(0.69, 1.0, x) if there else 1.0 - smoothstep(0.0, 0.34, x)

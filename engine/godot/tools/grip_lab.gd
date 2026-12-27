@@ -9,7 +9,7 @@ func _init() -> void:
 	if a.size() > 2: rows = JSON.parse_string(FileAccess.get_file_as_string(a[2]))
 	var out := []
 	for g in rows:
-		var t := Time.get_ticks_usec(); var h := H.close(g); t = Time.get_ticks_usec() - t; var s := H.seat("bar" if g.kind in ["fist", "point"] else g.kind, g.get("r", 0.01)); var b := H.bones(h); var bb := {}
+		var t := Time.get_ticks_usec(); var h := H.close(g); t = Time.get_ticks_usec() - t; var s := H.seat("bar" if g.kind in ["fist", "point"] else g.kind, g.get("r", 0.01)); s[0] -= s[1] * HandGrip.slide(g); var b := H.bones(h); var bb := {}
 		for k in b: var x: Transform3D = b[k]; bb[k] = [_v(x.basis.x), _v(x.basis.y), _v(x.basis.z), _v(x.origin)]
 		print(g, " ", t, " us"); print("   ", h.fingers, " thumb ", h.thumb, " air left mm ", h.miss)
 		out.append({"g": g, "seat": [_v(s[0]), _v(s[1]), _v(s[2])], "bones": bb, "miss": h.miss, "thumb": h.thumb, "fingers": h.fingers.values().map(func(q: Vector4) -> Array: return [q.x, q.y, q.z, q.w])})
