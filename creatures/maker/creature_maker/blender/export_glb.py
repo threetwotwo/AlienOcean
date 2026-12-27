@@ -395,7 +395,7 @@ MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.ge
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
 if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how far out the iris goes, the skin seen through the clear layer past it
     _el = next(e for e in C['eyes'] if e['side'] > 0)
-    def socket_ring(n=12):      # the rim's own coat, linear, at n turns round the eye (0 = toward the snout, on over the brow): the soft ring round the iris carries it in, so a bar through the eye runs on to the iris as on a
+    def socket_ring(n=24):      # the rim's own coat, linear, at n turns round the eye (0 = toward the snout, on over the brow): the soft ring round the iris carries it in, so a bar through the eye runs on to the iris as on a
         # living butterflyfish (one colour all round cut it off at a round glass: Gary 27 Dec). look.socket in the record's eye says one colour instead.
         own = ((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}
         if own.get('socket'): return [[round(float(v), 4) for v in ao_style.srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]] * n
@@ -404,7 +404,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         at = [(v, t) for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]; uv = np.array([t for _, t in at]); d = P[[v for v, _ in at]] - np.asarray(_el['c'], float); turn = np.arctan2(d @ e2, d @ e1)
         px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)] ** 2.2; out = []
         for k in range(n):
-            off = np.angle(np.exp(1j * (turn - 2 * np.pi * k / n))); w = np.exp(-(off / 0.3) ** 2) + 1e-6; out.append([round(float(v), 4) for v in (w[:, None] * px).sum(0) / w.sum()])
+            off = np.angle(np.exp(1j * (turn - 2 * np.pi * k / n))); w = np.exp(-(off / 0.15) ** 2) + 1e-6; out.append([round(float(v), 4) for v in (w[:, None] * px).sum(0) / w.sum()])
         return out
     RING = socket_ring()
     MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=[round(float(v), 4) for v in np.median(RING, 0)], socket_ring=RING,
