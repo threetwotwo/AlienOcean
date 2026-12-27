@@ -24,6 +24,7 @@ life = []; put = []
 def one(i, kind, size, tone=0, light=1.):
     ball = "moon" in kind or "brain" in kind; flat = "table" in kind or "tiers" in kind      # a dome: low on a broad root and sunk into it; on a strand it hung like a ball stuck to the tree
     if "fingers" in kind and n[i, 1] < .72: return False      # (on a steep place its foot hung there as a plug)
+    if "gate" in H and np.linalg.norm(np.average(n[near := tree.query_ball_point(C[i], .25)], axis=0, weights=ar[near])) < .45: return False      # (on a thin strand of the veil it hung there speared)
     if "gate" in H and up[i] < .16: return False      # (on a root that hardly shows it stood on the sand)
     if ball and (n[i, 1] < .72 or C[i, 1] > 1.5 or size < .3): return False
     if flat and n[i, 1] < .2: return False      # (a table grows level, out of the wood like a shelf; square to a steep root it was a plate stuck on)
