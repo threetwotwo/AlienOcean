@@ -1,5 +1,5 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
-## SM1 weight: near model under 72,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
+## SM1 weight: near model under 68,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the wheels behind the sofa included.
 ## SM9 the two wheels touch the clear ball, not more than 4 mm in or off, and nothing of what turns with the hull stands in it
 ## SM10 in the steepest dive she looks over her dashboard: along the way the ship goes nothing of the cabin stands within 5 degrees (fault dash: she does not bend forward).  SM11 all that is in the ball may turn right round in the hull: nothing of it reaches further from the middle than the glass
@@ -41,7 +41,7 @@ func _initialize() -> void:
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
-	ok(tris[0] < 72000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	ok(tris[0] < 68000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
 	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
