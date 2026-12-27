@@ -1,0 +1,132 @@
+## Shell animal 0.1.0: a creature in a jointed shell (creatures/shell/): shrimps now, crabs next. A mind owns the way, this body follows:
+##   pose(pos, face, up, dt)          every tick: the point on the ground under its middle, the way it looks, the ground's up. The feet plant and step by themselves to keep up
+##   feel(reason, strength, toward)   as fish/acting.gd: "her", "rival" (threat), "food", "fright", "calm"
+## Each foot stands still in the world until its place under the body has moved too far off, then it lifts, swings and is set down where the ground is; never two neighbours at once.
+## Reads: feet() and claws() in the world, top_speed(), turn_rate(): what its legs can keep up with. ground = how it finds the floor (world), a ray on layer 1 unless set.
+class_name ShellAnimal
+extends Node3D
+
+const FILES := ["body.glb", "body_LOD1.glb", "body_LOD2.glb"]
+const STILL_M := 5.0                  # m from the eye: farther off its small movements stop, it only stands or walks
+var dir := ""
+var lod_m := [0.9, 2.6]
+var skel: Skeleton3D
+var skin: ShaderMaterial
+var unit := 0.028                     # m: one unit of the maker's
+var size := 1.0
+var ground := Callable()
+var eye_at := func() -> Vector3: return get_viewport().get_camera_3d().global_position if is_inside_tree() and get_viewport().get_camera_3d() else Vector3(0, 1e6, 0)
+var t := 0.0
+var id := {}                          # bone name -> number
+var rest := {}                        # bone name -> where it stands at rest, in the body's frame
+var legs: Array = []                  # {bones, p: [hip, knee, ankle, wrist, toe] at rest, home, at, from, to, k, n, group}
+var mood := {"calm": 1.0, "her": 0.0, "rival": 0.0, "food": 0.0, "fright": 0.0}
+var reason := "calm"
+var toward := Vector3.ZERO
+var strength := 0.0
+var gait := {"step_s": 0.16, "lift": 0.30, "reach": 0.29, "bob": 0.02}      # s a step takes, its height and the most a foot may lag behind (units)
+var _rng := RandomNumberGenerator.new()
+var _vel := Vector3.ZERO
+var _was := Vector3.INF
+var _set := false
+var _walk := 0.0                      # 0 stands .. 1 walks at full speed
+
+func wear(folder: String) -> bool:
+	dir = folder
+	if not ResourceLoader.exists(dir + FILES[0]): push_warning("ShellAnimal: no mesh in %s, run tools/fetch_assets.py" % dir); return false
+	skin = ShaderMaterial.new(); skin.shader = preload("res://fish/shell.gdshader")
+	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}[k])
+	for i in FILES.size():
+		var scene: Node = (load(dir + FILES[i]) as PackedScene).instantiate(); var src: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+		if i == 0:
+			skel = src.get_node(src.skeleton) as Skeleton3D; skel.owner = null; skel.get_parent().remove_child(skel); add_child(skel)
+			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
+			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
+		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
+		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
+		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
+		if i == 0 and src.has_meta("extras"): _touch((src.get_meta("extras") as Dictionary).alien_ocean.get("solids", []))
+		if i == 0 and src.get_parent() == null: src.free()
+		scene.free()
+	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
+	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
+	_legs(); return true
+
+## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
+var solid: AnimatableBody3D
+var _solids: Array = []               # [CollisionShape3D, bone]
+func _touch(list: Array) -> void:
+	solid = AnimatableBody3D.new(); solid.sync_to_physics = false; solid.collision_layer = 2; solid.collision_mask = 0; add_child(solid)
+	for h: Dictionary in list:
+		var pts := PackedVector3Array(); for k in range(0, h.points.size(), 3): pts.append(Vector3(h.points[k], h.points[k + 1], h.points[k + 2]))
+		var sh := ConvexPolygonShape3D.new(); sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; solid.add_child(cs); _solids.append([cs, skel.find_bone(h.bone)])
+
+## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
+func _legs() -> void:
+	legs.clear()
+	for n in range(1, 6):
+		for s in ["_l", "_r"]:
+			var b := []; for x in ["a", "b", "c", "d"]: if id.has("leg%d%s%s" % [n, x, s]): b.append("leg%d%s%s" % [n, x, s])
+			if b.size() < 4: continue
+			var p := b.map(func(x): return rest[x]); var toe: Vector3 = p[3] + (p[3] - p[2]).normalized() * 0.01; toe = p[3] + (p[3] - p[2]) * (p[3].y / maxf(p[2].y - p[3].y, 1e-5)); p.append(toe)
+			legs.append({"bones": b, "p": p, "home": Vector3(toe.x, 0, toe.z), "at": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "k": 1.0, "group": (n + int(s == "_r")) % 2, "n": n, "left": s == "_l"})
+
+func top_speed() -> float: return gait.reach * unit * size / gait.step_s * 0.8      # m/s
+func turn_rate() -> float: return 2.0                                                  # rad/s
+func feet() -> PackedVector3Array: return PackedVector3Array(legs.map(func(l): return l.at))
+func claws() -> PackedVector3Array: return PackedVector3Array()
+func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
+
+func _floor(p: Vector3, up: Vector3) -> Vector3:
+	if ground.is_valid(): return ground.call(p, up)
+	if not is_inside_tree(): return p
+	var h := 1.6 * unit * size; var q := PhysicsRayQueryParameters3D.create(p + up * h, p - up * h, 1); var r := get_world_3d().direct_space_state.intersect_ray(q); return r.position if r else p
+
+func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
+	if skel == null: return
+	t += dt; up = up.normalized(); var fw := (face - up * face.dot(up)).normalized(); var want := Basis(fw.cross(up), up, -fw).orthonormalized()
+	if not _set: global_transform = Transform3D(want.scaled(Vector3.ONE * size), pos)
+	var q := global_basis.orthonormalized().get_rotation_quaternion(); q = q.slerp(want.get_rotation_quaternion(), 1.0 - exp(-dt * 14.0)); global_transform = Transform3D(Basis(q).scaled(Vector3.ONE * size), pos)
+	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
+	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
+	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
+	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
+	_set = true; _step(up, dt)
+	if global_position.distance_to(eye_at.call()) < STILL_M or t < 0.2: _act(dt)
+	for l in legs: _reach(l, up)
+	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+
+## Feet: stand, or step to where the body will be when they land
+func _step(up: Vector3, dt: float) -> void:
+	var u := unit * size; var air := [0, 0]
+	for l in legs: if l.k < 1.0: air[l.group] += 1
+	for l in legs:
+		var home: Vector3 = global_transform * (l.home as Vector3)
+		if l.k >= 1.0:
+			var off: Vector3 = l.at - home; off -= up * off.dot(up)
+			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1
+			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0
+		if l.k < 1.0:
+			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel.limit_length(top_speed()).normalized() * float(gait.reach) * u * 0.55 * _walk ** 0.5, up)      # it lands ahead of its place, so that it stands as long before it as behind
+			var s: float = l.k * l.k * (3.0 - 2.0 * l.k); l.at = (l.from as Vector3).lerp(l.to, s) + up * sin(PI * minf(l.k * 1.05, 1.0)) * float(gait.lift) * u
+			var g := _floor(l.at, up); if (l.at - g).dot(up) < 0.0: l.at = g      # over a bump, not through it
+
+## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
+func _reach(l: Dictionary, _up: Vector3) -> void:
+	var p: Array = l.p; var par := skel.get_bone_parent(id[l.bones[0]]); var body := skel.get_bone_global_pose(par); var hip: Vector3 = body * (p[0] - rest[skel.get_bone_name(par)]); var toe: Vector3 = global_transform.affine_inverse() * (l.at as Vector3)
+	var out := Vector3(toe.x - hip.x, 0, toe.z - hip.z).normalized(); var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var yaw := Basis(Quaternion(out0, out)) if out0.dot(out) > -0.95 else Basis.IDENTITY
+	var wrist: Vector3 = toe + yaw * (p[3] - p[4]); var la: float = p[0].distance_to(p[1]); var lb: float = p[1].distance_to(p[3]); var d := wrist - hip; var len := clampf(d.length(), absf(la - lb) * 1.02, (la + lb) * 0.998); d = d.normalized()
+	var side := d.cross(Vector3.UP).normalized(); if side.dot(out.cross(Vector3.UP)) < 0.0: side = -side
+	var high := side.cross(d); var ca := clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0); var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
+	var n0 := (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized(); var n1 := (knee - hip).cross(wrist - hip).normalized()
+	var qa := _frame(knee - hip, n1) * _frame(p[1] - p[0], n0).inverse(); var qb := _frame(wrist - knee, n1) * _frame(p[3] - p[1], n0).inverse(); var qd := _frame(toe - wrist, n1) * _frame(p[4] - p[3], n0).inverse()
+	skel.set_bone_pose_rotation(id[l.bones[0]], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[1]], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[3]], (qb.inverse() * qd).get_rotation_quaternion())
+static func _frame(d: Vector3, n: Vector3) -> Basis: d = d.normalized(); var m := (n - d * n.dot(d)).normalized(); return Basis(d, m, d.cross(m))
+
+## What the rest of it does: an animal of its own fills this. turn() = a bone by an axis times an angle, in the body's axes
+func _act(_dt: float) -> void: pass
+func turn(bone: String, w: Vector3) -> void:
+	var a := w.length(); skel.set_bone_pose_rotation(id[bone], Quaternion(w / a, a) if a > 1e-5 else Quaternion.IDENTITY)
+func where(bone: String) -> Vector3: return skel.global_transform * skel.get_bone_global_pose(id[bone]).origin
+## a soft random wander in -1 .. 1, its own for every k
+func drift(k: float, f := 0.3) -> float: return 0.6 * sin(t * f * TAU + k * 12.9) + 0.4 * sin(t * f * 1.73 * TAU + k * 78.2)
