@@ -92,8 +92,8 @@ class Bed:
 	var at := PackedVector3Array(); var r := PackedFloat32Array(); var end := PackedFloat32Array(); var rows := PackedFloat32Array(); var box: AABB
 	var from := []; var to := []; var draw: Array[MultiMeshInstance3D] = []; var seen := Vector3.INF
 	var on := []
-	func fill(eye: Vector3) -> void:
-		seen = eye; var got := []; var who := []
+	func fill(eye: Vector3) -> int:      # how many batches it handed over anew
+		seen = eye; var got := []; var who := []; var new := 0
 		for c in draw.size(): got.append(PackedFloat32Array()); who.append(PackedInt32Array())
 		if on.is_empty(): on = who.duplicate(true)
 		if Near.dist(box, eye) < FAR_END + STEP:
@@ -105,20 +105,22 @@ class Bed:
 		for c in draw.size():
 			if who[c] == on[c]: continue
 			on[c] = who[c]; var mm := draw[c].multimesh; mm.instance_count = 0; draw[c].visible = not who[c].is_empty()
-			if draw[c].visible: mm.instance_count = who[c].size(); mm.buffer = got[c]
+			if draw[c].visible: mm.instance_count = who[c].size(); mm.buffer = got[c]; new += 1
+		return new
 class Near:
 	static func dist(b: AABB, p: Vector3) -> float: return p.distance_to(p.clamp(b.position, b.end))
 const STEP := 1.5              # m
 var _beds: Array[Bed] = []
 var _bed := 0
+const WAKE := 48               # batches a frame while a forest of the next place wakes ("seen"): she is far off yet, and all at once they fill the Mac's hand-over buffer (first_picture.gd)
 func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once when the eye has just come here
-	var n := _beds.size()
+	var n := _beds.size(); var new := 0
 	for k in n:
 		var b := _beds[_bed]; _bed = (_bed + 1) % n
 		if b.seen.distance_squared_to(eye) < STEP * STEP * 0.36: continue
 		var jump := b.seen.distance_to(eye) > 6.0
-		b.fill(eye)
-		if not jump and k > n / 8: break
+		new += b.fill(eye)
+		if (not jump and k > n / 8) or (_seen < INF and new >= WAKE): break
 
 ## Where one small coral stands. The library grew it on a slope whose normal tips to +x: turned to this slope, then set on it.
 func _seat(q: Array, tilt: float, surface_y: float) -> Transform3D:
