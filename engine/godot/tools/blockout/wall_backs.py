@@ -25,13 +25,14 @@ def winding(Q, T):
         o[i] = s / (2 * np.pi)
     return o
 
-@njit(parallel=True, fastmath=True, cache=True)
-def carve(P, seed):      # m the back is worn in: beds that stand out and fall back, over broad bays; never outward, so nothing grows into a way
-    o = np.zeros(len(P), np.float32); bed = 1.7
+@njit(parallel=True, fastmath=True, cache=False)
+def carve(P, seed):      # m the back is worn in: uneven beds that dip a little, broken into blocks that stand out and fall back, over broad bays; never outward, so nothing grows into a way
+    o = np.zeros(len(P), np.float32); bed = 1.9
     for i in prange(len(P)):
-        x, y, z = P[i]; bay = .5 + .5 * vnoise(x / 5., y / 5., z / 14., seed) + .25 * vnoise(x / 2.2, y / 2.2, z / 6., seed + 1); zz = z + .5 * vnoise(x / 8., y / 8., 1.7, seed + 2); u = zz / bed + .6 * vnoise(.3, .7, zz / (bed * 3), seed + 3); k = np.floor(u); c = u - k
-        s = min(c / .22, 1.) * min((1 - c) / .12, 1.); s = s * s * (3 - 2 * s); patch = .5 + .5 * vnoise(x / 6., y / 6., z / 5., seed + 4)
-        o[i] = .5 * max(bay, 0.) + 1.7 * (1 - s * (.45 + .75 * _h(int(k), 3, 1, seed + 5))) * (.45 + .7 * patch)
+        x, y, z = P[i]; bay = .5 + .5 * vnoise(x / 5., y / 5., z / 14., seed) + .25 * vnoise(x / 2.2, y / 2.2, z / 6., seed + 1); zz = z + .07 * x - .05 * y + .9 * vnoise(x / 7., y / 7., 1.7, seed + 2); u = zz / bed + 1.1 * vnoise(.3, .7, zz / (bed * 2.4), seed + 3); k = np.floor(u); c = u - k
+        s = min(c / .3, 1.) * min((1 - c) / .16, 1.); s = s * s * (3 - 2 * s); patch = min(max(.5 + 1.1 * vnoise(x / 4., y / 4., z / 4., seed + 4), .08), 1.)
+        a, b, w = PW.worley(x / 3.1 + .3 * vnoise(x / 2., y / 2., z / 2., seed + 6), y / 3.1 + .3 * vnoise(x / 2. + 5, y / 2., z / 2., seed + 7), zz / 2.3, seed + 8)
+        o[i] = .5 * max(bay, 0.) + 1.1 * (1 - s * (.45 + .75 * _h(int(k), 3, 1, seed + 5))) * patch + 1.0 * w + .35 * np.exp(-((b - a) / .1) ** 2)
     return o
 
 def open_edges(v, n, t):      # (edge, the skin's normal there) where a skin ends
@@ -71,13 +72,13 @@ def main():
     if (f * nn(m)).sum() < 0: t = t[:, ::-1]; f = -f
     e = m - V[j]; o = (e * N[j]).sum(1); t = t[~((o < 0) & (o > -.45) & (np.linalg.norm(e - o[:, None] * N[j], axis=1) < .14) & ((f * N[j]).sum(1) > .3))]      # right under a skin that is there it is not needed; past the skin's edge it is
     use, r = np.unique(t, return_inverse=True); v, t = v[use], r.reshape(-1, 3); a = np.r_[t[:, [0, 1]], t[:, [1, 2]]]; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    lab = connected_components(coo_matrix((np.ones(len(a)), a.T), (len(v),) * 2))[1]; size = np.bincount(lab[t[:, 0]], minlength=lab.max() + 1); t = t[size[lab[t[:, 0]]] > 120]; use, r = np.unique(t, return_inverse=True); v, t = CL.skin_down(v[use], r.reshape(-1, 3), .4); Nv = nn(v)
+    lab = connected_components(coo_matrix((np.ones(len(a)), a.T), (len(v),) * 2))[1]; size = np.bincount(lab[t[:, 0]], minlength=lab.max() + 1); t = t[size[lab[t[:, 0]]] > 500]; use, r = np.unique(t, return_inverse=True); v, t = CL.skin_down(v[use], r.reshape(-1, 3), .4); Nv = nn(v)
     # a seam from every open edge to the back behind it, so that no slit is left between the two
     X = np.concatenate(X); b = cKDTree(v); (da, ia), (db, ib) = b.query(X[:, :3]), b.query(X[:, 3:6]); go = np.maximum(da, db) < 2.; X, ia, ib = X[go], ia[go], ib[go]; k = len(v); e = len(X); sv = np.r_[X[:, :3], X[:, 3:6], v[ia], v[ib]]; r = np.arange(e)
     st = np.r_[np.c_[r + e, r, r + 2 * e], np.c_[r + e, r + 2 * e, r + 3 * e]]; sf = np.cross(sv[st[:, 1]] - sv[st[:, 0]], sv[st[:, 2]] - sv[st[:, 0]]); a = np.linalg.norm(sf, axis=1) > 1e-5; sn = np.zeros((4 * e, 3))
     for c in range(3): np.add.at(sn, st[a][:, c], sf[a])
     v = np.r_[v, sv]; Nv = np.r_[Nv, sn / (np.linalg.norm(sn, axis=1, keepdims=True) + 1e-9)]; t = np.r_[t, st[a] + k]; print('seams at', e, 'open edges of', len(go))
-    paint = PW.stone_paint(PW.to_picture(v).astype(float), t, 19, 1.3)[0]; near = K[tree.query(v, k=80)[1]][:, :, :3].mean(1); paint = paint / paint.mean(0) * near; sky = np.clip(.45 + .5 * Nv[:, 2], .2, 1) * np.clip(.45 + (v[:, 2] - LOW) / 22, .4, 1); C = np.c_[paint, sky]
+    paint = PW.stone_paint(PW.to_picture(v).astype(float), t, 19, 1.3)[0]; paint = paint / paint.mean(0) * [.33, .245, .215]; sky = np.clip(.45 + .5 * Nv[:, 2], .2, 1) * np.clip(.45 + (v[:, 2] - LOW) / 22, .4, 1); C = np.c_[paint, sky]
     at = lambda s: os.path.join(OUT, name + '_00' + s + '.raw'); CL.raw(at(''), v, Nv, C, t); vc, tc = CL.skin_down(v, t, .15); nc = Nv[cKDTree(v).query(vc)[1]]; CL.raw(at('_col'), vc, 0 * vc, np.zeros((len(vc), 3)), tc); CL.raw(at('_shade'), vc - nc * .22, nc, np.zeros((len(vc), 3)), tc); print(name + '_00', len(t), 'triangles, solid', len(tc), 'box', v.min(0).round(1), v.max(0).round(1))
 
 if __name__ == '__main__': main()
