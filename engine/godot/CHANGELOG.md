@@ -1,5 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (26 Dec 2026, animal thread): five squirrelfish in the calm garden, and fish that stand in the shade
+- Told in the project's CHANGELOG.md. New: `core/m35_lives/shade.gd`, `digger.gd`, `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd`; checks `tests/run_grey_dwell.sh`, `tests/test_fish_shade.gd`.
 
 ## 0.6.0-dev (27 Dec 2026, speed thread): the calm garden no longer breaks off as its first picture is drawn (Mac)
 - What you will see: nothing new. On a Mac the garden loaded and then the game was gone, each time; it loads now in a few goes, which takes a moment longer.
