@@ -10,8 +10,10 @@ What would look fake first: 1 two fish that move as one, as if on a stick; 2 a f
 | I1 | nobody there, 10 minutes: within 1.4 m of each other 0.95 of the time, never with their middles nearer than 11 cm | together, not glued |
 | I2 | each picks 0.20 of the time or more, its snout within 3 cm of the rock at each peck; both pick at the same moment for less than half of that | turn about |
 | I3 | 0.12 of the time or more both are 45 cm or more off the face; every crack is visited in 6 minutes | seen against the blue |
+| I3b | with a place against the blue (`blue` in the file, seeds 5 to 8): 0.25 of the time or more | the moment she sees them by |
 | I4 | nobody turns faster than 200 degrees/s outside a fright; no change of speed over 0.35 m/s in 1/30 s outside it; never in the rock | no sign on a stick |
 | I5 | times at a crack: the longest is three times the shortest or more; no two rounds within 5 % of each other's length | no clock |
 | I6 | she comes calmly to 2 m and stays 60 s: no fright, neither ever nearer than 0.7 m to her, and they go on picking | they let her watch |
 | I7 | she rushes: both off within 0.3 s, out of sight behind the shoulder within 4 s, less than 1.6 m apart there, back at the face 8 to 45 s after she has gone | |
 | I8 | 30, 60 and 120 steps a second: every number holds | no jitter |
+| I9 | in a copy of the garden, her real camera, a calm visitor watching for 50 s: no fright, never in rock, each side plainly a fish (16 px on a screen 1920 wide) for 20 s, 40 px or more for 10 s (written as 60, which her camera never gives at the 2 m she keeps: it sees 88 degrees wide; with her glass up they fill a third), both in view at once; a rush: both gone, and back | seen, not only there |

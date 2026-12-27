@@ -34,7 +34,8 @@ func _ready() -> void:
 	elif rec.mind == "nest":
 		ball.radius = 0.05; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])}); mind.setup({"p": _v(d.nest.p), "up": _v(d.nest.up), "out": _v(d.nest.out)}, seed_, params); _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null; _near_net = Ground.new(_wood); mind.floor_y = _near_net.y; _lay.call_deferred()
 	elif rec.mind == "couple":
-		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params)
+		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params); mind.rounds = d.get("rounds", []).map(func(l): return l.map(_v))
+		if d.has("blue"): mind.sky = {"p": _v(d.blue.p), "side": _v(d.blue.side), "from": d.blue.from.map(func(i): return int(i))}
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()

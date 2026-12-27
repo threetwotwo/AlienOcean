@@ -11,11 +11,13 @@ static func normal(x: float) -> Vector3: return Vector3(-0.275 * cos(x * 1.1), 0
 func pair(sd: int):
 	var g = Couple.new(); var s := []; var r := RandomNumberGenerator.new(); r.seed = sd + 40; var x := -1.6
 	while x < 1.7: s.append({"p": Vector3(x, r.randf_range(-0.35, 0.45), wall(x)), "n": normal(x)}); x += r.randf_range(0.34, 0.62)
-	g.setup(s, Vector3(2.5, 0.1, -0.5), sd); return g
+	g.setup(s, Vector3(2.5, 0.1, -0.5), sd)
+	if sd > 4: g.sky = {"p": Vector3(0.5, 0.95, wall(0.5) + 0.65), "side": Vector3(0.94, 0, 0.34).normalized(), "from": range(s.size() - 1)}      # seeds 5 to 8: with a place against the blue, as in the garden; no free water to it from the last crack
+	return g
 func _init() -> void:
 	if not (load("res://core/m35_lives/couple.gd") as GDScript).can_instantiate():
 		print("FAIL couple.gd does not load"); quit(1); return
-	for sd in [1, 2, 3, 4]: _day(sd, 1.0 / [30, 60, 120, 30][sd - 1])
+	for sd in range(1, 9): _day(sd, 1.0 / [30, 60, 120, 30][(sd - 1) % 4])
 	print("ALL PASS" if fails == 0 else "%d FAILED" % fails); quit(1 if fails else 0)
 func _day(sd: int, dt: float) -> void:
 	var g = pair(sd); var a = g.fish[0]; var b = g.fish[1]; var S = Couple.State; var n := 0; var near := 0; var least := 9.0; var pick := [0, 0]; var both := 0; var out := 0; var spin := 0.0; var jerk := 0.0; var deep := 9.0; var pf := [a.face, b.face]; var pv := [a.vel, b.vel]; var m := int(round(1.0 / 30.0 / dt)); var seen := {}; var most := 0.0; var worst := ""
@@ -35,7 +37,7 @@ func _day(sd: int, dt: float) -> void:
 	var same := 0; for k in range(1, laps.size()): same += int(absf(laps[k] - laps[k - 1]) < 0.05 * laps[k])
 	check("I1 seed %d" % sd, near > 0.95 * n and least > 0.11, "within 1.4 m %.3f of the time, %.2f to %.2f m apart" % [float(near) / n, least, most])
 	check("I2 seed %d" % sd, minf(pick[0], pick[1]) > 0.20 * n and pecks > 60 and both < 0.5 * minf(pick[0], pick[1]), "they pick %.2f and %.2f of the time, %.2f both; %d pecks at the rock" % [float(pick[0]) / n, float(pick[1]) / n, float(both) / n, pecks])
-	check("I3 seed %d" % sd, out > 0.12 * n and seen.size() == g.spots.size(), "both out in the blue %.2f of the time; %d of %d cracks in 6 minutes" % [float(out) / n, seen.size(), g.spots.size()])
+	check("I3 seed %d" % sd, out > (0.12 if sd < 5 else 0.25) * n and seen.size() == g.spots.size(), "both out in the blue %.2f of the time; %d of %d cracks in 6 minutes" % [float(out) / n, seen.size(), g.spots.size()])
 	check("I4 seed %d" % sd, rad_to_deg(spin) < 200 and jerk < 0.35 and deep > 0.03, "%.0f degrees/s, change of speed %.2f (%s), middle %.0f mm off the rock at least" % [rad_to_deg(spin), jerk, worst, deep * 1000])
 	check("I5 seed %d" % sd, holds.size() > 5 and holds[-1] > 3.0 * holds[0] and same * 4 <= laps.size(), "%d stays of %.1f to %.1f s; laps %s" % [holds.size(), holds[0], holds[-1], str(laps.map(func(q): return roundi(q)))])
 	# she comes calmly, and stays
