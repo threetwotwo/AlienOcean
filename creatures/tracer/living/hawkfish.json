@@ -6101,9 +6101,9 @@
    "name": "darker freckles on the red face",
    "fins": false,
    "lab": [
-    31,
-    46,
-    25
+    32,
+    52,
+    34
    ],
    "outlines": [
     [
@@ -9707,11 +9707,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length); about half of these are grown at the spacing seen there, not read one by one",
    "living": {
-    "calm": 0.35,
-    "clean": true
-   }
+    "clean": true,
+    "calm": 0.2
+   },
+   "from": "iNaturalist 730138396 (Debra Baker, CC BY: flat side-on on its coral, 1107 px a body length); about half of these are grown at the spacing seen there, not read one by one"
   }
  ],
  "fins_seen": {
@@ -9836,36 +9836,45 @@
   },
   "pelvic": {
    "lab": [
-    93,
-    3,
-    6
+    86,
+    14,
+    16
    ],
    "tip_lab": [
-    90,
+    88,
     8,
     12
    ],
-   "film": 0.75,
+   "ray": [
+    92,
+    6,
+    8
+   ],
+   "ray_film": 0.95,
+   "split": 0.3,
+   "film": 0.68,
    "web": 1.0,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   },
   "pectoral": {
    "lab": [
-    92,
-    4,
-    8
+    84,
+    18,
+    20
    ],
    "tip_lab": [
-    90,
-    8,
-    12
+    88,
+    10,
+    14
    ],
    "ray": [
-    84,
-    14,
-    18
+    92,
+    6,
+    8
    ],
-   "film": 0.68,
+   "ray_film": 0.95,
+   "split": 0.3,
+   "film": 0.66,
    "web": 1.0,
    "from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)"
   }

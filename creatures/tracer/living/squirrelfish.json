@@ -627,14 +627,14 @@
  "eye_from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
  "ground_tone": {
   "back": [
-   45,
-   46,
-   28
+   42,
+   50,
+   31
   ],
   "belly": [
-   76,
-   18,
-   16
+   68,
+   29,
+   21
   ],
   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length) and iNaturalist 770273340 (Ioannis Magouras, CC BY; whole, flat, fins open): the red between the scales; paler and more orange low on the flank",
   "line": -0.35,
@@ -646,25 +646,25 @@
  },
  "scale_lines": {
   "lab": [
-   79,
-   8,
-   3
+   76,
+   20,
+   12
   ],
   "reach": [
-   0.72,
-   0.5
+   0.5,
+   0.4
   ],
   "soft": 0.2,
   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length): every scale silver lilac, the red showing as a narrow net between them on the back, wider on the flank"
  },
  "marks_seen": [
   {
-   "name": "pale lilac head",
+   "name": "pale rose head",
    "fins": false,
    "lab": [
-    79,
-    9,
-    2
+    66,
+    30,
+    19
    ],
    "outlines": [
     [
@@ -930,9 +930,9 @@
    "name": "pale rose throat",
    "fins": false,
    "lab": [
-    78,
-    14,
-    8
+    76,
+    19,
+    12
    ],
    "outlines": [
     [
@@ -1083,12 +1083,12 @@
    "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
   },
   {
-   "name": "whitest over the brow",
+   "name": "palest over the brow",
    "fins": false,
    "lab": [
-    88,
-    5,
-    0
+    74,
+    21,
+    12
    ],
    "outlines": [
     [
@@ -2861,12 +2861,12 @@
    }
   },
   {
-   "name": "white bones of the face",
+   "name": "pale bones of the face",
    "fins": false,
    "lab": [
-    92,
-    5,
-    3
+    88,
+    9,
+    6
    ],
    "outlines": [
     [
