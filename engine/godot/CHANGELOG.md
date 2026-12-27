@@ -9,6 +9,7 @@
 - Her breath, after the same photos: a big bubble first, small ones after it, and a loose column of beads that rises two metres.
 - Second pass after an independent critique: outlines darker and crowns with a small sun glint, so a bubble shows over bright sand as well; the breath leaves clear of her hair; 26 bigger bubbles come out of a dive's froth; no two rings alike, and beads ride a moment where a big one opened.
 - Third pass after a fresh critique: a dive goes down as a ragged plume in 4 to 6 fingers of uneven length; the jets surge and widen, start right at the nozzle and shed outward, off her legs; her breath has more silver caps and fewer crumbs. Root of the trail's "cotton balls": froth thicker than 1.2 was cut away as if it lay above the water (a mix() over 1). A bubble on its way up is never written over any more (`_free`).
+- The sun's glint on a bubble gets smaller as the bubble gets nearer; seen from above over pale sand it was a white yolk in an egg (tools/bubble_lab.gd SCENE=sizes OVER=60 shows it).
 - Rings (look/pop_rings.gdshaderinc): up to 8 at once, added to the slope of the waves in sea_top and sea_under.
 - Checks: core/m34_bubbles/PASS.md, tests/run_bubbles.sh (breath at the ears, both sides, rings; planted fault nose). Quick stages: tools/bubble_lab.gd, tools/bubble_girl.gd.
 

@@ -40,6 +40,7 @@ func _open() -> void:
 
 func _aim() -> void:
 	var c := Vector3(0, S - down, 0); var up := deg_to_rad(float(_env("PITCH", {"sizes": "0", "top": "42"}.get(scene, "8"))))
+	if _env("OVER", "") != "": var o := deg_to_rad(float(_env("OVER", "60"))); cam.look_at_from_position(c + Vector3(0, sin(o), cos(o)) * far_, c, Vector3.UP); wr.set_fov(float(_env("FOV", "30"))); wr.apply(cam.global_position.y); return      # from above, as the player sees her breath
 	cam.look_at_from_position(c + Vector3(0, 0, far_), c + Vector3(0, tan(up) * far_, 0), Vector3.UP); wr.set_fov(float(_env("FOV", "30" if scene == "sizes" else "50"))); wr.apply(cam.global_position.y)
 
 func _feed(t: float, dt: float) -> void:
