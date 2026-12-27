@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
+- What you will see: under a roof her bubbles no longer stick where they hit and wink out. They slip along the rock, up the slope, and gather in the high places as level silver pools with a liquid edge, rings running over them as more comes in; full pools spill over their lip and go on; at the open end of a roof the air climbs on to the surface. In a cave her breath is silver in the sunbeams; it was black specks.
+- How: RoofAir (adapters/godot/roof_air.gd 0.1.0) looks at the rock every 22 cm of a bubble's way (one or two rays) and lets the shader glide it between (Bubbles.slide, kind 1.25); speeds by Dubois 2016. A pool is one flat sheet at its own level, its outline felt with 32 rays and rounded as the water's skin rounds it; two that meet become one (look/roof_air.gdshader). At most 10 pools, gone within minutes.
+- look/place_lit.gdshaderinc: air is lit by the place's own light and by the sun where a beam comes through the rock (rock_shade.gd's picture). In open water nothing changes.
+- AO_ROOF_AIR=0 = as before. Test: tests/test_roof_air.gd. See it: tools/roof_cave_film.gd, tools/bubble_girl.gd ROOF=1.2.
 ## 0.6.0-dev (27 Dec 2026, ecosystem thread): a harlequin shrimp pair lives at the leaning trees
 - `core/m35_lives/duo.gd` 0.1.0 (two walkers that share a table: she eats, he keeps the door, they meet face to face; a calm visitor is met by him, a rush shuts both claws and they back into the hollow) and its plug `blockout/blockout_duo.gd`, record key "duo". Place: `world_dress/coral_trees_shrimps.json`, found by `tools/blockout/home_place.gd` on the drawn skin (again when roots or sand there move).
 - Cost .30 to .37 ms a tick while she is within 9 m, nothing beyond. Tests: `tests/run_tree_shrimps.sh` (in run_all), numbers in `sandboxes/grey_tree_homes/PASS.md`.
