@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden starts without a stutter; the crossing surgeonfish come nearer to a slow swimmer (27 Dec, animal thread; found by the garden's thread)
+- What you will see: no hitch in the first moment of the calm garden (the surgeonfish school took 64 ms of the first tick, now 0.02: it is made ready while the garden loads, `blockout_graze.gd` plug_ready).
+- Swim in slowly and the school crosses closer before you, so that its stripes read again: her new, higher camera had made them smaller. A faster swimmer is given the same room as before (`core/m35_lives/graze.gd` EASE).
+- Checks: `tests/run_grey_graze.sh`. Not checked: the Mac, and no new film of the crossing.
+
 ## Big rocks lead her from the calm garden to the Canyons (27 Dec, rock system thread; Gary: "Helps to ground the scene as well as guide the player from point to point", "almost like an island. Big. Reliefs. Buried.", then "Yes, put them in")
 - What you will see: where the way out of the garden was empty sand, a layered tower of rock stands in the sun. Past it a cliff splits the way: low round its foot, or high over its shoulder. Both meet before an arch you swim through, with a long wall behind it. 260 fallen stones lie in seven heaps under the faces they broke off, and sand has drifted against all of it.
 - They are three rocks, each as big as an island and mostly buried, turned and sunk differently: `v8_head_isle_s2`, `_r2`, `_p2`, broken along their own joints (`isle_grow.py` cleave).

@@ -1,4 +1,4 @@
-## M35 Lives, the grazers 0.4.0 (ecosystem thread, 26 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
+## M35 Lives, the grazers 0.4.1 (ecosystem thread, 27 Dec 2026): a small school that lives off the thin growth on sunlit stones (convict surgeonfish). Nobody leads it. Each fish knows:
 ##   the stone     where on it something is left to pick; it tips its head down there, takes a few bites and goes to the next place near by
 ##   its fill      a place it has picked is bare for a while; when little is left round it, it would rather be elsewhere
 ##   the others    it sees them leave: once a few have gone the rest follow, each a moment later (a quorum), and it does not pick where another picks
@@ -49,7 +49,7 @@ var p := {}; var fish: Array = []; var patches: Array = []      # patches: [{c, 
 var trust := 0.0; var t := 0.0; var night := 0.0; var events: Array = []; var feels: Array = []; var hunger := 1.0
 var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
-var cross := {}                                  # {at: Vector3 on her way, ends: [a stone on this side, one on that], ahead: s before her that the middle of them passes}; emptied once they are over
+var cross := {}                                  # {at: Vector3 on her way, ends: [a stone on this side, one on that], ahead: s before her that the middle of them passes; less if she comes slowly}; emptied once they are over
 var top_y := 1e6                                 # the water's surface
 var _rng := RandomNumberGenerator.new(); var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _turn := 0; var _was := Vector3.INF; var _way := Vector3.ZERO; var _at := PackedVector3Array(); var _n := 0
 
@@ -214,8 +214,9 @@ const CROSS_K := 1.8                             # over open sand they hurry up 
 const START_S := 2.6                              # until they are all under way, and the slope down to the sand
 const BERTH := 3.0                                # m they keep from her way as they cross it
 const CROSS_V := 2.8                             # m/s: faster than this she rushes
+const EASE := 0.6                                 # of `ahead`: so little they keep before one who comes at 1 m/s or slower, the whole of it from 1.4 m/s on. A slow body is no threat, and from close she reads their stripes (27 Dec, when her camera went higher and further back)
 func _cross() -> void:
-	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * maxf(_near_v, 0.0)
+	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * lerpf(EASE, 1.0, smoothstep(1.0, 1.4, _near_v)) * maxf(_near_v, 0.0)
 	var mid := Vector3.ZERO; for f: One in fish: mid += f.pos / fish.size()
 	if cross.get("on", false):                    # under way: she may come faster or slower than when they left
 		if not fish.any(func(f): return f.by_way.is_finite()): cross = {}; return
