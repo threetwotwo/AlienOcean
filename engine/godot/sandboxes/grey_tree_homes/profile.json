@@ -3,7 +3,7 @@
  "level": "kit-level/1",
  "id": "grey_tree_homes",
  "base": "res://sandboxes/grey_giants/profile.json",
- "note": "Who lives in the skin of the two leaning trees (PASS.md here): a hawkfish on the broken limb and a squirrelfish in it, a sergeant major at its eggs on the high lawn, a clownfish pair in the cup of roots, and a batfish that rubs its side on the gate's cheek. A trial: nothing of it is in the game.",
+ "note": "Who lives at the foot of the two leaning trees as they stand in the game (PASS.md here): a purple shrimp pair on the sand between the violet roots, and the batfish on their round. A trial: nothing of it is in the game.",
  "spawn": {
   "at": [
    43,
@@ -58,71 +58,15 @@
     14.5,
     -17.6
    ]
-  ],
-  "rubs": [
-   {
-    "p": [
-     32.57,
-     5.78,
-     -18.93
-    ],
-    "n": [
-     0.17,
-     0.98,
-     0
-    ]
-   }
   ]
  },
- "family": {
-  "at": [
-   35.04,
-   13.05
-  ],
-  "z": -19.24,
-  "flow_deg": 90,
-  "seed": 5,
-  "size": 1.35,
-  "params": {
-   "pair": true
-  },
-  "walls": true,
-  "eggs_on": "res://sandboxes/grey_tree_homes/cup.json",
-  "grown": true
- },
- "dwell": [
-  {
-   "mind": "perch",
-   "species": "hawkfish",
-   "label": "Freckled hawkfish",
-   "count": 1,
-   "seed": 2,
-   "file": "res://sandboxes/grey_tree_homes/limb.json"
-  },
-  {
-   "mind": "shade",
-   "species": "squirrelfish",
-   "label": "Sabre squirrelfish",
-   "count": 1,
-   "seed": 4,
-   "file": "res://sandboxes/grey_tree_homes/hole.json"
-  },
-  {
-   "mind": "nest",
-   "species": "damsel",
-   "label": "Sergeant major",
-   "count": 1,
-   "seed": 2,
-   "file": "res://sandboxes/grey_tree_homes/lawn.json"
-  }
- ],
  "duo": [
   {
    "species": "hymenocera_picta",
    "body": "harlequin_shrimp",
    "label": "Harlequin shrimp",
    "seed": 3,
-   "file": "res://sandboxes/grey_tree_homes/fallen.json",
+   "file": "res://sandboxes/grey_tree_homes/roots.json",
    "params": {
     "table_r": 0.062,
     "span": 0.07

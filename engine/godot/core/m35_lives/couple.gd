@@ -109,7 +109,7 @@ func _swim(f: One, dt: float) -> void:
 	match f.state:
 		State.GO: goal = _before(f.spot) + n * 0.16 * smoothstep(0.15, 0.5, f.pos.distance_to(_before(f.spot))); face = al
 		State.PICK:
-			var look := (-n + al * 0.35); look.y = 0.0; look = look.normalized(); face = look; nose = -0.42; var nose_way := Vector3(look.x * cos(nose), sin(nose), look.z * cos(nose))
+			var look := (-n + al * 1.1); look.y = 0.0; look = look.normalized(); face = look; nose = -0.42; var nose_way := Vector3(look.x * cos(nose), sin(nose), look.z * cos(nose))
 			goal = s.p - nose_way * (f.len * 0.5 + (0.004 if f.deep > 0.0 else 0.055)); v = 0.22
 		State.WAIT: goal = _before(f.spot, float(p.off) + 0.06) + Vector3(0, 0.02 * sin(1.3 * t + f.ph), 0); face = al
 		State.OUT: goal = _place(f); face = al if blue_t > 0.0 or f.pos.distance_to(goal) < 0.3 else Vector3.ZERO; v *= 1.25

@@ -1,10 +1,10 @@
-## Tree homes in the game 0.1.0 (ecosystem thread, 27 Dec 2026): a visitor to who lives in the skin of the two leaning trees (sandboxes/grey_tree_homes), through the game's own input and her own camera. T1 to T4 of PASS.md there.
+## Tree homes in the game 0.1.0 (ecosystem thread, 27 Dec 2026): a visitor to who lives at the feet of the two leaning trees (sandboxes/grey_tree_homes), through the game's own input and her own camera. T1 to T4 of PASS.md there.
 ##   calm     swims slowly up to each home, hangs still before it and looks       rushed   goes at each at full speed
-## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 420 [--out x.json]
+## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 200 [--out x.json]
 extends "res://tests/test_grey_garden.gd"
 const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
-	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [36.5, 12.9, -18.5]], 2.8]}
-const WHO := {"hawkfish": "limb", "squirrelfish": "limb", "shrimps": "fallen", "sergeant": "lawn", "clownfish": "cup", "batfish": ""}
+	"roots": [[[41.0, 6.5, -18.4], [34.0, 8.2, -19.4], [31.7, 7.1, -20.2]], 1.9]}      # (27 Dec: today's trees stay, so one home at the violet roots; the hawkfish, the squirrelfish, the sergeant major and the clownfish wait for places of their own)
+const WHO := {"shrimps": "roots", "batfish": ""}
 var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
 func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
 func _p3(q: Array) -> Vector3: return w(q[0], q[1], q[2])
@@ -21,9 +21,9 @@ func _calm() -> Array:
 	var l := []
 	for h in HOMES:
 		l.append(["mark", h])
-		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.6, 0.6 if q == HOMES[h][0][-1] else 1.5])
+		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.35, 0.6 if q == HOMES[h][0][-1] else 1.5])
 		l.append(["look_home", h, 32.0]); l.append(["mark", h + " done"])
-	l.append(["end"]); return l
+	l.append(["look_home", "round", 60.0]); l.append(["end"]); return l      # then she turns round and looks after the batfish
 func _rushed() -> Array:
 	var l := []
 	for h in HOMES:
@@ -33,6 +33,7 @@ func _rushed() -> Array:
 	l.append(["end"]); return l
 func _at_home(h: String) -> Vector3:
 	var c := Vector3.ZERO; var n := 0;
+	if h == "round": var l := _fish("batfish"); l.sort_custom(func(a, b): return a.pos.distance_to(g.girl.eye_point()) < b.pos.distance_to(g.girl.eye_point())); return l[0].pos
 	for k in WHO: if WHO[k] == h: for f in _fish(k): c += f.pos; n += 1
 	return c / maxi(n, 1)
 func _pad(t: float):

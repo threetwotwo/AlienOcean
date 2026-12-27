@@ -32,6 +32,16 @@ func hit(a: Vector3, b: Vector3) -> Dictionary:
 			far = at.distance_to(a); var n: Vector3 = (m[3].basis.transposed() * (h.normal as Vector3)).normalized(); best = {"position": at, "normal": n if n.dot(a - b) > 0.0 else -n, "of": mi}
 	return best
 
+## The same skin as a body of its own on `layer`, for a search that needs many thousand rays or a ball that must fit (a tool only: it costs as much memory as the skin). Only what is drawn when she is near.
+func solid(parent: Node, layer: int) -> int:
+	var n := 0
+	for mi: MeshInstance3D in _of:
+		if mi.visibility_range_begin > 0.0: continue
+		var f := mi.mesh.get_faces(); if f.is_empty(): continue
+		for i in f.size(): f[i] = mi.global_transform * f[i]
+		var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(f); var cs := CollisionShape3D.new(); cs.shape = sh; var b := StaticBody3D.new(); b.collision_layer = layer; b.collision_mask = 0; b.name = "Drawn_" + String(mi.name); b.add_child(cs); parent.add_child(b); n += f.size() / 3
+	return n
+
 ## Heights over the flat patch round p that faces up: `half` m to each side along u and across it, a height every `step` m; looked for `deep` m over and under.
 func relief(p: Vector3, up: Vector3, u: Vector3, half: Vector2, step := 0.0125, deep := 0.12) -> Dictionary:
 	u = (u - up * u.dot(up)).normalized(); var w := up.cross(u); var nu := int(half.x / step) * 2 + 1; var nw := int(half.y / step) * 2 + 1; var hs := []; var miss := 0

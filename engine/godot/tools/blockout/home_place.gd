@@ -68,17 +68,29 @@ static func find(skin: Drawn, d: Dictionary, y0: float) -> Dictionary:
 	var out := seats.map(func(s): return {"p": _a(s.p), "up": _a(s.up), "out": _a(s.out), "hide": false}); if not back.is_empty(): out.append({"p": _a(back[0].p), "up": _a(back[0].up), "out": _a(back[0].out), "hide": true})
 	return {"seats": out}
 
+## Whether a walker gets from the table to the dark end: a floor under the wood itself is no floor.
+static func _open(skin: Drawn, t: Array, b: Vector3, side: Vector3) -> bool:
+	var a := Vector3(t[0], t[1], t[2])
+	for q in [Vector3.UP * 0.05, Vector3.UP * 0.02 + side * 0.03, Vector3.UP * 0.02 - side * 0.03]:
+		if not skin.hit(a + q, b + q).is_empty(): return false
+	return true
+
 ## The floor along the middle of the hole, by a foot of 5 cm so that no crease tips a walker over.
 static func _hollow(skin: Drawn, d: Dictionary, c: Vector3) -> Dictionary:
 	var o := Vector3(d.out[0], 0, -float(d.out[1])).normalized(); var side := o.cross(Vector3.UP); var got := {}
 	for k in ["door", "table", "deep"]:
-		var p := c - o * float(d[k + "_m"]); var at := []
-		for q in [Vector3.ZERO, o * 0.05, side * 0.05, -o * 0.05, -side * 0.05]:
-			var h := skin.hit(p + q + Vector3.UP * 0.02, p + q - Vector3.UP * 0.4)
-			if h.is_empty(): print("hollow: no floor for its ", k); return {}
-			at.append(h.position)
-		var up: Vector3 = (at[2] - at[4]).cross(at[1] - at[3]).normalized(); if up.y < 0.0: up = -up
-		var roof := skin.hit(at[0] + Vector3.UP * 0.01, at[0] + Vector3.UP * 0.6); print("hollow, ", k, ": slant ", snappedf(rad_to_deg(up.angle_to(Vector3.UP)), 1), " degrees, roof ", snappedf(at[0].distance_to(roof.position), 0.01) if roof else "none"); got[k] = {"p": _a(at[0]), "up": _a(up)}
+		var foot := 0.03 if k == "deep" else 0.05; var m := float(d[k + "_m"]); var at := []; var up := Vector3.ZERO
+		while true:                             # the dark end stands on the floor before the wall, never on it (27 Dec: two shrimps hung on a root): so far in as the floor goes
+			var p := c - o * m; at = []
+			for q in [Vector3.ZERO, o * foot, side * foot, -o * foot, -side * foot]:
+				var h := skin.hit(p + q + Vector3.UP * 0.02, p + q - Vector3.UP * 0.4)
+				if h.is_empty(): break
+				at.append(h.position)
+			if at.size() == 5: up = (at[2] - at[4]).cross(at[1] - at[3]).normalized(); if up.y < 0.0: up = -up
+			if at.size() == 5 and up.y > 0.85 and (k != "deep" or _open(skin, got.table.p, at[0], side)): break
+			if k != "deep" or m < float(d.table_m) + 0.12: print("hollow: no floor for its ", k); return {}
+			m -= 0.02
+		var roof := skin.hit(at[0] + Vector3.UP * 0.01, at[0] + Vector3.UP * 0.6); print("hollow, ", k, ": slant ", snappedf(rad_to_deg(up.angle_to(Vector3.UP)), 1), " degrees, ", snappedf(m, 0.01), " m in, roof ", snappedf(at[0].distance_to(roof.position), 0.01) if roof else "none"); got[k] = {"p": _a(at[0]), "up": _a(up)}
 	var a := Vector3(got.deep.p[0], got.deep.p[1], got.deep.p[2]); var b := Vector3(got.door.p[0], got.door.p[1], got.door.p[2]); var n := Vector3(got.table.up[0], got.table.up[1], got.table.up[2])
 	got["relief"] = skin.relief((a + b) * 0.5, n, b - a, Vector2(a.distance_to(b) * 0.5 + 0.10, 0.11), 0.01, 0.07); return got
 
