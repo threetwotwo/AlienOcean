@@ -42,13 +42,14 @@ func wear(folder: String) -> bool:
 			skel = src.get_node(src.skeleton) as Skeleton3D; skel.owner = null; skel.get_parent().remove_child(skel); add_child(skel)
 			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
-		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; skel.add_child(mi); mi.skeleton = NodePath("..")
+		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
 		if i == 0 and src.get_parent() == null: src.free()
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
-	_legs(); SeaFloorMap.mark_mover(self); return true      # last: it goes through the meshes that are there
+	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
+	_legs(); return true
 
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
 func _legs() -> void:

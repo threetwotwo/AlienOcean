@@ -159,6 +159,15 @@ def build(surfs, bones, R, W, H, k, far=False):
         F.append(f + at); at += len(p); tris[s.name] = len(f)
     V, UV, C, N, J, Wt = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris
 
+def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):
+    """how much of the light from all round (more from above) reaches each point past the animal's own parts, 0..1: the solid is seen from many sides as a height picture"""
+    P, Q = (V, F) if P is None else (P, Q); r = np.random.default_rng(1); a, b, c = P[Q[:, 0]], P[Q[:, 1]], P[Q[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); i = r.choice(len(Q), 420000, p=ar / ar.sum()); s = r.random((len(i), 2)); s = np.where(s.sum(1, keepdims=True) > 1, 1 - s, s); pts = a[i] + (b[i] - a[i]) * s[:, :1] + (c[i] - a[i]) * s[:, 1:]
+    k = np.arange(dirs) + .5; z = 1 - 2 * k / dirs; w = k * 2.399963; D = np.stack([np.sqrt(1 - z * z) * np.cos(w), np.sqrt(1 - z * z) * np.sin(w), z], -1); got = np.zeros(len(V)); most = np.full(len(V), 1e-6)
+    for d in D:
+        t = unit(np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0])); e = np.cross(d, t); lo = np.array([(pts @ t).min(), (pts @ e).min()]) - 3 * res; q = lambda X: np.floor((np.stack([X @ t, X @ e], -1) - lo) / res).astype(int)
+        g = q(pts); n = g.max(0) + 4; H = np.full(n, -9.); np.maximum.at(H, (g[:, 0], g[:, 1]), pts @ d); v = np.clip(q(V + N * .02), 0, n - 1); h = (V + N * .02) @ d; f = np.clip(N @ d, 0, 1) * (.4 + .6 * max(d[2], 0)); got += f * (1 - np.clip((H[v[:, 0], v[:, 1]] - h - near) / near, 0, 1)); most += f
+    return got / most
+
 to_game = lambda V, k=1.: np.stack([-V[..., 1], V[..., 2], -V[..., 0]], -1) * k
 def glb(path, name, mesh, bones, size, extras, pics=()):
     """one skinned mesh. bones = {name: (parent or None, point)}, every one unturned at rest"""
