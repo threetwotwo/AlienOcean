@@ -98,3 +98,19 @@ vec3 ao_own(float a, vec3 c, float living) {
 	vec3 fall = mix(vec3(1.0, 1.25, 0.6), 1.6 - 0.9 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living);
 	return own * pow(vec3(clamp(a, 0.02, 1.0)), fall * reef_shade_deep);
 }
+// The sun in a closed-in spot. The screen's shade dims the soft light alone, and the sun is most of what lies on this reef: sunlit sand met a coral's foot in a knife line ("set down, not grown", four
+// critics, 26 Dec), and a gap between two corals stayed as light as its rim. Under water a good part of the sun comes scattered from all round it, and in so far as a spot is closed in it gets less of
+// that, too. a: the screen's shade there (1 = open), from: where it is darkest | where it begins, k: how much of the sun it takes (0 = true to a sun of one point), c: the paint. living 1: a paint's strongest colour
+// goes last, so the gap sinks into the paint's own deep colour; 0 (sand): its own colour, a little warm (a red brown one read as a stain or a fringe, and .8 in a paint as blood red and ink: two blind judges, 27 Dec). It knows all that stands there, animals too, and reads nothing new
+vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
+	return pow(vec3(1.0 - k * (1.0 - smoothstep(from.x, from.y, a))), mix(vec3(0.98, 1.05, 1.03), 1.4 - 0.55 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living));
+}
+// The water in front of a deep hollow glows too, and that light reaches its back wall from where the eye looks in: the hole under a big table coral is blue green, not black (two judges, 27 Dec). Everything
+// else in there is a product of small numbers (the shadow, the screen's shade, its power), so no share of those lifts it; this is a sum. lit: what the cast shadow lets through (1 = in the sun), c: the paint.
+// In the camera's units, for SPECULAR_LIGHT of the sun's pass. "shade_water" of a level's light, an art lever; 0 = none
+// It keeps to the thing's own hue, the water's blue green the more the greyer the thing is. A side turned from the sun counts as shade, whatever the shadow map says there: it flips along such a side, and the light lay in hard-edged patches (27 Dec)
+// fr: how much of the water's light the spot gets (the fill's ratio, its shade included). Only where little of that is left: on an open shade side it lay as milk over the dark (two judges, 27 Dec)
+vec3 shade_water(float lit, float ndl, vec3 c, float z, vec3 fr) {
+	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b)); vec3 w = w_fill_at(z, 0.5);
+	return reef_shade_water * (1.0 - 0.85 * smoothstep(0.12, 0.55, dot(fr, vec3(0.333)))) * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
+}

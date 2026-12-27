@@ -148,8 +148,9 @@ var _was_on := false
 var _drop: PhysicsShapeQueryParameters3D; const DROP := 90.0; const DROP_R := Comes.FEELER
 func _feel_down(x: float, z: float, top: float) -> float:
 	if _drop == null: _drop = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = DROP_R; _drop.shape = s; _drop.collision_mask = 1; _drop.exclude = _wq.exclude
-	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -DROP, 0)
-	var k := get_world_3d().direct_space_state.cast_motion(_drop); return top + DROP_R - DROP * k[1] - 0.2 if k[1] < 1.0 else -INF
+	var low: Dictionary = _wq.ray_down(x, z, top, DROP); var deep: float = top - (low.position as Vector3).y + DROP_R if not low.is_empty() else DROP      # only as far as a ray gets: what lies under that ground need not be felt (a fifth quicker at worst)
+	_drop.transform.origin = Vector3(x, top + DROP_R, z); _drop.motion = Vector3(0, -deep, 0)
+	var k := get_world_3d().direct_space_state.cast_motion(_drop); return top + DROP_R - deep * k[1] - 0.2 if k[1] < 1.0 else (-INF if low.is_empty() else (low.position as Vector3).y)
 func _way_world() -> Dictionary:
 	var w = game.services.water; var top: float = w.level if w != null and w.level > -999.0 else sub.pos.y + 20.0
 	return {"pos": sub.pos, "vel": sub.vel, "yaw": sub.yaw, "aim_yaw": sub.aim_yaw, "aim_pitch": sub.aim_pitch, "her": _girl.body.motor.swimmer.pos, "water": top, "keep": doors.map(func(d) -> Array: return [d.at, float(d.r) + DOOR_ROOM + 1.0]),
@@ -229,6 +230,7 @@ func _grip(want: bool, dt: float) -> void:
 	_call = move_toward(_call, float(_busy.has(rec.controls.call.hand) and _busy[rec.controls.call.hand].what == "call" and float(_busy[rec.controls.call.hand].done) >= 0.0), dt / 0.06)
 	if _part.has("call"): (_part.call as Node3D).position = _part.call_at + Vector3.DOWN * float(rec.controls.call.travel) * _call
 	if _part.has("lever"): (_part.lever as Node3D).basis = Basis(Vector3.RIGHT, -float(rec.controls.lamps.throw) * smoothstep(-1.0, 1.0, _throw) * 2.0 + float(rec.controls.lamps.throw))
+	if _part.has("knob"): (_part.knob as Node3D).position = (_part.lever as Node3D).transform * Vector3(0, float(rec.controls.lamps.knob), 0)
 	if _part.has("needle"): (_part.needle as Node3D).basis = Basis(NEEDLE, lerpf(2.094, -2.094, clampf(sub.boost / 100.0, 0.0, 1.0)) + _jolt.x * 9.0)
 	_deep += (Vector2(cockpit.depth, cockpit.depth + cockpit.under) - _deep) * (1.0 - exp(-6.0 * dt))      # needles have weight
 	if _part.has("deep"): (_part.deep as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.x) + _jolt.x * 4.0); (_part.ground as Node3D).basis = Basis(cockpit.axis, -cockpit.turn_of(_deep.y))
@@ -242,7 +244,7 @@ func reach(what: String) -> bool:
 	var c: Dictionary = rec.controls[what]; var k: String = c.hand
 	if not _held or _busy.has(k) or (what == "sonar" and cockpit.ready() < 1.0) or (what == "call" and not is_instance_valid(atlas)): return false
 	_busy[k] = {"what": what, "t": 0.0, "done": -1.0}; var her = _her()
-	if her != null and _part.has(c.node): her.hold(k, c.grip, _part[c.node])
+	if her != null and _part.has(c.node): her.hold(k, c.grip, _part["knob" if c.has("knob") else c.node])
 	return true
 func _do(what: String) -> void:
 	match what:
@@ -381,7 +383,7 @@ func over() -> float: return 0.0 if fault_dash else smoothstep(BENDS.x, BENDS.y,
 var fault_dash := false
 func _follow(f: Dictionary, _t: float) -> Dictionary:
 	if _cam_w <= 0.0 and _free: return f
-	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
+	var w := smoothstep(0.0, 1.0, _cam_w); var o := f.duplicate(); o.hers = 1.0 - w; o.yaw = _view.x; o.pitch = _view.y; var c: Dictionary = rec.camera
 	o.pos = (f.pos as Vector3).lerp(sub.pos + Vector3.UP * 0.1, w); o.vel = velocity; o.speed = velocity.length(); o.max_speed = sub.config.boost_max_speed; o.is_boosting = sub.is_boosting and w > 0.5
 	var level := 1.0
 	if girl_aboard() and act().phase == "seated": 
@@ -472,6 +474,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("stick"): _stick.append(mi)
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
+			if lod == 0 and String(mi.name) == "lever" and rec.controls.lamps.has("knob"): var knob := Node3D.new(); mi.get_parent().add_child(knob); _part["knob"] = knob      # the finger goes with the knob and does not turn with the lever, or her wrist bends as it is thrown
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.
