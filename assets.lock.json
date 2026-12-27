@@ -22787,38 +22787,38 @@
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_col.res",
-   "md5": "89a634f73c96a1efff5a3bbd7826c181",
-   "bytes": 311342,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_col.res",
+   "md5": "dfba83ae6a3323b2879b25b407a879e2",
+   "bytes": 309084,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_parts.res",
-   "md5": "6540fe7926e2ea286f70d1eb9a98b7fb",
-   "bytes": 36283439,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_parts.res",
+   "md5": "d028fdc8d17de541499927252f71bb54",
+   "bytes": 36938438,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_polyps.res",
-   "md5": "4c322a1df045529e96067aeb72f95019",
-   "bytes": 30300825,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_polyps.res",
+   "md5": "f4b3fd6151a0fc4682961c46cd86f226",
+   "bytes": 36024264,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_shade.res",
-   "md5": "57940caeeb468477bd45036cdeec8baf",
-   "bytes": 1886445,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_shade.res",
+   "md5": "c5bdb3b25f8cc0207124f302ad0ef398",
+   "bytes": 1866642,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/light.res",
-   "md5": "6d79258116dd8b6d2bf25d4882dd8e40",
-   "bytes": 15532950,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/light.res",
+   "md5": "1285adaae4b80cc660ab9bf9dd3a79e3",
+   "bytes": 15683905,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
@@ -34198,59 +34198,108 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "d8ebd2ec0e7e803babe68467b38e7eff",
-   "bytes": 8847056,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "28d230240eec9dfd7de7710aee9a33e8",
+   "bytes": 9967732,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "1df15d62f66225f769f34c50bfd1cd53",
    "bytes": 91550,
-   "store": "project files assets/girl/light_r10.tar",
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "d305b5ae446ba38690bc3d4e376e2f68",
    "bytes": 408119,
-   "store": "project files assets/girl/light_r10.tar",
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
-   "md5": "3d72419d83e67b63f899f3a32df9b0fe",
-   "bytes": 1128066,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "fb75403383122054eabecd1f79b80df5",
+   "bytes": 2122044,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
-   "md5": "c01ee44e59022110ecc768588d3ced9e",
-   "bytes": 1447811,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "03599a7cb7d8fc6acf7b44ed2cfc69d6",
+   "bytes": 1451289,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "18c297aa4ed66879a35c2e906fe04d5d",
-   "bytes": 1600558,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "6feef215cf00d15f776c641355b8e619",
+   "bytes": 1603266,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "ec6354fc20dc5a45d209eaf43d92deba",
-   "bytes": 1965126,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "88dfb25c6a0718edcc1e793ca5adcec0",
+   "bytes": 1823424,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
-   "md5": "feb3ad959cd9bb4a7c6b20ca62808f96",
-   "bytes": 3023088,
-   "store": "project files assets/girl/light_r10.tar",
+   "md5": "b48e2e02d91908d83886d65f060df548",
+   "bytes": 3252826,
+   "store": "project files assets/girl/light_r11.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0.glb",
+   "md5": "26cb4bf8fe6947c4194866b26876d857",
+   "bytes": 1920604,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0_m.png",
+   "md5": "fea87c0a9ad143952814b30baae998cb",
+   "bytes": 428917,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_0_n.png",
+   "md5": "7bd9c127071c47f4077f51f9d6fd8dcc",
+   "bytes": 881263,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1.glb",
+   "md5": "541693904126d2e1a317b2b5d9fcfe59",
+   "bytes": 542760,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1_m.png",
+   "md5": "18c851554b2c255a0b5eb99ac107c03d",
+   "bytes": 125960,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_1_n.png",
+   "md5": "47f3ade02849a37ab2ba01827112a1ff",
+   "bytes": 258095,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/pack/pack_2.glb",
+   "md5": "ff008faed455226c295a29f1b70f4dc6",
+   "bytes": 105108,
+   "store": "project files assets/girl/pack_r1.tar",
+   "built_by": "engine/godot/tools/girl_pack (README.md)"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
@@ -34540,101 +34589,52 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
-   "md5": "f16da4193f13041ce1af9e4efd0625db",
-   "bytes": 10579584,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
-   "md5": "cdbd50424fd697897597a265c818a58b",
-   "bytes": 2378388,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
-   "md5": "51b4b7a98f19e95303306e36ebbd59d1",
-   "bytes": 378000,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
-   "md5": "1096fecfe82d7be2060db95fdd392b8e",
-   "bytes": 299584,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
-   "md5": "a17bbe4debb3952c25390424a66901ca",
-   "bytes": 41200,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
-   "md5": "536e73dec3e0397281f876d20fca510d",
-   "bytes": 15376,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
-   "md5": "5946332cd91dc53bcf76ba346d6ce0ac",
-   "bytes": 7475,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r1_dec26/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "ffe3033025138ad7d0213a4b7b89691e",
-   "bytes": 2688352,
-   "store": "project files assets/vessel/r10/",
+   "md5": "e66793fba4b1b2a63b8eedf178e2bc09",
+   "bytes": 3132076,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "82c792ee5fce2d4d0bd6d351abec0ff5",
-   "bytes": 1112916,
-   "store": "project files assets/vessel/r10/",
+   "md5": "97d04563e0c6d432aafba97b35244146",
+   "bytes": 1347624,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "175ddbba837bfe5a71de86bfcc1a3348",
-   "bytes": 362856,
-   "store": "project files assets/vessel/r10/",
+   "md5": "7a0be06211c77554f2bc15bb3b185df7",
+   "bytes": 461708,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "c70575ab57b35c1c8a33fc1bb6c556a4",
-   "bytes": 1537413,
-   "store": "project files assets/vessel/r10/",
+   "md5": "a1c69707f3731303eeff42651966072f",
+   "bytes": 1330734,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "68f0c3dd533544e8fd3d53715b78a064",
-   "bytes": 4566076,
-   "store": "project files assets/vessel/r10/",
+   "md5": "b70daccef2a771ea5616ecced78a1b15",
+   "bytes": 3762106,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "87b5ee6146247c0eebed50d572c43920",
-   "bytes": 513978,
-   "store": "project files assets/vessel/r10/",
+   "md5": "9e4d2464fb23c3c128f15977ed76a3d1",
+   "bytes": 469616,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "7449c62bb6578b95cf381787c40f4e31",
-   "bytes": 1320635,
-   "store": "project files assets/vessel/r10/",
+   "md5": "1428a39e8aab57e11f2c219276baf41c",
+   "bytes": 1209268,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
@@ -39381,6 +39381,55 @@
    "md5": "0134e3c02026df070fcb51ed976113e1",
    "bytes": 52367,
    "store": "project files assets/creatures/caranx_melampygus_nemo/r18_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
+   "md5": "a6e23c19bdd63ee804ea45615d96e60d",
+   "bytes": 10981176,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
+   "md5": "70471935b410ac063908e7cfce478c6f",
+   "bytes": 2523744,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
+   "md5": "34b599cafe7a6555a7042a90255b49f6",
+   "bytes": 370620,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
+   "md5": "31459101e6e7509e4f782f409a9fb5ae",
+   "bytes": 292668,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
+   "md5": "7167a51548959eee276caed5ac9032ac",
+   "bytes": 41517,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
+   "md5": "5c61e03ece79c38b08072adf87a0d2cb",
+   "bytes": 13198,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
+   "md5": "dba1af9810c3122ea9f4771694b61248",
+   "bytes": 8503,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r2_dec27/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]

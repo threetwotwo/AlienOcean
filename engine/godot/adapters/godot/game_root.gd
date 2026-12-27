@@ -108,7 +108,7 @@ func _ready() -> void:
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
-	_build_lagoon()
+	FirstPicture.rest(get_tree()); _build_lagoon(); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
 		sea = world_root.make_surface(); add_child(sea)
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
@@ -148,6 +148,7 @@ func _ready() -> void:
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
+	FirstPicture.rest(get_tree())
 	ready_done = true
 
 ## A fish school (fish school thread's FishSchool, M31) plugged into the registry. Returns the node, or null when the
@@ -268,7 +269,7 @@ func _physics_process(_delta: float) -> void:
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.request(_shot_for(girl.mode_name()))
-		cam.lie = girl.lie_share(); cam.stand = girl.stand_share()
+		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
 		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)

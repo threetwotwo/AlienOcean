@@ -35,6 +35,10 @@ if [ "$SWAP_GB" -gt 0 ] && [ "$(id -u)" = 0 ] && [ -z "$(swapon --show --noheadi
 fi
 # Python modules the judges import (made_vs_drawn.py needs scipy; a fresh cloud container has numpy + PIL but not scipy, 23 Dec)
 for m in numpy PIL scipy; do python3 -c "import $m" 2>/dev/null || pip install -q "$([ $m = PIL ] && echo pillow || echo $m)" > /dev/null 2>&1 || echo "python: could not install $m"; done
+# Vulkan headers for the handover suite's counting layer (27 Dec: handover_count/run.sh compiles layer.c against vk_layer.h)
+if [ ! -f /usr/include/vulkan/vk_layer.h ] && [ "$(id -u)" = 0 ]; then
+  (apt-get install -y -q libvulkan-dev > /dev/null 2>&1 || { apt-get update -q > /dev/null 2>&1 && apt-get install -y -q libvulkan-dev > /dev/null 2>&1; }) || echo "apt: could not install libvulkan-dev"
+fi
 ASSETS_OK=1
 python3 ../../tools/fetch_assets.py --root "${ASSET_ROOT:-/mnt/project-files}" > "$OUT/assets.txt" 2>&1 || { ASSETS_OK=0; echo "assets: $(tail -1 "$OUT/assets.txt")"; }
 "$G" --headless --path . --import > "$OUT/import.log" 2>&1
@@ -84,6 +88,10 @@ suite reef_aside_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --
 suite sand_tiles $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_sand_tiles.gd
 suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_sand_tiles.gd -- --fault"
 # corals are not shaded by their own light copies (Gary 26 Dec: dark slits on a pink thicket), and the check catches the way it was
+# a shader hands over at most 31 values on an Apple chip, 32 here (27 Dec: the corals' had 32, the garden crashed on the Mac alone)
+suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
+# no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
+suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh
 suite reef_cast $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd
 suite reef_cast_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd -- --fault --levels=0,2 --only=kf_thicket_f3"
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
