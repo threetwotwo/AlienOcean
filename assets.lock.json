@@ -43339,17 +43339,17 @@
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees_rocks_r1/bank.glb",
-   "md5": "3d74506af19d20979f3e268b38b6cc67",
-   "bytes": 926480,
-   "store": "project files assets/world/coral_trees_rocks_r1/",
+   "path": "engine/godot/assets/world/coral_trees_rocks_r2/bank.glb",
+   "md5": "60e0e46fe632a198391daaff915c1999",
+   "bytes": 930412,
+   "store": "project files assets/world/coral_trees_rocks_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees_rocks_r1/bank.sand",
-   "md5": "2079a8d73f6f27251bb7b0ceb210bffc",
+   "path": "engine/godot/assets/world/coral_trees_rocks_r2/bank.sand",
+   "md5": "f8288532a7379dc114d6e1e77a826bb4",
    "bytes": 268244,
-   "store": "project files assets/world/coral_trees_rocks_r1/",
+   "store": "project files assets/world/coral_trees_rocks_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   }
  ]
