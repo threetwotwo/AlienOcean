@@ -56,7 +56,7 @@ var _trail := 0.0
 var _dust := 0.0
 var _puff := 0.0
 var _side := 0
-const JET_AIR := 190.0            # /s: the jets' fine bubbles at full push
+const JET_AIR := 110.0            # /s: the jets' fine bubbles at full push
 var _splashes: Array = []
 var _motes = null
 var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, thin stream; Gary 28 Nov 12:08Z, lush looked too big in game) | lush (fuller plume); AO_EXHALE=lush
@@ -172,8 +172,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	var t_cap := BM.time_to_cap(p.y, v.y, a_cap, w, tau, cap, draft)
 	var dwell := rng.randf_range(0.10, 0.6) if kind == 0 else rng.randf_range(3.0, 8.0)
 	var t_end := minf(t_cap + dwell, most)
-	var i := slot
-	slot = (slot + 1) % SLOTS
+	var i := _free(t)
 	var xf := Transform3D(Basis(v, drift_at(t), Vector3(t - epoch, a0, cap)), p)
 	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + t_end
 	multimesh.set_instance_transform(i, xf)
@@ -195,7 +194,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 func froth(p: Vector3, v: Vector3, r: float, thick: float, life: float, t: float, source := "froth", tau := 0.4, kind := 2.0, clear := 0.0, rise := 0.09) -> void:
 	var wy := _water_y(p)
 	if p.y >= wy - 0.01: return
-	var i := slot; slot = (slot + 1) % SLOTS
+	var i := _free(t)
 	var xf := Transform3D(Basis(v, drift_at(t), Vector3(t - epoch, r, wy)), p); var w := rise if kind < 2.5 else -0.03
 	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life
 	multimesh.set_instance_transform(i, xf); multimesh.set_instance_custom_data(i, Color(life, life, w, tau)); multimesh.set_instance_color(i, Color(rng.randf(), kind, clear, thick))
@@ -207,13 +206,13 @@ func gulp(p: Vector3, v: Vector3, air: float, t: float, source := "exhale", cap 
 	var k := pow(maxf(air, 0.05), 1.0 / 3.0)
 	if is_nan(cap): var cp := find_cap(p); cap = cp.y; kind = cp.kind
 	emit(p, v * 0.9, _log_uniform(9.5, 12.0) * k, t, cap, kind, source, MAX_LIFE, 0.10)
+	for j in int(round(lerpf(4.0, 7.0, rng.randf()) * k)):
+		emit(p + _ball(0.012 * k), v * rng.randf_range(0.6, 1.0) + _ball(0.10), _log_uniform(3.8, 8.0) * k, t + rng.randf() * 0.08, cap, kind, source, MAX_LIFE, rng.randf_range(0.10, 0.22))
 	for j in int(round(lerpf(3.0, 6.0, rng.randf()) * k)):
-		emit(p + _ball(0.012 * k), v * rng.randf_range(0.6, 1.0) + _ball(0.10), _log_uniform(3.4, 6.6) * k, t + rng.randf() * 0.10, cap, kind, source, MAX_LIFE, rng.randf_range(0.08, 0.20))
-	for j in int(round(lerpf(5.0, 9.0, rng.randf()) * k)):
 		emit(p + _ball(0.016 * k), v * rng.randf_range(0.4, 1.0) + _ball(0.13), _log_uniform(0.9, 2.6), t + rng.randf() * 0.16, cap, kind, source, MAX_LIFE, rng.randf_range(0.03, 0.14))
 	froth(p + v * 0.03, v * 0.8, 0.032 * k, 0.75, rng.randf_range(0.5, 0.8), t, source + "_froth")
 	# a real diver's breath is a tall column of many small bubbles (Ifremer's photos): they come up behind the big ones, loose, for two metres and more
-	for j in 2: froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.060 * k, 1.6, rng.randf_range(2.8, 4.6), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
+	for j in 2: froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.052 * k, rng.randf_range(0.6, 1.3), rng.randf_range(2.8, 4.6), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
 
 ## a whole breath at once (the lab): gulps close together at first, then apart
 func breath_out(p: Vector3, v: Vector3, amount: float, t: float) -> void:
@@ -241,6 +240,14 @@ func find_cap(p: Vector3) -> Dictionary:
 	return {"y": wy, "kind": 0}
 
 ## the newest places filled, for a stage to print: where and how fast each left, how old
+## the next slot whose air is gone: with the jets on some 370 are born a second, and her breath, on its way up for ten seconds and more, must not be written over
+func _free(t: float) -> int:
+	for k in 256:
+		if _rec_end[slot] + 0.25 < t: break
+		slot = (slot + 1) % SLOTS
+	var i := slot; slot = (slot + 1) % SLOTS
+	return i
+
 func newest(n := 6) -> Array: return range(n).map(func(k): var x: Transform3D = _xf[posmod(slot - 1 - k, SLOTS)]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(posmod(slot - 1 - k, SLOTS)), x.basis.z.y])
 
 func _water_y(p: Vector3) -> float:
@@ -332,17 +339,19 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 			var out: Vector3 = (nz[q][1] as Vector3) * 2.6 + vel * 0.25
 			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.35, 0.7), t - dt * rng.randf(), "jet_froth", 0.22)
 			for k in 9: emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.18), _log_uniform(1.6, 7.0), t - dt * rng.randf(), wy, 0, "sprint_burst", rng.randf_range(1.6, 3.4))
-	_puff += dt * 220.0 * push
+	# a real stream is never even: it comes in surges, each jet in its own time
+	_puff += dt * 260.0 * push * (1.0 + 0.42 * sin(t * 23.0) + 0.38 * sin(t * 9.7 + 1.3))
 	while _puff >= 1.0:      # the fine air, as loose beads that the water carries a way and then leaves hanging behind her
 		_puff -= 1.0; _side = 1 - _side; var g := rng.randf(); var way: Vector3 = nz[_side][1]
-		froth(nz[_side][0] - vel * dt * g + way * 0.03, vel * 0.22 + way * (1.0 + 2.0 * push) * rng.randf_range(0.6, 1.0) + _ball(0.10), rng.randf_range(0.028, 0.070), rng.randf_range(1.3, 2.4) * (0.7 + 0.3 * near_top), rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.28, 2.0, rng.randf_range(0.80, 1.0), 0.16)
+		var shed := _ball(0.26); var away: Vector3 = ((nz[_side][0] as Vector3) - nz[1 - _side][0]).normalized(); shed -= away * minf(shed.dot(away), 0.0) * 1.7      # her legs are in the way on the inner side: what would go there slides off outward
+		froth(nz[_side][0] - vel * dt * g + way * 0.005, vel * 0.22 + way * (1.0 + 2.0 * push) * rng.randf_range(0.6, 1.0) + shed, rng.randf_range(0.026, 0.075), rng.randf_range(1.3, 2.4) * (0.7 + 0.3 * near_top), rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.28, 2.0, rng.randf_range(0.80, 1.0), 0.16)
 	_trail += dt * JET_AIR * push * push * near_top
 	while _trail >= 1.0:
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]
 		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := to.cross(Vector3.UP if absf(to.y) < 0.9 else Vector3.RIGHT).normalized()
 		var off := side * cos(turn) + side.cross(to) * sin(turn)      # they leave the fan's rim, so each thread is a loose screw
 		# most are beads of a millimetre or two that the water carries off; some are big enough to be seen one by one, slip out of it, hang behind her and rise
-		var big := rng.randf(); var mm := _log_uniform(0.7, 1.9) if big < 0.62 else (_log_uniform(1.9, 4.2) if big < 0.93 else _log_uniform(4.2, 7.5))
+		var big := rng.randf(); var mm := _log_uniform(0.7, 1.9) if big < 0.40 else (_log_uniform(1.9, 4.2) if big < 0.86 else _log_uniform(4.5, 9.5))
 		emit(nz[_side][0] - vel * dt * f + off * 0.018 + to * 0.02, vel * 0.25 + to * (1.2 + 2.2 * push) * rng.randf_range(0.55, 1.0) + off * 0.22 + _ball(0.14), mm, t - dt * f, wy, 0, "sprint_trail", rng.randf_range(0.6, 1.4) if mm < 1.9 else rng.randf_range(1.4, 3.2))
 	_stir(nz, vel, push, dt, t)
 
@@ -380,9 +389,12 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		emit_burst(c, 0.45, n, Vector3(0, -0.35 * impact, 0), 0.35, 1.2, 9.0, t, t + 0.25, "plunge")
 		var cp := find_cap(c)
 		for k in int(26.0 * hard): emit(Vector3(p.x, wy - 0.12, p.z) + _ball(0.10) * Vector3(1, 0.4, 1), Vector3(rng.randfn() * 0.25, -rng.randf_range(0.3, 1.7) * hard, rng.randfn() * 0.25), _log_uniform(4.0, 10.0), t + rng.randf() * 0.25, cp.y, cp.kind, "plunge", MAX_LIFE, -0.25)      # the air that comes out of the froth in pieces
-		for k in int(14.0 * hard) + 6:
-			var off := _ball(0.11); off.y = 0.0; var mid := exp(-off.length_squared() / 0.03); var late := rng.randf()
-			froth(Vector3(p.x, wy - 0.10, p.z) + off, Vector3(off.x * 1.1, -(0.35 + 1.9 * mid * (1.0 - 0.6 * late)) * hard, off.z * 1.1), rng.randf_range(0.09, 0.20), rng.randf_range(0.6, 0.95), rng.randf_range(0.8, 2.0), t + late * 0.22, "plunge_froth", 0.42)
+		# the froth goes down in a few torn fingers of uneven length, wide under the surface and thin at their tips (a dive on film is a ragged plume, never a ball)
+		var tips: Array = []
+		for k in rng.randi_range(4, 6): var a := TAU * rng.randf(); tips.append(Vector3(cos(a) * rng.randf_range(0.05, 0.55), -rng.randf_range(0.7, 2.6), sin(a) * rng.randf_range(0.05, 0.55)) * hard)
+		for k in int(44.0 * hard) + 12:
+			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
+			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")
 		ring(Vector3(p.x, wy, p.z), 1.5, t)
 	else:         # surfacing: the water runs off her and takes a little air down

@@ -345,7 +345,7 @@ void vertex() {
 		v_tr = exp(-cw * dist);
 		v_glow = w_glow(f, zc, dist);
 		if (froth) {      // it spreads as it slows
-			float R1 = a0 * (0.55 + 0.75 * (1.0 - exp(-tc / 0.35)) + 0.35 * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.012, COLOR.b), tc) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
+			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
 			A = R1; rpx = A / (max(dist, 1e-4) * pix);
 			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? -2.0 : -1.0);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
@@ -356,7 +356,7 @@ void vertex() {
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];
 		v_rpx = rpx; v_z = z; v_wp = wp;
 		v_sig = clamp(2.0 / max(rpx, 1e-3), 0.0524, 0.35);
-		float born = clamp(t / 0.03, 0.0, 1.0);
+		float born = froth ? 1.0 : clamp(t / 0.03, 0.0, 1.0);
 		v_alpha = born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (1.0 - smoothstep(30.0, 45.0, dist));
 		if (v_alpha > 0.0) POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(wp, 1.0)).xyz);
 	}
