@@ -35,9 +35,9 @@ def lysmata_amboinensis(part, P, u, v, o):
         x = P[..., 0]; C, h = amber(P); low = PchipInterpolator([0, .35, .7, .95, 1.1], [.385, .385, .375, .365, .35])(np.clip(x, 0, 1.1)); C, h = band(C, h, low, .058 + .012 * ss(x, .95, .4), P); C = mix(C, CREAM, .30 * np.exp(-((1 - q) / .03) ** 2)); return np.where(inner[..., None], C * .55, C), h * ~inner
     if part == 'ring':
         i = o['i']; k = lerp(*o['at'], u); C, h = amber(P); low = PchipInterpolator([-.3, 0, 1, 2, 3, 4, 5, 5.6, 6.3], [.375, .375, .385, .44, .50, .59, .80, 1.15, 1.2])(np.clip(k, -.3, 6.3)); white = .064 - .0 * k; T_ = ss(np.abs(k - 5.50 - .10 * q), .24, .10) * .36 * (i == 5); white = np.where(k > 5.72, -.1, np.maximum(white, T_ - .05)) if i == 5 else white + 0 * k; C, h = band(C, h, low, white, P)
-        rim = np.exp(-((1 - u) / .030) ** 2) * (i > 0); C = mix(C, mix(C, CREAM, .5), .45 * rim * ss(q, low - .02, low + .05) + .06 * rim); C = C * (1 - .30 * np.exp(-((1 - u - .062) / .020) ** 2))[..., None]; under = np.where(u > o['lap'][0], np.exp(-np.maximum(u - o['lap'][0], 0) / .055), 1.) + np.where(u < o['lap'][1], np.exp(-np.maximum(o['lap'][1] - u, 0) / .055), 1.); C = C * mix(np.ones(3), A([.55, .42, .42]), np.clip(under, 0, 1) * .8); hem = np.exp(-((1 - q) / .035) ** 2) * (i < 5); C = mix(C, CREAM, .40 * hem); h = h + .0035 * rim; return np.where(inner[..., None], C * .55, C), h * ~inner
+        rim = np.exp(-((1 - u) / .030) ** 2) * (i > 0); C = mix(C, mix(C, CREAM, .5), .45 * rim * ss(q, low - .02, low + .05) + .14 * rim); C = C * (1 - .30 * np.exp(-((1 - u - .062) / .020) ** 2))[..., None]; under = np.where(u > o['lap'][0], np.exp(-np.maximum(u - o['lap'][0], 0) / .055), 1.) + np.where(u < o['lap'][1], np.exp(-np.maximum(o['lap'][1] - u, 0) / .055), 1.); C = C * mix(np.ones(3), A([.44, .32, .32]), np.clip(under, 0, 1) * .8); hem = np.exp(-((1 - q) / .035) ** 2) * (i < 5); C = mix(C, CREAM, .40 * hem); h = h + .0035 * rim; return np.where(inner[..., None], C * .55, C), h * ~inner
     if part == 'brow': C, h = amber(P); return mix(C, red(P), .8), h
-    if part == 'core': C, h = amber(P); C = mix(C, GLOW, .35); return C * .88, h
+    if part == 'core': C, h = amber(P); C = mix(C, HONEY, .45); return C, h
     if part == 'rostrum': d = (.62 - .2 * u) - np.where(b < 0, -b * 1.5, 0 * b) + .06 * m; C = mix(red(P), mix(AMBER, RED, .4), .3 * ss(-b, .5, 1.)); C = mix(C, WHITE, ss(np.where(b > .55, .3, b) + .55, .0, .12) * ss(b, .98, .80)); return C, .001 * f
     if part == 'telson': C = red(P); d = .60 * np.sin(np.pi * np.clip(u * .85 + .10, 0, 1)) * ss(u, .16, .42) - q + .05 * n; C = mix(C, WINE, .4 * np.exp(-((d + .04) / .05) ** 2)); C = mix(C, WHITE, ss(d, -.02, .03)); return C, .003 * np.sin(b * 9) * ss(u, .1, .3)
     if part == 'fan':
@@ -49,19 +49,19 @@ def lysmata_amboinensis(part, P, u, v, o):
         for s in spot: d = 1 - np.sqrt(s) + 3 * w; C = mix(C, WINE, .5 * np.exp(-((d + .09) / .09) ** 2)); C = mix(C, WHITE, ss(d, -.05, .07))
         C = mix(C, mix(CREAM, WHITE, .5), .75 * hem); return C, .0022 * ray
     if part == 'eye':
-        q3 = unit(P - o['c']); g = ss(u, o['edge'] - .02, o['edge'] + .02); C = mix(mix(CREAM, RED, .25 + .3 * n), WHITE, .5 * ss(np.sin(v * 2 * np.pi * 1.0 + .6), .5, .8)); k = q3 @ unit(A([.74, .64 * o['sd'], .16])); fac = np.abs(np.sin(q3[..., 0] * 46)) ** 12 + np.abs(np.sin(q3[..., 2] * 46)) ** 12
+        q3 = unit(P - o['c']); g = ss(u, o['edge'] - .02, o['edge'] + .02); C = mix(mix(CREAM, RED, ss(u + .1 * n, .34, .12)), WHITE, .6 * ss(np.sin(v * 2 * np.pi * 1.0 + .6), .5, .8)); k = q3 @ unit(A([.74, .64 * o['sd'], .16])); fac = np.abs(np.sin(q3[..., 0] * 46)) ** 12 + np.abs(np.sin(q3[..., 2] * 46)) ** 12
         B_ = mix(lin('#b98a4e'), lin('#7a4a22'), ss(k, -.5, .40)); B_ = mix(B_, lin('#e0a24a'), .0 * k); B_ = mix(B_, lin('#e3a13c'), .8 * ss(k, .60, .68)); B_ = mix(B_, lin('#050407'), ss(k, .74, .78)); B_ = mix(B_, lin('#2a1a10'), .35 * np.clip(fac, 0, 1) * ss(k, .6, .4)); hi = q3 @ unit(A([.70, .45 * o['sd'], .52])); B_ = mix(B_, lin('#dfeaf5'), .85 * ss(hi, .962, .978)); return mix(C, B_, g), .0006 * f * (1 - g)
     if part in ('feeler', 'horn', 'scale', 'palp'):
         C, h = amber(P); C = mix(C, GLOW, .42); C = mix(C, CREAM, .35 * ss(m, -.1, .7)); a = np.cos((v - .25) * 2 * np.pi)      # a = 1 on top
         if part == 'feeler': C = red(P); d = a - .80 + .10 * n; C = mix(C, WINE, .5 * np.exp(-((d + .08) / .08) ** 2)); C = mix(C, WHITE, ss(d, -.03, .05)); C = C * (1 - .35 * np.exp(-((1 - u) / .06) ** 2))[..., None]
-        if part == 'scale': C = mix(C, red(P), .30 * ss(u, .1, .5) * ss(q, .6, .2)); d = np.minimum(np.abs(q - .80), 1) ; C = mix(C, WHITE, .9 * ss(d, .16, .08) * ss(u, .05, .15)); h = h + .002 * np.sin(b * 16)
+        if part == 'scale': C = mix(C, red(P), .30 * ss(u, .1, .5) * ss(q, .6, .2)); d = np.minimum(np.abs(q - .80), 1) ; C = mix(C, WHITE, .95 * ss(np.abs(b * o.get('sd', 1) + .30), .30, .22) * ss(u, .05, .15) * ss(u, .97, .88)); h = h + .002 * np.sin(b * 16)
         if part == 'horn': C = mix(C, RED, .18 * ss(n, 0, .6)); C = mix(C, CREAM, .3 * ss(a, .75, .95))
-        if part == 'palp': C = mix(C, CREAM, .12 + .4 * ss(np.abs(np.sin(v * 2 * np.pi)), .35, .05)); C = mix(C, mix(ORANGE, GLOW, .5), .4 * ss(u, .6, 1.)); h = h + .0006 * np.sin(u * 40)
+        if part == 'palp': C = mix(C, CREAM, .30 * ss(np.abs(np.sin(v * 2 * np.pi)), .30, .05)); C = mix(C, HONEY, .4); h = h + .0006 * np.sin(u * 40)
         return C, h
     if part == 'whip':      # white rods of a thousand rings, red where they begin
         C = WHITE * (.95 + .05 * np.sin(u * o['long'] * 120))[..., None]; C = mix(red(P), C, np.clip(ss(u + .008 * n, .030, .11) + .75 * ss(np.sin(u * o['long'] * 60), .2, .8) * ss(u, .02, .05), 0, 1)); C = mix(C, mix(WHITE, HONEY, .5), .5 * ss(u, .7, 1.)); return C, .0012 * np.sin(u * o['long'] * 120)
     if part == 'limb':
-        C, h = amber(P); s = lerp(*o['span'], u); C = mix(C, GLOW, .30 + .25 * ss(s, .3, 1.)); j = np.exp(-((1 - u) / .06) ** 2) + np.exp(-(u / .05) ** 2); C = mix(C, mix(ORANGE, GLOW, .5), .45 * np.clip(j, 0, 1)); C = mix(C, CREAM, .22 * ss(np.cos((v - .25) * 2 * np.pi), .7, 1.))
+        C, h = amber(P); s = lerp(*o['span'], u); C = mix(C, GLOW, .22 + .22 * ss(s, .3, 1.)); j = np.exp(-((1 - u) / .06) ** 2) + np.exp(-(u / .05) ** 2); C = mix(C, mix(ORANGE, GLOW, .5), .45 * np.clip(j, 0, 1)); C = mix(C, CREAM, .22 * ss(np.cos((v - .25) * 2 * np.pi), .7, 1.))
         if o['key'] == 'jaw' and o['j'] >= 1: k = ss(np.cos((v - .25) * 2 * np.pi) + .12 * n, -.35, -.15) * ss(s, .33, .37); C = mix(C, WHITE, k)
         if o['key'] == 'pick' and o['j'] in (1, 2): C = mix(C, WHITE, .80 * ss(np.cos((v - .25) * 2 * np.pi) + .12 * n, .1, .3))
         if o['key'] == 'claw' and o['j'] == 3: C = mix(C, mix(ORANGE, WHITE, .5), .6 * ss(u, .5, .9))

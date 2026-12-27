@@ -40,7 +40,7 @@ class Shrimp:
         d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = CubicSpline(k, s.at(d['top'])), CubicSpline(k, s.at(d['hem'])), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
         def mid(u, b):
             q = np.clip((np.abs(b) - .55) / .45, 0, 1); m = (a + e) / 2; x = np.clip(m + (lerp(a, e, u) - m) * (1 + g['fan'] * q ** 1.5) + g.get('back', 0) * q ** 2, -.4, 6.35); lobe = 1 - .66 * (1 - np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 2.6, 0, 1))) * q ** 1.6 if i < 5 else 1.      # the flap ends in a round
-            return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (.042 if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
+            return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (.055 if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
         return mid
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
@@ -75,7 +75,7 @@ class Shrimp:
             sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
             for n, lift in (('inner', .012), ('outer', -.022)):
                 L_, w_, yaw = r['fan'][n]; y = np.deg2rad(yaw); d = ax * np.cos(y) + A([0, sd, 0]) * np.sin(y); acr = -ax * np.sin(y) * 1. + A([0, sd, 0]) * np.cos(y) - nrm * {'inner': .16, 'outer': .50}[n]; p0 = e3 + ax * .0 + A([0, sd * .075, 0]) + nrm * lift; bone('fan' + n + q, 'tail', p0); wo = _fn(A([(0, .30), (.2, .72), (.45, .98), (.70, 1.06), (.88, .90), (1, .45)]) * [1, w_]); wi = _fn(A([(0, .30), (.2, .66), (.45, .95), (.72, 1.12), (.90, .98), (1, .45)]) * [1, w_]); lo, hi = (wi, wo)
-                add('fan' + n + q, sheet(leaf([p0, p0 + d * L_ * .5 + nrm * .025, p0 + d * L_ - nrm * .01], acr, lo, hi, camber=.018), lambda u, b: .014 * (1 - .4 * u), 10, 8, face=nrm), 24, 16, 'fan' + n + q, 'fan', thin=lambda u, v, P: .35 + .5 * ss(u, .8, 1.), share=sh('fan' + n), dens=1.2, info=dict(outer=n == 'outer', sd=1))
+                add('fan' + n + q, sheet(leaf([p0, p0 + d * L_ * .5 + nrm * .025, p0 + d * L_ - nrm * .01], acr, lo, hi, camber=.018), lambda u, b: .011 * (1 - .5 * u), 10, 8, face=nrm), 24, 16, 'fan' + n + q, 'fan', thin=lambda u, v, P: .35 + .5 * ss(u, .8, 1.), share=sh('fan' + n), dens=1.2, info=dict(outer=n == 'outer', sd=1))
             pr = e3 + A([0, sd * .085, 0]) - nrm * .03; add('fanroot' + q, tube([pr - ax * .10, pr + ax * .02, pr + ax * .12 + A([0, sd * .035, 0])], [.055, .068, .052], [.04, .05, .034], nrm, 2., (.3, .4)), 9, 12, 'tail', 'fan', share=sh('fanroot'), dens=.7, info=dict(root=True))
             # eyes: a short stalk, a ball
             e = r['eye']; e0, e1 = side(e['root'], sd), side(e['at'], sd); rr = e['r']; d = unit(e1 - e0); bone('eye' + q, 'thorax', e0); full = np.linalg.norm(e1 - e0) + rr; h = 1 - 2 * rr / full
@@ -87,7 +87,7 @@ class Shrimp:
             for j, w in enumerate(f['whips']): s.whip('whip%s' % 'abc'[j], sd, w['line'], w['r'], 'whip', 'feelerc' + q, 5 if j < 2 else 2, sh('whip%s' % 'abc'[j]), 48 if j < 2 else 12)
             # second feelers: foot, broad scale with its thorn, stem, the longest whip
             f = r['antenna']; a, b = (side(p, sd) for p in f['foot']); bone('horn' + q, 'thorax', a); add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], [.055, .064, .062, .054], ends=(.3, .3)), 12, 20, 'horn' + q, 'horn', share=sh('hornfoot'), dens=.8)
-            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); add('scale' + q, sheet(leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02), lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5))
+            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); add('scale' + q, sheet(leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02), lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5), info=dict(sd=sd))
             for j, n, fn, span, L, _ in s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [(.044, .043), (.040, .030)], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8)
             s.whip('whipd', sd, f['whip']['line'], f['whip']['r'], 'whip', 'hornc' + q, 6, sh('whipd'), 64)
             # mouth: folded palps
@@ -97,7 +97,7 @@ class Shrimp:
                 nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]
                 if key[:3] == 'leg': j_ = s.rng.normal(0, .045, 2); pts[3] = pts[3] + [*j_, 0]; pts[4] = pts[4] + [*j_, 0]
                 for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key):
-                    own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.35, .45, .6, .75)[j], dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, beads=beads))
+                    own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.5, .6, .65, .75)[j], dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, beads=beads))
                     if l.get('pincer') and j == len(l['r']) - 1:      # the finger that moves
                         r0 = l['r'][j][0]; out = unit(np.cross(d, [0, 1., 0])) * r0; n2 = key + 'e' + q; bone(n2, nm[j - 1] + q, a + out * .9); add(n2, tube([a + out * 1.0 - d * r0 * .5, lerp(a, b, .5) + out * 1.9, b + out * .5], [r0 * .72, r0 * .70, r0 * .45, r0 * .12], ends=(.12, .08)), 9, 9, n2, 'limb', share=sh(key + 'e'), thin=.35, dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, beads=False))
                 # hip: two stout pieces out of the breast, between the hems of the back shell
