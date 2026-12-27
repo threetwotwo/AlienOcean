@@ -3,6 +3,7 @@
 ##   AS2 the same after she has turned as far as she may before the next pick, to each side.
 ##   AS3 the same for what the water's mirror sees: its corals and the shadows on them.
 ##   AS4 it is worth it: at full zoom at least 15 % of the coral triangles, the eye's and the sun's together, are left out.
+##   AS5 the same for the mirror, without the glass: at least 40 % of its coral triangles where she looks level.
 ##   --fault = the boxes shrunk to a tenth: AS1 or AS2 must fail.
 ## Needs a renderer (lavapipe will do). Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_reef_aside.gd [-- --fault]; five minutes, or --part=0/2 and --part=1/2
 extends SceneTree
@@ -27,7 +28,7 @@ func _shot() -> PackedByteArray:
 	var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_L8); return im.get_data()
 
 func _pick(tight: bool, view: Array) -> void:
-	ReefCell.eye_tight = tight; cell._pick(eye, view); cell._apply()
+	ReefCell.eye_tight = tight; ReefCell.glass_tight = tight; cell._pick(eye, view); cell._apply()
 
 static func _differ(a: PackedByteArray, b: PackedByteArray) -> int:
 	if a == b: return 0
@@ -64,18 +65,19 @@ func _run() -> void:
 	for q in [["up, domes", [1.0, 3.2, -6.7], [4.4, 6.2, -3.5]], ["up, way in", [-9, -13, -7.4], [-3, -5, -1.5]], ["up, ledge", [0.6, 4.5, -7.0], [2, 10, -3.0]]]: eyes.append([q[0], _p(q[1]), _p(q[2])])      # where the mirror shows the reef
 	for q in args: if q.begins_with("--only="): eyes = eyes.filter(func(e): return String(e[0]).begins_with(q.trim_prefix("--only=")))
 	for q in args: if q.begins_with("--part="): var kn := q.trim_prefix("--part=").split("/"); eyes = range(eyes.size()).filter(func(i): return i % int(kn[1]) == int(kn[0])).map(func(i): return eyes[i])      # (0/2 and 1/2 side by side)
-	var bad := {"still": [0, "", 0], "turned": [0, "", 0], "mirror": [0, "", 0]}; var full := [0, 0]; var us := []; var there := 0
+	var bad := {"still": [0, "", 0], "turned": [0, "", 0], "mirror": [0, "", 0]}; var full := [0, 0]; var glass := [0, 0]; var us := []; var there := 0
 	for e in eyes: for zoom: float in ([1.0, 1.8, 2.6] if String(e[0]).begins_with("domes") else [1.0, 2.6]):
 		cam.fov = Observe.fov_for(zoom); eye = e[1]; cam.look_at_from_position(eye, e[2])
 		for m in ReefCell._mats + [white]: m.set_shader_parameter("morph_eye", eye)
 		var view := cell._view(); if view.size() < 10: print("FAIL no sun in the view"); quit(1); return
 		var half := deg_to_rad(ReefCell.eye_margin(cam.fov) * 0.5); cell._set_fpx(view); var look := cam.global_basis; var shots := [["still", look, eye], ["turned", look * Basis(Vector3.UP, half), eye], ["turned", look * Basis(Vector3.UP, -half), eye], ["turned", look * Basis(Vector3.RIGHT, half), eye]]
-		if String(e[0]).begins_with("up"): var f := -look.z; f.y = -f.y; shots.append(["mirror", Basis.looking_at(f), Vector3(eye.x, 2.0 * top - eye.y, eye.z)])
+		if zoom == 1.0 or String(e[0]).begins_with("up"):      # the mirror's picture is wider than hers (SeaMirror.WIDER)
+			for q: Basis in ([look, shots[1][1], shots[3][1]] if String(e[0]).begins_with("up") else [look, shots[2][1]]): var f := -q.z; f.y = -f.y; var u := q.y; u.y = -u.y; shots.append(["mirror", Basis.looking_at(f, u), Vector3(eye.x, 2.0 * top - eye.y, eye.z)])
 		var before := []
 		for tight in [false, true]:
 			_pick(tight, view)
 			for k in shots.size():
-				cam.global_transform = Transform3D(shots[k][1], shots[k][2]); cam.cull_mask = own_mask if shots[k][0] != "mirror" else 1 | 1 << (SeaMirror.MIRROR_LAYER - 1)
+				cam.fov = Observe.fov_for(zoom) if shots[k][0] != "mirror" else rad_to_deg(2.0 * atan(tan(deg_to_rad(Observe.fov_for(zoom)) * 0.5) * SeaMirror.WIDER)); cam.far = 200.0 if shots[k][0] != "mirror" else SeaMirror.FAR_M; cam.global_transform = Transform3D(shots[k][1], shots[k][2]); cam.cull_mask = own_mask if shots[k][0] != "mirror" else 1 | 1 << (SeaMirror.MIRROR_LAYER - 1)
 				var im := await _shot()
 				if "--save" in args: vp.get_texture().get_image().save_png("/tmp/aside_%s_%.1f_%d_%s.png" % [e[0], zoom, k, tight])
 				if not tight:
@@ -84,18 +86,21 @@ func _run() -> void:
 				var d := _differ(before[k], im); var b: Array = bad[shots[k][0]]; b[2] += 1
 				if d > 0: print("    %s, zoom %.1f, %s %d: %d pixels differ" % [e[0], zoom, shots[k][0], k, d])
 				if d > b[0]: b[0] = d; b[1] = "%s, zoom %.1f" % [e[0], zoom]
-			cam.cull_mask = own_mask
+			cam.cull_mask = own_mask; cam.fov = Observe.fov_for(zoom)
 		var t0 := Time.get_ticks_usec(); cell._set_aside(eye, view, PackedFloat32Array()); us.append((Time.get_ticks_usec() - t0) / 1000.0)
-		var all := 0; var left := 0
+		var all := 0; var left := 0; var g_all := 0; var g_left := 0
 		for m in cell.draw_mm.size():
 			var t: int = cell.draw_mm[m].mesh.surface_get_array_index_len(0) / 3; var st: int = cell._sh_mm[m * 3].mesh.surface_get_array_index_len(0) / 3 if cell._sh_mm.has(m * 3) else 0
 			all += (t + st * 2) * cell._rows[m].size(); left += t * cell._eye_rows[m].size() + st * 2 * cell._lit_rows[m].size()
+			if cell._mi_mm.has(m): var gt: int = cell._mi_mm[m].mesh.surface_get_array_index_len(0) / 3; g_all += gt * cell._rows[m].size(); g_left += gt * cell._glass_rows[m].size()
+		if zoom == 1.0 and not String(e[0]).begins_with("up"): glass[0] += g_all; glass[1] += g_left
 		if zoom == 2.6: full[0] += all; full[1] += left
-		print("  %s, zoom %.1f: %d of %d thousand triangles left (%.0f s)" % [e[0], zoom, left / 1000, all / 1000, Time.get_ticks_msec() / 1000.0])
+		print("  %s, zoom %.1f: %d of %d thousand triangles left, mirror %d of %d (%.0f s)" % [e[0], zoom, left / 1000, all / 1000, g_left / 1000, g_all / 1000, Time.get_ticks_msec() / 1000.0])
 	us.sort(); print("ASIDE the job takes %.1f ms in the middle, %.1f at most" % [us[us.size() / 2], us[-1]])
 	var say := func(k: String) -> String: return "%d pictures, at most %d pixels differ %s" % [bad[k][2], bad[k][0], bad[k][1]]
 	check("AS1 the same picture without the corals beside it", bad.still[0] == 0, say.call("still"))
 	check("AS2 and after half a margin's turn", bad.turned[0] == 0, say.call("turned"))
 	check("AS3 and in the water's mirror", bad.mirror[0] == 0 and (there > 10000 or bad.mirror[2] == 0), say.call("mirror") + ", %d thousand pixels show something" % (there / 1000))
 	check("AS4 it leaves out enough", full[1] < 0.85 * full[0], "%.0f %% at full zoom" % (100.0 - 100.0 * full[1] / maxi(full[0], 1)))
+	check("AS5 and out of the mirror's picture", glass[1] < 0.6 * glass[0], "%.0f %% without the glass" % (100.0 - 100.0 * glass[1] / maxi(glass[0], 1)))
 	print("REEF ASIDE ", "GREEN" if fails == 0 else "RED"); quit(1 if fails else 0)
