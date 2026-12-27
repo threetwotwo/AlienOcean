@@ -12,6 +12,7 @@ enum State {SIT, TURN, HOP, DART, WATCH, FLEE}
 const DOING := ["sitting on its lookout", "shifting round on its seat", "hopping to another seat", "darting at something in the water", "looking at you", "gone behind the branch"]
 const DEF := {"fid_m": 1.5, "calm_v": 1.2, "still_k": 0.4, "rush_k": 2.8, "trust_k": 0.6, "trust_s": 25.0, "notice_m": 4.5, "trust_loss": 0.5, "sees_m": 6.0, "len": 0.18, "belly": 0.17, "stay_s": [6.0, 28.0], "pace": 0.42, "near_m": 0.7, "dart_m": [0.35, 0.8]}
 const TURN_S := 0.42                      # s: how long it takes to shift round by a quarter turn
+const NOSE_UP := 0.14                     # rad
 const WIDE := 0.5                         # rad: more than so far off its nose, and it shifts round before it leaves
 
 class One:
@@ -29,7 +30,7 @@ var night := 0.0
 var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _reach := 0.0
 
 func setup(places: Array, n: int, seed_: int, params := {}) -> void:
-	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; seats = places; var g := Nature.group(seed_, n, p.get("named", {})); var front := range(seats.size()).filter(func(k): return not seats[k].get("hide", false))
+	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; seats = places.map(func(q): return q.merged({"foot": q.up, "up": (q.up as Vector3).lerp(Vector3.UP, 0.7).normalized()}, true)); var g := Nature.group(seed_, n, p.get("named", {})); var front := range(seats.size()).filter(func(k): return not seats[k].get("hide", false))
 	for i in n:
 		var f := One.new(); f.i = i; f.bold = g.bold[i]; f.lively = g.lively[i]; f.curious = g.curious[i]; f.len = float(p.len) * _rng.randf_range(0.92, 1.06); f.spot = front[i % front.size()]; f.stay = _stay(f) * _rng.randf()
 		f.yaw = _out(f.spot) + _rng.randf_range(-0.4, 0.4); f.pos = _at(f, f.spot); f.up = seats[f.spot].up; f.face = _along(f.yaw, f.up); fish.append(f)
@@ -37,9 +38,9 @@ func setup(places: Array, n: int, seed_: int, params := {}) -> void:
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 func _to(f: One, s: int) -> void: f.state = s; f.t = 0.0; _say(f.i, State.find_key(s).to_lower())
 func _stay(f: One) -> float: return lerpf(p.stay_s[0], p.stay_s[1], pow(_rng.randf(), 1.6)) * Nature.rest_k(f.lively)
-func _at(f: One, k: int) -> Vector3: return seats[k].p + (seats[k].up as Vector3) * float(p.belly) * f.len
+func _at(f: One, k: int) -> Vector3: return seats[k].p + (seats[k].foot as Vector3) * float(p.belly) * f.len
 func _out(k: int) -> float: var o: Vector3 = seats[k].out; return atan2(-o.z, o.x)
-static func _along(yaw: float, up: Vector3) -> Vector3: var d := Vector3(cos(yaw), 0, -sin(yaw)); return (d - up * d.dot(up)).normalized()      # lying on its seat, whichever way that leans
+static func _along(yaw: float, up: Vector3) -> Vector3: var d := Vector3(cos(yaw), 0, -sin(yaw)); return ((d - up * d.dot(up)).normalized() + up * NOSE_UP).normalized()      # propped on its front fins, its nose up a little; on a slanting seat it holds itself more level than that is (27 Dec: on one that leans it hung head down)
 static func _yaw_of(d: Vector3) -> float: return atan2(-d.z, d.x)
 func reach_of(f: One) -> float: return _reach * Nature.mine(trust, float(p.trust_k), f.bold, f.curious)
 func _taken(f: One, k: int) -> bool: return fish.any(func(g): return g != f and g.spot == k)
