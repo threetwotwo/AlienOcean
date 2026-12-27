@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- In the game on Gary's card of 27 Dec, "Yes, put them in" (before, on the leaning trees: "Need rock work."). What it brings: a low shoulder of rock beside the way, clear of every root, and behind it a taller one with 33 fallen stones, sand drifted against both: `sandboxes/coral_trees/rocks.json`, sand and light grid in assets/world/coral_trees_rocks_r7.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
 - What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
 - How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.
