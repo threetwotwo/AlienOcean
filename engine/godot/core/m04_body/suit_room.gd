@@ -15,6 +15,7 @@ const GIVE_LEG := [0.016, 0.008, 0.004]          # thighs touch at the top, that
 const STEPS := 9
 const MORE := 1.4                                # each round goes a little farther than it must, or the last mm take for ever
 const CALM := [28.0, 12.0]; const CALM_LAND := [55.0, 14.0]      # rad/s: how the room follows when the pose changes its mind (a hand that passes her chin): gives way at an arm's own speed, comes back slowly, never a jump
+const MOST := 8.5                              # rad/s: no turn she gives is faster, wherever in a stroke a hard turn catches her sleeve (27 Dec 2026; 12 to 13 at some moments, an elbow 47 mm a tick)
 const HURRY := 1.3                               # times CALM's first: how fast it follows, giving way or coming back, while what she gives now lets the arm press (it had given way to her head, and kept to that as the stroke went on it stood 28 mm in the baggy jacket)
 const SPARE := 0.006                             # m of room more than it takes beside the trunk: she gives way for where the arm will be in a moment, where it is drawn is a few mm beside that
 const WISH := 0.2                                # how much keeping well clear of her head counts beside a sleeve that really presses
@@ -90,7 +91,9 @@ static func _w_of(q: Quaternion) -> Vector3:
 func _calm(x: Vector3, v: Vector3, to: Vector3, dt: float, hurry := 0.0) -> Array:
 	if hop: return [to, Vector3.ZERO]
 	var w: float = lerpf(pace[0] if (to - x).dot(to) > 0.0 else pace[1], pace[0] * HURRY, hurry)
-	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); return [to + (d + j) * e, (v - j * w) * e]
+	var d := x - to; var j := (v + d * w) * dt; var e := exp(-w * dt); var nx := to + (d + j) * e; var nv := (v - j * w) * e
+	if (nx - x).length() > MOST * dt: nv = nv.limit_length(MOST); nx = x + (nx - x).limit_length(MOST * dt)
+	return [nx, nv]
 static func _cap(q: Quaternion, most: float) -> Quaternion:
 	return _q(_w_of(q).limit_length(most))
 
