@@ -22822,6 +22822,27 @@
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/bank.glb",
+   "md5": "b3c0cafd8641d3469a3b25a2f750a123",
+   "bytes": 401328,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/bank.sand",
+   "md5": "5bc100a420baa15298b5dbd5acb115d3",
+   "bytes": 216740,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/light.res",
+   "md5": "996c7a5bf9ac51c3e5867428d3b07406",
+   "bytes": 15707780,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/blockout/place_light_in.gd, place_light.py, place_light_out.gd"
+  },
+  {
    "path": "engine/godot/assets/world/giants_r3/light.res",
    "md5": "53f70e698fbcb6a13b28682f4b25498f",
    "bytes": 15707781,
