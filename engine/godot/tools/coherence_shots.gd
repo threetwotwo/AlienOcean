@@ -527,12 +527,13 @@ const CORALPAINT := "coralpaint"
 const RAMP := "coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y)"      # (own_p = the coral's own paint, its stony foot as the level paints its stones)
 var _ramp_shaders := {}
 func _coral_paint(on: bool) -> void:
-	for m in ReefCell._mats:
+	for m in ReefCell._mats:      # (the materials of the light shadow copies stand among them and paint nothing: they have no ramp)
 		var sm := m as ShaderMaterial
-		if on: sm.shader = _ramp_shaders[sm]; continue
+		if on: sm.shader = _ramp_shaders.get(sm, sm.shader); continue
+		if not RAMP in sm.shader.code: continue
 		_ramp_shaders[sm] = sm.shader
-		if not RAMP in sm.shader.code: push_error("coherence_shots: the reef's material has no colour ramp to take away"); quit(2); return
 		var sh := Shader.new(); sh.code = sm.shader.code.replace(RAMP, "own_p"); sm.shader = sh
+	if _ramp_shaders.is_empty(): push_error("coherence_shots: the reef's materials have no colour ramp to take away"); quit(2)
 
 func _plant_fault() -> void:
 	# planted faults (look_check.py coherence must FAIL on these): a stand-in lit by its own rig, not the scene's light
