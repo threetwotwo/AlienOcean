@@ -382,6 +382,7 @@ echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"
 AO_GIRL_HEFT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL TURN FROM REST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TURN FROM REST planted fault caught"
+AO_GIRL_SCULL=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL ARMS IN THE TURN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL ARMS IN THE TURN planted fault caught"
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
