@@ -19,7 +19,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock'), os.path.join(HERE, '..', 'reef')]
 from finish_head import write_glb
 from rock_way import Cast, lay_down
-C, SHARE, MOST, LEAST, ROOF, CLEAR, THIN, LIE = 0.09, 0.40, 0.34, 0.03, 0.06, 0.003, 0.20, 0.30      # m: a cell; bank in shares of the rock; its height; rock higher than this over the ground is a roof; shaded sand over the ground; rock lower than this over the ground goes under
+C, SHARE, MOST, LEAST, ROOF, CLEAR, THIN, LIE, FLAKE = 0.09, 0.40, 0.34, 0.03, 0.06, 0.003, 0.20, 0.30, 0.04      # m: a cell; bank in shares of the rock; its height; rock higher than this over the ground is a roof; shaded sand over the ground; rock lower than this over the ground goes under
 KINDS = {5121: (np.uint8, 255.0), 5123: (np.uint16, 65535.0), 5125: (np.uint32, 1.0), 5126: (np.float32, 1.0)}
 
 
@@ -65,6 +65,12 @@ def bank(shells, ground, tree, rng, reef=()):
     down = 0.05 * np.clip((d - 0.8 * W) / (0.3 * W), 0, 1) * np.clip(1 - fan / 0.01, 0, 1); live = ((d < 1.15 * W) | ND.binary_dilation(fan > 0.002, iterations=2)) & ~bare      # (also right under the rock: left open there, a hollow of the ledge at her start showed the bare ground through the drift, and the drift's own cut edge)
     dark = 1 - 0.42 * np.exp(-d / (0.10 + 0.25 * np.clip(high, 0, 1))) * np.clip(high / 0.4, 0, 1) * np.clip((0.8 * W - d) / (0.4 * W), 0, 1); over = ND.gaussian_filter(((lo > ROOF) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[foot] = np.minimum(dark[foot], 0.62)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
+    rock = np.full(fine.shape, -99.0)
+    for v, f in shells: lay_down(v, f, a[0], a[1], C / 3, np.full(fine.shape, 99.0), rock)
+    for _ in range(4):      # rock that lies level with the sand comes through between its corners in flakes: each smaller than a hand is covered
+        c = rock - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1); lab, k_ = ND.label((c > -0.002) & (rock > -90))
+        if not k_: break
+        few = np.bincount(lab.ravel(), minlength=k_ + 1) < FLAKE / (C / 3) ** 2; few[0] = False; h = h + ND.maximum_filter(np.where(few[lab], c + 0.012, 0), 7)[::3, ::3]
     j, i = np.nonzero(live); ids = np.full(shape, -1); ids[j, i] = np.arange(len(j)); q = np.stack([ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]], -1).reshape(-1, 4); q = q[(q >= 0).all(1)]; V = np.stack([a[0] + i * C, a[1] + j * C, (G + h - down)[j, i]], 1)      # its edge dives under the drawn sand, but is lit as if it lay on it: lit as it dives, it drew a ring round every rock
     K = np.unique(F[k]); own = LinearNDInterpolator(P[K, :2], np.c_[N, col][K]); like = own(V[:, :2]); m = tree.query(V[:, :2])[1]; like = np.where(np.isfinite(like), like, np.c_[N, col][m]); base = like[:, :3]; base /= np.maximum(base[:, 2:], 0.2); hy, hx = np.gradient(h, C); flat = np.clip((0.8 * W - d) / (0.45 * W), 0, 1); flat = (flat * flat * (3 - 2 * flat))[j, i]; nn = base - np.stack([hx[j, i] * flat, hy[j, i] * flat, 0 * V[:, 2]], 1);      # where it ends it is lit exactly as the ground: a tilt of three degrees there drew its outline, seen when zoomed in
     nn /= np.linalg.norm(nn, axis=1, keepdims=True)
