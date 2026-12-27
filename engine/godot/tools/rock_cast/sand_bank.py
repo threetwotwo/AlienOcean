@@ -3,7 +3,7 @@
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
-  How high: two fifths of the rock beside it, 34 cm at most, and more on the upper side of a slope, where creeping sand is held. It fills what lies hollow near the ground, runs under the rock, and ends under the drawn sand, so no edge shows. Rock that stands less than 20 cm over the ground goes under (THIN), but for a hand round a coral: crumbs of it lay on the sand like pale discs, and the low lobes of a ledge like something spilt.
+  How high: two fifths of the rock beside it, 34 cm at most, and more on the upper side of a slope, where creeping sand is held. It fills what lies hollow near the ground, runs under the rock, and ends under the drawn sand, so no edge shows. Rock that stands less than 20 cm over the ground goes under (THIN), but for forty centimetres round a coral, whose rock has to show: crumbs of it lay on the sand like pale discs, and the low lobes of a ledge like something spilt.
   Where corals stand it stays low (a laid file with a "reef", as a garden's scene): drifted as high as elsewhere it drew the sand up over the ledge's rim, and 54 corals of the calm garden looked as if they grew out of sand again (rooted.py --seen).
   Shaded sand never lies level with the ground under it, and the drift goes on right under the rock: both let the bare ground through as bright shards with hard corners.
   UV2.x: the shade of the rock on it, 1 = open (look/ground_surface.gdshader contact_k). UV2.y = 2 over the fine sand, whose ripples are built as height: a drift with drawn ripples on top showed its outline there.
@@ -39,12 +39,12 @@ def groups(boxes, near=1.6):      # what stands together gets one bank
     return g
 
 
-def living(reef, a, n, G, up=0.35):      # the cells where a coral's body comes within a hand of the ground, and how free the sand is to rise there: 0 in them, 1 a third of a metre away; and to close over low rock: 1 a hand away
+def living(reef, a, n, G, up=0.35):      # the cells where a coral's body comes within a hand of the ground, and how free the sand is to rise there: 0 in them, 1 a third of a metre away; to close over crumbs of rock: 1 a hand away; to close over the low parts of a ledge: 1 at forty centimetres
     m = np.zeros(G.shape, bool)
     for V in reef:
         if (V[:, :2].max(0) < a).any() or (V[:, :2].min(0) > a + C * n).any(): continue
         q = ((V[:, :2] - a) / C).round().astype(int); k = (q >= 0).all(1) & (q < n).all(1); q, z = q[k], V[k, 2]; k = z < G[q[:, 1], q[:, 0]] + up; m[q[k, 1], q[k, 0]] = True
-    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1)
+    d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1), np.clip((d - 0.20) / 0.25, 0, 1)
 
 
 def bank(shells, ground, tree, rng, reef=()):
@@ -58,8 +58,8 @@ def bank(shells, ground, tree, rng, reef=()):
     if not foot.any(): return None
     d, near = ND.distance_transform_edt(~foot, return_indices=True); d *= C; high = ND.maximum_filter(np.where(foot, np.clip(hi, 0, 1.5), 0), int(0.5 / C) | 1); high = ND.gaussian_filter(high[tuple(near)], 3)
     gy, gx = np.gradient(ND.gaussian_filter(G, 8), C); dy, dx = np.gradient(ND.gaussian_filter(d, 3)); up = (dx * gx + dy * gy) / np.maximum(np.hypot(dx, dy), 0.2) / 0.45      # 1 = straight up a slope of 24 degrees from the rock
-    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free = living(reef, a, n, G); H = ND.gaussian_filter(np.clip(SHARE * high, LEAST, MOST) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
-    h = ND.gaussian_filter(H * np.clip(1 - d / W, 0, 1) ** 2, 1.0); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < THIN), hi + 0.02, 0), 3), 0.8) * near_free); down = 0.05 * np.clip((d - 0.8 * W) / (0.3 * W), 0, 1); live = (d < 1.15 * W) & ~bare      # (also right under the rock: left open there, a hollow of the ledge at her start showed the bare ground through the drift, and the drift's own cut edge)
+    r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free, far_free = living(reef, a, n, G); H = ND.gaussian_filter(np.clip(SHARE * high, LEAST, MOST) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
+    cover = lambda low: ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < low), hi + 0.02, 0), 3), 0.8); h = ND.gaussian_filter(H * np.clip(1 - d / W, 0, 1) ** 2, 1.0); h = np.max([h, cover(ROOF) * near_free, cover(THIN) * far_free], 0); down = 0.05 * np.clip((d - 0.8 * W) / (0.3 * W), 0, 1); live = (d < 1.15 * W) & ~bare      # (also right under the rock: left open there, a hollow of the ledge at her start showed the bare ground through the drift, and the drift's own cut edge)
     dark = 1 - 0.42 * np.exp(-d / (0.10 + 0.25 * np.clip(high, 0, 1))) * np.clip(high / 0.4, 0, 1) * np.clip((0.8 * W - d) / (0.4 * W), 0, 1); over = ND.gaussian_filter(((lo > ROOF) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[foot] = np.minimum(dark[foot], 0.62)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
     j, i = np.nonzero(live); ids = np.full(shape, -1); ids[j, i] = np.arange(len(j)); q = np.stack([ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]], -1).reshape(-1, 4); q = q[(q >= 0).all(1)]; V = np.stack([a[0] + i * C, a[1] + j * C, (G + h - down)[j, i]], 1)      # its edge dives under the drawn sand, but is lit as if it lay on it: lit as it dives, it drew a ring round every rock

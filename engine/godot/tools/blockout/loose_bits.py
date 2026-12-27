@@ -39,7 +39,7 @@ def tips(V, F, M, T, sand, seen=SEEN):      # V, F of one coral, M its seat, T r
     c = joined(H, len(X)); u, n = np.unique(c[H[:, 0]], return_counts=True); show = np.unique(H); r = []
     for q in u[u != u[n.argmax()]]:
         v = np.flatnonzero(c == q); wide = float(np.linalg.norm(np.ptp(W[v], axis=0)))
-        if .025 < wide < .3 and len(v) < (lab == lab[v[0]]).sum() and W[v, 2].max() > sand(W[v]).min():
+        if .025 < wide < .6 and len(v) < (lab == lab[v[0]]).sum() and W[v, 2].max() > sand(W[v]).min():
             m = W[v].mean(0); off = float(np.linalg.norm(W[np.setdiff1d(show, v)] - m, axis=1).min()) - wide / 2
             if off > ALONE: r.append((wide, m, off))
     return r
