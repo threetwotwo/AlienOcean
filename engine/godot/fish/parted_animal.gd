@@ -16,6 +16,7 @@ var _sway := Vector2.ZERO            # m the tail's end is bent to the side now,
 static func files_in(dir: String) -> bool: return ResourceLoader.exists(dir + FILES[0])
 
 func wear(dir: String, lod_m: Array) -> bool:
+	SeaFloorMap.mark_mover(self)      # it moves: no roof over the reef and none over itself (RockShade), no stale print on the floor map
 	_turn.resize(16); _tip.resize(16)
 	if not files_in(dir): return false
 	skin = ShaderMaterial.new(); skin.shader = preload("res://fish/parted.gdshader")

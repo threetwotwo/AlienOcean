@@ -11,7 +11,7 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | G5 | the rushed visitor frightens the snapper (it keeps away or leaves), and gets a second chance on coming back | the meeting is about how she moves |
 | G6 | the whole stay of the slow visitor takes 3 to 6 minutes* | one short calm visit |
 | G7 | she can't pass through stones or corals over 25 cm; soft corals give way | a real place |
-| G8 | every piece of the garden lead's scene stands at its place (5 taken out for the clownfish) | the picture is the lead's, not ours |
+| G8 | every piece of the garden lead's scene stands at its place (5 taken out for the clownfish) and so do the big rocks on the way out with their rubble and sand (way_out.json) | the picture is the lead's, not ours |
 | G9 | the key view under 6 million triangles in all passes | the lead's mark |
 | G10 | the place's own work under 0.6 ms a tick (cloud machine, quiet) | |
 | G11 | on Gary's M1 Pro: Performance 16.7 ms, Quality 25 ms on average | his pick, 24 Dec |
