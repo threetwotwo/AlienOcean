@@ -3,7 +3,7 @@
 ## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 420 [--out x.json]
 extends "res://tests/test_grey_garden.gd"
 const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
-	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [36.75, 12.9, -18.6]], 2.8]}
+	"limb": [[[41.5, 4.6, -17.6], [37.5, 3.7, -17.2]], 3.2], "fallen": [[[41.0, 4.6, -18.8], [39.0, 4.6, -19.7]], 1.9], "lawn": [[[41.5, 4.6, -17.2], [33.2, 6.1, -11.1]], 3.2], "cup": [[[41.5, 4.6, -17.2], [36.5, 12.9, -18.5]], 2.8]}
 const WHO := {"hawkfish": "limb", "squirrelfish": "limb", "shrimps": "fallen", "sergeant": "lawn", "clownfish": "cup", "batfish": ""}
 var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
 func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
@@ -52,7 +52,7 @@ func _row() -> Array:
 			var p: Vector3 = f.pos; if cam.is_position_behind(p): continue
 			var u := cam.unproject_position(p); if u.x < 0 or u.y < 0 or u.x > v.x or u.y > v.y or cam.global_position.distance_to(p) > 14.0: continue
 			if not g.services.world.ray(cam.global_position, p + (cam.global_position - p).normalized() * 0.07).is_empty(): continue
-			var tall: float = {"hawkfish": 0.15, "squirrelfish": 0.3, "shrimps": 0.09, "sergeant": 0.17, "clownfish": 0.09, "batfish": 0.45}[k]; one = maxf(one, tall / cam.global_position.distance_to(p) / (2.0 * tan(deg_to_rad(cam.fov) / 2.0)) * 1080.0)
+			var tall: float = {"hawkfish": 0.15, "squirrelfish": 0.3, "shrimps": 0.09, "sergeant": 0.17, "clownfish": f.get("len") if k == "clownfish" else 0.0, "batfish": 0.45}[k]; one = maxf(one, tall / cam.global_position.distance_to(p) / (2.0 * tan(deg_to_rad(cam.fov) / 2.0)) * 1080.0)
 		if one > (30.0 if k != "shrimps" else 18.0): seen_s[k] = seen_s.get(k, 0.0) + 0.1; biggest[k] = maxf(biggest.get(k, 0.0), one)
 	return []
 func _finish() -> void:
