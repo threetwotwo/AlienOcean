@@ -262,7 +262,7 @@ vec3 w_EH() {
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
 vec3 w_fill_h(float z, float up, float H) {   // over a floor H m down
 	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
-	vec3 eh = water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_floor_sun * water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// below the lagoon's floor (down a reef wall, open water) there is no sand under the point: what comes up is the deep
 	// water's own upwelling, pi x 1.8 Rrs x Ed (as w_deep_o draws the abyss), over the first 10 m past the floor. Before, the
@@ -293,7 +293,7 @@ global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thre
 vec3 w_bounce_deep(float z) {      // ... at depth z, on a face that looks straight down
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
-	vec3 eh = water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_floor_sun * water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * (1.0 - smoothstep(H, H + 10.0, z));
 }

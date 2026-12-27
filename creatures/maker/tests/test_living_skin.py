@@ -305,6 +305,9 @@ def test_a_bar_runs_part_of_the_way_up_a_fin():
     lay = lambda r: dict(kind='grown', express='soft', lab=[20., 0, -5], run_on=r, prepattern=dict(outlines=[[[0.3, -0.2], [0.4, -0.2], [0.4, 0.4], [0.3, 0.4]]]))
     got = fins._run_on(dict(paint=dict(grown=[lay(True), lay(0.38), lay(False)])))
     assert [g[5] for g in got] == [9.0, 0.38]
+    # 27 Dec: a bar black at the back and blue below lay on the back fin's foot as a blue disc; there it runs on in the colour it has at the back (`heart` with `down`), any other bar in its own
+    a, b, c = fins._run_on(dict(paint=dict(grown=[dict(lay(0.38), heart=dict(lab=[5., 0, 0], down=[-0.4, 0.8])), dict(lay(0.38), heart=dict(lab=[5., 0, 0])), lay(0.38)])))
+    assert a[6].max() < 0.5 * a[1].max() and np.allclose(b[6], b[1]) and np.allclose(c[6], c[1])
 
 
 def test_a_head_is_scaled_where_its_record_says():
@@ -613,6 +616,9 @@ def test_bare_flecks_are_round_on_a_steep_forehead():
     rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
     k = skin.flecks(np.c_[T.ravel(), W.ravel(), 0 * T.ravel()], T.ravel(), W.ravel(), z, dict(rec, bare=True), 0.14 / n).reshape(T.shape) > 0.5; L = label(k)[0]; full = [float((L[q] == i + 1).mean()) for i, q in enumerate(find_objects(L)) if (L == i + 1).sum() > 40]
     assert np.median(full) > 0.7 and np.std([np.sqrt((L == i + 1).sum()) for i in range(L.max())]) > 1.5          # a disc fills 0.79 of its box, a cut cell of skin about 0.6; and no two alike in size
+    P = np.c_[T.ravel(), W.ravel(), 0 * T.ravel()]      # (record flecks.vary: some black, some faint, not one stamp; blind judge, 27 Dec)
+    def dark(**w): k = skin.flecks(P, T.ravel(), W.ravel(), z, dict(size=0.008, group=[0.05, 1.0], fill=0.12, stray=0.12, bare=True, **w), 0.14 / n).reshape(T.shape); L = label(k > 0.05)[0]; return np.array([k[L == i + 1].max() for i in range(L.max())])
+    assert np.std(dark(vary=1.0)) > np.std(dark()) + 0.1 and np.percentile(dark(vary=1.0), 90) > 0.85 and dark(vary=1.0).min() > 0.1
 
 
 def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
@@ -638,6 +644,8 @@ def test_a_band_runs_on_only_over_a_fin_that_is_rooted_in_it():
     from creature_maker import fins as F
     root = np.c_[np.linspace(0.4, 0.86, 24), np.full(24, 0.2)]; box = lambda a, b: np.array([[a, -0.4], [b, -0.4], [b, 0.4], [a, 0.4]])
     assert F._stands_in(root, box(0.46, 0.62)) and not F._stands_in(root, box(0.90, 1.0)) and not F._stands_in(root, box(0.85, 1.0)) and F._stands_in(root, box(0.78, 0.9))
+    # (a mark drawn on the fin alone, beside the body, is the fin's own wherever it lies: a threadfin butterflyfish's eye spot and rim at the free corner of its back fin were dropped with the leaning bands)
+    body = type('B', (), dict(XEND=1.0, TOP=staticmethod(lambda x: 0 * x + 0.2), BOT=staticmethod(lambda x: 0 * x - 0.2))); at = lambda y: np.array([[0.9, y], [1.0, y], [1.0, y + 0.1], [0.9, y + 0.1]]); assert F._off_body(body, at(0.25)) and not F._off_body(body, at(0.05)) and not F._off_body(body, at(0.15))
 
 
 def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():

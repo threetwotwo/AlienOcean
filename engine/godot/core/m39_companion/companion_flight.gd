@@ -13,6 +13,7 @@ const KEEP := 0.95; const LONG := 0.45; const YIELD := 1.5; const YIELD_ROCK := 
 const LEAD := 1.40; const LEAD_UP := 0.10; const LEAD_COST := 0.5      # where a way is too narrow for two it swims before her and lights it
 const SHIP_AHEAD := 1.3; const SHIP_SIDE := 1.3; const SHIP_UP := 0.45; const SHIP_CLEAR := 0.42      # m before a ship's ball, beside and over its line; m of water between that ball and his middle
 const SHIP_SPEED := 9.5; const SHIP_THRUST := 15.0      # before a ship he opens his jets: it cruises at 5.6 m/s
+const CALL_THRUST := 28.0; const CALL_BRAKE := 11.0; const CALL_SHARP := 9.0      # called to a lid he comes straight in and brakes late (Gary 26 Dec 23:27Z: "Docking should feel more responsive and snappier too for gameplay")
 const MAX_SPEED := 5.2        # m/s; she sprints slower than this
 const THRUST := 7.0; const RAMP := 0.08                            # m/s2; s to follow a change of thrust
 const ROUND_HER := 0.95         # m: how wide he goes round her on his way to the other side
@@ -109,10 +110,12 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	# the flight itself in steps of 1/120 s at most, so it is the same at every tick rate; her place and the goal glide on with her
 	var fast: float = SHIP_SPEED if her.has("hull") else MAX_SPEED; var most: float = SHIP_THRUST if her.has("hull") else THRUST
 	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO      # over a lid he stands against the water at the ship's own speed, or he would hang half a metre behind it
+	if lands: most = CALL_THRUST
 	var n := maxi(1, ceili(dt * 120.0 - 1e-6)); var h := dt / n; goal -= hv * dt
 	for i in n:
 		goal += hv * h; var want := (hv + (goal - pos) * PULL).limit_length(maxf(fast, vel.length() * 0.98))
 		var sharp := 4.0
+		if lands: var way := goal - pos; var d := way.length(); want = (hv + way / maxf(d, 1e-4) * minf(sqrt(2.0 * CALL_BRAKE * d), d * 7.0)).limit_length(maxf(fast, vel.length() * 0.98)); sharp = CALL_SHARP
 		if not her.has("hull"): var free := want; want = _clear_of_her(want, her, dt - h * i); sharp += DODGE * minf(1.0, want.distance_to(free))      # giving way to her he does not wait
 		for o: Dictionary in ships: want = _clear_of(want, o.pos - o.vel * (dt - h * i), o.vel, o.r + SHIP_CLEAR)
 		if not wall.is_empty():      # and never faster toward rock than he can stop

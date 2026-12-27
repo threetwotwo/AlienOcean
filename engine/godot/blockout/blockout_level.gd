@@ -73,7 +73,7 @@ static func light_frame(surface_y: float) -> Transform3D: return Transform3D(Bas
 static func yaw_of(compass_deg: float) -> float: return -deg_to_rad(compass_deg)
 
 ## {spawn: feet, yaw, plugs: [nodes for GameRoot], schools, ground: heightfield params, height: Callable(x, z)}
-static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictionary:
+static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Callable()) -> Dictionary:
 	var g: Dictionary = rec.ground
 	var raw := Marshalls.base64_to_raw(FileAccess.get_file_as_string(String(rec.get("_dir", "res://")).path_join(g.file)).strip_edges())
 	var nx := int(g.nx); var ny := int(g.ny)
@@ -98,6 +98,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
+	if rec.has("light") or rec.has("water") or rec.has("sun"):
+		WorldRoot.set_light(rec, light_frame(surface_y), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
+	if lit.is_valid(): lit.call(fp)      # the world takes the light and the ground before anything is drawn
 	if rec.has("place"):
 		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	out.beside = []; var paint: Dictionary = rec.get("stones", {})
@@ -110,8 +113,6 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):
 		var n = load("res://adapters/godot/vessel_rig.gd").new(); n.start = Transform3D(Basis(Vector3.UP, yaw_of(float(q.get("yaw", 0.0)))), world(q.at, surface_y)); n.doors = out.plugs.filter(func(d) -> bool: return d is PlaceDoorS); parent.add_child(n); out.plugs.append(n)
-	if rec.has("light") or rec.has("water") or rec.has("sun"):
-		WorldRoot.set_light(rec, light_frame(surface_y), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var young = null
 	if rec.has("forest") and rec.forest.has("sapling"): young = load("res://blockout/blockout_young.gd").new(); young.setup(rec, out.forest, surface_y); parent.add_child(young); out.plugs.append(young)
 	var bl: Dictionary = rec.get("bed_lux", {})

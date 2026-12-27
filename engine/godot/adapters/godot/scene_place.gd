@@ -105,6 +105,8 @@ func _bank() -> Array:
 	var lit := b.size() - 20 >= int(h[3]) * int(h[4]) * 4      # (a file from before 27 Dec holds the rise alone)
 	return [ImageTexture.create_from_image(Image.create_from_data(int(h[3]), int(h[4]), false, Image.FORMAT_RGH if lit else Image.FORMAT_RH, b.slice(20))), Vector4(h[0], h[1], h[2], 1.0), lit]
 
+func _sand_at(x: float, z: float) -> float: return BlockoutKit.field_height(field, x, z)
+
 func _stones(list: Array, rubble: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
 	var bank := _bank(); var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
@@ -116,7 +118,8 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
-			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
+			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
+			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:

@@ -87,6 +87,7 @@ uniform float rub_on = 1.0;   // 0: coarse hard ground off (A/B; GroundBlend G.r
 varying vec2 substrate;
 varying vec3 wnorm;
 varying vec3 v_rn;      // the shading normal with the ripple relief (view space), for the sun in light()
+varying vec3 v_seam;     // "sand_seam": the soft dark foot of whatever stands on the sand (look/reef_light sun_in)
 varying vec3 v_sun_k;   // ripple fill: the sun's paint / the fill's paint (1 off sand): the sun keeps the ripple tone the fill loses
 varying float v_up;     // the fill's up share (fragment), so light() takes back out the same fill ratio ALBEDO carries
 // The streamed ground's LIVE tier (adapters/godot/terrain_cells.gd use_ground; all-angles look 5 Dec): the same CDLOD morph as
@@ -202,6 +203,7 @@ void fragment() {
 		ALBEDO *= mix(paint_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
 	if (pale_k > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), pale_k);
 	ALBEDO.r *= water_sand_red * mix(1.0, water_sand_deep_red, deep) * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
+	v_seam = water_sand_seam > 0.0 ? sun_in(screen_ao(SCREEN_UV), vec2(0.5, 0.92), water_sand_seam, vec3(1.0), 0.0) : vec3(1.0);
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, nf, z, up);
@@ -219,6 +221,7 @@ void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
 	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
+	if (LIGHT_IS_DIRECTIONAL) sun_k *= v_seam;
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	// ROUND 3a slope gain (sand thread 18 Dec; Journey's sand, Edwards GDC 2013): under water the refracted sun stays near vertical, so real

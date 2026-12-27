@@ -61,13 +61,22 @@ def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
     monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
 
 
-def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder():
+def test_a_belly_fins_foot_ends_in_its_fin_and_in_no_line(monkeypatch):
+    """its flesh climbs only a tenth of its rays: the skin it wears is gone at its upper edge all the same (a white stump under a sergeant major's belly, 27 Dec)."""
+    fin, skin, fm, sm = scene(256); n = 256; sm[0][:] = 235; fm[0][..., :3] = [150, 170, 205]; r = fin['free']; foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], UV=fin['UV'] * (1, 0.2), free=0.08 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n))
+    def step(): c = NF.root_skin(foot, skin, fm, sm)[0][0][::-1][:, col, 0].mean(1); return np.abs(np.diff(c[:int(0.3 * n)])).max(), c[1]
+    even, low = step(); assert even < 6 and low > 200, (even, low)      # (at the belly it is the belly's own white)
+    monkeypatch.setitem(foot, 'rise', 0 * r); assert step()[0] > 40      # planted: by its height alone
+
+
+def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder(monkeypatch):
     """the fin's colour comes down into a tail's foot along its rays in fingers (fin_foot FINGER). A pale stalk with a yellow tail (the snapper's lower corner, 25 Dec): along a ray it only ever turns yellower,
     and never back to pale in rungs. (Its V says where the skin it wears comes from, and that is read back again past half way: fin_foot OUT_FROM.)"""
     fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); n = 512; r = np.linspace(0, 1, 13).repeat(9); c = np.tile(np.arange(9), 13)
     b = np.clip((r - 0.3) / 0.7, 0, 1); b = np.clip(b + 0.22 * np.cos(np.pi * c) * 4 * b * (1 - b), 0, 1); foot = dict(fin, V=np.c_[0.15 + 0.05 * (0.5 - np.abs(r - 0.5)), fin['V'][:, 1], 0 * r], free=0.2 * b ** 1.3, rise=r, flesh=0.45)
     def back(**kw): m = NF.root_skin(dict(foot, **kw), skin, fm, sm)[0][0][:, int(0.06 * n):int(0.44 * n), 2][::-1]; return float((m - np.minimum.accumulate(m, 0)).max()), float(m[int(0.02 * n)].min()), float(m[int(0.97 * n)].max())
     a = back(); assert a[0] < 6 and a[1] > 180 and a[2] < 90, a
+    monkeypatch.setattr(NF, 'FOOT_GOES', 0.999)      # (a belly fin's foot fades that way out over its height, which would hide half of what is planted next)
     assert back(steep=True)[0] > 40      # planted: its way along the skin measured there: it comes past the same corners again
 
 
@@ -176,3 +185,18 @@ def test_silver_flank_and_cheek_are_one_skin():
     from creature_maker import maps
     f = np.linspace(0, 1, 11); assert np.allclose(maps.silver_share(f), 1 - maps.FACE_DULL * f)      # unsaid: as before
     assert np.ptp(maps.silver_share(f, 0.5)) < 1e-9 and np.allclose(maps.silver_share(f, 0.3), 0.3)      # a face never holds more than its flank
+
+
+def test_a_foot_below_its_sheet_wears_the_skin_it_stands_on():
+    """a back fin's foot reaches further down than the sheet it shares the map with: there a line of the coat stood on it a second time, from the sheet's place on the map (moorish idol, 27 Dec)."""
+    fin, skin, fm, sm = scene(256); n = len(fm[0]); fm[0][..., :3] = np.array([20.0, 200.0, 20.0]); sm[0][:] = np.where((np.arange(n) + 0.5) / n * 0.4 < 0.12, 220.0, 30.0)[None, :, None]      # (the sheet's own map: green; the flank: pale up to x 0.12, dark behind)
+    band = [(np.array([[-1, -1], [0.12, -1], [0.12, 1], [-1, 1]], float), 0.004)]; low = fin['V'] - [0.04, 0, 0]; foot = dict(fin, V=low - [0.02, 0, 0], place=low); col = int(0.25 * n); x = 0.11 + 0.2 * (np.arange(n)[::-1] + 0.5) / n; k = (x > 0.112) & (x < 0.131)
+    green = lambda **q: float((lambda c: (c[k, 1] - c[k, 0]).max())(NF.root_skin(dict(foot, **q), skin, fm, sm, bands=band)[0][0][:, col])); c = NF.root_skin(dict(foot, sheet=fin), skin, fm, sm, bands=band)[0][0][:, col]
+    assert green(sheet=fin) < 5 and c[(x > 0.112) & (x < 0.118), 0].min() > 200 and c[(x > 0.124) & (x < 0.131), 0].max() < 50; assert green() > 100      # planted: left with the sheet's paint from its own place on the map
+
+
+def test_a_marks_border_across_a_fins_rays_is_no_ray():
+    # (27 Dec: beside a moorish idol's black band the yellow at its back fin's root was drawn half as light again, a bright chip)
+    from creature_maker.cage.near_fins import _no_mark
+    ray, border = np.array([[0.95, 0.94, 0.96]]), np.array([[1.6, 1.5, 1.1]])
+    assert np.allclose(_no_mark(ray), ray) and np.allclose(_no_mark(1 / ray), 1 / ray) and np.allclose(_no_mark(border), 1) and np.allclose(_no_mark(np.array([[0.5, 0.5, 0.5]])), 1)
