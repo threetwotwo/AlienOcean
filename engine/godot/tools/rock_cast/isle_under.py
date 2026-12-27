@@ -6,7 +6,7 @@ this program turns each piece a few hundred ways, slides every one of them under
 
 usage: isle_under.py <level folder> <pieces folder> <ask.json> <out.json> --pieces v8_head_isle_s2,v8_head_isle_r2,v8_head_isle_p2 [--tries 400] [--seed 1] [--best 8] [--scale .4,.9] [--beside plan.json: rocks that lie there already; none of the same piece comes in turned less than 50 degrees from one of them, or she sees the same rock twice]
   ask.json: {"middle": [x, y],                    what is looked at: 14 m round it
-             "want": [[x, y, weight], ...],       here rock should show, "band" [.1, 1.3] m over the sand (a root's foot)
+             "want": [[x, y, weight], ...],       here rock should show, "band" [.1, 1.3] m over the sand (a root's foot); [x, y, weight, least, most] = a band of its own: with "low" points a hand before it, a broken step
              "low":  [[x, y, most], ...],         here rock may stand no higher than `most` over the sand, 0 = none to be seen (a way, a door, another tree's foot)
              "top":  [1.5, 2.5],                  its highest place, m over the sand
              "area": [30, 150],                   how much of it shows, m2
@@ -27,7 +27,7 @@ DISC = np.hypot(*np.mgrid[-3:4, -3:4]) < 3.3
 
 
 @numba.njit(cache=True)
-def slides(H, Z, W, L, band, area, top, x0, edge, step, depths):      # H: the turned rock from above. For every slide the depth with the best score: its score, slide and depth
+def slides(H, Z, W, LO, HI, L, band, area, top, x0, edge, step, depths):      # H: the turned rock from above. For every slide the depth with the best score: its score, slide and depth
     n = Z.shape[0]; best = (-9.0, 0, 0, 0.0); wt = W.sum(); iw, jw = np.nonzero(W > 0); il, jl = np.nonzero(L < 90)
     for sx in range(-n + 8, H.shape[0] - 8, step):
         for sy in range(-n + 8, H.shape[1] - 8, step):
@@ -47,7 +47,7 @@ def slides(H, Z, W, L, band, area, top, x0, edge, step, depths):      # H: the t
                     a, b = iw[k] + sx, jw[k] + sy
                     if 0 <= a < H.shape[0] and 0 <= b < H.shape[1]:
                         e = H[a, b] - Z[iw[k], jw[k]] + z
-                        if band[0] < e < band[1]: g += W[iw[k], jw[k]]
+                        if LO[iw[k], jw[k]] < e < HI[iw[k], jw[k]]: g += W[iw[k], jw[k]]
                 g /= wt
                 if g < 0.2: continue
                 up = 0; far = 0; hi = 0.0
@@ -87,15 +87,15 @@ def relief(E):
 def main():
     ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('level', 'folder', 'ask', 'out')]; ap.add_argument('--pieces', required=True); ap.add_argument('--tries', type=int, default=400); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--best', type=int, default=8); ap.add_argument('--scale', default='.4,.9'); ap.add_argument('--beside', default=''); a = ap.parse_args()
     q = json.load(open(a.ask)); sand = Sand(a.level); mid = np.array(q['middle'], float); n = int(2 * REACH / C); o = mid - REACH; X, Y = np.meshgrid(o[0] + (np.arange(n) + .5) * C, o[1] + (np.arange(n) + .5) * C, indexing='ij'); Z = sand(X, Y); edge = (np.hypot(X - mid[0], Y - mid[1]) > REACH - 1.2).astype(float)
-    def grid(rows, empty, how):
-        A = np.full((n, n), empty); R = np.array(rows, float).reshape(-1, 3); i = ((R[:, :2] - o) / C).astype(int); k = ((i >= 0) & (i < n)).all(1); how.at(A, (i[k, 0], i[k, 1]), R[k, 2]); return A
-    W = grid(q['want'], 0.0, np.maximum); L = grid(q.get('low', []), 99.0, np.minimum); band, top, area = (np.array(q.get(k, d), float) for k, d in (('band', [.1, 1.3]), ('top', [1.5, 2.5]), ('area', [30, 150])))
+    def grid(rows, empty, how, c=2):
+        A = np.full((n, n), empty); R = np.array(rows, float).reshape(-1, c + 1); i = ((R[:, :2] - o) / C).astype(int); k = ((i >= 0) & (i < n)).all(1); how.at(A, (i[k, 0], i[k, 1]), R[k, c]); return A
+    band = np.array(q.get('band', [.1, 1.3]), float); want = [w if len(w) > 3 else [*w, *band] for w in q['want']]; W = grid([w[:3] for w in want], 0.0, np.maximum); LO = grid([w[:4] for w in want], -9.0, np.maximum, 3); HI = grid([[*w[:3], w[4]] for w in want], 99.0, np.minimum, 3); L = grid(q.get('low', []), 99.0, np.minimum); top, area = (np.array(q.get(k, d), float) for k, d in (('top', [1.5, 2.5]), ('area', [30, 150])))
     rng = np.random.default_rng(a.seed); P = {p: (lambda v: v[::max(1, len(v) // 80000)])(read_glb(os.path.join(a.folder, p + '.glb'))[0].astype(float)) for p in a.pieces.split(',')}; s0, s1 = map(float, a.scale.split(',')); got = []; face = None if 'face' not in q else (np.array(q['face'], float) - mid) / np.linalg.norm(np.array(q['face'], float) - mid)
     laid = [(r['piece'], (lambda m: m / np.cbrt(abs(np.linalg.det(m))))(np.array(r['at'], float).reshape(3, 4)[:, :3])) for r in (json.load(open(a.beside))['stones'] if a.beside else [])]
     for t in range(a.tries):
         p = list(P)[t % len(P)]; k = rng.uniform(s0, s1); M = turned(rng) @ np.diag([rng.choice([1.0, -1.0]), 1, 1]) * k
         if any(p == r and np.linalg.det(m) * np.linalg.det(M) > 0 and apart(M / k, m) < 50 for r, m in laid): continue
-        V = P[p] @ M.T; lo, H = above(V, C); s, sx, sy, z = slides(H, Z, W, L, band, area, top, 0.0, edge, STEP, DEPTHS)
+        V = P[p] @ M.T; lo, H = above(V, C); s, sx, sy, z = slides(H, Z, W, LO, HI, L, band, area, top, 0.0, edge, STEP, DEPTHS)
         if s <= 0: continue
         at = np.array([*(o - lo - np.array([sx, sy]) * C), z]); i, j = np.arange(n) + sx, np.arange(n) + sy; E = np.where((i[:, None] >= 0) & (i[:, None] < H.shape[0]) & (j >= 0) & (j < H.shape[1]), H[np.clip(i, 0, H.shape[0] - 1)][:, np.clip(j, 0, H.shape[1] - 1)] - Z + z, -1.0).clip(-1, 9)
         s -= 1.6 * max(knobs(E) / max((E > .05).sum() * C * C, 1) - 0.05, 0); s += 0.03 * min(step(E, face), 12) if face is not None else 0; s += q.get('relief', 0) * min(relief(E), 12); got.append((s, p, k, np.c_[M, at], E))
@@ -104,7 +104,7 @@ def main():
         if all(np.abs(np.clip(g[4], 0, 3) - np.clip(h[4], 0, 3)).sum() > 0.5 * np.clip(g[4], 0, 3).sum() for h in keep): keep.append(g)
         if len(keep) == a.best: break
     rows = []
-    for s, p, k, A, E in keep: up = E > .05; rows.append({'piece': p, 'at': [round(float(x), 5) for x in A.ravel()], 'coat': 'earth', 'score': round(float(s), 2), 'scale': round(k, 2), 'rock under the feet': round(float((W * ((E > band[0]) & (E < band[1]))).sum() / W.sum()), 2), 'highest m': round(float(E.max()), 2), 'shows m2': round(float(up.sum() * C * C)), 'knobs m2': round(knobs(E), 1), 'relief cm': round(relief(E), 1), **({'broken face m2': round(step(E, face), 1)} if face is not None else {})}); print(p, {k: v for k, v in rows[-1].items() if k not in ('piece', 'at', 'coat')})
+    for s, p, k, A, E in keep: up = E > .05; rows.append({'piece': p, 'at': [round(float(x), 5) for x in A.ravel()], 'coat': 'earth', 'score': round(float(s), 2), 'scale': round(k, 2), 'rock under the feet': round(float((W * ((E > LO) & (E < HI))).sum() / W.sum()), 2), 'highest m': round(float(E.max()), 2), 'shows m2': round(float(up.sum() * C * C)), 'knobs m2': round(knobs(E), 1), 'relief cm': round(relief(E), 1), **({'broken face m2': round(step(E, face), 1)} if face is not None else {})}); print(p, {k: v for k, v in rows[-1].items() if k not in ('piece', 'at', 'coat')})
     json.dump({'stones': rows}, open(a.out, 'w'), indent=0); print('%d of %d turns fit' % (len(got), a.tries))
 
 
