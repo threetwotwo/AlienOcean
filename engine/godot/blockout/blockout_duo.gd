@@ -18,7 +18,7 @@ func _ready() -> void:
 	_mid = d.table.p; rec["_place"] = d; _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null; var stand := (func(q: Vector3, _up: Vector3) -> Vector3: return _relief.at(q).p)
 	for i in 2:
 		var b: ShellAnimal = {"harlequin_shrimp": HarlequinShrimp}[rec.body].new(); add_child(b); b.top_level = true
-		if not b.dress("", int(rec.get("seed", 1)) * 2 + i, [1.0, 0.86][i]): push_warning("Duo: no body for " + String(rec.body))
+		if not b.dress("", int(rec.get("seed", 1)) * 2 + i, Duo.SIZES[i]): push_warning("Duo: no body for " + String(rec.body))
 		if _relief != null: b.ground = stand
 		bodies.append(b)
 	if rec.has("meal") and SeaStar.available():
@@ -36,8 +36,8 @@ func plug_tick(dt: float, services) -> void:
 	visible = _eye.distance_to(_mid) < FAR; if not visible: return
 	duo.step(dt, _eye if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	for q in duo.feels: bodies[q[0]].feel(q[1], q[2], q[3])
-	if star != null: var n: Vector3 = duo.table.up; star.pose(duo.table.p, (duo._u * cos(0.3) + duo._w * sin(0.3)), n, dt)
-	for f in duo.fish: if bodies[f.i].skel != null: bodies[f.i].pose(f.pos, f.face, f.up, dt)
+	if star != null: var n: Vector3 = duo.table.up; var q: Vector3 = duo.pull(); star.pose(duo.table.p + n * q.length() * 0.05 * float(rec.meal), duo._u * cos(0.3) + duo._w * sin(0.3), (n - q).normalized(), dt)      # it stands on the arm across from who pulls
+	for f in duo.fish: if bodies[f.i].skel != null: bodies[f.i].pose(f.pos, f.face, (f.up - f.face * 0.14 * f.lift).normalized(), dt)      # leaning back as it holds
 	tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:

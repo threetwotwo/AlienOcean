@@ -12,11 +12,12 @@ const Nature := preload("res://core/m08_wary/nature.gd")
 enum State {REST, EAT, DOOR, GREET, WARD, BACK}
 const DOING := ["standing beside its mate", "eating", "keeping the door", "greeting its mate", "holding up its claws at you", "hiding behind its claws"]
 const DEF := {"fid_m": 1.1, "calm_v": 1.2, "still_k": 0.4, "rush_k": 3.0, "trust_k": 0.5, "trust_s": 40.0, "notice_m": 1.1, "trust_loss": 0.5, "pace": 0.028, "turn": 1.5, "table_r": 0.075, "span": 0.075, "ward_m": 0.9}
+const SIZES := [1.0, 0.74]                 # she and he: the male is plainly the smaller one
 
 class One:
 	extends RefCounted
 	var i := 0; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var up := Vector3.UP; var face := Vector3.RIGHT; var v := 0.0; var quiet := 99.0; var k := 1.0          # k: its size
-	var goal := Vector3.ZERO; var look := Vector3.ZERO; var hold := 5.0; var arm := 0; var vel := Vector3.ZERO; var lively := 0.5; var bold := 0.5; var there := false; var stuck := 0.0; var spin := 0.0
+	var goal := Vector3.ZERO; var look := Vector3.ZERO; var hold := 5.0; var arm := 0; var vel := Vector3.ZERO; var lively := 0.5; var bold := 0.5; var there := false; var stuck := 0.0; var spin := 0.0; var stays := false; var lift := 0.0          # lift: how far it holds up its arm of the sea star, 0 .. 1
 
 var p := {}; var fish: Array = []; var t := 0.0; var trust := 0.0; var events: Array = []; var feels: Array = []
 var table := {}; var door := {}; var deep := {}; var arms := 5; var ground := func(q: Vector3, up: Vector3) -> Dictionary: return {"p": q, "n": up}
@@ -26,10 +27,10 @@ var _rng := RandomNumberGenerator.new(); var _her := Vector3(0, 1e6, 0); var _he
 func setup(place: Dictionary, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; table = place.table; door = place.door; deep = place.deep; var g := Nature.group(seed_, 2)
 	var n: Vector3 = table.up; _u = (door.p - table.p as Vector3); _u = (_u - n * _u.dot(n)).normalized(); _w = n.cross(_u)
-	for i in 2: var f := One.new(); f.i = i; f.k = [1.0, 0.86][i]; f.lively = g.lively[i]; f.bold = g.bold[i]; f.arm = [3, 1][i]; fish.append(f); _seat(f); f.pos = f.goal; f.face = (f.look - f.pos).normalized(); f.up = n; f.hold = _rng.randf_range(8.0, 20.0); _on(f, 1.0); f.state = State.EAT if i == 0 else State.REST
+	for i in 2: var f := One.new(); f.i = i; f.k = SIZES[i]; f.lively = g.lively[i]; f.bold = g.bold[i]; f.arm = [3, 1][i]; fish.append(f); _seat(f); f.pos = f.goal; f.face = (f.look - f.pos).normalized(); f.up = n; f.hold = _rng.randf_range(8.0, 20.0); _on(f, 1.0); f.state = State.EAT if i == 0 else State.REST
 
 func _say(f: One, what: String) -> void: events.append([snappedf(t, 0.01), f.i, what])
-func _to(f: One, s: int) -> void: f.state = s; f.t = 0.0; f.there = false; f.stuck = 0.0; _say(f, State.find_key(s).to_lower())
+func _to(f: One, s: int) -> void: f.stays = false; f.state = s; f.t = 0.0; f.there = false; f.stuck = 0.0; _say(f, State.find_key(s).to_lower())
 func mate(f: One) -> One: return fish[1 - f.i]
 func _at(q: Vector3, up: Vector3) -> Vector3: var h: Dictionary = ground.call(q, up); return h.p if not h.is_empty() else q
 ## Its place at the table: at the end of an arm, its face to the middle.
@@ -45,7 +46,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			else: _to(f, State.BACK); f.quiet = 0.0; f.hold = [18.0, 12.0][f.i] + 4.0 * (1.0 - f.bold); scared = 1.0; f.goal = _at(deep.p + _w * (0.05 if (f.pos - mate(f).pos).dot(_w) >= 0.0 else -0.05), deep.up)      # each on the side it is on: they never cross
 	trust = Wariness.company(trust, near, her_v, scared, dt, p) if near < float(p.notice_m) or scared > 0.0 else maxf(trust - dt / 300.0, 0.0)
 	_ward = _ward + dt if near < float(p.ward_m) and her_v < float(p.calm_v) else 0.0
-	for f: One in fish: f.t += dt; f.quiet += dt; _mind(f, dt); _walk(f, dt); _show(f)
+	for f: One in fish: f.t += dt; f.quiet += dt; _mind(f, dt); _walk(f, dt); _show(f); f.lift = move_toward(f.lift, 1.0 if f.state == State.EAT and f.there else 0.0, dt * (0.4 if f.state != State.BACK else 4.0))
 
 func _mind(f: One, _dt: float) -> void:
 	var he := f.i == 1; var m := mate(f)
@@ -65,10 +66,19 @@ func _mind(f: One, _dt: float) -> void:
 			if f.there and f.t > f.hold or f.t > 40.0: _begin(f, State.EAT)
 		State.REST, State.EAT:
 			var met: bool = m.state == State.GREET and m.there      # she turns to him, her bite can wait
+			f.stays = met
 			if met: f.look = m.pos; f.t = minf(f.t, f.hold - 2.0); return
 			elif f.state == State.EAT: f.look = table.p
 			if f.t > f.hold and f.there: _next(f)
 			elif f.t > f.hold + 25.0: _next(f)
+
+## How the sea star lies: they hold it up by the arm they eat from, so that it cannot get a grip and walk off; she pulls the harder. The way it is lifted, as long as the sine of its slant.
+func pull() -> Vector3:
+	var q := Vector3.ZERO
+	for f: One in fish:
+		var d: Vector3 = f.pos - table.p; d -= (table.up as Vector3) * d.dot(table.up); var tug := pow(maxf(sin(t * [1.3, 1.9][f.i] + f.lively * 6.0), 0.0), 6.0)
+		q += d.normalized() * f.lift * ([0.34, 0.15][f.i] + 0.07 * tug)
+	return q
 
 func _wary() -> bool: return _her.distance_to(table.p) < float(p.ward_m) * 1.15 and trust < 0.6
 func _guard(f: One) -> void: var d: Vector3 = _her - table.p; var n: Vector3 = table.up; d -= n * d.dot(n); d = d.normalized() if d.length() > 0.05 else _u; f.goal = _at(table.p + d * (float(p.table_r) + 0.07), n); f.look = _her
@@ -88,7 +98,7 @@ func _next(f: One) -> void:
 
 ## It turns, then walks where it looks; a short way it walks sideways or backward, and away from her always backward.
 func _walk(f: One, dt: float) -> void:
-	var back := f.state == State.BACK; var d := f.goal - f.pos; d -= f.up * d.dot(f.up); var far := d.length(); var m := mate(f); var go := d / far if far > 1e-4 else Vector3.ZERO; var look := f.look if not back else _her
+	var back := f.state == State.BACK; var d := f.goal - f.pos if not f.stays else Vector3.ZERO; d -= f.up * d.dot(f.up); var far := d.length(); var m := mate(f); var go := d / far if far > 1e-4 else Vector3.ZERO; var look := f.look if not back else _her
 	var off: Vector3 = f.pos - m.pos; off -= f.up * off.dot(f.up); var l := maxf(off.length(), 1e-4); var room := float(p.span) * 1.5
 	if l < room and far > 0.004:              # round its mate, on the side it is on
 		var push := (room - l) / (room - float(p.span) * 0.8); var side := f.up.cross(off / l); if side.dot(go) < 0.0: side = -side
