@@ -26,9 +26,10 @@ uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the rel
 uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
 uniform float life_glow : hint_range(0.0, 2.0) = 0.9;       // how strongly the ends of the arms glow
 uniform float life_fuzz : hint_range(0.0, 1.0) = 0.085;      // how thick the coat of fuzz is (its optical depth looked at straight on); 0 = the old small rim
-uniform float life_grain : hint_range(0.0, 1.5) = 1.0;      // the skin up close as fine even bumps, as on a real coral, in place of soft dents; no ringed cups on lumpy domes, no pale edge within 2 m. 0 = the skin of 26 Dec (Gary, that day: "Microscopic cell organisms")
+// "coral_grain" and "coral_lit" of a level's light (reef_coral_grain, reef_coral_lit in look/shader_numbers.gdshaderinc), both 0 where a level says nothing:
+// coral_grain: the skin up close as fine even bumps, as on a real coral, in place of soft dents; no ringed cups on lumpy domes, no pale edge within 2 m. 0 = the skin of 26 Dec (Gary, that day: "Microscopic cell organisms")
 uniform float life_grain_m = 0.015;      // how far apart the bumps stand (m)
-uniform float life_lit = 0.6;      // how far a coral takes light as any round thing does: brightest where the sun meets it, its coat of fuzz pale only there. 0 = the coat glows along every outline, in sun and shade alike
+// coral_lit: how far a coral takes light as any round thing does: brightest where the sun meets it, its coat of fuzz pale only there. 0 = the coat glows along every outline, in sun and shade alike
 uniform vec2 life_body = vec2(0.42, 0.80);                  // how light the skin under the fuzz is, against the file's paint: near, and from 16 m on (there its bright edges are too thin to be seen, and the reef would only go dull)
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
@@ -82,7 +83,8 @@ vec3 coral_life_paint(vec3 own, float light) {
 
 // the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans). A tip lies in its own shadow there, so the shadow map may take only part of it: THIN_LIT is what stays
 const float THIN_LIT = 0.35;
-vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_w.y * clamp(0.45 - nl, 0.0, 1.0) * c * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
+// (it comes out through the pale coat, too: with the coat glowing less, "reef_coral_lit", a pale mint's tips showed it as neon jade, 27 Dec)
+vec3 coral_life_thin(float nl, vec3 c) { return life_thin * (1.0 - 0.5 * reef_coral_lit) * life_w.y * clamp(0.45 - nl, 0.0, 1.0) * c * mix(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(0.8), min(reef_coral_lit, 1.0)); }
 
 // where an arm ends, 0..1, and the colour it glows in
 float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return life_form.x * min(life_glow, 1.0) * smoothstep(1.0, 1.50, dot(own, L) / max(dot(life_mean.rgb, L), 1e-3)); }
@@ -101,7 +103,7 @@ vec4 life_bumps(vec3 x) {
 }
 // -> how much fuzz stands here: more on the bumps, less between them
 float coral_life_grain(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
-	float much = life_form.z * life_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
+	float much = life_form.z * reef_coral_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.24, 0.50, px / life_grain_m);
 	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;
 	float slant = smoothstep(0.10, 0.55, abs(nrm.z));      // seen along the skin a bump's slope flips its light: dark scratches in every crease
@@ -124,7 +126,7 @@ void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 // so there the coral is pale and bright (film stills: a lobe's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8; garden thread, 25 Dec 2026).
 // share of the view the fuzz fills: Beer's law through a coat of depth life_fuzz whose hairs also stand closer the more you look along them. Where a pixel holds a good part of an arm it goes to the arm's own mean, so no outline is drawn far off
 float coral_fuzz(float nv, float d, float thick) {      // d: metres to the eye. With the grain the coat has no bright edge up close: a pale rim round a dark middle is a cell. thick: x its usual thickness, inside the power, so that the coat never hides more than all of the skin (times the share, a skin seen along itself went under nothing and stood there in black dots, 27 Dec)
-	float w = fwidth(nv); nv = clamp(nv, mix(0.3, 0.58, min(life_grain, 1.0) * (1.0 - smoothstep(2.0, 8.0, d))), 1.0); nv *= nv;
+	float w = fwidth(nv); nv = clamp(nv, mix(0.3, mix(0.58, 0.44, smoothstep(2.0, 8.0, d)), min(reef_coral_grain, 1.0)), 1.0); nv *= nv;
 	return mix(1.0 - exp(-thick * life_fuzz / (nv * nv)), min(2.0 * thick * life_fuzz, 0.5), smoothstep(0.4, 1.0, w));
 }
 // deeper in its own hue the darker it is, a rose less than the others: at full depth the lit pinks went to signal red (garden thread, 25 Dec)
@@ -135,7 +137,7 @@ float coral_rose(vec3 h) { return clamp(4.0 * min(h.r - h.b, h.b - h.g + 0.15), 
 vec3 coral_sunny(vec3 f) { float v = clamp(5.0 * min(f.b - f.r, f.r - f.g), 0.0, 1.0); return vec3(1.0 + 0.08 * v, 1.0, 1.0 - 0.06 * v); }
 vec3 coral_skin_under(vec3 c, float d) {
 	float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float rose = coral_rose(h), warm = coral_warm(h);
-	return mix(mix(life_body.x + 0.09 * rose, 0.90, life_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(max(mix(0.66, 0.86, life_lit) * rose, mix(0.4, 0.6, life_lit) * warm), 0.6 * life_lit), (0.5 - 0.5 * life_form.x) * warm));      // (lit as a round thing the skin shows as light as its paint: at full depth a pale mint wore jade spots there and a gold a red one, 27 Dec)
+	return mix(mix(life_body.x + 0.09 * rose, 0.90, reef_coral_lit), life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * vec3(1.0 - 0.15 * warm, 1.0, 1.0) * mix(h, vec3(1.0), max(max(max(mix(0.66, 0.86, reef_coral_lit) * rose, mix(0.4, 0.6, reef_coral_lit) * warm), 0.6 * reef_coral_lit), (0.5 - 0.5 * life_form.x) * warm));      // (lit as a round thing the skin shows as light as its paint: at full depth a pale mint wore jade spots there and a gold a red one, 27 Dec)
 }
 // the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
 vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float warm = coral_warm(h); return vec3(0.95 - 0.14 * warm, 0.95, 0.95) * mix(h * mix(vec3(1.0), h, 0.38 - 0.30 * warm), vec3(1.0), 0.10 + 0.08 * coral_rose(h)) * smoothstep(0.0, 0.40, t); }

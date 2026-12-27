@@ -139,15 +139,15 @@ void fragment() {
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2));
-	if (UV.x > 0.0 && coral_macro_k > 0.0 && !(life_k > 0.0 && life_grain > 0.0 && UV.y > 2.5 && UV.y < 4.5)) {
+	if (UV.x > 0.0 && coral_macro_k > 0.0 && !(life_k > 0.0 && reef_coral_grain > 0.0 && UV.y > 2.5 && UV.y < 4.5)) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
 	vec3 lobe_n = NORMAL; float nub = 1.0;
 	if (life_k > 0.0) {
-		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (life_grain > 0.0) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
-		NORMAL = lf_n; ALBEDO = lf_a; if (life_grain <= 0.0) lobe_n = lf_n;
+		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (reef_coral_grain > 0.0) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
+		NORMAL = lf_n; ALBEDO = lf_a; if (reef_coral_grain <= 0.0) lobe_n = lf_n;
 	}
 	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
@@ -172,7 +172,7 @@ void fragment() {
 	EMISSION += nemo_b * s_ao;
 	if (skin_is(3.0) && reef_fill_form > 0.0) EMISSION += 0.2 * skin_c * skin_c / max(max(skin_c.r, max(skin_c.g, skin_c.b)), 1e-3) * w_fill_at(z, max(up, 1.0 - up));      // a fan's twigs are a few mm of horn: soft light comes through them from the other side in their own deep colour. Without it a level whose soft light has a side ("fill_form") turned rose fans to wine
 	vec3 fill_side = w_fill_at(z, 0.5);
-	if (fuzz) EMISSION += mix(1.0, 0.35, life_lit) * v_skin.y * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * (reef_fill_form > 0.0 ? w_fill_at(z, up) : fill_side);
+	if (fuzz) EMISSION += mix(1.0, 0.35, reef_coral_lit) * v_skin.y * 1.1 * skin_f * mix(0.3, 1.0, s_ao) * (reef_fill_form > 0.0 ? w_fill_at(z, up) : fill_side);
 	if (life_k > 0.0) EMISSION += coral_life_rich() * v_tip * life_glow * 0.40 * (fuzz ? 0.15 + 1.5 * v_skin.y : 1.0) * mix(0.4, 1.0, s_ao) * dot(w_fill_at(z, 0.8), vec3(0.333));      // (in its own colour whatever the water's: the glow is what the pigment sends on)
 	v_skin.x = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_skin.x);
 	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * fill_side * s_ao;
@@ -193,8 +193,8 @@ void light() {
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
-	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), life_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z);
+	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), reef_coral_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z, fr);
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_skin.x) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;

@@ -108,7 +108,8 @@ vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
 // else in there is a product of small numbers (the shadow, the screen's shade, its power), so no share of those lifts it; this is a sum. lit: what the cast shadow lets through (1 = in the sun), c: the paint.
 // In the camera's units, for SPECULAR_LIGHT of the sun's pass. "shade_water" of a level's light, an art lever; 0 = none
 // It keeps to the thing's own hue, the water's blue green the more the greyer the thing is. A side turned from the sun counts as shade, whatever the shadow map says there: it flips along such a side, and the light lay in hard-edged patches (27 Dec)
-vec3 shade_water(float lit, float ndl, vec3 c, float z) {
+// fr: how much of the water's light the spot gets (the fill's ratio, its shade included). Only where little of that is left: on an open shade side it lay as milk over the dark (two judges, 27 Dec)
+vec3 shade_water(float lit, float ndl, vec3 c, float z, vec3 fr) {
 	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b)); vec3 w = w_fill_at(z, 0.5);
-	return reef_shade_water * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
+	return reef_shade_water * (1.0 - 0.85 * smoothstep(0.12, 0.55, dot(fr, vec3(0.333)))) * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
 }

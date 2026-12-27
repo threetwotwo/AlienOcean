@@ -15,6 +15,7 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
+##   T23 the corals' new skin ("coral_lit", "coral_grain") stays in the level that asks
 ##   T22 the water's own light in deep shade ("shade_water") stays in the level that asks
 ##   T21 the soft light's side and strength from below ("floor_sun", "fill_form") stay in the level that asks
 ##   T20 soft distance ("far_soft") stays in the level that asks
@@ -87,6 +88,9 @@ func _bounce(level: Node) -> void:
 	var hollow: Array = []
 	for w: Dictionary in [{"shade_water": 0.9}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); hollow.append(wr.of_level("shade_water", 0.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T22 the water's own light in the hollows of the place that asks: %s, in another's none: %s" % hollow, hollow == [0.9, 0.0])
+	var coat := []
+	for w: Dictionary in [{"coral_lit": 0.6, "coral_grain": 1.0}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); coat.append([wr.of_level("coral_lit", 0.0), wr.of_level("coral_grain", 0.0)])
+	_say("T23 the corals' new skin in the place that asks: %s, in another's none: %s" % coat, coat == [[0.6, 1.0], [0.0, 0.0]])
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
