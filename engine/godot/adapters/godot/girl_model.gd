@@ -6,7 +6,8 @@
 extends "res://adapters/godot/body_model.gd"
 
 const DIR := "res://assets/girl/light/"
-const SMILE_REST := 0.45      # the sculpted face is still; friendly and calm is about half of her smile
+const SMILE_REST := 1.35      # the sculpted face is still and reads stern from afar: a closed smile a third over the shape's own full one is what reads as friendly from 3 m ...
+const BROW_REST := -0.55      # ... with the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
@@ -32,6 +33,12 @@ const ArmHold := preload("res://core/m04_body/arm_hold.gd")
 var hands: RefCounted = null
 ## how softly light goes round her skin, face and hands alike (0 = the film model's law; Gary, 26 Dec 2026: "shading seems to hard")
 const SKIN_SOFT := 0.6
+## her baggy suit moves by itself (core/m04_body/suit_cloth.gd, 26 Dec 2026; AO_SUIT_CLOTH=0: stiff)
+const SuitCloth := preload("res://core/m04_body/suit_cloth.gd")
+var cloth: RefCounted = null
+## her backpack, a thing of its own on her back (adapters/godot/girl_pack.gd, 27 Dec 2026; AO_GIRL_PACK=0: without)
+const Pack := preload("res://adapters/godot/girl_pack.gd")
+var pack: Node3D = null
 var in_air := 0.0       # 1 = her head is out of the water: the hair falls and swings as in air (actor_rig.gd)
 var rides = null        # the moving room her head is in (Transform3D), or null (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
@@ -48,10 +55,12 @@ func _load() -> bool:
 		var f: Dictionary = bind.bones[n]
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
+	for n in bind.get("hips_front", []): idx[n] = skel.add_bone(n); hips_front.append(String(n))
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
+	if OS.get_environment("AO_SUIT_CLOTH") != "0": cloth = SuitCloth.new(bind, rest)
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
-	smile_rest = SMILE_REST; strain_share = STRAIN_SHARE
+	smile_rest = SMILE_REST; brow_rest = BROW_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
@@ -101,6 +110,9 @@ func _load() -> bool:
 	_one_box(gear)
 	inst.free()
 	if Hair.available(): hair = Hair.new(); skel.add_child(hair); hair.load_from(rest["head"]); mats["hair"] = hair.mat
+	if Pack.available():
+		pack = Pack.new(); add_child(pack)
+		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
 	return not lods.is_empty() and eye_mi.size() == 2
 
 ## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
@@ -138,11 +150,47 @@ func apply(bones: Dictionary) -> void:
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
 	super.apply(bones)
 	if not loaded: return
+	_hips_front()
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
+	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
+	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+
+## the front of her jacket's hem is an elastic band: a thigh that rises pushes it up, a thigh that swings back lets go of it. Two joints of its own (tools/girl_light/rig.py HIPF) go with the thighs but keep only
+## HEM_BACK of their way backwards; on the thigh itself the hem was pulled down like a tongue in every long stride (27 Dec 2026)
+const HEM_BACK := 0.05      # rad: so far back it still follows, then ever less
+var hips_front := PackedStringArray()
+func _hips_front() -> void:
+	for b in hips_front:
+		var th := "thigh_" + b.right(1); var pel := _pose("pelvis") * (rest["pelvis"] as Transform3D).affine_inverse(); var o: Vector3 = (rest[th] as Transform3D).origin
+		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
+		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
+		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
+
+## last of all the cloth: it follows the finished pose and moves nothing but itself
+func _cloth(dt: float) -> void:
+	var m := []; m.resize(cloth.used.size()); var at := {}
+	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
+	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
+	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+var _beside := []      # the cloth's knots that lie under the two loose belt ends, three each, from the top
+func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
+	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"]); var out_: Vector3 = (on.basis * pack.home.basis.z).normalized()
+	if cloth != null and cloth.ok:
+		if _beside.is_empty():
+			for s in 2:
+				for y in [0.0, -0.05, -0.10]:
+					var at: Vector3 = pack.home * Vector3(0.126 if s == 0 else -0.126, y, 0.0); var best := 9.0; var who := 0
+					for i in cloth.act.size(): if cloth.act[i] < cloth.nu * cloth.nv and (cloth.kp[i] as Vector3).distance_to(at) < best: best = (cloth.kp[i] as Vector3).distance_to(at); who = i
+					_beside.append(who)
+		for k in 6: var e: Vector4 = cloth.out[cloth.act[_beside[k]]]; pack.puff[k / 3][k % 3] = Vector3(e.x, e.y, e.z).dot(out_)
+	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
+	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
+func show_cloth() -> void:
+	var s: ShaderMaterial = mats["suit"]; s.set_shader_parameter("cloth_on", 1.0); s.set_shader_parameter("cloth_d", cloth.out); s.set_shader_parameter("cloth_axis", cloth.axis); s.set_shader_parameter("cloth_mid", cloth.mid); s.set_shader_parameter("cloth_fold", cloth.fold); s.set_shader_parameter("cloth_fold2", cloth.fold2)
 
 ## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
 const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
@@ -157,6 +205,7 @@ func _no_head() -> void:
 	if not headless:
 		for b in idx: skel.set_bone_pose_scale(idx[b], Vector3.ONE)
 	if hair != null: hair.visible = not headless
+	if pack != null: pack.visible = not headless
 	for k in gear: if not (String(k).contains("suit") or String(k).contains("skin") or String(k).contains("hands")): gear[k].visible = not headless
 	for e in eye_mi: eye_mi[e].visible = not headless
 	_was_headless = headless

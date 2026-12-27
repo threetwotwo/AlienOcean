@@ -107,3 +107,19 @@ def test_a_heart_that_melts_on_the_way_down_makes_no_chequers():
     a, b = mean(L_of(dict(down=[-0.6, 0.6]))), mean(L_of(dict(patch=0.05, up=0.5))); assert a[y > 0.12].mean() < 14 < 36 < a[y < -0.12].mean()
     assert a[level].std() < 0.6 * b[level].std() and a[level].std() > 0.5                                                 # scales at one height are near one tone, not one tone
     f = L_of(dict(down=[-0.6, 0.6]), None); assert abs(f[on].mean() - 25) < 6 and f[on].std() < 0.1                       # a fin has no height on the flank: half way
+
+
+def test_pale_seams_lie_between_scales_where_the_record_says():
+    # (Gary, 27 Dec, on the triggerfish: "Better, but not there yet"; a living one's yellow stripe is netted in lemon)
+    from creature_maker.coat import pigment as K, skin as S
+    P, sh = _flank(240); plate = np.clip(np.abs(((P[:, 0] / 0.02) % 1) - 0.5) * 4, 0, 1); col = np.repeat(S.to_rgb(np.array([[70.0, 10, 70]])), len(P), 0)
+    d = S.to_lab(K.seams(col, plate, P, dict(lab=[93, -3, 4], at=[[0.4, 0.0, 0.08, 0.8]])))[:, 0] - 70; near, seam = (np.abs(P[:, 0] - 0.4) < 0.03) & (np.abs(P[:, 1]) < 0.03), plate < 0.1
+    assert d[near & seam].mean() > 4 and np.abs(d[plate > 0.5]).max() < 0.01 and np.abs(d[P[:, 0] > 0.65]).max() < 0.1
+    black = np.repeat(S.to_rgb(np.array([[8.0, 1, 1]])), len(P), 0); assert np.abs(K.seams(black, plate, P, dict(lab=[93, -3, 4], much=1.0)) - black).max() < 1e-6
+
+
+def test_a_mark_may_say_how_much_halo_it_has():
+    from creature_maker.coat import pigment as K, skin as S
+    P, sh = _flank(240); y = np.abs(P[:, 1]); soft = np.clip((0.08 - y) / 0.05, 0, 1); H = K.Hide(P); edge = (y > 0.06) & (y < 0.07)
+    on, off = (S.to_lab(K.lay(soft, [6.0, 0, 0], H, 0.02, w)[1])[edge, 0].mean() for w in ({}, dict(halo=0)))
+    assert on > off + 10
