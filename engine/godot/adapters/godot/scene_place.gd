@@ -27,6 +27,8 @@ var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game:
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
+const ISLAND := 16.0                      # m: from here on a rock is as big as an island. Its baked skin has a texel every 1.8 cm, blurred from 8 m on (two blind critics: "stretched and blurry"), so close to she sees the pitted stone of the canyon's walls on it: one rock from here to there
+const ISLAND_NEAR := {"wide_c": "res://assets/world/canyons/pores_c.png", "wide_n": "res://assets/world/canyons/pores_n.png", "wide_top": "res://assets/world/canyons/pores_c.png", "wide_k": 1.0, "wide_tile": 3.0, "wide_top_tile": 3.0, "wide_top_own": 1.0}
 const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h); a quarter wider on one as big as an island (twice as wide drew a smear)
 var rise := ""                           # beside a drifted sand mesh: how much higher the drawn sand lies than the ground's grid there
 var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
@@ -117,7 +119,9 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	var skin := rocks._baked_material(piece, coat) as ShaderMaterial; if skin == null: return null
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
-	skin.set_shader_parameter("calm_k", 0.65 if wide > 16.0 else 0.0)
+	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
+	if wide > ISLAND:
+		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
