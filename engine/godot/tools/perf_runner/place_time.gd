@@ -30,7 +30,7 @@ func _marks() -> void:
 	for i in 37: src += "layout(set = 0, binding = %d) buffer B%d { uint x%d; };\n" % [i, i, i]; var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; u.binding = i; u.add_id(b); us.append(u)
 	var s := RDShaderSource.new(); s.language = RenderingDevice.SHADER_LANGUAGE_GLSL; s.source_compute = src + "void main() { x0 = 0u" + "".join(range(1, 37).map(func(i): return " + x%d" % i)) + "; }"
 	var sh := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	RenderingServer.frame_post_draw.connect(func(): rd.free_rid(rd.uniform_set_create(us, sh, 0)))
+	RenderingServer.frame_post_draw.connect(func(): RenderingServer.call_on_render_thread(func(): rd.free_rid(rd.uniform_set_create(us, sh, 0))))
 
 func _v(q: Array) -> Vector3: return Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1])
 
