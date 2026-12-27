@@ -8,6 +8,22 @@ day the milestone was reached.
 - What you will see: nothing new, the garden only gets lighter for the Mac. The parked ship took as long to work out as Atlas while she just swam past; now about a sixth of that. It still hears her, wakes, bows and turns to her at the same moments.
 - Measured in the cloud (394 to 60 millionths of a second a step), not on the Mac yet. Test: `engine/godot/tests/test_ship_thrift.gd`. How: engine/godot/CHANGELOG.md.
 
+## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
+- What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.
+- 22 corals moved with the new rock, 44 set a few centimetres deeper into theirs, four sea fans moved off an edge or off the sand. 2,130 corals and crusts, none on sand.
+- Mended at the cause: a sand drift beside the fine sand of her way was cut off 24 cm high in a row of teeth (`tools/rock_cast/sand_bank.py` 0.8.4: the fine sand is a strip, not a rectangle; it now counts edges cut off in the open and says so); sharp peaks of sand before low rock (0.8.3).
+- Rock: `v8_head_crest_start7` by the rock thread (`tools/rock_cast/crests/start7.json`). Bushes v278, folded coral v267, fans v279 by the big corals thread. Supersedes the five ledges at her start and v8_head_crest_start5 and 6, which no scene names.
+
+## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
+- What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
+- Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
+- Pieces: the garden's 16 sea fans as v279; stem, net, origin and solid blocks unchanged.
+
+## Large finger bushes that grew large (27 Dec, big corals thread; asked by the garden's picture thread)
+- What you will see: nothing yet. Where they are placed: large violet, orchid and lilac bushes with many arms, where small ones were laid over 2.2 to 2.9 times their size and had a few thick, six-sided ones.
+- Cause: the bush maker stopped at 90 cm, and twenty stems from one point starved each other. `hero_staghorn.grow` has `base` and `lobe`; `hero_upright.py` 0.3.0 has the crowns k (mound), l (hill), m (bank).
+- Pieces: kf_thicket_k_orchid, l_lilac, m_bluebell _v278, five levels (36,000 / 12,000 / 3,400 / about 1,000 / about 350 triangles).
+
 ## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
 - What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
 - CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
