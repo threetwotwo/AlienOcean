@@ -192,11 +192,18 @@ func _bake_dir(p: String) -> String:
 	if _style_piece(p): return style_dir.path_join("baked")
 	return baked_dir
 
+## The colours a place gives a rock that may lie on any side (tools/rock_cast): crown, body, seam of the ruling kind, and which quiet kind goes with it. A step darker and quieter than cover.py's: these lie flat in the sun, where the garden's own shades read as bread crust and meat (both garden threads, 27 Dec).
+const COATS := {"sage": ["908e6d", "63604f", "313529", "olive"], "gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
+	"olive": ["848c6a", "5c664c", "2a342a", "olive"], "mauve": ["96828e", "705e6e", "382e42", "mauve"]}
+func _coat_of_place(m: ShaderMaterial, coat: String) -> void:
+	var c: Array = COATS.get(coat, COATS["gold"]); var q: Array = COATS[c[3]]
+	for k in 3: m.set_shader_parameter(["life_crown", "life_body", "life_seam"][k], Color(c[k])); m.set_shader_parameter(["calm_crown", "calm_body", "calm_seam"][k], Color(q[k]))
+
 ## The newest grown skin this piece has maps for ("" = none, its vertex paint is its colour).
 func skin_of(p: String) -> String:
 	var bd := _bake_dir(p)
 	for q in [LIVING, SKIN]:
-		if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, q])): return q
+		if bd != "" and (FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, q])) or FileAccess.file_exists(bd.path_join("T_%s_RC%s.png" % [p, q]))): return q
 	return ""
 
 ## The piece's baked material, or null when baking is off or the piece has no maps.
@@ -204,6 +211,9 @@ func skin_of(p: String) -> String:
 func _baked_material(p: String, coat := "") -> ShaderMaterial:
 	if coat != "":
 		var f := _bake_dir(p).path_join("T_%s_BC%s_%s.png" % [p, skin_of(p), coat]); var own := _baked_material(p)
+		if own != null and own.get_shader_parameter("use_rc") == 1.0:      # one map for every colour
+			if not _baked.has(p + ":" + coat): _baked[p + ":" + coat] = own.duplicate(); _coat_of_place(_baked[p + ":" + coat], coat)
+			return _baked[p + ":" + coat]
 		if own == null or not FileAccess.file_exists(f): return own
 		if not _baked.has(p + ":" + coat): _baked[p + ":" + coat] = own.duplicate(); _baked[p + ":" + coat].set_shader_parameter("bake_bc", _image_tex(f))
 		return _baked[p + ":" + coat]
@@ -225,7 +235,9 @@ func _baked_material(p: String, coat := "") -> ShaderMaterial:
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N%s.png" % [p, no]), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM%s.png" % [p, no])))
 	if grown:
-		m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC%s.png" % [p, no]))); m.set_shader_parameter("use_bake_bc", 1.0)
+		var rc := md.path_join("T_%s_RC%s.png" % [p, no])
+		if FileAccess.file_exists(rc): m.set_shader_parameter("bake_rc", _image_tex(rc)); m.set_shader_parameter("use_rc", 1.0); _coat_of_place(m, "gold")
+		else: m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC%s.png" % [p, no]))); m.set_shader_parameter("use_bake_bc", 1.0)
 		if key == "rock": m.set_shader_parameter("bump_k", 1.4); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
