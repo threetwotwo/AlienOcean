@@ -3346,9 +3346,9 @@
    "name": "dark lines up and back",
    "fins": true,
    "lab": [
-    50,
+    40,
     3,
-    -2
+    -5
    ],
    "outlines": [
     [
@@ -4556,9 +4556,9 @@
    "name": "grey lines down and back",
    "fins": false,
    "lab": [
-    56,
-    0,
-    -5
+    45,
+    1,
+    -9
    ],
    "outlines": [
     [

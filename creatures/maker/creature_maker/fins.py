@@ -1247,6 +1247,7 @@ def _run_on(rec):
 
 
 RUN_SOFT = 0.014  # DEFAULT (SL): over this a bar that runs on into a fin's foot melts into the fin, and as far its side goes in and out by the fine lines between the rays
+OWN_OFF = 0.95    # DEFAULT: a mark with this share of its outline beside the body is the fin's own
 STANDS = 0.3      # DEFAULT: a fin stands in a band of the coat when it is rooted over this share of its length along the fish
 
 
@@ -1254,6 +1255,12 @@ def _stands_in(roots, band):
     """does a fin stand in this band of the coat? roots: where the rays of the fin (and of the one it is joined to) leave the skin. A band runs on up the rays that are rooted in it. The last rays of a clownfish's
     back fin only lean over the white band of its stalk, and that band's dark line lay scribbled over the fin's clear rim (coat of clown38, 27 Dec)."""
     r, b = np.asarray(roots, float)[:, 0], np.asarray(band, float)[:, 0]; return bool(min(r.max(), b.max()) - max(r.min(), b.min()) > STANDS * np.ptp(b))
+
+
+def _off_body(form, band):
+    """is this mark the fin's own: drawn wholly beside the body, on the fin alone? Then it need not be rooted anywhere (a threadfin butterflyfish's black eye spot and rim, at the free rear corner of its back fin,
+    were dropped with the bands that only lean over a fin, 27 Dec)."""
+    b = np.asarray(band, float); x = np.clip(b[:, 0], 0.002, form.XEND - 0.002); off = (b[:, 0] > form.XEND) | (b[:, 1] > form.TOP(x)) | (b[:, 1] < form.BOT(x)); return bool(off.mean() > OWN_OFF)
 
 
 def streaks(ph, tv, seed, fine=STREAK[0], long=STREAK[1]):
@@ -1529,7 +1536,7 @@ def build_fins(form, rec, out, tris_left=None):
         ink_ = np.zeros_like(tv)      # (how much of the light a band's own pigment stops: black all of it, white and yellow none)
         for poly, rgb, rgb_edge, w_, soft_, up_, top_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             soft_ = soft_ if up_ > 1 else max(soft_, RUN_SOFT); d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
-            if not g_.any() or not (key == 'caudal' or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
+            if not g_.any() or not (key == 'caudal' or _off_body(form, O_) or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
             if up_ <= 1:      # (a bar that runs on into a fin's foot only lies between its rays: it goes by their lines, keeps their light and dark and melts into the fin. Laid flat with an edge it was a blue disc on a sergeant major's back fin, 27 Dec)
                 rgb = top_ if key.startswith('dorsal') else rgb; lit_ = col.sum(-1); near_ = m & (tv < up_ + 0.2); rgb = rgb * np.clip(lit_ / max(float(np.median(lit_[near_])) if near_.any() else 1.0, 1e-4), 0.6, 1.6)[..., None]; rgb_edge = rgb
             d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
