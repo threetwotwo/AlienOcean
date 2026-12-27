@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""way_part.py 0.2.0 (rock cast, 27 Dec 2026): a plan of big rocks (isle_build.py, rock_fall.py) as a part of a level, in a file of its own.
+"""way_part.py 0.1.0 (rock cast, 27 Dec 2026): a plan of big rocks (isle_build.py, rock_fall.py) as a part of a level, in a file of its own.
 
 A level's scene.json is written whole from its lead's scene, never by hand; what others add beside it would be gone after the next round. So the rocks of a way stand in their own file, which the level's profile names in one line
 ("beside": ["way_out.json"], blockout/blockout_level.gd). It holds the stones, the rubble, the sand drifted against them, the ways that lead through (the level's own way of that name went where rock stands now) and the pools of sun that lift each goal.
 
-usage: way_part.py <plan.json> <level folder> <pieces folder> <out.json> <sand.glb> [--pools pools.json] [--way out]      --way none = rocks that stand round something (isle_under.py): no way of their own is written
+usage: way_part.py <plan.json> <level folder> <pieces folder> <out.json> <sand.glb> [--pools pools.json] [--way out]
 Eases what turns harder than TURN on the low way, as far as rock and sand leave room, thins both ways to the corners that count, writes the file, then the sand (sand_bank.py). Prints the sharpest turn and the least room, before and after.
 """
 import argparse, json, os, subprocess, sys
@@ -38,13 +38,11 @@ def thin(w):      # the corners that count (Douglas and Peucker)
 def main():
     ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('plan', 'level', 'pieces', 'out', 'sand')]; ap.add_argument('--pools'); ap.add_argument('--way', default='out'); a = ap.parse_args(); D = json.load(open(a.plan)); sand = Sand(a.level); have = {}
     rows = [(have.setdefault(s['piece'], Rock(os.path.join(a.pieces, s['piece'] + '.sdf'))), np.array(s['at'], float).reshape(3, 4)) for s in D['stones']]; room = lambda p: np.min([k.far(p, M[:, :3], M[:, 3]) for k, M in rows], axis=0)
-    ways = {}
-    if a.way != 'none':
-        low = ease(np.array(D['way'], float)[:, :3], room, sand)
-        for n, w in ((a.way, low), (a.way + '_high', even(np.array(D['high'], float)[:, :3]))): w = thin(w); r = np.clip(room(w) - 0.6, 1.0, 5.0); ways[n] = np.round(np.c_[w, r, r], 2).tolist(); print('%s: %d points' % (n, len(w)))
+    ways = {}; low = ease(np.array(D['way'], float)[:, :3], room, sand)
+    for n, w in ((a.way, low), (a.way + '_high', even(np.array(D['high'], float)[:, :3]))): w = thin(w); r = np.clip(room(w) - 0.6, 1.0, 5.0); ways[n] = np.round(np.c_[w, r, r], 2).tolist(); print('%s: %d points' % (n, len(w)))
     keep = lambda q, ks: {k: q[k] for k in ks if k in q and q[k] not in ('', [])}; own = 'res://' + os.path.relpath(os.path.abspath(a.sand), GODOT)
-    part = {'schema': 'scene-place/1', 'what': 'big rocks, their rubble and sand: written by tools/rock_cast/way_part.py, named by "beside" in profile.json', 'ground': [own], 'pools': json.load(open(a.pools)) if a.pools else json.load(open(a.out)).get('pools', []) if os.path.exists(a.out) else [],
-            **({'ways': ways} if ways else {}), 'stones': [keep(s, ('piece', 'at', 'coat', 'scars', 'word', 'role')) for s in D['stones']], 'rubble': [keep(r, ('piece', 'coat', 'fresh', 'at')) for r in D.get('rubble', [])], **{k: D[k] for k in ('clear', 'dunes') if k in D}}
+    part = {'schema': 'scene-place/1', 'what': 'the big rocks on this way, their rubble and sand: written by tools/rock_cast/way_part.py, named by "beside" in profile.json', 'ground': [own], 'pools': json.load(open(a.pools)) if a.pools else json.load(open(a.out)).get('pools', []) if os.path.exists(a.out) else [],
+            'ways': ways, 'stones': [keep(s, ('piece', 'at', 'coat', 'scars', 'word')) for s in D['stones']], 'rubble': [keep(r, ('piece', 'coat', 'fresh', 'at')) for r in D.get('rubble', [])]}
     open(a.out, 'w').write('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(v, separators=(',', ':'))) for k, v in part.items()) + '\n}\n')
     subprocess.run([sys.executable, os.path.join(HERE, 'sand_bank.py'), a.out, a.level, a.pieces, a.sand, '--only', ','.join(sorted(have))], check=True)
 

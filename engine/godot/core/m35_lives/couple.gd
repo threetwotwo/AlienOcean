@@ -22,7 +22,8 @@ class One:
 var p := {}; var fish: Array = []; var spots: Array = []; var back := Vector3.ZERO      # spots: [{p, n}] in their order along the face; back: behind the shoulder
 var dir := 1; var leg := 0; var next_blue := 3; var blue := false; var blue_t := 0.0; var blue_s := 6.0; var blue_at := Vector3.ZERO; var turns := 0; var front := 0
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []; var night := 0.0; var floor_y := func(_x: float, _z: float) -> float: return -1e6
-var solids: Array = []
+var solids: Array = []; var clear := func(_a: Vector3, _b: Vector3) -> bool: return true
+var way := func(_a: Vector3, _b: Vector3) -> bool: return true
 var _rng := RandomNumberGenerator.new(); var _n := 0; var _her := Vector3(0, 1e6, 0); var _her_v := 0.0; var _still := 0.0; var _reach := 0.0
 
 func setup(spots_: Array, back_: Vector3, seed_: int, params := {}) -> void:
