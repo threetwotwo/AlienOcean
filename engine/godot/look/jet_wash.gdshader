@@ -29,7 +29,7 @@ void fragment() {
 	float fine = mix(1.0, 0.45, v_age), turn = v_at.x * 6.0 + v_at.y * 9.0;                    // the eddies leave a turning fan, small at first
 	vec2 p = vec2(turn, v_at.y * 24.0), q = vec2(turn * 2.0 + 3.0, v_at.y * 50.0);
 	vec2 o = vec2(n2(p, 6.0), n2(p + vec2(0.0, 57.0), 6.0)) - 0.5 + 0.55 * fine * (vec2(n2(q, 12.0), n2(q + vec2(0.0, 91.0), 12.0)) - 0.5);
-	float dist = length(v_wp - INV_VIEW_MATRIX[3].xyz); vec2 per_m = vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]) * 0.5 / max(dist, 0.2);
+	float dist = length(v_wp - INV_VIEW_MATRIX[3].xyz); vec2 per_m = vec2(PROJECTION_MATRIX[0][0], abs(PROJECTION_MATRIX[1][1])) * 0.5 / max(dist, 0.2);
 	vec2 to = clamp(SCREEN_UV + o * 2.0 * bend * thick * v_on * per_m, vec2(0.001), vec2(0.999));
 	float zb = texture(depth_tex, to).r; if (zb > FRAGCOORD.z) discard;                                        // what stands before the wash is not bent by it (depth runs from 1 near to 0 far)
 	vec3 d = textureLod(screen_tex, to, 0.0).rgb - textureLod(screen_tex, SCREEN_UV, 0.0).rgb;

@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
+- What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
+- How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.
+- The water parts round the ship's glass ball and takes the bubbles along (look/bubble.gdshader `ball`): Atlas flies ahead, and his air ran through the cabin.
+- JetWash.step does its sums without small arrays: a quarter less time.
+- tools/ship_look.gd: DRIVE takes straight up or down, boost, and backwards. AO_CRAFT_AIR=0 = as before. Test: tests/test_craft_air.gd.
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): all bubbles, shape, breath, froth, rings and the jets' trail
 - What you will see: her breath leaves in soft gulps by the flower grilles on her ears, a few big silver bubbles that wobble and small ones trailing after, not a thread of dots through the glass. A dive drags a white cloud down with her that breaks up and rises. Where a bubble opens at the surface it leaves a ring.
 - Cause of the old look: every bubble was a clean egg, so big ones read as marbles; bubbles of 1 to 3 mm cannot be seen from the player's camera; a dive let go of ten bubbles, where real water takes down more air than can be counted.

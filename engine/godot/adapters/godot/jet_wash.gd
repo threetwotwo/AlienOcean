@@ -50,13 +50,14 @@ func step(jets: Array, vel: Vector3, push: float, dt: float) -> void:
 		if not th.is_empty() and (th[0][1] as Vector3).distance_to(at) > 1.5: th.clear()      # put somewhere else: it starts again
 		th.push_front([_t, at, (jets[i][1] as Vector3) * throw * (0.35 + 0.65 * push) + vel * 0.10, push])
 		while th.size() > 2 and _t - float(th[-2][0]) > LIFE: th.pop_back()
-		var way := PackedVector4Array(); var fat := PackedVector4Array(); var k := 0; var most := 0.0
+		var way := PackedVector4Array(); var fat := PackedVector4Array(); way.resize(ROWS); fat.resize(ROWS); var k := 0; var most := 0.0
 		for r in ROWS:
 			var age := minf(LIFE * pow(float(r) / (ROWS - 1), 1.3), _t - float(th[-1][0]))
 			while k < th.size() - 2 and _t - float(th[k + 1][0]) < age: k += 1
 			var a: Array = th[k]; var b: Array = th[mini(k + 1, th.size() - 1)]; var ga := _t - float(a[0]); var gb := _t - float(b[0]); var f := clampf((age - ga) / maxf(gb - ga, 1e-6), 0.0, 1.0)
-			var pa := way_of(a, _t); var pb := way_of(b, _t); var p: Vector3 = (pa[0] as Vector3).lerp(pb[0], f); var hard := lerpf(float(a[3]), float(b[3]), f)
-			way.append(Vector4(p.x, p.y, p.z, _t - age)); fat.append(Vector4(wide + OPEN * lerpf(float(pa[1]), float(pb[1]), f), hard, age / LIFE, 0.0)); most = maxf(most, hard)
+			var va: Vector3 = a[2]; var vb: Vector3 = b[2]; var sa := (1.0 - exp(-SLOW * ga)) / SLOW; var sb := (1.0 - exp(-SLOW * gb)) / SLOW      # (way_of, written out: this runs 64 times a tick)
+			var p := (a[1] as Vector3 + va * sa).lerp(b[1] as Vector3 + vb * sb, f); var hard := lerpf(float(a[3]), float(b[3]), f)
+			way[r] = Vector4(p.x, p.y, p.z, _t - age); fat[r] = Vector4(wide + OPEN * lerpf(va.length() * sa, vb.length() * sb, f), hard, age / LIFE, 0.0); most = maxf(most, hard)
 		mi.visible = most > 0.01
 		if mi.visible: _seen = true; mi.global_position = at; var m: ShaderMaterial = mi.material_override; m.set_shader_parameter("way", way); m.set_shader_parameter("fat", fat)
 		else: th.clear()

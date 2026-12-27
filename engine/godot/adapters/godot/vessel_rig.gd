@@ -72,7 +72,7 @@ func plug_ready(services) -> void:
 	if game == null:
 		game = get_parent()
 		while not game is GameRoot: game = game.get_parent()
-	add_to_group("vessels")
+	add_to_group("vessels"); add_to_group("jets")
 	_girl = game.girl; top_level = true
 	if not is_inside_tree(): game.add_child(self)
 	hull.sync_to_physics = false; hull.collision_layer = 1; hull.collision_mask = 0; hull.top_level = true
@@ -89,6 +89,17 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
+## what leaves its two ducts, and the valves on its tanks (adapters/godot/craft_air.gd): clear water on its way, air on the boost and as it starts, and the tanks' air when it starts down
+func jets_now() -> Dictionary:
+	if not _parts.has("pod_l"): return {}
+	var f := frame(); var out := []; var hard := 0.0
+	for i in 2:
+		var s: float = moves.spin[i]; var tip := Basis(Vector3.RIGHT, moves.engine[i]); hard = maxf(hard, absf(s)); out.append([f * ((_parts[["pod_l", "pod_r"][i]][0] as Node3D).position + tip * Vector3(0, 0, DUCT[0] if s >= 0.0 else DUCT[1])), (f.basis * tip * Vector3(0, 0, 1.0 if s >= 0.0 else -1.0)).normalized()])
+	return {"who": "ship", "jets": out, "wide": 0.20, "throw": 6.0, "vel": velocity, "push": clampf(hard - 0.05, 0.0, 1.0), "air": 1.0 if sub.is_boosting else 0.22}
+func ball_now() -> Vector4: var p := body.global_position; return Vector4(p.x, p.y, p.z, 1.27)      # the glass (1.21), and a finger of water
+func vents_now() -> Dictionary: var f := frame(); return {"open": sub.throttle.y < -0.4 and girl_aboard(), "at": VENTS.map(func(p: Vector3) -> Vector3: return f * p)}
+const DUCT := [1.15, -0.10]      # m along an engine from its axle to where the water leaves, running ahead and backwards
+const VENTS := [Vector3(-0.62, 0.55, 1.25), Vector3(0.62, 0.55, 1.25)]      # the tops of the two tanks
 ## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, is kept level by the two driven wheels behind the sofa
 ## (core/m09_vessel/cradle.gd): a little late, a little too far, seldom quite. Same middle and heading as the hull.
 const Cradle = preload("res://core/m09_vessel/cradle.gd")
