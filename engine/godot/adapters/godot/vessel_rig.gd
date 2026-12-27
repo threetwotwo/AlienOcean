@@ -19,7 +19,7 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const LAMP_SEEN := 80.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
@@ -446,7 +446,7 @@ func _draw_model() -> bool:
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:
 		# the lens spreads its light evenly over the sand from 2 m to 20 m, as a car's headlamp does (spot_attenuation below 0); a bare lamp leaves the sand below plain white and the way ahead black
-		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 30.0; l.spot_attenuation = -0.5; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
+		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 30.0; l.spot_attenuation = -1.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
