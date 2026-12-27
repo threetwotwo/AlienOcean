@@ -32,7 +32,7 @@ func _physics_process(dt: float) -> bool:
 	yaw += c[3] * dt; pitch = move_toward(pitch, c[4], 1.4 * dt); k.cam_yaw = yaw; k.cam_pitch = pitch; k.move = Vector2(c[1], c[2]); k.thrust = float(c[6])
 	rig.tick(dt, k, water, t); t += dt
 	if t >= COURSE[-1][0]: _done(); return true
-	cam.lie = rig.lie_share(); cam.stand = rig.stand_share(); cam.yaw = yaw; cam.pitch = pitch; cam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
+	cam.lie = rig.lie_share(); cam.lie_line = rig.lie_line(); cam.stand = rig.stand_share(); cam.yaw = yaw; cam.pitch = pitch; cam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
 	var s = rig.body.motor.swimmer; var q: Dictionary = rig.pose; var g = rig.brig
 	if q.is_empty(): return false
 	rows.append({"t": t, "v": s.get_speed(), "u": g._as_u, "p": s.pos, "cam": cam.global_position, "ahead": (s.pos - cam.global_position).dot(s.forward(yaw, pitch))})

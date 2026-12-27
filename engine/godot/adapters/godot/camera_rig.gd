@@ -23,10 +23,14 @@ var _carried := 0.0
 var lie := 0.0
 var _lie = Cam.Spring1.new()
 const LIE_HL := 0.48            # s: so that a turn of her body never swings the lens (0.30 nodded the view 58 deg/s as a climb began; 35 at most)
-const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 0.95, "look_ahead": 1.9, "steep_shoulder": 1.0, "roof_duck": 1.0}
+## (27 Dec: 0.4 m higher and 0.26 m further back, counted on her own swim: before, her hands left the picture's lower edge in a fifth of all moments, so the stroke that drives her was
+## not seen; roof_near: where a roof or a wall brings the lens down it also comes nearer; over_pack: the lens stays at least 36 deg over the line of her body, seen from her hips: in a
+## steep climb her body follows the look late, and the lens sank to 16 deg, behind her boots)
+const OVER_BACK := {"dist": 1.60, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 1.35, "look_ahead": 1.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "roof_near": 0.55, "over_pack": 0.72}
 ## The girl on her feet (26 Dec): stand 0..1 raises the camera over her shoulder, so that the view goes over her pack to what lies ahead; the
 ## old height, her own eyes', stood close behind her hips and hid the place (actor_rig.gd stand_share, 0 for the grey swimmer).
 var stand := 0.0
+var lie_line := []          # [hips, line through her chest] while she swims (actor_rig.gd lie_line)
 var _stand = Cam.Spring1.new()
 const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_ahead": 3.6, "steep_shoulder": 1.0, "roof_duck": 1.0}
 ## (27 Dec; Gary: "like a drone flying ... zero gravity") the lens was fixed to her to the millimetre, so no push of hers ever showed: the
@@ -111,6 +115,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
+	if over > 1e-3 and lie_line.size() == 2: last_frame["line_at"] = lie_line[0]; last_frame["line_dir"] = lie_line[1]
 	last_frame.pos -= _follow(last_frame.pos, last_frame.vel, over * lie if tp else 0.0, dt)
 	var env := {}
 	if probe_enabled:
