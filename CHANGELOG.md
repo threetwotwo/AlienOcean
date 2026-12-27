@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
+- What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
+- `look/coral_life.gdshaderinc`: `life_grain` (0 = today's skin, 1 = new) and `life_grain_m`; `life_lit` from the light thread's d282997a (use .6 with its soft light with a side). No new varyings. Blind judge, new skin and light against today: cell look 4 to 9, real coral 6.5 to 3; its notes (bumps too steep in the shade) are worked in since.
+- Joined with the light here: the coat's share rides in `v_skin.y`.
+
 ## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; waits for Gary's yes, no place asks for it yet)
 - What you will see: corals and rocks with a clear sun side and shade side; deep hollows blue green, not black.
 - ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.

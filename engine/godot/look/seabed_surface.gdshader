@@ -139,19 +139,20 @@ void fragment() {
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2));
-	if (UV.x > 0.0 && coral_macro_k > 0.0) {
+	if (UV.x > 0.0 && coral_macro_k > 0.0 && !(life_k > 0.0 && life_grain > 0.0 && UV.y > 2.5 && UV.y < 4.5)) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
+	vec3 lobe_n = NORMAL; float nub = 1.0;
 	if (life_k > 0.0) {
-		vec3 lf_n = NORMAL, lf_a = ALBEDO; coral_life_relief(2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
-		NORMAL = lf_n; ALBEDO = lf_a;
+		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (life_grain > 0.0) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
+		NORMAL = lf_n; ALBEDO = lf_a; if (life_grain <= 0.0) lobe_n = lf_n;
 	}
 	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
-	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0);
-	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(NORMAL, VIEW)) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
+	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin.y = 0.0;      // UV.x -1 = bare stone grown into a coral's or a shell's file (tools/reef/kit/giant_clam.py): no living coat on it
+	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = nub * coral_fuzz(dot(lobe_n, VIEW), eye_m) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = w_up(wnorm);
