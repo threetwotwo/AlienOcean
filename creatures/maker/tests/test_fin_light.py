@@ -46,20 +46,21 @@ def test_each_species_says_how_much_pigment_its_web_holds(tmp_path):
     film, edge = tail(tmp_path, see=True); thru = [w[3] for _, w in film]; assert thru[0] > 0.85 and thru[0] > thru[1] > thru[2] and 0.5 <= thru[2] < 0.75 and edge[3] > 0.96, (film, edge)      # a fin read as see-through is a film past its fleshy foot, more open the farther out (fins.tail_open)
 
 
+def lines(tmp_path, fin, style=None):
+    """past the calm first half of a tail (fins.TAIL_CALM), over the middle half of its rays: how dark its darkest tenth is against the middle of the rest, how much clearer it is (alpha), and how straight up the fin it runs"""
+    at, nr, _ = paint(tmp_path, fin, style); s = np.linspace(nr // 4, nr - nr // 4, 900); q = at(s, 0.75); o = np.argsort(q[:, 1])[:90]
+    return q[o, 1].mean() / np.median(q[:, 1]), np.median(q[:, 3]) - q[o, 3].mean(), np.corrcoef(at(s, 0.72)[:, 1], at(s, 0.78)[:, 1])[0, 1]
+
+
 def test_a_pigmented_soft_fin_is_bright_flat_rays_with_darker_clearer_hairlines(tmp_path):
-    def bright(style):      # (how many of the points across a fin are as bright as its rays, and what lies between two of them)
-        at, nr, _ = paint(tmp_path, dict(translucent=False, film=0.72), style); s = np.linspace(nr // 4, nr - nr // 4, 900); q = at(s, 0.5); ray, line = at(np.arange(5) + nr // 3, 0.3).mean(0), at(np.arange(5) + nr // 3 + 0.5, 0.3).mean(0)
-        return float((q[:, 1] > 0.5 * (q[:, 1].max() + q[:, 1].min())).mean()), ray, line
-    share, ray, line = bright({}); assert share > 0.6 and line[1] < 0.8 * ray[1] and line[3] < ray[3] - 0.03, (share, ray, line)
-    _, ray, line = bright(dict(band=None)); assert line[1] > ray[1]      # planted: the rays as dark lines on a pale web, until 25 Dec
+    dark, clear, _ = lines(tmp_path, dict(translucent=False, film=0.72)); assert 0.7 < dark < 0.96 and clear > 0.02, (dark, clear)
+    dark, clear, _ = lines(tmp_path, dict(translucent=False, film=0.72), dict(band=None)); assert clear < -0.1, clear      # planted: the rays as dark lines on a pale web, until 25 Dec
 
 
 @pytest.mark.parametrize('see', [False, True])
 def test_a_deeper_ray_colour_lies_in_the_fine_lines_and_never_as_a_row_of_vs(tmp_path, see):
     """27 Dec: a snapper's fins, 0.8 filled, light coming through: the record's deeper ray colour was drawn as dark wires that fork over a pale web, one V beside the other"""
-    at, nr, _ = paint(tmp_path, dict(translucent=see, film=0.8, lab=[88, -8, 78], ray=[60, 0, 58])); k = np.arange(5) + nr // 3; ray, line = at(k + 0.12, 0.3).mean(0), at(k + 0.5, 0.3).mean(0)
-    assert line[1] < 0.85 * ray[1], (ray, line)
-    s = np.linspace(nr // 4, nr - nr // 4, 900); low, high = (at(s, t)[:, 1] for t in (0.45, 0.55)); assert np.corrcoef(low, high)[0, 1] > 0.8      # (its lines run straight up the fin: a V's arms move on the way)
+    dark, clear, straight = lines(tmp_path, dict(translucent=see, film=0.8, lab=[88, -8, 78], ray=[60, 0, 58])); assert dark < 0.92 and clear > 0.02 and straight > 0.85, (dark, clear, straight)      # (its lines run straight up the fin: a V's arms move on the way)
 
 
 def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):

@@ -54,10 +54,19 @@ func _solid() -> Array:
 var solid := []
 var corals := PackedVector3Array()
 
-## [m to the nearest coral, m to the nearest animal]
+## m to the nearest of the rocks that stand beside the garden (the big ones on the way out), in steps: 1, 2, 4, 8; far away = 1e9. Open water ends at rock as it does at coral (G3)
+func _rock(p: Vector3) -> float:
+	var sp := g.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); q.shape = b; q.transform.origin = p; q.collision_mask = 1
+	for m_ in [1.0, 2.0, 4.0, 8.0]:
+		b.radius = m_
+		for h in sp.intersect_shape(q, 64): if (h.collider as Node).get_parent().has_meta("rock") and (g.level.beside as Array).has((h.collider as Node).get_parent().get_parent()): return m_
+	return 1e9
+
+## [m to the nearest coral or big rock, m to the nearest animal]
 func _row() -> Array:
 	if solid.is_empty():
 		solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
+		for b in g.level.beside: marks.append([0.0, "beside %s" % JSON.stringify(b.stats)])
 		for q in g.level.plugs: if q.has_signal("passed"): q.passed.connect(func(to: String) -> void: marks.append([snappedf(g.clock.t, 0.1), "through the door to " + to]))
 	var p: Vector3 = g.girl.centre(); var c := 1e9; var a := 1e9
 	if corals.is_empty():      # rubble and shells in the sand are no coral she comes to: they're told by the name of their file
@@ -70,7 +79,7 @@ func _row() -> Array:
 		assert(k == seats.size())
 	for s: Vector3 in corals: c = minf(c, s.distance_squared_to(p))
 	for q in _live(): a = minf(a, p.distance_to(q[0]))
-	return [snappedf(sqrt(c), 0.1), snappedf(a, 0.1)]
+	return [snappedf(minf(sqrt(c), _rock(p)), 0.1), snappedf(a, 0.1)]
 
 func _cam_bad(c: Vector3) -> String:
 	var hit: Dictionary = g.services.world.ray(g.girl.centre(), c)

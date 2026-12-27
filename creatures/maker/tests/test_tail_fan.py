@@ -18,13 +18,18 @@ def test_the_middle_is_thin_and_the_edges_are_solid(tmp_path):
 
 
 def test_the_strands_end_one_by_one(tmp_path, monkeypatch):
-    far = fan(tmp_path)[4]; assert 0.004 < far.std() < 0.05 and far.min() > 0.88, (far.std(), far.min())
+    own = fan(tmp_path)[4]; monkeypatch.setattr(FN, 'wears', lambda fin: 1.0)      # (this fish's tail is deeply forked, so its margin is cut clean; here it is worn like a soft one's)
+    far = fan(tmp_path)[4]; assert 0.004 < far.std() < 0.05 and far.min() > 0.88, (far.std(), far.min()); assert own.std() < 0.75 * far.std() and own.min() >= far.min(), (own.std(), far.std())
     monkeypatch.setattr(FN, 'TAIL_FRAY', (0.0, 0.0)); cut = fan(tmp_path)[4]; assert cut.std() < 0.002, cut.std()      # planted: cut off in one line
 
 
 def test_open_only_past_the_foot():
     s = np.linspace(0, 1, 101); assert FN.tail_open(s, 0.05).max() == 0 and FN.tail_open(s, 0.8)[50] > 0.95 and FN.tail_open(s, 0.8)[[0, -1]].max() < 0.02
     assert np.allclose(FN.tail_open(s, 0.6), FN.tail_open(1 - s, 0.6))
+
+
+def test_a_margin_is_worn_as_the_tail_is_soft():
+    x = np.linspace(-1, 1, 15); sickle, fork, square = (FN.wears(dict(lens=0.2 * (1 - d * (1 - np.abs(x))))) for d in (0.7, 0.45, 0.1)); assert sickle < 0.4 < fork < 0.95 < square + 1e-6 <= 1 + 2e-6, (sickle, fork, square)
 
 
 def test_a_deep_fork_is_stiff():
