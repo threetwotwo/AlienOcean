@@ -35,7 +35,7 @@ void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view,
 		float th = atan(uv2.y, uv2.x) * 13.0, star = smoothstep(0.16, 0.30, r) * (1.0 - 0.45 * smoothstep(0.60, 0.95, r));      // the blades run up out of the dish, over the rim and down between the cups
 		nrm = normalize(nrm - (view * vec4(cm_m * ((out_ * (0.85 * dish - 0.75 * mound)) * form - side * (0.62 * star * sin(th) * blades)) * k, 0.0)).xyz);
 		float mouth = 1.0 - smoothstep(0.05, 0.17 + s_, r), low = clamp(0.80 * mouth + 0.45 * (1.0 - smoothstep(0.24, 0.50, r)) + 0.38 * smoothstep(0.70 - s_, 0.98, r) + 0.50 * star * (0.5 - 0.5 * cos(th)) * blades, 0.0, 1.0), rim = smoothstep(0.38, 0.50, r) * (1.0 - smoothstep(0.56, 0.74, r));      // (between the cups lies ribbed skin, not a dark line: outlined cells are tissue under a microscope)
-		low = mix(0.40, low, form); alb = mix(alb, alb * alb * 0.50, 0.90 * low * k) * (1.0 + 0.22 * rim * form * k); return;      // (far off the whole cup's mean, so nothing changes where it is no longer drawn)
+		low = mix(0.40, low, form); alb = mix(alb, alb * alb * 0.50, 0.90 * low * k) * (1.0 + 0.36 * rim * form * k); return;      // (far off the whole cup's mean, so nothing changes where it is no longer drawn)
 	}
 	float near = uv.y > 0.0 && uv2.x > 0.0 ? uv2.x : CM_NEAR;
 	if (uv.x <= 0.0005 || dist > 2.0 * near || coral_macro_k <= 0.0) return;

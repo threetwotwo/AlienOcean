@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you will see: nothing yet. Where it is placed: a lumpy boulder covered in ringed cups with spokes and soft green animals in them, no scattered rings.
 - Cause of the old "stickers": the rings were cut out of a grid in space, so many places on the skin got none. `tools/reef/kit/hero_star.py` shares the coral's own skin out among 2,900 cups and writes into each vertex where in its cup it lies; `look/coral_macro.gdshaderinc` 0.6.0 draws rim, blades and dish from that (UV.y 7 to 10). No new varyings, slots test passes.
 - Piece: kf_star_a_salmon_v274, five levels (45,000 / 15,000 / 1,600 / 420 / 90 triangles). Kind "star" in coral_skin.gd and reef_cell.gd.
+- Second piece kf_star_b_peach_v277 for the seat at the domes (1.656, 0.578), swells of uneven size, larger cups with paler rims (Gary 27 Dec, on the smooth dome: "Ringed coral was better").
 
 ## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
 - What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
