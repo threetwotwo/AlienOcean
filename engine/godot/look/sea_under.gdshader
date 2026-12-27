@@ -26,6 +26,7 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
+#include "res://look/pop_rings.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
@@ -158,6 +159,7 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	{ vec3 pg = sea_gdt(wi); vec2 ps = pop_slope(pg.xz, length(wi - cam) * 0.0012); S.xy += vec2(ps.x, -ps.y); }      // the rings bubbles leave as they open
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
