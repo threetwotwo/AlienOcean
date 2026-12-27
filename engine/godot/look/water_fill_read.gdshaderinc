@@ -6,6 +6,8 @@
 #include "res://look/water_light_map.gdshaderinc"
 vec3 w_fill_at(float z, float up) { float v = wl_v(z); return mix(wl_col(WL_DOWN, v), wl_col(WL_UP, v), up) / max(water_exposure, 1e-12); }      // = w_fill (the table keeps light in the camera's units)
 vec3 w_ratio_at(float z, float up) { return max(wl_at(clamp(up, 0.0, 1.0), wl_v(z), 4.0), vec3(2e-4)); }      // = w_fill_ratio
+// 0.5 + 0.5 x how far a face looks to where the water's soft light comes from: straight up, or leaning to the sun by a level's "fill_form"
+float w_up(vec3 n) { return reef_fill_form > 0.0 ? clamp(0.5 + 0.5 * dot(n, normalize(mix(vec3(0.0, 1.0, 0.0), water_sun_w, reef_fill_form))), 0.0, 1.0) : 0.5 + 0.5 * n.y; }
 vec3 w_sun_at(float z) { return wl_col(WL_SUN, wl_v(z)); }      // = w_Td(z) / w_Td(water_zref)
 vec3 w_bounce_at(float z, float ny) {      // = w_nemo_bounce
 	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);

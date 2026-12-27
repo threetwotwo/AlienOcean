@@ -41,6 +41,9 @@ var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX con
 ## nothing pops in or out as it passes one (WorldRoot, a level's "veil"; 0 = off). Wider than the glare below: air in the picture, not a halo
 var veil := 0.0
 var veil_w := PackedFloat32Array([0.0, 0.15, 0.35, 0.3, 0.2])   # for sigma BLOOM_SIG
+## mode 3, soft distance (WorldRoot, a level's "far_soft"): water throws light aside by a little on its long way to the eye, so what stands far off loses its fine lines before it loses its colour.
+## x = how wide a far point spreads (half its width, radians; 0 = off), y = up to how many metres all stays sharp
+var far_soft := Vector2(0.0, 9.0)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
                                # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
@@ -253,7 +256,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			emit_keep, emit_from, night_sky, float(mode),
 			float(size.x), float(size.y), grade_far, grade_floor,
 			bloom if glare.size() == 5 and mode != 3 else 0.0, deep_lift if mode == 3 else bloom_thr, vignette, bloom_max,
-			far_share if mode == 3 else bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4],
+			far_share if mode == 3 else bloom_w[0], far_soft.x if mode == 3 else bloom_w[1], far_soft.y if mode == 3 else bloom_w[2], bloom_w[3], bloom_w[4],
 			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k,
 			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
 			godot_film.x, godot_film.y, godot_film.z, godot_film.w,
