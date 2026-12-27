@@ -169,6 +169,15 @@ def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):
     return got / most
 
 to_game = lambda V, k=1.: np.stack([-V[..., 1], V[..., 2], -V[..., 0]], -1) * k
+def solids(mesh, bones, groups, size, most=26):
+    """what can be touched: one convex body a group {bone: [bones whose skin it wraps]}, in game metres from that bone's joint"""
+    from scipy.spatial import ConvexHull
+    V, J, W = mesh[0], mesh[5], mesh[6]; names = list(bones); main = J[np.arange(len(J)), W.argmax(1)]; out = []
+    for b, own in groups.items():
+        P = to_game(V[np.isin(main, [names.index(o) for o in own])] - A(bones[b][1], float), size); P = P[ConvexHull(P).vertices]; keep = [int(P[:, 1].argmax())]; far = np.full(len(P), 9.)
+        while len(keep) < min(most, len(P)): far = np.minimum(far, np.linalg.norm(P - P[keep[-1]], axis=1)); keep.append(int(far.argmax()))
+        out.append(dict(bone=b, points=np.round(P[keep], 5).ravel().tolist()))
+    return out
 def glb(path, name, mesh, bones, size, extras, pics=()):
     """one skinned mesh. bones = {name: (parent or None, point)}, every one unturned at rest"""
     V, F, UV, C, N, J, Wt = mesh[:7]; V, N = to_game(V, size), to_game(N); B = []; views = []; acc = []

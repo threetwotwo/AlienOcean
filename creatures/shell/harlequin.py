@@ -6,7 +6,7 @@ above (348227276 portioid); claws and front from 741800222, 776265963 Gregor Bai
 """
 import argparse, json, os
 import numpy as np
-from kit import A, Surface, build, cells, curve, glb, grown_spots, hull, leaf, lerp, lin, maze, mix, noise, open_sky, paint_all, png, sheet, ss, to_game, tube, unit, _fn
+from kit import A, Surface, build, cells, curve, glb, grown_spots, hull, leaf, lerp, lin, maze, mix, noise, open_sky, paint_all, png, sheet, solids, ss, to_game, tube, unit, _fn
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
 SIZE = .028                     # m: the back shell of one that measures 9 cm from claw to tail; about 1.8 times a living one, so that a swimmer can see it (our choice)
@@ -42,20 +42,21 @@ NET, FLESH, PLUM = lin('#a8583a'), lin('#c98f80'), lin('#4a2348')
 def coat(P, seeds, gap, seed, glow=.12):
     """ivory; peach where no spot is near; a pale yellow line, a rim of blue, sharp outside, melting inward to a violet heart"""
     f, R, who = grown_spots(P, seeds, gap, .022, 3., seed); n = noise(P * 7, seed + 20); fine = noise(P * 38, seed + 21); f = f + .0012 * fine; k = np.clip(f / (R * .75), 0, 1)
-    C = mix(IVORY, WARM, .7 * ss(noise(P * 2.1, seed + 23), -.4, .7)); C = mix(C, PEACH, .62 * ss(-f, .045, .17) * (.65 + .35 * n)); C = mix(C, HALO, .85 * np.exp(-((f + .013) / .010) ** 2))
+    C = mix(IVORY, WARM, .7 * ss(noise(P * 2.1, seed + 23), -.4, .7)); C = mix(C, PEACH, .60 * ss(-f, .040, .105) * (.75 + .25 * n)); C = mix(C, MAUVE, .16 * ss(-f, .085, .16)); C = mix(C, HALO, .85 * np.exp(-((f + .013) / .010) ** 2))
     C = mix(C, IVORY, .5 * np.exp(-((f + .045) / .018) ** 2))      # a clean white border between the yellow line and the peach
+    C = C * (1 - .05 * ss(fine, .2, .9) * (f < 0))[..., None]
     # the spot in four layers, each melting into the next: ink line, blue rim, violet, and a heart that is deep on the back and glows rose on the claws
     r = np.maximum(f, 0) / np.maximum(R, .05); wob = .13 * n; heart = mix(VIOLET, MAUVE, ss(r + wob, .28, .62)); heart = mix(heart, ROSE, ss(r + wob, .45, .95) * glow); heart = mix(heart, IVORY, .60 * glow * ss(r + wob, .72, 1.05)); S = mix(BLUE, heart, ss(r + wob, .14, .60)); S = mix(S, INK, .8 * np.exp(-((f - .003) / .007) ** 2)); S = S * (1 + .03 * fine[..., None])
-    C = mix(C, S, ss(f, -.0035, .0035)); return C, -.0030 * ss(f, -.02, .01) + .0005 * fine + .0012 * n, f
+    C = mix(C, S, ss(f, -.0035, .0035)); return C, -.0030 * ss(f, -.02, .01) + .0007 * fine + .0012 * n, f
 def _flat(P, q): return P[..., 0] * q + P[..., 1] * q * .7, P[..., 2] * q + P[..., 1] * q * .7
 
 def body_seeds():
     J = lambda s=.018: rng.normal(0, s); out = []
     def on(fn, u, b, r, ax=(1, 0, 0), st=1., both=True):
         for sd in ((-1, 1) if both else (1,)): p = fn(A(np.clip(u + J(.03), 0, 1)), A(b * sd + J(.012))); out.append((p, 1.16 * r * (1 + J(.05)), A(ax, float) * [1, -sd, 1], st))
-    c = carapace; on(c, .22, .17, .165, (1, .9, .1), 1.75); on(c, .28, .63, .215, (.2, 0, 1), 1.1); on(c, .66, .33, .150, (.3, .4, -1), 1.35); on(c, .97, .50, .13, (.3, 0, -1), 1.7); on(c, .93, 0, .10, (0, 1, 0), 1.6, False); on(c, .66, .86, .085)
-    r = [ring(i) for i in range(6)]; on(r[0], .62, 0, .22, (0, 1, 0), 1.75, False); on(r[1], .42, .36, .190, (-1, .75, .3), 1.55); on(r[1], .42, .76, .185, (1, 0, .2), 1.25); on(r[2], .30, 0, .165, (0, 1, 0), 1.45, False); on(r[2], .56, .36, .165, (-1, .2, .1), 1.3); on(r[2], .80, .74, .150, (0, 0, 1), 1.3); on(r[2], .22, .80, .06)
-    on(r[3], .42, 0, .125, (-1, 0, .2), 1.35, False); on(r[3], .72, .42, .125, (-1, 0, -.6), 1.4); on(r[4], .35, .80, .10); on(r[4], .55, .22, .105, (0, 1, 0), 1.3); on(r[5], .45, 0, .13, (0, 1, 0), 1.7, False); on(r[5], .55, .55, .08); return out
+    c = carapace; on(c, .22, .17, .165, (1, .9, .1), 1.75); on(c, .28, .63, .215, (.3, .1, 1), 1.35); on(c, .66, .33, .150, (.3, .4, -1), 1.35); on(c, .97, .50, .13, (.3, 0, -1), 1.7); on(c, .93, 0, .10, (0, 1, 0), 1.6, False); on(c, .66, .86, .085)
+    r = [ring(i) for i in range(6)]; on(r[0], .62, 0, .22, (0, 1, 0), 1.75, False); on(r[1], .42, .36, .190, (-1, .75, .3), 1.55); on(r[1], .42, .76, .185, (1, 0, .5), 1.55); on(r[2], .30, 0, .165, (0, 1, 0), 1.45, False); on(r[2], .56, .36, .165, (-1, .2, .1), 1.3); on(r[2], .80, .74, .150, (.2, 0, 1), 1.75); on(r[2], .22, .80, .06)
+    on(r[1], .85, .56, .055); on(r[3], .30, .66, .060); on(c, .47, .50, .050); on(r[3], .42, 0, .125, (-1, 0, .2), 1.35, False); on(r[3], .72, .42, .125, (-1, 0, -.6), 1.4); on(r[4], .35, .80, .10); on(r[4], .55, .22, .105, (0, 1, 0), 1.3); on(r[5], .45, 0, .13, (0, 1, 0), 1.7, False); on(r[5], .55, .55, .08); return out
 def painter(kind, **o):
     def body(P, u, v):
         C, h, f = coat(P, o['seeds'], .070, o['seed']); inner = v > .5; C = np.where(inner[..., None], mix(C, lin('#d9b6a4'), .6) * .62, C); b = np.where(inner, 3 - 4 * v, 4 * v - 1)
@@ -75,6 +76,8 @@ def painter(kind, **o):
     def fan(P, u, v): n = noise(P * 9, 12); C = mix(IVORY, PEACH, .35 * ss(u, .25, .6) * ss(u, .85, .6)); C = mix(C, HALO, .5 * np.exp(-((u - .70 - .03 * n) / .03) ** 2)); d = u - .74 - .03 * n; C = mix(C, mix(BLUE, MAUVE, ss(d, .05, .16)), ss(d, -.01, .01) * (1 - ss(u, .93, .955))); return C, .005 * np.sin(v * 2 * np.pi * 9) * ss(u, .1, .3)
     return locals()[kind]
 BANDS = [(-.1, .22), (.34, .50), (.655, .775), (.845, .97)]
+
+SOLIDS = {'thorax': ['thorax'], 'a2': ['a1', 'a2'], 'a4': ['a3', 'a4'], 'a6': ['a5', 'a6', 'tail'], 'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']}
 
 def make(seed):
     global rng
@@ -173,7 +176,7 @@ def main():
             if not (knots[j] - .035 < x < knots[j] + .035): J[r, 0], Wt[r, 0], J[r, 1], Wt[r, 1] = nm.index(names[i]), 1, 0, 0
         if l == 0: solid = V, F
         Co[:, 1] = .22 + .78 * open_sky(V, F, No, *solid) ** .8      # shade from its own plates and limbs
-        glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), 'harlequin', m, B, SIZE, {'alien_ocean': {'animal': 'harlequin_shrimp', 'unit_m': SIZE}}, pics if l == 0 else ()); sizes.append(len(F))
+        glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), 'harlequin', m, B, SIZE, {'alien_ocean': {'animal': 'harlequin_shrimp', 'unit_m': SIZE, **({'solids': solids(m, B, SOLIDS, SIZE)} if l == 0 else {})}}, pics if l == 0 else ()); sizes.append(len(F))
         if l == 0: V0, J0, Wt0 = V, J, Wt; big = sorted(tris.items(), key=lambda z: -z[1])[:8]
     print('triangles', sizes, 'bones', len(B), 'texels a unit', round(q), big)
     return S, B

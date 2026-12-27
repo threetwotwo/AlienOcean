@@ -45,11 +45,21 @@ func wear(folder: String) -> bool:
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
+		if i == 0 and src.has_meta("extras"): _touch((src.get_meta("extras") as Dictionary).alien_ocean.get("solids", []))
 		if i == 0 and src.get_parent() == null: src.free()
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
 	_legs(); return true
+
+## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
+var solid: AnimatableBody3D
+var _solids: Array = []               # [CollisionShape3D, bone]
+func _touch(list: Array) -> void:
+	solid = AnimatableBody3D.new(); solid.sync_to_physics = false; solid.collision_layer = 2; solid.collision_mask = 0; add_child(solid)
+	for h: Dictionary in list:
+		var pts := PackedVector3Array(); for k in range(0, h.points.size(), 3): pts.append(Vector3(h.points[k], h.points[k + 1], h.points[k + 2]))
+		var sh := ConvexPolygonShape3D.new(); sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; solid.add_child(cs); _solids.append([cs, skel.find_bone(h.bone)])
 
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
 func _legs() -> void:
@@ -84,6 +94,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	_set = true; _step(up, dt)
 	if global_position.distance_to(eye_at.call()) < STILL_M or t < 0.2: _act(dt)
 	for l in legs: _reach(l, up)
+	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
@@ -96,8 +107,9 @@ func _step(up: Vector3, dt: float) -> void:
 			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1
 			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0
 		if l.k < 1.0:
-			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel * float(gait.step_s) * 0.5, up)
+			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel.limit_length(top_speed()).normalized() * float(gait.reach) * u * 0.55 * _walk ** 0.5, up)      # it lands ahead of its place, so that it stands as long before it as behind
 			var s: float = l.k * l.k * (3.0 - 2.0 * l.k); l.at = (l.from as Vector3).lerp(l.to, s) + up * sin(PI * minf(l.k * 1.05, 1.0)) * float(gait.lift) * u
+			var g := _floor(l.at, up); if (l.at - g).dot(up) < 0.0: l.at = g      # over a bump, not through it
 
 ## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
 func _reach(l: Dictionary, _up: Vector3) -> void:
