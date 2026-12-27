@@ -7,8 +7,9 @@ day the milestone was reached.
 ## The ship picks her up, and its cabin has a back (27 Dec, ships thread; Gary: "Are you happy with the current sub")
 - What you will see: she asks to get in and the ship glides to her. In deep water she sits 3 to 5 seconds later, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in; it dived at the glass and out again, twice.
 - THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
+- THE WATER TANKS, from behind, looked like two eyes: a metal valve stood in the middle of each round white end. The ends are plain now; the water comes in low on the tanks' flanks, as in a real boat.
 - CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
-- MODEL: `assets/vessel/r12` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
+- MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
 - Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
 
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
