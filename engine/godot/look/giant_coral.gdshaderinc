@@ -218,6 +218,8 @@ void light() {
 	float face = dot(NORMAL, LIGHT);
 #ifdef FLORA
 	face = max(face, 0.45 - 0.55 * face);      // a leaf lets the sun through
+#else
+	if (LIGHT_IS_DIRECTIONAL) att *= smoothstep(-0.02, 0.18, dot(normalize(wnorm), (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz));      // where the wood itself has turned from the sun, no plate of its bark still catches it (they did, and the shadow's own grain lay on them as rows of stitches)
 #endif
 	DIFFUSE_LIGHT += style_nl(face) * att * LIGHT_COLOR / PI * sun_k / fr;
 	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.7 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) * (1.0 - v_sand) / fr;      // the tips' blue-green wakes the same pink at night
