@@ -57,7 +57,7 @@ func wear(folder: String) -> bool:
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(); return true
+	_legs(_tips()); return true
 
 ## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
 var solid: AnimatableBody3D
@@ -69,13 +69,24 @@ func _touch(list: Array) -> void:
 		var sh := ConvexPolygonShape3D.new(); sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; solid.add_child(cs); _solids.append([cs, skel.find_bone(h.bone)])
 
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
-func _legs() -> void:
+## Where every bone's own skin comes lowest at rest: read from the coarsest mesh, whose tips are the finest one's. (A crab's last joint is bent: along the bone's straight line its foothold lay 7 mm beside the toe one sees.)
+func _tips() -> Dictionary:
+	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
+	for i in v.size():
+		var b := bones[i * n]; var most := w[i * n]
+		for k in range(1, n): if w[i * n + k] > most: most = w[i * n + k]; b = bones[i * n + k]
+		if not o.has(b) or v[i].y < o[b].y: o[b] = v[i]
+	var named := {}
+	for b in o: var j := mi.skin.get_bind_bone(b); named[skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(b))] = o[b]
+	return named
+
+func _legs(tips: Dictionary) -> void:
 	legs.clear()
 	for n in range(1, 6):
 		for s in ["_l", "_r"]:
 			var b := []; for x in ["a", "b", "c", "d"]: if id.has("leg%d%s%s" % [n, x, s]): b.append("leg%d%s%s" % [n, x, s])
 			if b.size() < 4: continue
-			var p := b.map(func(x): return rest[x]); var toe: Vector3 = p[3] + (p[3] - p[2]).normalized() * 0.01; toe = p[3] + (p[3] - p[2]) * (p[3].y / maxf(p[2].y - p[3].y, 1e-5)); p.append(toe)
+			var p := b.map(func(x): return rest[x]); var toe: Vector3 = tips[b[3]]; p.append(toe)
 			legs.append({"bones": b, "p": p, "home": Vector3(toe.x, 0, toe.z), "at": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "k": 1.0, "group": (n + int(s == "_r")) % 2, "n": n, "left": s == "_l"})
 
 func top_speed() -> float: return gait.reach * unit * size / gait.step_s * 0.8      # m/s

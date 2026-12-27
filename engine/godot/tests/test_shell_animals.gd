@@ -36,6 +36,14 @@ func _one() -> void:
 			seen += 1; var p: Vector3 = sk.get_bind_pose(J[i * per]) * V[i]; for k in 300: out = maxf(out, p.dot(way[k]) - top[k])
 	var hit := PhysicsRayQueryParameters3D.create(Vector3(0, 0.2, 0), Vector3(0, 0.01, 0), 2); var touched := not root.get_world_3d().direct_space_state.intersect_ray(hit).is_empty()
 	_res("touched where seen", seen > 300 and out < 0.003 and a._solids.size() == row.solids and touched, "%.1f mm at most outside its solids, %d points, a ray from above %s" % [out * 1e3, seen, "meets it" if touched else "goes through"])
+	var beside := 0.0      # the toe one sees, and where the foot stands: the lowest point of the last joint's own skin, as it is drawn
+	for l in a.legs:
+		var low := Vector3(0, INF, 0); var last: int = a.id[l.bones[3]]
+		for i in V.size():
+			var bn := sk.get_bind_name(J[i * per]); if (a.id[bn] if a.id.has(bn) else sk.get_bind_bone(J[i * per])) != last or W[i * per] < 0.9: continue
+			var q: Vector3 = a.skel.get_bone_global_pose(last) * sk.get_bind_pose(J[i * per]) * V[i]; if q.y < low.y: low = q
+		beside = maxf(beside, (a.global_transform * low).distance_to(l.at))
+	_res("toes on their footholds", beside < 0.0015, "%.1f mm at most from the toe one sees to where the foot stands" % (beside * 1e3))
 	# the walk
 	var v := a.top_speed() * 0.5; var r := 0.25; var slip := 0.0; var miss := 0.0; var least := 6; var into := 0.0; var steps := 0; var was := []; var up_ := []; var t0 := 0; var us := 0
 	for i in 900:
