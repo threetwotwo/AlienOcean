@@ -46,9 +46,15 @@ LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.35, 0.10      # DEFAULT: how deep a mark
                                                      # line stays a line), and how broad the edge of the pigment on one scale is (x a scale's length)
 
 
+NET_RIM, PLATE_MEAN, PLATE_DEEP = (0.03, 0.2), 0.8, 0.8      # DEFAULT, ESTIMATE from photos (sergeant majors, iNaturalist): how far in front of its free edge, in scale lengths, a scale turns from dark rim to plate; the share of the skin that is plate (measured on the lattice); how deep the step is
+
+
 def scale_mean(v, SID):
     """v's mean over each scale's bare plate, back at its points"""
     i = np.unique(SID, return_inverse=True)[1]; return (np.bincount(i, v) / np.bincount(i))[i]
+
+
+RING_REACH = 0.8      # DEFAULT: the blur a soft ring is read from, as a share of the line's width: at the line's outer edge a tenth of it is left
 
 
 def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0, SIDS=()):
@@ -63,21 +69,41 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0
     from .grown import lowpass
     c = np.clip(core, 0, 1); u = c if ring is None else np.maximum(c, np.clip(ring, 0, 1)); on = u > 0.5
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
-    s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0] * (1 - step)) * w * (mid - MID_MEAN)
+    s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); own = np.mean([scale_mean(mid, S_) for S_ in SIDS], axis=0) if step and fade else mid      # (fade with step: scales are taken whole there too, each at a strength of its own, so the colour ends in single scales scattered over the border: a sergeant major's lemon; without it the last ones were rings round white holes, lace: blind judge, 26 Dec)
+    t = 0.5 + (K['lace'][1] if fade else K['lace'][0] * (1 - step)) * w * ((1 - step) * (mid - own) + own - MID_MEAN if step and fade else mid - MID_MEAN)
     k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1)
     t = np.clip(t, k / 2, 1 - k / 2)          # (no pigment where there is no mark, and none missing where it is whole: with uneven scales the edge of a few read as pigment at 0, stray dark rings all over a pale flank, squirrelfish 25 Dec)
     edge = lambda v: smooth(t - k / 2, t + k / 2, v)
     if step and not fade: plain = edge; edge = lambda v: np.mean([plain(v + step * scaled * (scale_mean(v, S_) - v)) for S_ in SIDS], axis=0)
-    read = lambda v: v + (smooth(t - k / 2, t + k / 2, v) - v) * scaled if fade else edge(v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
+    whole = lambda v: v + step * scaled * (np.mean([scale_mean(v, S_) for S_ in SIDS], axis=0) - v) if step else v
+    read = lambda v: v + (smooth(t - k / 2, t + k / 2, whole(v)) - v) * scaled if fade else edge(v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
     a = read(c)
     if ring is None: return a, None
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)
-    from scipy.spatial import cKDTree
-    i = np.where(a > 0.5)[0]; near = np.where((a <= 0.999) & (lowpass(P, u, max(s, line)) > 0.02))[0]; e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); d, j = cKDTree(P[i]).query(P[near], distance_upper_bound=line + max(0.2 * size, 0.6 * e), workers=-1)
-    r = np.zeros(len(P)); on = np.isfinite(d); r[near[on]] = 1 - smooth(line - e / 2, line + e / 2, d[on] - (a[i[j[on]]] - 0.5) * e); return a, np.clip(r - a, 0, 1)
+    # how far a point lies from the mark is read off the mark's own blur, not off which texel of it lies nearest: at two texels wide a snapper's line came out as dashes of ink (blind judges 20 and 22, 26 Dec)
+    from scipy.special import ndtri
+    e = max(LACE_EDGE * size, (0.3 + 1.5 * soft) * line); blur = RING_REACH * line; v = lowpass(P, a, blur); r = (1 - smooth(line - e / 2, line + e / 2, -blur * ndtri(np.clip(v, 1e-4, 1 - 1e-4)))) * (1 - smooth(0.5, 1, a))      # (it runs on under the mark's own soft edge: with a gap there the yellow shone through between a snapper's blue and its dark line as a pale thread, 26 Dec)
+    if soft: r = r * (1 - soft) + soft * smooth(0.04, 0.4, v) * (1 - smooth(0.5, 1, a))      # (a shade that thins out)
+    return a, np.clip(r, 0, 1)
 
 
-def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None):
+def plate_share(SID):
+    """how much more or less than its neighbours a scale sends back (-1 .. 1), by its number"""
+    return 2 * np.mod(np.sin(SID * 43.17 + 5.3) * 31415.927, 1.0) - 1
+
+
+BARE_PLATES = 0.35      # ESTIMATE from photos: how far the fields between a naked skin's pores differ in shine, of what scales do
+
+
+def face_plates(cells, n):
+    """the shimmer of a head for shine(bare): its small scales lie each its own way as the flank's do, bare skin between them is quieter. cells: maps' OWN list without the body's scales
+    [(share, where, ids of the scales at each point's sub-points, size, bare)]. A silver head without it was fog (blind judge 23, 26 Dec)."""
+    out = np.zeros(n)
+    for w, on, ids, _, bare in cells: out[on] += w * np.mean([plate_share(S if len(S) == len(on) else S[on]) for S in ids], 0) * (BARE_PLATES if bare else 1.0)
+    return out
+
+
+def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None, bare=None):
     """the reflecting platelets (guanine) in the skin of a fish that is not a silver one, as the share of the light they send back like a mirror: every bony fish has them under its pigment, dense on a
     pale belly and cheek, thin under a yellow back, and a blue stripe is nothing but platelets. No two scales lie alike, so each catches the water's light by its own share: the shimmer without which a
     snapper was painted clay (laid beside iNaturalist 25906811 and 14126203, 25 Dec). K: record paint.ground.shine {back, belly, head (share of it left on the head), uneven}; a mark's own: paint.marks[].shine;
@@ -86,7 +112,8 @@ def shine(P, K, back, SID, scaled, head, size, marks=(), nb=None):
     for L, g in marks:
         c = np.clip(g['core'][:nb], 0, 1); r = 0 if g.get('ring') is None else np.clip(g['ring'][:nb], 0, 1); m = m * (1 - 0.85 * r)      # (a dark line is melanin over the platelets)
         if L.get('shine') is not None: m = m * (1 - c) + float(L['shine']) * c
-    own = 2 * np.mod(np.sin(SID * 43.17 + 5.3) * 31415.927, 1.0) - 1; bare = 0.6 * field(P, 307, 0.09 * size)      # (naked skin: a fine shimmer, no scale's border in it)
+    own = plate_share(SID)
+    if bare is None: bare = 0.6 * field(P, 307, 0.09 * size)      # (naked skin with nothing known on it: a fine shimmer, no scale's border in it. A few waves crossing: over a silver head it lay as a woven cloth, blind judges 22 and 23, 26 Dec)
     return np.clip(m * (1 + float(K.get('uneven', 0.5)) * (scaled * own + (1 - scaled) * bare)), 0, 1)
 
 
@@ -98,6 +125,58 @@ def grid_noise(seed):
         i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - i, y - j; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
         return (v(i, j) * (1 - fx) + v(i + 1, j) * fx) * (1 - fy) + (v(i, j + 1) * (1 - fx) + v(i + 1, j + 1) * fx) * fy
     return f
+
+
+def clumps(P, size, share, seed=0):
+    """where a layer's marks stand: in clumps about `size` across (SL), over `share` of the skin, bare between them (record layer clump: [size, share]). A bluefin trevally's blue is no round spot: it is
+    single scales and pairs of them, three to a dozen in a ragged group, then none for a while (close photo from the side, measured only; blind judge 24, 26 Dec: "flat, evenly scattered confetti").
+    The sides of the fish have clumps of their own. -> 0..1 at each point"""
+    side = np.where(P[:, 2] >= 0, 0.0, 37.0); x, y = P[:, 0] / size, P[:, 1] / size; v = grid_noise(31 + seed)(x + side, y) + 0.5 * grid_noise(47 + seed)(2.1 * x + side + 0.3, 2.1 * y + 0.7)
+    q = np.quantile(v, 1 - float(np.clip(share, 0, 1))); return smooth(q - 0.05, q + 0.05, v)
+
+
+def in_zones(zones, x, hs):
+    """0..1 at each point: how much of a layer's zones (record zone: one or a list of {s, h_bottom, h_top, soft_h}) lies there."""
+    w = np.zeros(len(x))
+    for z in (zones if isinstance(zones, list) else [zones or {}]):
+        a, b = z.get('s', (-1.0, 2.0)); k = max(float(z.get('soft_h', 0.05)), 1e-6) / 2; lo, hi = z.get('h_bottom', -9.0), z.get('h_top', 9.0)
+        w = np.maximum(w, smooth(a - 0.01, a + 0.01, x) * (1 - smooth(b - 0.01, b + 0.01, x)) * smooth(lo - k, lo + k, hs) * (1 - smooth(hi - k, hi + k, hs)))
+    return w
+
+
+def round_in(Q, k, n, r, turn, texel):
+    """each point's share of a round speck about the middle of its cell (k: which cell, n: points in each, r: each speck's radius, turn: which way it lies), its edge soft by a texel. Whole cells of skin as specks had straight sides and
+    corners, "confetti": a living trevally's are round, some twice the size of others (photos A and B, 27 Dec)."""
+    M = np.stack([np.bincount(k, Q[:, i]) / n for i in range(3)], -1); r = np.minimum(r, 0.8 * np.sqrt(n / np.pi) * texel)      # (no wider than its cell lets it be round)
+    v = Q - M[k]; far = np.linalg.norm(v, axis=1); wave = 1 + 0.10 * np.sin(2 * np.arctan2(v[:, 1], v[:, 0]) + 6.28 * turn[k]) + 0.05 * np.sin(3 * np.arctan2(v[:, 1], v[:, 0]) + 17.0 * turn[k]); return np.clip((r[k] * wave - far) / texel + 0.5, 0, 1)      # (round as grown, not as punched)
+
+
+def flecks(P, along, round_, zone, rec, texel, seed=0):
+    """single scales that wear a colour of their own, in ragged groups with bare skin between (record layer `flecks`: {size: a scale, SL; group: [how wide a group is, SL, the share of the skin under
+    groups]; fill: how many scales of a group wear it; stray: how many outside; along: [[x, share], ...]; bare: the specks lie on skin without scales}). A bluefin trevally's blue: each fleck is ONE scale, whole or not at all. Grown as spots of that size by the
+    reaction it took forty minutes and ran together to flat splashes (26 Dec). along, round_: each point's place along the body and round it (SL); zone: 0..1, how likely a scale is there to wear it at all; texel: SL.
+    -> 0..1 at each point"""
+    c = float(rec.get('size', 0.0055)); wide, share = rec.get('group', (0.026, 0.3)); side = np.where(P[:, 2] >= 0, 0, 1)
+    n1, n2 = (grid_noise(k + seed) for k in (31, 47)); group = lambda x, y, s: n1(x / wide + 37.0 * s, y / wide) + 0.5 * n2(2.1 * x / wide + 37.0 * s + 0.3, 2.1 * y / wide + 0.7)
+    some = np.random.default_rng(seed).choice(len(P), min(len(P), 200000), replace=False); q = np.quantile(group(along[some], round_[some], side[some]), 1 - float(share)); hash_ = np.random.default_rng(seed + 5).random(1 << 16)
+    out = np.zeros(len(P)); near = np.where(zone > 0.004)[0]; x0, y0, s0, z0 = along[near], round_[near], side[near], zone[near]
+    if rec.get('bare'):      # on bare skin a speck is one of its small round cells, read in space (bare_cells): laid in rows along and round the body, specks on a steep forehead were drawn out into dashes (blind judge 28, 27 Dec)
+        for d_ in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):
+            Q = P[near] + np.array([*d_, 0.0]) * texel; u, k = np.unique(bare_cells(Q, c, seed=17 + seed), return_inverse=True); n = np.bincount(k); cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x0, y0, z0, s0)); cz = cz * (n > 0.4 * np.median(n)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, np.round(cs)))      # (a cell the skin only grazes is a splinter, no speck)
+            out[near] += 0.25 * (_toss(u, 23 + seed) < cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0))[k] * round_in(Q, k, n, c * (0.34 + 0.26 * _toss(u, 41 + seed)), _toss(u, 53 + seed), texel)
+        return out
+    for dx, dy in ((-0.3, -0.12), (0.12, -0.3), (0.3, 0.12), (-0.12, 0.3)):      # (four looks within a texel: a scale's edge is soft by a texel, no wider)
+        x, y = x0 + dx * texel, y0 + dy * texel; v = y / (0.86 * c); best = np.full(len(x), 1e9); ci = np.zeros(len(x), int); cj = np.zeros(len(x), int)      # (rows of scales, each half a scale on from the last, none of them ruled: the nearest middle owns the point)
+        for b in (-1, 0, 1):
+            j = np.floor(v).astype(int) + b; i0 = np.floor(x / c - 0.5 * (j % 2)).astype(int)
+            for a in (-1, 0, 1):
+                i = i0 + a; h = (i * 7919 + j * 104729 + s0 * 31337) % (1 << 16); d = (x / c - i - 0.5 - 0.5 * (j % 2) - 0.5 * (hash_[h] - 0.5)) ** 2 + (0.86 * (v - j - 0.5) - 0.4 * (hash_[(h * 3 + 1) % (1 << 16)] - 0.5)) ** 2
+                m = d < best; best[m] = d[m]; ci[m] = i[m]; cj[m] = j[m]
+        _, k = np.unique(((s0 * 2 + 1) * 1000003 + ci) * 4001 + cj, return_inverse=True); n = np.bincount(k)
+        cx, cy, cz, cs = (np.bincount(k, w_) / n for w_ in (x, y, z0, s0)); ci, cj = (np.round(np.bincount(k, w_) / n).astype(int) for w_ in (ci, cj)); in_ = smooth(q - 0.12, q + 0.12, group(cx, cy, cs))
+        p = cz * (in_ * float(rec.get('fill', 0.75)) + (1 - in_) * float(rec.get('stray', 0.02))) * (np.interp(cx, *np.array(rec['along'], float).T) if rec.get('along') else 1.0)
+        out[near] += 0.25 * (hash_[(ci * 15485863 + cj * 32452843 + np.round(cs).astype(int) * 49979687 + 17) % (1 << 16)] < p)[k]
+    return out
 
 
 def waver(P, core, ring, amount, step, seed=11):
@@ -116,7 +195,7 @@ def waver(P, core, ring, amount, step, seed=11):
     for f in (core, ring):
         if f is None: out.append(None); continue
         g = np.array(f, float, copy=True); g[near] = (np.asarray(f, float)[k] * w).sum(1); out.append(g)
-    if out[1] is not None: out[1][near] *= np.clip(0.80 + 0.42 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.35, 1)      # (the line's dark cells stand in the same streaks, here dense, there thin; broken all through it read as burnt dashes)
+    if out[1] is not None: out[1][near] *= np.clip(0.93 + 0.14 * grid_noise(seed + 6)(q[:, 0] / (0.24 * step) + side, q[:, 1] / step), 0.8, 1)      # (the line's dark cells stand in the same streaks, a little denser here than there: on living ones it is one line. Down to a third, and still at 60 %, it read as dashes of ink, bristles: blind judges 20, 22 and 25, 26 Dec)
     return tuple(out)
 
 
@@ -128,16 +207,27 @@ def pale_edge(free, hs, T):
     return 1 - smooth(r - s, r + s, free)
 
 
-def scale_tone(col, pale, scaled, fine, T):
+def edge_share(T, hs):
+    """how plainly a scale's edge wears its colour at section height hs (record share: one number, or [back, belly])"""
+    s = T['share']; return s[1] + (s[0] - s[1]) * smooth(-0.8, 0.8, hs) if isinstance(s, (list, tuple)) else s
+
+
+def scale_tone(col, pale, scaled, fine, T, hs=0.0):
     """the ground with every scale's own two tones: the pale part takes T's colour. scaled: where the skin has scales; fine: where the map can carry them (elsewhere they run into their mean, so no line is
     drawn where they end)."""
-    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; k = (T['share'] * scaled * (m + (pale - m) * fine))[:, None]
+    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; k = (edge_share(T, hs) * scaled * (m + (pale - m) * fine))[:, None]
     return col + (np.asarray(T['rgb'], float) - col) * k
 
 
-def net(col, cover, mid, w, K):
-    """inside a mark, too: the middle of a scale holds less of its pigment (a black bar is a net of black round dusky ovals, a yellow back a net of yellow round lemon ones)."""
-    L = to_lab(col); m = np.clip(cover, 0, 1) * w * (mid - MID_MEAN); L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
+def plate(free):
+    """0 on a scale's rounded free edge .. 1 on the plate that fills the rest of what shows of it. free: how far a point lies in front of that edge, in scale lengths (maps.scale_lattice)."""
+    return smooth(*NET_RIM, free)
+
+
+def net(col, cover, plate_, w, K):
+    """inside a mark, too: a scale's plate holds less of its pigment than its free edge (a black bar is a net of black round dusky blue plates, a yellow back a net of yellow round lemon ones).
+    plate_: from plate(). Read off the middle of a scale instead, a sergeant major's bars were polka dots (blind judge, 26 Dec)."""
+    L = to_lab(col); m = np.clip(cover, 0, 1) * w * (plate_ - PLATE_MEAN) * PLATE_DEEP; L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
 
 
 RED_LINE, RED_EASE = 47.0, 3.0      # DEFAULT (deg, CIE Lab hue): an orange turns toward red as far as here, easing in over this much. sRGB red lies at 40
@@ -320,13 +410,13 @@ def whole_scales(w, ids, P):
     return out
 
 
-def bare_cells(P, size, seed=17):
+def bare_cells(P, size, seed=17, middle=False):
     """the cell a point lies in: skin that wears no scales is a mosaic too, of small round fields between its pores, laid without rows. (nearest of points strewn one to a box of `size`, read in space)"""
     from scipy.spatial import cKDTree
     q = P / size; B = 2048; code = lambda k: ((k[:, 0] + B // 2) * B + k[:, 1] + B // 2) * B + k[:, 2] + B // 2; hash_ = lambda k, n: np.mod(np.sin(k @ np.array([12.9898, 78.233, 37.719]) + n) * 43758.5453, 1.0)
     c = np.unique(code(np.floor(q).astype(np.int64))); c = np.unique(np.concatenate([c + (a * B + b) * B + d for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1)]))
     k = np.stack([c // B // B, c // B % B, c % B], 1) - B // 2; at = k + 0.5 + 0.6 * (np.stack([hash_(k, seed + i) for i in range(3)], -1) - 0.5)
-    return c[cKDTree(at).query(q, workers=-1)[1]].astype(float)
+    d, i = cKDTree(at).query(q, workers=-1); return (c[i].astype(float), d) if middle else c[i].astype(float)      # (middle: how far the point lies from its cell's, too, in cells)
 
 
 def _toss(S, k):
@@ -364,10 +454,15 @@ def head_scales(P, at, back, size):
     t = np.argmin(first, 1)[:, None]; return np.clip((np.take_along_axis(du, t, 1)[:, 0] + HEAD_COVER) / (2 * HEAD_COVER), 0, 1) ** 1.6, np.take_along_axis(i, t, 1)[:, 0] + 1.0
 
 
-def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
+BARE_STRAY = 0.10     # DEFAULT: how far a field of bare skin may stray from the coat at its place, as a share of that colour
+
+
+def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH, bare=False):
     """every scale wears ONE colour: that of the coat a step off its own place. A living head is a mosaic of small scales, and where two of its colours meet they meet scale by scale in a ragged line;
     drawn as a soft ramp, texel by texel, the same colours read as an airbrushed ball ("clay", "plastic": nine blind judges, 23 to 26 Dec). ids: the scale at each of a texel's sub-points (cell_ids),
-    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were. -> col"""
+    size: a scale's length there (SL), hard: 0..1, marks with an edge of their own (specks, bands): no scale takes its paint from one, and they are drawn over the scales as they were.
+    bare: skin without scales is one hide: its fields stray BARE_STRAY from the coat at most. Where a snapper's pale lips turn to slate within one field's width, whole fields of lip stood in the slate as
+    warts (27 Dec). -> col"""
     from scipy.spatial import cKDTree
     from scipy.special import ndtri
     hard = np.zeros(len(P)) if hard is None else np.clip(np.asarray(hard, float), 0, 1); free = np.nonzero(hard < 0.05)[0]
@@ -377,7 +472,13 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH):
     off = np.stack([ndtri(np.clip(_toss(u, 3 * seed + c + 1), 0.03, 0.97)) for c in range(3)], 1); drift = np.stack([field(at, 241 + c, 6 * float(np.median(s_))) for c in range(3)], 1); off = reach[0] * off + reach[1] * drift / max(float(drift.std()), 1e-9); C = np.asarray(col)[free[cKDTree(P[free]).query(at + s_[:, None] * off, workers=-1)[1]]]
     alone = np.bincount(k[0], minlength=len(u)) == 0; out = np.zeros(np.shape(col)); w = np.zeros(len(P))
     for q in k: ok = ~alone[q]; out[ok] += C[q[ok]]; w += ok
-    out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col); return out * (1 - hard)[:, None] + np.asarray(col) * hard[:, None]
+    out = np.where(w[:, None] > 0, out / np.maximum(w, 1)[:, None], col)
+    if bare: d = out - np.asarray(col, float); far = np.linalg.norm(d, axis=1) / np.maximum(np.linalg.norm(col, axis=1), 1e-6); out = np.asarray(col, float) + d / np.sqrt(1 + (far / BARE_STRAY) ** 2)[:, None]
+    # a mark's thin edge and the shade round it hold only part of a texel, and the coat below shows through the rest: there the scale's paint takes the place of the coat below, and the mark keeps all it had. Mixed by
+    # `hard` alone it counted twice, a shade of 60 % came out at 36, and the dark line along a snapper's blue broke up into a row of bristles (blind judge 25, 26 Dec)
+    below = np.asarray(col, float).copy(); part = np.nonzero((hard >= 0.05) & (hard < 1))[0]
+    if len(part): dd, j = cKDTree(P[free]).query(P[part], k=min(6, len(free)), workers=-1); below[part] = np.asarray(col)[free[j.reshape(len(part), -1)]].mean(1)
+    return np.clip(np.asarray(col) + (out - below) * (1 - hard)[:, None], 0, None)
 
 
 def own_share(w, two_toned=None):
@@ -481,8 +582,8 @@ def margins(col, P, plates, eye, K):
 def of_species(K, style=None, silvery=False):
     """what lies under a species' skin, as its record says (record.style, shares, default 1). vessels: a species whose pigment lies dense over them shows few. flush: how far blood reddens thin bare skin
     (a bluestripe snapper's snout is mauve grey; at 1 it was drawn salmon pink, 25 Dec). clouds: how far a broad patch strays from the coat's own hue; a silver fish's skin strays most, and on a
-    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15)."""
-    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)))
+    head with no marks over it that was muddy green and lilac clouds (bluefin trevally, blind judge 15). flesh: how far the blocks of muscle show through the trunk's skin."""
+    s = style or {}; c = float(s.get('clouds', 1.0)); return dict(K, hue=K['hue'] * (K['irid'] if silvery else 1.0) * c, bruise=K['bruise'] * c, vein=K['vein'] * float(s.get('vessels', 1.0)), blood=K['blood'] * float(s.get('flush', 1.0)), flesh=K['flesh'] * float(s.get('flesh', 1.0)))
 
 
 def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):
@@ -533,12 +634,20 @@ HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a p
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
+OWN_HALF_MIN = 0.007     # ... a triggerfish's bars (0.005) were chewed at their thin ends even when bent by 0.003 (26 Dec)
 
 def half_width(P, on):
     """half the width of a mark (body lengths): how deep its middle lies inside it. The deep tenth of its points stands for the middle; a blotch is held to
     OWN_HALF_MAX, its edge moves no further than a stripe's."""
     from scipy.spatial import cKDTree
     d, _ = cKDTree(P[~on]).query(P[on][::max(1, int(on.sum()) // 5000)]); return float(min(np.percentile(d, 90), OWN_HALF_MAX))
+
+def thinnest(P, G, nb):
+    """half the width of a coat's thinnest mark. The engine bends all of a fish's coat by one share of it (fish/individual.gd), so the thinnest mark sets how far any edge
+    may move: read off the main mark alone, a Picasso triggerfish's broad black blotch let its thin side bars bend by twice their own width, into blobs with holes (26 Dec).
+    A mark thinner than OWN_HALF_MIN is a line of a few texels: bent at all it is chewed, so such a coat keeps its edges (0) and its fish vary in colour alone."""
+    on = [q['core'][:nb] > 0.9 for q in G]; h = min(half_width(P, o) for o in on if o.sum() >= 50 and (~o).any()); return h if h >= OWN_HALF_MIN else 0.0
+
 
 def own_range(col, P, uv, G, nb, xend):
     """what an engine needs to give every fish of a species its own coat from this one map (engine fish/individual.gd): the ground's and the main mark's colour
@@ -552,4 +661,4 @@ def own_range(col, P, uv, G, nb, xend):
     if on.sum() < 50: return out
     lo, hi = np.percentile(P[on, 1], [5, 95]); lo, hi = lo - 0.02 * xend, hi + 0.02 * xend; off &= (P[:, 1] > lo) & (P[:, 1] < hi)       # (the belly under the marks is not their ground)
     if off.sum() < 50: return out
-    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(half_width(P / xend, on), 5))
+    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(thinnest(P / xend, G, nb), 5))
