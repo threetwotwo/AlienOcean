@@ -1,0 +1,90 @@
+{
+ "why": "the left wall on her way out wore single tufts of one size and two round corals like stuck-on ovals on bare rock (round 79, both judges): one group on its bare step with a gold tiered coral as the star, the two ovals go into groups",
+ "drop": [
+  [
+   "dome_b1_mint",
+   [
+    -6.26,
+    10.28,
+    -5.22
+   ],
+   0.3
+  ],
+  [
+   "dome_b",
+   [
+    -6.75,
+    12.44,
+    -5.57
+   ],
+   0.9
+  ]
+ ],
+ "reefs": [],
+ "keep_n": false,
+ "group": [
+  {
+   "name": "the step of the left wall on her way out",
+   "at": [
+    -4.9,
+    11.7,
+    -6.75
+   ],
+   "to": 0,
+   "r": 2.0,
+   "clear": 0.5,
+   "sink": 0.08,
+   "large": [
+    [
+     "kf_kit_tiers_ochre_1_v124",
+     1.6,
+     0,
+     0,
+     0.8,
+     0.35,
+     30
+    ]
+   ],
+   "middle": [
+    [
+     "kf_dome_b1_mint_v226",
+     0.8,
+     115,
+     0.95,
+     1.0,
+     0.5,
+     20
+    ],
+    [
+     "kf_thicket_h_gold_v250",
+     0.75,
+     -80,
+     0.95,
+     1.0,
+     0.4,
+     200
+    ]
+   ],
+   "small": [
+    [
+     "kf_kit_bush_rose_o3_v238",
+     0.45,
+     60,
+     0.85,
+     1.0,
+     0.4,
+     80
+    ],
+    [
+     "kf_thicket_f1_orchid_v241",
+     0.4,
+     -120,
+     1.35,
+     1.0,
+     0.4,
+     10
+    ]
+   ]
+  }
+ ]
+}

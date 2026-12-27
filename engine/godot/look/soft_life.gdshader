@@ -48,6 +48,7 @@ uniform float lod_share = 1.0;        // the share of its arms the next level ha
 uniform float lod_size = 1.0;         // how much thicker the next level's arms are
 uniform float through_k = 1.0;        // light let through
 uniform float shade_k = 0.55;         // how thick an arm's shadow is against the arm: the rest of the light goes through
+uniform float shade_far = 0.0;        // m at size 1: a fine feather's shadow thins out from half of this to here, for farther off its net is finer than the shadow map and only leaves dark stripes; 0 = never
 uniform float fur_m = 0.0062;         // m from one polyp of a furred cap to the next (Sarcophyton)
 uniform float tuft = 3.4;             // how many polyps wide one of its tufts is
 uniform float wall_min = 0.35;        // what is left of the light on the body where nothing is open: the kinds whose own shade is worked out in the mesh (soft_life.py openness) take less
@@ -110,7 +111,7 @@ void vertex() {
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
-		if (IN_SHADOW_PASS) size *= shade_k;
+		if (IN_SHADOW_PASS) size *= shade_k * (shade_far > 0.0 ? 1.0 - smoothstep(0.5 * shade_far, 0.95 * shade_far, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / s) : 1.0);
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
 		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
 	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
