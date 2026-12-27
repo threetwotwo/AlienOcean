@@ -805,6 +805,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
+	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate)
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -3205,6 +3206,11 @@ const AS_FINISH := 1.7                             # how much quicker she finish
 const AS_CLEAR := Vector2(0.62, 0.80)            # m: her eye nearer the sand than this she glides on her trail (skimming, her hands feel for it), and further than this she pulls
 const AS_HAND := 0.21                              # m: a pulling wrist stays this far over the sand (the hand hangs below it)
 const AS_REACH := 0.965                            # of the arm's length: the reach forward keeps a soft elbow
+const AS_SWAY := Vector2(4.5, 4.0)                 # deg: her chest up and down through a stroke; her roll from one stroke to the next
+const AS_HURRY := Vector2(2.2, 0.30)               # slower than she wants to be, she cuts the ride short by this and strokes quicker by this
+const AS_RIDE := Vector2(0.28, 0.70)               # where the ride is
+var stroke_drives := OS.get_environment("AO_GIRL_WEIGHT") != "0"     # her drawn stroke is what pushes her (m02 feel_stroke; 0: main of 26 Dec)
+var _as_rate := 0.0                                # 1/s: the stroke's clock, now
 var turn_look := 0.0                               # (girl turns) share of what a bank takes from the look into a turn that the neck gives back (the body's own, body_lengths.gd)
 var arm_stroke := 0.0                              # 0 none .. 1 (the body's own, body_lengths.gd)
 var _as_w := 0.0                                   # 0..1: the strokes' share of the arms
@@ -3225,7 +3231,9 @@ func _people_swim(own: Dictionary, right: Vector3, axis: Vector3, get_floor, dt:
 		return own
 	if _ps == null: _ps = PeopleSwim.new()
 	var y := axis.normalized(); var x := (right - y * right.dot(y)).normalized()
-	var rec: Dictionary = _ps.pose(own, _ps.turns("stroke", 0.5 if ps_still else _as_u), Basis(x, y, x.cross(y)), self, get_floor, dt)
+	# (her weight, 27 Dec) the pull lifts her chest, the ride lets it down again, and no two strokes lie quite the same: she rolls a little from one to the next
+	var sway := Basis(Vector3.UP, deg_to_rad(AS_SWAY.y) * sin(PI * (float(_as_n % 2) + _as_u))) * Basis(Vector3.RIGHT, deg_to_rad(AS_SWAY.x) * cos(TAU * (_as_u - 0.92))) if stroke_drives and not ps_still else Basis.IDENTITY
+	var rec: Dictionary = _ps.pose(own, _ps.turns("stroke", 0.5 if ps_still else _as_u), Basis(x, y, x.cross(y)) * sway, self, get_floor, dt)
 	var mix := blend_chain(own, rec, ps_w, {"legs_local": true, "hands_local": true, "reach": Vector4(0.9995, 0.0, 0.9995, 0.0), "floor": get_floor}); var out := own.duplicate()
 	for k in mix: if k != "mode": out[k] = mix[k]
 	return out
@@ -3237,7 +3245,8 @@ var _ps_mid := Vector3.INF                         # her middle, last tick
 var _ps_busy := 0.0                                # her hands or the surface want her: the stroke gives way
 
 ## one step of the stroke's clock: 'want' she is swimming gently now, 'ready' her arms lie in the trail
-func _as_step(want: bool, ready: bool, spd: float, dt: float) -> void:
+func _as_step(want: bool, ready: bool, spd: float, dt: float, lack := 0.0) -> void:
+	_as_rate = 0.0
 	if _as_w <= 0.0:
 		if not (want and ready): return
 		_as_u = 0.0; _as_n = 0
@@ -3246,7 +3255,9 @@ func _as_step(want: bool, ready: bool, spd: float, dt: float) -> void:
 	if done: _as_w = maxf(0.0, _as_w - dt / AS_OUT)
 	else:
 		_as_w = minf(1.0, _as_w + dt / AS_IN)
-		_as_u += dt / per * (1.0 if want else AS_FINISH)
+		var hurry := smoothstep(0.12, 0.55, lack)
+		_as_rate = (1.0 if want else AS_FINISH) / per * (1.0 + AS_HURRY.y * hurry) * (1.0 + AS_HURRY.x * hurry * smoothstep(AS_RIDE.x - 0.04, AS_RIDE.x + 0.04, _as_u) * (1.0 - smoothstep(AS_RIDE.y - 0.04, AS_RIDE.y + 0.04, _as_u)))
+		_as_u += dt * _as_rate
 		if _as_u >= 1.0: _as_u -= 1.0; _as_n += 1
 
 static func _as_at(tab: Array, u: float) -> Vector3:
@@ -4733,7 +4744,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		if arm_stroke > 0.0 and not thalassa_exact:
 			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
 			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
-			var as_can: bool = sf_passive < 0.5 and not s.sprinting and spd < lerpf(AS_FAST.x, AS_FAST.y, _as_w) and spd > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
+			var as_v: float = s.pace if stroke_drives and _as_w > 0.0 else spd     # (her speed swells and falls with each stroke: her pace decides)
+			var as_can: bool = sf_passive < 0.5 and not s.sprinting and as_v < lerpf(AS_FAST.x, AS_FAST.y, _as_w) and as_v > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
 			if people_swim and query != null and (as_can or _as_w > 0.0):      # (girl's swim) knees and elbows go wide: between rocks she glides
 				var ps_c: Vector3 = _ps_mid if _ps_mid.distance_to(s.pos) < 1.2 else (s.pos as Vector3)
 				var ps_d := PS_ROOM.y
@@ -4742,8 +4754,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					if not ps_h.is_empty() and absf((ps_h.get("normal", Vector3.UP) as Vector3).y) < 0.75: ps_d = minf(ps_d, float(ps_h.dist))
 				if ps_d < lerpf(PS_ROOM.y, PS_ROOM.x, _as_w) or (_ps_room < 0.9 and _as_w <= 0.0): as_can = false
 				var ps_to := smoothstep(PS_ROOM.x - 0.12, PS_ROOM.x, ps_d) * smoothstep(AS_CLEAR.x - 0.04, AS_CLEAR.x + 0.08, as_clear)
+				if stroke_drives and bool(s.config.has_surface): ps_to *= 1.0 - smoothstep(0.05, 0.35, s.pos.y - float(s.config.surface_y))     # (leaping out of the water there is nothing to stroke)
 				_ps_room = move_toward(_ps_room, ps_to, dt / (0.42 if ps_to < _ps_room else 1.2))      # (given up at once, taken back slowly: between rocks the nearest one changes all the time)
-			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, spd, dt)
+			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, as_v, dt, s.stroke_lack if stroke_drives else 0.0)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
 	# ---- swim wave END (torso)

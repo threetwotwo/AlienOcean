@@ -29,6 +29,17 @@ const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06
 var stand := 0.0
 var _stand = Cam.Spring1.new()
 const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_ahead": 3.6, "steep_shoulder": 1.0, "roof_duck": 1.0}
+## (27 Dec; Gary: "like a drone flying ... zero gravity") the lens was fixed to her to the millimetre, so no push of hers ever showed: the
+## world slid past a girl nailed to the picture. Swimming, it goes with her PACE and she moves in the picture: ahead of it on each push,
+## back toward it on the ride, out to the side in a turn. FOLLOW: rad/s it closes up at; never more than FOLLOW_MAX from where it was (no
+## lag at a steady speed). Only over the finished girl's back (lie), and not where a wall stands close to her.
+const FOLLOW := 1.9
+const FOLLOW_MAX := 0.30        # m
+const FOLLOW_ROOM := 0.55       # m
+var follow_on := OS.get_environment("AO_GIRL_WEIGHT") != "0"
+var _fo_p := Vector3.INF
+var _fo_v := Vector3.ZERO
+var _fo_room := 1.0
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts
@@ -100,6 +111,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
+	last_frame.pos -= _follow(last_frame.pos, last_frame.vel, over * lie if tp else 0.0, dt)
 	var env := {}
 	if probe_enabled:
 		env = {"floor_height": _floor_height, "nearest_surface": _nearest_surface}
@@ -144,6 +156,18 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	last["fp_pos"] = Cam.actor_frame(last_frame).fp_pos
 	return last
 
+
+## how far the lens hangs back from her: her place less a slower follower of it
+func _follow(p: Vector3, v: Vector3, share: float, dt: float) -> Vector3:
+	if not follow_on or share < 1e-3 or not _fo_p.is_finite() or _fo_p.distance_to(p) > 3.0: _fo_p = p; _fo_v = v; return Vector3.ZERO
+	var e := p - _fo_p
+	_fo_v += e * (FOLLOW * FOLLOW * dt); _fo_p += (_fo_v + e * (2.0 * FOLLOW)) * dt
+	e = p - _fo_p
+	var room := 1.0
+	if probe_enabled: room = 1.0 if _nearest_surface(p, FOLLOW_ROOM).is_empty() else 0.0
+	_fo_room = move_toward(_fo_room, room, dt / (0.4 if room < _fo_room else 1.0))
+	var l := e.length()
+	return e * (FOLLOW_MAX * tanh(l / FOLLOW_MAX) / l * share * smoothstep(0.0, 1.0, _fo_room)) if l > 1e-6 else Vector3.ZERO
 
 ## (swim r6) a critically damped step of Spring1 s toward a goal moving at 'rate' (the goal given is this tick's; the
 ## step runs in the goal's frame, so a steady motion is followed with no lag). rate 0: Spring1.step exactly.
