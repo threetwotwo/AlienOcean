@@ -15,7 +15,7 @@ const NEXT := 110.0                     # 1/s2 to each neighbour: a tug runs alo
 const FULL := 140.0                     # 1/s2: a ring keeps the air it holds, pressed on one side it swells on the other
 const DRAG := [7.0, 0.8]               # m/s2: how hard water, or air, can hold the cloth back at most ...
 const HALF := 0.9                       # m/s: ... and at what speed through it half of that: so a fast stroke fills the sleeve and never tears at it
-const WEIGHT := [0.10, 0.22]           # share of a jolt of her limb that the cloth feels, in water and in air
+const WEIGHT := [0.10, 0.38]           # share of a jolt of her limb that the cloth feels, in water and in air: on land the only thing that swings it, so more
 const JOLT := 14.0                      # m/s2: more than this is softened
 const LIFT := 0.8; const SAG := 1.8    # m/s2: trapped air in the water; its weight on land
 const LEE := 1.6                        # m/s: the water close to her goes with her: of her speed u the cloth feels u / (1 + u / LEE)
