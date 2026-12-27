@@ -13,7 +13,7 @@ varying vec3 cm_n;
 varying mat3 cm_m;            // from there to the world
 varying vec4 own_p;           // CUSTOM0: the point in the measure of its own strand: across, across, along (m), and in one number where the strand's lines begin (whole) and how far from its neighbours (0 to .98 = 16 cm)
 uniform float line_k : hint_range(0.0, 3.0) = 0.40;        // the soft ribs in which a strand grew, along it: a hand wide, their valleys darker (a finger wide they looked combed)
-uniform float body_k : hint_range(0.0, 1.5) = 0.56;       // the flesh under the polyps against its paint
+uniform float body_k : hint_range(0.0, 1.5) = 0.70;       // the flesh under the polyps against its paint
 uniform float polyp_m : hint_range(0.01, 0.2) = 0.044;    // from one open polyp to the next, m
 uniform float polyp_pale : hint_range(0.0, 1.0) = 0.50;   // how far their arms go from the coral's paint to its palest
 uniform vec3 pale_c : source_color = vec3(1.0, 0.80, 0.68);
@@ -21,7 +21,7 @@ uniform float velvet_k : hint_range(0.0, 0.5) = 0.10;     // the coat of fine ha
 uniform float wart_k : hint_range(0.0, 1.0) = 0.17;       // how high the closed ones stand
 uniform float bead_k : hint_range(0.0, 1.0) = 0.30;       // and the small beads between them, seen from an arm's length
 uniform float swell_k : hint_range(0.0, 1.0) = 0.22;
-uniform float fluor_k : hint_range(0.0, 16.0) = 0.9;      // (as in look/coral_tree.gdshader; half of it: light that comes from everywhere alike made the wood look like plastic up close)
+uniform float fluor_k : hint_range(0.0, 16.0) = 1.6;      // (as in look/coral_tree.gdshader; half of it: light that comes from everywhere alike made the wood look like plastic up close)
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;
 uniform vec3 glow_c : source_color = vec3(0.0, 0.88, 0.68);
 uniform float glow_nits = 0.0;
@@ -122,13 +122,14 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
-	EMISSION += fluor_k * mix(0.85, 1.55, smoothstep(2.0, 16.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(vec3(1.06, 0.72, 0.52), vec3(1.0, 0.86, 1.05), deep) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep);
+	float sandy = smoothstep(0.80, 0.95, alb.g / max(alb.r, 1e-3)) * smoothstep(1.3, 1.8, alb.g / max(alb.b, 1e-3));      // where sand lies on her roots
+	EMISSION += fluor_k * (1.0 - 0.85 * sandy) * mix(0.85, 1.55, smoothstep(2.0, 16.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(vec3(1.06, 0.72, 0.52), vec3(1.0, 0.86, 1.05), deep) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep);
 #ifdef POLYPS
 	EMISSION += cave_k * v_deep * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (0.1 + v_arm.x);
 #else
 	EMISSION += cave_k * smoothstep(0.5, 0.85, deep) * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (mix(0.25 * many, f.x, seen) + 1.5 * ct_specks(cm_p, px, 0.42, 0.11, 0.022));      // in the dark of her room the polyps give back the little blue light as green, as deep corals do: small lights by day too
 #endif
-	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
+	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * min(1.0, 0.13 / max(max(alb.r, max(alb.g, alb.b)), 1e-3)) * (1.0 - 0.65 * sandy) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark (a pale strand or the sand on a root takes no more of it than the dark wood: they stood there white as bone)
 	if (glow_nits > 0.0) {
 #ifdef POLYPS
 		float night_own = 0.0;
