@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
+- What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
+- look/giant_coral.gdshaderinc: velvet_max.
+- tools/blockout/giant_in_place.py: --beside keeps the neighbour's small corals; no coral on a strand thinner than itself.
+
 ## 0.6.0-dev (27 Dec 2026, garden picture thread): corals keep their own skin when a place loads from what was kept
 - What you will see: sea fans glow in their own colour again, soft corals shine, shadows of thin corals are thin. From the second start after the shorter loading (PR 804) all of that was gone: the rose fans at her start had turned to wine.
 - Cause: a mesh read back from a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"). The reef knows a coral's skin, shade and sway by its mesh's path, or by its name where it has none, so it found no kind for any of them.
