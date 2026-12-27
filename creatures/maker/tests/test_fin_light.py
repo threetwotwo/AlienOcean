@@ -8,13 +8,14 @@ from creature_maker import ao_style
 REC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'records', 'beryx_splendens.json')
 
 
-def paint(tmp_path, fin, style=None, web=0.5):
+def paint(tmp_path, fin, style=None, web=0.5, marks=None):
     """a tail painted as the record's `fin` says -> (its atlas picture's reader at(place in rays, up the ray), rays, the build's fin)"""
     from creature_maker.record import adapt
     from creature_maker.fins import build_fins
     from creature_maker.form import Form
     raw = json.load(open(REC)); raw['record'].setdefault('skin', {})['type'] = 'cycloid'
     raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(dict(lab=[70, 10, 65], translucent=False, web=web), **fin)
+    if marks is not None: raw['record']['paint']['marks'] = marks
     p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); LK = copy.deepcopy(ao_style.profile('nemo')); LK['fin'].update(style or {}); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); LK['fin'].update(style or {}); rec['_look'] = LK
     f = build_fins(Form(rec), rec, str(tmp_path), tris_left=0)['caudal']; A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGBA'), float)[::-1] / 255; n = len(A)
     uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); nr = f['rays']
@@ -111,3 +112,12 @@ def test_branches_stand_evenly_over_the_web_well_before_the_margin(tmp_path):
     try: at, nr, _ = paint(tmp_path, {}, dict(band=None)); before = bare(at, nr, 0.8)      # planted: parting evenly all the way
     finally: F.parting = was
     assert now < 0.4 < before, (now, before)
+
+
+def test_a_black_band_stops_the_light_and_a_yellow_one_lets_it_by(tmp_path):
+    """27 Dec: a moorish idol's back and lower fins let no light by at all, yellow and white alike: solid through and through so that their black bands would not turn to grey glass."""
+    box = [[[0.9, -0.6], [1.6, -0.6], [1.6, 0.6], [0.9, 0.6]]]
+    lay = lambda lab: [dict(kind='grown', express='soft', lab=lab, run_on=True, **{'class': 'bars'}, spacing_SL=0.3, cells=dict(I=1.0), prepattern=dict(outlines=box, places=box))]
+    def alpha(lab):
+        at, nr, _ = paint(tmp_path, dict(translucent=True, film=0.7, ray_film=0.97), marks=lay(lab)); s = np.linspace(0.3, 0.7, 200) * (nr - 1); return at(s, 0.7)[:, 3].min()
+    black, yellow = alpha([5., 0, 0]), alpha([80., 0, 80]); assert black > 0.97 and yellow < 0.9, (black, yellow)
