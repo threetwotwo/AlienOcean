@@ -1,0 +1,33 @@
+## Shell shot 0.1.0: a shell animal (fish/shell_animal.gd) at arm's length in the game's own water on a pale slab, a picture per camera or a run of frames.
+## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round   WHO=folder in assets/creatures   PAIR=1   TAG
+## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_shot.gd
+extends SceneTree
+const AT := {"side": [Vector3(-1, 0.22, -0.05), 0.42], "q": [Vector3(-0.75, 0.35, -0.8), 0.42], "front": [Vector3(-0.12, 0.25, -1), 0.40], "face": [Vector3(-0.5, 0.25, -0.9), 0.24], "back": [Vector3(-0.6, 0.4, 0.8), 0.42], "top": [Vector3(-0.15, 1, -0.3), 0.42], "low": [Vector3(-0.8, 0.02, -0.7), 0.40], "meet": [Vector3(-0.7, 0.5, -0.8), 1.2], "far": [Vector3(-0.7, 0.5, -0.8), 3.0]}      # way to the eye, metres off
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+var wr: WorldRoot; var cam: Camera3D; var a: Array = []; var cams := _env("CAMS", "side,q,front").split(","); var frames := int(_env("FRAMES", "0")); var ci := -1; var wait := 3; var n := 0; var t := 0.0; var y := 0.0
+
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "720"))); root.use_taa = true
+	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
+	cam = Camera3D.new(); cam.near = 0.02; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); y = -float(_env("DEPTH", "3.0"))
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.30, 0.24, 0.30)); m.set_shader_parameter("roughness_base", 0.9)
+	for q in [[Vector3(120, 0.2, 120), y - 0.42], [Vector3(0.5, 0.06, 0.42), y - 0.03]]:
+		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[0]; s.mesh = b; s.material_override = m; s.position.y = q[1]; root.add_child(s)
+	for i in (2 if _env("PAIR", "") == "1" else 1):
+		var h := HarlequinShrimp.new(); root.add_child(h); h.dress(_env("WHO", ""), i + 1, 1.0 - 0.14 * i); h.ground = func(p, _up): return Vector3(p.x, y, p.z); h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
+func _place(i: int) -> Array:
+	if _env("WALK", "") == "1": var w := t * 0.28 + i * PI; return [Vector3(cos(w) * 0.12, y, sin(w) * 0.12), Vector3(-sin(w), 0, cos(w))]
+	return [Vector3(0.0 + 0.10 * i, y, 0.06 * i), Vector3(0, 0, -1).rotated(Vector3.UP, 0.7 * i)]
+func _process(_d: float) -> bool:
+	var dt := 1.0 / 30.0; t += dt
+	for i in a.size(): if _env("MOOD", "calm") != "calm": a[i].show(_env("MOOD", "calm"), 1.0, cam.global_position)
+	for i in a.size(): var p := _place(i); a[i].pose(p[0], p[1], Vector3.UP, dt)
+	if wait > 0: wait -= 1; return false
+	if frames > 0 and ci == 0:
+		root.get_texture().get_image().save_jpg("%s/f_%03d.jpg" % [_env("OUT", "user://"), n], 0.93); n += 1
+		if n >= frames: quit(); return true
+		return false
+	if ci >= 0: root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "user://"), cams[ci], _env("TAG", "")]); print("SHOT ", cams[ci], " ", Time.get_ticks_msec() / 1000)
+	ci += 1
+	if ci >= cams.size(): quit(); return true
+	wait = 24; var v: Array = AT[cams[ci]]; var c := Vector3(0, y + 0.045, 0.0) if cams[ci] != "face" else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
