@@ -21,6 +21,11 @@ day the milestone was reached.
 - MESH BLEND, our own: rock runs into sand and into another rock (`rock_surface.gdshader` `blend_h`, `mate_map`; `scene_place.gd`). Works where a level has a `bank.sand` beside its bank.
 - After two blind critics' notes (feet like loaves on a table, grey stones beside brown rock, white breaks, a surface dented evenly): undersides darken where they come down to the sand, a fresh break is half as light and warm, big rocks have calm places, more sand under island rocks, crumbs at the rock's foot (`rock_surface.gdshader` `under_k`, `calm_k`; `rock_fall.py`; `sand_bank.py`). `crest_grow.py` key `show`: rock comes up to a coral that is sunk in the sand, or the two meet where nobody sees it.
 
+## The Grandmother tree spreads wider (27 Dec, giant trees thread; Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too")
+- What you will see: a crown that reaches about 18 m from her middle (15 before), roots that wind 12 m out into the sand (7 before) with small corals along them, a trunk 1.8 m higher.
+- HOW: her long roots are ropes of strands that leave one by one, with sand on their ends; nine crown clouds in tiers; the gap where the way climbs over the crowns stays open. `giants_r2` supersedes `giants_r1`.
+- Still rough: her trunk stands in deeper shade, so the gold strands look more orange. Not seen on the Mac yet.
+
 ## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
 - What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.
 - HOW: its coat is read off one sharp photo of a living one in about 40 soft layers with crisp stripes on top (`creatures/tracer/living/triggerfish.json`), laid by `creature_maker/coat/pigment.py` (PR 770). `rhinecanthus_aculeatus_nemo` r2_dec27 supersedes r1_dec26; its place and behaviour are unchanged.

@@ -40,9 +40,9 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); _ground(ground + d.get("ground", []), stamp); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", []))
+	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if at_side_of != null: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
-	var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
+	var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
 		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
@@ -104,6 +104,7 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true)
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
+			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:
 		var got := _read(rocks._bake_dir(r.piece).path_join(r.piece + ".glb"), true); var skin := _skin_of(rocks, r.piece, r.get("coat", ""), 1.0, sand, bank)
@@ -224,6 +225,7 @@ func _reef(list: Array) -> void:
 			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
 			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
+		if stats.kinds % 40 == 0: FirstPicture.rest(get_tree())
 		if not r.solid: continue
 		if blocks.is_empty(): blocks = [levels[-1][1] * (levels[-1][0] as Mesh).get_faces()]      # no blocks of its own: the hull of its coarsest form
 		var at := []
@@ -237,7 +239,7 @@ func _reef(list: Array) -> void:
 	if not _screen.is_empty(): cell.screen = TriangleMesh.new(); cell.screen.create_from_faces(_screen); _screen = PackedVector3Array()
 	add_child(cell)
 	for m in ReefCell._mats: ProgramFit.set_value(m, "foot_paint", Vector2(stone_paint.x, stone_paint.y))      # the corals' stony feet are stone too
-	cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+	FirstPicture.rest(get_tree()); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
 	if polyps.is_empty() or ReefCell.life == "": return
 	bodies = PolypField.new(cell._mats[-1]); add_child(bodies)
 	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
