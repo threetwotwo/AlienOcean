@@ -2521,6 +2521,17 @@ def test_what_goes_in_under_a_gill_cover_stays_under_it():
     N = V + near._under(V, D, np.arange(len(x)), X, G, q, m); inside = x < 0; assert (N[inside, 2] < bent(N[inside, 0]) - 0.4 * near.UNDER_DEEP).all(), N[inside, 2] - bent(N[inside, 0]); assert np.allclose(N[~inside], P[~inside]) and np.abs(N - P).max() < 0.006
 
 
+def test_the_skin_behind_a_shut_gill_slit_is_drawn_in_and_the_cover_stays(monkeypatch):
+    """near._drawn: a slit that is all but shut has its two rims in one place, so which of them a point is nearer to says nothing: the clownfish's cover was drawn along and laid in under itself, and the
+    body's skin came out through its lower edge as a row of teeth (27 Dec). The way along the skin tells the two sides apart."""
+    from creature_maker.cage import near
+    n = 13; x = np.linspace(-0.03, 0.03, n); y = np.linspace(0, 0.036, 7); up = np.array([[a, b + 1e-5, 0] for b in y for a in x]); low = np.array([[a, -b - 1e-5, 0] for b in y for a in x]); V = np.vstack([up, low]); k = len(up)
+    q = [[r * n + c, r * n + c + 1, (r + 1) * n + c + 1, (r + 1) * n + c] for r in range(6) for c in range(n - 1)]; faces = q + [[k + a for a in f[::-1]] for f in q]; tags = ['body'] * len(faces); VN = np.tile([0, 0, 1.0], (len(V), 1))
+    lip = k + np.arange(n); still = np.arange(n); D = np.zeros_like(V); D[lip] = [0, 0.012, 0]; M = near._drawn(V, VN, faces, tags, D, lip, still); row = lambda r, o: M[o + n * r:o + n * (r + 1), 1]
+    assert np.abs(M[:k]).max() == 0 and row(1, k).min() > 0.004 and row(1, k).mean() > row(4, k).mean() > 0, (np.abs(M[:k]).max(), row(1, k))
+    jitter = V.copy(); jitter[lip, 1] += 2e-5; M = near._drawn(jitter, VN, faces, tags, D, lip, still); assert np.abs(M[:k]).max() == 0 and row(1, k).min() > 0.004      # (the two rims a hair past each other: told by distance alone, all of the body's side stays and none of it is drawn)
+
+
 def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
     """near._jaws: the rim's higher arc is the upper jaw's whatever the skin beside single vertices says; a rim that is not one loop keeps the guess."""
     from creature_maker.cage.near import _jaws

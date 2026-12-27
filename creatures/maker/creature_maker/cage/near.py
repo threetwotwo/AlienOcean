@@ -9,6 +9,7 @@ finer one's points into its rim.
 """
 import numpy as np
 from scipy.sparse import csr_matrix, identity
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
@@ -190,7 +191,8 @@ def _drawn(V, VN, faces, tags, D, lip, still):
     """how the body's skin behind a gill slit follows its lip in under the cover: each point goes the mean of its neighbours' way along the skin, from the lip's whole way to none at UNDER_FROM. -> what comes on top of D"""
     e = np.array(sorted({(min(a, b), max(a, b)) for f, t in zip(faces, tags) if t in SKIN_TAGS for a, b in zip(f, f[1:] + f[:1])})); n = len(V)
     A = csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)); far = cKDTree(V[lip]).query(V)[0]; ok = far < UNDER_FROM
-    if len(still): ok &= far < cKDTree(V[still]).query(V)[0]      # (the cover's own side stays)
+    if len(still):      # (the cover's own side stays: told by the way along the skin. The slit is all but shut, so through the water both its rims are as near: half the clownfish's cover was drawn along and
+        L = A.multiply(1); r, c = L.nonzero(); L = csr_matrix((np.linalg.norm(V[r] - V[c], axis=1) + 1e-9, (r, c)), shape=(n, n)); ok &= dijkstra(L, indices=lip, min_only=True, limit=2 * UNDER_FROM) < dijkstra(L, indices=still, min_only=True, limit=2 * UNDER_FROM)      # laid 0.001 in under itself, and the body's skin came out through its lower edge as a row of teeth, 27 Dec)
     ok[lip] = False; ok[still] = False; m = np.where(ok & (np.asarray(A.sum(1)).ravel() > 0))[0]; M = np.zeros_like(V); M[lip] = D[lip]
     if not len(m): return M * 0
     B = A[m]; c = np.asarray(B.sum(1)).ravel()[:, None]; N = VN[m] / (np.linalg.norm(VN[m], axis=1, keepdims=True) + 1e-12)

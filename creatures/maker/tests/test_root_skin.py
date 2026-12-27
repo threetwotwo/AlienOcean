@@ -61,6 +61,14 @@ def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
     monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
 
 
+def test_a_belly_fins_foot_ends_in_its_fin_and_in_no_line(monkeypatch):
+    """its flesh climbs only a tenth of its rays: the skin it wears is gone at its upper edge all the same (a white stump under a sergeant major's belly, 27 Dec)."""
+    fin, skin, fm, sm = scene(256); n = 256; sm[0][:] = 235; fm[0][..., :3] = [150, 170, 205]; r = fin['free']; foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], UV=fin['UV'] * (1, 0.2), free=0.08 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n))
+    def step(): c = NF.root_skin(foot, skin, fm, sm)[0][0][::-1][:, col, 0].mean(1); return np.abs(np.diff(c[:int(0.3 * n)])).max(), c[1]
+    even, low = step(); assert even < 6 and low > 200, (even, low)      # (at the belly it is the belly's own white)
+    monkeypatch.setitem(foot, 'rise', 0 * r); assert step()[0] > 40      # planted: by its height alone
+
+
 def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder():
     """the fin's colour comes down into a tail's foot along its rays in fingers (fin_foot FINGER). A pale stalk with a yellow tail (the snapper's lower corner, 25 Dec): along a ray it only ever turns yellower,
     and never back to pale in rungs. (Its V says where the skin it wears comes from, and that is read back again past half way: fin_foot OUT_FROM.)"""
