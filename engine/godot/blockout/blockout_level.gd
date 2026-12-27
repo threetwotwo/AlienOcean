@@ -163,6 +163,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_graze.gd").new(); n.setup(rec.graze, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("dwell", []):               # a few fish that keep to one place all day (blockout_dwell.gd)
 		var n = load("res://blockout/blockout_dwell.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
+	for q in rec.get("duo", []):                 # two small walkers that share a hollow (blockout_duo.gd)
+		var n = load("res://blockout/blockout_duo.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if AtlasPlugS.wanted(rec): var n := AtlasPlugS.new(); parent.add_child(n); out.plugs.append(n)      # Atlas keeps her company here
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
