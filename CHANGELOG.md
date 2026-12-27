@@ -7,7 +7,8 @@ day the milestone was reached.
 ## The light shafts keep real water's strength (27 Dec, god rays thread; Gary: "Godrays from the film. Check them. See if you can improve and fix artifact")
 - What you will see: under the giant coral tree, looking up toward the sun, soft rays round the sun and a clean trunk; before, white patches burned over the bark and jumped from picture to picture.
 - WHY: this place makes its water glow 7.5 x (an art gain), and the shafts took the same gain. Glow makes up for light scattered many times; a shaft is light scattered once. Shafts are now as strong as true water makes them unless a level asks for more ("glow_beams").
-- Other places look as before: the garden and the Canyons name their own number, the lagoon has no gain. `look/god_rays.gdshaderinc` 1.4.0, test G10.
+- SECOND CAUSE: the shade picture knows only the first thing the sun meets. Close behind the trunk the shade's edge was softened as if a branch metres up in the crown threw it, so light leaked onto the bark. Toward the sun the softening now goes no wider than what the eye sees straight ahead allows (`god_rock_cut` `most`). Checked against sun rays traced through the tree outside the renderer.
+- Other places keep their strength: the garden and the Canyons name their own number, the lagoon has no gain. Looking almost into the sun, shade edges close by are a little crisper everywhere. `look/god_rays.gdshaderinc` 1.4.0, test G10.
 
 ## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
 - What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.

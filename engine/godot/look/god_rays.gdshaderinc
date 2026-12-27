@@ -52,9 +52,10 @@ float god_cut(sampler2D tex, mat4 vp, vec3 o, vec4 t, vec3 q, float slack) {
 // the rock and softer the farther it falls (.6 m from full light to full shade 10 m down in the calm garden). The water itself also throws light on by a few degrees: the beam's strength counts
 // that light (god_light, DE_F), so its share of the shade is drawn as wide as the sand's shade has it (MoverShade's second lobe). Until 1.2.0 all of it was one texel sharp at any distance:
 // beams between high walls had ruler edges. First five looks as wide as the shade can be here (the rock may stand anywhere up to the surface): all clear or all dark is the answer; else the rock's own distance gives
-// the width and four more, each of four texels blended, the share. The looks turn from step to step of the ray, alike for all pixels: no grain
+// the width and four more, each of four texels blended, the share. The picture knows only the first thing the sun meets: under a crown a trunk close by was taken for the branch far above it, its edge
+// melted by as much, and light lay in front of the bark (27 Dec). `most` (m) says how far off the thing can stand, where the eye knows better (god_sum). The looks turn from step to step of the ray, alike for all pixels: no grain
 const float GOD_SOFT_M = 3.0;      // m, the widest look (the cells of look/god_shade_cells.glsl know this far)
-float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec4 soft, vec3 q, float slack, int i) {
+float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec4 soft, float most, vec3 q, float slack, int i) {
 	float up = (water_y - q.y) / max(water_sun_w.y, 0.2), far = 1.0 - exp(-soft.y * max(up, 0.0)), wide = (far > 0.02 ? max(soft.x, soft.z) : soft.x) * up; wide = min(wide, GOD_SOFT_M);
 	if (up <= 0.0) return 1.0;
 	vec4 c = vp * vec4(q, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv);
@@ -68,7 +69,7 @@ float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec4 soft, vec3 q, fl
 	}
 	if (n < 0.5) return 1.0;
 	if (n > 4.5) return 1.0 - k;
-	h *= px / n; float dark = 0.0;
+	h = min(h / n, most) * px; float dark = 0.0;
 	for (int j = 0; j < 4; j++) {
 		float b = a + 0.7 + 2.39996 * float(j), u = (float(j) + fract(0.5 + 0.618034 * float(i))) * 0.25, lit = 1.0 - far;      // of the looks, the scattered light has its share
 		float w = u < lit ? soft.x * sqrt(u / lit) : soft.z * sqrt((u - lit) / far); vec2 p = uv * sz - 0.5 + vec2(cos(b), sin(b)) * w * h, e = floor(p), f = p - e, at = (e + 1.0) / sz;
@@ -102,11 +103,16 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	if (dir.y > 1e-3) len_m = min(len_m, (water_y - cam.y) / dir.y);
 	float kw = god_loss.x - god_loss.y * dir.y, ks = max(kw, 0.04);      // the light grows toward the surface, so a ray up loses less
 	float g = 1.0 - exp(-ks * min(len_m, 3.5 / ks)); vec3 sum = vec3(0.0); float s0 = 0.0;
+	// the light thrown on by a few degrees comes into a shade from its lit side, so an eye that looks along the sun cannot see it there under the sun's own bright peak: it would have to be thrown back by as much.
+	// Toward the sun the shade closes to the width the waves give it; an angle off the sun as wide as that light's own halves it, from the side it is whole
+	vec4 soft = god_soft; float off = length(cross(dir, water_sun_w)); soft.z *= dot(dir, water_sun_w) > 0.0 ? off / (off + max(soft.z, 1e-4)) : 1.0;
+	// an eye that looks toward the sun sees what stands before it: nothing nearer the sun than the end of its ray matters for the shade there. Past 30 degrees off the sun this says nothing
+	float ahead = dot(dir, water_sun_w) > 0.0 ? 1.0 / max(1.0 - 4.0 * off * off, 1e-3) : 1e3;
 	vec2 slide = dir.xz - water_sun_w.xz / max(water_sun_w.y, 0.2) * dir.y;       // how the place where its sun came in moves with a metre of the ray
 	for (int i = 0; i < GOD_STEPS; i++) {        // each step holds the same share of what reaches the eye: fine near, wide far
 		float s1 = -log(1.0 - g * float(i + 1) / float(GOD_STEPS)) / ks, ds = s1 - s0, m = 0.5 * (s0 + s1);
 		float thin = exp(-m * god_loss.z), full = exp(-kw * m) * ds, w = full * (1.0 - god_loss.w * (2.0 * thin - thin * thin));
-		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i), over = length(slide) * ds, f = 0.0;
+		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i, soft, (len_m - s0 - ds * j) * ahead), over = length(slide) * ds, f = 0.0;
 		int n = clamp(int(ceil(over / 0.5)), 1, 3);
 		if (lit > 0.0) for (int k = 0; k < n; k++) {
 			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
@@ -118,7 +124,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	return sum;
 }
 //@GOD_END
-#define GOD_LIT(q, i) ((god_rock_o.w > 0.5 ? god_rock_cut(god_rock_tex, god_rock_vp, god_rock_o, god_rock_t, god_soft, q, 0.1, i) : 1.0) * (water_shade_o.w > 0.5 ? god_rock_cut(water_shade_tex, water_shade_vp, water_shade_o, vec4(water_shade_t.xyz, god_shade_back), god_soft, q, 0.05, i) : 1.0))
+#define GOD_LIT(q, i, soft, most) ((god_rock_o.w > 0.5 ? god_rock_cut(god_rock_tex, god_rock_vp, god_rock_o, god_rock_t, soft, most, q, 0.1, i) : 1.0) * (water_shade_o.w > 0.5 ? god_rock_cut(water_shade_tex, water_shade_vp, water_shade_o, vec4(water_shade_t.xyz, god_shade_back), soft, most, q, 0.05, i) : 1.0))
 
 const float GOD_GAP_GLOW = 0.9;    // a gap or a shade never takes more than this share of the glow that is drawn
 // an even haze in lit water, a level's own choice ("sun": {"haze"}, adapters/godot/sun_map.gd), an ART GAIN and no shaft: it gives the lagoon's open water its turquoise. In
