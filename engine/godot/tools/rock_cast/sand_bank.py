@@ -8,6 +8,8 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
   Shaded sand never lies level with the ground under it, and the drift goes on right under the rock: both let the bare ground through as bright shards with hard corners.
   UV2.x: the shade of the rock on it, 1 = open (look/ground_surface.gdshader contact_k). UV2.y = 2 over the fine sand, whose ripples are built as height: a drift with drawn ripples on top showed its outline there.
 
+  Not in here yet: four rules of the calm garden's own round (0.2.4, commit 71476149, with which its ground_bank.glb was made): no front steeper than sand can lie (LIE), crumbs of rock and flakes level with the sand go under (FLAKE), sand stays forty centimetres off a coral where it closes over a ledge's low lobes. Join them before this is run on the garden, or those faults come back.
+
 usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}]}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge]
 Put the file last in the level's ground "drawn". It is lit, drawn and solid as the rest of the sand.
 """

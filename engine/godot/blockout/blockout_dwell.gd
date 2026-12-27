@@ -20,8 +20,8 @@ func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = r
 func _ready() -> void:
 	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).is_absolute_path() else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
 	mind.clear = func(a: Vector3, b: Vector3) -> bool: _ray.from = a; _ray.to = b; return get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
-	var ball := SphereShape3D.new(); ball.radius = 0.09 if rec.mind == "shade" else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
-	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0
+	var ball := SphereShape3D.new(); ball.radius = 0.14 if rec.mind == "shade" else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
+	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0      # (as wide as its bend: a fish that starts with its nose elsewhere swings a hand off the straight line, and at .09 one brushed through the coral in a rush, 27 Dec)
 	if rec.mind == "shade":
 		n = int(rec.get("count", 5)); params = {"most": float(d.get("dark", 0.22))}.merged(params, true); mind.setup(d.spots.map(func(q): return {"p": Vector3(q[0], q[1], q[2]), "open": float(q[3]), "out": Vector3(q[4], 0, q[5]), "front": q[6] == 1}), n, seed_, params)
 	else:

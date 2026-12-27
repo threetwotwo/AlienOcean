@@ -18,10 +18,21 @@ const SLOTS := {"rBC": "T_Rock_Reef_Base_BC.png", "rN": "T_Rock_Reef_Base_N.png"
 ## they took 486 MB, four bytes a dot, and the sand reads up to 22 of them a pixel. Now about 120 MB, for half a second of loading. Normals keep two channels (the
 ## shader rebuilds the third, WS_UNPACKN). KEEP lose too much and stay plain: the sand's fine marks and the field the ripples turn by. AO_TEX_RAW=1 = all plain, as before.
 const KEEP := ["gM", "fC"]
-static func _texture(slot: String, img: Image) -> ImageTexture:
-	if not slot in KEEP and OS.get_environment("AO_TEX_RAW") != "1" and RenderingServer.get_rendering_device() != null:
-		img = img.duplicate(); img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if slot.ends_with("N") else Image.COMPRESS_SOURCE_GENERIC)
-	return ImageTexture.create_from_image(img)
+static var _live := {}      # file and way -> WeakRef of its texture: a place's second ground wears the first one's (27 Dec: they lay on the card twice)
+static func _texture(dir: String, slot: String) -> ImageTexture:
+	var file := dir.path_join(SLOTS[slot]); var packed := not slot in KEEP and OS.get_environment("AO_TEX_RAW") != "1" and RenderingServer.get_rendering_device() != null; var key := "%s %s" % [file, packed]
+	var had: ImageTexture = _live[key].get_ref() if _live.has(key) else null
+	if had != null: return had
+	var img := Kept.map(file, packed and slot.ends_with("N"), not slot.begins_with("f"), packed, false); if img == null: return null
+	var t := ImageTexture.create_from_image(img); _live[key] = weakref(t); return t
+
+## The means of the pictures that the shader takes a colour's own share from
+static func _means(dir: String) -> Dictionary:
+	var pic := func(slot: String) -> Image: return Image.load_from_file(dir.path_join(SLOTS[slot])) if FileAccess.file_exists(dir.path_join(SLOTS[slot])) else null
+	var out := {}
+	for q in [["mRock", "rBC"], ["mTurf", "tBC"], ["mCrust", "cBC"]]: var im: Image = pic.call(q[1]); if im != null: im.generate_mipmaps(); out[q[0]] = mean_lin(im, true)
+	var a: Image = pic.call("gBC"); var b: Image = pic.call("gM"); if a != null and b != null: a.generate_mipmaps(); b.generate_mipmaps(); out["mGrain"] = mean_grain(a, b)
+	return out
 
 static func lin(hex: String) -> Vector3:
 	var c := Color("#" + hex)
@@ -59,24 +70,19 @@ static func wet_albedo(a: Vector3, k: float) -> Vector3:
 
 static func make_material(dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/ground_surface.gdshader")
-	var imgs := {}
 	for slot in SLOTS:
-		var img := Image.load_from_file(dir.path_join(SLOTS[slot]))
-		if img == null: push_warning("missing " + SLOTS[slot]); continue
-		if not slot.begins_with("f"): img.generate_mipmaps()
-		imgs[slot] = img
-		m.set_shader_parameter(slot, _texture(slot, img))
-	if imgs.has("sandFlow"): m.set_shader_parameter("flow_on", 1.0)
+		var t := _texture(dir, slot)
+		if t == null: push_warning("missing " + SLOTS[slot]); continue
+		m.set_shader_parameter(slot, t)
+	if m.get_shader_parameter("sandFlow") != null: m.set_shader_parameter("flow_on", 1.0)
 	for k in [["cSand", "sand"], ["cSandD", "sand_d"], ["cRock", "rock"], ["cCrev", "rock_crev"], ["cTurf", "turf"], ["cCrust", "crust"],
 			["cRubA", "rub_a"], ["cRubB", "rub_b"]]:
 		m.set_shader_parameter(k[0], lin(BIBLE[k[1]]))
 	# cRubMid: the sRGB midpoint of the two rubble colours, linear
 	var a := Color("#" + BIBLE.rub_a); var b := Color("#" + BIBLE.rub_b); var mid := a.lerp(b, 0.5)
 	m.set_shader_parameter("cRubMid", Vector3(pow(mid.r, 2.2), pow(mid.g, 2.2), pow(mid.b, 2.2)))
-	if imgs.has("rBC"): m.set_shader_parameter("mRock", mean_lin(imgs.rBC, true))
-	if imgs.has("tBC"): m.set_shader_parameter("mTurf", mean_lin(imgs.tBC, true))
-	if imgs.has("cBC"): m.set_shader_parameter("mCrust", mean_lin(imgs.cBC, true))
-	if imgs.has("gBC") and imgs.has("gM"): m.set_shader_parameter("mGrain", mean_grain(imgs.gBC, imgs.gM))
+	var means: Dictionary = Kept.thing("ground means " + dir, ["rBC", "tBC", "cBC", "gBC", "gM"].map(func(k): return dir.path_join(SLOTS[k])) + ["res://adapters/godot/world_textures.gd"], _means.bind(dir))
+	for k in means: m.set_shader_parameter(k, means[k])
 	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
 	# (look/style_light.gdshaderinc)
 	var st := AoStyle.current()

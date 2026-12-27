@@ -147,6 +147,57 @@ static func _all(n: Node) -> Array:
 	for c in n.get_children(): a += _all(c)
 	return a
 
+## The materials an export came with are only read, but Godot has begun to build their programs, and a material let go waits for its own to be done: 1 s for each file, and the next file began the same ones
+## anew. So they stay until the place has loaded (27 Dec 2026: 3.1 s for a snapper, .4 to 2 since).
+static var _held := []
+static func _hold(mat: Material) -> void:
+	var t := Engine.get_main_loop() as SceneTree
+	if _held.is_empty() and t != null: t.create_timer(20.0).timeout.connect(func() -> void: _held.clear())
+	_held.append(mat)
+
+static func _name_of(mat: Material) -> String: return String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
+
+## An export's points by material name, in the maker's frame, and how long the fish is
+static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
+	var bl: float = float(swim.get("body_length_m", 0.0))
+	var groups := {}    # material name -> {v, n, t, uv, idx, src}
+	for nd in _all(sc):
+		if not nd is MeshInstance3D: continue
+		var m: Mesh = nd.mesh
+		if bl <= 0.0 and String(nd.name).begins_with("body"): bl = m.get_aabb().size.x
+		for si in m.get_surface_count():
+			var mat: Material = m.surface_get_material(si)
+			var key := _name_of(mat)
+			if not groups.has(key):
+				groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
+					"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "c3": PackedByteArray()}
+			var g: Dictionary = groups[key]
+			var arr := m.surface_get_arrays(si)
+			var base: int = g.v.size()
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns = arr[Mesh.ARRAY_NORMAL]
+			var ts = arr[Mesh.ARRAY_TANGENT]
+			var uvs = arr[Mesh.ARRAY_TEX_UV]
+			var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
+			_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2); _fold_weights(nd, arr, g.c3, swim.get("fin_fold", {}), bl)
+			var xf: Transform3D = nd.transform
+			for k in vs.size():
+				var p: Vector3 = xf * vs[k]
+				g.v.append(p)
+				g.n.append((xf.basis * ns[k]).normalized() if ns != null else Vector3.UP)
+				g.uv.append(uvs[k] if uvs != null else Vector2.ZERO)
+				g.col.append(cs[k] if cs != null and cs.size() > k else Color.WHITE)
+				if ts != null and ts.size() >= 4 * (k + 1):
+					g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
+				else:
+					g.t.append_array(PackedFloat32Array([1, 0, 0, 1]))
+			var ids = arr[Mesh.ARRAY_INDEX]
+			if ids == null:
+				for k in vs.size(): g.idx.append(base + k)
+			else:
+				for q in ids: g.idx.append(base + q)
+	return {"bl": bl, "groups": groups}
+
 ## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
@@ -161,58 +212,24 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if rig and rig.has_meta("extras"):
 				var ex = rig.get_meta("extras")
 				if ex is Dictionary and ex.has("alien_ocean"): out.swim = ex.alien_ocean.get("swim", {})
-		var bl: float = float(out.swim.get("body_length_m", 0.0))
-		var groups := {}    # material name -> {v, n, t, uv, idx, src}
-		for nd in _all(sc):
-			if not nd is MeshInstance3D: continue
-			var m: Mesh = nd.mesh
-			if bl <= 0.0 and String(nd.name).begins_with("body"): bl = m.get_aabb().size.x
-			for si in m.get_surface_count():
-				var mat: Material = m.surface_get_material(si)
-				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
-				if not groups.has(key):
-					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "c3": PackedByteArray(), "src": mat}
-				var g: Dictionary = groups[key]
-				var arr := m.surface_get_arrays(si)
-				var base: int = g.v.size()
-				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var ns = arr[Mesh.ARRAY_NORMAL]
-				var ts = arr[Mesh.ARRAY_TANGENT]
-				var uvs = arr[Mesh.ARRAY_TEX_UV]
-				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
-				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2); _fold_weights(nd, arr, g.c3, out.swim.get("fin_fold", {}), bl)
-				var xf: Transform3D = nd.transform
-				for k in vs.size():
-					var p: Vector3 = xf * vs[k]
-					g.v.append(p)
-					g.n.append((xf.basis * ns[k]).normalized() if ns != null else Vector3.UP)
-					g.uv.append(uvs[k] if uvs != null else Vector2.ZERO)
-					g.col.append(cs[k] if cs != null and cs.size() > k else Color.WHITE)
-					if ts != null and ts.size() >= 4 * (k + 1):
-						g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
-					else:
-						g.t.append_array(PackedFloat32Array([1, 0, 0, 1]))
-				var ids = arr[Mesh.ARRAY_INDEX]
-				if ids == null:
-					for k in vs.size(): g.idx.append(base + k)
-				else:
-					for q in ids: g.idx.append(base + q)
+		# (the points are put together once and kept on disk: a snapper's took 2 s at every start. What it wears is asked anew each time)
+		var got: Dictionary = Kept.thing("fish %s" % path, [path, dir_of(species) + LOD_FILES[0], "res://fish/creature_school_mesh.gd"], _gather.bind(sc, out.swim)); var bl: float = got.bl; var groups: Dictionary = got.groups
+		for nd in _all(sc).filter(func(q): return q is MeshInstance3D):
+			for si in nd.mesh.get_surface_count():
+				var mat: Material = nd.mesh.surface_get_material(si); var g: Dictionary = groups[_name_of(mat)]
+				if not g.has("src"): g.src = mat
+				_hold(mat)
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
 		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
-			var v2 := PackedVector3Array(); v2.resize(g.v.size())
-			var n2 := PackedVector3Array(); n2.resize(g.n.size())
-			var t2: PackedFloat32Array = g.t.duplicate()
-			for k in g.v.size():
-				var p: Vector3 = g.v[k]
-				v2[k] = Vector3(0.5 - p.x / bl, p.y / bl, -p.z / bl)       # 180 deg about y, one body length, centred
-				var nn: Vector3 = g.n[k]
-				n2[k] = Vector3(-nn.x, nn.y, -nn.z)
-				t2[4 * k] = -t2[4 * k]; t2[4 * k + 2] = -t2[4 * k + 2]       # a proper turn keeps the bitangent sign
+			var v2: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0) / bl), Vector3(0.5, 0, 0)) * g.v       # 180 deg about y, one body length, centred
+			var n2: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0)), Vector3.ZERO) * g.n
+			var t4: PackedVector4Array = g.t.to_byte_array().to_vector4_array()
+			for k in t4.size(): t4[k] *= Vector4(-1, 1, -1, 1)       # a proper turn keeps the bitangent sign
+			var t2 := t4.to_byte_array().to_float32_array()
 			var arr2 := []; arr2.resize(Mesh.ARRAY_MAX)
 			arr2[Mesh.ARRAY_VERTEX] = v2; arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			arr2[Mesh.ARRAY_TEX_UV] = g.uv; arr2[Mesh.ARRAY_INDEX] = g.idx

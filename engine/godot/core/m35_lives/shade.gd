@@ -1,4 +1,4 @@
-## M35 Lives, the shade 0.1.0 (ecosystem thread, 26 Dec 2026): a few large-eyed fish that shun the light and hang under a roof by day (squirrelfish). Nobody orders them. Each knows:
+## M35 Lives, the shade 0.1.1 (ecosystem thread, 26 Dec 2026): a few large-eyed fish that shun the light and hang under a roof by day (squirrelfish). Nobody orders them. Each knows:
 ##   the room      its front, from where it sees the water, and the back, where nobody finds it
 ##   the dark      where under the roof how much light comes in; its place is dark, and it would not go where it is brighter than `most`
 ##   the way out   it hangs with its nose to where the light comes from
@@ -100,7 +100,7 @@ func _mind(f: One, dt: float) -> bool:
 
 func _swim(f: One, dt: float, until: float) -> void:
 	var s: Dictionary = spots[f.spot]; var v := float(p.cruise) * Nature.pace_k(f.lively); var face := _nose(f); var wob := Vector3(sin(0.55 * t + f.ph), 0.6 * sin(0.8 * t + 2.0 * f.ph), cos(0.5 * t + f.ph)) * 0.025
-	var hurry := f.state == State.FLEE and f.quiet < 0.8
+	var hurry := f.state == State.FLEE and (f.quiet < 0.8 or f.vel.length() > 0.4)      # it brakes as hard as it started: let go at full speed after .8 s it glided 19 cm past its place, into the coral (27 Dec)
 	if hurry: v = 1.5
 	elif f.state == State.BACK: v *= 1.4
 	if f.state in [State.LOOK, State.BACK] and f.far > 0.3:      # not nose on: half turned, one large eye on her
