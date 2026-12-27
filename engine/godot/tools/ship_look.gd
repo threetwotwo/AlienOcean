@@ -2,6 +2,7 @@
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
 ## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## LANE="34.5,38,-5.5;40.5,40.2,-3.6" in a real place: instead of DRIVE she drives from place to place (x right, y away, z over the sea)
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
 ## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
@@ -23,12 +24,17 @@ func _initialize() -> void:
 	if place != "": g = preload("res://adapters/godot/kit_play.gd").make_game(place); g.input_source = _inp; root.add_child(g); return
 	g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = SAND + Vector3(2.0, -1.6, 29.0); g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false; root.add_child(g)
 
+var lane: Array = Array(_env("LANE", "").split(";", false)).map(func(q) -> Array: return Array(q.split_floats(","))); var leg_ := 0
 func _inp(_t: float):
 	var k = Packet.new(); var s = g.girl.body.motor.swimmer; var q := []
 	for w in way: if t < w[0]: q = w; break
 	if not ready_: return k
 	if _env("BOARD", "") != "" and absf(t - float(_env("BOARD", ""))) < 0.009: k.board_pressed = true
 	if _env("SEAT", "") != "" or (_env("BOARD", "") != "" and t >= float(_env("BOARD", ""))):
+		if leg_ < lane.size():      # she drives along these places one after the other
+			var a_ := Vector3(lane[leg_][0], lane[leg_][2] + LagoonWaterField.SURFACE_Y, -lane[leg_][1]); if Vector2(a_.x - v.sub.pos.x, a_.z - v.sub.pos.z).length() < 4.0: leg_ += 1
+			var on: Vector3 = a_ - v.sub.pos; var turn := wrapf(atan2(-on.x, -on.z) - s.target_yaw, -PI, PI); var up_: float = clampf(atan2(on.y, Vector2(on.x, on.z).length()), -0.7, 0.7) - s.target_pitch
+			k.look = Vector2(clampf(-turn * 2.0, -1.2, 1.2), clampf(up_ * 2.0, -0.8, 0.8)); k.move = Vector2(0, 1) if absf(turn) < 0.8 else Vector2.ZERO; return k
 		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
