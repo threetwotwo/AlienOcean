@@ -26,7 +26,7 @@ for r, tries in ((.010, 900), (.007, 5000), (.0048, 16000), (.0032, 40000)):    
     pts = np.concatenate([pts, p[keep]]); rad = np.concatenate([rad, np.full(len(keep), r)])
 g = (np.arange(N) + .5) / N * SIDE; X, Y = np.meshgrid(g, g); q = np.c_[X.ravel(), Y.ravel()]
 w = [gaussian_filter(np.random.default_rng(7 + k).normal(size=(N, N)), 3.2, mode='wrap') for k in (0, 1)]; q = (q + np.stack([.0007 * x / x.std() for x in w], -1).reshape(-1, 2)) % SIDE      # broken shell has no ruler-straight sides
-d, i = cKDTree(pts, boxsize=SIDE).query(q, k=8); k = np.sort(d - rad[i], 1); own = i[np.arange(len(q)), np.argmin(d - rad[i], 1)]; body = np.clip((k[:, 1] - k[:, 0]) / (1.3 * rad[own]), 0, 1); body = np.sqrt(1 - (1 - body) ** 2)      # a piece reaches as far as its size lets it
+d, i = cKDTree(pts, boxsize=SIDE).query(q, k=8); k = np.sort(d - rad[i], 1); own = i[np.arange(len(q)), np.argmin(d - rad[i], 1)]; body = np.clip((k[:, 1] - k[:, 0]) / (2.4 * rad[own]), 0, 1); body = np.sqrt(1 - (1 - body) ** 2)      # a piece reaches as far as its size lets it
 # pieces lie in loose companies: rank follows a slow field a very little (more, and they read as stains), then is spread even over the AREA
 slow = gaussian_filter(np.random.default_rng(6).normal(size=(64, 64)), 3, mode='wrap'); slow /= slow.std()
 c = (pts / SIDE * 64).astype(int) % 64; s = .12 * slow[c[:, 1], c[:, 0]] + rng.normal(size=len(pts))

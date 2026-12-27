@@ -142,14 +142,15 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
-	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a;
+	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a, lag_s = 1.0;
 	if (lag_vertex > 0.5 && lag_grain_m > 0.0) {   // near: whole pieces, as many as the share says; once a pixel is wider than a piece: the same share as a wash
 		vec2 lp = P.xy / lag_grain_m, lx = dFdx(lp), ly = dFdy(lp); vec3 lg = textureGrad(lag_grain, lp, lx, ly).rgb; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
 		float lit = lg.z - textureGrad(lag_grain, lp + G.sun.xy * 0.003 / lag_grain_m, lx, ly).z;   // the side of a piece that faces the sun
-		lag_a = mix(lag_a, 1.0 - (1.0 - smoothstep(-0.07, 0.07, lg.x - (1.0 - lag_a) * 1.14 + 0.07)) * smoothstep(0.1, 0.5, lg.z), near_k);   // round pieces with sand between them
-		lag_c *= mix(1.0, (0.74 + 0.56 * lg.y) * (0.80 + 0.26 * lg.z) * (1.0 + 0.6 * lit), near_k);
+		float much = 1.0 - lag_a, on = 1.0 - smoothstep(-0.07, 0.07, lg.x - much * 0.80 + 0.07);   // even the thickest lag leaves sand between its pieces: packed edge to edge they read as paving
+		lag_a = mix(lag_a, 1.0 - on * smoothstep(0.30, 0.55, lg.z), near_k); lag_s = 1.0 - 0.25 * much * near_k;   // round pieces, and the sand down between them in shade
+		lag_c *= mix(1.0, (0.68 + 0.62 * lg.y) * (0.60 + 0.50 * lg.z) * (1.0 + 0.9 * lit), near_k);
 	}
-	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);   // before the wet law: the lag is wet, too
+	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO * lag_s, lag_a);   // before the wet law: the lag is wet, too
 	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = wet_albedo(ALBEDO, wet_k);   // under water = wet: deeper and warmer, from the paint itself
 	ALBEDO *= contact;
@@ -182,7 +183,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
-		if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);
+		if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO * lag_s, lag_a);
 		// wet in the shade too (floor thread found it 22 Dec): the fill's paint (rfAlb) skipped the wet law and the skirt contact shade, so
 		// every light but the sun (sky, bounce, shade) landed on DRY sand (~25 % too bright, ~45 % too blue in shade). AO_SAND_WET_FILL=0 = as before
 		if (water_sand_wet_fill > 0.5) ALBEDO = wet_albedo(ALBEDO, wet_k) * contact;
