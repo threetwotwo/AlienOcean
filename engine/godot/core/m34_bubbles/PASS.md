@@ -22,4 +22,6 @@ What Gary would notice first if it looked fake:
 
 Seen by eye, in this order: tools/bubble_lab.gd (their look, a minute), tools/bubble_girl.gd (her breath, a minute), the calm garden through the player's camera (tools/girl_garden_film.gd).
 
-Stand-ins, labelled: the water a gulp drags up is a speed that dies away (DRAFT_S), not a flow the bubbles share (HARD_PROBLEMS BUB-JET-1). Froth is a soft ball drawn as one, not its bubbles.
+tools/bubble_girl.gd JET=1: the jets from the side (CAM=q) and as the player sees them (CAM=game).
+
+Stand-ins, labelled: the water a gulp drags up is a speed that dies away (DRAFT_S), not a flow the bubbles share (HARD_PROBLEMS BUB-JET-1). Froth is a patch drawn as one: loose beads with clear water between them where it is clear, haze where it is thick.
