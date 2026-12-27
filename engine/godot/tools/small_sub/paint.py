@@ -8,32 +8,39 @@ import multiprocessing as mp
 import sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','atlas'))
 import chassis as ch, skin as sk
 from PIL import Image
-soft=sk.soft; FORMS=('cover_top','cover_head','cover_low','cover_rib','chassis'); F_={n:ch.FORMS['cover_top' if n=='cover_head' else n] for n in FORMS}
+soft=sk.soft; FORMS=('cover_top','cover_low','cover_rib','cover_lid','cowl','lampshell','tail_root','chassis'); F_={n:ch.FORMS[n] for n in FORMS}
 def groove(t,w=.0032,h=.0024): return h*np.exp(-(t/w)**2)      # a line let into the plate: t = distance from it
 def screw(d,r=.0085): return np.where(d<r*1.6,.0011*(np.exp(-((d-r)/.0016)**2)*1.6-.35*soft(r,r*.75,d)+1.5*np.exp(-(d/.0028)**2)),0.)      # a flush screw: a ring, a low head, the hole for the key
 def rrect(u,v,a,b,r=.03): return np.hypot(np.maximum(np.abs(u)-a+r,0),np.maximum(np.abs(v)-b+r,0))+np.minimum(np.maximum(np.abs(u)-a+r,np.abs(v)-b+r),0)-r
 def ends(u,v,a,b,m=.016): return np.hypot(np.abs(u)-a+m,np.abs(v)-b+m)      # distance to the nearest of four corners
-# hatches: middle (x, y), turn (degrees), half length, half width; seen from above, on the upper covers
-HATCH=((-.33,1.44,8,.17,.085),(-.98,1.22,38,.13,.10))
-def frame(X,y,h): c,s=np.cos(np.radians(h[2])),np.sin(np.radians(h[2])); return (X-h[0])*c+(y-h[1])*s,-(X-h[0])*s+(y-h[1])*c
 def polar(X,y): return np.arctan2(y,X),np.hypot(X,y)
+def row(at,off,step): return np.hypot((at/step-np.round(at/step))*step,off)      # distance to the nearest of a row of screws: along it, away from it
 def cut_in(n,X,Y,Z):
     """what is let into form n at these points: metres deep, 0 where nothing is"""
-    y=np.abs(Y); d=np.zeros_like(X); f,q=polar(X,y); sl=Z-ch.seam(X,Y)
-    if n in ('cover_top','cover_head','cover_low'):
-        s=1 if n!='cover_low' else -1; k=.034; a=np.round(f/.105)*.105; near=np.hypot((f-a)*q,(sl*s-k)); d=np.maximum(d,screw(np.where((q>1.33)|(X<-1.2),near,1.)))      # one row of screws along the seam
+    y=np.abs(Y); d=np.zeros_like(X); u,ra,t=ch.on_arch(X,y,Z)
+    if n in ('cover_top','cover_rib'):      # one row of screws each side of the seam between arch and body
+        j=ch.joint(X,y,Z); d=np.maximum(d,screw(np.where(ra>1.2,row(Z if n=='cover_rib' else Z,np.abs(j)-.034,.115),1.)))
     if n=='cover_top':
-        for h in HATCH:
-            u,v=frame(X,y,h); t=rrect(u,v,h[3],h[4]); d=np.maximum(d,groove(t)); d=np.maximum(d,np.where(t<0,.0010,0.)); d=np.maximum(d,screw(ends(u,v,h[3],h[4],.022),.0070)+np.where(t<0,.0010,0.))
-        u,v=X+1.46,y; t=rrect(u,v,.13,.22); d=np.maximum(d,groove(t)); d=np.maximum(d,screw(ends(u,v,.13,.22,.022),.0070))      # the tail's own hatch, under it the main switch
-    if n=='cover_head':      # to change a lamp: a lid over both
-        u,v=(f-np.radians(29.5))*1.38,q-1.375; t=np.where(Z>ch.Z_L+.15,rrect(u,v,.20,.052,.025),1.); d=np.maximum(d,groove(t)); d=np.maximum(d,np.where(Z>ch.Z_L+.15,screw(ends(u,v,.20,.052,.018),.0065),0.))
-    if n=='cover_low':      # panel lines across
-        for g in (X+.86-.12*(y-1.3),np.where(X>.3,(f-np.radians(29.5))*1.4,9.)): d=np.maximum(d,groove(g,.0028,.0018))
-        u,v=(f-np.radians(103))*1.62,sl+.17; t=rrect(u,v,.16,.075); d=np.maximum(d,groove(np.where(q>1.4,t,1.))); d=np.maximum(d,screw(np.where(q>1.4,ends(u,v,.16,.075,.022),1.),.0070))      # filling hatch on her side
-    if n=='cover_rib':      # screws beside the windows
-        p,at,a,o=ch.rib(X,y,Z,.016); L=np.linalg.norm(np.diff(ch.RIB,axis=0),axis=1).sum()
-        for t in (.215,.3675,.5025,.6325,.76): d=np.maximum(d,screw(np.hypot((at-t)*L,np.abs(a)-.052*np.interp(t,[.2,.8],[1.35,.85])),.0075))
+        l=np.where(Z>-.6,ch.lid(X,y),1.); d=np.maximum(d,screw(ends(X-ch.LID[0],y,ch.LID[1]+.035,ch.LID[2]+.035,.055)))      # the lid's frame
+        d=np.maximum(d,screw(np.where(Z<-.45,row(X,Z-ch.low(X)-.036,.14),1.)))      # along the belly
+        for x in (-.70,): d=np.maximum(d,groove(np.where((l>.05)&(X<-.45),X-x-.20*(y-.9),1.)))
+    if n=='cover_low':
+        d=np.maximum(d,screw(np.where(Z<-.45,row(X,ch.low(X)-Z-.036,.14),1.)))
+        for x in (-.32,-1.28): d=np.maximum(d,groove(X-x-.10*(y-.6),.0028,.0018))      # panel lines across
+        a,b=X+.80,Z+.985; h=rrect(a,b,.15,.070); d=np.maximum(d,groove(np.where(y>.9,h,1.))); d=np.maximum(d,screw(np.where(y>.9,ends(a,b,.15,.070,.020),1.),.0070))      # filling hatch
+        p=ch.port(X,y,Z); f=np.arctan2(y,(X*-ch.PORT[2]+Z*ch.PORT[0])); d=np.maximum(d,screw(np.where(p<.75,row(f*.600,p-.600,.157),1.)))      # round the way in
+    if n=='cover_rib':
+        for a in (22,37.5,52.5,67.5): d=np.maximum(d,screw(np.where(ra>1.33,np.hypot((t-a)*np.pi/180*1.40,np.abs(u+.03)-.135),1.),.0085))      # between the windows
+        d=np.maximum(d,groove(np.where(ra>1.33,(t-86-14*(u+.03)*0)*np.pi/180*1.4,1.)))      # where the arch's cover ends and the hub's begins
+    if n=='cover_lid': d=np.maximum(d,screw(ends(X-ch.LID[0],y,ch.LID[1],ch.LID[2],.045)))
+    if n in ('cowl','lampshell'):
+        x,q,z=ch.at_axle(X,Y,Z); f=np.arctan2(z,q); s=np.hypot(q,z)
+        if n=='cowl':
+            d=np.maximum(d,groove(np.where(s>.29,x+.60,1.))); d=np.maximum(d,screw(np.where(s>.29,row(f*.37,np.abs(x+.60)-.030,.194),1.)))
+            a=(f-np.pi/2)*.37; h=rrect(x+.775,a,.095,.120); d=np.maximum(d,groove(np.where(s>.29,h,1.))); d=np.maximum(d,screw(np.where(s>.29,ends(x+.775,a,.095,.120,.020),1.),.0070)); d=np.maximum(d,screw(np.where(s>.24,row(f*.36,x+1.075,.189),1.),.0070))
+        else: d=np.maximum(d,screw(np.where(x>.2,row(f*.225,x-.300,.1767),1.),.0070)); d=np.maximum(d,groove(np.where(s<.31,x-.235,1.)))
+    if n=='fan': x,q,z=ch.at_tail(X,y,Z); x=x-.02; s=np.hypot(x,z); a=np.degrees(np.arctan2(z,-x)); k=np.clip((s-.30)/.25,0,1); d=np.maximum(d,groove(np.where(s>.30,(a/5.-np.round(a/5.))*np.radians(5.)*s,1.),.0030,.0011)*k)      # the fine rays of a fin, one every five degrees
+    if n=='tail_root': x,q,z=ch.at_tail(X,y,Z); d=np.maximum(d,screw(row(z+.0,x+.165,.145)))
     if n=='chassis':      # cast metal: a skin like an orange's, very fine
         P=np.stack([X,y,Z],1); d=d+.00022*(sk.noise(P*210,3)-.5)+.0009*(sk.noise(P*26,5)-.5)
     return d
@@ -41,11 +48,11 @@ def tri(u,v,h): return np.maximum(-v,(v+np.abs(u)*1.75-h)/2.0)      # an arrow h
 def marks(n,X,Y,Z,N):
     """signs in dark paint that read the same on both sides of the ship: how far inside the sign (m), + = in it"""
     y=np.abs(Y); m=np.full_like(X,-9.)
-    if n=='cover_top':
-        t=np.arctan2(y-ch.LIFT[1],X-ch.LIFT[0]); r=np.hypot(X-ch.LIFT[0],y-ch.LIFT[1]); a=(t/(2*np.pi/40))%1-.5; m=np.where(N[:,2]>.80,-np.maximum(np.abs(r-.345)-.012,(np.abs(a)-.27)*r*2*np.pi/40),-9.)      # dashes round the lift fan: keep hands and feet off
-        u,v=frame(X,y,HATCH[1]); m=np.maximum(m,np.where(N[:,2]>.2,-tri(v,u+.05,.075),-9.))      # which way the battery hatch opens
-        for x in (-1.62,-1.655): m=np.maximum(m,-np.maximum(np.abs(X-x)-.008,y-.42))      # two stripes before the stern edge
-    if n=='cover_low': f,q=polar(X,y); m=np.maximum(m,np.where(q>1.4,-np.maximum(np.abs((f-np.radians(103))*1.62)-.045,np.abs(Z-ch.seam(X,Y)+.17)-.012),-9.)); m=np.maximum(m,np.where(q>1.4,-np.maximum(np.abs((f-np.radians(103))*1.62)-.012,np.abs(Z-ch.seam(X,Y)+.17)-.045),-9.))      # a cross: what she breathes is filled here
+    if n=='cover_low': a,b=X+.80,Z+.985; m=np.maximum(m,np.where(y>.9,-np.maximum(np.abs(a)-.045,np.abs(b)-.012),-9.)); m=np.maximum(m,np.where(y>.9,-np.maximum(np.abs(a)-.012,np.abs(b)-.045),-9.))      # a cross: what she breathes is filled here
+    if n=='cover_lid': m=np.maximum(m,np.where(N[:,2]>.2,-tri(y,-(X-ch.LID[0])-.02,.085),-9.))      # it opens forward
+    if n=='cowl':      # two stripes before the jet: it blows here
+        x,q,z=ch.at_axle(X,Y,Z)
+        for a in (1.035,1.110): m=np.maximum(m,np.where(np.hypot(q,z)>.27,-(np.abs(x+a)-.007),-9.))
     return m
 def look(job):
     """for the dots P on form n: their place on the form, its direction with everything let in, how it bends, how near the next form is"""
@@ -53,7 +60,7 @@ def look(job):
     for _ in range(3): d=f(*P.T); G=g(.0015); P=P-np.clip(d/np.maximum((G*G).sum(1),.3),-.01,.01)[:,None]*G
     d=f(*P.T); G=g(.0022); b=(sum(f(*(P+a*s).T) for a in np.eye(3)*.006 for s in (-1,1))-6*d)/.006**2; e=.0009; D=np.stack([cut_in(n,*(P+a).T)-cut_in(n,*(P-a).T) for a in np.eye(3)*e],1)/(2*e); c=cut_in(n,*P.T)
     L=np.linalg.norm(G,axis=1)[:,None]+1e-9; N=G/L; ok=(N*Nl).sum(1)>.1; N=np.where(ok[:,None],N,Nl); D=D-(D*N).sum(1)[:,None]*N; Nf=N+D; Nf/=np.linalg.norm(Nf,axis=1)[:,None]
-    o=[F_[k] for k in ('chassis','cover_top','cover_low','cover_rib') if k!=('cover_top' if n=='cover_head' else n)]; near=np.minimum.reduce([np.abs(k(*P.T)) for k in o]); return P,Nf,b*ok,near,c,marks(n,*P.T,N)
+    o=[F_[k] for k in ('chassis','cover_top','cover_low','cover_rib','cover_lid') if k!=n]; near=np.minimum.reduce([np.abs(k(*P.T)) for k in o]); return P,Nf,b*ok,near,c,marks(n,*P.T,N)
 DIRS=np.vstack([np.eye(3),-np.eye(3)])
 def charts(V,F,part):
     """pieces of skin that can be laid flat: triangles that look the same way belong together, ragged borders are smoothed, crumbs go to the neighbour they share most border with (Blender's smart project gave thousands of crumbs)"""
@@ -87,7 +94,7 @@ def unwrap(V,F,part,size,share):
     cr=lambda u: (u[:,1,0]-u[:,0,0])*(u[:,2,1]-u[:,0,1])-(u[:,1,1]-u[:,0,1])*(u[:,2,0]-u[:,0,0])
     uv=get(); s=cr(uv); flip=np.bincount(c,(s<0)*ar)/np.bincount(c,ar); k=np.sqrt(np.bincount(c,ar)/np.maximum(np.bincount(c,np.abs(s)/2),1e-12))*np.asarray(share)[part[np.unique(c,return_index=True)[1]]]; uv=uv*k[c][:,None,None]*.05; me.uv_layers.active.data.foreach_set('uv',uv.ravel())
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,scale=True,margin=4./size,margin_method='FRACTION',shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); uv=get(); bpy.data.objects.remove(o); print(f"charts: {c.max()+1}, turned over {(flip>.02).sum()}, sheet covered {np.abs(cr(uv)).sum()/2*100:.0f} %"); return uv
-def bake(V,N,F,op,part,path,size=2048,share=(1.,1.,.85,1.,.55)):
+def bake(V,N,F,op,part,path,size=2048,share=(1.,.85,1.,1.,.95,1.,.9,.5)):
     """V points, N the light body's directions, F triangles, op openness at the points, part = number of the form (FORMS) of each triangle; one half of the ship, the other wears it mirrored. Returns points anew with their place on the sheet: V index, F, UV2"""
     uv=unwrap(V,F,part,size,share); T,W=sk.raster(uv,size); yy,xx=np.nonzero(T>=0); t=T[yy,xx]; w=W[yy,xx].astype(float); f=F[t]; mix=lambda A: np.einsum('ij,ij...->i...',w,A[f]); P,Nl,o=mix(V),mix(N),mix(op); Nl/=np.linalg.norm(Nl,axis=1)[:,None]+1e-9
     jobs=[]; where=[]
@@ -105,5 +112,5 @@ def bake(V,N,F,op,part,path,size=2048,share=(1.,1.,.85,1.,.55)):
     light=o*(1-.40*soft(.016,.003,near))*(1-.35*soft(.0008,.0022,cut)*(~isf)); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); D=(Nf-Nl)@G.T/.8; D=np.sign(D)*np.sqrt(np.clip(np.abs(D),0,1))
     A=np.zeros((size,size,8),'f4'); A[yy,xx]=np.c_[D*.5+.5,light,wear,silt,np.zeros(len(P)),1-np.clip(.5+ink/.010,0,1)]; i=sk.distance_transform_edt(T<0,return_distances=False,return_indices=True); A=A[i[0],i[1]]; A=(np.clip(A,0,1)*255+.5).astype('u1'); A[...,[3,7]]=np.maximum(A[...,[3,7]],21)
     for a,e in ((A[...,:4],'n'),(A[...,4:],'m')): Image.fromarray(a,'RGBA').save(f'{path}_{e}.png')
-    sz=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; print(f"skin: {len(P)} dots of {size*size} ({100*len(P)/size**2:.0f} %), {1000*np.median(np.sqrt(sz/np.maximum(np.bincount(t,minlength=len(F)),1))[part!=4]):.2f} mm a dot on the covers, rubbed {100*wear.mean():.1f} %, silt {100*silt.mean():.1f} %, light body turned by {np.degrees(np.arccos(np.clip((Nf*Nl).sum(1),-1,1))).mean():.1f} degrees")
+    sz=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; print(f"skin: {len(P)} dots of {size*size} ({100*len(P)/size**2:.0f} %), {1000*np.median(np.sqrt(sz/np.maximum(np.bincount(t,minlength=len(F)),1))[part!=7]):.2f} mm a dot on the covers, rubbed {100*wear.mean():.1f} %, silt {100*silt.mean():.1f} %, light body turned by {np.degrees(np.arccos(np.clip((Nf*Nl).sum(1),-1,1))).mean():.1f} degrees")
     key=np.c_[F.ravel(),np.round(uv.reshape(-1,2)*size*8)]; _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); return F.ravel()[first],inv.reshape(-1,3),uv.reshape(-1,2)[first]

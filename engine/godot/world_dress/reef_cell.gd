@@ -559,7 +559,7 @@ static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> Shad
 
 ## what an entry's light copies are drawn with
 func sh_mat(i: int) -> ShaderMaterial:
-	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0, solid(_file(i))) if far_side else m
+	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] <= 1, solid(_file(i))) if far_side else m
 
 func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
 	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
@@ -632,7 +632,8 @@ const SHADOW_FROM := 2
 ## corals the middle levels threw 9.5 M triangles of shadow for a picture of 6.3 M.
 const SHADOW_DOWN := 1
 ## A wide thin coral (plates, tables, shelves, tiers) throws its outline alone, on open sand or through the gaps between its blades, and level 2 keeps 1,100 of 24,000 triangles: steps of 5 cm on the
-## sand, gaps torn into wedges (26 Dec 2026). Close by it throws level 1, drawn in less, for its facets stand out less. AO_REEF_WIDE_CAST=0 = level 2, as before.
+## sand, gaps torn into wedges (26 Dec 2026). Close by it throws level 1, drawn in less, for its facets stand out less. From level 1 on it throws the very level that is drawn: a few steps further off a green
+## plate 2 m wide fell back to level 2, a knife edge with teeth of 5 to 15 cm on the way out's sand (27 Dec 2026). AO_REEF_WIDE_CAST=0 = level 2, as before.
 static var wide_cast := OS.get_environment("AO_REEF_WIDE_CAST") != "0"
 const WIDE_IN := 0.001      # cast_in of look/reef_cast.gdshader
 static func wide(file: String) -> bool:
@@ -647,7 +648,8 @@ static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
 	if not shadow_copy or mm.mesh == null or not _casts(i): return null
-	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(1 if draw_tier[i] == 0 and wide(_file(i)) else SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
+	if wide(_file(i)) and draw_tier[i] >= 1: return _as(mm, mm.mesh)
+	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(1 if wide(_file(i)) else SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
 	if draw_tier[i] >= from: return null
 	return _as(mm, _other(i, from))
 

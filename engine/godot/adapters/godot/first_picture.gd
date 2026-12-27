@@ -14,6 +14,7 @@ static var rests := 0
 ## with motion (its places of the picture before, a list again).
 static func rest(tree: SceneTree, eye: Camera3D = null) -> void:
 	if not on or tree == null or RenderingServer.get_rendering_device() == null: return
+	ShaderNumbers.settle()      # what is drawn is built: with the level's own numbers, not twice
 	var rs := RenderingServer; var quiet: Array[RID] = [tree.root.get_viewport_rid()]
 	for v: Viewport in tree.root.find_children("*", "Viewport", true, false): quiet.append(v.get_viewport_rid())
 	for v in quiet: rs.viewport_set_active(v, false)

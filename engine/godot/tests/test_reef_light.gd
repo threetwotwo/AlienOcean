@@ -92,6 +92,23 @@ func _init() -> void:
 			was = now
 		if worst > 0.03: bad += 1
 		print("%-4s no flicker: %.1f %% a pass at most (3)" % ["ok" if worst <= 0.03 else "FAIL", 100.0 * worst])
+	# a dune that rises to 4.4 m, over the grid's top layer (2.6 m), in 9 m of water: its sand has the light of open sand all the way up, no zigzag where the grid ends (the calm garden's way out, 27 Dec 2026)
+	var dune := func(p: Vector2) -> float: return 4.4 * smoothstep(-8.0, 5.0, p.x + 0.4 * p.y)
+	_far = [0.0, 1.0, 0.0, 1.0]; var th := _img(func(p): return [dune.call(p), 1.0, 0.0, 1.0]); _far = [-1e4, 0.0, 1e4, -1e4]; var us := _img(func(p): return [-1e4, dune.call(p), 1e4, -1e4])
+	var none := PackedFloat32Array(); none.resize(PIX * PIX * 4); for i in none.size(): none[i] = 1e4 if i % 2 == 0 else -1e4
+	var sand := OPEN * RS / PI; _far = [sand.x, sand.y, sand.z, 1.0]; var lit := _img(func(_p): return _far)
+	var Q := {"maps": [_tex(rd, lit), _tex(rd, th), _tex(rd, us, none.to_byte_array())], "map_org": Vector3(0, 0, SIZE), "centre": Vector2.ZERO, "base_y": 0.15, "water_y": 9.0, "floor_y": 0.0,
+		"sun": sun, "sun_e": ES, "sun_loss": Vector3.ONE * KS, "sky_e": EK, "loss": LOSS, "glow": GLOW, "glow_g": .474, "mean": sand}
+	rd.texture_clear(L.main_rid, Color(0, 0, 0, 0), 0, 1, 0, 1)
+	for k in ReefLight.PASSES: L.dispatch(Q, k, 0, L.layers); rd.submit(); rd.sync()
+	var dd := rd.texture_get_data(L.main_rid, 0); var last := 0.0; var step := 1.0; var low := INF; var high := 0.0
+	for i in 61:
+		var x := -7.5 + 0.25 * i; var e := read(dd, Vector3(x, dune.call(Vector2(x, 0.0)), 0.0), Vector3.UP).y * PI / OPEN.y; low = minf(low, e); high = maxf(high, e)
+		if i > 0: step = maxf(step, maxf(e, last) / maxf(minf(e, last), 1e-4))
+		last = e
+	var good := step < 1.15 and low > 0.05
+	if not good: bad += 1
+	print("%-4s a dune higher than the grid: its sand gets %.3f to %.3f of open light, x %.2f at most from one quarter metre to the next (1.15)" % ["ok" if good else "FAIL", low, high, step])
 	print("reef light: %s (%d of %d spots off)" % ["PASS" if bad == 0 else "FAIL", bad, SPOTS.size()])
 	L.free_rd(); quit(0 if bad == 0 else 1)
 
