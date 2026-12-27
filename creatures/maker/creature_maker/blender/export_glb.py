@@ -321,7 +321,7 @@ def foot_normals(k, fv, f, foot=None):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
     keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own (a far fish's fin on the midline)."""
-    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 < len(fv)
+    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 <= len(fv)      # (a near fin's sheet comes first and its rods after it; a tail has no rods, near_fins.TAIL_RODS)
     if not side and not near: return None
     from scipy.spatial import cKDTree
     fv = np.asarray(fv, float); n = np.zeros_like(fv)
@@ -329,7 +329,7 @@ def foot_normals(k, fv, f, foot=None):
         for a, b, c in ((q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)):
             m = np.cross(fv[b] - fv[a], fv[c] - fv[a]); n[[a, b, c]] += m
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); n = unit(n); n[~np.any(n, axis=1)] = (0, 0, 1.0 if k.endswith('_L') else -1.0)
-    if near:      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
+    if near and n1 < len(fv):      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
         w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) < 0, -1, 1) * w_)
     if not side: return n
     if foot is not None: return FOOTF.root_facing(foot, n)

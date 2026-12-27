@@ -2391,6 +2391,7 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
     B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
     B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over
+    u = R['under']; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][u] += 0.012 * R['VN'][u]; assert len(u) and not st(B)['NL1_pass']      # the body's skin standing out through the gill cover it should lie under
     k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
     assert not st(B)['NL1_pass']           # one face missing
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
@@ -2401,7 +2402,9 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     for t, f in zip(R['tags'], R['faces']):
         if t == 'gill': gill[f] = 1
     # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec): however deep its foot lies in the shade (its step grew on 25 Dec, 0.25 to 0.54), that shade runs evenly along it
-    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0); pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
+    # (the body's skin that has gone in under the shut cover is not that edge: it is out of sight, and wears no more than UNDER_SHADE; at the slit's two ends, where the tuck runs out, its shade comes in within a row)
+    hid = np.zeros(n, bool); hid[R['under']] = True; assert R['fold'][hid].max() <= near.UNDER_SHADE
+    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0) & ~hid; pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
     assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
     comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
@@ -2485,7 +2488,8 @@ def test_a_gill_slit_lies_shut_under_its_cover():
         r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
         VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
     V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
-    assert np.allclose(D[:n][~body], 0) and np.allclose(D[2 * n:], 0) and np.allclose(D[n:2 * n][~body], 0) and np.allclose(D[n:2 * n, 2], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    past = body & (X[n:2 * n, 0] < 0.3 - 0.004 * np.sqrt(np.clip(1 - (X[n:2 * n, 1] / 0.1) ** 2, 0, 1)) - 1e-6)      # (the skin behind the lip slides along the flank; what of it has gone in past the cover's edge lies under the cover)
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[2 * n:], 0) and np.allclose(D[n:2 * n][~body], 0) and np.allclose(D[n:2 * n, 2][~past], 0) and (D[n:2 * n, 2][past] < 0).all() and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
     m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.003 < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
     assert np.allclose(slit(0.05)[1][n // 4], 0)
     assert D[m, 0] < D[n + m, 0] < -0.1 * UNDER_COVER      # ... and the skin behind the lip gives some of the way (all of it from the first row pulled a trevally's scales into fingers, 26 Dec)
@@ -2508,6 +2512,27 @@ def test_the_gill_cover_lies_over_the_body_on_both_sides_of_the_fish(monkeypatch
     # ... all of it: where the cover's edge is hollow too (up to 26 Dec each point asked the skin beside it alone, and three of the moon wrasse's went out from under the cover: a slot, open at rest)
     for flip in (False, True): c, b = moved(flip, True); assert c < 1e-9 and b > 0.003, (flip, c, b)      # (the slit is 0.003 wide)
     rule = near._is_cover; monkeypatch.setattr(near, '_is_cover', lambda *a: not rule(*a)); c, b = moved(False); assert c > 0.002 and b < 1e-9      # planted: the two edges taken for each other
+
+
+def test_what_goes_in_under_a_gill_cover_stays_under_it():
+    """near._under: the cover is a bent shell; the skin that runs in under it lies below the cover's own faces, not on the straight way in from the edge (that came out through the cover where it bends
+    most: a grey slot in the snapper's cheek, 27 Dec). What has not gone in under it stays where it was asked to be."""
+    from creature_maker.cage import near
+    bent = lambda x: -25.0 * x ** 2; gx, gy = np.meshgrid(np.arange(-0.05, 0.0, 0.002) + 0.001, np.arange(-0.03, 0.03, 0.002)); q = np.c_[gx.ravel(), gy.ravel(), bent(gx.ravel())]; m = np.c_[-1.0 * -50.0 * q[:, 0], 0 * q[:, 0], np.ones(len(q))] * 4e-6
+    y = np.linspace(-0.03, 0.03, 31); X = np.c_[0 * y, y, 0 * y]; G = np.tile([-1.0, 0.0, 0.0], (len(X), 1)); x = np.r_[np.linspace(-0.016, -0.004, 7), 0.003, 0.01]; V = np.c_[np.full(len(x), 0.02), 0 * x, 0 * x]; D = np.c_[x - 0.02, 0 * x, np.full(len(x), -0.002)]
+    P = V + D; assert (P[:4, 2] > bent(x[:4])).all()      # planted: the straight way in stands out through the cover
+    N = V + near._under(V, D, np.arange(len(x)), X, G, q, m); inside = x < 0; assert (N[inside, 2] < bent(N[inside, 0]) - 0.4 * near.UNDER_DEEP).all(), N[inside, 2] - bent(N[inside, 0]); assert np.allclose(N[~inside], P[~inside]) and np.abs(N - P).max() < 0.006
+
+
+def test_the_skin_behind_a_shut_gill_slit_is_drawn_in_and_the_cover_stays(monkeypatch):
+    """near._drawn: a slit that is all but shut has its two rims in one place, so which of them a point is nearer to says nothing: the clownfish's cover was drawn along and laid in under itself, and the
+    body's skin came out through its lower edge as a row of teeth (27 Dec). The way along the skin tells the two sides apart."""
+    from creature_maker.cage import near
+    n = 13; x = np.linspace(-0.03, 0.03, n); y = np.linspace(0, 0.036, 7); up = np.array([[a, b + 1e-5, 0] for b in y for a in x]); low = np.array([[a, -b - 1e-5, 0] for b in y for a in x]); V = np.vstack([up, low]); k = len(up)
+    q = [[r * n + c, r * n + c + 1, (r + 1) * n + c + 1, (r + 1) * n + c] for r in range(6) for c in range(n - 1)]; faces = q + [[k + a for a in f[::-1]] for f in q]; tags = ['body'] * len(faces); VN = np.tile([0, 0, 1.0], (len(V), 1))
+    lip = k + np.arange(n); still = np.arange(n); D = np.zeros_like(V); D[lip] = [0, 0.012, 0]; M = near._drawn(V, VN, faces, tags, D, lip, still); row = lambda r, o: M[o + n * r:o + n * (r + 1), 1]
+    assert np.abs(M[:k]).max() == 0 and row(1, k).min() > 0.004 and row(1, k).mean() > row(4, k).mean() > 0, (np.abs(M[:k]).max(), row(1, k))
+    jitter = V.copy(); jitter[lip, 1] += 2e-5; M = near._drawn(jitter, VN, faces, tags, D, lip, still); assert np.abs(M[:k]).max() == 0 and row(1, k).min() > 0.004      # (the two rims a hair past each other: told by distance alone, all of the body's side stays and none of it is drawn)
 
 
 def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
