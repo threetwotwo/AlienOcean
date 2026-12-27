@@ -47,6 +47,12 @@ func _day(sd: int, dt: float) -> void:
 		var go := her.distance_to(goal) > 0.02; her = her.move_toward(goal, 0.6 * dt); g.step(dt, her, 0.6 if go else 0.05); close = minf(close, minf(a.pos.distance_to(her), b.pos.distance_to(her)))
 	peck = g.events.filter(func(e): return e[2] == "peck").size(); var fr: int = g.events.filter(func(e): return e[2] == "flee").size()
 	check("I6 seed %d" % sd, fr == 0 and close > 0.7 and peck > 5, "%d frights, %.2f m at least, %d pecks before her" % [fr, close, peck])
+	if not g.sky.is_empty():      # she stands before the blue: what she sees of them there
+		var q = pair(sd); her = q.sky.p + Vector3(0.6, -0.1, 3.4); var line := 0; var seen_ := 0; var nearest := 9.0; var up := 0.0
+		for k in int(70 / dt):
+			q.step(dt, her, 0.05)
+			for f in q.fish: nearest = minf(nearest, f.pos.distance_to(her)); if q.visit > 0.0: seen_ += 1; line += int(absf(Vector3(f.face.x, 0, f.face.z).normalized().dot(((her - f.pos) * Vector3(1, 0, 1)).normalized())) > 0.82)
+		check("I10 seed %d" % sd, nearest < 2.3 and nearest > 1.3 and seen_ > 0 and line < 0.25 * seen_, "one comes to %.2f m; only a thin line for %.2f of the meeting" % [nearest, float(line) / maxf(seen_, 1)])
 	# she rushes
 	g.events.clear(); her = Vector3(-1.0, 0.3, 6.0); var t0 := -1.0; var off := [-1.0, -1.0]; var hid := -1.0; var apart := 9.0; var gone := 0.0; var home := -1.0
 	for k in int(80 / dt):

@@ -84,14 +84,19 @@ func _off(i: int, first: bool) -> int:
 func _hung() -> Vector3: return (sky.side as Vector3) * dir if not sky.is_empty() else _along(clampi(fish[0].spot, 0, spots.size() - 1))
 ## Where it looks out there: side-on, each turning a little by its own clock; the more curious one now and then halfway to her, the other to its mate.
 func _gaze(f: One) -> Vector3:
-	var a := _hung() * f.side; var other: Vector3 = (_her if f.curious >= fish[1 - f.i].curious and f.far < 8.0 else fish[1 - f.i].pos) - f.pos; other.y = 0.0
-	var k := 0.5 * smoothstep(0.45, 0.8, sin((0.31 + 0.07 * f.i) * t + 1.7 * f.ph)); a = a.lerp(other.normalized(), k if a.dot(other.normalized()) > -0.6 else 0.0).normalized()
-	return a.rotated(Vector3.UP, 0.26 * sin((0.43 + 0.12 * f.i) * t + f.ph))
+	var a := _hung() * f.side; var h := _her - f.pos; h.y = 0.0; var o := fish[1 - f.i].pos - f.pos as Vector3; o.y = 0.0; var first: bool = f.curious >= fish[1 - f.i].curious
+	var k := smoothstep(0.45, 0.8, sin((0.31 + 0.07 * f.i) * t + 1.7 * f.ph))
+	if (visit > 0.0 or first) and h.length() < 8.0:      # at three quarters to her, one eye on her: nose-on this fish is only a line
+		h = h.normalized(); var side := h.cross(Vector3.UP); side *= signf(side.dot(a)) if side.dot(a) != 0.0 else 1.0; a = a.slerp((side + h * 0.62).normalized(), maxf(k, smoothstep(0.0, 1.5, visit)))
+	elif a.dot(o.normalized()) > -0.6: a = a.lerp(o.normalized(), 0.35 * k).normalized()
+	return a.rotated(Vector3.UP, (0.16 if visit > 0.0 else 0.26) * sin((0.43 + 0.12 * f.i) * t + f.ph))
 ## They drift slowly round each other; the more curious one goes to have a look at her, its mate comes after it later and only half as far.
 func _place(f: One) -> Vector3:
 	var a := _hung(); var r := 0.55 * sin(0.23 * blue_c + fish[0].ph) + (0.0 if f.i == front else PI); var o := a * cos(r) * (0.19 + 0.05 * sin(0.37 * blue_c + f.ph)) + a.cross(Vector3.UP) * sin(r) * 0.24
 	var h := _her - blue_at; var d := h.length(); var first: bool = f.curious >= fish[1 - f.i].curious; var c := visit - (0.6 if first else 2.4)
-	if visit > 0.0 and _her_v < float(p.calm_v): o += h / maxf(d, 0.01) * clampf(d - (1.6 if first else 2.2), 0.0, 1.9 if first else 1.0) * smoothstep(0.0, 4.0, c) * (1.0 - smoothstep(7.0, 11.0, c))
+	if visit > 0.0 and _her_v < float(p.calm_v):      # not straight at her but past her side, on the side of the rock: clear water between them, and she sees its flank all the way
+		h /= maxf(d, 0.01); var by := h.cross(Vector3.UP); by *= signf(by.dot(spots[fish[0].spot].p - blue_at)); var far_ := smoothstep(0.0, 3.4, c) * (1.0 - smoothstep(7.5, 11.0, c))
+		o += (h * clampf(d - 1.6, 0.0, 1.8 if first else 0.8) + by * (1.2 if first else 0.65) + Vector3.UP * (0.12 if first else 0.0)) * far_
 	return blue_at + o + Vector3.UP * (0.05 if f.i == front else -0.06) + Vector3(sin(0.7 * t + f.ph), 0.7 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph)) * 0.03
 
 func _mind(f: One, _dt: float) -> bool:
@@ -159,6 +164,6 @@ func _swim(f: One, dt: float) -> void:
 		var h := f.pos - _her; var hl := h.length(); var room := Vector3.ZERO
 		if hl < float(p.near_her): room += h / maxf(hl, 0.01) * (float(p.near_her) - hl) * (0.4 if f.state == State.PICK else 1.0)
 		var o: One = fish[1 - f.i]; var q := f.pos - o.pos; var ql := q.length()
-		if ql < 0.36 and (f.state != State.PICK or o.state == State.PICK and f.i == 1): room += (q / maxf(ql, 0.01) + n * 0.8) * (0.36 - ql) * 3.6
+		if ql < 0.36 and (f.state != State.PICK or o.state == State.PICK and f.i == 1): room += (q / maxf(ql, 0.01) + n * 0.8) * (0.36 - ql) * 5.0
 		goal += room - n * minf(room.dot(n), 0.0)      # never into the rock: along it or off it
 	f.body.step(dt, goal, v, floor_y, solids, face, nose, hurry); f.vel = f.body.vel; f.glide.to(f.body.pos, f.body.fwd(), f.vel, dt, dt)
