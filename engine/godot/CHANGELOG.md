@@ -1,6 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the Grandmother spreads wider
+- What you will see (Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"): her crown reaches about 18 m from her middle (15 before), her roots 12 m (7 before), her trunk is 1.8 m higher. By night the sand on her roots stays dark and the glow on her wood has no square patches.
+- assets/world/giants_r2 supersedes giants_r1 (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: great roots are ropes of strands that leave one by one (grow.py root(far=True)); first growing of the Sisters (sisters.py), not in the game.
+- sandboxes/grey_bloom: "fish_see" 13.5, the soldierfish feed nearer home; all are back when she rushes in.
+- Tests: run_coral_trees 11, run_grey_giants 6, run_grey_bloom 17, all pass. Not timed on the Mac.
+
 ## 0.6.0-dev (27 Dec 2026, fish maker thread): the Picasso triggerfish's new coat
 - What you will see: a warm cheek that melts into a tan snout, thin blue lines on lime, soft full black, whole white stripes, clear fins with fine rays.
 - assets/creatures/rhinecanthus_aculeatus_nemo r2_dec27 supersedes r1_dec26. Place and behaviour unchanged.

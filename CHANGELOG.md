@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Grandmother tree spreads wider (27 Dec, giant trees thread; Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too")
+- What you will see: a crown that reaches about 18 m from her middle (15 before), roots that wind 12 m out into the sand (7 before) with small corals along them, a trunk 1.8 m higher.
+- HOW: her long roots are ropes of strands that leave one by one, with sand on their ends; nine crown clouds in tiers; the gap where the way climbs over the crowns stays open. `giants_r2` supersedes `giants_r1`.
+- Still rough: her trunk stands in deeper shade, so the gold strands look more orange. Not seen on the Mac yet.
+
 ## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
 - What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.
 - HOW: its coat is read off one sharp photo of a living one in about 40 soft layers with crisp stripes on top (`creatures/tracer/living/triggerfish.json`), laid by `creature_maker/coat/pigment.py` (PR 770). `rhinecanthus_aculeatus_nemo` r2_dec27 supersedes r1_dec26; its place and behaviour are unchanged.

@@ -37,6 +37,13 @@ def soften(X, r, most=.45):
         m = np.convolve(np.r_[0, np.where(m > 0, .5, 0), 0], [1, 1, 1, 1, 1], "same").clip(0, .5); m[[0, -1]] = 0; Y = X.copy(); Y[1:-1] += m[1:-1, None] * (X[:-2] + X[2:] - 2 * X[1:-1]) * .9; X = Y
     return X
 
+def sand_at(stands):
+    """the sand of the coral trees' place round a giant that stands at (east, north, height of its foot, turn in degrees), in its own metres (its foot = 0)"""
+    import base64, json; from scipy.ndimage import map_coordinates
+    G = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "sandboxes", "grey_trees"); g = json.load(open(G + "/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(G + "/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
+    return at
+
 # ---- crowns
 def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
     """One cloud of a crown: living ends on a low dome round c (its middle, at the rim's height), closer grown in the middle, its outline uneven."""
@@ -100,13 +107,21 @@ class Tree:
         q = w * (core + (.92 - core) * np.clip((1 - g) / .65, 0, 1)); e = n if close[1] else max(4, int(n * .95)); Y, rs = X[:e], (q * np.interp(u, [0, .75, 1], [1, 1, .62 if e < n else 1]))[:e]
         if foot: t = Y[-1] - Y[-2]; d = np.linspace(0, 1, 9)[1:, None]; Y = np.vstack([Y, Y[-1] + d * [t[0] * 2, -Y[-1][1] - .5, t[2] * 2]]); rs = np.r_[rs, rs[-1] * (1 + 1.6 * d[:, 0] ** 3)]      # and it too goes down into the sand (it hung there as a blunt stub), wider where it enters it (else it stood on it like a sawn-off pipe)
         s.cord(Y, rs, k=k, tag=tag); s.kin(since); return out      # (where they draw together they become one body; where they part, its middle thins out between them)
-    def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0.):
-        """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it"""
-        rng = s.rng; n = max(8, int(reach / .2)); u = np.linspace(0, 1, n); st = reach / n; a = a + bend * (rng.choice([-1, 1]) * rng.uniform(.10, .45) * u ** 1.4 + .20 * wander(n, rng, 1.7, st)); d = np.c_[np.cos(a), 0 * a, np.sin(a)] * st; X = np.array(p, float) + np.r_[np.zeros((1, 3)), np.cumsum(d[:-1], 0)]; w = r * (1 - .72 * u ** .9) * (1 - .55 * u ** 5)
-        low = -.35 * w - min(.62, .15 * reach) * u ** 2.2 + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]); g = s.ground(X[:, 0], X[:, 2]); g = g + (p[1] * .4 - g[0]) * (1 if g[0] > p[1] * .4 else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
+    def root(s, p, a, reach, r, split=True, tag=3, k=.34, bend=1., give=False, arch=0., far=False):
+        """out over the sand from p towards a (radians): down in the flare of a buttress, then winding along the sand, parting once or twice, lower and thinner until the sand has it. give: only its line, for a strand that runs on into it; arch: m that it stands free of the sand on its way, where the current took the sand from under it; far: one of the great ones, that comes down from higher in a long slope and lies on the sand for most of its way"""
+        rng = s.rng; n = max(8, int(reach / .2)); u = np.linspace(0, 1, n); st = reach / n; a = a + bend * (rng.choice([-1, 1]) * rng.uniform(.10, .45) * u ** 1.4 + (.20 * wander(n, rng, 1.7, st) if not far else .62 * np.minimum(3 * u, 1) * wander(n, rng, 3.0, st))); d = np.c_[np.cos(a), 0 * a, np.sin(a)] * st; X = np.array(p, float) + np.r_[np.zeros((1, 3)), np.cumsum(d[:-1], 0)]; w = r * ((1.30 - .78 * u ** .9) if far else (1 - .72 * u ** .9)) * (1 - (.82 if far else .55) * u ** 5)
+        low = -(.10 if far else .35) * w - min(.62, .15 * reach) * u ** (4.5 if far else 2.2) + .16 * w * wander(n, rng, 1.3, st); lam = max(.55, .74 * p[1]) * (2.3 if far else 1.); g = s.ground(X[:, 0], X[:, 2]); g = g + (p[1] * .4 - g[0]) * (1 if g[0] > p[1] * .4 else 0) * np.exp(-u * 3); low = low + g; low += arch * np.sin(np.pi * np.clip((u - .22) / .5, 0, 1)) ** 2; X[:, 1] = low + (p[1] - low[0]) * np.exp(-u * reach / lam); X[:, 1] -= (.55 * w * np.clip(wander(n, rng, 2.4, st), -.3, 1.2) * np.clip(4 * u - .8, 0, 1) if far else 0.); keep = max(4, int((X[:, 1] > g - .35 - w * .6).sum())); X, w = X[:keep], np.maximum(w[:keep], .045)
         if not give: s.cord(X, w, k=k, fold=(3, .18) if r > .3 else (0, 0.), tag=tag)
+        if far:      # a great root is a rope, not a pipe: strands of its own wind along it and leave it one after another, each on its own way into the sand
+            up = np.gradient(X, axis=0); up /= np.linalg.norm(up, axis=1)[:, None]; side = np.cross(up, [0, 1, 0]); side /= np.linalg.norm(side, axis=1)[:, None]; top = np.cross(side, up); m = len(X)
+            for j, f in enumerate((.30, .46, .62, .80)):
+                e = int(min(f + rng.uniform(-.07, .07), .97) * m); b0 = rng.integers(0, 3); i = np.arange(b0, e); ph = rng.uniform(0, 6.283) + rng.choice([-1, 1]) * (i * st / rng.uniform(1.6, 2.6)); ph = np.pi / 2 + (np.abs((ph / np.pi) % 2 - 1) * 2 - 1) * 1.45; q = rng.uniform(.38, .56) * w[i] * np.interp(i, [b0, b0 + 6], [.6, 1]); o = (w[i] * .98 - q * .22)[:, None]; Q = X[i] + o * (np.cos(ph)[:, None] * side[i] + np.sin(ph)[:, None] * top[i])
+                g_ = 1 if np.cos(ph[-1]) > 0 else -1; way = np.arctan2(side[e - 1] @ [0, 0, 1], side[e - 1] @ [1, 0, 0]); aw = np.arctan2(up[e - 1][2], up[e - 1][0]); turn = np.sign((way - aw + np.pi) % (2 * np.pi) - np.pi) * g_; Z, zw = s.root(Q[-1], aw + turn * rng.uniform(.25, .5), max(reach * (1 - f) * rng.uniform(.7, 1.1), 1.6), q[-1], give=True, split=True, tag=tag, bend=.8)
+                Q = np.vstack([Q, Z[1:]]); q = np.r_[q, zw[1:]]; c = np.exp(-((np.arange(len(Q)) - e + b0) / 4.) ** 2)[:, None]
+                for _ in range(12): Q[1:-1] += .45 * c[1:-1] * (Q[:-2] + Q[2:] - 2 * Q[1:-1])
+                s.cord(soften(Q, q), q, k=.05, fold=(3, .22), tag=tag)
         if split and reach > 2.2:
-            for f in ([.30, .58] if reach > 4.5 else [.42]):
+            for f in ([.42, .66] if far else [.30, .58] if reach > 4.5 else [.42]):
                 i = int(f * n)
                 if i < len(X) - 3 and rng.random() < .65: s.root(X[i], a[i] + rng.choice([-1, 1]) * rng.uniform(.35, .65), reach * (1 - f) * rng.uniform(.9, 1.2), w[i] * .78, reach > 4 and f < .5, tag=tag)
         return X, w
