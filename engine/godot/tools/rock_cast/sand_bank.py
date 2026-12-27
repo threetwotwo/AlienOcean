@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.8.3 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.8.4 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -52,6 +52,13 @@ def grid(sand):
     """The ground of a level that has no drawn meshes: its grid as blockout_kit.gd draws it, each cell cut from its north-east to its south-west corner (cut the other way a drift lies up to a hand under the sand it is meant to lie on)."""
     g, Z = sand.g, sand.Z; ny, nx = Z.shape; y, x = np.mgrid[:ny, :nx]; P = np.stack([g['x0'] + x * g['cell'], g['y0'] + y * g['cell'], Z], -1).reshape(-1, 3).astype(float); dy, dx = np.gradient(Z, g['cell']); N = np.stack([-dx, -dy, np.ones(Z.shape)], -1).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True)
     a = (y * nx + x)[:-1, :-1].ravel(); return P, N, np.ones((len(P), 4)), np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
+
+
+def seen_ground(near, far, reach=0.16):
+    """The ground as it is seen where a fine sheet lies over a wide one: of each only what lies on top. The fine sheet of the calm garden is no rectangle but a strip along her way; taken for one, the sand beside it was "no ground", and a drift 24 cm high was cut off there in a row of teeth (0.8.4). Where the two meet, some cells find neither: bank() closes them, or the drift gets small holes."""
+    T = cKDTree(near[0][:, :2]); W = cKDTree(far[0][:, :2]); d, i = T.query(far[0][:, :2]); under = (d < reach) & (near[0][i, 2] > far[0][:, 2] - 0.02); q, j = W.query(near[0][:, :2], 3); w = 1 / np.maximum(q, 1e-3) ** 2; dives = near[0][:, 2] < (far[0][j, 2] * w).sum(1) / w.sum(1) - 0.10
+    o = len(near[0]); tri = [near[3][~dives[near[3]].all(1)], far[3][~under[far[3]].all(1)] + o]; hid = np.r_[dives, under]; up = T.data[~dives]; top = cKDTree(up)
+    return [np.concatenate([near[k], far[k]]) for k in range(3)] + [np.concatenate(tri)], cKDTree(np.r_[near[0], far[0]][:, :2] + 1e4 * hid[:, None]), lambda V: top.query(V[:, :2])[0] < reach
 
 
 def groups(boxes, near=1.6):      # what stands together gets one bank
@@ -139,7 +146,7 @@ def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=()):
         lo, hi = np.full(shape, 99.0), np.full(shape, -99.0)
         for v, f in meshes: lay_down(v, f, a[0], a[1], C, lo, hi)
         return lo, hi
-    k = ((P[F, :2].max(1) > a) & (P[F, :2].min(1) < b)).all(1); G = layer([(P, F[k])])[1]; fine = np.full((3 * n[1] - 2, 3 * n[0] - 2), -99.0); lay_down(P, F[k], a[0], a[1], C / 3, np.full(fine.shape, 99.0), fine); bare = G < -90; G[bare] = 0; lo, hi = layer(shells); lo, hi = lo - G, hi - G
+    k = ((P[F, :2].max(1) > a) & (P[F, :2].min(1) < b)).all(1); G = layer([(P, F[k])])[1]; fine = np.full((3 * n[1] - 2, 3 * n[0] - 2), -99.0); lay_down(P, F[k], a[0], a[1], C / 3, np.full(fine.shape, 99.0), fine); bare = G < -90; seam = bare & ND.binary_closing(np.pad(~bare, 2), np.ones((3, 3)))[2:-2, 2:-2]; G[seam] = G[tuple(q[seam] for q in ND.distance_transform_edt(bare, return_distances=False, return_indices=True))]; bare &= ~seam; G[bare] = 0; lo, hi = layer(shells); lo, hi = lo - G, hi - G
     foot = (lo < roof) & (hi > -0.03) & ~bare
     if blocks: low, top = stands(blocks, a, n, G, C); foot &= low <= roof; hi = np.where(foot, np.minimum(hi, top + 0.4), hi); lo = np.where((lo < roof) & ~foot, 99.0, lo)
     if not foot.any(): return None
@@ -182,13 +189,20 @@ def beside(shells, was, S, W, ground, near=2.5):
     return again, lambda V: np.isin(who[T.query(V[:, :2])[1]], list(gone))
 
 
+def open_ends(P, F, ground, C=0.06, most=0.01):
+    """Corners on a drift's edge that stand more than a centimetre over the drawn sand: 0 is right. Where it is not, the drift is cut off in the open and shows as a row of teeth (0.8.4)."""
+    u, i = np.unique(np.round(P, 3), axis=0, return_inverse=True); i = i.ravel(); e, c = np.unique(np.sort(i[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])], 1), axis=0, return_counts=True); q = u[np.unique(e[c == 1])]
+    a, b = P[:, :2].min(0) - 0.5, P[:, :2].max(0) + 0.5; n = ((b - a) / C).astype(int) + 1; G = np.full((n[1], n[0]), -99.0); T = ground[3]; X = ground[0][T, :2]; lay_down(ground[0], T[((X.max(1) > a) & (X.min(1) < b)).all(1)], a[0], a[1], C, np.full(G.shape, 99.0), G)
+    k = ((q[:, :2] - a) / C).round().astype(int); g = ND.maximum_filter(G, 3)[k[:, 1], k[:, 0]]; return q[(g > -90) & (q[:, 2] - g > most)]
+
+
 def main():
     ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('laid', 'level', 'pieces', 'out')]; ap.add_argument('--corals', action='store_true'); [ap.add_argument(x) for x in ('--keep', '--was', '--also')]; ap.add_argument('--only', default='v8_head_cast,v8_head_ledge,v8_head_ridge'); a = ap.parse_args(); res = os.path.join(HERE, '..', '..')
     mine = lambda path: [s for s in json.load(open(path))['stones'] if s['piece'].startswith(tuple(a.only.split(',')))]; S = mine(a.laid); cast = Cast(a.pieces)
     names = json.load(open(os.path.join(a.level, 'profile.json')))['ground'].get('drawn', [])[:2]
     if names:
-        g = [drawn(p.replace('res:/', res)) for p in names]; near = g[0][0][:, :2].min(0) + 0.5, g[0][0][:, :2].max(0) - 0.5; far = ~((g[1][0][:, :2] > near[0]) & (g[1][0][:, :2] < near[1])).all(1); o = len(g[0][0]); T = g[1][3]; ground = [np.concatenate([g[0][k], g[1][k]]) for k in range(3)] + [np.concatenate([g[0][3], T[far[T].any(1)] + o])]; tree = cKDTree(ground[0][:, :2] + 1e4 * np.r_[np.zeros(o), ~far][:, None])      # the fine sand where it lies, the wide one beyond
-    else: ground = grid(Sand(a.level)); near = np.full(2, 1e9), np.full(2, -1e9); tree = cKDTree(ground[0][:, :2])
+        g = [drawn(p.replace('res:/', res)) for p in names]; ground, tree, fine = seen_ground(*g)
+    else: ground = grid(Sand(a.level)); fine = lambda V: np.zeros(len(V), bool); tree = cKDTree(ground[0][:, :2])
     from isle_build import Rock; field = {n: Rock(os.path.join(a.pieces, n + '.sdf'), 2.0) for n in {s['piece'] for s in S} if os.path.exists(os.path.join(a.pieces, n + '.sdf'))}
     def lie(rows): return [(v @ A[:, :3].T + A[:, 3], f) for s in rows for A in [np.array(s['at'], float).reshape(3, 4)] for v, f in [cast.shell(s['piece'])]]
     shells = lie(S); old = None
@@ -201,9 +215,9 @@ def main():
         M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(json.load(open(a.also or a.laid)).get(w, []) for w in ('clear', 'dunes')))
         if b is not None: out.append(b[0]); tops.append(b[1])
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand'); n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
-    new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(((V[:, :2] > near[0]) & (V[:, :2] < near[1])).all(1), 2.0, dark)], 'F': F}
+    new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
     if old: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}
-    write_glb(a.out, [{'name': 'sand_bank'} | new]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(new['F'])))
+    write_glb(a.out, [{'name': 'sand_bank'} | new]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(new['F']))); bad = open_ends(new['POSITION'][:, [0, 2, 1]] * [1, -1, 1], new['F'], ground); print('edges cut off in the open: %d corners%s' % (len(bad), '' if not len(bad) else ', the first at ' + str(bad[0].round(2))))
 
 
 if __name__ == '__main__': main()
