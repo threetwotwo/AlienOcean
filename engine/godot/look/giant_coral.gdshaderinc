@@ -135,11 +135,13 @@ void fragment() {
 	float skinless = v_more.y; vec4 cr = v_more.x > 0.02 ? crusts(cm_p, v_more.x * crust_k, px) : vec4(0.0); float hard = max(cr.x, skinless); many *= 1.0 - hard;
 	if (cr.x > 0.0) {      // dusty rose, here and there mauve: matt and stony, knobbly up close
 		vec4 kn = ct_noise(cm_p * 34.0); vec3 c0 = mix(vec3(0.34, 0.120, 0.160), vec3(0.25, 0.125, 0.23), cr.z) * (0.80 + 0.40 * kn.x) * (0.88 + 0.24 * ct_noise(cm_p * 9.0).x); c0 = mix(c0, c0 * 1.10 + 0.01, cr.y); vec3 s = kn.yzw - cn * dot(kn.yzw, cn);
-		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.10 * cr.x * (1.0 - smoothstep(3.0, 7.0, d))); flesh = mix(flesh, c0 * (1.0 - 0.45 * deep), 0.60 * cr.x); alb = flesh; pale = mix(pale, flesh, cr.x);
+		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.30 * cr.x * (1.0 - smoothstep(3.0, 7.0, d)));
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1), h = smoothstep(-0.01, 0.045, cr.w); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);      // it lies on the wood, a finger thick (without its edge it was paint)
+		n = normalize(n - 0.014 * clamp(sg, vec3(-40.0), vec3(40.0)) * (1.0 - smoothstep(5.0, 12.0, d))); flesh = mix(flesh, c0 * (1.0 - 0.45 * deep), 0.60 * cr.x); alb = flesh; pale = mix(pale, flesh, cr.x);
 	}
-	if (skinless > 0.0) { float gr = ct_noise(vec3(own_p.xy * 26.0, own_p.z * 2.2)).x, fl = ct_noise(vec3(own_p.xy * 90.0, own_p.z * 7.0) + 5.0).x; alb = mix(alb, paint * (0.72 + 0.36 * gr + 0.22 * fl), skinless); flesh = mix(flesh, alb, skinless); }      // bare wood shows its fibres
+	if (skinless > 0.0) { float gr = ct_noise(vec3(own_p.xy * 26.0, own_p.z * 2.2)).x, fl = ct_noise(vec3(own_p.xy * 90.0, own_p.z * 7.0) + 5.0).x; alb = mix(alb, paint * (0.46 + 0.66 * gr + 0.42 * fl), skinless); flesh = mix(flesh, alb, skinless); }      // bare wood shows its fibres
 	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep) * (1.0 - 0.85 * hard), bead = (1.0 - smoothstep(0.20, 0.55, px / 0.009)) * (1.0 - 0.7 * hard);
-	if (wart > 0.0) { vec4 c = warts(cm_p, 0.034, mix(0.75, 1.10, smoothstep(0.3, 0.7, fine))); vec3 s = c.yzw - cn * dot(c.yzw, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * wart_k * wart); alb *= 1.0 + wart * (0.44 * c.x - 0.18); }
+	if (wart > 0.0) { vec4 c = warts(cm_p, 0.034, mix(0.75, 1.10, smoothstep(0.3, 0.7, fine))); vec3 s = c.yzw - cn * dot(c.yzw, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * wart_k * wart); alb *= 1.0 + wart * (0.25 * c.x - 0.10); }
 	if (bead > 0.0) {      // the skin itself, an arm's length away: closed polyps like small beads, a dark mouth in each, touching here, worn off there; between them a grain of a few mm
 		vec4 c = warts(cm_p + 3.7, 0.0135, mix(0.35, 1.05, smoothstep(0.30, 0.62, ct_noise(cm_p * 4.1 + 21.0).x))); vec3 s = c.yzw - cn * dot(c.yzw, cn); vec4 gr = ct_noise(cm_p * 170.0); vec3 q = gr.yzw - cn * dot(gr.yzw, cn);
 		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * (s * bead_k + q * 0.16), 0.0)).xyz * bead); alb *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, c.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, c.x) + 0.30 * (gr.x - 0.5));

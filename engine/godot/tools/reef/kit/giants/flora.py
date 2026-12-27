@@ -19,7 +19,7 @@ def blade(M, X, w, side, col, own, a0=0., a1=1.):      # a ribbon along X, w wid
 
 def turtleweed(level, rng):
     """a cushion of soft hair: every hair leaves one small foot, the outer ones lie, the inner stand, all bend over at their ends; dark and close at the foot, bright at the tips"""
-    M = Mesh(); m, wide, n = ((150, .0030, 6), (46, .0085, 4))[level]; root, mid, tip = srgb("#0f2a10"), srgb("#3f8f22"), srgb("#a6d84a")
+    M = Mesh(); m, wide, n = ((150, .0030, 6), (46, .0085, 4))[level]; root, mid, tip = srgb("#1c4a18"), srgb("#5cb52c"), srgb("#c4ec5a")
     for i in range(m):
         r = math.sqrt((i + .5) / m); a = 2.39996 * i + rng.uniform(-.3, .3); o = V3(math.cos(a), 0, math.sin(a)); L = rng.uniform(.085, .15) * (1.1 - .25 * r); d = unit(o * (.15 + 1.25 * r) + V3(0, 1.15 - .55 * r, 0) + rng.normal(0, .10, 3)); X = [o * .030 * r + V3(0, -.012, 0)]
         for j in range(n - 1): X.append(X[-1] + d * L / (n - 1)); d = unit(d + (o * .20 - V3(0, .20 * r + .12, 0)) * (j + 1) / n * 1.5 + rng.normal(0, .09, 3))
@@ -32,7 +32,7 @@ def coin(M, c, up, face, w, col, own, along, k):      # one lime coin: broader t
 
 def coins(level, rng):
     """a bunch of chains that hangs out of a crack: coin on coin, each turned a little against the last, parting into two and three; no two of one size; the oldest pale with lime, the youngest at the ends a fresh light green"""
-    M = Mesh(); chains, k, big = ((13, 7, 1.), (6, 5, 1.75))[level]; old, mid, young, lime = srgb("#25481f"), srgb("#3e7a2c"), srgb("#8cc152"), srgb("#c9cdb4")
+    M = Mesh(); chains, k, big = ((13, 7, 1.), (6, 5, 1.75))[level]; old, mid, young, lime = srgb("#35682c"), srgb("#57a03a"), srgb("#a4dc62"), srgb("#d3d8bc")
     for i in range(chains):
         a = rng.uniform(-1.2, 1.2); d = unit(V3(math.sin(a) * .9, rng.uniform(-.1, .5), rng.uniform(.5, 1.0))); todo = [(V3(math.sin(a) * .035, 0, 0), d, 0, int(rng.integers(8, 15)))]; own = rng.random()
         while todo:
@@ -44,7 +44,7 @@ def coins(level, rng):
 
 def turf(level, rng):
     """a hand's breadth of lawn: short fine blades cropped at one height, a few that were missed"""
-    M = Mesh(); m, wide = ((64, .0022), (22, .0062))[level]; root, mid, tip = srgb("#1b2412"), srgb("#58702a"), srgb("#b3a94e"); red = srgb("#8a4a3a")
+    M = Mesh(); m, wide = ((64, .0022), (22, .0062))[level]; root, mid, tip = srgb("#2c4018"), srgb("#769a34"), srgb("#c6cc62"); red = srgb("#8a4a3a")
     for i in range(m):
         r = .085 * math.sqrt((i + .5) / m); a = 2.39996 * i; p = V3(math.cos(a) * r, -.004, math.sin(a) * r) + rng.normal(0, .004, 3) * [1, 0, 1]; L = rng.uniform(.018, .027) * (1.7 if rng.random() < .05 else 1); d = unit(rng.normal(0, .30, 3) + V3(0, 1, 0)); X = np.array([p, p + d * L * .5, p + unit(d + rng.normal(0, .35, 3) * [1, 0, 1]) * L]); t = mid * rng.uniform(.8, 1.2) if rng.random() > .14 else red; blade(M, X, wide * np.array([1, .9, .3]), unit(rng.normal(0, 1, 3) * [1, 0, 1]), np.array([root, t, .5 * t + .5 * tip]), rng.random())
     return M
@@ -64,7 +64,7 @@ def settle(q, tree, seed=5):
             if len(got) == many: break
         return got
     light = step(.05, .75, smooth[:, 1]) * step(.42, .18, ao) * step(1.2, 2.0, P[:, 1]) * step(9.6, 8.6, P[:, 1]) * keep * (steady > .9)
-    for i in families(light, 17, 1.25):
+    for i in families(light, 26, 1.05):
         near = np.array(t.query_ball_point(P[i], .42)); near = near[light[near] > .15]; put = []
         for j in [i, *rng.permutation(near)[:60]]:
             k = rng.uniform(1.25, 1.75) if not put else rng.uniform(.45, 1.0)

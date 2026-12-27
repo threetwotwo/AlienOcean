@@ -122,6 +122,8 @@ def marks(z, V, N, ao, tag):
         if k == "at_cup": lawn = np.where(d(z[k]) < 0, 1, lawn)
     if "dead" in z:
         for q in z["dead"]: bare = np.maximum(bare, step(1.0, .80, d(q) / q[3] + .25 * (calm(V, .5, 44) - .5)))
+    for k in ("at_broken_limb", "at_knot", "at_cup"):      # none inside a home: a rose patch in a dark hole is a tongue
+        if k in z: crust = crust * step(.8, 1.3, d(z[k]) / max(3 * z[k][3], .6))
     return crust * (1 - bare) * (1 - lawn), bare, lawn
 def laid(z, V, F, N):
     """the young net's lines (sisters.py net) laid on her final, thinned skin as tubes: every centimetre of it is asked, so no strand drowns in a fold"""
@@ -139,7 +141,7 @@ def fine(z, V1, C1, KIN_):
     if "dead" in z:
         for q in z["dead"]: bare = np.maximum(bare, (np.linalg.norm(V - q[:3], axis=1) < q[3] * 1.05) * (y < .01))
     return V, F, N, out, y, kind, own, bare
-BONE = "#c3b4c6"      # wood that lost its skin
+BONE = "#b09aa2"      # wood that lost its skin
 def raw(f, V, N, C, a, F, uv=None, own=None, uv2=None): open(f, "wb").write(struct.pack("<ii", len(V), F.size) + V.astype("<f4").tobytes() + N.astype("<f4").tobytes() + np.c_[np.sqrt(np.clip(C, 0, 1)), a].astype("<f4").tobytes() + F.astype("<i4")[:, ::-1].tobytes() + (b"" if uv is None else uv.astype("<f4").tobytes()) + (b"" if own is None else own.astype("<f4").tobytes()) + (b"" if uv2 is None else uv2.astype("<f4").tobytes()))
 
 if __name__ == "__main__":
@@ -148,7 +150,7 @@ if __name__ == "__main__":
     if "nX" in z: laid(z, V1, F1, N1); say("net on the skin", int((z["tk"] == 0).sum()), "points")
     ao0, seen = (hollow(V1, N1, F1, more=np.vstack([V1[F1], z["tV"][z["tF"]]]).astype("f4")), hollow(V1, N1, F1)) if "tV" in z else (None, None); C, new, ao, cover = paint(z, V1, N1, F1, W1, on1, KIN[name][0] if name in KIN else PAINT, ao=ao0)
     if name in KIN: A = links(F1, len(V1)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; q = (z["who_of"][W1] == 1).astype("f8"); [q := .4 * q + .6 * (A @ q) for _ in range(4)]; C = C * (1 - q[:, None]) + paint(z, V1, N1, F1, W1, on1, KIN[name][1], ao=ao0)[0] * q[:, None]
-    crust, bare, lawn = marks(z, V1, N1, ao, z["tag_of"][W1]); C = C * (1 - .88 * bare[:, None]) + srgb(BONE) * (.45 + .55 * C / (C.mean(1)[:, None] + .02) * .6) * (1 - .6 * ao)[:, None] * .88 * bare[:, None]; C = C * (1 - .8 * lawn[:, None]) + srgb("#3c4a30") * .8 * lawn[:, None]; new = new * (1 - bare); cover = cover * (1 - bare) * (1 - lawn) * (1 - .6 * crust)
+    crust, bare, lawn = marks(z, V1, N1, ao, z["tag_of"][W1]); C = C * (1 - .88 * bare[:, None]) + srgb(BONE) * (.45 + .55 * C / (C.mean(1)[:, None] + .02) * .6) * (1 - .6 * ao)[:, None] * .88 * bare[:, None]; C = C * (1 - .8 * lawn[:, None]) + srgb("#4d6230") * .8 * lawn[:, None]; new = new * (1 - bare); cover = cover * (1 - bare) * (1 - lawn) * (1 - .6 * crust)
     say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))
     knob = z["tag_of"] == 2; F9, was, W9 = one_strand(F1, np.where(knob[W1], int(np.argmax(knob)), W1), len(V1)); own = np.c_[cords.in_strand(z, V1[was], W9), np.random.default_rng(9).integers(0, 60, len(z["tag_of"]))[W9] + .98 * from_border(F9, was, V1)]; say("strands", len(V1), "->", len(was), "points")      # each strand's own lines start elsewhere
     V9, N9, C9, a9, uv9, uw9 = V1[was], N1[was], C[was], new[was], np.c_[cover, ao if seen is None else seen][was], np.c_[crust, bare][was]
