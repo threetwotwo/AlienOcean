@@ -11,6 +11,15 @@ day the milestone was reached.
 - Packs: lutjanus_kasmira_nemo r21_dec27 (kit snap76), caranx_melampygus_nemo r20_dec27 (trev78), abudefduf_vaigiensis_nemo r10_dec27 (serg65), thalassoma_lunare_nemo r9_dec27 (wr44), amphiprion_ocellaris_nemo r16_dec27 (clown58); they supersede r20, r19, r9, r8 and r15. The snapper gets one more round (Gary: "Snapper tail needs to be more uneven regardless of photo", "More fringes perhaps").
 - Checks: `tests/test_tail_lobes.py`, `test_root_skin.py`, `test_living_skin.py`; blind critic beside the Finding Nemo stills: the uneven tail preferred in 5 of 5 pairs (before the last pass on its notes).
 - `tests/test_school.gd` S49 reads four times as many points of a flank: with 200 one point more under the gill cover's edge tipped it.
+- Mended on the way: `fins.side_ray` took a tail's swing out of its stalk for the tip of its outer ray, so a closely traced tail lost its outer rays; only a turn in over the fin ends a ray now. None of these five had it.
+
+## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
+- What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
+- CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
+- NOW (`core/m02_motor/swimmer_locomotion.gd`, `heft`): from rest she can be set turning with about 260 deg/s2 and at most 150 deg/s, about her middle. It fades out between 0.3 and 1.5 m/s: swimming, her turns are as they were. `AO_GIRL_HEFT=0` = before; other bodies are untouched.
+- Two older roots of jerks, mended on the way: her waist's bend ran into a hard limit in the middle of every firm turn (`body_rig.gd` `_give`: she now gives into it), and a hand on its fingertips fell flat for one tick before it let go of the sand (`limb_reflex.gd`).
+- Her fingertips in the sand: the room for her suit watched only her middle finger, so a hand tipped to one side put its first finger 11 mm into the sand in her first stroke. Now every finger and the thumb is watched (`suit_room.gd` ENDS): 2 mm at most on her drawn skin, and her hand comes up from the sand more softly (worst twitch 9 mm, was 14).
+- Checks: `tests/test_girl_weight.gd` G7, both ways, on her drawn body: hips 65 mm out of line in a tick, now 2; boots 165, now 13. Planted fault `AO_GIRL_HEFT=0`.
 
 ## A plate coral throws a shadow as finely cut as itself (27 Dec, water and light thread; seen by the garden's picture thread beside the green plates on the way out)
 - What you will see: from a few steps away the shadow of a plate, table or shelf coral on open sand keeps its small frills; it had been cut into teeth of 10 to 20 cm.
@@ -52,7 +61,6 @@ day the milestone was reached.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
 - NOW that step knows the ground or rock by each hand (`ground`, from `actor_rig.gd` _by_her_hands): an arm near it gives way along it, a palm stays as high and as flat as the reflex laid it, no fingertip goes in, and a palm that rests keeps its place.
 - Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin, resting, turning and creeping along the sand: 12 mm at most for a moment at two fingertips (3 mm with her new hands), was 312.
-- Still open, older: if you turn the view while she rests and then swim off, her body swings round too fast, in a quarter of a second.
 
 ## In a narrow place the camera comes close behind her (27 Dec, girl's body thread; Gary: "This camera work is a product of thalassa. Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect")
 - What you will see: where the walls close in, a hallway, a crack in the reef, between sea fans, the camera eases in close behind her and the view narrows a little; when it opens up again the camera goes back out. It always stays behind her. The sudden jump at her head between sea fans is gone.
