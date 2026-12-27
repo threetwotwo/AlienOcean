@@ -38,6 +38,7 @@ var drifted := false                     # real sand is drifted against its rock
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
 var stone_sand := ""                     # the level's "stones": {"sand": "e5cf99"}: the colour of the sand that lies on its rocks and in their fresh breaks, "" = the calm garden's (rock_surface.gdshader dust_c). Rock and ground take their light by different laws, so it is measured once in each place, on a still, against the sand beside it: with the garden's, sand on rock lay in the Coral Trees like a sheet of mint (27 Dec 2026)
 var stone_pits := 1.0                    # the level's "stones": {"pits": 0.5}: how dark and deep the pits of its big rocks are close by (rock_surface.gdshader wide_pits, wide_bump): in the Coral Trees the rock is the quiet part of the picture (Gary, 27 Dec: "Tasteful.")
+var stone_shade := 1.0                   # the level's "stones": {"shade": 0.55}: how much darker the foot of its big rocks is painted where it comes down to the sand (rock_surface.gdshader under_k). Under crowns little light comes there anyway, and both together made black patches
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
@@ -140,7 +141,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
 		skin.set_shader_parameter("wide_pits", stone_pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, stone_pits))
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
-	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
+	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55 * stone_shade); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;
