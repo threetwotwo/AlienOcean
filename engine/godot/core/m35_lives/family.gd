@@ -233,7 +233,8 @@ func _spot(f: One) -> Vector3:
 var face := Vector3.ZERO
 func faces() -> Vector3: return _flat(eggs - mid) if face == Vector3.ZERO else _flat(face)
 ## Where each parent stands at the eggs: father before them, mother beside him.
-func _side(f: One) -> Vector3: var o := faces(); return eggs + o * (0.05 if f.i == 1 else 0.09) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
+## (before a wall they stand a hand farther off: their noses went into the eggs, 27 Dec)
+func _side(f: One) -> Vector3: var o := faces(); return eggs + o * ((0.05 if f.i == 1 else 0.09) + (0.045 if face != Vector3.ZERO else 0.0)) + Vector3.UP * (0.05 if f.i == 1 else 0.09) + o.cross(Vector3.UP) * (0.0 if f.i == 1 else 0.13)
 
 func _swim(f: One, dt: float) -> void:
 	var goal := f.pos; var top := 0.26 * Nature.pace_k(f.lively); var push := 1.1; var k := 1.8; var see := -flow

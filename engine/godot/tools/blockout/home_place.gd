@@ -23,6 +23,13 @@ func go() -> void:
 		var got := find(skin, d, LagoonWaterField.SURFACE_Y); bad += int(got.is_empty()); d.merge(got, true); FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify(d) + "\n")
 	quit(bad)
 
+## Whether an eye sees all of a small fish that sits there, side on: its middle, its nose, its tail (27 Dec: a middle alone passed behind a rim that hid the rest).
+static func _whole(hit: Callable, e: Vector3, p: Vector3, up: Vector3) -> bool:
+	var side := (p - e).cross(up).normalized() * 0.06
+	for q in [p + up * 0.05, p + up * 0.02, p + up * 0.04 + side, p + up * 0.04 - side]:
+		if not hit.call(e, q).is_empty(): return false
+	return true
+
 static func _a(v: Vector3) -> Array: return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]
 static func find(skin: Drawn, d: Dictionary, y0: float) -> Dictionary:
 	var w := func(q: Array) -> Vector3: return Vector3(q[0], q[2] + y0, -float(q[1]))
@@ -48,9 +55,9 @@ static func find(skin: Drawn, d: Dictionary, y0: float) -> Dictionary:
 			for q in ring: rough = maxf(rough, absf((q - mean).dot(up)))
 			rough = maxf(rough, (mean - p).dot(up))      # a dent: a fish would hang over it
 			if up.y < (float(d.get("level", LEVEL)) if d.kind == "perch" else 0.80) or rough > (0.018 if d.kind == "perch" else 0.03) or not hit.call(p + up * 0.02, p + up * (HEAD if d.kind == "perch" else 0.6)).is_empty(): continue
-			var seen := eyes.filter(func(e): return hit.call(e, p + up * 0.05).is_empty()).size(); var near: Vector3 = eyes[0]; for e in eyes: if e.distance_to(p) < near.distance_to(p): near = e
+			var seen := eyes.filter(func(e): return _whole(hit, e, p, up)).size(); var near: Vector3 = eyes[0]; for e in eyes: if e.distance_to(p) < near.distance_to(p): near = e
 			var out := near - p; out.y = 0.0; got.append({"p": p, "up": up, "out": out.normalized(), "seen": seen, "v": up.y - 12.0 * rough - 0.15 * p.distance_to(c)})
-	got.sort_custom(func(x, y): return x.v > y.v); var front := got.filter(func(q): return q.seen * 2 > eyes.size()); print(d.kind, " at ", d.at, ": ", got.size(), " places, she sees ", front.size())
+	got.sort_custom(func(x, y): return x.v > y.v); var front := got.filter(func(q): return q.seen * 4 >= eyes.size() * 3); print(d.kind, " at ", d.at, ": ", got.size(), " places, she sees ", front.size())
 	if d.kind == "nest" and front.is_empty(): return {}
 	if d.kind == "nest": return {"nest": {"p": _a(front[0].p), "up": _a(front[0].up), "out": _a(front[0].out)}, "relief": skin.relief(front[0].p, front[0].up, front[0].out, Vector2(0.2, 0.2))}
 	var seats := []

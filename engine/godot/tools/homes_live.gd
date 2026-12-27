@@ -31,7 +31,7 @@ func _take() -> void:
 	if l.is_empty(): OS.delay_msec(200); return
 	file = a["--queue"] + "/" + l[0]; var d = JSON.parse_string(FileAccess.get_file_as_string(file)); if not d is Dictionary: DirAccess.rename_absolute(file, file + ".bad"); return
 	q = d; t = 0.0; n = 0; gone = 0.0; way = Array(q.get("her", [[60, 8, -14]])).map(w)
-	if lens == null: lens = Camera3D.new(); lens.near = 0.03; lens.far = g.cam.far; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens); lens.current = true; RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0))
+	if lens == null: lens = Camera3D.new(); lens.near = 0.03; lens.far = g.cam.far; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens); lens.current = true; RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0); lens.fov = float(q.get("fov", 45)) if not q.is_empty() else lens.fov)
 	for x in root.find_children("*", "CanvasLayer", true, false): x.visible = false
 	lens.fov = float(q.get("fov", 45)); _to = spot()
 func _draws(on: bool) -> void: root.disable_3d = not on; for v in root.find_children("*", "SubViewport", true, false): RenderingServer.viewport_set_active(v.get_viewport_rid(), on)
@@ -53,5 +53,5 @@ func _process(d: float) -> bool:
 		var f := "%s/%s%s.jpg" % [a["--queue"], q.name, "" if film == 0 else "_%04d" % (k / every)]; RenderingServer.frame_post_draw.connect(func(): root.get_texture().get_image().save_jpg(f, 0.92), CONNECT_ONE_SHOT)
 	if k > (0 if film == 0 else (film - 1) * every):
 		var st := ""; for x in ["perch", "shade", "nest", "duo"]: st += " %s %s" % [x, animals(x).map(func(f): return [f.state, f.pos.snappedf(0.01)])]
-		print("LIVE ", q.name, " ", Time.get_ticks_msec() / 1000, " s;", st); DirAccess.rename_absolute(file, file + ".done"); q = {}
+		print("LIVE ", q.name, " fov ", root.get_camera_3d().fov, " lens ", root.get_camera_3d() == lens, " ", Time.get_ticks_msec() / 1000, " s;", st); DirAccess.rename_absolute(file, file + ".done"); q = {}
 	return false
