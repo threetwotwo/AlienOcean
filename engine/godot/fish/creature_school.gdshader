@@ -638,9 +638,10 @@ void vertex() {
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
 		if (fold_on > 0.5) {
-			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0);
-			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * (a * a / max(a * a + b * b, 1e-9) - 0.5); fd.w *= mix(TAIL_BOW.x, TAIL_BOW.y, clamp(length(fv.xy - CUSTOM3.xy) / tail_flex.x, 0.0, 1.0)); }
-			fold_pose(fv, fn, ft, CUSTOM3, fd); VERTEX = fv; NORMAL = fn; TANGENT = ft;
+			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0); vec4 own = CUSTOM3;
+			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * (a * a / max(a * a + b * b, 1e-9) - 0.5); float bow = mix(TAIL_BOW.x, TAIL_BOW.y, clamp(length(fv.xy - CUSTOM3.xy) / tail_flex.x, 0.0, 1.0));
+				own.z = bow * (CUSTOM3.z * fd.w + (head_on > 0.5 ? tail_flex.w * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).y : 0.0)); fd.w = 1.0; }      // (.. and the whole fan leans a little, each fish its own way: head_motion.gd fan_lean)
+			fold_pose(fv, fn, ft, own, fd); VERTEX = fv; NORMAL = fn; TANGENT = ft;
 		}
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
 	}
