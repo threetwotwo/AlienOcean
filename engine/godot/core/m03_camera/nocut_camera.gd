@@ -451,14 +451,14 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	else:
 		_surf_ceil = INF
 	_face = maxf(0.0, _face - sdt / 0.4)
-	var roof_near: float = prof.roof_near
+	var roof_near: float = prof.roof_near; var near_k := 1.0
 	var sees: bool = prof.close < 1.0 and env.has("ray") and not thalassa_exact
 	if sees:
 		_foresee(pivot, raw_ots, f, env.ray)
 		_tight = maxf(narrow, _tight - sdt / LINGER)
 		var to := smoothstep(0.18, 0.72, _tight)
-		var k := lerpf(1.0, prof.close, close_in.step(to, CLOSE_HL if to > close_in.x else OPEN_HL, sdt))
-		raw_ots = pivot + (raw_ots - pivot) * k; dyn_dist *= k; shoulder_y *= k; roof_near = maxf(0.0, 1.0 - (1.0 - roof_near) / k)      # (already near: a low roof brings it down, no nearer than it would from far)
+		near_k = lerpf(1.0, prof.close, close_in.step(to, CLOSE_HL if to > close_in.x else OPEN_HL, sdt))
+		raw_ots = pivot + (raw_ots - pivot) * near_k; dyn_dist *= near_k; shoulder_y *= near_k; roof_near = maxf(0.0, 1.0 - (1.0 - roof_near) / near_k)      # (already near: a low roof brings it down, no nearer than it would from far)
 	else: close_in.reset(0.0); _rise.reset(0.0); narrow = 0.0; _tight = 0.0; _early = INF; _held = 0.0; _shut = false; _len = INF
 	raw_ots = _over_line(raw_ots, f, prof.over_pack)
 	var beside := BESIDE if sees else -1.0
@@ -506,7 +506,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		if is_finite(fy): ots_pos.y = soft_min_bound(ots_pos.y, fy + f.floor_margin, 0.16)
 	if f.keep_under_surface:
 		ots_pos.y = soft_max_bound(ots_pos.y, ceil_y, 0.14)
-	var la: float = lerpf(prof.look_ahead, 0.6, _rise.x) if sees else float(prof.look_ahead)
+	var la: float = lerpf(prof.look_ahead * near_k, 0.55, _rise.x)      # (it looks at a point as much nearer as it stands: she keeps her place in the picture and only grows)
 	var side: Vector3 = f.right * (0.05 + carve_lead)
 	side.y = 0.0                                  # the JS leads sideways in x/z only
 	var ots_look: Vector3 = pivot + f.fwd * la + side + obs.focus_nudge * la
