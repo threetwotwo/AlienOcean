@@ -1437,7 +1437,8 @@ def build_fins(form, rec, out, tris_left=None):
         if LF and LF['rays'] and key not in ('pectoral', 'pelvic') and nr - sp >= 5:      # (a tail, and the soft part of a back or belly fin: how open the fan is here, soft: behind its last spine)
             hem_ = 0.0; fs_ = np.clip((ph - max(sp - 1, 0)) / max(nr - 1 - max(sp - 1, 0), 1), 0, 1); soft__ = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else 1.0; fan = tail_open(fs_, tv, tail_) * soft__
             short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (wears(fins[fname]) if tail_ else 1) * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
-            if tail_ and not (rec['paint'].get('fins_rims') or {}).get(key): q_ = np.clip((tv / np.maximum(edge, 1e-6) - 1 + TAIL_HEM[0][0] * (0.75 + 0.6 * short)) / TAIL_HEM[0][1], 0, 1); hem_ = q_ * q_ * (3 - 2 * q_)      # (a tail with a drawn border has that instead)
+            hem_at = float((rec['paint'].get('fins_hem') or {}).get(key, 0.0 if (rec['paint'].get('fins_rims') or {}).get(key) else 1.0))      # (a tail with a drawn border has that instead; record paint.fins.<fin>.hem says otherwise)
+            if tail_ and hem_at: q_ = np.clip((tv / np.maximum(edge, 1e-6) - 1 + TAIL_HEM[0][0] * (0.75 + 0.6 * short)) / TAIL_HEM[0][1], 0, 1); hem_ = hem_at * q_ * q_ * (3 - 2 * q_)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the

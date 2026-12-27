@@ -26,10 +26,10 @@ def test_a_margin_has_no_nick_and_is_no_ruled_line(tmp_path, monkeypatch):
 
 def test_a_tail_ends_in_a_thin_plain_hem(tmp_path, monkeypatch):
     """past the last forks the strands lie side by side: darker, thinner, and none of the lines between them runs through it (living snappers and trevallies, 27 Dec)."""
-    def look(t):
-        at, nr, _ = paint(tmp_path, dict(lab=[60, 0, 0], ray=[30, 0, 0], translucent=True, film=0.62, ray_film=0.97)); s = np.linspace(0.35, 0.65, 300) * (nr - 1); q = np.mean([at(s, t + d) for d in (-0.01, 0.0, 0.01)], 0); return q[:, 0].mean(), q[:, 3].mean(), q[:, 3].std()
+    def look(t, **k):
+        at, nr, _ = paint(tmp_path, dict(dict(lab=[60, 0, 0], ray=[30, 0, 0], translucent=True, film=0.62, ray_film=0.97), **k)); s = np.linspace(0.35, 0.65, 300) * (nr - 1); q = np.mean([at(s, t + d) for d in (-0.01, 0.0, 0.01)], 0); return q[:, 0].mean(), q[:, 3].mean(), q[:, 3].std()
     (_, a, line), (c1, a1, line1) = look(0.78), look(0.97); assert a1 < a - 0.03 and line1 < 0.6 * line, (a, a1, line, line1)
-    monkeypatch.setattr(FN, 'TAIL_HEM', (FN.TAIL_HEM[0], 1.0, 0.0)); c2, a2, _ = look(0.97); assert c1 < 0.85 * c2 and a1 < a2 - 0.05, (c1, c2, a1, a2)      # planted: a hem of the fin's own colour and film
+    c1, a1, line1 = look(0.97, ray=[60, 0, 0]); c2, a2, line2 = look(0.97, ray=[60, 0, 0], hem=0); assert c1 < 0.9 * c2 and a1 < a2 - 0.03, (c1, c2, a1, a2)      # record `hem` 0: none, the fin's own colour and film to its end (a moorish idol's coat draws its margin)
 
 
 def test_a_leading_band_can_run_out_before_the_tip(tmp_path):
