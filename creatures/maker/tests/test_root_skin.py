@@ -61,13 +61,22 @@ def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
     monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
 
 
-def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder():
+def test_a_belly_fins_foot_ends_in_its_fin_and_in_no_line(monkeypatch):
+    """its flesh climbs only a tenth of its rays: the skin it wears is gone at its upper edge all the same (a white stump under a sergeant major's belly, 27 Dec)."""
+    fin, skin, fm, sm = scene(256); n = 256; sm[0][:] = 235; fm[0][..., :3] = [150, 170, 205]; r = fin['free']; foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], UV=fin['UV'] * (1, 0.2), free=0.08 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n))
+    def step(): c = NF.root_skin(foot, skin, fm, sm)[0][0][::-1][:, col, 0].mean(1); return np.abs(np.diff(c[:int(0.3 * n)])).max(), c[1]
+    even, low = step(); assert even < 6 and low > 200, (even, low)      # (at the belly it is the belly's own white)
+    monkeypatch.setitem(foot, 'rise', 0 * r); assert step()[0] > 40      # planted: by its height alone
+
+
+def test_a_tails_foot_comes_into_its_fins_colour_along_every_ray_without_a_ladder(monkeypatch):
     """the fin's colour comes down into a tail's foot along its rays in fingers (fin_foot FINGER). A pale stalk with a yellow tail (the snapper's lower corner, 25 Dec): along a ray it only ever turns yellower,
     and never back to pale in rungs. (Its V says where the skin it wears comes from, and that is read back again past half way: fin_foot OUT_FROM.)"""
     fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); n = 512; r = np.linspace(0, 1, 13).repeat(9); c = np.tile(np.arange(9), 13)
     b = np.clip((r - 0.3) / 0.7, 0, 1); b = np.clip(b + 0.22 * np.cos(np.pi * c) * 4 * b * (1 - b), 0, 1); foot = dict(fin, V=np.c_[0.15 + 0.05 * (0.5 - np.abs(r - 0.5)), fin['V'][:, 1], 0 * r], free=0.2 * b ** 1.3, rise=r, flesh=0.45)
     def back(**kw): m = NF.root_skin(dict(foot, **kw), skin, fm, sm)[0][0][:, int(0.06 * n):int(0.44 * n), 2][::-1]; return float((m - np.minimum.accumulate(m, 0)).max()), float(m[int(0.02 * n)].min()), float(m[int(0.97 * n)].max())
     a = back(); assert a[0] < 6 and a[1] > 180 and a[2] < 90, a
+    monkeypatch.setattr(NF, 'FOOT_GOES', 0.999)      # (a belly fin's foot fades that way out over its height, which would hide half of what is planted next)
     assert back(steep=True)[0] > 40      # planted: its way along the skin measured there: it comes past the same corners again
 
 
