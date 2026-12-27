@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her arms, hands and fingers turn her (27 Dec, girl's body thread; Gary on her turn from rest: "arms elbows hands and fingers need to move too. That's where some of the thrust is from")
+- What you will see: she rests, you look to the side, she swims off that way. Her outer arm reaches ahead with a high elbow and sweeps the water wide out and back to her hip, her inner hand sweeps in under her chin, and that is what brings her round. Her fingers open for the water, close a little as they press, and her hands flick through at the end into her first stroke. Low over the sand the inner hand stays out from under her.
+- NOW (`core/m04_body/turn_scull.gd`): one sweep, started when she is asked to turn more than 14 degrees from rest; it tells the motor how hard the hands push (`swimmer_locomotion.gd` feel_turn), so without a sweep there is next to no turn. As the hands let the water go her strokes steer her as before. As quick as before: a quarter turn is half done after 0.7 s. `AO_GIRL_SCULL=0` = before.
+- No recorded clip of such a turn was found that the game may use; built from measured swimmers' hands: plans/girl_body/turn_scull_dec27/SOURCES.md.
+- Older root mended on the way: the view thrown the other way in mid turn, she stopped dead within a tick; now the water stops her (`HEFT_STOP`), and her hands jerk less for it.
+- A hand resting on the sand lets go sooner when it is wanted for the sweep (`limb_reflex.gd` sweep).
+- Checks: `tests/test_girl_weight.gd` G8, at the sand and in open water, both ways: how far each hand sweeps, elbows, palms, fingers, and how much of the turn happens without her hands (under 1 %). Planted fault `AO_GIRL_SCULL=0`. Clipping counted on her drawn skin in nine turns: hands never in suit or head.
+
 ## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
 - What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
 - CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
