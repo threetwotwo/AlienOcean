@@ -9,6 +9,7 @@ day the milestone was reached.
 - THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
 - THE WATER TANKS, from behind, looked like two eyes: a metal valve stood in the middle of each round white end. The ends are plain now; the water comes in low on the tanks' flanks, as in a real boat.
 - CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
+- HER HAND ON THE BUTTONS: it stood on edge with a sharply bent wrist and the fingertip sank 9 mm into the sonar. Now each hand comes in at a slant from its own stick, the fingertip lies on top, the wrist is nearly straight and she still sees the button.
 - MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
 - Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
 

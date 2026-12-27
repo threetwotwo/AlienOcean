@@ -3,7 +3,7 @@
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close]     exit 0 = all pass
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -62,8 +62,26 @@ func _next() -> void:
 	if c.kind == "lid":
 		for q in [Vector3(-6, -9, -5), Vector3(0.6, -10.4, -2.6)]: var fish := Sight.new(); fish.at = q; g.add_child(fish)
 		if fault == "roof": v.rec.erase("dish_free")
+	if fault == "edgeways": for w in v.rec.controls: v.rec.controls[w].grip.merge({"axis": [0, 1, 0], "palm": [0, -0.57, -0.82]}, true)
 	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug); var late := Late.new(); late.look = _hubs; g.add_child(late)
 	g.ticked.connect(_after); st.prev_eye = null
+
+## while her finger is on a control: how far her hand is bent against her arm, and how deep the fingertip is in a button's flat face (27 Dec 2026: 9 mm, and her wrist bent by 75 degrees, from grips written the wrong way round; fault "edgeways")
+func _touch() -> void:
+	var her = v._her(); if her == null: return
+	for k in v._busy:
+		if v._busy[k].done < 0.0: continue
+		var what: String = v._busy[k].what; var on: Node3D = v._part.get(v.rec.controls[what].node); var sk: Skeleton3D = her.skel; var sd: String = "_" + k.to_lower(); if on == null: continue
+		var at := func(b: String) -> Transform3D: return on.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b + sd))
+		var arm: Vector3 = (at.call("hand").origin - at.call("lowerarm").origin).normalized(); var bend: Dictionary = st.get_or_add("her_wrist", {}); bend[what] = maxf(bend.get(what, 0.0), rad_to_deg(arm.angle_to(at.call("hand").basis.y)))
+		if what == "lamps": continue      # its knob is a ball, there is no face to be under
+		var tip: Transform3D = at.call("index_03"); var J: Dictionary = her.hands.grip.J.index; var y := tip.basis.y.normalized(); var long: float = her.hands.grip.lens("index")[2]; var face := -1.0; var low := 1.0
+		for mi: MeshInstance3D in ([on] if on is MeshInstance3D else []) + on.find_children("*", "MeshInstance3D", true, false): face = maxf(face, (on.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()).end.y)
+		for i in 5: var th: float = lerpf(J.palm[2], J.palm[3], i / 4.0); var q: Vector3 = tip.origin + y * ((long - J.palm[3]) * i / 4.0); if Vector2(q.x, q.z).length() < 0.02: low = minf(low, q.y - th * (1.0 if i == 4 else sqrt(1.0 - y.y * y.y)))
+		var deep_: Dictionary = st.get_or_add("her_tip", {}); deep_[what] = maxf(deep_.get(what, -1.0), face - low)
+func _touched(n: String) -> void:
+	for w in st.get("her_wrist", {}): ok(st.her_wrist[w] < 35.0, n + ": her wrist is easy on the %s, bent by %.0f degrees" % [w, st.her_wrist[w]])
+	for w in st.get("her_tip", {}): ok(absf(st.her_tip[w]) < 0.004, n + ": her fingertip lies on the %s button, %.1f mm into it" % [w, st.her_tip[w] * 1000.0])
 
 ## he, on the lid: called at 1 s (his key; fault "deaf": nobody hears it), she drives a bend from 18 s, with the boost from 20 to 22 s, and sends him up at 24 s, or climbs out then
 var plug = null
@@ -175,7 +193,8 @@ func _after(_n: int) -> void:
 		if her != null:
 			if t < 1.45: st.closed = her.hands.holds("L") and her.hands.holds("R")
 			for k in v._busy: if v._busy[k].done >= 0.0: st.miss = maxf(st.get("miss", 0.0), her.hands.miss[k]); st.touch = maxf(st.get("touch", 0.0), v._busy[k].done)
-		st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), v._tip.length())
+	if c.kind in ["hands", "lid"]: _touch()
+	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), v._tip.length())
 	if v.cockpit._near.size() > 0: st.line = maxf(st.get("line", 0.0), v.cockpit._near[0])
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
@@ -218,7 +237,9 @@ func _judge() -> void:
 			ok((when.call(0, true, 1.5) > 0.15 or not own) and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
 			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
 			if st.has("miss"): ok(st.miss < 0.012, n + ": her hand is really on it (%.0f mm short)" % (st.miss * 1000.0))
+			_touched(n)
 		"lid":
+			_touched(n)
 			var at := func(s: String, from: float) -> float:
 				for q in st.get("way", []): if q[0] > from and q[1] == s: return q[0] - from
 				return 99.0
