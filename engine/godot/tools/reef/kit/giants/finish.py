@@ -44,11 +44,23 @@ def thin(V, F, N, n, normal=.35, extra=None, extra_w=.25, lock=None, err=1.):   
     import ctypes as ct; from meshoptimizer._loader import lib; f = lib.meshopt_simplifyWithAttributes; f.restype = ct.c_size_t; z, p = ct.c_size_t, ct.c_void_p; f.argtypes = [p, p, z, p, z, z, p, z, p, z, p, z, ct.c_float, ct.c_uint, p]
     V, I = np.ascontiguousarray(V, "f4"), np.ascontiguousarray(F, "u4").ravel(); A = np.ascontiguousarray(N if extra is None else np.c_[N, extra], "f4"); W = np.r_[np.full(3, normal), np.full(A.shape[1] - 3, extra_w)].astype("f4"); out = np.zeros_like(I); e = np.zeros(1, "f4"); L = None if lock is None else np.ascontiguousarray(lock, "u1")
     k = f(out.ctypes.data, I.ctypes.data, len(I), V.ctypes.data, len(V), 12, A.ctypes.data, 4 * A.shape[1], W.ctypes.data, A.shape[1], None if L is None else L.ctypes.data, int(n) * 3, err, 0, e.ctypes.data); return out[:k].reshape(-1, 3).astype("i8"), float(e[0]) * np.ptp(V, 0).max()
-def hollow(V, N, F, rays=40, far=2.5, seed=1, more=None):      # how much of the open water a point does not see within `far` m: 0 open .. 1 buried
+def hollow(V, N, F, rays=40, far=2.5, seed=1, more=None, sharp=False):      # how much of the open water a point does not see within `far` m: 0 open .. 1 buried
     from embreex import rtcore_scene; from embreex.mesh_construction import TriangleMesh
     s = rtcore_scene.EmbreeScene(); TriangleMesh(s, V.astype("f4")[F] if more is None else more); g = np.random.default_rng(seed); out = np.zeros(len(V), "f4"); o = (V + N * .012).astype("f4")
-    for k in range(rays): d = g.normal(size=(len(V), 3)); d = N + d / np.linalg.norm(d, axis=1)[:, None] * .98; d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; l = s.run(o, d.astype("f4"), query="DISTANCE"); out += np.where((l >= 0) & (l < far), 1 - l / far, 0)
+    for k in range(rays): d = g.normal(size=(len(V), 3)); d = N + d / np.linalg.norm(d, axis=1)[:, None] * .98; d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; l = s.run(o, d.astype("f4"), query="DISTANCE"); out += np.where((l >= 0) & (l < far), 1. if sharp else 1 - l / far, 0)
     return out / rays
+
+def dusk(z, V, F, N, more=None, rays=192, out_m=.9, seed=3):
+    """how dark it is inside her small homes, 0 .. 1. A hole swallows the light: a place in it gets only what falls through its mouth (r 0.17 m: a third at 25 cm, a twentieth at the back). `hollow` measures over 2.5 m, the light of the level over 0.5 m: neither knows a hole of 30 cm, and what is deep the skin lights up (her great room), so its back wall stood there like a lit disc"""
+    dark = np.zeros(len(V))
+    for k in z:
+        if not k.startswith("home_"): continue
+        m, w, r, deep = z[k][:3], z[k][3:6], z[k][6], z[k][7]; t = np.clip(-(V - m) @ w, 0, deep); near = step(3.0, 2.2, np.linalg.norm(V - m + t[:, None] * w, axis=1) / r); q = np.where(near > 0)[0]
+        open_ = 1 - hollow(V[q], N[q], None, rays, out_m, seed, more=V[F].astype("f4") if more is None else more, sharp=True); lit = np.clip(open_ / .62, 0, 1) ** 2; dark[q] = np.maximum(dark[q], near[q] * (1 - lit))
+    if dark.any():
+        A = links(F, len(V)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A
+        for _ in range(2): dark = .5 * dark + .5 * (A @ dark)
+    return dark
 
 def calm(P, cell, seed):      # calm noise 0..1 in space, about .5
     from scipy.ndimage import map_coordinates
@@ -106,7 +118,7 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3, ao=None):
     cover = np.maximum(cover, .9 * step(.5, .9, room) * step(.44, .56, crowd))      # in her room they open too: there they are the light
     for _ in range(2): cover = A @ (cover * bare)
     return np.clip(C, 0, 1), np.maximum(new, .5 * climb), np.maximum(ao, .8 * room), cover      # (her whole room counts as deep: there the shader lets the polyps be the light)
-def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
+def polyps(z, V, F, N, C, cover, seed=4, each=.0011, night=None):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
     from numba import njit
     g = np.random.default_rng(seed); T = V[F]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; k = g.choice(len(F), int(ar.sum() / each), p=ar / ar.sum()); w = np.sqrt(g.random(len(k))); u = g.random(len(k)); b = np.c_[1 - w, w * (1 - u), w * u]; at = lambda Q: (Q[F[k]] * b[..., None]).sum(1); P = at(V); c = (cover[F[k]] * b).sum(1)
@@ -117,7 +129,7 @@ def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
         for i in range(len(E)):
             if not gone[E[i, 0]]: gone[E[i, 1]] = True
         return gone
-    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; in_, out = hollow_of(z, P); inside = (in_ > .3) & (P[:, 1] < (z['room'][-1, 0] - 1. if 'room' in z else 0.)) & ((n[:, [0, 2]] * out).sum(1) < 0); return P, n, R, at(C), g.random(len(P)) * .99 + inside      # (its whole part: 1 in the dark of her room)
+    s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; in_, out = hollow_of(z, P); inside = (in_ > .3) & (P[:, 1] < (z['room'][-1, 0] - 1. if 'room' in z else 0.)) & ((n[:, [0, 2]] * out).sum(1) < 0); own = g.random(len(P)) * .99 + inside; e = np.ones(len(P), bool) if night is None else at(night[:, None])[:, 0] < .35; return P[e], n[e], R[e], at(C)[e], own[e]      # (its whole part: 1 in the dark of her room)
 def marks(z, V, N, ao, tag, W):
     """what else her skin tells. -> crust: how much of it stony red algae have taken (old wood, half shade, in colonies of their own); bare: wood without living skin, pale (rubbed smooth by fish that pass, torn, died back); lawn: where one fish keeps a turf"""
     old = np.isin(tag, (0, 3)); d = lambda q: np.linalg.norm(V - q[:3], axis=1); grain = calm(V, .16, 41); crust = old * step(.56, .76, .72 * calm(V, 1.9, 33) + .28 * calm(V, .6, 34)) * (.25 + .75 * step(7., 1.5, V[:, 1])) * step(10., 7.5, V[:, 1]) * step(.04, .34, ao + .16 * (.25 - N[:, 1])); bare = np.zeros(len(V)); lawn = np.zeros(len(V))
@@ -175,15 +187,17 @@ if __name__ == "__main__":
     crust, bare, lawn, bark = marks(z, V1, N1, ao, z["tag_of"][W1], W1); C = C * (1 - .96 * bare[:, None]) + srgb(BONE) * (.88 + .12 * C / (C.mean(1)[:, None] + .02)) * (1 - .6 * ao)[:, None] * .96 * bare[:, None]; C = C * (1 - .8 * lawn[:, None]) + srgb("#4d6230") * .8 * lawn[:, None]; new = new * (1 - bare); cover = cover * (1 - bare) * (1 - lawn) * (1 - .6 * crust)
     if "downed" in z: q = np.isin(W1, z["downed"]) * bare; w = step(.30, .72, calm(V1, .7, 47) + .22 * N1[:, 1]); C = C * (1 - .34 * q[:, None]) * (1 - .42 * (q * w)[:, None]) + srgb("#5d6142") * .42 * (q * w)[:, None]      # what lies on the sand for years weathers dark and grows a film of green; clean and pale it was a bone
     if name in KIN: q = (.75 * z['dust'] * bare)[:, None]; C = C * (1 - q) + srgb(KIN[name][0]['sand']) * q      # sand lies on dead wood as on living
+    night = dusk(z, V1, F1, N1, None if "tV" not in z else np.vstack([V1[F1], z["tV"][z["tF"]]]).astype("f4"))
+    if night.any(): C = C * (1 - .97 * night[:, None]) * (1 - np.array([.62, .28, 0.]) * np.sqrt(night)[:, None]); deep = ao if seen is None else seen; seen = deep * (1 - night) + np.minimum(deep, .42) * night; say("dark homes", int((night > .5).sum()), "points")      # (what light comes in there is the water's, blue: brown and rose it was a throat; and deep no longer: there the shader lights the polyps)
     say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))
     knob = z["tag_of"] == 2; F9, was, W9, grown = one_strand(F1, np.where(knob[W1], int(np.argmax(knob)), W1), len(V1)); G = lambda A: grown(np.asarray(A, float))[was]; own = np.c_[cords.in_strand(z, G(V1), W9), np.random.default_rng(9).integers(0, 60, len(z["tag_of"]))[W9] + .98 * from_border(F9, was, grown(V1.astype(float)))]; say("strands", len(V1), "->", len(was), "points")      # each strand's own lines start elsewhere
-    V9, N9, C9, a9, uv9, uw9 = G(V1), G(N1), G(C), G(new), G(np.c_[cover, ao if seen is None else seen]), G(np.c_[crust, np.where(bare > .02, bare, -bark * (1 - .8 * crust))])      # (bark goes below nought: a tree without it stays as she is)
+    V9, N9, C9, a9, uv9, uw9 = G(V1), G(N1), G(C), G(new), G(np.c_[cover * (1 - night), ao if seen is None else seen]), G(np.c_[crust, np.where(bare > .02, bare, -bark * (1 - .8 * crust))])      # (bark goes below nought: a tree without it stays as she is)
     if "tV" in z:      # the net and the twigs join her skin
         v, f_, n_, c_, y_, k_, o_, b_ = fine(z, V1, C, KIN[name]); d_ = hollow(v, n_, f_, 24, more=np.vstack([V1[F1], v[f_]]).astype("f4")); m = (np.clip(d_ * 1.5 - .12, 0, 1) ** .9 * .80)[:, None]; c_ = c_ * (1 - m) + srgb(PAINT["deep"]) * .8 * m; c_ = np.where(b_[:, None] > 0, srgb(BONE) * (1 - .5 * d_[:, None]), c_); F9 = np.vstack([F9, f_ + len(V9)]); V9 = np.vstack([V9, v]); N9 = np.vstack([N9, n_]); C9 = np.vstack([C9, c_]); a9 = np.r_[a9, np.where(k_ == 1, step(.0, .60, y_) * (1 - b_), .22 + .78 * step(.05, .72, y_))]; uv9 = np.vstack([uv9, np.c_[np.where(k_ == 1, .40 + .5 * y_, .26 + .55 * y_) * (1 - b_), np.where(k_ == 1, d_, np.minimum(d_, .45))]]); uw9 = np.vstack([uw9, np.c_[0 * b_, b_]]); own = np.vstack([own, np.c_[o_, np.random.default_rng(9).integers(0, 60, z["ts"].max() + 1)[z["ts"]] + .98]]); say("net and twigs", len(f_))
     for old in os.listdir(out): os.remove(os.path.join(out, old)) if old.startswith(name + ".part") else None
     cell = 9.; mid = V9[F9].mean(1); k = np.floor((mid - V1.min(0)) / [cell, 99, cell]).astype(int); k = k[:, 0] * 100 + k[:, 2]; sizes = []      # in blocks 9 m wide: what is far off or behind her costs little; their edges stay put when Godot thins them (it locks open borders), so no gap opens
     for j, q in enumerate(sorted(set(k))): v, f_, n_, c_, a_, u_, s_, w_ = tight(V9, F9[k == q], N9, C9, a9, uv9, own, uw9); raw(os.path.join(out, "%s.part%02d.raw" % (name, j)), v, n_, c_, a_, f_, u_, s_, w_); sizes.append(len(f_))
-    say("blocks", len(sizes), "largest", max(sizes)); q = polyps(z, V1, F1, N1, C, cover); open(os.path.join(out, name + "_polyps.bin"), "wb").write(struct.pack("<i", len(q[0])) + np.c_[q[0], q[1], q[2], np.sqrt(np.clip(q[3], 0, 1)), q[4]].astype("<f4").tobytes()); say("polyps", len(q[0])); f2, e = thin(V1, F1, N1, 120000, .05); V2, F2, N2 = tight(V1, f2, N1); say("shade", len(F2), "off by %.3f m" % e); S2 = inside(V2, F2, N2, V1, N1)
+    say("blocks", len(sizes), "largest", max(sizes)); q = polyps(z, V1, F1, N1, C, cover, night=night); open(os.path.join(out, name + "_polyps.bin"), "wb").write(struct.pack("<i", len(q[0])) + np.c_[q[0], q[1], q[2], np.sqrt(np.clip(q[3], 0, 1)), q[4]].astype("<f4").tobytes()); say("polyps", len(q[0])); f2, e = thin(V1, F1, N1, 120000, .05); V2, F2, N2 = tight(V1, f2, N1); say("shade", len(F2), "off by %.3f m" % e); S2 = inside(V2, F2, N2, V1, N1)
     if "hV" in z: Sh, Nh, Fh = np.vstack([S2, z["hV"]]), np.vstack([N2, z["hN"]]), np.vstack([F2, z["hF"] + len(S2)])
     else: Sh, Nh, Fh = S2, N2, F2
     raw(os.path.join(out, name + "_shade.raw"), Sh, Nh, np.ones((len(Sh), 3)), np.zeros(len(Sh)), Fh); f3, e = thin(V2, F2, N2, 26000, .05); V3, F3, N3 = tight(V2, f3, N2); say("solid", len(F3), "off by %.3f m" % e); raw(os.path.join(out, name + "_col.raw"), V3, N3, np.ones((len(V3), 3)), np.zeros(len(V3)), F3)
