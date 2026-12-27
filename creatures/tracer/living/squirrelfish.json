@@ -627,18 +627,18 @@
  "eye_from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
  "ground_tone": {
   "back": [
-   45,
-   46,
-   28
+   40,
+   58,
+   38
   ],
   "belly": [
-   70,
-   24,
-   30
+   67,
+   29,
+   21
   ],
   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length) and iNaturalist 770273340 (Ioannis Magouras, CC BY; whole, flat, fins open): the red between the scales; paler and more orange low on the flank",
   "line": -0.35,
-  "soft": 1.1
+  "soft": 1.0
  },
  "marks_read": {
   "keep": false,
@@ -646,25 +646,29 @@
  },
  "scale_lines": {
   "lab": [
-   79,
-   8,
-   3
+   66,
+   34,
+   22
   ],
   "reach": [
-   0.72,
-   0.5
+   0.5,
+   0.4
   ],
-  "soft": 0.2,
-  "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length): every scale silver lilac, the red showing as a narrow net between them on the back, wider on the flank"
+  "soft": 0.35,
+  "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length): every scale silver lilac, the red showing as a narrow net between them on the back, wider on the flank",
+  "share": [
+   0.6,
+   0.5
+  ]
  },
  "marks_seen": [
   {
-   "name": "pale lilac head",
+   "name": "pale rose head",
    "fins": false,
    "lab": [
-    79,
-    9,
-    2
+    66,
+    33.1,
+    21.0
    ],
    "outlines": [
     [
@@ -930,9 +934,9 @@
    "name": "pale rose throat",
    "fins": false,
    "lab": [
-    78,
-    14,
-    8
+    76,
+    21.0,
+    13.3
    ],
    "outlines": [
     [
@@ -1083,12 +1087,12 @@
    "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
   },
   {
-   "name": "whitest over the brow",
+   "name": "palest over the brow",
    "fins": false,
    "lab": [
-    88,
-    5,
-    0
+    74,
+    23.2,
+    13.3
    ],
    "outlines": [
     [
@@ -1236,15 +1240,19 @@
    ],
    "fade_SL": 0.012,
    "airbrush": true,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "brown red line along the forehead",
    "fins": false,
    "lab": [
     50,
-    24,
-    15
+    26.5,
+    16.6
    ],
    "outlines": [
     [
@@ -1541,15 +1549,19 @@
     ]
    ],
    "fade_SL": 0.005,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "red nape above the cheek",
    "fins": false,
    "lab": [
     37,
-    54,
-    34
+    59.7,
+    37.6
    ],
    "outlines": [
     [
@@ -1712,15 +1724,19 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "red round the eye and down to the jaw",
    "fins": false,
    "lab": [
     52,
-    42,
-    27
+    46.4,
+    29.8
    ],
    "outlines": [
     [
@@ -1915,15 +1931,19 @@
     ]
    ],
    "fade_SL": 0.008,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "rose window in it",
    "fins": false,
    "lab": [
     76,
-    18,
-    10
+    19.9,
+    11.1
    ],
    "outlines": [
     [
@@ -2022,15 +2042,19 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "scaled rose cheek",
    "fins": false,
    "lab": [
     58,
-    28,
-    14
+    30.9,
+    15.5
    ],
    "outlines": [
     [
@@ -2161,7 +2185,11 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "crimson patch behind the eye",
@@ -2315,15 +2343,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dark red groove down the cheek bone",
    "fins": false,
    "lab": [
     36,
-    46,
-    26
+    50.8,
+    28.7
    ],
    "outlines": [
     [
@@ -2457,15 +2489,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "pale lilac plate of the gill cover",
    "fins": false,
    "lab": [
     73,
-    17,
-    7
+    18.8,
+    7.7
    ],
    "outlines": [
     [
@@ -2611,15 +2647,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "red skin over and behind the plate",
    "fins": false,
    "lab": [
     52,
-    42,
-    26
+    46.4,
+    28.7
    ],
    "outlines": [
     [
@@ -2818,15 +2858,19 @@
     ]
    ],
    "fade_SL": 0.006,
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
-   "name": "white bones of the face",
+   "name": "pale bones of the face",
    "fins": false,
    "lab": [
-    92,
-    5,
-    3
+    88,
+    9,
+    6
    ],
    "outlines": [
     [
@@ -3442,15 +3486,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "white lips",
    "fins": false,
    "lab": [
     88,
-    12,
-    8
+    13.3,
+    8.8
    ],
    "outlines": [
     [
@@ -3612,15 +3660,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "pale edge under the jaw",
    "fins": false,
    "lab": [
     84,
-    14,
-    10
+    15.5,
+    11.1
    ],
    "outlines": [
     [
@@ -3754,15 +3806,19 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "crimson at the side fin root",
    "fins": false,
    "lab": [
     37,
-    54,
-    34
+    59.7,
+    37.6
    ],
    "outlines": [
     [
@@ -3860,7 +3916,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length); iNaturalist 770273340 (Ioannis Magouras, CC BY; whole, flat, fins open)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length); iNaturalist 770273340 (Ioannis Magouras, CC BY; whole, flat, fins open)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "white over the side fin",
@@ -4002,65 +4062,83 @@
      ]
     ]
    ],
-   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
+   "from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   }
  ],
  "fins_seen": {
   "dorsal": {
    "lab": [
     38,
-    54,
-    34
+    60.5,
+    38.1
    ],
    "tip_lab": [
     34,
-    50,
-    30
+    56.0,
+    33.6
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.85
   },
   "dorsal2": {
    "lab": [
-    56,
-    34,
-    34
+    62,
+    33.6,
+    47.0
    ],
    "tip_lab": [
-    60,
-    -8,
-    48
+    70,
+    4.5,
+    62.7
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "film": 0.5
+   "film": 0.7,
+   "ray": [
+    50,
+    38.1,
+    40.3
+   ],
+   "ray_film": 0.95,
+   "split": 0.35
   },
   "anal": {
    "lab": [
-    68,
-    8,
-    56
+    72,
+    13.4,
+    65.0
    ],
    "tip_lab": [
-    64,
-    -12,
-    54
+    72,
+    0.0,
+    67.2
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "film": 0.55
+   "film": 0.7,
+   "ray": [
+    58,
+    31.4,
+    53.8
+   ],
+   "ray_film": 0.95,
+   "split": 0.35
   },
   "pelvic": {
    "lab": [
     70,
-    6,
-    62
+    6.7,
+    69.4
    ],
    "tip_lab": [
-    64,
-    -12,
-    58
+    72,
+    2.2,
+    69.4
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "film": 0.7,
+   "film": 0.74,
    "lead": [
     {
      "w": 0.006,
@@ -4075,16 +4153,16 @@
   "pectoral": {
    "lab": [
     70,
-    22,
-    64
+    24.6,
+    71.7
    ],
    "tip_lab": [
-    72,
-    6,
-    62
+    78,
+    11.2,
+    69.4
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "film": 0.45,
+   "film": 0.7,
    "root": {
     "lab": [
      42,
@@ -4093,21 +4171,42 @@
     ],
     "reach": 0.1,
     "soft": 0.06
-   }
+   },
+   "ray": [
+    62,
+    29.1,
+    58.2
+   ]
   },
   "caudal": {
    "lab": [
-    58,
-    38,
-    36
+    62,
+    38.1,
+    47.0
    ],
    "tip_lab": [
-    62,
-    -6,
-    52
+    70,
+    4.5,
+    62.7
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "film": 0.75
+   "film": 0.74,
+   "ray": [
+    50,
+    44.8,
+    40.3
+   ],
+   "ray_film": 0.95,
+   "split": 0.35,
+   "root": {
+    "lab": [
+     48,
+     46,
+     32
+    ],
+    "reach": 0.22,
+    "soft": 0.3
+   }
   }
  },
  "iris": {
@@ -4161,8 +4260,8 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.own": 0.1,
-  "style.pure": 0.2,
+  "style.own": 0.15,
+  "style.pure": 0.8,
   "paint.eye.look": {
    "bright": 0.14,
    "ring": 0.6,
@@ -4172,14 +4271,19 @@
    "strands": 0.3
   },
   "scales.nape": 0.255,
-  "style.vessels": 0.0,
-  "style.grain": 0.15,
+  "style.vessels": 0.3,
+  "style.grain": 0.2,
   "style.lean": 0.3,
-  "paint.ground.wet": 0.12,
+  "paint.ground.wet": 0.35,
   "skeleton.median.d1.notch": 0.12,
-  "skeleton.median.d2.rays_show": 0.4,
-  "skeleton.median.an.rays_show": 0.4,
-  "skeleton.median.caudal.rays_show": 0.45
+  "skeleton.median.d2.rays_show": 0.7,
+  "skeleton.median.an.rays_show": 0.7,
+  "skeleton.median.caudal.rays_show": 0.65,
+  "scales.show": 0.45,
+  "skin.type": "satin",
+  "style.face": 0.12,
+  "style.clouds": 0.08,
+  "style.flesh": 0.25
  },
  "hand_from": "iNaturalist 352992169 (cello caruso-turiello, CC BY; the head and shoulder, 2050 px a body length)"
 }

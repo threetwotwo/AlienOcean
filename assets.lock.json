@@ -34387,58 +34387,58 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "28d230240eec9dfd7de7710aee9a33e8",
-   "bytes": 9967732,
-   "store": "project files assets/girl/light_r11.tar",
+   "md5": "0d5b8e2bd7a29d7406b98efcfae54d74",
+   "bytes": 9972268,
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
-   "md5": "1df15d62f66225f769f34c50bfd1cd53",
-   "bytes": 91550,
-   "store": "project files assets/girl/light_r11.tar",
+   "md5": "0b04c8d66b6b2e2a5a82d2c8214871d5",
+   "bytes": 170763,
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
-   "md5": "d305b5ae446ba38690bc3d4e376e2f68",
-   "bytes": 408119,
-   "store": "project files assets/girl/light_r11.tar",
+   "md5": "be056877ba1a6bf54724edd36e234254",
+   "bytes": 400617,
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
    "md5": "fb75403383122054eabecd1f79b80df5",
    "bytes": 2122044,
-   "store": "project files assets/girl/light_r11.tar",
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
    "md5": "03599a7cb7d8fc6acf7b44ed2cfc69d6",
    "bytes": 1451289,
-   "store": "project files assets/girl/light_r11.tar",
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
    "md5": "6feef215cf00d15f776c641355b8e619",
    "bytes": 1603266,
-   "store": "project files assets/girl/light_r11.tar",
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
-   "md5": "88dfb25c6a0718edcc1e793ca5adcec0",
-   "bytes": 1823424,
-   "store": "project files assets/girl/light_r11.tar",
+   "md5": "84e27cab8a3452a5ba2632308150e3e1",
+   "bytes": 1826837,
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
    "md5": "b48e2e02d91908d83886d65f060df548",
    "bytes": 3252826,
-   "store": "project files assets/girl/light_r11.tar",
+   "store": "project files assets/girl/light_r12.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
@@ -43400,6 +43400,55 @@
    "bytes": 1729332,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/near_shapes_dec27.tar",
    "built_by": "near_level.py 0.1.0 (garden picture thread, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_near.glb",
+   "md5": "b5e258e0131706e89bf678bc06dd7325",
+   "bytes": 13475268,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish.glb",
+   "md5": "6a877addf7da0865131959f837a39d52",
+   "bytes": 3136424,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_LOD1.glb",
+   "md5": "c6bb4a81b154a2a66634fc0389107106",
+   "bytes": 417688,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_LOD2.glb",
+   "md5": "8f4d7661ad5c15935f8d81356bfa27c1",
+   "bytes": 306920,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_base.png",
+   "md5": "74fc6a32e8847562defc9fb6f33abbad",
+   "bytes": 85248,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_normal.png",
+   "md5": "6185be7b03f355616bba2ccf6c01b6a6",
+   "bytes": 29240,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_far_orm.png",
+   "md5": "66350f4af7425066414280522c915617",
+   "bytes": 13559,
+   "store": "project files assets/creatures/zanclus_cornutus_nemo/r1_dec27/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_a_salmon_v274.glb",
