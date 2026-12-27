@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her thumb lies along Atlas's bar (27 Dec, girl's model thread; Gary asked "Do you like the new hands"; the hooked thumb was the thing left to mend)
+- What you will see: holding Atlas, her thumb rests softly along his bar with its nail in view. Until now its last joint was bent sharply, like a hook.
+- CAUSE: her thumb had too little bar left above her hand, so the search could only fold it up (76 degrees in the last joint). And bending one joint a lot cost it no more than bending two a little.
+- NOW her hand sits 6 mm lower on a short bar, and a thumb bends in both its joints and sharply in none (44 and 20 degrees). Before a window she comes in through its middle and settles down on the bar inside, so her little finger no longer brushes the lower edge (`core/m04_body/arm_hold.gd` before).
+- Checks: `tests/test_girl_hands.gd`; on her own skin in 37 thicknesses and three lengths of bar 1.9 mm deep at most (was 3.3); in Atlas's real body, all the way there and back, turned from -20 to +10 degrees: 2.9 mm at most.
+- Still open: how it looks on Atlas in the garden is measured, not filmed. The dolphin ride keeps its one fixed curl of the fingers until there is a finished dolphin with a fin to close on.
+
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.

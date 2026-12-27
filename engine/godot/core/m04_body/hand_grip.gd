@@ -17,7 +17,7 @@ const SOFT_ROOT := 0.0035     # m: the thick pad at a finger's root gives more
 const SOFT_WEB := 0.0010      # m: the skin between thumb and index finger under a bar
 const FOOT := 0.008           # m: a bar stands on feet, and they widen this far before its straight part ends: her hand stays off them
 const FLARE := 1.5            # and so steeply
-const SPAN := Vector2(0.050, 0.075)      # m: so much of a bar her hand takes, from the palm's middle down to the little finger's edge and up to the thumb's tip
+const SPAN := Vector2(0.044, 0.075)      # m: so much of a bar her hand asks for, from the palm's middle down to the little finger (its last 6 mm may lie where the foot begins) and up to the thumb's tip
 const SLANT := 4.0      # degrees more than the knuckles: a hand carries a bar on the slant, from under the index finger to the heel of the hand
 const LOW := Vector2(-0.45, -0.014)      # how far below the knuckles a bar lies: low enough that the fingers can fold round it
 const SOFT_PALM := 0.0020     # m: the palm under a bar
@@ -293,9 +293,10 @@ func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool, come: 
 		if on_bar:
 			var d := pad - (bar[0] as Vector3); var al := d.dot(bar[1]); d -= bar[1] * al; var dir := d.normalized(); var ang := rad_to_deg(atan2(dir.dot(back), dir.dot(z))); if ang < -60.0: ang += 360.0
 			c = minf(c, pow(d.length() - float(bar[2]), 2.0) * 1e6 + 60.0 * (1.0 + look.dot(dir)) + 5.0 + 0.016 * pow(ang - 150.0, 2.0) + 4.0e4 * pow(maxf(0.0, al - along), 2.0) + 1.0e6 * pow(maxf(0.0, al - float(bar[3]) + 0.008), 2.0))
-			c += 0.1 * pow(maxf(0.0, a[0] - 10.0), 2.0)      # round the bar from outside, never folded into the palm behind it
+			c += 1.0 * pow(maxf(0.0, a[0] - 10.0), 2.0)      # round the bar from outside, never folded into the palm behind it
 		c += inside.call(P)
 		for i in 5: c += 0.004 * pow(a[i] - THUMB_EASY[i], 2.0)
+		c += 0.3 * pow(maxf(0.0, a[4] - 45.0), 2.0) + 0.2 * pow(maxf(0.0, a[3] - 40.0), 2.0)      # a thumb bends in both its joints, sharply in none
 		return c
 	best = _down(cost, THUMB_FROM, 14.0, 0.8)
 	# it waits where the thing passes by it into the hand: beside the index finger, or down at the thing's near side, whence it can go round it without going
@@ -342,7 +343,7 @@ static func thumb_way(from: Array, to: Array, v: Array, t: float) -> Array:
 	return o
 const THUMB_OPEN := [-14.0, 0.0, 6.0, 10.0, 12.0]
 const THUMB_DOWN := [-14.0, -52.0, 10.0, 10.0, 12.0]
-const THUMB_FROM := [THUMB_EASY, [24.0, -50.0, 32.0, 40.0, 50.0], [-17.0, -51.0, 41.0, 51.0, 50.0], [-20.0, -56.0, 5.0, 45.0, 30.0], [-22.0, -56.0, 2.0, 22.0, 68.0], [40.0, -20.0, 10.0, 10.0, 10.0]]      # where the search sets out from
+const THUMB_FROM := [THUMB_EASY, [24.0, -50.0, 32.0, 40.0, 50.0], [-20.0, -58.0, 45.0, 45.0, 40.0], [-14.0, -58.0, 24.0, 50.0, 46.0], [-20.0, -56.0, 5.0, 45.0, 30.0], [-22.0, -56.0, 2.0, 22.0, 68.0], [40.0, -20.0, 10.0, 10.0, 10.0]]      # where the search sets out from
 const WEB := 3.0              # and one of the places of its soft root skin, against that
 const HARD := 12.0e6          # what a millimetre in something costs the thumb: far more than reaching its place gives
 

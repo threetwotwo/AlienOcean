@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, girl's model thread): a gentler thumb
+- `core/m04_body/hand_grip.gd`: SPAN 44 mm below the palm's middle (was 50), a thumb's end joints cost more past 45 and 40 degrees, two new starts for the search. `core/m04_body/arm_hold.gd` before(): through a window by its middle, then down on the bar.
+
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): an artist's hand, and fingers that move one after the other
 - What you will see and why: `CHANGELOG.md` of the repository. The hand is OKgamedev's (CC BY 4.0, `assets/girl/light/CREDITS.md`).
 - `core/m04_body/hand_grip.gd` closes on the palm's measured skin, finds where the thumb waits while the thing comes in and its way round it, and keeps the hand between a bar's feet (`slide`); `core/m04_body/arm_hold.gd` works it out beside the game and plays it finger by finger; `core/m04_body/hand_rig.gd` free fingers trail; `core/m04_body/body_lengths.gd` takes the hand's joints from `girl_bind.json` where the hand brought its own.

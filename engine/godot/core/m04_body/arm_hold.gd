@@ -94,6 +94,11 @@ static func apart(way: String, s: float, window: bool) -> float:
 	if way == "there": return 1.0 - smoothstep(0.52 if window else 0.50, ARRIVE + 0.02, s)
 	return smoothstep(0.22, 0.60, s) if window else smoothstep(LEAVE - 0.08, 0.65, s)
 
+## and where that is, from its place on the thing, in the world: before a window she comes in through its middle and settles down on the bar inside (hand_grip.gd slide)
+static func before(g: Dictionary, to: Transform3D, aside: float) -> Vector3:
+	var deep: float = g.get("through", 0.0); if deep <= 0.0: return (g.palm as Vector3).normalized() * float(ASIDE[g.kind]) * aside
+	return to.basis.y.normalized() * deep * aside + (g.axis as Vector3).normalized() * HandGrip.slide(g) * smoothstep(0.0, 0.3, aside)
+
 ## the hand's angles on the way: as recorded, but ending on this thing instead of the recorded person's. The recordings are a mean of many people, in
 ## which the fingers' own times are lost; a hand closes in a wave from the little finger to the index finger, the thumb last, and lets go the other way
 ## round; in each finger the middle joint follows the knuckle and the last one the middle (LATE, of the way's time)
@@ -162,7 +167,7 @@ func step(b: Dictionary, dt: float) -> void:
 			elif h.way == "back": w = h.from * (1.0 - _bell((h.s - 0.58) / 0.42)); turn = w / maxf(h.from, 1e-6) * h.turned
 		if h.way == "there": aside = minf(aside, lerpf(h.apart, 1.0, smoothstep(0.0, 0.40, h.s)))
 		elif h.way == "back": aside = maxf(aside, h.apart)
-		h.w = w; h.tn = turn; h.fw = fw; h.aside = aside; to.origin -= to.basis.y.normalized() * deep * aside if deep > 0.0 else (g.palm as Vector3).normalized() * float(ASIDE[h.g.kind]) * aside
+		h.w = w; h.tn = turn; h.fw = fw; h.aside = aside; to.origin -= before(g, to, aside)
 		_arm(b, side, to, w, turn, h, dt)
 		_fingers(b, side, _mixed(h, dt), fw)
 
