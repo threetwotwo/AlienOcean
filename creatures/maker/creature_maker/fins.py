@@ -68,6 +68,7 @@ LEAD_STAND, LEAD_TURN = 35.0, 45.0  # DEFAULTS (deg): an outline that leaves its
 LAST_STAND, LAST_BOW = 48.0, 0.22   # DEFAULTS: a fan's last ray ends at least this many deg off the root row, and leaves its head LAST_BOW rad steeper, bending
                     # down to its tip. (35 deg and straight before 23 Dec: root and last ray read as one long straight cut, the fin as a leaf glued
                     # on. A real pectoral's lowest ray leaves its short fleshy base backwards and curves away)
+TIP_SHARE = 0.3     # DEFAULT: this share of a tail's rays ends where its margin turns (margin_row)
 LEAD_WIN = 0.025    # DEFAULT: headings are read over this share of the outline (a trace steps from pixel to pixel)
 PAIR_MARGIN = 0.1   # DEFAULT: the margin between a belly fin's inner corner and its tip is at least this share of the outline
 PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share of its rear edge
@@ -280,20 +281,23 @@ def turns(O, w):
     return turn
 
 
-def margin_row(O, n):
+def margin_row(O, n, turned=0.0):
     """n points along a fin's margin O (dense, even), where its rays end: evenly by length, the sample nearest each corner
     (a turn over EDGE_CORNER deg, read over LEAD_WIN of the outline) moved onto the corner, sharpest first, so the card keeps
-    the tip of a lobe and the foot of a notch."""
+    the tip of a lobe and the foot of a notch. turned: this share of the points goes where the margin turns and not where it is long: a round tip is a long way round for a ruler and a
+    short one for the eye, and evenly by length a tail's lobes were cut off in two or three straight pieces, "snipped" (sergeant major, blind judge 35, 27 Dec)."""
     O = np.asarray(O, float); m = len(O); sm = np.r_[0, np.cumsum(np.linalg.norm(np.diff(O, axis=0), axis=1))]; w = max(2, int(round(0.4 * LEAD_WIN * m)))
     turn = turns(O, w); keep = []
+    if turned > 0: g = np.interp(np.arange(m), np.arange(w, m - w), turn[w:m - w]) if m > 2 * w else turn; at = np.r_[0, np.cumsum(0.5 * (g[1:] + g[:-1]))]; sm_ = (1 - turned) * sm / max(sm[-1], 1e-15) + turned * at / max(at[-1], 1e-15)
+    else: sm_ = sm
     for j in np.argsort(-turn):
         if turn[j] < EDGE_CORNER: break
         if all(abs(j - k) > w for k in keep): keep.append(int(j))
-    t = np.linspace(0, sm[-1], n); taken = {0, n - 1}
+    t = np.linspace(0, sm_[-1], n); taken = {0, n - 1}
     for j in keep:
-        i = int(np.abs(np.linspace(0, sm[-1], n) - sm[j]).argmin())
-        if i not in taken: t[i] = sm[j]; taken.add(i)
-    t = np.sort(t); return np.stack([np.interp(t, sm, O[:, k]) for k in range(O.shape[1])], -1)
+        i = int(np.abs(np.linspace(0, sm_[-1], n) - sm_[j]).argmin())
+        if i not in taken: t[i] = sm_[j]; taken.add(i)
+    t = np.sort(t); return np.stack([np.interp(t, sm_, O[:, k]) for k in range(O.shape[1])], -1)
 
 
 SPINE_FIRST = 0.35  # ESTIMATE (own read of L. kasmira side photos, Commons cand/00-12; the same in the grouper and damsel photos): the first
@@ -393,7 +397,7 @@ def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, f
         else: jb = min(n - 1, ja + int(LEAD_MARGIN * n)) if ja + LEAD_MARGIN * n < n else n - 1; ja = min(ja, int(jb - LEAD_MARGIN * n))
     ja = max(ja, 0)
     if fault == 'allmargin': ja, jb, fault = 0, n - 1, 'winslow'      # the rule before: every ray ends somewhere on the outline, leading edges included
-    return quad_grid(base, np.vstack([base[:1], O[:ja + 1]]), np.vstack([base[-1:], O[jb:][::-1]]), margin_row(O[ja:jb + 1], M), t, fault)
+    return quad_grid(base, np.vstack([base[:1], O[:ja + 1]]), np.vstack([base[-1:], O[jb:][::-1]]), margin_row(O[ja:jb + 1], M, TIP_SHARE if both else 0.0), t, fault)
 
 
 def ray_grid(base, outline, t, fault=None, first=None, last=None):
@@ -1122,7 +1126,7 @@ RIM_FILM = 0.28     # MEASURED: the game cuts a fin out under an alpha of 0.25 (
 RIM_FEATHER = 0.4   # ESTIMATE from photos (three living clownfish): the black of a rim runs down single lines of the fin by up to this share of its width: its inner edge is a feather's, not a cut
 RIM_ENDS = 0.55     # ESTIMATE from the same: at the fin's first and last ray a rim is this share as wide
 CLEAR_RAY = 0.75    # DEFAULT: how much a fine ray hides in a web that was measured clear (record paint.fins.<fin>.ray_film; the web's own share is .film)
-COMB = 0.3, 0.55   # ESTIMATE from the same: in a clear rim the skin between the ray tips has this alpha and the tips themselves this one: a comb of fine hairs in clear film (tips at 0.8: from a body length off, hairs and film together stood at 0.55, which the game draws as solid white: a clownfish in open water had a white ribbon round its tail, 26 Dec)
+COMB = 0.33, 0.5   # ESTIMATE from the same (and no hair as strong as the next: all alike they were a zip fastener round every fin, blind judge 35, 27 Dec): in a clear rim the skin between the ray tips has this alpha and the tips themselves this one: a comb of fine hairs in clear film (tips at 0.8: from a body length off, hairs and film together stood at 0.55, which the game draws as solid white: a clownfish in open water had a white ribbon round its tail, 26 Dec)
 STREAK = 7.0, 3.0   # ESTIMATE from photos: fine lines from one ray to the next, and stretches up a ray over which a line keeps its tone (streaks)
 
 
@@ -1535,7 +1539,7 @@ def build_fins(form, rec, out, tris_left=None):
             for i_, r_ in enumerate(rims):
                 a0, a_ = a_, a_ + r_['w'] * sway; clear = r_['alpha'] < 0.6; a0 = a0 + (-RIM_BITE * rims[i_ - 1]['w'] * hair if i_ and not clear else 0.0); in_ = a_ + (0 if clear else RIM_FEATHER * r_['w'] * hair); s_ = 0.0015 if clear else 0.0015 + 0.12 * r_['w']      # (the black starts at one line and ends in hairs)
                 k_ = (np.clip((de - a0) / 0.0015 + 0.5, 0, 1) if i_ else 1.0) * np.clip((in_ - de) / s_ + 0.5, 0, 1); k_ = k_ * k_ * (3 - 2 * k_)
-                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) if clear else 1.0; out_ = de / (r_['w'] * sway) if clear else 1.0; through = max(r_['alpha'] / 0.35 * COMB[0], RIM_FILM) * np.clip(out_ / RIM_FRAY[0], 0, 1) + (COMB[1] - COMB[0]) * tips * np.clip((out_ - RIM_FRAY[1] * (hair - 0.3)) / RIM_FRAY[1], 0, 1) if clear else r_['alpha']
+                tips = np.maximum(wire, np.exp(-((4 * ph - np.round(4 * ph)) / 0.16) ** 2) * soft_) * (0.15 + 0.85 * hair ** 1.5) if clear else 1.0; out_ = de / (r_['w'] * sway) if clear else 1.0; through = max(r_['alpha'] / 0.35 * COMB[0], RIM_FILM) * np.clip(out_ / RIM_FRAY[0], 0, 1) + (COMB[1] - COMB[0]) * tips * np.clip((out_ - RIM_FRAY[1] * (hair - 0.3)) / RIM_FRAY[1], 0, 1) if clear else r_['alpha']
                 col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + through * k_; shut = shut * (1 - k_) + k_
             alpha = alpha * see_rim
         if root_:      # the pad runs out along the rays in tongues, further on some than on others

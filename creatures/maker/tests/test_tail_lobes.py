@@ -32,3 +32,10 @@ def test_the_lower_lobe_ends_blunt_and_the_upper_one_sharp():
     def turn(P, up):      # how much of the outline lies within 0.02 of the tip: a sharp tip has little width there
         r = np.linalg.norm(P, axis=1) * (P[:, 1] > 0 if up else P[:, 1] < 0); t = P[int(np.argmax(r))]; q = P[np.abs(np.linalg.norm(P - t, axis=1) - 0.02) < 0.0025]; return np.linalg.norm(q[:, None] - q[None], axis=-1).max()
     O = fins.uneven(fork(), np.zeros(2), dict(long=1.0, lean=0.0, fork=0.0, blunt=1.0)); assert turn(O, False) > 1.15 * turn(O, True), (turn(O, False), turn(O, True))
+
+
+def test_a_round_lobe_is_not_cut_off_in_straight_pieces():
+    """a tail's rays end closer together where its margin turns (fins.margin_row turned): the sharpest corner left in what is drawn. Planted: evenly by length, as it was."""
+    a = np.linspace(np.pi, 0, 60); lobe = np.vstack([np.stack([np.linspace(0, 0.05, 80), np.full(80, 0.004)], -1), np.stack([0.05 + 0.004 * np.sin(a), -0.004 * np.cos(a)], -1)[1:], np.stack([np.linspace(0.05, 0, 80), np.full(80, -0.004)], -1)[1:]]); O = fins.resample(lobe, fins.EDGE_FINE)
+    def corner(share): P = fins.margin_row(O, fins.EDGE_RAYS, share); d = np.diff(P, axis=0); a = np.arctan2(d[:, 1], d[:, 0]); return np.degrees(np.abs(np.angle(np.exp(1j * np.diff(a))))).max()
+    assert corner(fins.TIP_SHARE) < 35 < 60 < corner(0.0), (corner(fins.TIP_SHARE), corner(0.0))

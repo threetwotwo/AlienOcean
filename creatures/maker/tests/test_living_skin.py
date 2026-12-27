@@ -652,3 +652,12 @@ def test_a_field_of_bare_skin_strays_little_from_the_coat_round_it():
     r = np.random.default_rng(3); P = np.c_[r.uniform(0, 0.1, 20000), r.uniform(0, 0.1, 20000), np.zeros(20000)]; w = np.clip((P[:, 0] - 0.045) / 0.01, 0, 1)[:, None]; col = np.array([[0.6, 0.45, 0.45]]) * (1 - w) + np.array([[0.05, 0.09, 0.2]]) * w
     ids = [np.floor(P[:, 0] / 0.01) * 100 + np.floor(P[:, 1] / 0.01)]; far = lambda b: float(np.percentile(np.linalg.norm(skin.own_paint(col, P, ids, 0.01, bare=b) - col, axis=1) / np.linalg.norm(col, axis=1), 99))
     assert far(True) < 0.101 and far(False) > 0.4, (far(True), far(False))
+
+
+def test_a_dull_fin_keeps_to_its_one_colour():
+    """what mottles a body's coat lies under scales: a fin has none (skin.fin_tone). Planted: the layers as they fall on a body."""
+    n = 3000; r = np.random.default_rng(3); P = np.stack([r.uniform(0, 0.08, n), r.uniform(-0.06, 0.06, n), np.zeros(n)], -1); own = skin.to_rgb(np.tile([60.0, -4.0, -18.0], (n, 1)))
+    T = np.full(n, 0.6)
+    raw = skin.layers(own, P, np.zeros(n), K, T, np.zeros(n)); spread = lambda c: float(np.std(skin.to_lab(c)[:, 1:] @ np.array([18.0, -4.0]) / np.hypot(18.0, 4.0)))      # (across its own hue; 1 is about the least an eye tells apart)
+    assert spread(raw) > 3.0 > 1.0 > spread(skin.fin_tone(own, raw)), (spread(raw), spread(skin.fin_tone(own, raw)))
+    gold = skin.to_rgb(np.tile([75.0, 5.0, 70.0], (n, 1))); g2 = skin.layers(gold, P, np.zeros(n), K, T, np.zeros(n)); assert np.abs(skin.to_lab(skin.fin_tone(gold, g2)) - skin.to_lab(g2)).max() < 0.1      # (a strong pigment is held elsewhere: keep_hue)
