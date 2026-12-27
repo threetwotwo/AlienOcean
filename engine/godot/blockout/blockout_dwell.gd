@@ -66,7 +66,7 @@ func _lay() -> void:
 		var u := (a + 0.5 * (b & 1)) * EGG * 0.92; var w := b * EGG * 0.80; var edge := 1.0 - Vector2(u, w).length() / r + 0.35 * noise.get_noise_2d(u * 1.0, w * 1.0)
 		if edge < 0.12 or noise.get_noise_2d(u * 4.0 + 9.0, w * 4.0) > 0.42: continue
 		var from: Vector3 = mind.eggs + mind._u * (u + rng.randf_range(-0.26, 0.26) * EGG) + mind._w * (w + rng.randf_range(-0.26, 0.26) * EGG); var h := _under(from, up); if h.is_empty(): continue
-		var s := EGG * rng.randf_range(0.50, 0.66) * smoothstep(0.10, 0.2, edge); var nn: Vector3 = h.n; at.append(Transform3D(Basis(Quaternion(Vector3.UP, nn)).scaled(Vector3(s, s * 1.25, s)), h.p + nn * s * 0.2)); var k := noise.get_noise_2d(u * 1.7 + 30.0, w * 1.7); cs.append(Color(0.016, 0.004, 0.018).lerp(Color(0.055, 0.010, 0.034), clampf(0.5 + k + rng.randf_range(-0.2, 0.2), 0.0, 1.0)))
+		var s := EGG * rng.randf_range(0.50, 0.66) * smoothstep(0.10, 0.2, edge); var nn: Vector3 = h.n; at.append(Transform3D(Basis(Quaternion(Vector3.UP, nn)).scaled(Vector3(s, s * 1.25, s)), h.p + nn * s * 0.2)); var k := noise.get_noise_2d(u * 1.7 + 30.0, w * 1.7); cs.append(Color(0.006, 0.002, 0.009).lerp(Color(0.024, 0.004, 0.018), clampf(0.5 + k + rng.randf_range(-0.2, 0.2), 0.0, 1.0)))
 	var dome := []; dome.resize(Mesh.ARRAY_MAX); var vs := PackedVector3Array([Vector3.UP]); var ix := PackedInt32Array()      # six triangles an egg: the upper half of a ball, lit as one
 	for k in 6: vs.append(Vector3(cos(TAU * k / 6), 0, sin(TAU * k / 6))); ix.append_array([0, 1 + k, 1 + (k + 1) % 6])
 	dome[Mesh.ARRAY_VERTEX] = vs; dome[Mesh.ARRAY_NORMAL] = vs; dome[Mesh.ARRAY_INDEX] = ix; var ball := ArrayMesh.new(); ball.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dome)
