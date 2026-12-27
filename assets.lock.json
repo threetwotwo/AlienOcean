@@ -34603,6 +34603,34 @@
    "built_by": "engine/godot/tools/atlas/atlas_game.py"
   },
   {
+   "path": "engine/godot/assets/atlas/atlas_lugs.glb",
+   "md5": "f4f8da7a2b5943c7011fe6f5f7a90fc3",
+   "bytes": 42844,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_0.glb",
+   "md5": "de567af82da6b29f9114ec8eec617236",
+   "bytes": 735348,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_1.glb",
+   "md5": "da0d7ebe095d66571c05ac1bc6607e36",
+   "bytes": 327772,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
+   "path": "engine/godot/assets/atlas/dock_2.glb",
+   "md5": "a906e0e6bfbcd57cbc5f6718ce0e4073",
+   "bytes": 75532,
+   "store": "project files assets/atlas/dock1/",
+   "built_by": "engine/godot/tools/atlas_dock/build.py"
+  },
+  {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
    "md5": "2469872946a19ab779a7fe16d13cce02",
    "bytes": 12279844,
@@ -34800,51 +34828,51 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "1ac8681fe354c81e3d523374282a7697",
-   "bytes": 2611160,
-   "store": "project files assets/vessel/r8/",
+   "md5": "5fd9e380214f24c7af6564422867b729",
+   "bytes": 3132080,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "5217b09b3c5aa0adaae4605aa7028412",
-   "bytes": 1122408,
-   "store": "project files assets/vessel/r8/",
+   "md5": "ecda7c886c95ea15651430460510f377",
+   "bytes": 1347628,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "aae854b5a7762946e5a719a0025205d9",
-   "bytes": 373156,
-   "store": "project files assets/vessel/r8/",
+   "md5": "c81259cdda515c6e9bbe38fe1f574227",
+   "bytes": 461712,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "41a3972cbfe8ece2ac947bb5b6a2b065",
-   "bytes": 1534355,
-   "store": "project files assets/vessel/r8/",
+   "md5": "9f45336d3cf8196ea85fc8d880cb10d4",
+   "bytes": 1330734,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "70406272de91db19c232ab591cd0d9fb",
-   "bytes": 4576954,
-   "store": "project files assets/vessel/r8/",
+   "md5": "e714e1666591057aa66084933523fec4",
+   "bytes": 3762106,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "4e6092ae682d7fb4796942ccfa35857d",
-   "bytes": 513665,
-   "store": "project files assets/vessel/r8/",
+   "md5": "11892417932e35bfc24aa20d1f1f7c11",
+   "bytes": 469616,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "d07ebad0bda4d08be8712ad418a6ec7c",
-   "bytes": 1301759,
-   "store": "project files assets/vessel/r8/",
+   "md5": "e89197dd8f4fa4c0b05c3cef6c82ae10",
+   "bytes": 1209268,
+   "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {

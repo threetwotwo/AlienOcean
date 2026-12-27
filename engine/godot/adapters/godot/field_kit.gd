@@ -39,10 +39,20 @@ func setup(g, player_ui = null) -> void:
 
 const Actions := preload("res://core/m01_input/action_table.gd")
 var _asked := -9.0
+## Out in the water she holds the companion button and Atlas passes her call on to the ship: it comes by itself (core/m09_vessel/ship_comes.gd). It happens as soon as she has held it long enough; letting go does nothing more. A tap out here is his own.
+var _since := INF; var _sent := false
+func _call_ship() -> void:
+	if game.girl.body.motor.act.kind == "aboard" or not Input.is_action_pressed("companion"): _since = INF; _sent = false; return
+	if _since == INF: _since = game.clock.t
+	if _sent or game.clock.t - _since < Actions.HOLD_SEC: return
+	_sent = true; var best = null
+	for n in get_tree().get_nodes_in_group("vessels"): if best == null or n.frame().origin.distance_to(game.girl.eye_point()) < best.frame().origin.distance_to(game.girl.eye_point()): best = n
+	if best != null and best.come(): events.append([game.clock.t, "ship", String(best.name)])
 ## Before anyone reads the packet: with the camera up the stick aims slowly, R2 zooms instead of sprinting, and she only drifts.
 func filter(_dt: float, inp) -> void:
 	if Input.is_action_just_pressed("observe"): want_up = not want_up; events.append([game.clock.t, "camera", want_up])
 	if holding != null: want_up = false
+	_call_ship()
 	for n in get_tree().get_nodes_in_group("vessels"):
 		if not n.girl_aboard(): continue
 		if Input.is_action_just_pressed("sonar") and n.reach("sonar"): events.append([game.clock.t, "sonar", String(n.name)])
