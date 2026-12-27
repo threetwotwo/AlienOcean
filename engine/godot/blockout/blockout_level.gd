@@ -195,6 +195,7 @@ static func _borrowed(q: Dictionary) -> Dictionary:
 		elif r.size() > 7 or not q["in"].any(func(b: Array) -> bool: return p[0] > b[0] and p[1] > b[1] and p[0] < b[2] and p[1] < b[3]): continue
 		var n := r.duplicate(); n[1] = p; n[2] = turned.call(r[2], Vector2.ZERO); if n.size() > 6 and n[6] is Array: n[6] = turned.call(r[6], Vector2.ZERO)
 		life.append(n)
+	if q.has("more"): life.append_array(JSON.parse_string(FileAccess.get_file_as_string(q.more)))      # corals of its own, on this level's axes: on the sides the other level never shows (tools/blockout/wall_life.py)
 	f.trees = []; f.life = life; return f.merged(q, true)      # (its own "fine" and "shade_m" win: from here they are looked at from farther off)
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
