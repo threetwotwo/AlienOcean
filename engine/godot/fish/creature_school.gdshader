@@ -549,7 +549,8 @@ uniform vec4 tail_flex = vec4(0.0);      // creature_school_mesh.gd tail_give: t
 const vec3 TAIL_LAG = vec3(0.01, 0.085, 0.22);      // beats behind the wave: at the upper lobe's tip, at the lower one's, and what the thin middle has at the same reach (ESTIMATE: it closes the fan into a shallow cup)
 const float TAIL_TIP_LAG = 0.06;         // ESTIMATE: ... and what every tip trails its own ray by
 const float TAIL_LEAD = 0.16;            // MEASURED (above): the upper lobe swings this much farther than the wave, the lower one this much less
-const float TAIL_BREATH = 0.38;          // MEASURED (above), as a share of the way it folds: how far it draws in where it turns back
+const float TAIL_BREATH = 0.28;          // MEASURED (above), as a share of the way it folds: from mid stroke, where it stands widest, to where it turns back
+const vec2 TAIL_BOW = vec2(0.35, 1.45);  // ESTIMATE from photos of swimming snappers (27 Dec): a ray bends as the fan draws in: near its root it turns this much of the way, at its tip this much, so the lobes end in a curve. Turned whole, the leading edges stayed two straight sticks
 vec3 tail_wave(vec2 p, vec2 hinge, float ph, float U) {      // how far aside this point of the fan stands; how much of the give it has; its place across the fan, -1 lower edge .. 1 upper edge
 	vec2 e = p - hinge; float q = clamp((length(e) - tail_flex.y) / max(tail_flex.x - tail_flex.y, 1e-4), 0.0, 1.0), u = clamp(atan(e.y, max(-e.x, 1e-4)) / tail_flex.z, -1.0, 1.0); q *= sqrt(q);
 	float edge = u * u, lag = tail_flex.w * (mix(TAIL_LAG.z, u > 0.0 ? TAIL_LAG.x : TAIL_LAG.y, edge) * q + TAIL_TIP_LAG * q * q);
@@ -634,7 +635,7 @@ void vertex() {
 		}
 		if (fold_on > 0.5) {
 			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0);
-			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * a * a / max(a * a + b * b, 1e-9); }
+			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * (a * a / max(a * a + b * b, 1e-9) - 0.5); fd.w *= mix(TAIL_BOW.x, TAIL_BOW.y, clamp(length(fv.xy - CUSTOM3.xy) / tail_flex.x, 0.0, 1.0)); }
 			fold_pose(fv, fn, ft, CUSTOM3, fd); VERTEX = fv; NORMAL = fn; TANGENT = ft;
 		}
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
