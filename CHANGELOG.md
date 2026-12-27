@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Tools: her padded suit, child's hands and backpack on a key picture's film model (27 Dec, girl's model thread)
+- Nothing changes in the game. `tools/girl_light/key_suit.py` and `tools/girl_pack/pack_film.py` dress the fine film model of a key picture like the girl who is in the game since PR 793, so the garden's meeting picture can show her as she is today. How: README of both folders.
+- `key_look.json`: the wide open eyes that Gary refused on 26 December are gone; brows and smile a little gentler. Supersedes the look of the sixth picture package.
+
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
 - ONE SYSTEM, `core/m09_vessel/ship_body.gd`: where she looks the lamps go first (nine tenths of the way in 0.2 s), what her hands ask the engines answer (they tip up, down and backwards, the outer one pushes harder in a turn), and the tail lies into the turn like a rudder, moved by two rams one can see. Every part has weight: nothing jumps, the tail runs past a little.

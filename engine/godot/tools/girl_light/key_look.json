@@ -1,14 +1,16 @@
 {
  "laugh-open": 0.5,
  "lips-thin": 1.0,
- "mouth-corner-puller": 0.7,
- "mouth-elevation": 0.12,
- "eyebrows-left-up": 0.45,
- "eyebrows-right-up": 0.45,
- "eyebrows-left-inner-up": 0.65,
- "eyebrows-right-inner-up": 0.65,
- "eye-left-opened-up": 0.75,
- "eye-right-opened-up": 0.75,
  "lower-teeth": 0.003,
- "pupil": 0.47
+ "pupil": 0.47,
+ "mouth-corner-puller": 0.85,
+ "mouth-elevation": 0.18,
+ "eyebrows-left-up": 0.4,
+ "eyebrows-right-up": 0.4,
+ "eyebrows-left-inner-up": 0.5,
+ "eyebrows-right-inner-up": 0.45,
+ "eyebrows-left-extern-up": 0,
+ "eyebrows-right-extern-up": 0,
+ "eye-left-opened-up": 0.25,
+ "eye-right-opened-up": 0.25
 }
