@@ -219,7 +219,8 @@ if H.shape[0] != RES:
     from PIL import Image as _I
     H = np.asarray(_I.fromarray(H).resize((RES, RES), _I.BILINEAR)); Mk = np.asarray(_I.fromarray(Mk.astype(np.uint8) * 255).resize((RES, RES))) > 127
 k = C['hamp'] * RES * C.get('s_uv', 0.94 / (C['xend'] + 0.02))
-k_H = k; gx = np.gradient(H, axis=1) * k; gy = np.gradient(H, axis=0) * k
+from creature_maker.maps import slopes
+k_H = k; gx, gy = slopes(H, Mk, k)
 Nd = np.stack([-gx, -gy, np.ones_like(H)], -1); Nd /= np.linalg.norm(Nd, axis=-1, keepdims=True)
 t_ = NB_ + np.array([0, 0, 1.0]); u_ = Nd * np.array([-1, -1, 1.0])
 NRM = t_ * (t_ * u_).sum(-1, keepdims=True) / t_[..., 2:3] - u_
@@ -274,6 +275,7 @@ body.data.materials[0] = body_m
 # the linings are lit as they are seen: with the mouth open to the record's gape (interior.setup)
 from creature_maker import pose as _pose, rig as _rigm
 _rec0 = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))
+_R0 = json.load(open(sys.argv[sys.argv.index('--record') + 1])); _R0 = _R0.get('record', _R0)
 _Vg = _pose.gape_pose(C, np.asarray(V, float), _rec0, _rec0.get('gape_deg', 30.0))     # jaw + throat bar
 _Vf = _rigm.stress_pose(C, _Vg, _rec0, 'flare', _pose.FLARE_REAL) if C['openings'].get('gill_rows') else None      # the covers lifted as a yawn lifts them
 INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg], flare_co=None if _Vf is None else [tuple(B(v)) for v in _Vf])
@@ -392,7 +394,9 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
 if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how far out the iris goes, the skin seen through the clear layer past it
-    def socket_rgb():      # the rim's own coat, linear: the median over its vertices
+    def socket_rgb():      # the rim's own coat, linear: the median over its vertices; or what the record's eye look says (look.socket: a living snapper's eye sits in a dark ring, whatever the coat round it: painted from its yellow cheek the ring was a pale goggle, blind judge 26 Dec)
+        own = ((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}
+        if own.get('socket'): return [round(float(v), 4) for v in __import__("creature_maker.ao_style", fromlist=["srgb_lin"]).srgb_lin([int(own['socket'][i:i + 2], 16) for i in (1, 3, 5)])]
         im = np.asarray(_PI.open(os.path.join(OUT, 'body_base.png')).convert('RGB'), float) / 255; n_ = im.shape[0]; rim = set(v for rg in C['openings']['eye_rings'] for v in rg[-2])
         uv = np.array([t for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]); px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)]
         return [round(float(v), 4) for v in np.median(px, 0) ** 2.2]
@@ -681,7 +685,7 @@ if _nv.shape[0] != RES: _nv = np.asarray(_I.fromarray(_nv.astype(np.uint8) * 255
 _nsk = os.path.join(OUT, 'near_skin.npy'); _nsk = np.load(_nsk) if LK and os.path.exists(_nsk) else None; _Nn = Nd
 if _nsk is not None:
     if _nsk.shape[0] != RES: _nsk = np.stack([np.asarray(_I.fromarray(_nsk[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in range(_nsk.shape[2])], -1)
-    _Nn = np.stack([_nsk[..., 2] - np.gradient(_nsk[..., 0], axis=1) * k_H, _nsk[..., 3] - np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
+    _sx, _sy = slopes(_nsk[..., 0], Mk, k_H); _Nn = np.stack([_nsk[..., 2] - _sx, _nsk[..., 3] - _sy, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
 _I.fromarray(((_Nn[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[1]))
 _ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32, lo=min(NEAR_PX_SKIN, RES))
 # (its own coat: no tail's colour run forward into the stalk, the tail stands in the stalk's skin here)
@@ -756,7 +760,7 @@ if LK:
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
             _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone'), again=_ft.get('again')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rooted=k.split('_')[0] in (REC['paint'].get('fins_root') or {}), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone'), again=_ft.get('again'), sheet=_NF[k] if C['fins'][k].get('median') else None), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     # ... and the fish stands in the light of its own fins (a belly fin hangs under the belly, a side fin before the flank)
     from mathutils.bvhtree import BVHTree as _BVH
     _bv = _BVH.FromPolygons([tuple(map(float, v_)) for v_ in NR['V']], [tuple(NR['faces'][k_]) for k_ in _out]); _hit = lambda o_, d_: np.array([_bv.ray_cast(tuple(p_), tuple(q_))[0] is not None for p_, q_ in zip(o_, d_)])

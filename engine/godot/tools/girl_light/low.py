@@ -2,7 +2,7 @@
 (so colours, shapes of the face and weights carry over point for point). low.py  (env TRI = share of the triangle budget, 1)"""
 import sys,os,pickle,time,numpy as np,importlib.util
 sys.path.insert(0,'/home/user/gd')
-import facerig,mouthform as MF
+import facerig,mouthform as MF,baggy
 from girl import J,PP
 from lib import ss
 from place import tri,outward
@@ -69,9 +69,10 @@ def main():
         if n=='lipin': C=C*np.array([.42,.30,.30])      # the lips' inner walls: lit orange, they drew a dotted line along the mouth from 3 m
         if stroke: V,T=bold(V,T,every=13 if n=='brow' else 5,fat=5. if n=='brow' else 3.2); N=B.normals(V,T)
         elif n in ('brow','lash') and old: V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
+        VS,NS=baggy.for_low(ps,n,V,N,T,(lambda e:(e['mask'],e['K'],e['W']))(EASED[n]) if n in EASED else None) if n in ('suit','jacket') else (V,N)      # their triangles are picked on the padded shape (baggy.py)
         grid=None
         if n=='skin_head' and not old: L,grid=fr.light(int(k[1]*K),('eye_close_l','eye_close_r','eye_up_l','eye_up_r','mouth_open','smile'))
-        else: L=T if stroke or (not old and n in ('teeth','tongue')) else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head')
+        else: L=T if stroke or (not old and n in ('teeth','tongue')) else light(VS,T,NS,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar'),face=n=='skin_head')
         u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
         if n in EASED: e=EASED[n]; q.update(eased=(e['mask'][u],e['K'][u],e['W'][u]),hi=e['hi'])      # its joints come with it (ease.py)
         if grid is not None:

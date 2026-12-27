@@ -73,6 +73,16 @@ func add_mesh(m: Mesh, near: float, far: float) -> void:
 		for j in NJ: sk.add_bind(1 + i * NJ + j, Transform3D(Basis(), -rest[i * (NJ + 1) + j]))
 	x.skin = sk; x.material_override = mat; x.visibility_range_begin = near; x.visibility_range_end = far; x.extra_cull_margin = 0.4; skel.add_child(x); x.skeleton = x.get_path_to(skel); mi.append(x)
 
+## the room her head is in, when it moves with her (the ball of the small sub), else null: its air goes along, so her hair feels only how she moves in it, not how fast the ship is. Call before step, every picture
+var _room = null
+func ride(room) -> void:
+	if room != null and _room != null and started:
+		var m: Transform3D = (room as Transform3D) * (_room as Transform3D).affine_inverse(); var b := m.basis
+		for i in p.size(): p[i] = m * p[i]; v[i] = b * v[i]
+		last = m * last; _lee = b * _lee; _vh = b * _vh
+		if _hc != Vector3.INF: _hc = m * _hc
+	_room = room
+
 ## head: the head bone now, in the world. neck: [from, to, radius] capsules in the world (neck, collar, shoulders, pack) no lock goes through. flow: the water's own current, m/s
 func step(head: Transform3D, solids: Array, dt: float, flow := Vector3.ZERO) -> void:
 	var t0 := Time.get_ticks_usec(); var x := head * head_rest.affine_inverse()

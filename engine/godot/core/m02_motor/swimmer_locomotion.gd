@@ -332,6 +332,35 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
 
+# ---- her stroke's push (27 Dec 2026; BEGIN). Only while a body with drawn strokes feeds it (feel_stroke); 0 leaves every line as it was.
+## Gary on a film of her: "like a drone flying. Almost as if she's moving in zero gravity"; "Gravitas and weight and sway".
+## ROOT: the arms' pull and the frog kick were drawn over a motor that knew nothing of them. What drove her was the dolphin
+## kick's oscillator (0.62-0.80 Hz, unseen under the stroke) and the catch-up servo, so over the drawn stroke her speed was
+## flat (1.82-1.95 m/s from its pull to its glide): the limbs moved, she was carried. Now what is drawn is what drives her:
+## the pull and the kick push, between them only the water acts on her (it slows her, she sinks a little on the ride and the next pull lifts
+## her), a climb is work and a dive gives speed, and her travel comes round after her body in a turn.
+const STROKE_PULL := Vector3(0.75, 0.23, 0.45)   # of the stroke (u, 0 the pull's end): where the hands sweep back (measured on the drawn pose: their backward speed squared), how long, their share of the push
+const STROKE_KICK := Vector3(0.00, 0.18, 0.55)   # ... and the feet's whip
+const STROKE_C := Vector2(4.6, 8.0)              # m: the water's drag length at 1.5 m/s .. at her cruise: what a person's glide loses (a diver's is ~4 m), longer at speeds no child swims
+const STROKE_WEIGHT := 0.22                      # of her stroke's push: what the water does not carry of her, straight up or down (a climb costs her a tenth of her speed, a dive gives her as much)
+const STROKE_HEAVE := Vector2(0.040, 0.05)       # m, u: she rides so far over and under her line, highest there (the pull lifts her, the ride lets her sink)
+const STROKE_TURN := Vector2(0.45, 0.50)         # of the carve and of the steering across her line that are left: she drifts out of a turn, a body with mass
+var stroke_w := 0.0        # 0..1: the drawn stroke's share of her pose
+var stroke_u := 0.0        # where in it
+var stroke_rate := 0.0     # 1/s
+var pace := 0.0            # m/s: her speed over the last stroke or so
+var stroke_lack := 0.0     # 0..1: how far her pace is under what she asks for
+
+func feel_stroke(w: float, u: float, rate: float) -> void:
+	stroke_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); stroke_u = u; stroke_rate = rate
+
+static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x) if x > 0.0 and x < 1.0 else 0.0
+
+## how hard the drawn stroke pushes at u, mean 1 over a stroke
+static func stroke_push(u: float) -> float:
+	return STROKE_PULL.z / STROKE_PULL.y * _bell((fposmod(u, 1.0) - STROKE_PULL.x) / STROKE_PULL.y) + STROKE_KICK.z / STROKE_KICK.y * _bell((fposmod(u, 1.0) - STROKE_KICK.x) / STROKE_KICK.y)
+# ---- her stroke's push (END)
+
 # ---- attitude (M02, swim round 7; her legs swim round 8; BEGIN). Off when thalassa_exact. Lines elsewhere are marked "(attitude)".
 ## ROOT (critique of swim round 6, section 4: "nothing drives her attitude"): the motor carried her place and speed but
 ## no attitude, so every large turn of her body was a rate-limited tween in the rig: SF_SETTLE_RATE pivoted her into the
@@ -1920,7 +1949,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var auth_c := 1.0
 					if not c.thalassa_exact and att_turn_auth < 1.0 and perp.length_squared() > 1e-8:
 						auth_c = lerpf(1.0, att_turn_auth, pow(perp.dot(_yaw_axis(dir)), 2.0) / perp.length_squared())
-					var carve_k := exp_k(c.carve_redirect * 8.5 * auth_c, h)
+					var carve_k := exp_k(c.carve_redirect * 8.5 * auth_c * lerpf(1.0, STROKE_TURN.x, stroke_w), h)
 					# ROOT (drawn frames, check_drawn D1: B25 at 4.00 s, pelvis 16 mm in one tick as her line turned 97 deg, from a
 					# dive to a rise): asked a line a little over a right angle from her travel (opposing under 0.15), the carve
 					# took her speed along it as max(0, v_dot): the part against her new line, up to 0.15 of her speed
@@ -2022,10 +2051,16 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# (swim r11) her travel off her line comes round as her bank holds the turn (its yaw part; climbing and diving
 					# at the steering's own rate)
 					var p_lat := _yaw_axis(dir) * perp2.dot(_yaw_axis(dir))
-					perp2 -= p_lat * exp_k(rate * att_turn_auth, h) + (perp2 - p_lat) * exp_k(rate, h)
+					var turn_k: float = rate * lerpf(1.0, STROKE_TURN.y, stroke_w)
+					perp2 -= p_lat * exp_k(turn_k * att_turn_auth, h) + (perp2 - p_lat) * exp_k(turn_k, h)
 					var glide_c: float = c.glide_c
+					if stroke_w > 0.0:     # (her stroke's push) the drawn stroke drives her, not the unseen kick nor the servo
+						glide_c = lerpf(glide_c, lerpf(STROKE_C.x, STROKE_C.y, smoothstep01(1.5, float(c.cruise_speed), v_top)), stroke_w)
+						drive = lerpf(drive, stroke_push(stroke_u + stroke_rate * h * float(i_sub)), stroke_w)
+						servo *= 1.0 - stroke_w
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
+					if stroke_w > 0.0: v_par -= STROKE_WEIGHT * v_goal * v_goal / glide_c * dir.y * stroke_w * h
 					var dv_beat: float = v_goal * v_goal / glide_c * drive * along * h
 					if _palm_after >= 0.0 or _beat_dv > 0.0:
 						# (r5 approach) off her palms, her first beats reach her through the water's give too (ARM_PULL_T), as her
@@ -2358,6 +2393,10 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var w_max := sqrt(2.0 * WALL_BRAKE * w_left)
 				if w_vn > w_max: vel += wall_n * (w_vn - w_max)
 		pos += vel * h
+		if stroke_w > 0.0 and underwater and has_input:     # (her stroke's push) her ride over and under her line
+			pos.y -= STROKE_HEAVE.x * TAU * stroke_rate * sin(TAU * (stroke_u + stroke_rate * h * float(i_sub) - STROKE_HEAVE.y)) * stroke_w * (1.0 - surface_tread_blend) * h
+	pace = lerpf(pace, get_speed(), exp_k(1.6, sdt)) if stroke_w > 0.0 else get_speed()
+	stroke_lack = clampf(1.0 - pace / maxf(0.1, base_max * minf(al, 1.0)), 0.0, 1.0) if has_input and underwater else 0.0
 	if not c.thalassa_exact: att_roll_acc = (att_roll_rate - rr0) / sdt     # (swim r9: the rig's roll spring is fed it; swim r10: over the whole tick)
 	if not c.thalassa_exact and (not c.has_surface or pos.y < surf_y - BREACH_ARM_DEPTH):
 		# FIX (Mac breach test at the 2.4 m lagoon): every fall back to 35 cm over the water relaunched her at 5.8 m/s
