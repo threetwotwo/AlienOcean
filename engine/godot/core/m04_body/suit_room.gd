@@ -25,6 +25,8 @@ const LOW := 0.12                                # m: an arm this close to the g
 const FLAT := Vector2(0.015, 0.150)              # m: a hand whose palm lies this close to the ground stays as flat and as high as it was put; higher up it goes with its forearm
 const LETS_GO := 7.0                             # 1/s: ... and that ends no faster, or her elbow jumps as she pushes off from the sand (57 mm in a tick)
 const TIPS := 0.6                                # rad: so far her wrist bends back to keep her fingertips out of the ground
+const ENDS := {"thumb_03_": 0.025, "index_03_": 0.025, "ring_03_": 0.025, "pinky_03_": 0.022}      # m: her other fingers' ends beyond their last joint
+const ROUND := 0.010                             # m: and how thick they are there
 const STILL := Vector2(0.03, 0.20)               # m/s: a wrist slower than this over the ground is one that rests, faster than that one that goes
 const KEEP := 0.14                               # m: so far from where her suit would have it a palm that rests may be left behind
 const COMES := 6.0                               # 1/s: how fast it comes after once it no longer rests
@@ -222,7 +224,9 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 			R = _q(ch * (r[0] as Vector3)); bend = _q(ch * (b[0] as Vector3))
 		else: held[s] = [ch.inverse() * _w_of(R), ch.inverse() * _w_of(bend), Vector3.ZERO, Vector3.ZERO]
 		var F := R * bend
-		if R.get_angle() < 1e-5 and bend.get_angle() < 1e-5: continue
+		# (what the ground did to her hand dies away also when her arm needs no room any more: cut off, her wrist fell 16 mm in one picture)
+		var b0: Array = bent.get(s, [0.0, 0.0, 0.0]); var says: bool = low.has(s) and (float(b0[0]) > 1e-4 or float(b0[1]) > 1e-4 or float(b0[2]) > 1e-3 or stays.has(s) and ((stays[s] as Array)[2] as Vector3).length() > 1e-3)
+		if R.get_angle() < 1e-5 and bend.get_angle() < 1e-5 and not says: flat.erase(s); bent.erase(s); stays.erase(s); continue
 		var e0: Vector3 = (bones["lowerarm_" + s] as Transform3D).origin; var el: Vector3 = S + R * (e0 - S); var hang := Transform3D(Basis(F), el - F * e0); var up: Transform3D = out["upperarm_" + s]; out["upperarm_" + s] = Transform3D(Basis(R) * up.basis, S)
 		for b in out: if (b as String).ends_with("_" + s) and ((b as String).begins_with("lowerarm_") or (b as String).begins_with("hand_") or _finger(b)): out[b] = hang * (out[b] as Transform3D)
 		if low.has(s): _palm(out, bones, s, low[s], dt)
@@ -233,7 +237,7 @@ func clear(bones: Dictionary, on_land := 0.0, dt := 0.0) -> Dictionary:
 
 ## a palm on or just over the ground: as high over it and as flat as the pose had it, turned about the ground's normal with its forearm; elbow and shoulder follow the wrist
 func _palm(out: Dictionary, bones: Dictionary, s: String, g: Array, dt: float) -> void:
-	var P: Vector3 = g[0]; var N: Vector3 = g[1]; var hb := "hand_" + s; var was: Transform3D = bones[hb]; var now: Transform3D = out[hb]; var k := 1.0 - smoothstep(FLAT.x, FLAT.y, float(g[3])); if dt > 0.0 and flat.has(s): k = move_toward(float(flat[s]), k, LETS_GO * dt)
+	var P: Vector3 = g[0]; var N: Vector3 = g[1]; var hb := "hand_" + s; var was: Transform3D = bones[hb]; var now: Transform3D = out[hb]; var k := 1.0 - smoothstep(FLAT.x, FLAT.y, float(g[3])); if dt > 0.0 and flat.has(s): k = move_toward(float(flat[s]), k, LETS_GO * minf(1.0, 0.05 / maxf(absf((was.origin - now.origin).dot(N)), 0.001)) * dt)      # (the farther her wrist has to go, the slower)
 	flat[s] = k
 	var S: Vector3 = (out["upperarm_" + s] as Transform3D).origin; var E: Vector3 = (out["lowerarm_" + s] as Transform3D).origin; var W := now.origin; var to := W + N * ((was.origin - W).dot(N) * k)
 	# where it rests it stays, unless she needs still more room
@@ -254,6 +258,12 @@ func _palm(out: Dictionary, bones: Dictionary, s: String, g: Array, dt: float) -
 		var r := c if fore else hq * c; var miss: float = (g[2] as PackedFloat32Array)[i] - (to + r - P).dot(N); var reach := (r - N * r.dot(N)).length()
 		if fore or reach < 0.06: up_ = maxf(up_, miss)
 		else: tips.append([miss, reach])
+	# (the balls run along her middle finger; a hand that is tipped to one side has its first or last finger lower)
+	var on := (out["middle_03_" + s] as Transform3D).origin - W; on = hq * on; on = (on - N * on.dot(N)).normalized()
+	for f: String in ENDS:
+		var e := Vector3(0, float(ENDS[f]) - ROUND, 0); var r := hq * ((out[f + s] as Transform3D) * e - W); var reach := r.dot(on)
+		var miss := minf(ROUND, ((bones[f + s] as Transform3D) * e - P).dot(N)) - (to + r - P).dot(N)
+		var w := smoothstep(0.03, 0.09, reach); up_ = maxf(up_, miss * (1.0 - w)); tips.append([miss * w, maxf(reach, 0.06)])      # (her thumb's end lies between: near the wrist lifting helps, far from it bending)
 	var was_b: Array = bent.get(s, [0.0, 0.0, k]); up_ = maxf(up_, move_toward(float(was_b[0]), 0.0, 0.4 * dt)); to += N * up_
 	for q in tips: deep = maxf(deep, (float(q[0]) - up_) / float(q[1]))
 	deep = minf(maxf(deep, move_toward(float(was_b[1]), 0.0, 2.5 * dt)), TIPS); var say := move_toward(float(was_b[2]), maxf(k, minf(up_ / 0.02, 1.0)), LETS_GO * dt); bent[s] = [up_, deep, say]      # (say: how much her elbow heeds the ground)
