@@ -40,6 +40,8 @@ echo "== M09 small sub: steering against Thalassa's own trace, then a child boar
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd > "$OUT/sub_play.txt" 2>&1 || rc=1; grep -E "FAIL|SUB PLAY|SCRIPT ERROR" "$OUT/sub_play.txt"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "at 9" --fault ghost >/dev/null 2>&1 && { echo "SUB GHOST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub ghost planted fault caught"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "below, drifting 0.0" --fault jump >/dev/null 2>&1 && { echo "SUB JUMP PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub jump planted fault caught"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd > "$OUT/ship_thrift.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SCRIPT ERROR" "$OUT/ship_thrift.txt"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd -- --fault deaf >/dev/null 2>&1 && { echo "SHIP THRIFT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Ship thrift planted fault caught"
 "$G" --headless --path . --script res://tests/test_sub_model.gd > "$OUT/sub_model.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/sub_model.txt"
 if [ -f assets/vessel/small_sub_0.glb ]; then for f in door hands sofa; do "$G" --headless --path . --script res://tests/test_sub_model.gd -- --fault $f >/dev/null 2>&1 && { echo "SUB MODEL PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sub model planted fault $f caught"; done; fi
 "$G" --headless --path . --script res://tests/test_ship_body.gd > "$OUT/ship_body.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/ship_body.txt"
@@ -377,6 +379,7 @@ for f in open late; do "$G" --headless --path . --script res://tests/test_girl_h
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"
+AO_GIRL_HEFT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL TURN FROM REST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TURN FROM REST planted fault caught"
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"

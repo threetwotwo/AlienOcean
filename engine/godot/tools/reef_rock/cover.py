@@ -109,7 +109,7 @@ def _two(u, v, w, jit, seed):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def lie(P, sky, W, lo, h, seed, px, only_h, felt=0.38):
+def lie(P, sky, W, lo, h, seed, px, only_h, felt=0.38, spots=1.0):
     """height (m) | how high on its own body (0 crease .. 1 crown), tone (-1..1), how closed the cover is, how near the colony's rim (0..1), the families' shares."""
     n = W.shape; O = np.zeros((len(P), 1 if only_h else 5 + n[3]), np.float32); S = max(0.46, 40 * px)
     for i in prange(len(P)):
@@ -122,14 +122,14 @@ def lie(P, sky, W, lo, h, seed, px, only_h, felt=0.38):
         A = max(0.030 + 0.030 * k, 5.5 * px); wx, wy, wz = 0.10 * A * a, 0.10 * A * b, 0.10 * A * c; e1, e2, _, _, _, _, _, _, p3, q3, r3 = _two((x + wx) / A, (y + wy) / A, (z + wz) / A, 0.95, seed + 30 + int(90 * k2))
         t = (e2 - e1) / (e1 + e2 + 1e-6); dome = 0.55 * math.sqrt(max(1 - (e1 / 0.86) ** 2, 0.0)) + 0.45 * (1 - (1 - t) ** 2)   # a ball, and a soft crease where two of them meet
         k3 = _h(p3, q3, r3, seed + 22); rim = _s(edge, 0.0, max(0.022, 2.5 * px)); fine = _fbm(x, y, z, 0.022, 2, seed + 40) if px < 0.006 else 0.0
-        tf = 1.0 if _h(p, q, r, seed + 24) < felt else 0.0      # this share of the colonies is turf: a felt of soft tufts, no single body to be seen
+        tf = 1.0 if _h(p, q, r, seed + 24) < felt else 0.0      # this share of the colonies is turf: a felt of soft tufts, no single body to be seen (their tone still shows as a net of cells close by: `spots` 0 takes it out)
         if tf: fl = _fbm(x, y, z, max(0.055, 6 * px), 3, seed + 44); dome = min(max(0.55 + 0.55 * fl, 0.0), 1.0)
         ball = dome; cu, _, _ = _pads(x + 0.05 * a, y + 0.05 * b, z + 0.05 * c, max(0.19, 9 * px), seed + 60, 0.45, 9.0); cu = min(1.15 * cu, 1.0)
         d = 0.030 * max(1.0, 9 * px / 0.19) * cu + (0.001 + 0.003 * k2) * rim + (0.56 * A * (0.8 + 0.4 * k3) if tf == 0 else 0.013 * max(1.0, 6 * px / 0.055)) * dome * (0.75 + 0.25 * rim) + 0.0010 * fine; O[i, 0] = d
         if only_h: continue
         lip = math.exp(-((edge - max(0.030, 3 * px)) / max(0.022, 2.5 * px)) ** 2)
         O[i, 1] = min(max(0.10 + 0.62 * cu + 0.42 * (ball - 0.5) * (0.5 + 0.5 * rim) + 0.10 * rim + 0.05 * fine, 0.0), 1.0)      # the light lies on the cushions; a single body shows by its own roundness, no line is drawn round it
-        O[i, 2] = 0.16 * (2 * _h(p, q, r, seed + 23) - 1) + 0.12 * (2 * k3 - 1) + 0.35 * _fbm(x, y, z, 0.5, 2, seed + 70) + 0.12 * lip; O[i, 3] = 0.75 + 0.25 * _s(sky[i], 0.0, 0.05); O[i, 4] = lip
+        O[i, 2] = 0.16 * (2 * _h(p, q, r, seed + 23) - 1) + 0.12 * (2 * k3 - 1) * (spots if tf else 1.0) + 0.35 * _fbm(x, y, z, 0.5, 2, seed + 70) + 0.12 * lip; O[i, 3] = 0.75 + 0.25 * _s(sky[i], 0.0, 0.05); O[i, 4] = lip
         # the family that rules here, one running into the next over a hand's length
         g0 = min(max((X - lo[0]) / h + 0.9 * a, 0.0), n[0] - 1.01); g1 = min(max((Y - lo[1]) / h + 0.9 * b, 0.0), n[1] - 1.01); g2 = min(max((Z - lo[2]) / h + 0.9 * c, 0.0), n[2] - 1.01); i0, i1, i2 = int(g0), int(g1), int(g2); g0 -= i0; g1 -= i1; g2 -= i2; all_ = 1e-9
         for f in range(n[3]):
