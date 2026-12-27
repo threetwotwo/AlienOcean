@@ -13,6 +13,13 @@ day the milestone was reached.
 - MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
 - Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
 
+## The Moorish idol joins the fish (27 Dec, fish maker thread; Gary: "Still looks like a toy/plastic", then "Better. Merge only when stable")
+- What you will see: nothing in a place yet. The Moorish idol (`moorish_idol`) is ready for places to cast: scales one can see, a body that shades from back to belly, clean black bands and a thin white line under the cheek, a taller, more swept shape than life.
+- WHY IT LOOKED LIKE PLASTIC: no visible scales, back and belly equally light, one flat black, no tone of its own. The cure is written down for every fish (`wear` in plans/handover/handlib.py); marks may now say `living: {clean: true}` (edge as drawn, living tones inside, `coat/pigment.py`).
+- `zanclus_cornutus_nemo` r1_dec27 (new). Tails: no ridge mesh on a tail's sheet, broad rays that pale from the root up; a tail whose coat draws its own edge says `hem: 0`.
+- Its back and lower fins let the sun through where they are yellow and white, black bands stay black (`fins.py` INK_LETS; check S45 failed on the first build).
+- Still rough: the black on the fins is plainer than on the body. Not seen on the Mac yet.
+
 ## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
 - What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
 - Packs: lutjanus_kasmira_nemo r20_dec27 (kit snap71), caranx_melampygus_nemo r19_dec27 (trev71), abudefduf_vaigiensis_nemo r9_dec27 (serg60), thalassoma_lunare_nemo r8_dec27 (wr38); they supersede r19, r18, r8 and r7 of the same day. The clownfish keeps r15.
