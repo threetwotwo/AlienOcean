@@ -483,7 +483,7 @@ const Scars = preload("res://core/m09_vessel/ship_scars.gd"); static var scars_o
 var scars = Scars.new(); var _box: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
 func _scar(dt: float, felt := true) -> void:
 	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
-	if t.has("point"):
+	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
 		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
 		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3)): _lived[rec.id] = scars.told()
 	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
+- What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
+- `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain.
+- `vessel_rig.gd` on_skin(): the balls the hull is felt with are rounder than the hull, so the mark goes to what stands out farthest towards the rock there. `VesselRig._lived` carries the scars from place to place; the game has no saved game yet, `told()` / `retold()` are ready for one. AO_SHIP_SCARS=0 turns it off.
+- Cost: a knock .8 ms, handing the box to the picture .5 ms, a tick without a knock 2 us (cloud). Test: test_ship_scars.gd (faults beside, forgets). To look at it: tools/ship_look.gd SCARS=...
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
 - What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
 - How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.

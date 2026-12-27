@@ -124,6 +124,7 @@ func _aim(now: String) -> void:
 		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"hold": cam.look_at_from_position(f * Vector3(1.75, 1.5, 1.35), f * Vector3(0.92, 0.88, 0.45)); fov = 40.0      # very close, for paint: a handhold on the arch
+		"round": var w := lerpf(-1.25, 1.10, smoothstep(0.5, 6.5, t)); cam.look_at_from_position(f * Vector3(-sin(w) * 4.3, -0.55, -cos(w) * 4.3 + 0.3), f * Vector3(0, -0.40, 0.3)); fov = 46.0      # slowly from its right side past the nose to its left, low: what lamps, engines and tanks have been through
 		"slots": cam.look_at_from_position(f * Vector3(1.95, -0.05, 2.0), f * Vector3(0.62, -0.52, 1.05)); fov = 40.0      # the three slots on the shoulder
 		"door": cam.look_at_from_position(f * Vector3(0.95, -1.95, 1.75), f * Vector3(0.25, -1.1, 0.35)); fov = 44.0      # the rim of the way in
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0

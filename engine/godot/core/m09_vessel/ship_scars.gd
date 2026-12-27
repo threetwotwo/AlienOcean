@@ -20,6 +20,8 @@ func step(dt: float) -> void:
 	for f in fresh: f.k *= exp(-dt / WASH)
 	while not fresh.is_empty() and fresh[0].k < 0.02: fresh.pop_front()
 
+## is a touch like that worth looking where it was? (finding the place on the skin costs more than all the rest)
+func feels(into: float, along: float) -> bool: return into > SOFT and _calm <= 0.0 or along > DRAG and _wait <= 0.0
 ## what the hull touches in this tick: where on its skin, how fast straight in, how fast along (all in the hull's own axes)
 func touch(at: Vector3, into: float, along: Vector3) -> bool:
 	var s := along.length()

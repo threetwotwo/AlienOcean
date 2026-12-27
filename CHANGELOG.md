@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship keeps its scars (27 Dec, ships thread)
+- What you will see: where she bumps the ship into rock, the yellow paint chips off down to the metal, and it stays that way. Dragging along a rock leaves long scratches. Fresh ones are pale with the reef's lime, which the sea washes off again. It always stays a yellow ship: after 600 knocks a tenth of the coat has lost much.
+- How, cost and test: engine/godot/CHANGELOG.md.
+
 ## A parked ship costs next to nothing (27 Dec, ships thread; asked by the calm garden's thread)
 - What you will see: nothing new, the garden only gets lighter for the Mac. The parked ship took as long to work out as Atlas while she just swam past; now about a sixth of that. It still hears her, wakes, bows and turns to her at the same moments.
 - Measured in the cloud (394 to 60 millionths of a second a step), not on the Mac yet. Test: `engine/godot/tests/test_ship_thrift.gd`. How: engine/godot/CHANGELOG.md.
