@@ -293,6 +293,7 @@ func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool, come: 
 		if on_bar:
 			var d := pad - (bar[0] as Vector3); var al := d.dot(bar[1]); d -= bar[1] * al; var dir := d.normalized(); var ang := rad_to_deg(atan2(dir.dot(back), dir.dot(z))); if ang < -60.0: ang += 360.0
 			c = minf(c, pow(d.length() - float(bar[2]), 2.0) * 1e6 + 60.0 * (1.0 + look.dot(dir)) + 5.0 + 0.016 * pow(ang - 150.0, 2.0) + 4.0e4 * pow(maxf(0.0, al - along), 2.0) + 1.0e6 * pow(maxf(0.0, al - float(bar[3]) + 0.008), 2.0))
+			c += 0.1 * pow(maxf(0.0, a[0] - 10.0), 2.0)      # round the bar from outside, never folded into the palm behind it
 		c += inside.call(P)
 		for i in 5: c += 0.004 * pow(a[i] - THUMB_EASY[i], 2.0)
 		return c
@@ -342,7 +343,7 @@ static func thumb_way(from: Array, to: Array, v: Array, t: float) -> Array:
 const THUMB_OPEN := [-14.0, 0.0, 6.0, 10.0, 12.0]
 const THUMB_DOWN := [-14.0, -52.0, 10.0, 10.0, 12.0]
 const THUMB_FROM := [THUMB_EASY, [24.0, -50.0, 32.0, 40.0, 50.0], [-17.0, -51.0, 41.0, 51.0, 50.0], [-20.0, -56.0, 5.0, 45.0, 30.0], [-22.0, -56.0, 2.0, 22.0, 68.0], [40.0, -20.0, 10.0, 10.0, 10.0]]      # where the search sets out from
-const WEB := 1.0              # and one of the places of its soft root skin, against that
+const WEB := 3.0              # and one of the places of its soft root skin, against that
 const HARD := 12.0e6          # what a millimetre in something costs the thumb: far more than reaching its place gives
 
 ## every finger bone's frame in the left hand's own space, for the drawing and the lab: {bone name without side: Transform3D}
