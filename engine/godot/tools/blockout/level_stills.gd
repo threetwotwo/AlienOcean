@@ -19,11 +19,23 @@ func _initialize() -> void:
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shots"]))
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
 
+## "live": S = stay open that many seconds for DIR/next.json, another list of the same kind ("size": [W, H] too): loading is minutes, one more look seconds
+func _more() -> bool:
+	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
+	while not FileAccess.file_exists(f):
+		if Time.get_ticks_msec() - t0 >= 1000 * int(S.get("live", 0)): return false
+		OS.delay_msec(500)
+	var got = JSON.parse_string(FileAccess.get_file_as_string(f)); DirAccess.remove_absolute(f)
+	if not got is Dictionary: return false
+	S = got; i = 0; j = 0; n = 0
+	if S.has("size"): size_ = Vector2i(int(S.size[0]), int(S.size[1])); DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_
+	return true
+
 func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
-	if i >= S.places.size(): return true
+	if i >= S.places.size(): return not _more()
 	if j > 0 and S.looks[j].size() > 2 and not S.places[i][0] in S.looks[j][2]:      # a look that names its places is drawn at those alone
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
