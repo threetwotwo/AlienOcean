@@ -38,3 +38,24 @@ tools/bubble_girl.gd JET=1: the jets from the side (CAM=q) and as the player see
 tools/ship_look.gd SEAT=0 AO_ATLAS=1 DRIVE="0.8,2,0,0,-1,0,0;2.9,9,0,0,0,1": down, then the boost; AO_CRAFT_AIR=0 = without it.
 
 Stand-ins, labelled: the water a gulp drags up is a speed that dies away (DRAFT_S), not a flow the bubbles share (HARD_PROBLEMS BUB-JET-1). Froth is a patch drawn as one: loose beads with clear water between them where it is clear, haze where it is thick.
+
+Air under rock (adapters/godot/roof_air.gd, look/roof_air.gdshader): what Gary would notice first
+1. Bubbles that stick to the ceiling where they hit and wink out. They slip up the slope and lead the eye to the high places.
+2. A pool with ruler edges, or one that looks like a hole cut in the rock. Its edge is the rock's own, rounded like liquid, with a bright rim.
+3. A pool that hangs in the water or stands through the rock. It is level and fills from the top down.
+4. Breath that is black specks before a sunbeam. In a beam it is silver (look/place_lit.gdshaderinc).
+5. Pools everywhere for ever. They sink back into the rock in minutes.
+
+| Check | Number | Where |
+|---|---|---|
+| Speed along a slope | 2 sqrt(g a sin), within 10 % | tests/test_roof_air.gd R1 |
+| Stays at the rock | never in it, under 3 cm off | R2 |
+| One hollow, one pool, at its top | within 6 cm, nothing lost | R3 |
+| Fills to its lip, then spills | lip 50 mm: 35 to 58 mm | R4 (planted fault: walls) |
+| Goes on up at an open edge | every bubble | R5 |
+| Every pool is drawn, at its level and its width | R8 | tests/test_roof_air.gd R8 |
+| A pool left alone is gone | within ten minutes | R6 |
+| Cost | under .25 ms a step | R7 |
+
+In the First Cave (22,677 metre cubes of its water, 474 roof spots): 56 % of the air finds a way out, 44 % ends in a pool; of the 207 pools 95 are in clear view from four sides or more, the others lie in cracks between two rocks.
+See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_cave_film.gd (the First Cave, her own camera; LOOK=pool close by).

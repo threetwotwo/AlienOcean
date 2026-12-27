@@ -22822,6 +22822,27 @@
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/bank.glb",
+   "md5": "b3c0cafd8641d3469a3b25a2f750a123",
+   "bytes": 401328,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/bank.sand",
+   "md5": "5bc100a420baa15298b5dbd5acb115d3",
+   "bytes": 216740,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_rocks_r7/light.res",
+   "md5": "996c7a5bf9ac51c3e5867428d3b07406",
+   "bytes": 15707780,
+   "store": "project files assets/world/coral_trees_rocks_r7.tar",
+   "built_by": "engine/godot/tools/blockout/place_light_in.gd, place_light.py, place_light_out.gd"
+  },
+  {
    "path": "engine/godot/assets/world/giants_r3/light.res",
    "md5": "53f70e698fbcb6a13b28682f4b25498f",
    "bytes": 15707781,
@@ -34387,58 +34408,58 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "0d5b8e2bd7a29d7406b98efcfae54d74",
-   "bytes": 9972268,
-   "store": "project files assets/girl/light_r12.tar",
+   "md5": "edc927ba4e287326d15b1ef5ed454578",
+   "bytes": 10289408,
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
    "md5": "0b04c8d66b6b2e2a5a82d2c8214871d5",
    "bytes": 170763,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
    "md5": "be056877ba1a6bf54724edd36e234254",
    "bytes": 400617,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_room.bin",
    "md5": "fb75403383122054eabecd1f79b80df5",
    "bytes": 2122044,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light/room.py"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
    "md5": "03599a7cb7d8fc6acf7b44ed2cfc69d6",
    "bytes": 1451289,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
    "md5": "6feef215cf00d15f776c641355b8e619",
    "bytes": 1603266,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
    "md5": "84e27cab8a3452a5ba2632308150e3e1",
    "bytes": 1826837,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
    "md5": "b48e2e02d91908d83886d65f060df548",
    "bytes": 3252826,
-   "store": "project files assets/girl/light_r12.tar",
+   "store": "project files assets/girl/light_r13.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
@@ -39354,6 +39375,90 @@
    "bytes": 17920,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
    "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
+   "md5": "839bd55506477b45e8116359e3240659",
+   "bytes": 7263112,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
+   "md5": "a23ffd5d251f47442bc59a07c749af7b",
+   "bytes": 721144,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
+   "md5": "460ecea8582d522e9ef58f8ef0557c55",
+   "bytes": 391816,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
+   "md5": "94e27a7acb63808925a09bd16530fc91",
+   "bytes": 5608652,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
+   "md5": "9a7ead6d49622b749bb91386e71cbe8a",
+   "bytes": 564480,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
+   "md5": "67ad49197c6deb45c4f0308656602e44",
+   "bytes": 312168,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
+   "md5": "4f0704d15d5408dc8b05a787282547d4",
+   "bytes": 5969000,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD1.glb",
+   "md5": "58ad3f123965f0f53e5cd90e7eb52163",
+   "bytes": 551728,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD2.glb",
+   "md5": "e3dde252fee22689fbbcf35f25ab8f22",
+   "bytes": 301624,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body.glb",
+   "md5": "1ff7edca5b63500a6d8785503a0b2b39",
+   "bytes": 5009728,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body_LOD1.glb",
+   "md5": "9de65858c5ed21324119e12962518e17",
+   "bytes": 563200,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body_LOD2.glb",
+   "md5": "48dcb8119c25fa3e0cbeca37ed53bb72",
+   "bytes": 395848,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_b_peach_v277.glb",
