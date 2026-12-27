@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
+
 ## 0.6.0-dev (27 Dec 2026, companions thread): Atlas docks in two seconds
 - What you will see (Gary: "Docking should feel more responsive and snappier too for gameplay"; from the moment he is on the ship "About 2 max 3 ok"; on a first version of 0.9 s "That might be too fast?"): called, he comes straight in and brakes late, down 1.9 s after the call beside the ship, 2.6 s from 10 m away. The arms close at once, he is held .4 s after he touched, then his wings fold while he is lifted and turned: ready after 1.9 s, whichever way he has to turn. Sent away, the arms open where he hangs and he is off in .8 s. It took about ten seconds before.
 - How: each step no longer waits for the one before (core/m39_companion/atlas_dock.gd); his flight to a lid has its own jets and brakes (companion_flight.gd, CALL_*). Weight stays: he lands at .4 m/s, the rails give 14 mm, arms and ring run past a little.
