@@ -375,7 +375,7 @@ echo "== The girl's hair in the water (stays behind on a turn, streams back, nev
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
 echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
 "$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
-for f in open late; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
+for f in open late level stiff hollow; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"
@@ -411,6 +411,10 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
 fi
+echo "== Crab and shrimps: their steps, and those that live in a level (half a minute)"
+OUT="$OUT" bash tests/run_shells.sh || rc=1
+echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
+bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
 if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi

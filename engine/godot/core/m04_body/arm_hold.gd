@@ -11,6 +11,8 @@ extends RefCounted
 const BM := preload("res://core/m04_body/body_math.gd")
 const HandGrip := preload("res://core/m04_body/hand_grip.gd")
 const CURVES := "res://assets/girl/walk/hands.json"
+const TIP := 0.35             # rad: so far a wrist tips to the thumb's or the little finger's side with ease (20 degrees)
+const LEANS := [1.0, 0.7, 0.4, 0.0]; const LEAN_COST := 0.8      # how much on the slant a bar may lie in her hand (hand_grip.gd slant), and what it costs to give that up for a straighter wrist
 const ARRIVE := 0.80          # of the way's time: the wrist is there, the rest is for closing
 const LEAVE := 0.30           # the hand is open enough to go
 const ASIDE := HandGrip.ASIDE
@@ -48,10 +50,13 @@ func ready() -> bool: return grip.ok and not curves.is_empty()
 func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
 	var h: Dictionary = now[side]
 	if h.get("g") == g and h.get("part") == part and h.way != "back": return
-	var key := str([g.kind, g.r, g.get("length"), g.get("waves"), g.get("top"), g.get("trigger"), g.get("through")])
-	# how the hand closes on this thing takes some hundredths of a second to work out, once: that is done beside the game while the arm is on its way
-	if not known.has(key): var to := {}; known[key] = to; busy[key] = WorkerThreadPool.add_task(func() -> void: to.merge(grip.close(g)))
-	now[side] = {"g": g, "part": part, "way": "there", "s": 0.0, "dur": 0.0, "key": key, "sw": h.get("sw", 0.0)}; _carry(now[side], h)
+	now[side] = {"g": g, "part": part, "way": "there", "s": 0.0, "dur": 0.0, "sw": h.get("sw", 0.0)}; _carry(now[side], h)
+
+## how the hand closes on this thing takes some hundredths of a second to work out, once: that is done beside the game while the arm is on its way
+func _ask(g: Dictionary, lean: float) -> String:
+	var key := str([g.kind, g.r, g.get("length"), g.get("waves"), g.get("top"), g.get("trigger"), g.get("through"), lean])
+	if not known.has(key): var to := {}; var w := g.duplicate(); w.lean = lean; known[key] = to; busy[key] = WorkerThreadPool.add_task(func() -> void: to.merge(grip.close(w)))
+	return key
 
 ## what was worked out for the thing this hand is on; asked for only once the fingers begin to need it (_hand), so every run is the same to the last digit
 func _close(h: Dictionary) -> Dictionary:
@@ -93,6 +98,9 @@ static func apart(way: String, s: float, window: bool) -> float:
 	if way == "hold": return 0.0
 	if way == "there": return 1.0 - smoothstep(0.52 if window else 0.50, ARRIVE + 0.02, s)
 	return smoothstep(0.22, 0.60, s) if window else smoothstep(LEAVE - 0.08, 0.65, s)
+
+## and where that is: how far the thing is from her hand's place on it, in the world
+static func before(g: Dictionary, to: Transform3D, aside: float) -> Vector3: return HandGrip.before(g, to.basis.y, g.axis, g.palm, aside)
 
 ## the hand's angles on the way: as recorded, but ending on this thing instead of the recorded person's. The recordings are a mean of many people, in
 ## which the fingers' own times are lost; a hand closes in a wave from the little finger to the index finger, the thumb last, and lets go the other way
@@ -142,8 +150,8 @@ func step(b: Dictionary, dt: float) -> void:
 		if h.part != null and is_instance_valid(h.part): h.last = (h.part as Node3D).global_transform
 		elif not h.has("last"): h.last = Transform3D.IDENTITY
 		var g := world(h.g, h.last)
-		if not h.has("turn"): h.turn = _round(b, side, g)
-		g = _turned(g, h.turn); var to: Transform3D = grip.place(g, side); var hx: Transform3D = b["hand" + sd]; hx.basis = hx.basis.orthonormalized()
+		if not h.has("turn"): var way := _round(b, side, g); h.turn = way.x; h.lean = way.y; h.key = _ask(h.g, h.lean)
+		g = _turned(g, h.turn, h.lean); var to: Transform3D = grip.place(g, side); var hx: Transform3D = b["hand" + sd]; hx.basis = hx.basis.orthonormalized()
 		if h.dur <= 0.0: h.dur = float(curves[h.g.kind].there.s) * clampf(hx.origin.distance_to(to.origin) / 0.40, NEAR_FAR.x, NEAR_FAR.y)
 		if h.way != "hold":
 			h.s += dt / h.dur * float(h.g.get("quick", 1.0))      # a control under way is touched in passing: the record may ask for a quicker hand
@@ -162,7 +170,7 @@ func step(b: Dictionary, dt: float) -> void:
 			elif h.way == "back": w = h.from * (1.0 - _bell((h.s - 0.58) / 0.42)); turn = w / maxf(h.from, 1e-6) * h.turned
 		if h.way == "there": aside = minf(aside, lerpf(h.apart, 1.0, smoothstep(0.0, 0.40, h.s)))
 		elif h.way == "back": aside = maxf(aside, h.apart)
-		h.w = w; h.tn = turn; h.fw = fw; h.aside = aside; to.origin -= to.basis.y.normalized() * deep * aside if deep > 0.0 else (g.palm as Vector3).normalized() * float(ASIDE[h.g.kind]) * aside
+		h.w = w; h.tn = turn; h.fw = fw; h.aside = aside; to.origin -= before(g, to, aside)
 		_arm(b, side, to, w, turn, h, dt)
 		_fingers(b, side, _mixed(h, dt), fw)
 
@@ -174,24 +182,27 @@ func _elbow(S: Vector3, H: Vector3, hb: Basis, l1: float, l2: float, ch: Basis, 
 		var a := (i - 7) / 7.0 * SWIVEL; var e := S + n * along + Basis(n, a) * hang * high; var f := (S + n * dd - e).normalized()
 		var bend := f.angle_to(hb.y); var up := (e - S).normalized(); var fold := -up + f * up.dot(f)
 		var roll := (hb.x * -out).dot(fold.normalized()) if fold.length() > 0.05 else 0.0      # the forearm rolls from thumb out to thumb in by way of the side it bends to, never by the other
-		var c := 1.6 * bend * bend + 0.30 * a * a + 2.0 * pow(maxf(0.0, -roll), 2.0) + 300.0 * pow(maxf(0.0, 0.10 - (e - waist).dot(ch.x * out)), 2.0)
+		var tip := maxf(0.0, absf(asin(clampf(f.dot(hb.x), -1.0, 1.0))) - TIP)
+		var c := 1.6 * bend * bend + 12.0 * tip * tip + 0.30 * a * a + 2.0 * pow(maxf(0.0, -roll), 2.0) + 300.0 * pow(maxf(0.0, 0.10 - (e - waist).dot(ch.x * out)), 2.0)
 		if c < bc: bc = c; best = a
 	return [best, bc]
 static func _hang(n: Vector3, ch: Basis, out: float) -> Vector3:
 	var h := -ch.y + ch.x * out * 0.45 + ch.x.cross(ch.y) * 0.10; return (h - n * h.dot(n)).normalized()
 
-## a round bar can be held from above, behind or below: she takes it the way that keeps her wrist straight. Chosen once, as she reaches; deg about the axis
-func _round(b: Dictionary, side: String, g: Dictionary) -> float:
-	var most: float = g.get("turn", ROUND[g.kind]); var sd: String = "_" + side.to_lower(); var S: Vector3 = b["upperarm" + sd].origin; var E: Vector3 = b["lowerarm" + sd].origin; var best := 0.0; var bc := INF
+## a round bar can be held from above, behind or below, and lie more or less on the slant in her hand: she takes it the way that keeps her wrist straight.
+## Chosen once, as she reaches: (deg about the axis, lean)
+func _round(b: Dictionary, side: String, g: Dictionary) -> Vector2:
+	var most: float = g.get("turn", ROUND[g.kind]); var sd: String = "_" + side.to_lower(); var S: Vector3 = b["upperarm" + sd].origin; var E: Vector3 = b["lowerarm" + sd].origin; var best := Vector2(0.0, 1.0); var bc := INF
 	var ch := (b["spine_03"] as Transform3D).basis.orthonormalized(); var l2 := E.distance_to(b["hand" + sd].origin)
-	for i in 9:
-		var t := (i - 4) / 4.0 * most; var x: Transform3D = grip.place(_turned(g, t), side); var c: float = _elbow(S, x.origin, x.basis, S.distance_to(E), l2, ch, b["spine_02"].origin, -1.0 if side == "L" else 1.0)[1] + 0.15 * pow(deg_to_rad(t), 2.0)
-		if c < bc - 1e-6: bc = c; best = t
-		if most == 0.0: break
+	for lean: float in (LEANS if g.kind in ["bar", "stick"] else [1.0]):
+		for i in 9:
+			var t := (i - 4) / 4.0 * most; var x: Transform3D = grip.place(_turned(g, t, lean), side)
+			var c: float = _elbow(S, x.origin, x.basis, S.distance_to(E), l2, ch, b["spine_02"].origin, -1.0 if side == "L" else 1.0)[1] + 0.15 * pow(deg_to_rad(t), 2.0) + LEAN_COST * pow(1.0 - lean, 2.0)
+			if c < bc - 1e-6: bc = c; best = Vector2(t, lean)
+			if most == 0.0: break
 	return best
-static func _turned(g: Dictionary, deg: float) -> Dictionary:
-	if deg == 0.0: return g
-	var w := g.duplicate(); w.palm = Basis((g.axis as Vector3).normalized(), deg_to_rad(deg)) * (g.palm as Vector3); return w
+static func _turned(g: Dictionary, deg: float, lean: float) -> Dictionary:
+	var w := g.duplicate(); w.lean = lean; w.palm = Basis((g.axis as Vector3).normalized(), deg_to_rad(deg)) * (g.palm as Vector3); return w
 
 func _arm(b: Dictionary, side: String, to: Transform3D, w: float, turn: float, h: Dictionary, dt: float) -> void:
 	var sd: String = "_" + side.to_lower(); var out := -1.0 if side == "L" else 1.0
