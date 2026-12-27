@@ -34590,49 +34590,49 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "e66793fba4b1b2a63b8eedf178e2bc09",
-   "bytes": 3132076,
+   "md5": "5fd9e380214f24c7af6564422867b729",
+   "bytes": 3132080,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "97d04563e0c6d432aafba97b35244146",
-   "bytes": 1347624,
+   "md5": "ecda7c886c95ea15651430460510f377",
+   "bytes": 1347628,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "7a0be06211c77554f2bc15bb3b185df7",
-   "bytes": 461708,
+   "md5": "c81259cdda515c6e9bbe38fe1f574227",
+   "bytes": 461712,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "a1c69707f3731303eeff42651966072f",
+   "md5": "9f45336d3cf8196ea85fc8d880cb10d4",
    "bytes": 1330734,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "b70daccef2a771ea5616ecced78a1b15",
+   "md5": "e714e1666591057aa66084933523fec4",
    "bytes": 3762106,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "9e4d2464fb23c3c128f15977ed76a3d1",
+   "md5": "11892417932e35bfc24aa20d1f1f7c11",
    "bytes": 469616,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "1428a39e8aab57e11f2c219276baf41c",
+   "md5": "e89197dd8f4fa4c0b05c3cef6c82ae10",
    "bytes": 1209268,
    "store": "project files assets/vessel/r11/",
    "built_by": "engine/godot/tools/small_sub/build.py"

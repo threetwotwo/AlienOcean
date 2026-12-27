@@ -2,6 +2,8 @@
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
 ## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
+## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
 ## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
@@ -25,7 +27,8 @@ func _inp(_t: float):
 	var k = Packet.new(); var s = g.girl.body.motor.swimmer; var q := []
 	for w in way: if t < w[0]: q = w; break
 	if not ready_: return k
-	if _env("SEAT", "") != "":
+	if _env("BOARD", "") != "" and absf(t - float(_env("BOARD", ""))) < 0.009: k.board_pressed = true
+	if _env("SEAT", "") != "" or (_env("BOARD", "") != "" and t >= float(_env("BOARD", ""))):
 		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
@@ -42,6 +45,7 @@ func _physics_process(dt: float) -> bool:
 			v = get_nodes_in_group("vessels")[0]; var q := _env("SUB", "").split_floats(",", false)
 			if q.size() == 4: v.sub.set_pose(Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1]), preload("res://blockout/blockout_level.gd").yaw_of(q[3])); v._last = v.sub.pos; v._x0 = v.frame(); v._x1 = v._x0; v._place()
 			var f := _env("FROM", "").split_floats(",", false); var p: Vector3 = Vector3(f[0], f[2] + LagoonWaterField.SURFACE_Y, -f[1]) if f.size() == 3 else v.frame() * Vector3(-3, 0, 19); var to: Vector3 = v.sub.pos - p; g.girl.body.motor.swimmer.set_pose(p, atan2(-to.x, -to.z), 0.0); g.girl.body.global_position = p - Vector3(0, 0.42, 0)
+		if _env("NEAR", "") != "": var e := _env("NEAR", "").split_floats(","); var at: Vector3 = v.sub.frame() * Vector3(e[0], e[1], e[2]); var on: Vector3 = v.sub.pos - at; g.girl.body.motor.swimmer.set_pose(at, atan2(-on.x, -on.z), 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0)
 		if _env("ATLAS", "") != "": _seat_atlas()
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
 		if _env("STRESS", "") != "":      # it drives itself, all six ways and over the top
@@ -79,7 +83,7 @@ func _aim(now: String) -> void:
 		"ball": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-4.6, 0.9, -3.6), c + Vector3(0, 0.1, 0)); fov = 50.0      # from before it, level: the hull turns over, she does not
 		"ball2": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(3.9, 1.3, 4.6), c + Vector3(0, 0.1, 0)); fov = 50.0
 		"roller": cam.look_at_from_position(f * Vector3(-0.10, 0.62, 2.30), f * Vector3(-0.70, -0.04, 1.20)); fov = 25.0      # the left one of the two wheels that turn the ball
-		"dock": cam.look_at_from_position(f * Vector3(-1.30, 1.98, 1.55), f * Vector3(0, 1.50, 0)); fov = 34.0      # what holds Atlas, from behind and above
+		"dock": cam.look_at_from_position(f * Vector3(-2.1, 2.15, 2.9), f * Vector3(0, 1.42, 0.62)); fov = 34.0      # what holds Atlas, from behind and above
 		"arms": cam.look_at_from_position(f * Vector3(1.02, 1.80, -1.05), f * Vector3(0, 1.53, 0)); fov = 30.0      # the same from before him, close: his face, and the two arms that hold him
 		"follow": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.1, 1.7, 5.0), c + y * Vector3(0, 0.25, 0.1)); fov = 46.0      # behind it, level however the hull tips
 		"q34": cam.look_at_from_position(f * Vector3(-3.1, 1.35, -3.9), f * Vector3(0, 0.02, -0.1)); fov = 46.0      # the whole ship from before and above
@@ -92,6 +96,7 @@ func _aim(now: String) -> void:
 		"hub": cam.look_at_from_position(f * Vector3(3.9, 0.35, -1.5), f * Vector3(1.55, -0.25, 0.15)); fov = 46.0      # close: lamp, axle and engine
 		"stern": cam.look_at_from_position(f * Vector3(1.7, 0.75, 3.1), f * Vector3(0.1, -0.45, 1.65)); fov = 50.0      # close: lid, rams, the tail's root, gills
 		"arch": cam.look_at_from_position(f * Vector3(2.3, 1.55, 2.1), f * Vector3(0.35, 0.95, 0.6)); fov = 46.0      # close: handholds, a wheel, Atlas's dock
+		"under": cam.look_at_from_position(f * Vector3(3.1, -1.35, 3.3), f * Vector3(0.0, -0.75, 0.35)); fov = 58.0      # how she climbs in: the lid, the way, her seat
 		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0
@@ -109,7 +114,7 @@ func _see() -> void:
 	var shot := ""
 	for q in cuts: if t < q[2] and (t >= q[1] or t >= q[1] - 0.6 and shot == ""): shot = q[0]      # (made ready a little early, but never while another shot is running)
 	for i in at_.size(): if t < at_[i] + 0.099: shot = views[i] if t > at_[i] - 1.0 else ""; break
-	if _env("SEAT", "") != "" and (shot == "eyes") != (own == "eyes"): own = shot; g.cam.request("first_person" if shot == "eyes" else "swim")
+	if (_env("SEAT", "") != "" or _env("BOARD", "") != "") and (shot == "eyes") != (own == "eyes"): own = shot; g.cam.request("first_person" if shot == "eyes" else "swim")
 	for q in cuts: if t >= q[1] and t < q[2]: _aim(q[0])
 	for i in at_.size(): if t < at_[i] + 0.099: _aim(views[i]); break
 

@@ -54,7 +54,7 @@ def ram(m,s,node):
     """a ram pulls the tail to its side: the cylinder hangs on the body, the bright rod on the tail"""
     a=Vector(ch.RAM[0]); b=Vector(ch.TJ)+Vector(ch.RAM[1]); a.y*=s; b.y*=s; L=(b-a).length; n='l' if s>0 else 'r'
     def cyl(): J=at(a,b-a); ball('ram_eye',(.036,.036,.036),m['ti'],J,n=16); lathe('ram_body',[(.02,.022),(.03,.032),(.05,.036),(L*.56,.036),(L*.56+.012,.032),(L*.56+.012,.020)],m['graph'],J,n=20,smooth=False); lathe('ram_ring',[(L*.50,.036),(L*.50,.041),(L*.54,.041),(L*.54,.036)],m['ti'],J,n=20,smooth=False)
-    def rod(): J=at(b,a-b); ball('ram_eye',(.034,.034,.034),m['slate'],J,n=16); lathe('ram_rod',[(.02,.0165),(L*.80,.0165)],m['ti'],J,n=14,smooth=False)
+    def rod(): J=at(b,a-b); ball('ram_eye',(.034,.034,.034),m['slate'],J,n=16); lathe('ram_rod',[(.02,.0165),(L*.72,.0165)],m['ti'],J,n=14,smooth=False)
     node('ram_'+n,cyl); node('rod_'+n,rod)
 def details(m):
     tanks(m); holds(m)
