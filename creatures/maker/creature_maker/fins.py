@@ -182,6 +182,13 @@ def fray_depth(fin, nr, su):
     return share[np.clip((su * (Mb - 1)).astype(int), 0, Mb - 2)]
 
 
+def wears(fin):
+    """how much of the worn margin (TAIL_FRAY) a tail or a soft fin has: as much as it gives (cage/fin_fold.py soft, read off its own rays). A trevally's stiff sickle is cut clean from tip to tip on
+    every one of 9 photos; a snapper's or a wrasse's softer fan is worn. Worn alike, the trevally's lobes were saws (27 Dec)."""
+    from .cage.fin_fold import soft
+    L = np.asarray(fin['lens'], float); return soft(L[:, None]) if len(L) >= 6 else 1.0
+
+
 def relaxed_grid(base, top, rows):
     """rows between a root row and a free outline (same column count), each inner point the mean of its neighbours."""
     t = np.linspace(0, 1, rows + 1)[:, None, None]; G = (1 - t) * base[None] + t * top[None]
@@ -1415,7 +1422,7 @@ def build_fins(form, rec, out, tris_left=None):
         fan = None; tail_ = key == 'caudal'
         if LF and LF['rays'] and key not in ('pectoral', 'pelvic') and nr - sp >= 5:      # (a tail, and the soft part of a back or belly fin: how open the fan is here, soft: behind its last spine)
             fs_ = np.clip((ph - max(sp - 1, 0)) / max(nr - 1 - max(sp - 1, 0), 1), 0, 1); soft__ = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else 1.0; fan = tail_open(fs_, tv, tail_) * soft__
-            short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
+            short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (wears(fins[fname]) if tail_ else 1) * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the
@@ -1469,10 +1476,13 @@ def build_fins(form, rec, out, tris_left=None):
                 ray_ = V3[np.abs(UV3[:, 0] - u_) < 1e-5][:, :3]; ray_ = ray_[np.argsort(UV3[np.abs(UV3[:, 0] - u_) < 1e-5][:, 1])]
                 for a__, b__ in zip(ray_[:-1], ray_[1:]):
                     e__ = b__ - a__; k__ = np.clip((w3 - a__) @ e__ / max(float(e__ @ e__), 1e-12), 0, 1); dl = np.minimum(dl, np.linalg.norm(w3 - a__ - k__[:, None] * e__, axis=1))
-            sway_ = 1 + RIM_SWAY * np.sin(tv[m] * 11 + 1) * np.sin(tv[m] * 4.3); a_ = 0.0
+            # (each band sways by its own width, not by all that lies outside it: a hairline inside two broad bands went in waves down the moon wrasse's tail; what lies inside a band that ends in tongues begins
+            # where those end; and they are laid from the innermost out, each right up to the edge: side by side the ground showed between two of them as a pale thread. 27 Dec)
+            way_ = np.sin(tv[m] * 11 + 1) * np.sin(tv[m] * 4.3); a_ = np.zeros(len(w3)); bands_ = []
             for r_ in lead:
-                b_ = a_ + r_['w'] * sway_; k_ = (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if np.any(a_) else 1.0) * np.clip((b_ * (1 + 0.3 * line_[m] * (r_['soft'] > 0.004)) - dl) / r_['soft'] + 0.5, 0, 1); a_ = b_; held[m] = np.maximum(held[m], k_ * (r_['soft'] > 0.004))
-                col[m] = col[m] * (1 - k_[:, None]) + np.array(r_['rgb']) * k_[:, None]
+                b_ = a_ + r_['w'] * (1 + RIM_SWAY * way_); e_ = b_ * (1 + 0.3 * line_[m] * (r_['soft'] > 0.004)); bands_.append((a_, e_, r_)); a_ = e_
+            for a_, e_, r_ in bands_[::-1]:
+                k_ = np.clip((e_ - dl) / r_['soft'] + 0.5, 0, 1); held[m] = np.maximum(held[m], k_ * (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if r_ is not lead[0] else 1.0) * (r_['soft'] > 0.004)); col[m] = col[m] * (1 - k_[:, None]) + np.array(r_['rgb']) * k_[:, None]
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
             de = np.linalg.norm(q - e_, axis=-1); u_ = ph / max(nr - 1, 1); ends = RIM_ENDS + (1 - RIM_ENDS) * np.clip(np.minimum(u_, 1 - u_) / 0.14, 0, 1) ** 0.7; sway = ends * (1 + RIM_SWAY * np.sin(ph * 1.1 + 0.6) * np.sin(ph * 0.37 + 1))

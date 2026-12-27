@@ -141,7 +141,7 @@ def _is_cover(within, arc, ends):
 def _gill_shut(V, VN, faces, tags, took=None):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
-    D = np.zeros_like(V); body, still = [], []; within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
+    D = np.zeros_like(V); body, still, edge = [], [], []; within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
     for f, t in zip(faces, tags):      # from a rim into its own skin
         if t not in SKIN_TAGS: continue
         for v in on.intersection(f): within[v] += V[f].mean(0) - V[v]
@@ -167,11 +167,23 @@ def _gill_shut(V, VN, faces, tags, took=None):
         # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
         way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
         for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, UNDER_END * far) * way * g - UNDER_DEEP * min(1.0, far / 0.013) * n - V[v]
-        body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]
+        body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]; edge += [(X, way * g) for _, X, _, g, _, _ in go]
     if body:
         more = _drawn(V, VN, faces, tags, D, np.array(body), np.array(still)); D += more
+        if len(q): D = _under(V, D, np.where(np.linalg.norm(D, axis=1) > 0)[0], *(np.array(x) for x in zip(*edge)), q, m)
         if took is not None: took += body + np.where(np.linalg.norm(more, axis=1) > 0.2 * UNDER_COVER)[0].tolist()      # (what now lies under the cover, or goes there)
     return D
+
+
+def _under(V, D, moved, X, G, q, m):
+    """what has gone in under a cover stays under it: the cover is a bent shell, and a straight way in from its edge came out through it where it bends most (a grey slot in the snapper's cheek near the
+    foot of its gill, 27 Dec, once the skin ran in 0.016 instead of 0.009). moved: the points asked; X, G: the cover's edge and which way is in; q, m: the skin's faces round about, middle and
+    normal x area. Each point is put UNDER_DEEP (less, close to the edge) below the cover's own face over it. -> D"""
+    t = cKDTree(X); i = t.query(q)[1]; on = ((q - X[i]) * G[i]).sum(1) > 0      # (the faces on the cover's side of its edge)
+    if not on.any() or not len(moved): return D
+    c, n = q[on], m[on] / (np.linalg.norm(m[on], axis=1, keepdims=True) + 1e-15); T = V[moved] + D[moved]; i = t.query(T)[1]; run = ((T - X[i]) * G[i]).sum(1); d, k = cKDTree(c).query(T, min(3, len(c)))
+    d, k = d.reshape(len(T), -1), k.reshape(len(T), -1); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); N = (n[k] * w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-15
+    h = (((T[:, None] - c[k]) * n[k]).sum(-1) * w).sum(1); up = np.where(run > 0, np.maximum(h + UNDER_DEEP * np.clip(run / 0.006, 0, 1), 0), 0); D = D.copy(); D[moved] -= up[:, None] * N; return D
 
 
 def _drawn(V, VN, faces, tags, D, lip, still):
