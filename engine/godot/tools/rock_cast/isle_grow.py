@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""isle_grow.py 0.2.0 (rock cast, 27 Dec 2026): one rock as big as an island, with relief on every side, made to stand mostly buried.
+"""isle_grow.py 0.3.0 (rock cast, 27 Dec 2026): one rock as big as an island, with relief on every side, made to stand mostly buried.
 
 Gary, 27 Dec: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried."
 A boulder shows itself whole, so its copies are found. An island never does: the sand covers most of it, and every depth, turn and tilt uncovers another part. So what counts is relief, everywhere and of every size.
@@ -17,6 +17,9 @@ Other rock of the same size comes out of the same steps, each from something rea
   hook   the whole mass lies along a curve: a spur that takes a bay in its arm
   shell  skins of this thickness (m) have come off its faces in plates, so that none is flat for long; edge = how ragged their edges are
   frail  nothing thinner than this is left (m): it broke off long ago, and what hung on it too
+  cleave what sticks out breaks off along the rock's own joints and beds, [house walls, carts, tables] to 1000 m2 of skin: broad flat faces, ledges and hard edges that all run one way. split = how deep a piece reaches beside its length, crack = another number breaks it elsewhere.
+         (Without it wear and shells leave knobs, and a knob on a big rock is a head, a trunk or a thumb: three blind critics, 27 Dec.) The breaks are found at 0.16 m, so a try at that size shows where they fall
+  wear   how wide an edge has worn round (m, 0.26)
   heads  no beds at all: old coral heads grown into each other, large ones first, smaller ones on them wherever there was room; knob = how wide the youngest heads are (m)
 Same record + seed = same bytes. Metres, Z = across the beds, middle = origin.
 
@@ -166,6 +169,47 @@ def lumps(n, lo, h, Q, s, knob, shell, edge):      # heads run together where th
     return F
 
 
+@njit(parallel=True, cache=True, fastmath=True)
+def split(d, lo, h, M, Q, bend, s):
+    """M = the three directions the rock splits in. Q rows: which of them, which way, where the new face lies, middle and half length of the piece along the other two, tilt along both. The piece past the face is gone, and what stays has corners."""
+    o = d.copy()
+    for i in prange(d.shape[0]):
+        for j in range(d.shape[1]):
+            for k in range(d.shape[2]):
+                v = o[i, j, k]
+                if v < -1.1: continue
+                x, y, z = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h; e = bend * vnoise(x * 0.17, y * 0.17, z * 0.17, s); f = bend * vnoise(x * 0.17 + 5, y * 0.17, z * 0.17, s + 1); g = 0.10 * vnoise(x * 0.7, y * 0.7, z * 0.7, s + 2); c = (M[0, 0] * x + M[0, 1] * y + M[0, 2] * z + e, M[1, 0] * x + M[1, 1] * y + M[1, 2] * z + f, M[2, 0] * x + M[2, 1] * y + M[2, 2] * z + g)
+                for q in range(len(Q)):
+                    a = int(Q[q, 0]); p, r = c[(a + 1) % 3] - Q[q, 3], c[(a + 2) % 3] - Q[q, 4]; t = Q[q, 1] * (c[a] - Q[q, 2]) + Q[q, 7] * p + Q[q, 8] * r; w = min(Q[q, 5] - abs(p), Q[q, 6] - abs(r), Q[q, 9] - t)
+                    if w > -0.4: v = min(v, -min(t, w))
+                o[i, j, k] = v
+    return o
+
+
+def stout(d, h, w):
+    """What the sea has left thinner than this (m) has broken off long ago: no strands, no needles; and a piece that only a strand held has gone with it."""
+    from scipy.ndimage import distance_transform_edt as far, label
+    deep = far(d > 0) * h
+    for q in (0.5, 0.35, 0.25, 0.18):      # (but where such a strand carries a tenth of the rock or more, an arch on its leg, it is not cut)
+        core = deep > q * w; L, m = label(core); n = np.bincount(L.ravel())[1:]
+        if n.max() > 0.9 * n.sum(): break
+    return np.minimum(d, (1.8 * q * w - far(L != np.argmax(n) + 1) * h).astype(np.float32))
+
+
+def cleave(d, lo, h, M, r, rng, band):
+    """What sticks out breaks off along the rock's own joints and beds: broad flat faces with hard edges that all run one way, instead of knobs. First pieces as large as a house wall, last ones as a table; so many of each to 1000 m2 of skin."""
+    out = []
+    for reach, many in zip((5.5, 3.2, 1.8), r['cleave']):
+        s = np.argwhere(np.abs(d) < 0.6 * h); e = d - G.blur(d, max(2, round(0.30 * reach / h))); w = np.clip(e[s[:, 0], s[:, 1], s[:, 2]], 0, None) ** 2 + 1e-12; Q = []; many = round(many * len(s) * h * h / 1000)
+        for _ in range(6 * many):
+            if len(Q) == many: break
+            p = s[rng.choice(len(s), p=w / w.sum())]; w = w * (1 - 0.7 * np.exp(-(((s - p) * h) ** 2).sum(1) / (0.4 * reach) ** 2)); c = M @ (lo + p * h); g = M @ unit(np.array(G.grad(d, *map(float, p), 0.25 * reach / h))); a = int(np.argmax(np.abs(g) * rng.uniform(0.6, 1.0, 3))); y = np.sign(g[a]); R = reach * rng.uniform(0.7, 1.3)
+            if any(G.at(d, *map(float, p + y * M[a] * t * R / h)) > 0 for t in (0.25, 0.5, 0.75, 1.0, 1.3)): continue      # only where nothing stands before it
+            b1, b2 = (a + 1) % 3, (a + 2) % 3; L = [R * (0.35 if b == 2 else 1.0) * rng.uniform(0.7, 1.2) for b in (b1, b2)]; Q.append([a, y, c[a] - y * R * rng.uniform(*r.get('split', [0.06, 0.16])), c[b1], c[b2], *L, *rng.normal(0, 0.07, 2), 1.5 * R]); w = w * (1 - np.exp(-(((s - p) * h) ** 2).sum(1) / (0.8 * R) ** 2))
+        out.append(np.array(Q, float)); d = G.redistance(split(d, lo, h, M, out[-1], 0.5, r['seed'] + 400 + r.get('crack', 0)), h, band)
+    return out
+
+
 def heads(r, S, rng):
     """Old coral heads, each a round cushion on the one before: x y z r, the way it grew, how flat."""
     Q = []
@@ -178,7 +222,7 @@ def heads(r, S, rng):
     return np.array(Q)
 
 
-def grow(r, h=0.12, log=print):
+def grow(r, h=0.12, log=print, raw=False):
     t0 = time.time(); rng = np.random.default_rng(r['seed']); S = np.array(r['size'], float) / 2; U, V, W, left, back, gu, gv, jump = waste(r, rng); t = math.radians(r.get('turn', 12)); q = t + math.radians(r.get('between', 76)); ln = r.get('lean', 0.22); bend = r.get('bend', 1.1)
     A, B, C = unit([math.cos(t), math.sin(t), ln]), unit([math.cos(q), math.sin(q), -0.7 * ln]), unit([0.05, -0.04, 1]); ext = S * [1.12, 1.18, 1.0] + 1.2; n = np.ceil(2 * ext / h).astype(np.int64) + 1; lo = -ext; band = 1.2
     fl = []
@@ -191,17 +235,22 @@ def grow(r, h=0.12, log=print):
         if not out.any(): break
         ext = ext + 2.0 * out; n = np.ceil(2 * ext / h).astype(np.int64) + 1; lo = -ext
     if 'tubes' in r or 'hollow' in r: carve(d, lo, h, passages(r, A, B, S), r['seed'] + 60)
-    if r.get('frail'):      # what the sea has left thinner than this (m) has broken off long ago: no strands, no needles
-        from scipy.ndimage import distance_transform_edt as far, label
-        w = 0.5 * r['frail']; core = far(d > 0) * h > w; L, m = label(core); core = L == np.argmax(np.bincount(L.ravel())[1:]) + 1; d = np.minimum(d, (1.8 * w - far(~core) * h).astype(np.float32))      # (and a piece that only a strand held has gone with it)
+    if r.get('frail'): d = stout(d, h, r['frail'])
     d = G.redistance(d, h, band)
     if r.get('shell') and 'heads' not in r: plates(d, lo, h, r['shell'], r['seed'] + 70, r.get('edge', 0.10)); d = G.redistance(d, h, band)      # (joints and beds alone leave faces as flat as a wall of a house)
+    if r.get('cleave'):
+        M = np.array([A, B, C])
+        if raw: return d, lo
+        c, l = (d, lo) if h > 0.15 else grow(r, 0.16, log, True)      # where it breaks is found on a coarse growth of the same rock, so it breaks there at every cell size
+        for Q in cleave(c, l, max(h, 0.16), M, r, np.random.default_rng(r['seed'] + 90 + r.get('crack', 0)), band): d = G.redistance(split(d, lo, h, M, Q, 0.5, r['seed'] + 400 + r.get('crack', 0)), h, band)
+        if r.get('frail'): d = G.redistance(stout(d, h, 0.5 * r['frail']), h, band)
     b1, b2 = G.blur(d, max(1, round(0.14 / h))), G.blur(d, max(2, round(0.45 / h)))
     # shells off what sticks out: few as large as a car, many as a hand cart
     e = d - b2; s = np.argwhere(np.abs(d) < 0.6 * h); w = np.clip(e[s[:, 0], s[:, 1], s[:, 2]] - 0.06, 0, None) ** 1.4 + 1e-12; Q = []
-    for k in range(r.get('chips', 160)):
+    for k in range(r.get('chips', 0 if 'cleave' in r else 160)):
         p = s[rng.choice(len(s), p=w / w.sum())]; g = unit(unit(np.array(G.grad(d, *map(float, p), 4.0))) + rng.normal(0, 0.35, 3)); big = r.get('chip', 1.5) * (k + 1) ** -0.35; Q.append([*(lo + p * h), *g, 0.30 * big, 2.0 * big]); w = w * (1 - np.exp(-(((s - p) * h) ** 2).sum(1) / (2.0 * big) ** 2))
-    d = G.redistance(chip(d, lo, h, np.array(Q)), h, band); b1, b2 = G.blur(d, max(1, round(0.08 / h))), G.blur(d, max(2, round(0.26 / h))); k = r.get('coarse', 4.0)
+    if Q: d = G.redistance(chip(d, lo, h, np.array(Q)), h, band)
+    b1, b2 = G.blur(d, max(1, round(0.08 / h))), G.blur(d, max(2, round(r.get('wear', 0.26) / h))); k = r.get('coarse', 4.0)
     d = k * late(d / k, b1 / k, b2 / k, lo / k, h / k, r['seed'] + 200, r.get('bed', 0.42), C, r.get('open', 0.03), r.get('pit', 0.5), r.get('swell', 0.022)); d = G.redistance(d, h, 0.6)
     if h < 0.105: k = r.get('fine', 1.7); b1, b2 = G.blur(d, 1), G.blur(d, max(2, round(0.12 / h))); d = G.redistance(k * late(d / k, b1 / k, b2 / k, lo / k, h / k, r['seed'] + 300, 0.36, C, 0.03, 0.45, 0.016), h, 0.6)      # and the same once more, a hand wide
     d = 0.7 * d + 0.3 * G.blur(d, 1)

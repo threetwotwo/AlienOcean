@@ -35,7 +35,8 @@ def block(P, F, c):
 
 
 def grown(path, c):      # the same from a field of isle_grow.py, before the piece is finished: a place can be tried with it (isle_build.py)
-    q = np.load(path); h = float(q['h']); k = max(1, round(c / h)); w = int(np.ceil((REACH + h * k) / h)); a = np.pad(q['d'], w, constant_values=-1.0) > 0; d = (far(~a) - far(a)).astype(np.float32) * h; n = np.array(d.shape) // k; d = d[: n[0] * k, : n[1] * k, : n[2] * k].reshape(n[0], k, n[1], k, n[2], k).mean((1, 3, 5)); return q['lo'] + (0.5 * (k - 1) - w) * h, d, h * k
+    q = np.load(path); h = float(q['h']); k = max(1, round(c / h)); n = np.array(q['d'].shape) // k; d = np.clip(q['d'][: n[0] * k, : n[1] * k, : n[2] * k], -0.5, 0.5).reshape(n[0], k, n[1], k, n[2], k).mean((1, 3, 5)); w = int(np.ceil(REACH / (h * k))) + 1; d = np.pad(d, w, constant_values=-0.5)
+    far_ = (far(d <= 0) - far(d > 0)).astype(np.float32) * h * k; far_ -= np.sign(far_) * 0.5 * h * k; return q['lo'] + (0.5 * (k - 1) - w * k) * h, np.where(np.abs(d) < 0.35, -d, far_), h * k      # near the skin the field knows its distance, farther out it is counted in cells
 
 
 def main():
