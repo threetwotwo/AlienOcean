@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""isle_under.py 0.1.0 (rock cast, 27 Dec 2026): how an island rock must lie in the sand so that something that stands there already stands on rock.
+"""isle_under.py 0.2.0 (rock cast, 27 Dec 2026): how an island rock must lie in the sand so that something that stands there already stands on rock.
 
 A tree, a wreck or a door is where it is; the rock comes to it (LESSONS: "bring the rock to the corals, not the corals to the rock"). An island rock has some 3,000 m2 of skin and shows another part of it at every turn, tilt and depth:
 this program turns each piece a few hundred ways, slides every one of them under the place in steps of 80 cm at eight depths, and keeps the burials that do what the place asks.
@@ -10,7 +10,8 @@ usage: isle_under.py <level folder> <pieces folder> <ask.json> <out.json> --piec
              "low":  [[x, y, most], ...],         here rock may stand no higher than `most` over the sand, 0 = none to be seen (a way, a door, another tree's foot)
              "top":  [1.5, 2.5],                  its highest place, m over the sand
              "area": [30, 150],                   how much of it shows, m2
-             "face": [x, y]}                      toward here its broken side should look (she comes from there)
+             "face": [x, y],                      toward here its broken side should look (she comes from there)
+             "relief": 0.03}                      what a centimetre of steps and gullies in the shown rock is worth, for a low back that is looked down upon; 0 = not asked
 Writes the best, unlike each other, as rows for a part's "stones" ({"piece", "at"}), each with its numbers. Then look at them in clay: numbers don't see a face.
 """
 import argparse, json, os, sys
@@ -78,6 +79,11 @@ def step(E, way):
     e = np.clip(E, 0, 6); gx, gy = np.gradient(e, C); return float(((np.hypot(gx, gy) > 1.2) & (-(gx * way[0] + gy * way[1]) > 0.3 * np.hypot(gx, gy))).sum() * C * C)
 
 
+def relief(E):
+    """cm the shown rock stands off its own smooth shape, 2 m wide: steps, gullies, broken edges. A back with little of it reads as poured clay under corals, however well it fits their feet (the garden's start, 27 Dec)."""
+    up = E > .05; e = np.clip(E, 0, 6); n = nd.gaussian_filter(up.astype(float), 2.0); return float(100 * np.abs(e - nd.gaussian_filter(e * up, 2.0) / np.maximum(n, .05))[up].mean()) if up.any() else 0.0
+
+
 def main():
     ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('level', 'folder', 'ask', 'out')]; ap.add_argument('--pieces', required=True); ap.add_argument('--tries', type=int, default=400); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--best', type=int, default=8); ap.add_argument('--scale', default='.4,.9'); ap.add_argument('--beside', default=''); a = ap.parse_args()
     q = json.load(open(a.ask)); sand = Sand(a.level); mid = np.array(q['middle'], float); n = int(2 * REACH / C); o = mid - REACH; X, Y = np.meshgrid(o[0] + (np.arange(n) + .5) * C, o[1] + (np.arange(n) + .5) * C, indexing='ij'); Z = sand(X, Y); edge = (np.hypot(X - mid[0], Y - mid[1]) > REACH - 1.2).astype(float)
@@ -92,13 +98,13 @@ def main():
         V = P[p] @ M.T; lo, H = above(V, C); s, sx, sy, z = slides(H, Z, W, L, band, area, top, 0.0, edge, STEP, DEPTHS)
         if s <= 0: continue
         at = np.array([*(o - lo - np.array([sx, sy]) * C), z]); i, j = np.arange(n) + sx, np.arange(n) + sy; E = np.where((i[:, None] >= 0) & (i[:, None] < H.shape[0]) & (j >= 0) & (j < H.shape[1]), H[np.clip(i, 0, H.shape[0] - 1)][:, np.clip(j, 0, H.shape[1] - 1)] - Z + z, -1.0).clip(-1, 9)
-        s -= 1.6 * max(knobs(E) / max((E > .05).sum() * C * C, 1) - 0.05, 0); s += 0.03 * min(step(E, face), 12) if face is not None else 0; got.append((s, p, k, np.c_[M, at], E))
+        s -= 1.6 * max(knobs(E) / max((E > .05).sum() * C * C, 1) - 0.05, 0); s += 0.03 * min(step(E, face), 12) if face is not None else 0; s += q.get('relief', 0) * min(relief(E), 12); got.append((s, p, k, np.c_[M, at], E))
     got.sort(key=lambda g: -g[0]); keep = []
     for g in got:      # one after another, but none that shows nearly the same rock as a better one
         if all(np.abs(np.clip(g[4], 0, 3) - np.clip(h[4], 0, 3)).sum() > 0.5 * np.clip(g[4], 0, 3).sum() for h in keep): keep.append(g)
         if len(keep) == a.best: break
     rows = []
-    for s, p, k, A, E in keep: up = E > .05; rows.append({'piece': p, 'at': [round(float(x), 5) for x in A.ravel()], 'coat': 'earth', 'score': round(float(s), 2), 'scale': round(k, 2), 'rock under the feet': round(float((W * ((E > band[0]) & (E < band[1]))).sum() / W.sum()), 2), 'highest m': round(float(E.max()), 2), 'shows m2': round(float(up.sum() * C * C)), 'knobs m2': round(knobs(E), 1), **({'broken face m2': round(step(E, face), 1)} if face is not None else {})}); print(p, {k: v for k, v in rows[-1].items() if k not in ('piece', 'at', 'coat')})
+    for s, p, k, A, E in keep: up = E > .05; rows.append({'piece': p, 'at': [round(float(x), 5) for x in A.ravel()], 'coat': 'earth', 'score': round(float(s), 2), 'scale': round(k, 2), 'rock under the feet': round(float((W * ((E > band[0]) & (E < band[1]))).sum() / W.sum()), 2), 'highest m': round(float(E.max()), 2), 'shows m2': round(float(up.sum() * C * C)), 'knobs m2': round(knobs(E), 1), 'relief cm': round(relief(E), 1), **({'broken face m2': round(step(E, face), 1)} if face is not None else {})}); print(p, {k: v for k, v in rows[-1].items() if k not in ('piece', 'at', 'coat')})
     json.dump({'stones': rows}, open(a.out, 'w'), indent=0); print('%d of %d turns fit' % (len(got), a.tries))
 
 
