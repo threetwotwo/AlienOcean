@@ -44443,6 +44443,41 @@
    "bytes": 268244,
    "store": "project files assets/world/coral_trees_rocks_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_green_b.glb",
+   "md5": "1e2eeebdcf6530efa0825f847b588db5",
+   "bytes": 1139544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_green_b.glb",
+   "md5": "1e2eeebdcf6530efa0825f847b588db5",
+   "bytes": 1139544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_ledge_a2_b.glb",
+   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
+   "bytes": 1451304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_ledge_a2_b.glb",
+   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
+   "bytes": 1451304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_own_green_b_x7_y-252.glb",
+   "md5": "dcde280dd294e8919a0519a52bd4ba8c",
+   "bytes": 2609076,
+   "store": "project files assets/world/calm_garden_parts_r1/",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
   }
  ]
 }

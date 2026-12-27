@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, rock thread): a part of a finished rock goes under the sand
+- What you will see and why: `CHANGELOG.md` of the repository. `tools/rock_cast/part_under.py` 0.1.0 with `garden_parts.json`; `adapters/godot/scene_place.gd`: a stone's row may name `skin`, the piece whose maps it wears.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship picks her up, and its cabin has a back
 - What you will see: she asks to get in and the ship glides to her; she sits 3 to 5 s later in deep water, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in. The back of the sofa, which one always looks at, is a dark shell that carries pale cushions.
 - How: `core/m09_vessel/aboard.gd` _meet() drives the ship so that her next point round the hull comes to her; her place is kept in the ball's frame, not the hull's (her eye jumped 170 to 600 mm when the ship moved).
