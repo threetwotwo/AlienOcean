@@ -45,12 +45,13 @@ class Shrimp:
         return mid
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
-    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, **k):
+    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, **k):
         q = '_l' if sd > 0 else '_r'; pts = [side(p, sd) for p in pts]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); n_ = len(radii)
         for j in range(n_):
             a, b = pts[j], pts[j + 1]; d = unit(b - a); n = names[j] + q; s.bone(n, first if j == 0 else names[j - 1] + q, a); r0, r1 = radii[j]; last = j == n_ - 1; ln = np.linalg.norm(b - a); lo, hi = a - d * r0 * (.9 if j else .3), b + d * (0 if last else r1 * .75)
             bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * .045 * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * 1.20), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
-            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * 1.12, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), 2., (.06, .10) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+            if stout: prof = _fn(A([(0, r0 * .78), (.14, r0 * .92), (.45, lerp(r0, r1, .5) * 1.10), (.80, r1 * 1.06), (.93, r1 * 1.08), (1, r1 * .86)] if not last else [(0, r0 * .85), (.18, r0 * 1.0), (.55, r0 * .72), (.9, r0 * .28), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
+            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), 2., ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
@@ -138,9 +139,9 @@ class Shrimp:
         hull = gaussian_filter(grey_closing(hull, 7), 1.2); C, w = getattr(coats, 'inside_' + s.r['id'])(X, Z, s); w = np.minimum(w, hull - .03); return np.concatenate([C, np.stack([hull, np.clip(w, 0, 1), 0 * w], -1)])
     SOLIDS = {'thorax': ['thorax'], 'a2': ['a1', 'a2'], 'a4': ['a3', 'a4'], 'a6': ['a5', 'a6'], 'tail': ['tail', 'faninner_l', 'faninner_r', 'fanouter_l', 'fanouter_r']}
 
-def main():
+def main(kind=None):
     ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=3); ap.add_argument('--shape', action='store_true'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rec = json.load(open(os.path.join(HERE, 'records', a.record + '.json')))
-    s = Shrimp(rec, a.seed).make(); W = H = 1024 if a.shape else 2048; pics = []
+    s = (kind or Shrimp)(rec, a.seed).make(); W = H = 1024 if a.shape else 2048; pics = []
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
     if not a.shape and rec.get('clear', True): png(a.out + '/inside.png', s.inside(), True); pics.append(a.out + '/inside.png')

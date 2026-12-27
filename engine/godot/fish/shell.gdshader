@@ -22,11 +22,13 @@ uniform float organ_k = 9.0;
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 varying vec3 kind;
+varying float jelly;                    // 1 on soft clear flesh with nothing in it (an anemone's fingers)
 varying vec4 spot;                     // where this skin lies in the body at rest (x forward, y left, z up), w = 1 on a clear piece
 
 void vertex() {
 	kind = COLOR.rgb;
 	spot = vec4(UV2.x, (COLOR.a - 0.1) / 0.45 - 1.0, UV2.y, inside_box.z > inside_box.x && COLOR.a > 0.05 ? 1.0 : 0.0);
+	jelly = inside_box.z <= inside_box.x && COLOR.a > 0.05 ? 1.0 : 0.0;
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE
 	PORT_VIEW(cl_wpos);
 }
@@ -49,7 +51,7 @@ void fragment() {
 	float pale = smoothstep(0.25, 0.7, min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)));
 	cl_dalb *= mix(vec3(1.0), vec3(1.0, 0.84, 0.76), pale * (1.0 - wet) * 0.8 * (1.0 - kind.g)) * mix(vec3(1.0), vec3(0.84, 0.89, 1.0), pale * (1.0 - wet) * 0.45 * edge * edge);      // where plates face each other the light goes to and fro in warm flesh
 	cl_dalb = mix(cl_dalb, vec3(0.62, 0.86, 0.98), 0.6 * pale * kind.r * smoothstep(0.2, 0.9, edge));
-	float glass = (1.0 - spot.w) * smoothstep(0.3, 0.6, kind.r) * (1.0 - pale) * (1.0 - wet) * smoothstep(0.10, 0.28, cl_dalb.g / max(cl_dalb.r, 0.01));      // (dense red pigment shuts it) a clear flank: deep and warm where the eye looks straight into it, light where it looks along the skin
+	float glass = (1.0 - spot.w) * smoothstep(0.3, 0.6, kind.r) * (1.0 - pale) * (1.0 - wet) * smoothstep(0.10, 0.28, cl_dalb.g / max(cl_dalb.r, 0.01)) * (1.0 - jelly);      // (dense red pigment shuts it) a clear flank: deep and warm where the eye looks straight into it, light where it looks along the skin
 	cl_dalb *= mix(vec3(1.0), mix(vec3(0.95, 0.80, 0.66), vec3(1.75, 1.75, 1.70), smoothstep(0.08, 0.62, edge)), glass);
 	// A clear body is not a painted surface: the eye's ray goes in, bends at the shell, and gathers flesh and organs until it leaves on the far side. Short ways (the rim) let the water through.
 	vec3 gone = vec3(0.0);
@@ -62,6 +64,9 @@ void fragment() {
 			float k = (flesh_k + org) * in_, a = 1.0 - exp(-k * DT); sum += left * a * mix(flesh, textureLod(inside_tex, at, 0.0).rgb, org / (flesh_k + org)) * mix(1.0, 0.72, float(i) / 12.0); left *= 1.0 - a; way += in_ * DT; q += e * DT;
 		}
 		cl_dalb = mix(sum, cl_dalb, skin.a); gone = left * (1.0 - skin.a) * pow(vec3(0.97, 0.74, 0.36), vec3(way * 2.4)) * 1.5; cl_bl = max(cl_bl, 1.0 * (1.0 - skin.a));
+	}
+	if (jelly > 0.5) {      // soft flesh: water shines through its middle, light gathers in its skin where one looks along it
+		float thin = 1.0 - skin.a; cl_dalb = mix(cl_dalb, cl_dalb * vec3(1.10, 1.12, 1.06) + 0.10, thin * smoothstep(0.35, 0.95, edge)); gone = thin * mix(vec3(0.62), vec3(0.22), smoothstep(0.2, 0.9, edge)) * (0.45 + 0.9 * cl_dalb); cl_dalb *= 1.0 - 0.55 * thin * (1.0 - smoothstep(0.3, 0.9, edge)); cl_bl = max(cl_bl, 1.0);
 	}
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice
 	float ao = screen_ao(SCREEN_UV) * kind.g;
