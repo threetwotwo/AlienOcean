@@ -26,7 +26,7 @@ def curve(pts):
     c = lambda t: f(np.clip(t, 0, 1)); c.length = L; c.d = lambda t: unit(g(np.clip(t, 0, 1))); return c
 
 class Surface:
-    """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name, weight), ...]; paint(P, u, v) -> (colour, relief height);
+    """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name or an array of names, weight), ...]; paint(P, u, v) -> (colour, relief height);
     thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin)"""
     def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False):
         s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear      # clear: a window into the body (the shader looks inside it)
@@ -163,7 +163,7 @@ def build(surfs, bones, R, W, H, k, far=False):
             nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])
             near = np.abs(uu - kn[j]) < .035; w_ = ss((uu - kn[j]) / .035, -1, 1); J[:, 0] = np.where(near, n_[j - 1], n_[i]); J[:, 1] = np.where(near, n_[j], 0); Wt[:, 0] = np.where(near, 1 - w_, 1); Wt[:, 1] = np.where(near, w_, 0)
         elif callable(s.bone):
-            for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b]; Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
+            for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b] if isinstance(b, str) else np.vectorize(names.get)(b).ravel(); Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
         for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True))): o.append(a)
         F.append(f + at); at += len(p); tris[s.name] = len(f)
