@@ -6,6 +6,15 @@
 - `vessel_rig.gd` on_skin(): the balls the hull is felt with are rounder than the hull, so the mark goes to what stands out farthest towards the rock there. `VesselRig._lived` carries the scars from place to place; the game has no saved game yet, `told()` / `retold()` are ready for one. AO_SHIP_SCARS=0 turns it off.
 - Cost: a knock .8 ms, handing the box to the picture .5 ms, a tick without a knock 2 us (cloud). Test: test_ship_scars.gd (faults beside, forgets). To look at it: tools/ship_look.gd SCARS=...
 
+## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
+- `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
+- `tools/girl_light/hands.py` BALL: one shape per hand that fills the hollow under a closed thumb (blend shapes ball_l, ball_r on girl_hands_LOD0 and 1); `adapters/godot/girl_model.gd` _thumbs drives it, `look/girl_light.gdshader` shut flattens the palm's painted lines. Store: light_r13.tar.
+
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- In the game on Gary's card of 27 Dec, "Yes, put them in" (before, on the leaning trees: "Need rock work."). What it brings: a low shoulder of rock beside the way, clear of every root, and behind it a taller one with 33 fallen stones, sand drifted against both: `sandboxes/coral_trees/rocks.json`, sand and light grid in assets/world/coral_trees_rocks_r7.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
 - What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
 - How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.
