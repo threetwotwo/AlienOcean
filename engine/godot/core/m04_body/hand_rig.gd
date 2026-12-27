@@ -41,6 +41,7 @@ const THUMB_IN := Vector2(0.0, 14.0)       # deg, open .. closed: her own thumb 
 const THUMB_UNDER := Vector2(-4.0, 40.0)   # under the palm,
 const THUMB_BEND := Vector2(2.0, 34.0)     # and in both its joints
 const OWN_CURL := 0.80                     # her own hand rests more open than the mitt these numbers were found on,
+const OWN_LONG := Vector2(0.065, 0.64)     # but a stroke makes it long, never flat (least curl, what is added of the curl asked for),
 const OWN_ROW := [-0.10, -0.01, 0.06, 0.11]      # the index finger longest, each one after it a little more bent
 const OWN_APART := 0.16                    # and its fingers never press each other: the least spread
 ## joint angles (deg) at curl 0 (open) and curl 1 (closed); DIP follows PIP
@@ -371,7 +372,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var kn: Vector2 = f[1]
 			var lens: Array = f[2]
 			var rad: float = f[3]
-			var c := clampf((curl[k] + float(f[5]) * (0.5 + curl[k])) if not own_thumb else (curl[k] * OWN_CURL + float(OWN_ROW[PLACE[nm]]) * (0.5 + curl[k])), 0.0, 1.0)
+			var c := clampf((curl[k] + float(f[5]) * (0.5 + curl[k])) if not own_thumb else (maxf(curl[k] * OWN_CURL, OWN_LONG.x + OWN_LONG.y * curl[k]) + float(OWN_ROW[PLACE[nm]]) * (0.5 + curl[k])), 0.0, 1.0)
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
 			var abd: float = float(f[4]) * ((maxf(spread[k], OWN_APART) if own_thumb else spread[k]) - 0.15) * 1.8
