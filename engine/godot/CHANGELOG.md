@@ -4,6 +4,11 @@
 - Not in the game before Gary has seen it (Gary, on the leaning trees: "Need rock work."). What it brings: a stepped bed under each of the two leaning trees, a long low spine from their gate toward the hollow giant, a tall mark of leaning layers off the way with 41 fallen stones, sand drifted against all of it: `sandboxes/coral_trees/rocks.json`, sand in assets/world/coral_trees_rocks_r2.
 - Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
 - tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.7.0 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+## 0.6.0-dev (27 Dec 2026, speed thread): a place's drawing programs are built once again
+- What you will see: nothing in the picture (the garden at her start: the same to the pixel). Loading asks for half the programs, and none is built anew behind the first moments of play.
+- Cause: since PR 797 a place draws a few small pictures while it loads (FirstPicture.rest), but the level's own settings (shader_numbers.gdshaderinc) were put in only afterwards. All that reads them was built with the lagoon's numbers, then again with the garden's: 3,972 program parts, now 2,028; 24 GB in the cloud, now 17.
+- Mend: BlockoutLevel.build gives the level's light and ground to WorldRoot.take_level before the place's first thing is there; FirstPicture.rest writes what is due first. `tests/test_place_numbers.gd` (nightly) fails if a number changes after that.
+- tools/perf_runner/mac_session.sh: step garden_bare (without loose suit, backpack and shade-seeking fish); garden_old also takes back the mirror's cut.
 
 ## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
 - What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.

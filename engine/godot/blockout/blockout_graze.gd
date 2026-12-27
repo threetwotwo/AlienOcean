@@ -50,8 +50,13 @@ func _places() -> Array:
 		elif _tries == TRIES: push_warning("graze: no room to pick on the stone at %s" % [q])
 	return out
 
-var _wait := 0; var _asked := 0; var _tries := 0; const TRIES := 20      # the rock may stand only some ticks after the level is ready: look again twice a second, ten seconds long
-## The world's rock must stand: at the first tick.
+var start_ms := 0.0; var _wait := 0; var _asked := 0; var _tries := 0; const TRIES := 20      # the rock may stand only some ticks after the level is ready: look again twice a second, ten seconds long
+## The world's rock must stand. It does once the level is built, so the place is made ready while she still waits for it (GameRoot.register_plug; at the first tick it cost her three pictures, 27 Dec); what is not
+## there yet is looked for again as the game runs (plug_tick).
+func plug_ready(_services) -> void: _look()
+func _look() -> void:
+	var u := Time.get_ticks_usec(); _wait = 30; _tries += 1; _start(); start_ms = (Time.get_ticks_usec() - u) / 1000.0
+	if school == null and _tries == TRIES: push_warning("graze: no stone here with room to pick at, so no school")
 func _start() -> void:
 	add_to_group("observe_subjects"); net = Graze.Ground.new(_floor); graze.floor_y = net.y; graze.clear = _clear; graze.top_y = _y0; var places := _places(); var sh := SphereShape3D.new(); sh.radius = 0.085; var room := PhysicsShapeQueryParameters3D.new(); room.shape = sh; room.collision_mask = 1
 	for q in places:                         # no room for a body in a corner between two stones
@@ -66,14 +71,11 @@ func _start() -> void:
 
 ## The sand under the way they will cross is felt for now, while the place is still being made ready, not with 11,000 rays as they swim: the same corners of the same net, asked earlier.
 const LANE := 1.1      # m to each side of the straight way
-var start_ms := 0.0
 func _feel_way() -> void:
 	if graze.cross.is_empty(): return
-	var u := Time.get_ticks_usec()
 	for k in graze.cross.ends:
 		var a: Vector3 = graze.patches[int(k)].c; var b: Vector3 = graze.cross.at; var on := Vector3(b.x - a.x, 0, b.z - a.z); var side := on.normalized().cross(Vector3.UP); var n := ceili(on.length() / 0.1); var m := ceili(LANE / 0.1)
 		for i in n + 1: for j in range(-m, m + 1): var q := a + on * (float(i) / n) + side * (j * 0.1); net.y(q.x, q.z)
-	start_ms = (Time.get_ticks_usec() - u) / 1000.0
 
 func far() -> bool:
 	for q in graze.patches: if _eye.distance_to(q.c) < FAR_M: return false
@@ -88,8 +90,7 @@ func plug_tick(dt: float, services) -> void:
 	if school == null:
 		_wait -= 1
 		if _wait > 0 or _tries >= TRIES: return
-		_wait = 30; _tries += 1; _start()
-		if school == null and _tries == TRIES: push_warning("graze: no stone here with room to pick at, so no school")
+		_look()
 		if school == null: return
 		u = Time.get_ticks_usec()      # (making the place ready is no tick's work: start_ms)
 	var s = school.sim
