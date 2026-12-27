@@ -130,7 +130,9 @@ func _ring_step(t: float) -> void:
 		var q: Array = _pops[k]
 		if q[0] > t: continue
 		_pops.remove_at(k); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
-		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5), float(q[0]))
+		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4), float(q[0]))
+		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
+			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
 	RenderingServer.global_shader_parameter_set("bub_now", t - epoch)
 
 func ring(p: Vector3, hard: float, t: float) -> void:
@@ -166,7 +168,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	var tau := BM.jet_tau(a_mm)
 	var a_cap := BM.grown(a0, wy - p.y, wy - cap)
 	var t_cap := BM.time_to_cap(p.y, v.y, a_cap, w, tau, cap, draft)
-	var dwell := rng.randf_range(0.03, 0.6) if kind == 0 else rng.randf_range(3.0, 8.0)
+	var dwell := rng.randf_range(0.10, 0.6) if kind == 0 else rng.randf_range(3.0, 8.0)
 	var t_end := minf(t_cap + dwell, most)
 	var i := slot
 	slot = (slot + 1) % SLOTS
@@ -201,11 +203,11 @@ func froth(p: Vector3, v: Vector3, r: float, thick: float, life: float, t: float
 func gulp(p: Vector3, v: Vector3, air: float, t: float, source := "exhale", cap := NAN, kind := -1) -> void:
 	var k := pow(maxf(air, 0.05), 1.0 / 3.0)
 	if is_nan(cap): var cp := find_cap(p); cap = cp.y; kind = cp.kind
-	emit(p, v * 0.9, _log_uniform(8.5, 11.0) * k, t, cap, kind, source, MAX_LIFE, 0.10)
+	emit(p, v * 0.9, _log_uniform(9.5, 12.0) * k, t, cap, kind, source, MAX_LIFE, 0.10)
 	for j in int(round(lerpf(3.0, 6.0, rng.randf()) * k)):
-		emit(p + _ball(0.012 * k), v * rng.randf_range(0.6, 1.0) + _ball(0.10), _log_uniform(2.8, 5.6) * k, t + rng.randf() * 0.10, cap, kind, source, MAX_LIFE, rng.randf_range(0.08, 0.20))
+		emit(p + _ball(0.012 * k), v * rng.randf_range(0.6, 1.0) + _ball(0.10), _log_uniform(3.4, 6.6) * k, t + rng.randf() * 0.10, cap, kind, source, MAX_LIFE, rng.randf_range(0.08, 0.20))
 	for j in int(round(lerpf(5.0, 9.0, rng.randf()) * k)):
-		emit(p + _ball(0.016 * k), v * rng.randf_range(0.4, 1.0) + _ball(0.13), _log_uniform(0.7, 1.8), t + rng.randf() * 0.16, cap, kind, source, MAX_LIFE, rng.randf_range(0.03, 0.14))
+		emit(p + _ball(0.016 * k), v * rng.randf_range(0.4, 1.0) + _ball(0.13), _log_uniform(0.9, 2.6), t + rng.randf() * 0.16, cap, kind, source, MAX_LIFE, rng.randf_range(0.03, 0.14))
 	froth(p + v * 0.03, v * 0.8, 0.032 * k, 0.75, rng.randf_range(0.5, 0.8), t, source + "_froth")
 
 ## a whole breath at once (the lab): gulps close together at first, then apart
@@ -334,7 +336,7 @@ func _exhale(h0: Transform3D, h1: Transform3D, vel: Vector3, ta: float, tb: floa
 	var p := h * (Vector3(VENT.x if _side == 1 else -VENT.x, VENT.y, VENT.z) + Vector3(0, cos(a), sin(a)) * PETAL)
 	if old_nose: p = h * Vector3(0, -0.018, -0.088)
 	_head = h
-	gulp(p, out * rng.randf_range(0.30, 0.42) + h.basis.z.normalized() * 0.08 + vel * 0.35, air, lerpf(ta, tb, f))
+	gulp(p, out * rng.randf_range(0.60, 0.85) + h.basis.z.normalized() * 0.08 + vel * 0.35, air, lerpf(ta, tb, f))
 
 func _on_splash(p: Vector3, impact: float, into: bool) -> void:
 	_splashes.append([p, impact, into])
@@ -347,6 +349,8 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		var n := int(clampf(25.0 + 10.0 * impact, 25.0, 70.0))
 		var c := Vector3(p.x, wy - 0.3, p.z)
 		emit_burst(c, 0.45, n, Vector3(0, -0.35 * impact, 0), 0.35, 1.2, 9.0, t, t + 0.25, "plunge")
+		var cp := find_cap(c)
+		for k in int(26.0 * hard): emit(Vector3(p.x, wy - 0.12, p.z) + _ball(0.10) * Vector3(1, 0.4, 1), Vector3(rng.randfn() * 0.25, -rng.randf_range(0.3, 1.7) * hard, rng.randfn() * 0.25), _log_uniform(4.0, 10.0), t + rng.randf() * 0.25, cp.y, cp.kind, "plunge", MAX_LIFE, -0.25)      # the air that comes out of the froth in pieces
 		for k in int(14.0 * hard) + 6:
 			var off := _ball(0.11); off.y = 0.0; var mid := exp(-off.length_squared() / 0.03); var late := rng.randf()
 			froth(Vector3(p.x, wy - 0.10, p.z) + off, Vector3(off.x * 1.1, -(0.35 + 1.9 * mid * (1.0 - 0.6 * late)) * hard, off.z * 1.1), rng.randf_range(0.09, 0.20), rng.randf_range(0.6, 0.95), rng.randf_range(0.8, 2.0), t + late * 0.22, "plunge_froth", 0.42)

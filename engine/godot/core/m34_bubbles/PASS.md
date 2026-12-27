@@ -15,7 +15,7 @@ What Gary would notice first if it looked fake:
 | Her breath: 15 to 80 bubbles, by both ears, none through the glass | astray under 2 % | B3 |
 | Rings where they open | 3 or more in 5 breaths | B3 |
 | A roof stops them | 90 % and more | B5 |
-| A dive: bubbles go down first | 70 % and more | B6 |
+| A dive: 25 to 110 bubbles, going down first | 70 % and more | B6 |
 | Cost in the game's step | under .25 ms | B9 |
 | Values handed from corner to pixel | 9 of its own (an Apple chip takes 15 beside Godot's 16) | tests/test_shader_slots.gd |
 

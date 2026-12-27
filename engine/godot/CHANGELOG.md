@@ -5,6 +5,7 @@
 - Cause of the old look: every bubble was a clean egg, so big ones read as marbles; bubbles of 1 to 3 mm cannot be seen from the player's camera; a dive let go of ten bubbles, where real water takes down more air than can be counted.
 - Shape (look/bubble.gdshader 0.2.0): one field for the skin (slow swells, ripples, a torn underside) that outline, mirror and lens all follow. Froth = air too fine to draw one by one, a third kind in the same ring of 2048 places.
 - Sources (adapters/godot/bubbles.gd 0.2.0): gulp(), froth(), breath from VENT by turns left and right along her breath's own curve; a gulp drags water up with it (draft, core/m34_bubbles/bubble_motion.gd). Her kick, her surfacing and the whale's rise carry froth. _jets is as it was.
+- Second pass after an independent critique: outlines darker and crowns with a small sun glint, so a bubble shows over bright sand as well; the breath leaves clear of her hair; 26 bigger bubbles come out of a dive's froth; no two rings alike, and beads ride a moment where a big one opened.
 - Rings (look/pop_rings.gdshaderinc): up to 8 at once, added to the slope of the waves in sea_top and sea_under.
 - Checks: core/m34_bubbles/PASS.md, tests/run_bubbles.sh (breath at the ears, both sides, rings; planted fault nose). Quick stages: tools/bubble_lab.gd, tools/bubble_girl.gd.
 

@@ -70,6 +70,8 @@ varying vec3 v_wp;
 uniform float belly_k = 0.40;      // the sand's light on a bubble's underside: lit from above, a bubble reads as one round thing; at 1 it is two bands of equal white
 uniform float crown_k = 2.2;        // the sky in a bubble's crown: the lens of a camera makes the brightest thing in the picture glow, ours is held back by the film curve
 uniform float silver_k = 0.70;
+uniform float rim_k = 0.55;        // how dark its outline is: there the skin mirrors deep water, never the sky, and over bright sand that dark line is what shows a bubble
+uniform float glint_k = 2.8;       // the sun and the bright sky near it, small on the shoulder that faces them, from wherever you look
 uniform float froth_k = 0.62;      // how white froth is
 const float DRAFT_S = 1.2;
 
@@ -144,7 +146,7 @@ vec3 bub_env(vec3 d, float z, float sig) {
 	vec3 L;
 	if (d.y > 1e-3) {
 		float s = min(z / d.y, 400.0);
-		float win = clamp((d.y - COS_C) / 0.012 + 0.5, 0.0, 1.0);
+		float win = smoothstep(-0.07, 0.07, d.y - COS_C);      // (the waves overhead blur the window's edge)
 		vec3 sky = vec3(water_ek0 / (PI * 0.5628));
 		vec3 mir = w_glow(vec3(d.x, -d.y, d.z), 0.02, 400.0);
 		L = w_glow(d, z, s) + exp(-c * s) * mix(mir, sky * crown_k, win);
@@ -155,7 +157,7 @@ vec3 bub_env(vec3 d, float z, float sig) {
 	} else if (d.y < -1e-3) {
 		float fd = w_floor_dist(d, z);
 		fd = fd < 0.0 ? 400.0 : min(fd, 400.0);
-		L = w_glow(d, z, fd) + exp(-c * fd) * w_floor_nits() * belly_k;
+		L = w_glow(d, z, fd) + exp(-c * fd) * mix(vec3(dot(w_floor_nits(), vec3(0.2126, 0.7152, 0.0722))) * vec3(0.72, 1.04, 1.10), w_floor_nits(), 0.4) * belly_k;
 	} else {
 		L = w_glow(d, z, 400.0);
 	}
@@ -196,6 +198,10 @@ vec3 veil(vec3 v, vec3 N, float z) {
 	float e = 1.0 - clamp(-dot(v, N), 0.0, 1.0);
 	return silver_k * vec3(0.80, 0.95, 1.0) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));
 }
+float glint(vec3 v, vec3 N, float z) {
+	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
+	return glint_k * smoothstep(0.93, 0.992, c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+}
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
 vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out float miss, out float tr) {
@@ -215,7 +221,9 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	float ci = -dot(v, N);
 	if (ci < 0.02) { N = normalize(N - v * (ci - 0.02)); ci = 0.02; }      // a fold turned away from the eye: seen edge on
 	float F1 = fresnel(ci, NW); vec3 R = v + 2.0 * ci * N, Lr = bub_env(R, z, sig) + (big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0)), t1 = refract(v, N, NW);
-	if (F1 >= 1.0 || dot(t1, t1) < 1e-6) return Lr;
+	float rim = 1.0 - rim_k * smoothstep(0.62, 0.95, 1.0 - ci) * (1.0 - 0.75 * smoothstep(0.1, 0.8, N.y));
+	vec3 gl = vec3(glint(v, N, z)); Lr *= rim;
+	if (F1 >= 1.0 || dot(t1, t1) < 1e-6) return Lr + gl;
 	float s2 = far_s(Tt, x1, t1); mat3 T2 = Tt;
 	if (dot(x1 + s2 * t1, ax) < 0.0) { s2 = far_s(Tb, x1, t1); T2 = Tb; }
 	vec3 y2 = normalize(T2 * (x1 + s2 * t1)), g2 = vec3(0.0); if (live) skin(y2, g2);
@@ -223,10 +231,10 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	// what passes through both walls is the world behind the bubble: it is let through from the frame already drawn
 	// (alpha), not re-made from the water's light model, so a bubble over sand shows that sand, caustics and all
 	// (Gary 28 Nov: seen from above, bubbles read as opaque discs of the model's mean floor colour)
-	tr = (1.0 - F1) * (1.0 - F2);
+	tr = (1.0 - F1) * (1.0 - F2) * rim;
 	vec3 in_ = reflect(t1, -N2);                 // the far wall's own mirror: a second, softer glint low in the dome
 	vec3 vl = big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0); tr *= 1.0 - 0.18 * big_v;
-	return F1 * (Lr - vl) + vl + (1.0 - F1) * F2 * bub_env(in_, z, sig * 1.5);
+	return F1 * max(Lr - vl, vec3(0.0)) + vl * rim + gl + (1.0 - F1) * F2 * bub_env(in_, z, sig * 1.5) * rim;
 }
 
 // FROTH: air too fine to draw bubble by bubble. A soft ball of it, thick in its middle, torn at its edge, that thins as its bubbles leave; near the eye it is
@@ -339,7 +347,7 @@ void vertex() {
 			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)), -1.0);
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = big;
-			v_lump = vec4(0.090 * big, 0.085 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
+			v_lump = vec4(0.090 * big, 0.060 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
 		}
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];
 		v_rpx = rpx; v_z = z; v_wp = wp;
@@ -364,7 +372,7 @@ void fragment() {
 		float h = sqrt(max(1.0 - r2 * (1.0 + 1.5 * max(0.62 - n, 0.0) * 2.0), 0.0));
 		float body = h * h * smoothstep(0.16, 0.86, n + 0.30 * h - 0.10 - 0.36 * (1.0 - v_froth.y)), thick = body * v_froth.y;
 		vec2 b0 = beads(q * R, 0.0055, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
-		float haze = 1.0 - exp(-0.62 * thick), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
+		float haze = 1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
 		a *= smoothstep(0.0, mix(0.09, 0.015, v_froth.y), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue
 		float crown = smoothstep(-0.9, 0.8, q.y + 1.1 * (n - 0.5)), glit = (b0.x * b0.y + b1.x * b1.y + b2.x * b2.y) / max(b0.x + b1.x + b2.x, 0.05);

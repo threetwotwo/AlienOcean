@@ -14,7 +14,7 @@
 ##                 (--fault nose plants the old place, inside the glass, and must FAIL)
 ##   B4 sprint     a boost press under water lets a kick burst go at her feet; holding it lays a trail
 ##   B5 ceiling    under the -5 m ceiling slab her bubbles cap on the slab's underside (kind 1), not the surface
-##   B6 plunge     a plunge (the swimmer's on_splash hook) drags 25-70 bubbles down (v.y < 0) that then rise to the surface
+##   B6 plunge     a plunge (the swimmer's on_splash hook) drags 25-110 bubbles down (v.y < 0; more since 27 Dec, the bigger ones the froth breaks into) that then rise to the surface
 ##   B7 creatures  the dolphin and humpback stand-ins are found; within 40 s the dolphin's blowhole lets a stream go
 ##   B8 epoch      after a rebase every live record's t0 + epoch is its birth time (the draw cannot jump)
 ##   B9 cost       plug_tick under 0.25 ms mean (cloud CPU, headless)
@@ -241,7 +241,7 @@ func _judge(c: Dictionary) -> void:
 			var pl := lg.filter(func(r): return r.source == "plunge")
 			var down := pl.filter(func(r): return (r.v0 as Vector3).y < 0.0).size()
 			print("B6 plunge %d bubbles, %d leaving downward" % [pl.size(), down])
-			if pl.size() < 25 or pl.size() > 70: _fail("B6", "plunge count out of 25-70")
+			if pl.size() < 25 or pl.size() > 110: _fail("B6", "plunge count out of 25-110")
 			if down < pl.size() * 0.7: _fail("B6", "plunge cloud not dragged down")
 			print("B7 riders found %d, dolphin stream births %d, humpback blasts %d" % [b.riders.size(), b.births.get("dolphin_stream", 0), b.births.get("humpback_blast", 0)])
 			if b.riders.size() < 2: _fail("B7", "creature stand-ins not found")
