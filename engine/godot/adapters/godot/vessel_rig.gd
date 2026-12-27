@@ -6,6 +6,7 @@
 class_name VesselRig
 extends Node3D
 
+const Aboard := preload("res://core/m09_vessel/aboard.gd")
 const Sub := preload("res://core/m09_vessel/submersible.gd")
 const Mind := preload("res://core/m09_vessel/ship_mind.gd")
 const Comes := preload("res://core/m09_vessel/ship_comes.gd")
@@ -63,6 +64,7 @@ var deepest := 0.0            # m: the deepest the hull has been in rock after a
 func _init() -> void:
 	name = "SmallSub"
 	rec = JSON.parse_string(FileAccess.get_file_as_string(RECORD))
+	Aboard.water(rec)      # the way round the hull to the door is laid out now, not as she climbs in (0.09 s)
 	for k in rec.drive: sub.config[k] = rec.drive[k]
 
 func plug_ready(services) -> void:
