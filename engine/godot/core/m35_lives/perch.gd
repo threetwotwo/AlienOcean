@@ -125,7 +125,7 @@ func _turn(f: One, yaw: float, next: Dictionary) -> void:
 	var off := wrapf(yaw - f.yaw, -PI, PI); f.a = f.pos; f.b = f.pos; var k: Vector3 = f.up * (0.10 * f.len * smoothstep(0.1, 0.6, absf(off))) * 4.0 / 3.0; f.a1 = f.a + k; f.b1 = f.b + k
 	f.y0 = f.yaw; f.y1 = f.yaw; f.y2 = f.yaw + off; f.u0 = f.up; f.u1 = f.up; f.secs = maxf(TURN_S * (0.5 + absf(off) / (PI * 0.5)), 0.3); f.then = next; f.moved = 0.0; _to(f, State.TURN)
 
-func _bow(a: Vector3, ua: Vector3, b: Vector3, ub: Vector3) -> Array: var d := a.distance_to(b); return [a + ua * minf(0.35 * d, 0.16) + (b - a) * 0.3, b + ub * minf(0.5 * d, 0.22) - (b - a) * 0.12]      # up off its seat, and down onto the other from above
+func _bow(a: Vector3, ua: Vector3, b: Vector3, ub: Vector3) -> Array: var d := a.distance_to(b); return [a + ua * minf(0.3 * d, 0.09) + (b - a) * 0.3, b + ub * minf(0.45 * d, 0.14) - (b - a) * 0.12]      # up off its seat, and down onto the other from above
 func _free(a: Vector3, ua: Vector3, b: Vector3, ub: Vector3) -> bool:
 	var q := _bow(a, ua, b, ub); var was := a.bezier_interpolate(q[0], q[1], b, 0.2)
 	for k in range(1, 6):
