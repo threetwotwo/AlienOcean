@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ecosystem thread): a harlequin shrimp pair lives at the leaning trees
+- `core/m35_lives/duo.gd` 0.1.0 (two walkers that share a table: she eats, he keeps the door, they meet face to face; a calm visitor is met by him, a rush shuts both claws and they back into the hollow) and its plug `blockout/blockout_duo.gd`, record key "duo". Place: `world_dress/coral_trees_shrimps.json`, found by `tools/blockout/home_place.gd` on the drawn skin (again when roots or sand there move).
+- Cost .30 to .37 ms a tick while she is within 9 m, nothing beyond. Tests: `tests/run_tree_shrimps.sh` (in run_all), numbers in `sandboxes/grey_tree_homes/PASS.md`.
+
 ## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
 - `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
 - `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).

@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A pair of harlequin shrimps lives at the leaning trees (27 Dec, ecosystem thread; Gary's card: "Yes, all of them")
+- What you will see: on the sand between two violet roots, beside the way through the gate, two small purple shrimps share a sea star. The larger one eats: it lifts an arm of the star and tugs. The smaller one walks to the door, looks out, and comes back to it. Swim up softly and he comes to stand between you and her while she eats on; rush, and both shut their claws and back into the hollow.
+- Not in: the other stories tried for these trees (a hawkfish on a stub, a father at his eggs). They have no home on today's wood. Not checked: Gary's Mac.
+
 ## Her thumb points up along what she holds, and her palm is smooth (27 Dec, girl's model thread; Gary with a photo of his own hand round a bottle: "Palm looks a bit funky still. What if the thumb point slightly up too")
 - What you will see: when she holds a bar her thumb lies up along it with its nail in view, as in the photo. Under the thumb the palm is full and smooth: no hollow, no creases. Until now her thumb was bent like a hook and lay straight across.
 - CAUSE of the thumb: the bar lay straight across her palm (4 degrees). A real hand carries a bar on the slant, from under the index finger to the heel of the hand, and that alone turns the thumb up. NOW 20 degrees on bars, 12 on control sticks (the thumb must reach the button on top), 4 on thin rods and pull handles, where the thumb closes over the fingers (`core/m04_body/hand_grip.gd` SLANT).
