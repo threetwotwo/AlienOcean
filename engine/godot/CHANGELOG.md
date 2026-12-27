@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (27 Dec 2026, rock thread): a part of a finished rock goes under the sand
-- What you will see and why: `CHANGELOG.md` of the repository. `tools/rock_cast/part_under.py` 0.1.0 with `garden_parts.json`; `adapters/godot/scene_place.gd`: a stone's row may name `skin`, the piece whose maps it wears. `tools/rock_cast/sand_bank.py` 0.8.5: the fine sand along her way is ground again beside the wide sheet's hole.
+- What you will see and why: `CHANGELOG.md` of the repository. `tools/rock_cast/part_under.py` 0.1.0 with `garden_parts.json`; `adapters/godot/scene_place.gd`: a stone's row may name `skin`, the piece whose maps it wears. `tools/rock_cast/sand_bank.py` 0.8.5: the fine sand along her way is ground again beside the wide sheet's hole. 0.8.6: a drift's edge deep inside a rock no longer counts as cut off.
 
 ## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
 - In the game on Gary's card of 27 Dec, "Yes, put them in" (before, on the leaning trees: "Need rock work."). What it brings: a low shoulder of rock beside the way, clear of every root, and behind it a taller one with 33 fallen stones, sand drifted against both: `sandboxes/coral_trees/rocks.json`, sand and light grid in assets/world/coral_trees_rocks_r7.
