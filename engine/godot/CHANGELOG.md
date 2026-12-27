@@ -8,6 +8,11 @@
 - A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
 - `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
 
+## 0.6.0-dev (27 Dec 2026, speed thread): close fish take less memory
+- What you will see: nothing. A close fish's relief, gloss and shade pictures are packed for the graphics card (Kept.packed, BC7), about 60 MB less for each kind of fish, 300 MB in the calm garden; its colours stay as they are. Squirrelfish at arm's length, before and after: .06 % of the dots differ by more than 2 of 255, none by more than 31.
+- Nobody waits for it: a worker packs them one by one while she plays, the next start takes the packed ones. Only in the game and only on a real graphics card (the cloud unpacks each dot by hand and gets much slower). AO_PACK=0 = as before, 1 = packed at once anywhere.
+- Checks: tests/test_kept.gd KP1 to KP3. Not timed on the Mac.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the observer, a new small ship
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m09_vessel/ship_body.gd`, `core/m09_vessel/round_hull.gd`, `look/ship_ball.gdshader`, `look/ship_ball_within.gdshader`, `tests/test_ship_body.gd`; `core/m03_camera/nocut_camera.gd` climb_follow; `adapters/godot/world_root.gd` lamp_eye.
 
