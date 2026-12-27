@@ -94,9 +94,9 @@ func _gaze(f: One) -> Vector3:
 func _place(f: One) -> Vector3:
 	var a := _hung(); var r := 0.55 * sin(0.23 * blue_c + fish[0].ph) + (0.0 if f.i == front else PI); var o := a * cos(r) * (0.19 + 0.05 * sin(0.37 * blue_c + f.ph)) + a.cross(Vector3.UP) * sin(r) * 0.24
 	var h := _her - blue_at; var d := h.length(); var first: bool = f.curious >= fish[1 - f.i].curious; var c := visit - (0.6 if first else 2.4)
-	if visit > 0.0 and _her_v < float(p.calm_v):      # not straight at her but past her side, on the side of the rock: clear water between them, and she sees its flank all the way
-		h /= maxf(d, 0.01); var by := h.cross(Vector3.UP); by *= signf(by.dot(spots[fish[0].spot].p - blue_at)); var far_ := smoothstep(0.0, 3.4, c) * (1.0 - smoothstep(7.5, 11.0, c))
-		o += (h * clampf(d - 1.6, 0.0, 1.8 if first else 0.8) + by * (1.2 if first else 0.65) + Vector3.UP * (0.12 if first else 0.0)) * far_
+	if visit > 0.0 and _her_v < float(p.calm_v):      # not straight at her but across before her, through the open water and a little over her head: she sees its flank all the way, and nothing stands behind it
+		h /= maxf(d, 0.01); var by := h.cross(Vector3.UP); by *= -signf(by.dot(spots[fish[0].spot].p - blue_at)); var far_ := smoothstep(0.0, 3.4, c) * (1.0 - smoothstep(7.5, 11.0, c))
+		o += (h * clampf(d - 1.6, 0.0, 1.8 if first else 0.8) + by * (1.3 if first else 0.65) + Vector3.UP * (0.3 if first else 0.15)) * far_
 	return blue_at + o + Vector3.UP * (0.05 if f.i == front else -0.06) + Vector3(sin(0.7 * t + f.ph), 0.7 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph)) * 0.03
 
 func _mind(f: One, _dt: float) -> bool:
