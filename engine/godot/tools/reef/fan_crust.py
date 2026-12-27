@@ -25,7 +25,7 @@ def off_way(p, W):      # metres from her way, seen from above
 
 def meet(mesh, o, d):      # the first face each line meets: its point and the face's normal, nan where it meets none
     P = np.full((len(o), 3), np.nan); N = P.copy(); hit, ray, tri = mesh.ray.intersects_location(o, d, multiple_hits=False)
-    if len(ray): P[ray] = hit; N[ray] = mesh.face_normals[tri]
+    if len(ray): P[ray] = hit; N[ray] = mesh.face_normals[tri]      # (none at all: an empty answer has another shape)
     return P, N
 
 

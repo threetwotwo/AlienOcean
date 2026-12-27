@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
+- What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.
+- 22 corals moved with the new rock, 44 set a few centimetres deeper into theirs, four sea fans moved off an edge or off the sand. 2,130 corals and crusts, none on sand.
+- Mended at the cause: a sand drift beside the fine sand of her way was cut off 24 cm high in a row of teeth (`tools/rock_cast/sand_bank.py` 0.8.4: the fine sand is a strip, not a rectangle; it now counts edges cut off in the open and says so); sharp peaks of sand before low rock (0.8.3).
+- Rock: `v8_head_crest_start7` by the rock thread (`tools/rock_cast/crests/start7.json`). Bushes v278, folded coral v267, fans v279 by the big corals thread. Supersedes the five ledges at her start and v8_head_crest_start5 and 6, which no scene names.
+
 ## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
 - What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
 - Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
@@ -13,6 +19,14 @@ day the milestone was reached.
 - What you will see: nothing yet. Where they are placed: large violet, orchid and lilac bushes with many arms, where small ones were laid over 2.2 to 2.9 times their size and had a few thick, six-sided ones.
 - Cause: the bush maker stopped at 90 cm, and twenty stems from one point starved each other. `hero_staghorn.grow` has `base` and `lobe`; `hero_upright.py` 0.3.0 has the crowns k (mound), l (hill), m (bank).
 - Pieces: kf_thicket_k_orchid, l_lilac, m_bluebell _v278, five levels (36,000 / 12,000 / 3,400 / about 1,000 / about 350 triangles).
+
+## Swimming off to the side from rest, she turns with weight (27 Dec, girl's body thread; Gary: "like a drone flying", "Gravitas and weight and sway")
+- What you will see: she rests, you look to the side, she swims off that way. Her body now takes a moment to come round, and it turns about her middle: her head goes into the turn while her legs go out of it. Until now her whole body whipped round her head like a compass needle, her boots 80 cm to the side in half a second.
+- CAUSE: the motor's place is her eye. Her pitch already turned about her middle (`ATT_PIVOT`), her heading never did; and at rest her steering came on with any strength (1,000 to 2,100 deg/s2).
+- NOW (`core/m02_motor/swimmer_locomotion.gd`, `heft`): from rest she can be set turning with about 260 deg/s2 and at most 150 deg/s, about her middle. It fades out between 0.3 and 1.5 m/s: swimming, her turns are as they were. `AO_GIRL_HEFT=0` = before; other bodies are untouched.
+- Two older roots of jerks, mended on the way: her waist's bend ran into a hard limit in the middle of every firm turn (`body_rig.gd` `_give`: she now gives into it), and a hand on its fingertips fell flat for one tick before it let go of the sand (`limb_reflex.gd`).
+- Her fingertips in the sand: the room for her suit watched only her middle finger, so a hand tipped to one side put its first finger 11 mm into the sand in her first stroke. Now every finger and the thumb is watched (`suit_room.gd` ENDS): 2 mm at most on her drawn skin, and her hand comes up from the sand more softly (worst twitch 9 mm, was 14).
+- Checks: `tests/test_girl_weight.gd` G7, both ways, on her drawn body: hips 65 mm out of line in a tick, now 2; boots 165, now 13. Planted fault `AO_GIRL_HEFT=0`.
 
 ## A plate coral throws a shadow as finely cut as itself (27 Dec, water and light thread; seen by the garden's picture thread beside the green plates on the way out)
 - What you will see: from a few steps away the shadow of a plate, table or shelf coral on open sand keeps its small frills; it had been cut into teeth of 10 to 20 cm.
@@ -54,7 +68,6 @@ day the milestone was reached.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
 - NOW that step knows the ground or rock by each hand (`ground`, from `actor_rig.gd` _by_her_hands): an arm near it gives way along it, a palm stays as high and as flat as the reflex laid it, no fingertip goes in, and a palm that rests keeps its place.
 - Checks: `tests/test_suit_room.gd` has a new part "at the sand" (S1, S4, S5, S6, S7) and a planted fault `--sink` (282 mm). On her drawn skin, resting, turning and creeping along the sand: 12 mm at most for a moment at two fingertips (3 mm with her new hands), was 312.
-- Still open, older: if you turn the view while she rests and then swim off, her body swings round too fast, in a quarter of a second.
 
 ## In a narrow place the camera comes close behind her (27 Dec, girl's body thread; Gary: "This camera work is a product of thalassa. Camera is supposed to zoom in in tight spaces especially tight hallways for cinematic effect")
 - What you will see: where the walls close in, a hallway, a crack in the reef, between sea fans, the camera eases in close behind her and the view narrows a little; when it opens up again the camera goes back out. It always stays behind her. The sudden jump at her head between sea fans is gone.
