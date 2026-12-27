@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""loose_bits.py 0.1.0 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
+"""loose_bits.py 0.2.0 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
 And Gary, zoomed in on the phone: "Lots of artifacts going on": scraps that hang in the water, rock that comes up through a leaf.
 Every coral's near shape is taken apart into what hangs together. A part STANDS ON SAND when its lowest end meets the sand and no rock is within REACH of it; it FLOATS when nothing (rock, sand, its own coral, a neighbour) is within GAP.
 Broad thin corals (plates, shelves) are also asked where a stone comes up THROUGH them: rock higher than the leaf over it, away from the stem, counted in 3 cm squares.
+A TIP ALONE is the end of an arm that comes out of a rock more than ALONE from the rest of its coral that shows: it reads as a crumb on the stone (0.2.0). Turning the coral by 15 degrees is mostly enough.
 usage: loose_bits.py scene.json [--near 8] [--json out.json]      in engine/godot, about 40 s; --near = metres from her way (0 = all)"""
 import json, os, sys
 import numpy as np
@@ -11,7 +12,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 import rooted as R, coarse_seen as C
-REACH, GAP, LEAST = .05, .015, .03; THIN = ("plate", "shelf"); HILL = .18
+REACH, GAP, LEAST, ALONE = .05, .015, .03, .10; THIN = ("plate", "shelf"); HILL = .18
 
 
 def parts(path, seen={}):
@@ -19,6 +20,24 @@ def parts(path, seen={}):
         V, F = C.read(path); w = np.unique((V / 1e-4).round().astype(np.int64), axis=0, return_inverse=True)[1].ravel(); G = w[F]; n = w.max() + 1
         lab = connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 1]], np.r_[G[:, 1], G[:, 2]])), (n, n)), directed=False)[1][w]; seen[path] = V, F, [np.flatnonzero(lab == k) for k in np.unique(lab)]
     return seen[path]
+
+
+def joined(G, n): return connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 1]], np.r_[G[:, 1], G[:, 2]])), (n, n)), directed=False)[1]
+
+
+def tips(V, F, M, T, sand, seen={}):      # V, F of one coral, M its seat, T rooted.rock(): [(size, place, how far from the rest)]
+    if id(V) not in seen: U, w = np.unique((V / 1e-4).round().astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); X = np.zeros((len(U), 3)); X[w] = V; G = w[F]; seen[id(V)] = X, G, joined(G, len(X))
+    X, G, lab = seen[id(V)]; W = X @ M[:, :3].T + M[:, 3]; d, i = T[0].query(W); out = (np.einsum("ij,ij->i", W - T[0].data[i], T[1][i]) > .004) | (d > .6)      # what stands out of the rock
+    if out.all(): return []
+    H = G[out[G].all(1)]
+    if not len(H): return []
+    c = joined(H, len(X)); u, n = np.unique(c[H[:, 0]], return_counts=True); show = np.unique(H); r = []
+    for q in u[u != u[n.argmax()]]:
+        v = np.flatnonzero(c == q); wide = float(np.linalg.norm(np.ptp(W[v], axis=0)))
+        if .025 < wide < .3 and len(v) < (lab == lab[v[0]]).sum() and W[v, 2].max() > sand(W[v]).min():
+            m = W[v].mean(0); off = float(np.linalg.norm(W[np.setdiff1d(show, v)] - m, axis=1).min()) - wide / 2
+            if off > ALONE: r.append((wide, m, off))
+    return r
 
 
 def look(s, sand, line=None, near=8.0):
@@ -31,6 +50,7 @@ def look(s, sand, line=None, near=8.0):
     for k, (e, i, M, W, F, P) in enumerate(todo):
         if line is not None and near and np.linalg.norm(line - M[:, 3], axis=1).min() > near: continue
         name = os.path.basename(e["file"])[:-4]; at = M[:, 3].round(2).tolist()
+        rows += [dict(what="tip alone", piece=name, i=i, at=at, part=m.round(2).tolist(), size=round(w_, 2), gap=round(off, 2)) for w_, m, off in tips(parts(e["file"])[0], F, M, T, sand)]
         for p in P if len(P) > 1 or not any(t in name for t in THIN) else []:
             Q = W[p]; wide = float(np.linalg.norm(np.ptp(Q, axis=0)))
             if wide < LEAST: continue
@@ -59,5 +79,5 @@ if __name__ == "__main__":
     a = sys.argv; s = json.load(open(a[1])); box = "sandboxes/calm_garden"; prof = json.load(open(box + "/profile.json")); near = float(a[a.index("--near") + 1]) if "--near" in a else 8.0
     rows = look(s, R.g.Sand(box, prof["ground"]), C.way(prof["ways"]), near); rows.sort(key=lambda r: (r["what"], -r["size"]))
     for r in rows: print("%-16s %-34s at %-24s part %-24s size %.3f %s" % (r["what"], r["piece"], r["at"], r["part"], r["size"], "".join("%s %s " % (k, r[k]) for k in ("rock", "gap", "up") if k in r)))
-    n = {w: sum(r["what"] == w for r in rows) for w in ("stands on sand", "floats", "rock through it")}; print("LOOSE", n)
+    n = {w: sum(r["what"] == w for r in rows) for w in ("stands on sand", "floats", "rock through it", "tip alone")}; print("LOOSE", n)
     if "--json" in a: json.dump(rows, open(a[a.index("--json") + 1], "w"))

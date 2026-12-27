@@ -30809,6 +30809,139 @@
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
   },
   {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m1_x0_y0.glb",
+   "md5": "7bd8aa0a2867ee489836d980e0b18908",
+   "bytes": 2132596,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m2_x0_y0.glb",
+   "md5": "32b875205e66d221dbf4a9802415ebca",
+   "bytes": 2602332,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden11_te_x-157_y424.glb",
+   "md5": "7b7748d70e68a83a7ef6ff4f81235b20",
+   "bytes": 3549404,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden11_te_x-310_y-103.glb",
+   "md5": "8d701910f97818db23c732d17b67fae2",
+   "bytes": 3634132,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_lp_x0_y0.glb",
+   "md5": "9a0f23ed0bb27d4f728cc4fdaf16d829",
+   "bytes": 882820,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_tc_x0_y0.glb",
+   "md5": "54b17057f44e0c32fa300285808371fb",
+   "bytes": 2200796,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_td_x-169_y-336.glb",
+   "md5": "d8bd33a10566ca4b7ab616f50e5dd48a",
+   "bytes": 1903536,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_td_x0_y0.glb",
+   "md5": "12ee954be15657db1c11bd7ddefeb6fa",
+   "bytes": 3491696,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_td_x19_y326.glb",
+   "md5": "a13f5b3d3a424df7cc236adfeb869ecc",
+   "bytes": 1870448,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden4_tp_x0_y0.glb",
+   "md5": "906b2947472c7bd7ac7808959d67358c",
+   "bytes": 1593336,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden7_tf_x-22_y-20.glb",
+   "md5": "e3aaf639920c5de945690bfd52199d4b",
+   "bytes": 2473736,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden7_tf_x13_y43.glb",
+   "md5": "10b52f91d938b29a04ae69e5b476ffc6",
+   "bytes": 2494312,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_own_gold_x-140_y-515.glb",
+   "md5": "9670e87222b80dd5b97a8f87a7977c3a",
+   "bytes": 2891160,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_own_green_x7_y-252.glb",
+   "md5": "892fcbdd666c275d370da36866d111aa",
+   "bytes": 2598020,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_ta_x0_y0.glb",
+   "md5": "398ba07c4a49761d288968a15b157ca4",
+   "bytes": 5107816,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden9_own_gate_x-289_y-381.glb",
+   "md5": "9658f0cbee3a4413e59e5b58cda7a892",
+   "bytes": 3837976,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden9_tb_x0_y0.glb",
+   "md5": "f9d3c6212bdc2a82421736f5172d9189",
+   "bytes": 9608412,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_ledge_a2_x-271_y-408.glb",
+   "md5": "668d342efc87995aa1e1f6fb270fe1d9",
+   "bytes": 1664680,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_ledge_a2_x19_y-51.glb",
+   "md5": "fbdeb0a7598fc9eca4a285c482be4518",
+   "bytes": 1815264,
+   "store": "project files assets/world/calm_garden_r13/near_stones_dec27.tar",
+   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+  },
+  {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
    "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
    "bytes": 1776320,
