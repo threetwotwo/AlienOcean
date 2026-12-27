@@ -37830,6 +37830,251 @@
    "built_by": "tools/reef/kit/hero_folds.py out a_mauve <name> kit/grounds/lilac_hill_out.json"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v272.glb",
+   "md5": "1807b961204068fdbf99ef41cc2822fc",
+   "bytes": 2581252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v272_l1.glb",
+   "md5": "a767468de973ada131e4ba582a5faa97",
+   "bytes": 793228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v272_l2.glb",
+   "md5": "986f2518950405fe5b0f78f0c2f55912",
+   "bytes": 181312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v272_l3.glb",
+   "md5": "004139088a329a7f772dacf59a83fbb9",
+   "bytes": 44544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v272_l4.glb",
+   "md5": "acae7e94f0a2fc3623f3415f36077626",
+   "bytes": 12284,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_violet_v272.glb",
+   "md5": "2a228340db3460454a6b28b8a0678489",
+   "bytes": 2581304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_violet_v272_l1.glb",
+   "md5": "77284de91fddb65348590ebf81d0ad96",
+   "bytes": 793232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_violet_v272_l2.glb",
+   "md5": "848b00ffe86717149f525e83104b64fe",
+   "bytes": 181316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_violet_v272_l3.glb",
+   "md5": "76e4882f5a5d646882182ac8ba73fb70",
+   "bytes": 44548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_violet_v272_l4.glb",
+   "md5": "ebebfc1a929e6b12ec65756fad5807ae",
+   "bytes": 12288,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_violet_v272.glb",
+   "md5": "12223aab6bb142f2bd09e793e05fd5dd",
+   "bytes": 2527792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_violet_v272_l1.glb",
+   "md5": "e92e91be96644bfd9a0342b77c30f399",
+   "bytes": 793612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_violet_v272_l2.glb",
+   "md5": "550e43b4cce17b68331bace8092eeba6",
+   "bytes": 181604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_violet_v272_l3.glb",
+   "md5": "ce05d1c93f77a95a6d47ac756050c5d9",
+   "bytes": 44788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_violet_v272_l4.glb",
+   "md5": "09699c07ec5215b796a5b8742543da65",
+   "bytes": 12384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272.glb",
+   "md5": "6de3841bdc3ff823078765f22fcac6c8",
+   "bytes": 2474568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272_l1.glb",
+   "md5": "d1d71661f06ca5f58306500fd7ed4c44",
+   "bytes": 793468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272_l2.glb",
+   "md5": "83a294e1c587bde48edd19da6dc47c3b",
+   "bytes": 181456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272_l3.glb",
+   "md5": "b6412c9e1230996f709e7e25b5a0e1af",
+   "bytes": 44644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272_l4.glb",
+   "md5": "bd0fbd4d822d83f62546e76e2be9f4f3",
+   "bytes": 12236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v272.glb",
+   "md5": "ed930bc9c479a6bb9328c882ab72f9ae",
+   "bytes": 4481084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v272_l1.glb",
+   "md5": "a8ce89bf1b95494210848c5a914e3c4e",
+   "bytes": 1293716,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v272_l2.glb",
+   "md5": "026761a3c82344414a4f672705461c82",
+   "bytes": 251536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v272_l3.glb",
+   "md5": "62a5533270b075e4d8d4fc6efac38144",
+   "bytes": 67332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_rose_v272_l4.glb",
+   "md5": "74b642f4c0224c2dfc51f828742e8862",
+   "bytes": 20208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal1_v272.glb",
+   "md5": "1c366ec3f7494208a4e17dd9f3ea656d",
+   "bytes": 4517556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal1_v272_l1.glb",
+   "md5": "d66fac9b91d24c7d79be9765bf5a7b04",
+   "bytes": 1295544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal1_v272_l2.glb",
+   "md5": "9a6b84b26d266612bc325ed0a80355bc",
+   "bytes": 252432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal1_v272_l3.glb",
+   "md5": "314bed04c6e9b9545bdad482bf96a8cc",
+   "bytes": 68044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal1_v272_l4.glb",
+   "md5": "50bb25531e72571e91ecac117ddcaad0",
+   "bytes": 20592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal2_v272.glb",
+   "md5": "4ed428295c6920d9b3c53277cfaf7479",
+   "bytes": 4452232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal2_v272_l1.glb",
+   "md5": "c45262eea3cf1560c545a22140b13359",
+   "bytes": 1292424,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal2_v272_l2.glb",
+   "md5": "bff3f3254780ff6fd4da500326b8650b",
+   "bytes": 251376,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal2_v272_l3.glb",
+   "md5": "49450dbbe3e2f11d483b5e96fb9c4674",
+   "bytes": 67244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_shelf_a_teal2_v272_l4.glb",
+   "md5": "a0be5c3fc99dcd7226f4100d2c401770",
+   "bytes": 20180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v272.tar",
+   "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_g_teal_v249.glb",
    "md5": "aa68e858579542d6da7d420b10f0b8cd",
    "bytes": 672204,
