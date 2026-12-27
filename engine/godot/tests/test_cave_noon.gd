@@ -33,6 +33,7 @@ func _only_the_cave() -> void:
 	var c := w(26.0, -20.5, -17.5); var out := 0; var tri := {}
 	for v in root.find_children("*", "GeometryInstance3D", true, false):
 		if _heap().is_ancestor_of(v) or g.girl == v or g.girl.is_ancestor_of(v): continue
+		if v.get_viewport() != root: continue      # a helper's own pass (RockShade's, 60 m off up the beam): hidden, no rock cut the sunbeams any more, and films of 25 to 27 Dec show them burning white in front of the roof
 		var b: AABB = v.global_transform * v.get_aabb(); var near := c.clamp(b.position, b.end)
 		var n := 0
 		if v is MeshInstance3D and v.mesh != null: for k in v.mesh.get_surface_count(): n += (v.mesh.surface_get_array_index_len(k) if v.mesh is ArrayMesh else 0) / 3
