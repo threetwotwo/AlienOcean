@@ -69,8 +69,7 @@ void fragment() {
 		float thin = 1.0 - skin.a; cl_dalb = mix(cl_dalb, cl_dalb * vec3(1.10, 1.12, 1.06) + 0.10, thin * smoothstep(0.35, 0.95, edge)); gone = thin * mix(vec3(0.62), vec3(0.22), smoothstep(0.2, 0.9, edge)) * (0.45 + 0.9 * cl_dalb); cl_dalb *= 1.0 - 0.55 * thin * (1.0 - smoothstep(0.3, 0.9, edge)); cl_bl = max(cl_bl, 1.0);
 	}
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice
-	float ao = screen_ao(SCREEN_UV) * kind.g;
-	AO = ao;
+	float hollow = mix(kind.g, 1.0, 0.65 * jelly);      // (between soft clear fingers the light goes through them)
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float z = water_y - cl_wpos.y, up = 0.5 + 0.5 * wn.y;
@@ -78,6 +77,10 @@ void fragment() {
 	vec3 bx = w_box_radiance(cl_wpos, wn);
 	if (bx.x >= 0.0) fl = bx;
 	fl *= mix(vec3(0.62, 0.70, 0.86), vec3(1.12), smoothstep(-0.55, 0.75, wn.y));      // form: its lower half lies in its own shade, cool, its back in the open water's light
+	// The mesh's own shade and the screen's see the same neighbours: the darker one stands, never both (multiplied, white anemones went black in a tree's shade), then as on the bark beside it:
+	// what the light grid has already taken is not taken again, and light goes to and fro between plates of one paint (look/reef_light.gdshaderinc ao_reef, ao_own).
+	float a = ao_reef(min(hollow, mix(screen_ao(SCREEN_UV), 1.0, 0.5 * jelly)), fl / max(water_amb_ref, vec3(1e-9)), z, up);
+	vec3 ao = a * ao_own(a, cl_dalb, 1.0); AO = a;
 	vec3 back = reflect(-vw, wn);
 	float f = (0.02 + (max(1.0 - rough, 0.02) - 0.02) * mix(rim, 1.0, wet) * pow(1.0 - clamp(dot(wn, vw), 0.0, 1.0), 5.0)) * 0.7 * cl_spec_own * mix(1.0, eye_k, wet * smoothstep(0.5, 0.7, back.y));
 	vec3 lit = cl_dalb * fl;

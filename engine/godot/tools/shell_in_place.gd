@@ -1,5 +1,6 @@
 ## Shell in place 0.1.0: the shell animals (fish/shell_animal.gd) in a real place's light: tools/blockout/giant_look.gd, kept open (--live), with animals stood on what is there.
 ## a try's "stand": [{"kind": script in fish/, "at": [x, y, z] in the shot's metres (a ray falls from here), "face": [x, y, z], "size": 1, "mood": "calm", "fall": metres the ray looks down}, ...] They stay until a try names others.
+## a try's "shell": {parameter: number} sets that on every animal's skin, to see what one part of the light does.
 ## Run: as giant_look.gd, --script res://tools/shell_in_place.gd
 extends "res://tools/blockout/giant_look.gd"
 var _shells: Array = []
@@ -21,6 +22,7 @@ func _process(dt: float) -> bool:
 			x += q[4]
 		quit(); return true
 	if g != null and g.ready_done and m.kit != null and shot < tries.size() and tries[shot].has("stand") and _said != tries[shot]: _said = tries[shot]; _stand_shells(_said.stand)
+	if g != null and g.ready_done and shot < tries.size() and tries[shot].has("shell"): for q in _shells: for mi: MeshInstance3D in q[0].find_children("*", "MeshInstance3D", true, false): for k in tries[shot].shell: if mi.material_override is ShaderMaterial: mi.material_override.set_shader_parameter(k, tries[shot].shell[k])
 	for q in _shells: q[0].pose(q[1], q[2], q[3], dt); q[0].feel(q[4], 1.0, g.cam.global_position)
 	return super._process(dt)
 func _stand_shells(L: Array) -> void:
