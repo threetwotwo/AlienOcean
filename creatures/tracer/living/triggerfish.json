@@ -245,19 +245,19 @@
     ],
     [
      0.43,
-     0.2485
+     0.2465
     ],
     [
      0.47,
-     0.2525
+     0.2495
     ],
     [
      0.52,
-     0.2525
+     0.2495
     ],
     [
      0.56,
-     0.2495
+     0.247
     ],
     [
      0.59,
@@ -11831,12 +11831,12 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    48,
+    62,
     0,
     -9
    ],
    "tip_lab": [
-    40,
+    56,
     0,
     -8
    ],
@@ -11891,23 +11891,38 @@
   },
   "caudal": {
    "lab": [
-    79,
-    -2,
-    2
+    60,
+    -3,
+    -5
    ],
    "tip_lab": [
-    75,
-    -2,
-    0
+    64,
+    -3,
+    -2
    ],
-   "film": 0.7,
-   "web": 1.0,
+   "ray": [
+    88,
+    -2,
+    1
+   ],
+   "root": {
+    "lab": [
+     68,
+     -3,
+     -4
+    ],
+    "reach": 0.12,
+    "soft": 0.4
+   },
+   "film": 0.72,
+   "split": 0.1,
+   "ray_film": 0.97,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
  },
  "iris": {
-  "iris": "#9a7434",
-  "iris_ring": "#dcae4e",
+  "iris": "#84683a",
+  "iris_ring": "#d2a648",
   "_origin": "photos 473649583, 473384412 (CC BY, Darren Obbard): orange gold"
  },
  "cover": {
@@ -11963,7 +11978,7 @@
   ],
   "skeleton.median.d2.rays_show": 0.4,
   "skeleton.median.an.rays_show": 0.4,
-  "skeleton.median.caudal.rays_show": 0.16
+  "skeleton.median.caudal.rays_show": 0.7
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)",
  "living": {
