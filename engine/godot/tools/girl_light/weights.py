@@ -56,6 +56,8 @@ def under(p,q,own=1.):      # cloth that lies under something fastened to her mo
     arm=(np.abs(p[:,0])>.19)&(np.asarray(own)>=1.); z=p[:,2]; k=ss(.990,.925,z)*ss(.770,.800,z)*~arm*own; q=q*(1-k)[:,None]+jacket(p)*k[:,None]
     k=ss(.070,.018,ON['pack'].query(p)[0])*(p[:,1]>.03)*ss(.93,.97,z)*~arm*own; q=q*(1-k)[:,None]+one(len(p),PACK)*k[:,None]
     k=ss(.080,.022,ON['collar'].query(p)[0])*own; return q*(1-k)[:,None]+one(len(p),{'spine_03':.9,'neck_lower':.1})*k[:,None]
+def held(p,q):      # the belt holds a hand's width of cloth over it: when she lands and crouches her chest bends above that, not at the belt, where it folded down over it (27 Dec 2026)
+    limb=[i for i,b in enumerate(BONES) if b.split('_')[0] in ('clavicle','upperarm','lowerarm','hand','thigh','calf')]; own=np.clip(1-2*q[:,limb].sum(1),0,1); k=(ss(1.050,.970,p[:,2])*ss(.80,.88,p[:,2])*ss(.075,.025,p[:,1])*own)[:,None]; return q*(1-k)+one(len(p),WAIST)*k
 def weights_of(name,p,T,soft=None):
     n=len(p); a=name.split('_')[0]
     if name.startswith(('pack','light','petal','thr')) and a!='throat': return one(n,PACK)

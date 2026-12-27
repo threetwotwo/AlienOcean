@@ -51,6 +51,7 @@ def test_a_round_lobe_keeps_what_leans_over_its_last_ray():
 def test_only_a_spiny_fin_has_the_saws_edge():
     # (24 Dec: a web a fifth of the ray deep was cut out beside the two bound spines of a clownfish's anal fin: a slit at the lobe's tip)
     assert fins.spiny(10, 10) and fins.spiny(11, 13) and not fins.spiny(2, 14) and not fins.spiny(3, 11) and not fins.spiny(2, 2)
+    assert not fins.spiny(13, 37) and fins.spiny(13, 37, True) and not fins.spiny(2, 14, True)      # one fin, its spines free in front of a longer soft part (threadfin butterflyfish, 26 Dec): only where the record says so
 
 
 
@@ -165,6 +166,21 @@ def test_short_rays_do_not_wave_by_the_threads_length():
     f = card(nr=13, M=25, R=8); G = f['V'].reshape(8, 25, 3); long_ = 0.15 + 1.05 * np.clip(1 - np.arange(25) / 8, 0, 1); G[..., 1] = np.linspace(0, 1, 8)[:, None] * long_; f['V'] = G.reshape(-1, 3)
     V = N.refine(f, 'dorsal2')['V']; z = np.abs(V[V[:, 0] > 0.2, 2]); assert z.max() < 0.013          # (0.031 by the thread's length; the rods' own thickness and the web's slack are in it)
     assert np.abs(N.refine(card(), 'dorsal2')['V'][:, 2]).max() > 0.002          # an ordinary fin waves as before
+
+
+def test_a_fins_sheet_has_one_way_out():
+    # (26 Dec, the moorish idol: behind the thread the crowded short rays' columns ran back over each other, the way out flipped there and the margin's wave threw those points to the other side)
+    g = np.zeros((3, 6, 3)); g[..., 0] = [0, 1, 2, 1, 0.5, 3]; g[..., 1] = np.arange(3)[:, None]
+    n = np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)); assert (n[..., 2] < 0).any() and (n[..., 2] > 0).any(); one = N.one_side(n)[..., 2]; assert (one >= 0).all() or (one <= 0).all()
+
+
+def test_a_sickles_edge_runs_in_one_line():
+    # (27 Dec, the bluefin trevally: at a graze a column and the row it meets are one line, the way out of the sheet pointed along the fin there, and web and wave threw the ray tips up and down the margin, "torn")
+    nr, R = 16, 9; M = 2 * nr - 1; u = np.linspace(0, 1, M); t = np.linspace(0, 1, R)[:, None]; tip = np.stack([1.0 - 0.8 * u, -0.30 - 0.02 * u + 0.28 * u ** 0.9, 0 * u], -1); head = np.stack([0.02 * u, -0.12 * u, 0 * u], -1)
+    bow = np.stack([0 * u, 0.22 * (1 - u), 0.02 * (1 - u)], -1); V = head + t[..., None] * (tip - head) + (4 * t * (1 - t))[..., None] * bow
+    f = dict(V=V.reshape(-1, 3), F=[[0, 1, M + 1, M]], UV=np.stack([np.tile(u, R), np.repeat(t.ravel(), M)], -1), T=np.repeat(t.ravel(), M), rays=nr, fan=dict(cols=M, rows=R, rays=nr))
+    r, flat = (N.refine(f, 'pectoral_L', flat=k) for k in (False, True)); e, e0 = (q['V'][(q['rows'] - 1) * q['cols']:q['rows'] * q['cols']] for q in (r, flat)); step = np.abs(np.diff(e[:, 1] - e0[:, 1])).max(); assert step < 0.0015, step
+    assert r['rows'] > N.ROWS and N.refine(card(), 'pectoral_L')['rows'] == N.ROWS          # bent rays take more rows, straight ones do not
 
 
 def test_a_solid_black_fin_stays_black():
@@ -296,3 +312,11 @@ def test_a_fins_foot_of_flesh_is_lit_as_the_skin_it_comes_out_of():
     z = np.where(x < .3, .12, np.clip(.12 - .3 * (x - .3), .001, 1)); foot = dict(V=np.stack([.5 * x, y, z], -1).reshape(-1, 3), N=np.tile([0, 0, 1.], (45, 1)), F1=F, UV=uv * [1, .5], one=45, rise=x.ravel()); orm = np.full((64, 64, 3), 255.0)
     red = lambda feet: shade_map(dict(caudal=fin), orm, half, feet=feet)[::-1, 32, 0]; was, now = red(None), red(dict(caudal=foot)); assert was[2:16].max() < 225 and now[2:16].min() > 240, (was, now)      # planted: without its foot the root is dark
     assert np.abs(now[34:] - was[34:]).max() < 1 and np.abs(np.diff(now)).max() < 40, np.diff(now)      # past the foot the sheet's own light, and no edge between the two
+
+
+def test_a_foot_wears_the_paint_of_the_place_it_stands_at():
+    # (26 Dec, a threadfin butterflyfish: its back fin's foot showed what is painted on the sheet inside the body, at the same place of the map, and every slanting stripe made a zigzag there)
+    nc, rows, n = 41, 21, 256; x, y = np.meshgrid(np.linspace(0, 0.4, nc), np.linspace(0, 0.2, rows)); V = np.stack([x, y, 0 * x], -1).reshape(-1, 3); UV = np.stack([x / 0.4, y / 0.2], -1).reshape(-1, 2) * 0.9 + 0.05
+    F = [[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(rows - 1) for i in range(nc - 1)]; ink = np.zeros((n, n, 3)); ink[..., 0] = np.linspace(0, 200, n)[None]      # (its red says how far along the fin)
+    P = np.array([[0.1, 0.05, 0.02], [0.3, 0.1, 0.02], [0.2, 0.5, 0.0]]); base = np.full((3, 3), 7.0); c = N.painted_where_it_stands(dict(V=V, F=F, UV=UV, cols=nc, rows=rows), P, ink, base)
+    assert np.allclose(c[:2, 0], (P[:2, 0] / 0.4 * 0.9 + 0.05) * 200, atol=2) and (c[2] == 7).all()          # its own place's, whatever height it has off the sheet; far from it a point keeps what it had
