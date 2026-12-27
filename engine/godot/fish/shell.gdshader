@@ -12,6 +12,7 @@ uniform float rim = 0.55;             // how much of the water it mirrors at a g
 uniform float eye_k = 6.0;            // art gain, as fish/parted.gdshader
 uniform float through = 0.75;         // how much of the light behind a thin plate comes out in front
 uniform float warm = 1.6;              // red and orange pigment gives back some of the blue light it drinks, as the coral wood does (fluor_k in look/giant_coral.gdshaderinc): without it red goes brown in deep shade beside glowing bark
+uniform float violet = 3.0;            // the same for purple pigment (red and blue over green): in the shade of violet roots a purple shrimp went grey
 uniform float milk = 0.12;            // light that wanders inside the pale layer and fills its shade side
 uniform float clearness = 0.62;       // how much of the water behind shows through the thin parts
 uniform sampler2D inside_tex : source_color, filter_linear_mipmap, repeat_disable;      // upper half: colour of the organs seen from the side; lower half: how far the skin (r) and the organs (g) reach to either side
@@ -86,6 +87,7 @@ void fragment() {
 	float f = (0.02 + (max(1.0 - rough, 0.02) - 0.02) * mix(rim, 1.0, wet) * pow(1.0 - clamp(dot(wn, vw), 0.0, 1.0), 5.0)) * 0.7 * cl_spec_own * mix(1.0, eye_k, wet * smoothstep(0.5, 0.7, back.y));
 	vec3 lit = cl_dalb * fl;
 	lit += warm * (1.0 - wet) * smoothstep(5.0, 20.0, z) * smoothstep(1.4, 3.5, cl_dalb.r / max(cl_dalb.b, 0.01)) * dot(fl, vec3(0.0, 0.3, 0.7)) * cl_dalb * vec3(1.0, 0.75, 0.45);
+	lit += violet * (1.0 - wet) * smoothstep(5.0, 20.0, z) * smoothstep(1.5, 4.0, min(cl_dalb.r, cl_dalb.b) / max(cl_dalb.g, 0.004)) * dot(fl, vec3(0.0, 0.3, 0.7)) * cl_dalb * vec3(1.0, 0.4, 1.0);
 	if (glass > 0.01) lit = mix(lit, creature_water_env(cl_wpos, normalize(-vw + 0.25 * wn)) * mix(vec3(1.0), cl_dalb * 1.8, 0.75), clearness * glass * (0.45 + 0.55 * smoothstep(0.10, 0.6, edge)));      // the water behind it, bent and tinted by the flesh it shines through
 	vec3 behind = creature_water_env(cl_wpos, normalize(-vw + 0.15 * wn)); lit += gone * mix(behind, max(behind, fl * 0.95), jelly);      // (soft flesh passes on the light of all sides: in the shade it glows, it does not go dark)
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
