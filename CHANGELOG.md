@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
+- What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
+- Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
+- Pieces: the garden's 16 sea fans as v279; stem, net, origin and solid blocks unchanged.
+
+## Large finger bushes that grew large (27 Dec, big corals thread; asked by the garden's picture thread)
+- What you will see: nothing yet. Where they are placed: large violet, orchid and lilac bushes with many arms, where small ones were laid over 2.2 to 2.9 times their size and had a few thick, six-sided ones.
+- Cause: the bush maker stopped at 90 cm, and twenty stems from one point starved each other. `hero_staghorn.grow` has `base` and `lobe`; `hero_upright.py` 0.3.0 has the crowns k (mound), l (hill), m (bank).
+- Pieces: kf_thicket_k_orchid, l_lilac, m_bluebell _v278, five levels (36,000 / 12,000 / 3,400 / about 1,000 / about 350 triangles).
+
 ## A plate coral throws a shadow as finely cut as itself (27 Dec, water and light thread; seen by the garden's picture thread beside the green plates on the way out)
 - What you will see: from a few steps away the shadow of a plate, table or shelf coral on open sand keeps its small frills; it had been cut into teeth of 10 to 20 cm.
 - CAUSE: such a coral threw the shadow of a shape one or two levels coarser than the one drawn (1,100 triangles for a plate 3.6 m wide). Now it throws the level that is drawn, close by the second (`world_dress/reef_cell.gd` _light_copy). `tests/test_reef_cast.gd` RC6. Not timed on the Mac.
@@ -24,9 +34,19 @@ day the milestone was reached.
 - What you will see: in the calm garden corals and rocks are round: bright where the sun falls, darker and deeper in colour on the other side. The pale line along every coral's outline is gone, close corals carry a fine grain. Lumpy domes keep their rings (Gary, on a smooth one: "Ringed coral was better"), and the brain coral sits on the rock. Other places look as before.
 - WHY: Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting". Soft light from below was as strong as from above, and the corals' coat glowed along every outline in sun and shade alike.
 - LIGHT: `world_dress/light/calm_garden.json`: sun base 2.35, fill .74, "fill_form" .8, "floor_sun" .35, "gap_dark" .5, "sand_seam" .5, "shade_water" 1, "coral_lit" .6, "coral_grain" 1. "coral_lit" and "coral_grain" are a level's numbers (test T25), 0 where a level says nothing.
-- MENDED ON THE WAY: black dots (the coat's thickness belongs inside its law), jade spots on pale mints (light through the tips passes the coat), milky shade (the water's light only where little other light is left), jagged dark edges round lumps (bumps go flat where the sun leaves the round).
+- MENDED ON THE WAY: black dots (the coat's thickness belongs inside its law), jade spots on pale mints (light through the tips passes the coat), milky shade (the water's light only where little other light is left), jagged dark edges round lumps (bumps go flat where the sun leaves the round), sooty lines under the brain coral's ridges (the wall turned from the sun gets the light of the sunny wall across: `coral_groove` in look/coral_life.gdshaderinc).
 - CORALS: a violet pair and a mint dome before the pink leaf coral, eight corals turned, seated anew or out. 2,109 corals, none on sand.
 - JUDGED blind twice (`next_round_dec25/round87/README.md`): 9 of 10 votes for it in five places, "cells" 3.7 against 6.3 of 10.
+- BALANCE (Gary: "Yes find the right balance"): 2 to 6 % darker than the light before it, measured at the same moment (`round88/README.md`); two more blind judges, 4 of 4 votes for it.
+- TOOL: `tools/blockout/level_stills.gd`: "rest" lets the soft light spread before a picture is taken, "live" takes one more list without loading again, a look without a light of its own gets the level's back.
+
+## Living tails for the close fish: new snapper, trevally, sergeant major and moon wrasse (27 Dec, close fish thread; Gary: "Tails need to be better too. Not quite happy with some fish tails including snapper", then "All four" on the card "Put the new snapper, trevally, sergeant major and moon wrasse in the game?")
+- What you will see: tails that are soft fans of many fine rays with a thin clear edge, no longer flat cards with a comb of dark grooves; they bend as they beat, the upper lobe leading and the middle trailing. A snapper with nearly white stripes between dark violet lines over deep orange, a warm yellow tail and brown and white lines on its belly. A trevally whose tail runs from silver along its front edges into blue, with black specks of many sizes and a clear side fin.
+- Packs: lutjanus_kasmira_nemo r20_dec27 (kit snap71), caranx_melampygus_nemo r19_dec27 (trev71), abudefduf_vaigiensis_nemo r9_dec27 (serg60), thalassoma_lunare_nemo r8_dec27 (wr38); they supersede r19, r18, r8 and r7 of the same day. The clownfish keeps r15.
+- HOW: `creature_maker/fins.py` tail_open, tail_lines, tail_strands, TAIL_HEM (automatic for every tail and the soft part of back and belly fins), record words `split`, `lead ... to`, `flecks ... vary`; no ridge mesh on a tail's sheet (`cage/near_fins.py` TAIL_RODS, fish maker thread). Motion: `creature_school.gdshader` tail_wave; a ray keeps its length and turns by at most TAIL_BEND (`tests/test_tail_ray.gd`; in a hard start the lobes had rolled over).
+- Skin that goes in under a gill cover stays under it (`cage/near.py` _under): it stood out as a grey slot in the snapper's cheek.
+- A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
+- `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
 
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
@@ -181,6 +201,12 @@ day the milestone was reached.
 - FACE AT REST: the catchlight sat under the new head's upper lid (`girl_light_eye.gdshader` glint_up); SMILE_REST 1.35, BROW_REST -0.55 (`girl_model.gd`). The artist's shapes are unchanged.
 - IN A SHIP: `suit_cloth.gd` `ride(room)` takes the cabin's own motion out of the cloth, as her hair does it (C8), so her suit does not stream while the ship drives.
 - Checks: `tests/test_suit_cloth.gd` (planted fault --fault), `test_suit_room.gd` green with its limits unchanged. Cloth through cloth that shows: swim 1,468 mm a pose (was 1,581).
+
+## Fish faces: no black cut at the gill, a jack's jaw plate (27 Dec, faces thread)
+- What you will see once the close fish are packed again: a clownfish breathes without a black line flashing in its white band; a bluefin trevally's jaw plate reads from the side again.
+- Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
+- Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
+- `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
 
 ## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
 - What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.

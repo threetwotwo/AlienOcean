@@ -125,6 +125,7 @@ class Face:
         # which on a broad face is a flat slit with a heavy crease down both sides (blind judge)
         self.dark = float(r['mouth'].get('dark') or 0.0); self.soft = float(r['mouth'].get('soft') or 0.0); full = self.soft * (SOFT[0] * (1 - sstep((s - 0.25) / 0.35)) - SOFT[1] * sstep((s - 0.3) / 0.5)); out = out + full; low = low + full
         # lips that stand off the snout as a small thick beak (record mouth.pout, x their radius; living sergeant majors, eight from the side): in the middle, grown back into the cheek toward the corners: standing out along its whole length it was one heavy frown head-on
+        self.edged = float(r['mouth'].get('plate_edge') or 1.0)      # how deep the fold is where the jaw plate slides under the cheek, x UNDER_EYE: a thin-skinned bony face (a jack) shows its plate from across the reef, a snapper's hardly (judge 31: a jack's jaw "less modelled", 27 Dec)
         self.grown = float(r['mouth'].get('grown') or 0.0); pout = float(r['mouth'].get('pout') or 0.0) * (1 - sstep((s - 0.2) / (0.45 + GROWN[1] * self.grown))); out = out + pout; low = low + pout
         thin = 1 - SOFT[3] * self.soft * sstep((s - 0.35) / 0.55); self.ru = up = up * thin; self.rl = lo = lo * thin
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
@@ -184,6 +185,10 @@ class Face:
             ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], self.stands(ub) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W))
         return k
 
+    def off_lips(self, P):
+        """where a coat's own specks may lie: lips and jaw plate are bare rolls of skin of one colour. A trevally's black specks ran on over them, and one on the mouth's line was a chip in it (27 Dec)."""
+        return (1 - self.on_lips(P)) ** 3
+
     def edge(self, Q, C):
         """signed distance to a plate's free edge C (pre, rear), seen from the side (+ in front of it); nan past its ends, where its step has no height."""
         a, _, u = edge_side(np.asarray(Q, float)[:, :2], C); return np.where((u > 0.03) & (u < 0.97), a, np.nan)
@@ -218,7 +223,7 @@ class Face:
                 if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)
                 R = np.interp(q[:, 0], self.blade[:, 0], self.bladeR); over = sstep(0.5 + (q[:, 1] - np.interp(q[:, 0], self.blade[:, 0], self.blade[:, 1])) / (1.5 * R)) * sstep((BLADE_UNDER - ub) / 0.2)      # 1 on its upper edge, 0 on the lower one and round the end (the upper hind corner stays under the cheek's fold as in living jacks and snappers: left out in the open its step faced up into the light: a shiny knob on a jack, a white sliver on a snapper, 26 Dec)
                 inside = on * sstep((0.5 * PLATE_W - bar) / PLATE_W); g, proud, w, back = UNDER_EYE
-                f = f + inside * (np.minimum(f, b) - f) - inside * PLATE_OUT * (1 - 0.85 * over) * self.stands(ub) + on * sstep(ub / 0.7) * over * (g * np.exp(-(bar / w) ** 2) - proud * sstep(bar / w) * sstep((back - bar) / back))
+                f = f + inside * (np.minimum(f, b) - f) - inside * PLATE_OUT * (1 - 0.85 * over) * self.stands(ub) + on * sstep(ub / 0.7) * over * self.edged * (g * np.exp(-(bar / w) ** 2) - proud * sstep(bar / w) * sstep((back - bar) / back))
                 dg, ug = tube(q, self.groove, np.zeros(len(self.groove))); lower = 1.0 if jaw is None else 1 - np.maximum(j, 0)
                 f = f + self.plate * lower * (1 - inside / max(self.plate, 1e-6)) * CHIN_GROOVE[0] * np.exp(-(dg / CHIN_GROOVE[1]) ** 2) * (1 - sstep((ug - 0.45) / 0.35))
             out[m] = f
