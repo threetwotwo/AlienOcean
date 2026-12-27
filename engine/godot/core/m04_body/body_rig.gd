@@ -2453,7 +2453,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_soft_arms(skel, dt, s)
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
-	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
+	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, get_floor, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
 	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
@@ -3240,10 +3240,10 @@ var hand_water = HandWater.new()                    # her wrists and fingers at 
 var hands_work := OS.get_environment("AO_GIRL_HANDS_WORK") != "0"
 var _hold := {"L": 0.0, "R": 0.0}                   # 0..1: how much each hand's slow scull holds her in place now (solve_arm)
 
-func _hands_work(skel: Dictionary, pose: Dictionary, s, dt: float) -> void:
-	var gw := clampf(float(s.ground_walk_blend), 0.0, 1.0); var free := {}; var swims := 1.0 if str(pose.get("mode", "")) == "swim" else 0.0
-	for k: String in ["L", "R"]: free[k] = swims * (1.0 - smoothstep(0.0, 0.3, gw)) * (1.0 - smoothstep(0.0, 0.5, float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0))
-	hand_water.step(skel, scull, _hold, free, dt); pose["work"] = hand_water.fingers
+func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) -> void:
+	var gw := clampf(float(s.ground_walk_blend), 0.0, 1.0); var free := {}; var clear := {}; var swims := (1.0 if str(pose.get("mode", "")) == "swim" else 0.0) * (1.0 - smoothstep(0.0, 0.3, gw))
+	for k: String in ["L", "R"]: var rw: float = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0; free[k] = swims * (1.0 - smoothstep(0.0, 0.4, rw)); clear[k] = swims * (1.0 - smoothstep(0.35, 1.0, rw))
+	hand_water.step(skel, scull, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose

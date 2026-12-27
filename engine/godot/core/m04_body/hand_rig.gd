@@ -103,11 +103,13 @@ var own_thumb := false
 const TRAIL := Vector2(0.020, 0.030)       # the first finger of the row, and more for each after it
 const TRAIL_JOINT := 0.045
 var trail := {}
+var knuckle := {}
 
 ## each joint's own curl for one finger (place 0 the index finger .. 3 the little finger, the thumb opens first and closes last)
-func _trail(key: String, c: float, place: float, dt: float) -> Vector3:
+func _trail(key: String, c: float, place: float, dt: float, more := 0.0) -> Vector3:
 	var q: Vector3 = trail.get(key, Vector3.ONE * c)
-	q.x = lerpf(q.x, c, 1.0 - exp(-dt / (TRAIL.x + TRAIL.y * (3.0 - place if c > q.x else maxf(place, 0.0)))))
+	var k := 1.0 - exp(-dt / (TRAIL.x + TRAIL.y * (3.0 - place if c > q.x else maxf(place, 0.0))))
+	q.x = lerpf(q.x, c, k); knuckle[key] = lerpf(float(knuckle.get(key, 0.0)), more, k)      # (more: deg at the knuckle alone, in step with it)
 	q.y = lerpf(q.y, q.x, 1.0 - exp(-dt / TRAIL_JOINT)); q.z = lerpf(q.z, q.y, 1.0 - exp(-dt / TRAIL_JOINT))
 	trail[key] = q
 	return q
@@ -150,6 +152,7 @@ var seek_v := {"L": 0.0, "R": 0.0}
 var stroke_w := {"L": 0.0, "R": 0.0}     # the stroke weight, eased (a stroke is a phase of the whole arm, not each jink of the hand)
 var stroke_wv := {"L": 0.0, "R": 0.0}
 var cup := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # deg at the knuckles: all fingers, and more toward the little finger (hand_water.gd)
+var cup_v := {"L": Vector2.ZERO, "R": Vector2.ZERO}
 var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for or lay on a surface
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0
@@ -372,7 +375,8 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		wander_w[k] = clampf(rw2.x, 0.0, 1.0); wander_wv[k] = rw2.y
 		var rs := BM.Crit.step(seek[k], seek_v[k], 1.0 if state == "surface" else 0.0, 0.0, HL, dt)
 		seek[k] = clampf(rs.x, 0.0, 1.0); seek_v[k] = rs.y
-		cup[k] = (cup[k] as Vector2).lerp(Vector2(work[3], work[4]) * float(work[0]) if not work.is_empty() and state == "stroke" else Vector2.ZERO, 1.0 - exp(-dt / 0.06))
+		var to_cup := Vector2(work[3], work[4]) * float(work[0]) if not work.is_empty() and state == "stroke" else Vector2.ZERO
+		for i in 2: var rc := BM.Crit.step(cup[k][i], cup_v[k][i], to_cup[i], 0.0, hl, dt); cup[k][i] = rc.x; cup_v[k][i] = rc.y
 		# ---- the fingers
 		var n := -hx.basis.z      # the palm's side: flexion bends toward it
 		var info := {"state": state, "curl": curl[k], "spread": spread[k], "mcp": [], "pip": [], "dip": [], "abd": [], "flex": [],
@@ -386,10 +390,10 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
 			var abd: float = float(f[4]) * ((maxf(spread[k], OWN_APART) if own_thumb else spread[k]) - 0.15) * 1.8
-			var cj := _trail(k + nm, c, float(PLACE[nm]), dt) if own_thumb else Vector3.ONE * c
+			var cj := _trail(k + nm, c, float(PLACE[nm]), dt, cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5) if own_thumb else Vector3.ONE * c
 			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, cj.y), 0.0)
 			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, cj.z)
-			a.x += cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5
+			a.x += float(knuckle.get(k + nm, 0.0))
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
 			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
 			var d0 := hx.basis * (Basis(Vector3(0, 0, 1), deg_to_rad(-abd * ts)) * Vector3(0, 1, 0))
