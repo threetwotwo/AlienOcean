@@ -240,7 +240,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
-		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
+		if swing > 0.0 and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
 		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
@@ -526,18 +526,19 @@ func pick_now(eye: Vector3, view := []) -> void:
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
-	if sways and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
+	if swing > 0.0 and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
 	return _mats[0] if skin == 2.0 else _mats[-1]
 
 ## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
 ## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). A place asks for it (scene_place.gd "fans_swing"); AO_REEF_SWAY=1 = they bend
 ## anywhere, 0 = nowhere. Off elsewhere: a swinging net loses 8 to 15 % of its fine edges (40 % until 26 Dec, when TAA took it for a still one).
-static var sways := OS.get_environment("AO_REEF_SWAY") == "1"
+static var swing := swing_of(0.0)      # 0 = they stand still, 1 = they go as far as the water carries them, .5 = half as far
+static func swing_of(asked: float) -> float: var e := OS.get_environment("AO_REEF_SWAY"); return float(e) if e != "" else asked
 const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
 const BEND_WHIP := 0.5      # a thin rod follows the water further
 static var _bend := {}      # stiffness -> material
 static func _bending(tau: float) -> Material:
-	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)
+	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); m.set_shader_parameter("sway_give", swing); WaterSway.join(m, tau)
 	return _bend[tau]
 
 ## What a light copy throws its shadow with (look/reef_cast.gdshader): its far side alone, a little drawn in. Until 26 Dec 2026 the copy wore the coral's own material and threw from the side the sun
@@ -554,7 +555,7 @@ static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> Shad
 		if round: m.set_shader_parameter("cast_in", 0.0)
 		elif thin: m.set_shader_parameter("cast_in", WIDE_IN)
 		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
-		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
+		for tau in _bend: if _bend[tau] == of: m.set_shader_parameter("sway_give", of.get_shader_parameter("sway_give")); WaterSway.join(m, tau)
 	return kept[of]
 
 ## what an entry's light copies are drawn with
