@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her start stands on one rock, and the lilac hill is calmer (27 Dec, garden picture thread; Gary's card 12:36Z: "Yes, both")
+- What you will see: at her start the first corals sit on one long rock that rises out of the sand, in place of five small stones set down on it. The lilac hill on her way out has fewer and larger bushes with one large folded coral in the middle. Every sea fan holds on to its rock with a real foot, and near her way a crust spreads from it over the stone.
+- 22 corals moved with the new rock, 44 set a few centimetres deeper into theirs, four sea fans moved off an edge or off the sand. 2,130 corals and crusts, none on sand.
+- Mended at the cause: a sand drift beside the fine sand of her way was cut off 24 cm high in a row of teeth (`tools/rock_cast/sand_bank.py` 0.8.4: the fine sand is a strip, not a rectangle; it now counts edges cut off in the open and says so); sharp peaks of sand before low rock (0.8.3).
+- Rock: `v8_head_crest_start7` by the rock thread (`tools/rock_cast/crests/start7.json`). Bushes v278, folded coral v267, fans v279 by the big corals thread. Supersedes the five ledges at her start and v8_head_crest_start5 and 6, which no scene names.
+
 ## Sea fans hold on to the rock (27 Dec, big corals thread; seen by the garden's picture thread, zoomed in at her start)
 - What you will see: nothing yet. Where they are placed: a sea fan's stem widens and runs into the stone, and near her way a crust spreads from it over the rock, in place of a flat pink cone with four sides.
 - Cause: from 3 m on the foot was drawn as one more twig with four sides, and one ready foot can't lie on every stone. `tools/reef/kit/fan_foot.py` gives all levels a slim round foot; `tools/reef/fan_crust.py` grows the crust on the real stone of each seat within 5 m of her way and names fans that stand at the edge of a drop.
