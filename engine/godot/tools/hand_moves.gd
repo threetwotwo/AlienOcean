@@ -1,5 +1,5 @@
 ## her hand on its way to a thing and back, without the rest of her: godot --headless --path . -s res://tools/hand_moves.gd -- OUT.json BIND.json ROWS.json [STEPS]
-## Every step is arm_hold.gd's own: the bones' frames in the hand's space and how far the hand still is before the thing. For measuring that no finger or
+## Every step is arm_hold.gd's own: the bones' frames in the hand's space and how far off the thing still is ("off", in the hand's space). For measuring that no finger or
 ## thumb goes through another on the way, and for close films. kind "free": the free hand of hand_rig.gd, opening and closing.
 extends SceneTree
 const ArmHold := preload("res://core/m04_body/arm_hold.gd")
@@ -11,7 +11,7 @@ func _init() -> void:
 		for way in ["there", "hold", "back"]:
 			for i in n + 1:
 				var h := {"g": g, "key": "k", "way": way, "s": i / float(n), "held": i / float(n) * 6.5 * 3.0}
-				rows.append({"way": way, "s": h.s, "aside": A.apart(way, h.s, deep) * (float(g.through) if deep else float(A.ASIDE[g.kind])), "bones": frames(A.grip.bones(A._hand(h)))})
+				rows.append({"way": way, "s": h.s, "off": _v(A.grip.before(g, Vector3(0, 1, 0), s[1], s[2], A.apart(way, h.s, deep))), "bones": frames(A.grip.bones(A._hand(h)))})
 		out.append({"g": g, "seat": [_v(s[0]), _v(s[1]), _v(s[2])], "rows": rows})
 	var f := FileAccess.open(a[0], FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); quit()
 static func frames(b: Dictionary) -> Dictionary:
