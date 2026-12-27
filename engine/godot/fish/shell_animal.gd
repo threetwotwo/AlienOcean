@@ -29,19 +29,22 @@ var _rng := RandomNumberGenerator.new()
 var _vel := Vector3.ZERO
 var _was := Vector3.INF
 var _set := false
+var _belly := Vector3(0.018, 0.0, 0.035)      # m: half width, how far behind its middle, half length of what shades the ground
 var _walk := 0.0                      # 0 stands .. 1 walks at full speed
 
 func wear(folder: String) -> bool:
 	dir = folder
 	if not ResourceLoader.exists(dir + FILES[0]): push_warning("ShellAnimal: no mesh in %s, run tools/fetch_assets.py" % dir); return false
 	skin = ShaderMaterial.new(); skin.shader = preload("res://fish/shell.gdshader")
-	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}[k])
+	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.35, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.3, "cl_spec_rough_min": 0.13}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.35, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.3, "cl_spec_rough_min": 0.13}[k])
 	for i in FILES.size():
 		var scene: Node = (load(dir + FILES[i]) as PackedScene).instantiate(); var src: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
 		if i == 0:
 			skel = src.get_node(src.skeleton) as Skeleton3D; skel.owner = null; skel.get_parent().remove_child(skel); add_child(skel)
 			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
+			var box: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("inside", []) if src.has_meta("extras") else []
+			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3])); var fl: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("flesh", [0.93, 0.56, 0.17]); skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
@@ -94,7 +97,33 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	_set = true; _step(up, dt)
 	if global_position.distance_to(eye_at.call()) < STILL_M or t < 0.2: _act(dt)
 	for l in legs: _reach(l, up)
+	_beat += 1
+	if _beat % 2 == 1 and global_position.distance_to(eye_at.call()) < STILL_M: _contact(up)      # every other tick: a soft shade
 	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+
+## The shade under it: a net of 9 x 9 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
+const NET := 9
+var _beat := 0
+var _net: MeshInstance3D
+var _net_at := Vector3.INF
+var _net_way := Vector3.ZERO
+var _net_p := PackedVector3Array()
+var _net_ix := PackedInt32Array()
+func _contact(up: Vector3) -> void:
+	if _net == null:
+		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
+		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	var far := 0.0; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
+	far = far * size * 1.25; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
+	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
+		_net_at = global_position; _net_way = fw; _net_p.clear()
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+	var c := PackedColorArray(); var u := unit * size; var mid := global_transform * Vector3(0, 0, _belly.y)
+	for p in _net_p:
+		var d := p - mid; d -= up * d.dot(up); var a := d.dot(sd) / (_belly.x * size); var b := d.dot(fw) / (_belly.z * size); var k := 0.62 * exp(-(a * a + b * b) * 0.9)
+		for l in legs: var q := (l.at as Vector3).distance_squared_to(p) / (u * u * 0.05); if q < 6.0: k = maxf(k, 0.55 * exp(-q) * float(l.k >= 1.0))
+		var e := maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far; c.append(Color(k * smoothstep(1.0, 0.8, e), 0, 0))
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _net_p; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = _net_ix; var am := _net.mesh as ArrayMesh; am.clear_surfaces(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:

@@ -1,5 +1,5 @@
 ## Shell shot 0.1.0: a shell animal (fish/shell_animal.gd) at arm's length in the game's own water on a pale slab, a picture per camera or a run of frames.
-## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round   WHO=folder in assets/creatures   PAIR=1   TAG
+## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round, WALK=side: to and fro sideways, as crabs do   WHO=folder in assets/creatures   PAIR=1   TAG
 ## LIVE=file: stays open; when that file appears it takes the next order from it, KEY=value lines (CAMS, OUT, MOOD, WALK, PAIR, FRAMES, WHO, FOVLESS), reads mesh and scripts afresh, and removes it; QUIT=1 ends it
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_shot.gd
 extends SceneTree
@@ -24,6 +24,7 @@ func _cast() -> void:
 		var h: Node3D = kind.new(); root.add_child(h); h.dress(_env("WHO", ""), i + 1, 1.0 - 0.14 * i); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
 func _slab(p: Vector3, _up: Vector3) -> Vector3: return Vector3(p.x, y, p.z)
 func _place(i: int) -> Array:
+	if _env("WALK", "") == "side": var s_ := sin(t * 0.9 + i * PI) * 0.045; return [Vector3(s_ + 0.005, y, 0.02), Vector3(0.12 * sin(t * 0.6), 0, -1)]      # a crab goes sideways
 	if _env("WALK", "") == "1": var w := t * 0.28 + i * PI; return [Vector3(cos(w) * 0.12, y, sin(w) * 0.12), Vector3(-sin(w), 0, cos(w))]
 	return [Vector3(0.0 + 0.10 * i, y, 0.06 * i), Vector3(0, 0, -1).rotated(Vector3.UP, 0.7 * i)]
 func _process(_d: float) -> bool:
@@ -45,7 +46,7 @@ func _process(_d: float) -> bool:
 	if ci >= 0: root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "user://"), cams[ci], _env("TAG", "")]); print("SHOT ", cams[ci], " ", Time.get_ticks_msec() / 1000)
 	ci += 1
 	if ci >= cams.size(): return _done()
-	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + 0.045, 0.0) if cams[ci] != "face" else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
+	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + float(_env("MID", "0.045")), 0.0) if cams[ci] != "face" else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]) * float(_env("NEAR", "1")), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
 func _done() -> bool:
 	FileAccess.open(_env("OUT", "user://") + "/done", FileAccess.WRITE).store_string("ok"); print("DONE ", _env("OUT", ""))
 	if _env("LIVE", "") == "": quit(); return true
