@@ -19,9 +19,22 @@ What Gary would notice first if it looked fake:
 | A dive: 25 to 110 bubbles, going down first | 70 % and more | B6 |
 | Cost in the game's step | under .25 ms | B9 |
 | Values handed from corner to pixel | 9 of its own (an Apple chip takes 15 beside Godot's 16) | tests/test_shader_slots.gd |
+| The ship on its way: clear water | 3 to 110 births a second | tests/test_craft_air.gd A1 |
+| The ship on the boost: air | twice the cruise and more, under 1,500 of the 2,048 places | A2 |
+| Its tanks empty once as it starts down | over 60 bubbles, none two seconds later | A3 |
+| Ship and Atlas at rest | none | A4 |
+
+Atlas and the ship (adapters/godot/craft_air.gd): what Gary would notice first
+1. A white tail behind Atlas all day long: he is always beside her. He shows air only when he hurries, and a cough as he starts; else his water is clear.
+2. Bubbles inside the ship's glass ball. The water parts round it and takes them along.
+3. Air that leaves where there is no duct, or straight back when the engine is tipped.
+4. A ship that sinks like a stone in an empty sea: its tanks let their air go first, two plumes that climb past the ball.
+5. The same trail whatever it does: rest, on its way, boost and dive must be told apart with the sound off.
 
 Seen by eye, in this order: tools/bubble_lab.gd (their look, a minute), tools/bubble_girl.gd (her breath, a minute), the calm garden through the player's camera (tools/girl_garden_film.gd).
 
 tools/bubble_girl.gd JET=1: the jets from the side (CAM=q) and as the player sees them (CAM=game).
+
+tools/ship_look.gd SEAT=0 AO_ATLAS=1 DRIVE="0.8,2,0,0,-1,0,0;2.9,9,0,0,0,1": down, then the boost; AO_CRAFT_AIR=0 = without it.
 
 Stand-ins, labelled: the water a gulp drags up is a speed that dies away (DRAFT_S), not a flow the bubbles share (HARD_PROBLEMS BUB-JET-1). Froth is a patch drawn as one: loose beads with clear water between them where it is clear, haze where it is thick.

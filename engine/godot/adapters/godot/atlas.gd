@@ -30,7 +30,15 @@ func _ready() -> void:
 	if ResourceLoader.exists(LUGS):      # the sockets in his flanks that the dock's arms take him by (tools/atlas_dock)
 		lugs = (load(LUGS) as PackedScene).instantiate(); add_child(lugs); var m := paint(LUGS)
 		for mi: MeshInstance3D in lugs.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
-	_as_mover()
+	_as_mover(); add_to_group("jets")
+
+## what leaves his two ducts (adapters/godot/craft_air.gd): he pushes ahead or brakes; on his way beside her that is clear water, and air only when he hurries
+func jets_now() -> Dictionary:
+	if perch == "sits" or not visible: return {}
+	var b: Basis = now_.basis; var ahead: float = -flight.push.dot(b.z) / 9.0; var way := b.z * (1.0 if ahead >= 0.0 else -1.0); var out := []; var hard := clampf(absf(ahead), 0.0, 1.0)
+	for s in ["prop_l", "prop_r"]: out.append([now_ * ((lods[0][1].rest[s] as Transform3D).origin + Vector3(0, 0, DUCT_END if ahead >= 0.0 else -DUCT_END)), way])
+	return {"who": "atlas", "jets": out, "wide": 0.036, "throw": 3.6, "vel": flight.vel, "push": hard, "air": 0.6 * smoothstep(0.45, 0.9, hard)}
+const DUCT_END := 0.05
 
 ## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
 ## His lightest body throws it and stands in the mirror; the finer ones are for eyes. Until 27 Dec 2026 his finest was drawn again into each cascade of the sun's shadow map: 136,000 triangles a frame beside the ship.
