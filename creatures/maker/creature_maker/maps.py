@@ -765,6 +765,7 @@ def bake_body(B, uvr, res, out, fins=None):
         col_g = col.copy()
         col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
         if SK: col = skin.net(col, np.max([np.zeros(nb)] + [g['core'][:nb] for g in G if g.get('own_rgb') is None], axis=0), plate, inked, SK)
+        if HIDE and isinstance(PA.get('living'), dict) and PA['living'].get('seams'): col = pigment.seams(col, plate, P, pigment.placed(dict(living=PA['living']['seams']), form, 'at'))
         # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
         E_ = rec['eye']; R_ = E_['d'] / 2; de = np.sqrt((P[:, 0] - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
         face = de < 3 * R_; head = (P[:, 0] < rec['gill_u']) & ~face; flank = (P[:, 0] > rec['gill_u'] + 0.05) & (P[:, 0] < 0.75)
@@ -783,9 +784,10 @@ def bake_body(B, uvr, res, out, fins=None):
                 pf = (0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR)
                 IMG = np.zeros((res, res), bool); IMG[M] = mk; lbl_, n_ = _nd.label(IMG)
                 CI = np.zeros((res, res)); CI[M] = g['core'][:nb]; LA = np.zeros((res, res)); LA[M] = lstar(col * pf[:, None]); LG = np.zeros((res, res)); LG[M] = lstar(col_g * pf[:, None])
-                pk_ = _nd.maximum_position(CI, lbl_, range(1, n_ + 1)); pk_ = np.array(pk_).T
+                on_ = np.flatnonzero(lbl_)      # (only the marks' own texels are sorted, not the whole atlas)
+                pk_ = pks_ = np.array(np.unravel_index(on_[np.ravel(_nd.maximum_position(CI.ravel()[on_], lbl_.ravel()[on_], range(1, n_ + 1)))], lbl_.shape))
                 HS = np.zeros((res, res)); HS[M] = hs; pk_ = tuple(pk_[:, HS[tuple(pk_)] > PA['line']])    # marks above the countershade line (the measured upper flank)
-                if len(pk_[0]) < 5: pk_ = tuple(np.array(_nd.maximum_position(CI, lbl_, range(1, n_ + 1))).T)
+                if len(pk_[0]) < 5: pk_ = tuple(pks_)
                 ctr = dict(L_ground=float(np.median(LG[pk_])), L_mark=float(np.median(LA[pk_])), core_peak=float(np.median(CI[pk_])), n=int(n_), dark=bool(dark_layer(L, g, cells_rgb, PA)))
             CS.append(dict(cls=g['cls'], diameter_SL=dia, contrast=ctr, seat=SEAT.get(len(CS)), fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
                            flank=float(a_[flank].mean()) if flank.any() else None, fin=float(np.maximum(g['core'][nb:], 0).mean()) if FP and len(g['core']) > nb else None))

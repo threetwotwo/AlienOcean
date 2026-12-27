@@ -12,6 +12,9 @@
 - Cause: every coral threw its shadow from its far side alone, so that it would not shade itself; a thick one's far side is its foot, which stands in the rock.
 - Mend: thick ones throw it from both sides, the lit one drawn in by 3 cm (look/reef_cast_solid.gdshader, ReefCell.solid). AO_REEF_SOLID_CAST=0 = as before. Check RC5 in tests/test_reef_cast.gd.
 
+## 0.6.0-dev (27 Dec 2026, fish maker thread): the Picasso triggerfish's new coat
+- What you will see: a warm cheek that melts into a tan snout, thin blue lines on lime, soft full black, whole white stripes, clear fins with fine rays.
+- assets/creatures/rhinecanthus_aculeatus_nemo r2_dec27 supersedes r1_dec26. Place and behaviour unchanged.
 ## 0.6.0-dev (27 Dec 2026, speed thread): the garden runs on a Mac again
 - What you will see: nothing new in the cloud's pictures. On the Mac the calm garden broke off within a minute of its start with the game of 26 and 27 Dec; this was one of two causes.
 - Cause: the corals' surface program (look/seabed_surface.gdshader) handed over 32 values from corner to pixel, 16 of them Godot's own. The cloud's renderer allows 32, an Apple chip 31, so every cloud test was green. Three single values now travel as one: 30.
