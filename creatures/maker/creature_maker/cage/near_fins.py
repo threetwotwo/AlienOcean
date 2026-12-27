@@ -366,7 +366,9 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     base = out[0][want][:, :3]
-    if fin.get('sheet') is not None: base = painted_where_it_stands(fin['sheet'], place[want], ink, base)
+    if fin.get('sheet') is not None:      # (... and below the sheet's own root, where no part of it stands beside the foot, from the skin under it, seen from the side too: left with the sheet's paint from its place on the map, a moorish idol's white line stood there a second time, a line's breadth ahead, with yellow and black crumbs in it, 27 Dec)
+        side = pts[:, 2] * np.sign(np.median(place[want][:, 2]) or 1.0) >= -1e-9; flat_ = np.nonzero(side)[0] if side.sum() > 3 else np.arange(len(pts)); under_ = at[flat_[cKDTree(pts[flat_][:, :2]).query(place[want][:, :2])[1]]]
+        base = painted_where_it_stands(fin['sheet'], place[want], ink, sm[tuple(under_.T)][:, :3] if len(bands) else base)
     if fin.get('flesh'): base = base * (1 - pale) + own_ray * pale      # (under a foot's upper edge lies the root of its fin's own map, still pale from the join it was painted for: a silver band stood between a trevally's yellow foot and its yellow fin, 25 Dec)
     out[0][want, :3] = pigments(base, tint, w); solid = W
     if fin.get('flesh'):      # (and past the foot, where the fin's own map has its rays come up little by little, what they lack there: without it a smooth band stood between the foot and the fin)

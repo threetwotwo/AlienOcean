@@ -70,6 +70,9 @@ func draw(alpha := 1.0) -> void:
 	if mq.skin_body != null and "rides" in mq.skin_body:      # in a vessel's cabin there is air, and it goes along with her
 		var ab = body.motor.act.aboard if body.motor.act.kind == "aboard" else null; var dry: float = ab.vessel.air_at((pose.headMat as Transform3D).origin) if ab != null and ab.vessel != null and ab.vessel.has_method("air_at") else 0.0
 		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
+	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
+		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)
+		pk.push = clampf((body.motor.swimmer.vel.length() - 0.6) / 4.2, 0.0, 1.0) * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
 	mq.apply(pose, head_visible)
 
 func _capsule_from_pose() -> void:
@@ -106,6 +109,13 @@ func lie_share() -> float:
 	var s = body.motor.swimmer; var line: Vector3 = ((pose.chestMat as Transform3D).origin - (pose.pelvisMat as Transform3D).origin).normalized()
 	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
 	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
+
+## Where her body lies as she swims: the hips and the line from them through her chest (empty for the grey swimmer).
+## The camera stays over that line; the look alone does not say it, her body follows a turn of the look 20 deg behind.
+func lie_line() -> Array:
+	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return []
+	var hips: Vector3 = (pose.pelvisMat as Transform3D).origin
+	return [hips, ((pose.chestMat as Transform3D).origin - hips).normalized()]
 
 ## How far she is on her feet, 0..1 (the camera looks over her pack then); 0 for the grey swimmer.
 func stand_share() -> float:

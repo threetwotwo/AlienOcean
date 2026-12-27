@@ -329,6 +329,7 @@ def lies(LV, q):
     if not w: return None
     w = dict(w) if isinstance(w, dict) else {}
     if q.get('thin'): t = np.asarray(q['thin'], float); w['thin'] = np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist()
+    if (w.get('seams') or {}).get('at'): t = np.asarray(w['seams']['at'], float); w['seams'] = dict(w['seams'], at=np.c_[heights(LV, t[:, :2]), t[:, 2:]].round(4).tolist())
     return w or True
 
 
@@ -366,8 +367,8 @@ def by_reader(LV):
 
 
 def seen_fins(LV):
-    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, rims, lead, root, as record.py takes them}"""
-    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'rims', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
+    """a fin too few photos show open, or a clear one the machine does not read: its colour by a reader, LIVING.json fins_seen {fin: {lab, tip_lab, from}, and what else he reads on it: film (0 clear to 1 solid), web, ray, ray_film, rims, lead, root, as record.py takes them}"""
+    return {f: dict(lab=q['lab'], tip_lab=q.get('tip_lab', q['lab']), photos='by eye, ' + q['from'], **{k: q[k] for k in ('film', 'web', 'ray', 'ray_film', 'rims', 'split', 'lead', 'root') if k in q}) for f, q in (LV.get('fins_seen') or {}).items()}
 
 
 def drawn(p, M):
@@ -393,7 +394,7 @@ def dress(D, P):
     D, P = copy.deepcopy(D), copy.deepcopy(P); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
     G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); G.pop('scales', None); G.pop('living', None); G.update({k: P['ground'][k] for k in ('scales', 'living') if k in P['ground']}); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
-    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
+    for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'ray_film', 'rims', 'split', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
     ax = D['record'].get('outline', {}).get('_living_axis')

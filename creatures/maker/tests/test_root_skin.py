@@ -176,3 +176,11 @@ def test_silver_flank_and_cheek_are_one_skin():
     from creature_maker import maps
     f = np.linspace(0, 1, 11); assert np.allclose(maps.silver_share(f), 1 - maps.FACE_DULL * f)      # unsaid: as before
     assert np.ptp(maps.silver_share(f, 0.5)) < 1e-9 and np.allclose(maps.silver_share(f, 0.3), 0.3)      # a face never holds more than its flank
+
+
+def test_a_foot_below_its_sheet_wears_the_skin_it_stands_on():
+    """a back fin's foot reaches further down than the sheet it shares the map with: there a line of the coat stood on it a second time, from the sheet's place on the map (moorish idol, 27 Dec)."""
+    fin, skin, fm, sm = scene(256); n = len(fm[0]); fm[0][..., :3] = np.array([20.0, 200.0, 20.0]); sm[0][:] = np.where((np.arange(n) + 0.5) / n * 0.4 < 0.12, 220.0, 30.0)[None, :, None]      # (the sheet's own map: green; the flank: pale up to x 0.12, dark behind)
+    band = [(np.array([[-1, -1], [0.12, -1], [0.12, 1], [-1, 1]], float), 0.004)]; low = fin['V'] - [0.04, 0, 0]; foot = dict(fin, V=low - [0.02, 0, 0], place=low); col = int(0.25 * n); x = 0.11 + 0.2 * (np.arange(n)[::-1] + 0.5) / n; k = (x > 0.112) & (x < 0.131)
+    green = lambda **q: float((lambda c: (c[k, 1] - c[k, 0]).max())(NF.root_skin(dict(foot, **q), skin, fm, sm, bands=band)[0][0][:, col])); c = NF.root_skin(dict(foot, sheet=fin), skin, fm, sm, bands=band)[0][0][:, col]
+    assert green(sheet=fin) < 5 and c[(x > 0.112) & (x < 0.118), 0].min() > 200 and c[(x > 0.124) & (x < 0.131), 0].max() < 50; assert green() > 100      # planted: left with the sheet's paint from its own place on the map
