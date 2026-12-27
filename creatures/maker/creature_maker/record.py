@@ -554,7 +554,7 @@ def adapt(path, style=None):
         if rim: fins_margin[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), alpha=float(r_.get('alpha', 1.0))) for r_ in rim]
         # bands along the fin's outermost ray, from its front edge inward: [{w: SL, lab}] (a moon wrasse's tail: each lobe red inside a blue edge, the yellow between them; fins.py)
         led = next((FI[k]['lead'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lead')), None)
-        if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), soft=float(r_.get('soft', 0.002))) for r_ in led]      # (soft: SL over which the band ends)
+        if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), soft=float(r_.get('soft', 0.002)), **({'to': float(r_['to'])} if r_.get('to') else {})) for r_ in led]      # (soft: SL over which the band ends; to: how far up the ray it has run out)
         # film: how much of what lies behind it the web hides at its thinnest, 0 clear .. 1 solid; ray_film: the same for the fine rays of a clear web (a bluestripe snapper's side fin wears
         # its yellow on the first five rays; the others are as clear as the web, and only their shadow on the flank tells of them); ray: the rays' own colour where it is not the web's; root: {lab, reach, soft} the pigment of
         # the fleshy pad a side fin's rays come out of, over the first `reach` of their length (a bluestripe snapper's side fin: an orange pad, yellow rays, clear web)

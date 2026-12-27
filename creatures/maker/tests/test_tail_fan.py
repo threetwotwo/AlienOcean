@@ -1,5 +1,6 @@
-"""a tail is a fan: solid along its two leading edges, open between them, its strands ending one by one (fins.tail_open, tail_strands), and it gives as its fork is shallow (cage/fin_fold.soft)."""
+"""a tail is a fan: solid along its two leading edges, open between them, ending in one thin hem (fins.tail_open, tail_strands, TAIL_HEM), and it gives as its fork is shallow (cage/fin_fold.soft)."""
 import numpy as np
+from scipy.signal import find_peaks
 from creature_maker import fins as FN
 from creature_maker.cage import fin_fold
 from test_fin_light import paint
@@ -17,10 +18,24 @@ def test_the_middle_is_thin_and_the_edges_are_solid(tmp_path):
     assert least > 0.3, least      # (the game cuts a fin out under 0.25: no slits)
 
 
-def test_the_strands_end_one_by_one(tmp_path, monkeypatch):
-    own = fan(tmp_path)[4]; monkeypatch.setattr(FN, 'wears', lambda fin: 1.0)      # (this fish's tail is deeply forked, so its margin is cut clean; here it is worn like a soft one's)
-    far = fan(tmp_path)[4]; assert 0.004 < far.std() < 0.05 and far.min() > 0.88, (far.std(), far.min()); assert own.std() < 0.75 * far.std() and own.min() >= far.min(), (own.std(), far.std())
-    monkeypatch.setattr(FN, 'TAIL_FRAY', (0.0, 0.0)); cut = fan(tmp_path)[4]; assert cut.std() < 0.002, cut.std()      # planted: cut off in one line
+def test_a_margin_has_no_nick_and_is_no_ruled_line(tmp_path, monkeypatch):
+    """a tail spread by hand is split between its strands, a swimming one is not: nicks in ours read as tears (blind judge, 27 Dec)."""
+    monkeypatch.setattr(FN, 'wears', lambda fin: 1.0); far = fan(tmp_path)[4]; assert far.std() < 0.006 and far.min() > 0.97, (far.std(), far.min())      # (worn as a soft tail is: this fish's own is deeply forked and cut cleaner still)
+    monkeypatch.setattr(FN, 'TAIL_FRAY', (0.024, 0.055)); torn = fan(tmp_path)[4]; assert torn.min() < 0.97 and torn.std() > 2 * far.std(), (torn.std(), far.std())      # planted: what it was until then
+
+
+def test_a_tail_ends_in_a_thin_plain_hem(tmp_path, monkeypatch):
+    """past the last forks the strands lie side by side: darker, thinner, and none of the lines between them runs through it (living snappers and trevallies, 27 Dec)."""
+    def look(t):
+        at, nr, _ = paint(tmp_path, dict(lab=[60, 0, 0], ray=[30, 0, 0], translucent=True, film=0.62, ray_film=0.97)); s = np.linspace(0.35, 0.65, 300) * (nr - 1); q = np.mean([at(s, t + d) for d in (-0.01, 0.0, 0.01)], 0); return q[:, 0].mean(), q[:, 3].mean(), q[:, 3].std()
+    (_, a, line), (c1, a1, line1) = look(0.78), look(0.97); assert a1 < a - 0.03 and line1 < 0.6 * line, (a, a1, line, line1)
+    monkeypatch.setattr(FN, 'TAIL_HEM', (FN.TAIL_HEM[0], 1.0, 0.0)); c2, a2, _ = look(0.97); assert c1 < 0.85 * c2 and a1 < a2 - 0.05, (c1, c2, a1, a2)      # planted: a hem of the fin's own colour and film
+
+
+def test_a_leading_band_can_run_out_before_the_tip(tmp_path):
+    """record paint.fins.<fin>.lead `to`: a trevally's silver is broad where the lobe leaves the stalk and gone before its tip."""
+    band = dict(w=0.03, lab=[90, 0, 0], soft=0.004); wide = lambda **k: [float((at(np.linspace(0.6, (nr - 1) / 2, 200), t)[:, 0] > 0.7).mean()) for at, nr, _ in [paint(tmp_path, dict(lab=[40, 0, 0], ray=[40, 0, 0], translucent=True, film=0.8, lead=[dict(band, **k)]))] for t in (0.3, 0.6, 0.85)]
+    a, b = wide(to=0.8), wide(); assert a[0] > 0.1 and a[1] < 0.8 * b[1] and a[2] < 0.02 < b[2], (a, b)
 
 
 def test_open_only_past_the_foot():
@@ -38,7 +53,7 @@ def test_a_deep_fork_is_stiff():
 
 
 def test_a_record_says_how_far_a_ray_falls_apart():
-    ph = np.linspace(2, 12, 2001); run = lambda split: np.max([FN.tail_lines(ph, 0 * ph + t, 40, 7, split) for t in np.linspace(0.7, 0.95, 12)], 0); n = lambda split: (lambda q: int((np.diff((q > 0.2 * q.max()).astype(int)) == 1).sum()))(run(split))      # (a line is a row of slashes, strong here and gone there, and all of them are fainter at a low split: each is looked for along its way, against the strongest)
+    ph = np.linspace(2, 12, 2001); run = lambda split: np.max([FN.tail_lines(ph, 0 * ph + t, 40, 7, split) for t in np.linspace(0.7, 0.95, 12)], 0); n = lambda split: (lambda q: len(find_peaks(q, prominence=0.12 * q.max())[0]))(run(split))      # (a line is a row of slashes, strong here and gone there, and all of them are fainter at a low split: each is looked for along its way, against the strongest)
     many, two, few = n(1.0), n(0.5), n(0.0); assert many > 32 and few in (10, 11) and few < many / 3 and few < two < many, (many, two, few); assert run(0.0).max() < 0.5 * run(1.0).max()
 
 

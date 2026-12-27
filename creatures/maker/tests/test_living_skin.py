@@ -613,6 +613,9 @@ def test_bare_flecks_are_round_on_a_steep_forehead():
     rec = dict(size=0.006, group=[0.05, 0.5], fill=0.16, stray=0.12); assert drawn_out(dict(rec, bare=True)) < 1.35 and drawn_out(rec) > 1.9
     k = skin.flecks(np.c_[T.ravel(), W.ravel(), 0 * T.ravel()], T.ravel(), W.ravel(), z, dict(rec, bare=True), 0.14 / n).reshape(T.shape) > 0.5; L = label(k)[0]; full = [float((L[q] == i + 1).mean()) for i, q in enumerate(find_objects(L)) if (L == i + 1).sum() > 40]
     assert np.median(full) > 0.7 and np.std([np.sqrt((L == i + 1).sum()) for i in range(L.max())]) > 1.5          # a disc fills 0.79 of its box, a cut cell of skin about 0.6; and no two alike in size
+    P = np.c_[T.ravel(), W.ravel(), 0 * T.ravel()]      # (record flecks.vary: some black, some faint, not one stamp; blind judge, 27 Dec)
+    def dark(**w): k = skin.flecks(P, T.ravel(), W.ravel(), z, dict(size=0.008, group=[0.05, 1.0], fill=0.12, stray=0.12, bare=True, **w), 0.14 / n).reshape(T.shape); L = label(k > 0.05)[0]; return np.array([k[L == i + 1].max() for i in range(L.max())])
+    assert np.std(dark(vary=1.0)) > np.std(dark()) + 0.1 and np.percentile(dark(vary=1.0), 90) > 0.85 and dark(vary=1.0).min() > 0.1
 
 
 def test_a_new_colour_grows_no_mark_again(tmp_path, monkeypatch):
