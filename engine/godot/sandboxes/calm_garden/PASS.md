@@ -13,7 +13,7 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | G7 | she can't pass through stones or corals over 25 cm; soft corals give way | a real place |
 | G8 | every piece of the garden lead's scene stands at its place (5 taken out for the clownfish) and so do the big rocks on the way out with their rubble and sand (way_out.json) | the picture is the lead's, not ours |
 | G9 | the key view under 6 million triangles in all passes | the lead's mark |
-| G10 | the place's own work under 0.6 ms a tick (cloud machine, quiet) | |
+| G10 | the place's own work: aim under 0.6 ms a tick (cloud machine, quiet); fails from 0.9. Between them the test says OVER .60, and whoever adds something times main on the same machine beside it (27 Dec: one game read .53 to .66 within two hours, cause outside the game; medians scatter as much, a fixed piece of work timed beside it does not follow it) | |
 | G11 | on Gary's M1 Pro: Performance 16.7 ms, Quality 25 ms on average | his pick, 24 Dec |
 | G12 | every coral roots on rock, none on the sand bed (mushroom corals and giant clams live there) | Gary 13 Dec and 26 Dec: "Corals are growing on the sand bed again n they aren't supposed to do?" |
 | KEY | the key frame shot in the level: a judge who does not know which is which finds no clear loser beside the approved picture; then Gary | his rule: a place is finished only then |
