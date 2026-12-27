@@ -22787,38 +22787,38 @@
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_col.res",
-   "md5": "89a634f73c96a1efff5a3bbd7826c181",
-   "bytes": 311342,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_col.res",
+   "md5": "dfba83ae6a3323b2879b25b407a879e2",
+   "bytes": 309084,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_parts.res",
-   "md5": "6540fe7926e2ea286f70d1eb9a98b7fb",
-   "bytes": 36283439,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_parts.res",
+   "md5": "d028fdc8d17de541499927252f71bb54",
+   "bytes": 36938438,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_polyps.res",
-   "md5": "4c322a1df045529e96067aeb72f95019",
-   "bytes": 30300825,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_polyps.res",
+   "md5": "f4b3fd6151a0fc4682961c46cd86f226",
+   "bytes": 36024264,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/grandmother_shade.res",
-   "md5": "57940caeeb468477bd45036cdeec8baf",
-   "bytes": 1886445,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/grandmother_shade.res",
+   "md5": "c5bdb3b25f8cc0207124f302ad0ef398",
+   "bytes": 1866642,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {
-   "path": "engine/godot/assets/world/giants_r1/light.res",
-   "md5": "6d79258116dd8b6d2bf25d4882dd8e40",
-   "bytes": 15532950,
-   "store": "project files assets/world/giants/giants_r1.tar",
+   "path": "engine/godot/assets/world/giants_r2/light.res",
+   "md5": "1285adaae4b80cc660ab9bf9dd3a79e3",
+   "bytes": 15683905,
+   "store": "project files assets/world/giants/giants_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
   },
   {

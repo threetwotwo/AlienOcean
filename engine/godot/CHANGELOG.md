@@ -11,6 +11,12 @@
 - What you will see: no pale rim any more between a thick round coral (domes, brains, cushions, leathers) and its own shadow, in the garden and in the lagoon.
 - Cause: every coral threw its shadow from its far side alone, so that it would not shade itself; a thick one's far side is its foot, which stands in the rock.
 - Mend: thick ones throw it from both sides, the lit one drawn in by 3 cm (look/reef_cast_solid.gdshader, ReefCell.solid). AO_REEF_SOLID_CAST=0 = as before. Check RC5 in tests/test_reef_cast.gd.
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the Grandmother spreads wider
+- What you will see (Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"): her crown reaches about 18 m from her middle (15 before), her roots 12 m (7 before), her trunk is 1.8 m higher. By night the sand on her roots stays dark and the glow on her wood has no square patches.
+- assets/world/giants_r2 supersedes giants_r1 (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: great roots are ropes of strands that leave one by one (grow.py root(far=True)); first growing of the Sisters (sisters.py), not in the game.
+- sandboxes/grey_bloom: "fish_see" 13.5, the soldierfish feed nearer home; all are back when she rushes in.
+- Tests: run_coral_trees 11, run_grey_giants 6, run_grey_bloom 17, all pass. Not timed on the Mac.
 
 ## 0.6.0-dev (27 Dec 2026, fish maker thread): the Picasso triggerfish's new coat
 - What you will see: a warm cheek that melts into a tan snout, thin blue lines on lime, soft full black, whole white stripes, clear fins with fine rays.
