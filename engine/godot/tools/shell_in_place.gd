@@ -18,7 +18,7 @@ func _process(dt: float) -> bool:
 				var h := _ray(p([x, y, q[6]]), p([x, y, q[5]])); y += q[4]
 				if h.is_empty() or h.normal.y < 0.92: continue
 				var far := 0.0; for i in 8: var a0: Vector3 = h.position + Vector3(cos(i * PI / 4), 0, sin(i * PI / 4)) * 0.045; var o := _ray(a0 + Vector3.UP * 0.05, a0 - Vector3.UP * 0.06); far = maxf(far, 9.0 if o.is_empty() else absf(o.position.y - h.position.y))
-				if far < 0.022: print("FLAT %.2f %.2f %.2f slope %.0f rough %.0f mm %s open %d/16 sun %s eyes %s" % ([x, y - q[4], (F.affine_inverse() * (h.position as Vector3)).y, rad_to_deg(acos(h.normal.y)), far * 1000, h.collider.name] + _open(h.position)))
+				if far < 0.022: print("FLAT %.2f %.2f %.2f slope %.0f rough %.0f mm %s open %d/16 sun %s eyes %s" % ([x, y - q[4], (F.affine_inverse() * (h.position as Vector3)).y, rad_to_deg(acos(h.normal.y)), far * 1000, h.collider.name] + _open(h.position)) + _seen(h.position))
 			x += q[4]
 		quit(); return true
 	if g != null and g.ready_done and m.kit != null and shot < tries.size() and tries[shot].has("stand") and _said != tries[shot]: _said = tries[shot]; _stand_shells(_said.stand)
@@ -51,6 +51,12 @@ func _ray(a0: Vector3, b0: Vector3) -> Dictionary:
 		if at.distance_to(a0) < far: far = at.distance_to(a0); var no: Vector3 = (mi.global_basis.inverse().transposed() * (h.normal as Vector3)).normalized(); best = {"position": at, "normal": no if no.dot(a0 - b0) > 0.0 else -no, "collider": mi}
 	return best
 func _wood(q: Vector3, up: Vector3) -> Vector3: var hit := _ray(q + up * 0.04, q - up * 0.05); return hit.position if not hit.is_empty() else q
+## --way x,y,z;x,y,z;... (shot's metres): from how many of these points an eye sees an animal there, and how far off the nearest of them is
+func _seen(at: Vector3) -> String:
+	var u := OS.get_cmdline_user_args(); if not "--way" in u: return ""
+	var n := 0; var near := INF; var c := at + Vector3.UP * 0.05; var W := u[u.find("--way") + 1].split(";")
+	for w in W: var e := w.split_floats(","); var q: Vector3 = p([e[0], e[1], e[2]]); if _ray(q, c).is_empty(): n += 1; near = minf(near, q.distance_to(c))
+	return " seen %d/%d nearest %.1f m" % [n, W.size(), near]
 ## how free a place lies: ways up from it that meet nothing within 3 m, whether the sun reaches it, and from which compass ways (deg, shot's frame: 0 = x, 90 = y) an eye 0.9 m off, 20 deg up, sees an animal there
 func _open(at: Vector3) -> Array:
 	var c := at + Vector3.UP * 0.04; var free := 0; var eyes := []
