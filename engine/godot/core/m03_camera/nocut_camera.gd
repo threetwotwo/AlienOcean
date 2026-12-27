@@ -109,6 +109,68 @@ var _duck := Spring1.new()       # 0..1: how far a low roof has brought the lens
 
 const STEEP_MAX := 1.40              # rad
 
+## FORESIGHT (27 Dec 2026, girl): a sea fan that came between the lens and her drew the lens in like a wall does, 2 m in a tenth of a second (13 to 19 m/s
+## counted in tests/test_camera_reef.gd). ROOT: the arm was asked only about this moment. It now also asks where she and the arm will be SOON (her speed
+## and turn run on), and swings round her or over the thing, slowly and in good time; the arm is drawn in only for what no swing gets round, and then early.
+const SOON := [0.0, 0.3, 0.65, 1.0]                 # s ahead
+const SOON_W := [1.0, 0.8, 0.55, 0.3]               # what a blocked arm costs at each
+const SWINGS := [Vector2(0, 0), Vector2(0.38, 0), Vector2(-0.38, 0), Vector2(0, 0.42), Vector2(0.76, 0), Vector2(-0.76, 0), Vector2(0.5, 0.42), Vector2(-0.5, 0.42)]     # rad: round her, over her
+const SWING_HL := 0.24               # s
+const DRAW_IN := 1.4                 # m/s the arm shortens at for what is foreseen
+const PASSING := 0.20                # s a thing may stand between her and the lens while that swings clear of it; then the arm is cut
+const BESIDE := 0.10                 # m the arm keeps free at her end: what she brushes past hides nothing (0.34 all along, a fan at her elbow cut the arm to a seventh)
+var swing := Vector2.ZERO
+var _swing_v := Vector2.ZERO
+var _swing_to := Vector2.ZERO
+var _swing_n := 0
+var _plain := 0.0                    # s the plain arm has been free, now and soon
+const BACK := 0.35                   # s of that, and the lens goes back behind her
+var _early := 1.0                    # share of the arm that what is foreseen leaves
+var _held := 0.0
+var _shut := false                    # no swing gets round what is there now or in a moment: a roof, a corner
+var safe := 1.0                       # share of the arm that is free now
+
+## the arm turned round her own upright (up, square to her look) by s.x and lifted by s.y, no steeper than 72 deg over her line
+static func _swung(arm: Vector3, s: Vector2, u: Vector3) -> Vector3:
+	var h := arm.dot(u); var flat := arm - u * h; var l := arm.length()
+	if flat.length() < 1e-3: return arm
+	var e := atan2(h, flat.length()); e = maxf(e, minf(e + s.y, 1.26))
+	return flat.normalized().rotated(u, s.x) * (l * cos(e)) + u * (l * sin(e))
+
+## share of the arm from her that nothing crosses: three lines, to the lens and to 0.32 m on either side of it, a little lower (it looks down over things). Ground she looks up from is no obstacle (the lens is lifted over it).
+static func _arm_free(from: Vector3, arm: Vector3, ray: Callable) -> float:
+	var side := Vector3(-arm.z, 0, arm.x).normalized() * 0.32; var out := 1.0; var l := arm.length()
+	for k in [0.0, 1.0, -1.0]:
+		var o: Vector3 = side * k - Vector3(0, 0.18 * absf(k), 0)
+		var hit: Dictionary = ray.call(from + o * 0.3, from + arm + o)
+		if not hit.is_empty() and hit.normal.y < 0.75: out = minf(out, from.distance_to(hit.position) / l)
+	return out
+
+func _foresee(pivot: Vector3, raw: Vector3, f: Dictionary, ray: Callable, share: float, sdt: float) -> Vector3:
+	var arm := raw - pivot
+	_swing_n = (_swing_n + 1) % 3
+	if _swing_n == 0:
+		var at := []; var to := []; var w := []
+		for i in SOON.size():
+			var s: float = SOON[i]; var p: Vector3 = pivot + f.vel * s
+			if i > 0 and not ray.call(at[-1], p + f.vel * 0.12).is_empty(): break       # she will not get there
+			at.append(p); to.append(arm.rotated(Vector3.UP, clampf(_smooth_yaw_rate, -2.5, 2.5) * 0.45 * (1.0 - exp(-s / 0.45)))); w.append(SOON_W[i])
+		_plain = 0.0 if _swing_to == Vector2.ZERO or range(at.size()).any(func(i): return _arm_free(at[i], to[i], ray) < 0.97) else _plain + 3.0 * sdt
+		if _plain > BACK: _swing_to = Vector2.ZERO; _plain = 0.0
+		var best := INF; var pick := _swing_to; var tries := [_swing_to]; tries.append_array(SWINGS)
+		for c: Vector2 in tries:
+			var cost := 0.30 * c.length() + 0.35 * c.distance_to(_swing_to) + (0.0 if c == _swing_to else 0.12); var early := 1.0; var shut := false
+			for i in at.size():
+				if cost >= best: break
+				var free := _arm_free(at[i], _swung(to[i], c, f.up), ray)
+				if free < 0.97: shut = shut or i < 2; cost += w[i] * (1.6 - free); early = minf(early, maxf(free - 0.12, 0.2) + DRAW_IN * SOON[i] / arm.length())
+			if cost < best: best = cost; pick = c; _early = early; _shut = shut
+			if c == Vector2.ZERO and _swing_to == c and best < 1e-3: break       # nothing in the way of the plain arm
+		_swing_to = pick
+	var y := 4.0 * 0.6931471805599453 / SWING_HL; var j0 := swing - _swing_to * share; var j1 := _swing_v + j0 * y; var e := exp(-y * sdt)
+	swing = _swing_to * share + e * (j0 + j1 * sdt); _swing_v = e * (_swing_v - j1 * y * sdt)
+	return pivot + _swung(arm, swing, f.up) if swing.length() > 1e-4 else raw
+
 static func soft_min_bound(val: float, min_val: float, knee: float = 0.16) -> float:
 	var d := val - min_val
 	if d >= knee: return val
@@ -122,7 +184,7 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
+	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0, "foresee": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
 
 const DUCK_CLEAR := 0.20       # m a lens brought down under a roof keeps from it (0.34 elsewhere): room to stay over her pack where she herself just fits
 
@@ -209,7 +271,7 @@ func _step_living_observer(dt: float, o: Dictionary) -> Dictionary:
 
 ## Binary-refined spring-arm probe: 10 coarse steps + 5 bisections; blocked = floor margin, surface ceiling,
 ## collider spheres, or the nearest surface within 0.34 m (the Godot adapter answers that one with Jolt).
-func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float, clear := 0.34) -> Dictionary:
+func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: bool, ceiling_y: float, clear := 0.34, near := -1.0) -> Dictionary:      # near >= 0: what the arm keeps free at her end, growing to clear at the lens
 	var d := desired - anchor
 	if d.length() < 0.05: return {"safe_t": 1.0, "enclosure": 0.0}
 	var has_floor := env.has("floor_height")
@@ -233,8 +295,9 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 		for c in cols:
 			if p.distance_to(Vector3(c.x, c.y, c.z)) < c.r + 0.50: return true
 		if has_surf:
-			var hit: Dictionary = env.nearest_surface.call(p, clear)
-			if not hit.is_empty() and hit.dist < clear: return true
+			var c: float = clear if near < 0.0 else snappedf(lerpf(near, clear, t), 0.02)
+			var hit: Dictionary = env.nearest_surface.call(p, c)
+			if not hit.is_empty() and hit.dist < c: return true
 		return false
 	var safe_t := 1.0
 	var close_hits := 0.0
@@ -377,24 +440,37 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		ceil_y = maxf(ceil_y, _surf_ceil)
 	else:
 		_surf_ceil = INF
+	var sees: bool = prof.foresee > 0.0 and env.has("ray") and not thalassa_exact
+	if sees: raw_ots = _foresee(pivot, raw_ots, f, env.ray, prof.foresee, sdt)
+	else: swing = Vector2.ZERO; _swing_v = Vector2.ZERO; _swing_to = Vector2.ZERO; _early = 1.0; _held = 0.0; _shut = false
 	raw_ots = _over_line(raw_ots, f, prof.over_pack)
-	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
+	var beside := BESIDE if sees else -1.0
+	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, 0.34, beside)
 	if prof.roof_duck > 0.0:
 		# (girl's camera over her back) a roof over her blocks the high lens: it is lowered to the highest place that is free along the
 		# whole arm, and only what is still blocked there shortens the arm (cut at once, the lens stood 0.25 m behind her under
 		# a roof 0.55 m over her eye)
 		var free := 1.0
-		if pr.safe_t < 0.98:
+		if pr.safe_t < 0.98 and (not sees or _shut or _held > PASSING):
 			var best: float = pr.safe_t + 0.15
 			for k in ([0.7, 0.45, 0.22, 0.0] if prof.roof_near <= 0.0 else [0.8, 0.6, 0.4, 0.27, 0.15]):
-				var q := _probe_arm(pivot, _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true), env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
+				var q := _probe_arm(pivot, _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true), env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
 				if q.safe_t > best: best = q.safe_t; free = k
 				if q.safe_t >= 0.98: break
 		var duck: float = clampf(_duck.step((1.0 - free) * prof.roof_duck, 0.10 if 1.0 - free > _duck.x else 0.45, sdt), 0.0, 1.0)
 		if duck > 1e-3:
-			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34)
+			_early = 1.0      # (what is foreseen was asked for the high lens)
+			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * prof.roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
 	else: _duck.reset(0.0)
-	_step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
+	safe = pr.safe_t
+	if sees:
+		_held = _held + sdt if not env.ray.call(pivot, pos).is_empty() else 0.0
+		var hidden := _held > PASSING; var touched: bool = pr.safe_t < arm_pull and not env.nearest_surface.call(pos, LENS_CLEAR + 0.06).is_empty()
+		var cut: float = pr.safe_t if hidden or touched else maxf(minf(pr.safe_t, _early), arm_pull - DRAW_IN * 0.2 / dyn_dist)
+		var was := arm_pull; var most := DRAW_IN * sdt / dyn_dist
+		_step_arm_pull(cut, sdt, 0.07 if hidden else 0.14, 0.30)
+		if not hidden and arm_pull < was - most: arm_pull = was - most; arm_spring.x = arm_pull; arm_spring.v = -most / sdt
+	else: _step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
 	enclosure_factor = lerpf(enclosure_factor, pr.enclosure, exp_k(7.5, sdt))
 	var ots_pos := pivot + (raw_ots - pivot) * arm_pull
 	if env.has("floor_height"):

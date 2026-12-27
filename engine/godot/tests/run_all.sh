@@ -101,6 +101,9 @@ python3 tests/compare_rates.py "$OUT" m29 || rc=1
 echo "== M02 motor + M23 harness"
 OUT="$OUT" bash tests/run_motor.sh "${1:-4}" "${2:-300}" | grep -vE "^PASS" || rc=1
 [ "${PIPESTATUS[0]}" = "0" ] || rc=1
+echo "== M03 camera among sea fans (the lens swings round what comes between it and her; planted fault: foresight off)"
+reef=$("$G" --headless --fixed-fps 60 --path . --script res://tests/test_camera_reef.gd 2>&1 | grep -E "FAIL|M03"); echo "$reef"; echo "$reef" | grep -q "10/10 PASS" || rc=1
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_camera_reef.gd -- --fault 2>&1 | grep -E "M03" | grep -q "10/10 PASS" && { echo "FAIL  planted fault not caught"; rc=1; }
 echo "== M03 camera"
 for r in 30 60 120; do
   "$G" --headless --fixed-fps $r --path . --script res://tests/test_camera.gd -- --rate $r --monkey "${1:-4}" --monkey-secs "${2:-300}" --out "$OUT/m03_$r.json" 2>&1 | grep -E "FAIL|M03" || true

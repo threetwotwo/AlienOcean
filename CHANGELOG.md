@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The camera sees a sea fan coming and swings round it (27 Dec, girl's body thread; found on the film of her jets in the calm garden)
+- What you will see: she swims between the fans and the camera moves aside in good time, then comes back behind her. Before, a fan that came between the two pulled it to her head in a tenth of a second, down to 19 cm from her eyes.
+- CAUSE: the camera's arm was asked only whether it is free NOW, and took a thin fan for a wall. `core/m03_camera/nocut_camera.gd` FORESIGHT: it also asks where she and the arm will be in 0.3, 0.65 and 1 s, and picks the smallest of eight swings (round her, over her) that stays free. The arm is still drawn in for a roof or a corner that no swing gets round, but early and at 1.4 m/s.
+- Two minutes of weaving through the calm garden at full speed: darts at her 3, now 1 small one; fastest 14.2 m/s, now 4.4; nearest 0.19 m, now 0.78 m. A visit along the usual way looks as before. Its cost could not be told from the camera's own (0.3 to 0.4 ms on a cloud machine).
+- Only over her back while she swims. On land and in first person nothing changed. AO_CAM_FORESEE=0 = the camera before.
+- Checks: `tests/test_camera_reef.gd` (new, ten weaves between fans; the old camera passes 2 of 9 and is the planted fault), `tests/test_camera.gd`, golden camera and golden swimmer.
+- `tools/girl_film.gd`: pictures that are not saved no longer make the sea work out its waves (0.8 s each on a cloud machine): a film of single pictures takes 40 s, was 4 minutes and more.
+
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
 - ONE SYSTEM, `core/m09_vessel/ship_body.gd`: where she looks the lamps go first (nine tenths of the way in 0.2 s), what her hands ask the engines answer (they tip up, down and backwards, the outer one pushes harder in a turn), and the tail lies into the turn like a rudder, moved by two rams one can see. Every part has weight: nothing jumps, the tail runs past a little.
