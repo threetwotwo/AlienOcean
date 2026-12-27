@@ -1,0 +1,40 @@
+{
+ "why": "the orange round coral and the rose shelf at the left wall lay on the sand like props (round 79, both judges): one round violet coral with a bush against it joins them to the rock; they stay where they are, no row of small ones (round 80)",
+ "reefs": [],
+ "keep_n": false,
+ "group": [
+  {
+   "name": "the left wall's foot in the first view: from the rock to the orange round coral",
+   "at": [
+    -22.75,
+    -30.3
+   ],
+   "to": 0,
+   "clear": 0.4,
+   "sink": 0.1,
+   "large": [
+    [
+     "kf_dome_a2_violet_v226",
+     0.95,
+     0.0,
+     0.0,
+     1.0,
+     0.3,
+     60
+    ]
+   ],
+   "middle": [
+    [
+     "kf_kit_bush_rose_o6_v238",
+     0.6,
+     -156.0,
+     0.49,
+     1.0,
+     0.3,
+     30
+    ]
+   ],
+   "small": []
+  }
+ ]
+}
