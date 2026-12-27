@@ -200,8 +200,8 @@ vec3 veil(vec3 v, vec3 N, float z) {
 }
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
-	float near = smoothstep(5.0, 18.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
-	return glint_k * mix(1.0, 0.75, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+	float near = smoothstep(2.5, 9.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
+	return glint_k * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
 }
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
