@@ -12,6 +12,41 @@ day the milestone was reached.
 - Her fingertips in the sand: the room for her suit watched only her middle finger, so a hand tipped to one side put its first finger 11 mm into the sand in her first stroke. Now every finger and the thumb is watched (`suit_room.gd` ENDS): 2 mm at most on her drawn skin, and her hand comes up from the sand more softly (worst twitch 9 mm, was 14).
 - Checks: `tests/test_girl_weight.gd` G7, both ways, on her drawn body: hips 65 mm out of line in a tick, now 2; boots 165, now 13. Planted fault `AO_GIRL_HEFT=0`.
 
+## A plate coral throws a shadow as finely cut as itself (27 Dec, water and light thread; seen by the garden's picture thread beside the green plates on the way out)
+- What you will see: from a few steps away the shadow of a plate, table or shelf coral on open sand keeps its small frills; it had been cut into teeth of 10 to 20 cm.
+- CAUSE: such a coral threw the shadow of a shape one or two levels coarser than the one drawn (1,100 triangles for a plate 3.6 m wide). Now it throws the level that is drawn, close by the second (`world_dress/reef_cell.gd` _light_copy). `tests/test_reef_cast.gd` RC6. Not timed on the Mac.
+- NOT CURED HERE: the rim of that shadow is still knife-sharp in some spots. That is a fault of Godot 4.7 and 4.7.1: how soft a sun shadow is depends on where in the world the eye is (`range_begin`, renderer_scene_cull.cpp). Mended in Godot 4.7.2.
+
+## The soft light reaches sand and rock higher than its grid (27 Dec, water and light thread; seen by the ships thread as a hard zigzag on the way out's sand)
+- What you will see: the sand of the way out no longer turns brown and dark along a zigzag line, and what stands more than 2.6 m over a place's floor has its share of the light from the water.
+- CAUSE: the live grid of light points has eight layers up to 2.6 m over the floor. Where the ground is higher every point of a column lies inside it, so materials took it for a crack no light gets into (.35 of the open water's light).
+- Now the top layer's points climb onto such ground (`look/reef_light.glsl` HIGH) and count fully only where no point in the water is near. No new cost. `tests/test_reef_light.gd` has a dune 4.4 m high in 9 m of water: 0 to .17 of open light before, .14 to .18 now, 5 % at most from one quarter metre to the next.
+
+## A ringed star coral like the real one, at the domes (27 Dec, big corals thread; Gary: "Why don't you like the ringed coral. Does it not happen naturally")
+- What you will see: nothing yet. Where it is placed: a lumpy boulder covered in ringed cups with spokes and soft green animals in them, no scattered rings.
+- Cause of the old "stickers": the rings were cut out of a grid in space, so many places on the skin got none. `tools/reef/kit/hero_star.py` shares the coral's own skin out among 2,900 cups and writes into each vertex where in its cup it lies; `look/coral_macro.gdshaderinc` 0.6.0 draws rim, blades and dish from that (UV.y 7 to 10). No new varyings, slots test passes.
+- Piece: kf_star_a_salmon_v274, five levels (45,000 / 15,000 / 1,600 / 420 / 90 triangles). Kind "star" in coral_skin.gd and reef_cell.gd.
+- Second piece kf_star_b_peach_v277 for the seat at the domes (1.656, 0.578), swells of uneven size, larger cups with paler rims (Gary 27 Dec, on the smooth dome: "Ringed coral was better").
+
+## The garden's light has a sunny side, its corals a skin with a fine grain (27 Dec, garden picture thread with the light and big corals threads; Gary: chose "Yes, both" on "Put the new coral skin and its softer light in the next garden?", 27 Dec 11:21Z)
+- What you will see: in the calm garden corals and rocks are round: bright where the sun falls, darker and deeper in colour on the other side. The pale line along every coral's outline is gone, close corals carry a fine grain. Lumpy domes keep their rings (Gary, on a smooth one: "Ringed coral was better"), and the brain coral sits on the rock. Other places look as before.
+- WHY: Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting". Soft light from below was as strong as from above, and the corals' coat glowed along every outline in sun and shade alike.
+- LIGHT: `world_dress/light/calm_garden.json`: sun base 2.35, fill .74, "fill_form" .8, "floor_sun" .35, "gap_dark" .5, "sand_seam" .5, "shade_water" 1, "coral_lit" .6, "coral_grain" 1. "coral_lit" and "coral_grain" are a level's numbers (test T25), 0 where a level says nothing.
+- MENDED ON THE WAY: black dots (the coat's thickness belongs inside its law), jade spots on pale mints (light through the tips passes the coat), milky shade (the water's light only where little other light is left), jagged dark edges round lumps (bumps go flat where the sun leaves the round), sooty lines under the brain coral's ridges (the wall turned from the sun gets the light of the sunny wall across: `coral_groove` in look/coral_life.gdshaderinc).
+- CORALS: a violet pair and a mint dome before the pink leaf coral, eight corals turned, seated anew or out. 2,109 corals, none on sand.
+- JUDGED blind twice (`next_round_dec25/round87/README.md`): 9 of 10 votes for it in five places, "cells" 3.7 against 6.3 of 10.
+- BALANCE (Gary: "Yes find the right balance"): 2 to 6 % darker than the light before it, measured at the same moment (`round88/README.md`); two more blind judges, 4 of 4 votes for it.
+- TOOL: `tools/blockout/level_stills.gd`: "rest" lets the soft light spread before a picture is taken, "live" takes one more list without loading again, a look without a light of its own gets the level's back.
+
+## The ship picks her up, and its cabin has a back (27 Dec, ships thread; Gary: "Are you happy with the current sub")
+- What you will see: she asks to get in and the ship glides to her. In deep water she sits 3 to 5 seconds later, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in; it dived at the glass and out again, twice.
+- THE BACK OF THE SOFA, which one looks at all the time, was a plain pale slab. Now a dark shell carries the pale cushions from arm rest to arm rest, pressed in softly behind each place.
+- THE WATER TANKS, from behind, looked like two eyes: a metal valve stood in the middle of each round white end. The ends are plain now; the water comes in low on the tanks' flanks, as in a real boat.
+- CALLED OVER THE DOMES the ship could stop 4.6 m above her, out of reach. Now it feels its waiting place out first and stops 1.6 m above her.
+- HER HAND ON THE BUTTONS: it stood on edge with a sharply bent wrist and the fingertip sank 9 mm into the sonar. Now each hand comes in at a slant from its own stick, the fingertip lies on top, the wrist is nearly straight and she still sees the button.
+- MODEL: `assets/vessel/r13` supersedes r11. Near 77,114 triangles, middle 30,925, far 10,812 (limit 78,000). Speed on the Mac is still not measured. How it works: engine/godot/CHANGELOG.md.
+- Checks: `tests/test_sub_play.gd` with the finished girl (`AO_GIRL_BODY=girl`; faults waits, close), `tests/test_ship_comes_garden.gd`, `tests/test_sub_garden.gd`, `tests/test_sub_model.gd`.
+
 ## Her hands rest on the sand, not in it (27 Dec, girl's body thread; Gary: "Ensure no clipping before merging", "careful of thumb clipping")
 - What you will see: when she sinks to the sea floor and lays her hands on the sand, they lie on it, palms flat, a little wider apart than her head, and stay where she put them while she looks around. Until now they went up to 31 cm into the sand.
 - CAUSE: her reflex laid the palm on the sand rightly, but it knows a slim body. The step after it (`core/m04_body/suit_room.gd`, room for the thick suit and the big head) turned the arm out of the way of her chin, downwards, and knew nothing of the ground.
@@ -108,6 +143,24 @@ day the milestone was reached.
 - WATERLINE PICTURES (LC1) renewed once, for her new swimming, slimmer suit and backpack, all already approved: only the blocks at her changed (20 to 33 of 480), the water did not. Before and after: project files `plans/look_refs/girl_jets_803/before_after.png`.
 - Checks: `tests/test_girl_jets.gd` J1 to J8 (planted fault caught). `tests/test_body_stress.gd`: new case B120 swims with the jets under every tick rule; B20, B70 and B101 judge the sprint KICK, which her jets replace, so they now run with the jets off, their limits unchanged. Film: `tools/girl_garden_film.gd` TOUR=3.
 
+## A coral skin that no longer looks like cells, switched off (27 Dec, big corals thread; Gary: "In these shots the corals look like one of those 3d models of Microscopic cell organisms", "Perhaps the world lighting")
+- What you will see: nothing yet. With the switch on, close corals carry fine even bumps, the lumpy domes lose their ringed cups, and no pale edge runs round a coral within 2 m. From swimming distance hardly anything changes.
+- `look/coral_life.gdshaderinc`: a level's "coral_grain" (0 = today's skin, 1 = new) and `life_grain_m`; "coral_lit" from the light thread's d282997a (use .6 with its soft light with a side). No new varyings. Blind judge, new skin and light against today: cell look 4 to 9, real coral 6.5 to 3; its notes (bumps too steep in the shade) are worked in since.
+- Joined with the light here: the coat's share rides in `v_skin.y`.
+
+## Light with a sun side (27 Dec, water and light thread; Gary: "for the microscopic look I don't think it's the model. Perhaps the world lighting"; in the calm garden since Gary's yes of 27 Dec 11:21Z, no other place asks for it)
+- What you will see: corals and rocks with a clear sun side and shade side; deep hollows keep a little of their own colour (bare rock: blue green), not black.
+- ROOT: the soft light from the sand (all bare and in full sun, to the horizon) was as strong as the light from above, so shade had no side. And the corals' coat of fuzz made a dark middle and a pale edge in sun and shade alike.
+- New level numbers "floor_sun", "fill_form", "shade_water" (left out = as before, tests T21, T22), and "coral_lit" for the corals' coat (left out = as before, T25).
+- Tried for the garden: floor_sun .2, fill_form .8, shade_water .6, fill .35, shade_white .6, sun base 2.4, life_lit .6. Two blind judges preferred it in three views of three (before shade_water).
+- `tests/test_net_cells.gd` knows the net's newer numbers again. The corals' "gap_dark" uses no slot of its own (31 on a Mac).
+
+## Corals and stones sit in the sand, and the gaps between them go dark (26 Dec, water and light thread; in the game with the garden's new light)
+- What you will see: a soft warm dark seam round the foot of every coral, stone and animal on the garden's sand, in full sun too; between and under corals the shade sinks into each coral's own deep colour.
+- ROOT: the screen's shade (CORTAO) dimmed the soft light alone, and the sun is most of what lies on this reef, so a gap stayed as light as its rim and sand met a foot in a knife line. Under water a good part of the sun comes scattered from all round it: a closed-in spot gets less of that, too. `look/reef_light.gdshaderinc` sun_in, read by the sand, corals and rock from the shade that is there already. No map, nothing baked.
+- New level numbers "sand_seam" (garden .75) and "gap_dark" (garden .92), everywhere else 0 = as before. Test T19. Pictures under .2 bright: pink ledge 1.8 % to 4.4 %.
+- BUILT, NOT USED: soft distance (`look/agx_post.glsl` far_soften, level numbers "far_soft" in degrees and "far_soft_from" in metres; 0 = off, everywhere). Four blind judges in two rounds, from 9 m and from 16 m on: far reefs lost branches and colour, "mush". The garden keeps its far reefs crisp, and the Mac is spared 12 looks a pixel.
+- The wide bright patch overhead half way in was one flat white with a torn edge: now softer, with ripples inside ("under_top" 2.8, "under_inside" .7, built on 25 Dec, switched on now).
 ## Every coral of the calm garden grows on rock again (27 Dec, garden picture thread with the big corals and rock threads; Gary: "Corals are growing on the sand bed again n they aren't supposed to do? Early work had slabs to fix this. Work with new rock thread to figure out a truly elegant solution")
 - What you will see: low, half-buried brown ledges run out of the big stones' feet; the red fans, the rose and orange corals, the sea whips, the pink tiered coral and the large sea anemones stand on them. Corals beside a stone have moved up onto it. A ledge wears the colour of the stone it runs out of, and low creeping corals (`kf_kit_creeper_*_v270`, small sea life thread) grow over its broken front. They are grown on the rock of their own seat (`tools/reef/creep_on.py`). They and the two tube sponges at the domes (`kf_kit_tubes_violet_a`, `_c_v269`) are ragged shelves and a rough hide now, no longer even round lobes (Gary, 26 Dec: "In these shots the corals look like one of those 3d models of Microscopic cell organisms").
 - WHY it came back: a layout step could seat a coral on sand (`garden_step.py` put, drift, group) and no garden test asked. About 390 of 2,220 stood on sand, 190 more lay on sand beside their stone.
@@ -136,6 +189,8 @@ day the milestone was reached.
 - New `tools/rock_cast/`: `cast_grow.py`, `ledge_grow.py`, `cast.py` with `cast.json`, `rock_way.py` (lays the cast along a way so that it leads, builds landmarks of two or three rocks so that no two have one outline, lays beds along the slope so that nothing hangs free, and measures what she sees), `sand_bank.py` (sand drifted against the rocks), `way_clay.py` (its landmarks in clay on the real ground, in seconds), `way_film.gd` (films her swim), `yard.py`, `alike.py`.
 - `look/rock_surface.gdshader` `use_rc`: a cast rock's map holds no colour; the place gives it (`dress_cell.gd` COATS), growth and light follow the world's up, and the foot wears a thin line of the sand's own colour where the level's own ground meets it (`sand_map`). Rocks without an RC map are drawn as before (same stone, before and after: 2 of 255, the moving sun net).
 - `reef_rock/finish_head.py` keys `rc`, `any`, `bury`; `install.py` rows with `"cast": true`.
+
+
 - ISLAND ROCKS (Gary: "almost like an island. Big. Reliefs. Buried."), tools only, nothing in a level: `isle_grow.py`, `isle_jobs.py`, `isle_build.py` (builds a stretch from words and counts what she sees of the next goal), `rock_fall.py` (rubble that broke off its rock; scene keys `rubble`, `scars`), `rock_field.py`.
 - MESH BLEND, our own: rock runs into sand and into another rock (`rock_surface.gdshader` `blend_h`, `mate_map`; `scene_place.gd`). Works where a level has a `bank.sand` beside its bank.
 - After two blind critics' notes (feet like loaves on a table, grey stones beside brown rock, white breaks, a surface dented evenly): undersides darken where they come down to the sand, a fresh break is half as light and warm, big rocks have calm places, more sand under island rocks, crumbs at the rock's foot (`rock_surface.gdshader` `under_k`, `calm_k`; `rock_fall.py`; `sand_bank.py`). `crest_grow.py` key `show`: rock comes up to a coral that is sunk in the sand, or the two meet where nobody sees it.
@@ -287,6 +342,8 @@ day the milestone was reached.
 - `core/m39_companion/atlas_perch.gd` (the landing in the ship's own frame), `atlas_mind.gd` (from a ship he sees 14 m far; from the roof he looks only at what the roof does not hide: `dish_free` in `core/m09_vessel/small_sub.json`), `adapters/godot/atlas_lens.gd` (his picture, 352 x 204, ten a second, only while it is shown, 6 s at most), `cockpit.gd` and `look/sub_screen.gdshader` (the iris), `vessel_rig.gd` (key "call", pad(), pad_drawn()), `ship_mind.gd` (the roof light calls), `field_kit.gd` (the short press; holding the button stays free).
 - Model of the sub: his key and its ring of light on the console, 48,674 triangles near (`assets/vessel/r7`, since then r8, see above).
 - Checks: `tests/test_atlas_perch.gd` L1 to L11; `tests/test_sub_play.gd` "Atlas on the lid" (planted faults deaf, astray, roof); `tests/test_sub_model.gd` SM8 (what the roof hides, fault roof).
+
+
 
 ## A small cast of rocks that may lie on any side, and ledges for the corals to stand on (27 Dec, rock system thread; Gary: "We need some rock assets too. Helps to ground the scene as well as guide the player from point to point", "Elden ring and maybe Skyrim uses the same rock over and over again")
 - What you will see: nothing yet; the pieces are in the store and wait for the garden's scene. Six rocks: `v8_head_cast_one` and `v8_head_cast_two` (loose, any side up), `v8_head_cast_fin2` (a tall leaning mark), `v8_head_ledge_a2`, `_b2` (broken beds that crop out of the sand, for coral groups) and `v8_head_ridge_a2` (a long low back for afar).

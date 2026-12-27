@@ -47,7 +47,7 @@ var _fo_v := Vector3.ZERO
 var _fo_room := 1.0
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
-var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts
+var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
 var yaw := 0.0
 var pitch := -0.14
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
@@ -111,6 +111,9 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
 	var over: float = clampf(_lie.step(lie, LIE_HL, dt), 0.0, 1.0)
 	var up: float = clampf(_stand.step(stand, LIE_HL, dt), 0.0, 1.0 - over)
+	# where the lens stands over HER belongs to her alone: while the view is lent to a sub (frame "hers" < 1) it fades out, or the lens
+	# went from 4.9 m to 1.8 m behind the sub, into its glass, because the girl climbing into it was upright
+	var hers: float = last_frame.get("hers", 1.0); over *= hers; up *= hers
 	if over > 1e-3 or up > 1e-3:
 		var op: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); op.merge(last_frame.get("camera_profile", {}), true)
 		var was := op.duplicate()
