@@ -1418,6 +1418,12 @@ func _level_numbers() -> void:
 	ShaderNumbers.put("water_clear", 1.0 if of_level("clear", CLEAR_M) > 0.0 else 0.0)
 	ShaderNumbers.settle()
 
+## A level's settings before its things are built and handed to the graphics card: a place draws while it loads (FirstPicture), and what was drawn with the lagoon's numbers was
+## built a second time with the level's own (27 Dec: 1,356 of the calm garden's 2,084 program parts). apply() takes them again when the rest of the world stands
+func take_level(ground: Dictionary) -> void:
+	if ground.get("h") is PackedFloat32Array and not ground.even: set_level_depth(ground)      # how deep the water round it is
+	apply(LagoonWaterField.SURFACE_Y - 1.0); ShaderNumbers.settle(); _lw = -1
+
 func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux: float) -> void:
 	var op := _water_optics()
 	_level_numbers()

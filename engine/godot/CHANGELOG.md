@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): a place's drawing programs are built once again
+- What you will see: nothing in the picture (the garden at her start: the same to the pixel). Loading asks for half the programs, and none is built anew behind the first moments of play.
+- Cause: since PR 797 a place draws a few small pictures while it loads (FirstPicture.rest), but the level's own settings (shader_numbers.gdshaderinc) were put in only afterwards. All that reads them was built with the lagoon's numbers, then again with the garden's: 3,972 program parts, now 2,028; 24 GB in the cloud, now 17.
+- Mend: BlockoutLevel.build gives the level's light and ground to WorldRoot.take_level before the place's first thing is there; FirstPicture.rest writes what is due first. `tests/test_place_numbers.gd` (nightly) fails if a number changes after that.
+- tools/perf_runner/mac_session.sh: step garden_bare (without loose suit, backpack and shade-seeking fish); garden_old also takes back the mirror's cut.
+
 ## 0.6.0-dev (27 Dec 2026, giant trees thread): the two leaning trees grow anew
 - What you will see: `CHANGELOG.md` of the repository. assets/world/giants_r3 supersedes assets/world/coral_trees/sisters (kept in the store). Way back: sandboxes/coral_trees/README.md.
 - tools/reef/kit/giants: sisters.py; settle.py climbers() with "berth" (how far young strands keep apart), "forks", "heads"; finish.py two palettes for one giant (KIN), clean edges between young strands and old wood; check.py measures ways a giant names itself.
