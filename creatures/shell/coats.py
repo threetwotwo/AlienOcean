@@ -87,7 +87,7 @@ def inside_lysmata_amboinensis(X, Z, s):
 
 
 # ---- the harlequin shrimp, purple variety: pearl white, peach where no spot is near; spots with a purple rim melting inward to rose; each ringed by a thin line of straw
-IVORY, WARM, PEACH, HALO, RIM, INK, HEART, MAUVE, ROSE, COOL, NET = (lin(h) for h in ('#e6dfe8', '#ead6cc', '#e0a298', '#dcc07a', '#641a76', '#2a0834', '#842660', '#ac5a9c', '#e2a2b2', '#c2bfe8', '#a05a5a'))
+IVORY, WARM, PEACH, HALO, RIM, INK, HEART, MAUVE, ROSE, COOL, NET = (lin(h) for h in ('#d8d0de', '#ead6cc', '#e0a298', '#dcc07a', '#641a76', '#2a0834', '#842660', '#ac5a9c', '#e2a2b2', '#c2bfe8', '#a05a5a'))
 BANDS = [(-.1, .20), (.33, .48), (.62, .76), (.83, .975)]
 def _spots(s):
     """where they start: read off side photographs 44194805 and 481023626, a little different on either side"""
@@ -115,6 +115,7 @@ def hymenocera_picta(part, P, u, v, o):
         C, h, f = coat(P, _KEEP[seed], .070, .16); q = np.abs(b); bare = (f < -.02) * ~inner; C = mix(C, COOL, .50 * ss(q, .62, 1.) * bare); C = mix(C, IVORY, .8 * np.exp(-((1 - q) / .05) ** 2) * (f < 0)); lip = np.exp(-(np.minimum(u, 1 - u) / .035) ** 2) * ~inner; C = mix(C, HALO, .25 * lip * (f < 0))
         thr = noise(np.stack([u * 13, b * 1.6, 0 * u], -1), 73); C = mix(C, mix(PEACH, MAUVE, .35), .20 * ss(thr, .1, .7) * ss(q, .35, .8) * bare)
         if part == 'ring': lap = o['lap']; under = np.where(u > lap[0], np.exp(-np.maximum(u - lap[0], 0) / .05), 1.) + np.where(u < lap[1], np.exp(-np.maximum(lap[1] - u, 0) / .05), 1.); C = C * mix(np.ones(3), A([.46, .33, .42]), np.clip(under, 0, 1) * .8); C = mix(C, IVORY * 1.05, .5 * np.exp(-((1 - u) / .028) ** 2) * (o['i'] > 0))
+        if o.get('glass') is not None: film = .97 - .74 * ss(q, .14, .55) * ss(-f, .0, .03) * (1 - .35 * ss(m, .1, .8)); film = np.maximum(film, .9 * np.exp(-((1 - q) / .04) ** 2)); C = mix(np.full(P.shape, float(o['glass'])), C, film)      # a milky pane: thick on the back and under each spot, thin on the flanks
         return np.where(inner[..., None], mix(C, lin('#d9b6b0'), .6) * .6, C), h * ~inner
     if part == 'shield':
         k = ('c', seed, o['sd']); 
@@ -139,3 +140,12 @@ def hymenocera_picta(part, P, u, v, o):
     if part in ('fan', 'telson'):
         C = mix(IVORY, PEACH, .45 * ss(u, .20, .5) * ss(u, .80, .6)); d = u - .76 - .03 * n; C = mix(C, HALO, .5 * np.exp(-((d + .03) / .03) ** 2)); C = mix(C, mix(RIM, MAUVE, ss(d, .06, .18)), ss(d, -.01, .01) * (1 - ss(u, .94, .97))); return C, .004 * np.sin(b * 22) * ss(u, .1, .3)
     return mix(PEACH, IVORY, .3 + .6 * ss(u, .2, 1.)), .002 * np.sin(b * 20)      # swimmerets
+
+def inside_hymenocera_picta(X, Z, s):
+    """through its milky flanks: rosy muscle in slanting bundles in the tail, a brown liver and a plum stomach in the chest, gills low down. All of it faint and soft"""
+    from scipy.ndimage import gaussian_filter as g
+    P = np.stack([X, 0 * X, Z], -1); n = noise(P * 3, 41); m = noise(P * 8, 42); C = np.ones(X.shape + (3,)) * lin('#eac0b0'); w = np.zeros(X.shape)
+    def lay(c, k, width): nonlocal C, w; t = ss(k, .0, .35); C = mix(C, c, t); w = np.where(k > 0, np.maximum(w * (1 - t), width * np.sqrt(np.clip(1 - (1 - np.clip(k, 0, 1)) ** 2, 0, 1))), w)
+    ball = lambda a, c, r, q, tilt=0.: 1 - np.hypot((X - a + tilt * (Z - c)) / r, (Z - c) / q) + .10 * n + .05 * m
+    band = np.sin(np.hypot(X + .55, Z - .95) * 4 + np.arctan2(Z - .95, X + .55) * 15 + .5 * n); lay(mix(lin('#eab8a8'), lin('#a8586c'), .9 * ss(band, -.1, -1.)), ball(-.60, 1.66, .52, .56) * 1.6, .32); lay(lin('#8a4030'), ball(.42, 1.62, .27, .26, -.4) * 1.3, .32); lay(lin('#5a2444'), ball(.66, 1.98, .17, .18) * 1.3, .24)
+    comb = np.sin(X * 60 + 6 * Z + 1.5 * n); lay(mix(lin('#9c5450'), lin('#ecc0b0'), ss(comb, -.9, .9)), ball(.34, 1.27, .30, .14) * 1.4, .38); px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .012 * px) for i in range(3)], -1), 0, 1), g(w, .014 * px)

@@ -132,7 +132,7 @@ class Shrimp:
     def inside(s, W=640, H=320):
         """what lies in the clear body, seen from the side: upper half the organs' colour, lower half how far the skin (r) and the organs (g) reach to either side of the middle"""
         from scipy.ndimage import gaussian_filter, grey_closing
-        x0, z0, x1, z1 = s.BOX; X, Z = np.meshgrid(lerp(x0, x1, (np.arange(W) + .5) / W), lerp(z1, z0, (np.arange(H) + .5) / H)); hull = np.zeros((H, W)); u, v = np.meshgrid(np.linspace(0, 1, 500), np.linspace(0, .25, 500), indexing='ij')
+        x0, z0, x1, z1 = s.r.get('box', s.BOX); X, Z = np.meshgrid(lerp(x0, x1, (np.arange(W) + .5) / W), lerp(z1, z0, (np.arange(H) + .5) / H)); hull = np.zeros((H, W)); u, v = np.meshgrid(np.linspace(0, 1, 500), np.linspace(0, .25, 500), indexing='ij')
         for q in s.S:
             if q.clear: P = q.f(u, v).reshape(-1, 3); i = np.clip(((z1 - P[:, 2]) / (z1 - z0) * H).astype(int), 0, H - 1); j = np.clip(((P[:, 0] - x0) / (x1 - x0) * W).astype(int), 0, W - 1); np.maximum.at(hull, (i, j), np.abs(P[:, 1]))
         hull = gaussian_filter(grey_closing(hull, 7), 1.2); C, w = getattr(coats, 'inside_' + s.r['id'])(X, Z, s); w = np.minimum(w, hull - .03); return np.concatenate([C, np.stack([hull, np.clip(w, 0, 1), 0 * w], -1)])
@@ -149,6 +149,6 @@ def main():
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': s.BOX} if len(pics) > 2 else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX), 'flesh': rec.get('flesh', [.93, .56, .17])} if len(pics) > 2 else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()

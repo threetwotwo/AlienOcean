@@ -43,7 +43,7 @@ func wear(folder: String) -> bool:
 			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
 			var box: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("inside", []) if src.has_meta("extras") else []
-			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
+			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3])); var fl: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("flesh", [0.93, 0.56, 0.17]); skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
