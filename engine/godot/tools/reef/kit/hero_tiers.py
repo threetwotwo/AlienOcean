@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_tiers.py 0.1.0 (hero corals thread, 25 Dec 2026): one great table coral in tiers, for the place the eye meets first (the pink crown of the calm garden's arch). There a soft coral stood at 5.5 times its
+"""hero_tiers.py 0.2.0 (hero corals thread, 25 Dec 2026): one great table coral in tiers, for the place the eye meets first (the pink crown of the calm garden's arch). There a soft coral stood at 5.5 times its
 size: a slab on a block. Built the way old Acropora hyacinthus stands: a ribbed stalk leans out of a wide foot and forks; every limb opens like a vault into arms that run out level and share a lobed disc, the
 floor between them closes thin, short fingers stand on it, and at the rim the arms' own ends are the edge. Each younger plate reaches out over the older one beside it, so light falls between them.
 Its arms and fingers have the size they have on a small table (hero_table.py): a great coral has more of them, never larger ones.
@@ -13,7 +13,8 @@ import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, he
 # each tier: R half width, y height, at = its middle (x, z), limb = where on the plate its limb comes up (share of R, towards the stalk), seed
 # lean_to = how far each plate falls (rise over run) towards front: on the edge of a drop the plates reach out over it, and so a swimmer below sees their tops
 SHAPES = {"a": dict(seed=11, stalk=.125, lean=(.04, -.05), fork=.26, front=(-.40, .92), tiers=[dict(R=1.0, y=1.24, at=(.04, -.06), lobes=5, lean_to=.30), dict(R=.68, y=.88, at=(-.74, .06), lobes=4, lean_to=.38), dict(R=.52, y=.52, at=(.44, .64), lobes=3, lean_to=.42)])}
-WAYS = {"rose": ("#943c5c", "#de5e7a", "#f89096")}
+WAYS = {"rose": ("#943c5c", "#de5e7a", "#f89096"), "calmrose": ("#a2506a", "#a04860", "#b45e70")}
+CALM = {"calmrose": .45}      # how much of the light and dark between fingers, floor and stalk is left. For a table seen edge on whose front fingers alone stand in the sun: they read as a string of lamps (garden's lead, 26 Dec)
 ARM, FING, UP, H_ = .062, .043, .048, .0064
 LEVELS = ((0.0, 56000), (5.0, 18000), (10.0, 5600), (18.0, 1600), (30.0, 500))
 
@@ -71,7 +72,7 @@ def build(shape, way="rose"):
     sky = H.open_water(S, V, N, .34); allP = np.concatenate(shoots); de, j = cKDTree(allP).query(V); back = np.concatenate(ages)[j]; new = np.exp(-(back / .0095) ** 1.6) * (de < .022)
     for _ in range(3): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); stand = np.clip((up_ - .006) / (.75 * UP), 0, 1); on = np.clip((up_ + .004) / .012, 0, 1); a = np.clip((sky - .15) / .50, 0, 1) * (.30 + .30 * on + .40 * stand) * (.86 + .14 * u01)      # the floor between the fingers and the underside keep the dark paint, the fingers the living one
-    C = heart * (1 - a[:, None]) * (.62 + .38 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; C = C * (1 - .8 * t) + tip * .8 * t
+    q = CALM.get(way, 1.0); a = a * q + .55 * (1 - q); C = heart * (1 - a[:, None]) * (.62 + .38 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; t = .8 * q * t; C = C * (1 - t) + tip * t
     old = np.clip(1 - (V[:, 1] + .02) / .10, 0, 1)[:, None]; C = C * (1 - old) + K.srgb("#8f8276") * (.55 + .45 * sky[:, None]) * old      # the foot is old bare stone
     build.info = info; build.size = np.ptp(V, axis=0).round(2).tolist(); return V, F, N, C, sky, floors
 

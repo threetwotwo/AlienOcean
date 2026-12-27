@@ -271,6 +271,8 @@ func kick_intent() -> float:
 ## steps the oscillator; returns the thrust share for this tick (0 unless she kicks her way forward)
 func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: float) -> float:
 	var c := config
+	var by_jet := jets and boost
+	if jets: boost = false; press = false     # (her jets) the button is the jets', her legs do not hurry
 	var amp_goal := 0.0
 	var hz_goal: float = c.kick_hz_idle
 	var amp_ref := 1.0
@@ -281,6 +283,10 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 		amp_goal = amp_ref * (1.0 + 0.06 * sin(TAU * kick_ph * 0.2291 + 2.1))
 		hz_goal *= 1.0 + 0.05 * sin(TAU * kick_ph * 0.1459 + 0.9)
 		hz_goal *= 1.0 - KICK_LIGHT_SLOW * (1.0 - kick_phrase(kick_ph - _phrase_off)) / KICK_LIGHT.x     # (swim r6) the light kick is a slower one too: she eases and rides
+		if jets and jet_carry > 0.0:     # (her jets) one good kick as they light, then a ripple runs down her resting legs
+			var good := by_jet and _jet_kick < JET_KICK.w
+			amp_goal *= lerpf(1.0, JET_KICK.x if good else JET_KICK.y, jet_carry)
+			if good: hz_goal = lerpf(hz_goal, JET_KICK.z, jet_carry)
 		if press and boost:
 			kick_bonus = float(c.burst_impulse) * 0.5
 			# (swim r6) and the burst's signal: sprint_burst_cd is what the bubbles at her feet and the pad's rumble listen
@@ -360,6 +366,53 @@ static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x
 static func stroke_push(u: float) -> float:
 	return STROKE_PULL.z / STROKE_PULL.y * _bell((fposmod(u, 1.0) - STROKE_PULL.x) / STROKE_PULL.y) + STROKE_KICK.z / STROKE_KICK.y * _bell((fposmod(u, 1.0) - STROKE_KICK.x) / STROKE_KICK.y)
 # ---- her stroke's push (END)
+
+# ---- the jets on her backpack (27 Dec 2026; BEGIN). Only while a body that carries them says so (jets); off leaves every line as it was.
+## Gary: "move on to how thrusters fit into swimming. Good seamless transitions".
+## ROOT: her speed-up was a bigger dolphin kick with a catch-up servo behind it: 4.4 -> 5.8 m/s in a tenth of a second at every
+## downbeat, sagging to 4.5 between them, a brake of 6 m/s2 as the button came up, and nothing at all for 1.5 s out of a
+## hover. The pack drawn on her back pushed nothing; it only followed her speed. Now its two jets are what pushes: a fan
+## with a speed of its own (it spins up, it runs down), its push by the square of that, along her body.
+## Two gears, by how far the button is pressed: lightly, they help her strokes along (jet_n JET_HELP); further, they carry
+## her (jet_lead) and her arms and legs rest in the stream, but for one good kick as they light.
+const JET_PUSH := Vector2(4.9, 2.78)         # m/s2 at full spin: standing still, and at sprint_speed, where it is just what the water takes from her (a fan pushes less the faster the water already comes to it)
+const JET_HELP := Vector2(0.42, 0.60)        # of full speed: the fan helping her strokes, button at 0.28 .. JET_GEAR.y
+const JET_LEAD := Vector2(0.93, 1.0)         # and carrying her, .. button all the way
+const JET_GEAR := Vector2(0.56, 0.66)        # of the button: from help to lead above the second, back under the first
+const JET_SPIN := Vector2(0.10, 0.24)        # s: the fan up, and down
+const JET_SURGE := Vector3(2.2, 0.30, 1.1)   # m/s2 more as they light (still water in the ducts), s it fades over, s till they have it again
+const JET_KICK := Vector4(0.95, 0.24, 1.25, 0.70)     # of her kick: the one good one as her last stroke is done, and the ripple left while they carry her; Hz and s of the good one
+const JET_LEAN := 0.42                       # of their push while her body still stands across her way (they turn her into it)
+const JET_CARRY := 1.12                      # x the cruise: slower than this her own swimming takes over again
+var jets := false          # she carries them and they work
+var jet_want := 0.0        # 0..1: the fan speed asked for
+var jet_n := 0.0           # 0..1: and what it has
+var jet_lead := false      # they carry her: no strokes
+var jet_carry := 0.0       # 0..1: how much of her way is theirs (and the glide's after them), not her kick's
+var jet_lit := 99.0        # s since they last took over
+var _jet_kick := 99.0      # s into the kick that goes with it (it waits for her stroke's end)
+var _jet_full := 1.0       # the surge they have ready
+var _jet_surge := 0.0
+
+## what the button asks of them, once a tick
+func _jet_ask(on: bool, amount: float) -> void:
+	var was := jet_lead
+	jet_lead = on and amount > (JET_GEAR.x if jet_lead else JET_GEAR.y)
+	jet_want = 0.0 if not on else (lerpf(JET_LEAD.x, JET_LEAD.y, smoothstep01(JET_GEAR.y, 0.95, amount)) if jet_lead else lerpf(JET_HELP.x, JET_HELP.y, smoothstep01(0.28, JET_GEAR.y, amount)))
+	if jet_lead and not was:
+		_jet_surge = _jet_full; _jet_full = 0.0; jet_lit = 0.0; _jet_kick = -1.0
+		if sprint_burst_cd <= 0.0: sprint_burst_cd = float(config.burst_cooldown)     # (the bubbles and the pad's rumble listen for it)
+
+## a step of the fan; m/s2: their push now
+func _jet_step(h: float) -> float:
+	jet_lit += h
+	if _jet_kick >= 0.0 or stroke_w < 0.8: _jet_kick = maxf(_jet_kick, 0.0) + h
+	jet_n += (jet_want - jet_n) * exp_k(1.0 / (JET_SPIN.x if jet_want > jet_n else JET_SPIN.y), h)
+	if jet_n < 0.002 and jet_want <= 0.0: jet_n = 0.0
+	_jet_surge *= exp(-h / JET_SURGE.y)
+	if not jet_lead: _jet_full = minf(1.0, _jet_full + h / JET_SURGE.z)
+	return jet_n * jet_n * (lerpf(JET_PUSH.x, JET_PUSH.y, get_speed() / float(config.sprint_speed)) + JET_SURGE.x * _jet_surge)
+# ---- the jets on her backpack (END)
 
 # ---- attitude (M02, swim round 7; her legs swim round 8; BEGIN). Off when thalassa_exact. Lines elsewhere are marked "(attitude)".
 ## ROOT (critique of swim round 6, section 4: "nothing drives her attitude"): the motor carried her place and speed but
@@ -1850,6 +1903,9 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	else:
 		dive_momentum = maxf(0.0, dive_momentum - (0.58 if (has_input and in_fwd > 0.1) else 1.45) * sdt)
 	var base_max: float = c.sprint_speed if spr else c.cruise_speed
+	if jets:
+		_jet_ask(spr, float(_in(inp, "boost_amount", 1.0)))
+		base_max = lerpf(c.cruise_speed, c.sprint_speed, clampf(jet_want / JET_LEAD.x, 0.0, 1.0)) if spr else float(c.cruise_speed)
 	var dive_bonus: float = dive_momentum * c.dive_lift_bonus if (not c.classic_drag and in_fwd > 0.1) else 0.0
 	var slip_bonus := clampf(slipstream_timer / 0.78, 0.0, 1.0) * 1.35 if slipstream_timer > 0.0 else 0.0
 	var glide_pulse := 1.0
@@ -1901,6 +1957,10 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				wall_d = maxf(0.0, float(w_hit.d) * maxf(0.0, -(vel / w_spd).dot(wall_n)) - float(w_hit.get("skin", 0.0)))
 	for i_sub in n_sub:
 		var first := i_sub == 0
+		var jet_push := _jet_step(h) if jets else 0.0
+		if jets:     # (her jets) her way is theirs while they lead, and the glide's after them until she is back at her own speed
+			var carried := jet_lead or (jet_carry > 0.0 and has_input and stroke_w < 0.5 and vel.length() > float(c.cruise_speed) * JET_CARRY)
+			jet_carry = move_toward(jet_carry, 1.0 if carried else 0.0, h / (0.18 if carried else 0.45))
 		var yaw_i := yaw     # the view's heading at this sub-step's start (it turns at _view_rate through the tick)
 		if n_sub > 1 and i_sub > 0:
 			yaw_i = yaw + _view_rate * h * float(i_sub)
@@ -2056,10 +2116,14 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var glide_c: float = c.glide_c
 					if stroke_w > 0.0:     # (her stroke's push) the drawn stroke drives her, not the unseen kick nor the servo
 						glide_c = lerpf(glide_c, lerpf(STROKE_C.x, STROKE_C.y, smoothstep01(1.5, float(c.cruise_speed), v_top)), stroke_w)
-						drive = lerpf(drive, stroke_push(stroke_u + stroke_rate * h * float(i_sub)), stroke_w)
+						drive = lerpf(drive, stroke_push(stroke_u + stroke_rate * h * float(i_sub)) * (clampf(stroke_rate * 5.0, 0.0, 1.0) * (1.0 - 0.5 * jet_n) if jets else 1.0), stroke_w)     # (her jets: in water that already runs back her hands find less to push on; turning back they push nothing)
 						servo *= 1.0 - stroke_w
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
+					if jets:     # (her jets) her own swimming gives her cruise, whatever the button says; they do the rest, along her body
+						v_goal = (float(c.cruise_speed) + dive_bonus + slip_bonus) * throttle * float(c.kick_over.x)
+						drive *= 1.0 - jet_carry * (1.0 - stroke_w); servo *= 1.0 - maxf(jet_carry, clampf(jet_n / JET_HELP.x, 0.0, 1.0))
+						if jet_push > 0.0: v_par += jet_push * lerpf(JET_LEAN, 1.0, along) * h
 					if stroke_w > 0.0: v_par -= STROKE_WEIGHT * v_goal * v_goal / glide_c * dir.y * stroke_w * h
 					var dv_beat: float = v_goal * v_goal / glide_c * drive * along * h
 					if _palm_after >= 0.0 or _beat_dv > 0.0:
@@ -2116,7 +2180,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				else:
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
-				var soft_cap := (base_max + dive_bonus + slip_bonus) * 1.24
+				var soft_cap := ((base_max if not jets else maxf(base_max, float(c.sprint_speed) * minf(1.0, 0.7 + jet_carry))) + dive_bonus + slip_bonus) * 1.24     # (her jets: no brake as the button comes up, she glides)
 				if new_spd > soft_cap:
 					vel *= lerpf(new_spd, soft_cap, exp_k(10.0, h)) / new_spd
 				glide_ratio = lerpf(glide_ratio, 0.0, exp_k(8.0, h))
@@ -2156,6 +2220,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var v_lat := vel.dot(rh)
 					var v_lat1 := v_lat / (1.0 + cur * h * maxf(0.0, (1.0 + DRIFT_BROAD) / float(c.drift_c) - 1.0 / dl))
 					vel += rh * (v_lat1 - v_lat)
+					if jet_push > 0.0: v1 += jet_push * h     # (her jets run down)
 					vel *= v1 / cur
 				if c.thalassa_exact and get_speed() < 0.04: vel = Vector3.ZERO     # (living hover: the exact path's dead-band only; off it the drift dies on the water and her hands, never snapped to rest)
 			# buoyant treading: holds the head at the waterline with a wave bob
@@ -2275,6 +2340,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# (attitude) her body's pitch, from the water's forces and her kick (see the attitude block). Kicking her way
 			# forward she steers into the line she asks for (the input's direction), firmly once the kick is taken up at all.
 			var k_att := smoothstep01(0.0, 0.35, _kick_amp_x) if kick_live else 0.0
+			if jets and kick_live: k_att = maxf(k_att, clampf(jet_n * 1.4, 0.0, 1.0))     # (her jets turn her into her line)
 			# (swim r9) pushing off, her kick's steering comes with her first downbeat: the arms' stroke starts her tip alone
 			# (round 9's first try steered from the stick, the kick's critically damped pull toward her line with the stroke
 			# on top: 75 deg/s 0.6 s in, 10 -> 80 deg in 1.07 s)

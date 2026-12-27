@@ -48,6 +48,8 @@ var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0}
 var _seen_exhales := -1
 var _last_cd := 0.0
 var _trail := 0.0
+var _side := 0
+const JET_AIR := 80.0             # /s: the jets' fine bubbles at full push
 var _splashes: Array = []
 var _motes = null
 var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, thin stream; Gary 28 Nov 12:08Z, lush looked too big in game) | lush (fuller plume); AO_EXHALE=lush
@@ -128,7 +130,8 @@ func drift_at(t: float) -> Vector3:
 # ------------------------------------------------------------------ births
 ## One bubble: born at p (world) at absolute sim time t, leaving at v (m/s), radius a_mm. cap: the y it stops under
 ## (NAN = find it: the surface over p, or a ceiling a ray finds); kind 1 = a ceiling (rests longer, flatter).
-func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api") -> Dictionary:
+## most: s, the longest it lasts (the jets' fine ones are gone in a second or two).
+func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api", most := MAX_LIFE) -> Dictionary:
 	var wy := _water_y(p)
 	if p.y >= wy - 0.01: return {}
 	if is_nan(cap):
@@ -141,7 +144,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	var a_cap := BM.grown(a0, wy - p.y, wy - cap)
 	var t_cap := BM.time_to_cap(p.y, v.y, a_cap, w, tau, cap)
 	var dwell := rng.randf_range(0.03, 0.6) if kind == 0 else rng.randf_range(3.0, 8.0)
-	var t_end := minf(t_cap + dwell, MAX_LIFE)
+	var t_end := minf(t_cap + dwell, most)
 	var i := slot
 	slot = (slot + 1) % SLOTS
 	var xf := Transform3D(Basis(v, drift_at(t), Vector3(t - epoch, a0, cap)), p)
@@ -231,9 +234,13 @@ func _girl_sources(dt: float, t: float) -> void:
 			while _exh.n >= 1.0:
 				_exh.n -= 1.0
 				_exhale_one(_prev_head, head, vel, t - dt, t, rng.randf(), _exhale_size(_exh.ex))
-	# the kick burst and the sprint trail, at her feet
 	var eye_under: bool = s.pos.y < wy - 0.1
-	if eye_under and pose.has("legL"):
+	var pack = girl.mq.skin_body.pack if s.jets and girl.mq != null and girl.mq.skin_body != null and "pack" in girl.mq.skin_body else null
+	var nz: Array = pack.nozzles() if pack != null else []
+	if not nz.is_empty():
+		if eye_under: _jets(s, nz, vel, dt, t, wy)
+	# the kick burst and the sprint trail, at her feet
+	elif eye_under and pose.has("legL"):
 		var feet: Vector3 = (pose.legL.ik.eff + pose.legR.ik.eff) * 0.5
 		var depth_k := lerpf(1.0, 0.35, smoothstep(0.3, 1.5, wy - feet.y))
 		var fwd := vel.normalized() if vel.length() > 0.3 else -head.basis.z
@@ -249,6 +256,20 @@ func _girl_sources(dt: float, t: float) -> void:
 					_log_uniform(0.8, 3.5), t - dt * (1.0 - f), NAN, -1, "sprint_trail")
 	_last_cd = s.sprint_burst_cd
 	_prev_head = head
+
+## her backpack's two jets (m02 jets): a puff as they light, then two fine threads of air the fans whip into the water, thicker the
+## nearer the surface. They are the one thing seen of the push itself; the water it moves is clear
+func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
+	var near_top := lerpf(1.0, 0.55, smoothstep(0.5, 3.0, wy - (nz[0][0] as Vector3).y)); var back: Vector3 = ((nz[0][1] as Vector3) + (nz[1][1] as Vector3)).normalized()
+	var out: Vector3 = vel * 0.25 + back * (1.2 + 2.6 * s.jet_n)
+	if s.sprint_burst_cd > _last_cd + 0.01:
+		for q in 2: emit_burst(nz[q][0] + back * 0.04, 0.05, int(round(12.0 * near_top)), out, 0.45, 1.5, 5.0, t - dt, t, "sprint_burst")
+	_trail += dt * JET_AIR * s.jet_n * s.jet_n * near_top
+	while _trail >= 1.0:
+		_trail -= 1.0; _side = 1 - _side; var f := rng.randf()
+		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := back.cross(Vector3.UP if absf(back.y) < 0.9 else Vector3.RIGHT).normalized()
+		var off := side * cos(turn) + side.cross(back) * sin(turn)      # they leave the fan's rim, so each thread is a loose screw
+		emit(nz[_side][0] - vel * dt * f + off * 0.022 + back * 0.03, out + off * 0.30 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.12, _log_uniform(0.9, 3.4), t - dt * f, wy, 0, "sprint_trail", rng.randf_range(0.7, 1.9))
 
 ## one exhaled bubble at fraction f through the tick (head pose interpolated): nose (65 %) or mouth
 func _exhale_one(h0: Transform3D, h1: Transform3D, vel: Vector3, ta: float, tb: float, f: float, a_mm: float) -> void:

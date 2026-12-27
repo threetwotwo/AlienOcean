@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_export.py 0.4.0 (hero corals thread, 24 Dec 2026): a hero coral (hero_staghorn.py, hero_table.py, hero_fan.py, hero_pillar.py, hero_plate.py) -> game piece: <name>.glb (skin of 12,000 triangles with the far tubes as shading, collision hulls
+"""hero_export.py 0.5.0 (hero corals thread, 24 Dec 2026; big corals 27 Dec: a plate gets 64,000 even-sided triangles, thin_sheet.py, for it stands at up to 2.4 times its size): a hero coral (hero_staghorn.py, hero_table.py, hero_fan.py, hero_pillar.py, hero_plate.py) -> game piece: <name>.glb (skin of 12,000 triangles with the far tubes as shading, collision hulls
 that leave the open crown open) + <name>_near.glb (the tubes as real shapes, drawn inside 2.1 m). Measured before it is written; a failed row stops it.
 A name that starts with hero_ is for the reef grower: its vertex alpha is the place on the paint ramp (0 foot and heart, .5 living skin, 1 growing end; look/coral_tones.gdshaderinc), so one shape
 wears any tone. The kf_ pieces keep their own paint and alpha 1 (a kf_fan's alpha means membrane, seabed_surface.gdshader).
@@ -10,7 +10,7 @@ import numpy as np, fast_simplification
 from scipy.cluster.vq import kmeans2
 from scipy.spatial import cKDTree, ConvexHull
 from scipy import ndimage
-import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL, hero_dome as HD, hero_brain as HB, coral_wear as CW
+import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL, hero_dome as HD, hero_brain as HB, coral_wear as CW, thin_sheet as TS
 
 def crown(V, n=8):      # the outline from n sides: share of its hull that is open water, width over height
     out = []
@@ -29,8 +29,11 @@ def octa(n):
     n = n / abs(n).sum(1)[:, None]; w = np.where(n[:, 2:] < 0, (1 - abs(n[:, 1::-1])) * np.where(n[:, :2] >= 0, 1, -1), n[:, :2]); return w
 
 if __name__ == "__main__":
-    out, sw, name = sys.argv[1:4]; size = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(out, exist_ok=True); table = sw.startswith("table_"); fan = sw.startswith("fan_"); pil = sw.startswith("pillar_"); pla = sw.startswith("plate_"); bra = sw.startswith("brain_"); dom = bra or sw.startswith("dome_"); B = HB if bra else HD if dom else HL if pla else HP if pil else HT if table else HF if fan else H; z = B.build(*sw.split("_")[table or fan or pil or pla or dom:]); TRIS = HP.TRIS[sw.split("_")[1]] if pil else (24000 if "." in sw else 14000) if pla else 22000 if table else 64000 if "tall" in sw else 46000 if "big" in sw else 16000 if fan else 12000; key = lambda k: sw.split("_")[k].split(".")[0]; V, F, N, C = z["V"], z["F"], z["N"], z["C"]; ramp = name.startswith("hero_"); z = CW.for_grower(z, B.build.seat) if ramp and "." in sw else z; C = z["C"]; C = np.c_[C, z["ramp"]] if ramp else C
-    v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=TRIS, agg=5)[:2]; i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None]; w = np.clip(z["sky"][i[:, 0]] * 1.3, 0, 1) * np.clip(v @ B.build.seat / .06 - 1, 0, 1)
+    out, sw, name = sys.argv[1:4]; size = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(out, exist_ok=True); table = sw.startswith("table_"); fan = sw.startswith("fan_"); pil = sw.startswith("pillar_"); pla = sw.startswith("plate_"); bra = sw.startswith("brain_"); dom = bra or sw.startswith("dome_"); B = HB if bra else HD if dom else HL if pla else HP if pil else HT if table else HF if fan else H; z = B.build(*sw.split("_")[table or fan or pil or pla or dom:]); TRIS = HP.TRIS[sw.split("_")[1]] if pil else (64000 if name.startswith("kf_") else 24000 if "." in sw else 14000) if pla else 22000 if table else 64000 if "tall" in sw else 46000 if "big" in sw else 16000 if fan else 12000; key = lambda k: sw.split("_")[k].split(".")[0]; V, F, N, C = z["V"], z["F"], z["N"], z["C"]; ramp = name.startswith("hero_"); z = CW.for_grower(z, B.build.seat) if ramp and "." in sw else z; C = z["C"]; C = np.c_[C, z["ramp"]] if ramp else C
+    T = cKDTree(V)
+    if pla: v, f = TS.even(V, F, N, TRIS, TS.seen(V, F, N)); i = T.query(v, k=3)[1]; n, paint = TS.carry(V, N, C, v, f, T)
+    else: v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=TRIS, agg=5)[:2]; i = T.query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None]; paint = C[i].mean(1)
+    w = np.clip(z["sky"][i[:, 0]] * 1.3, 0, 1) * np.clip(v @ B.build.seat / .06 - 1, 0, 1)
     c = crown(V); row = {"tips": B.build.info["heads" if dom else "plates" if pla else "fingers" if table else "joins" if fan else "tips"], "open": c[:, 0].round(2).tolist(), "wide_over_tall": c[:, 1].round(2).tolist(), "size_m": (np.ptp(V, axis=0) * size).round(2).tolist(), "tris": len(f), "near_tris": len(z["cF"]) if "cF" in z else 0,
         "outline_1m5": round(X.overlap(X.shape(V, F, 1.5), X.shape(v.astype(float), f, 1.5)), 3), "form_px_1m5": round(X.form(V, N, v.astype(float), f, 1.5), 2)}
     young = sw.startswith("young"); stout = not (table or fan or pil or pla or dom) and "tip" in H.SHAPES[key(0)]; slope = sw.endswith("_t45");      # on a slope half the water is stone: fewer arms, and the outline is not the level one
@@ -42,6 +45,6 @@ if __name__ == "__main__":
     if dom: ok = {("ridges" if bra else "heads"): 5 <= row["tips"] <= 12 if bra else row["tips"] >= 40, "wide": 1.0 <= c[:, 1].mean() <= 1.9, "outline_1m5": row["outline_1m5"] >= .97}
     if "." in sw and "open" in ok: ok.update(open=c[:, 0].mean() <= .50, tips=row["tips"] >= (45 if stout or young or slope else 60))      # a storm took up to a quarter of the arms and opened the crown
     row["fails"] = [k for k, q in ok.items() if not q]; print("PASS" if all(ok.values()) else "FAIL", name, json.dumps(row))
-    X.glb(os.path.join(out, name + ".glb"), name, v * size, f, n, C[i].mean(1), [(a * size, b) for a, b in hulls(V, 4 if dom else 9 if fan or pil else 12)], np.c_[np.full(len(v), .0075 if bra else .014 if dom else .012 if pla else H.CUP_GAP * .9), (0 if fan else .5 if dom else .8 if pla else .55) * w], None if bra else np.c_[np.full(len(v), 2.4 if dom or pla else 1.5), np.zeros(len(v))])
+    X.glb(os.path.join(out, name + ".glb"), name, v * size, f, n, paint, [(a * size, b) for a, b in hulls(V, 4 if dom else 9 if fan or pil else 12)], np.c_[np.full(len(v), .0075 if bra else .014 if dom else .012 if pla else H.CUP_GAP * .9), (0 if fan else .5 if dom else .8 if pla else .55) * w], None if bra else np.c_[np.full(len(v), 2.4 if dom or pla else 1.5), np.zeros(len(v))])
     if "cV" in z: X.glb(os.path.join(out, name + "_near.glb"), name + "_near", z["cV"] * size, z["cF"], z["cN"], np.c_[z["cC"], z["cR"]] if ramp else z["cC"], None, np.c_[-z["cS"][:, 3] * size, np.zeros(len(z["cV"]))], octa(z["cS"][:, :3]))
     json.dump(row, open(os.path.join(out, name + ".json"), "w"), indent=1); sys.exit(not all(ok.values()))

@@ -19,6 +19,8 @@ const LENS := 0.7536        # tan of half the height of the game's own view (74 
 const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
                             # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
 const SKIN := 2.4           # square metres of skin on a branching coral 1 m wide: one with more (an old bush, all fine arms) keeps its nearer levels longer, by its skin and not by its width, or its arms turn to shards
+const NEAR := "_fine.glb"    # a file beside a coral that carries a finer shape for close by (tools/reef/kit/near_level.py): its level -1, so what counts levels (shadows, the mirror) goes on as without it
+const NEAR_FAR := 1.6        # ... and so many times as far as the rule for the other levels asks: at 2.5 m a finger coral's ends were still hexagons, 15 pixels a side (27 Dec 2026)
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
 var at_side_of: ScenePlace = null         # the picture's place this one is a part beside (blockout/blockout_level.gd "beside")
@@ -52,6 +54,12 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
+	return Kept.thing("read %s %s %s" % [file, tangents, GlbLoader.lods], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
+## What is worked out from a stone's file is kept on disk (adapters/godot/kept.gd), until the file or one of these is another. what: with its scale, and all that is asked
+const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd"]
+static func _of_stone(mi: MeshInstance3D, what: String, make: Callable) -> Variant:
+	var from: Array = mi.get_meta("from"); return Kept.thing("%s %s %d %s %.6f" % [what, from[0], from[1], GlbLoader.lods, mi.transform.basis.x.length()], [from[0]] + BY, make)
+static func _read_now(file: String, tangents: bool) -> Dictionary:
 	var out := {"drawn": [], "blocks": []}; var sc := GlbLoader.load_scene(file, tangents)
 	if sc == null: push_error("ScenePlace: no file %s: run tools/fetch_assets.py" % file); return out
 	for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
@@ -100,12 +108,13 @@ func _stones(list: Array, rubble: Array) -> void:
 	var bank := _bank(); var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
 	for s in list:
 		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
-		for q in seen[s.piece].drawn:
+		var near := String(s.get("near", ""))      # the same stone, finer where she swims past it here (tools/reef_rock/near_stones.py)
+		for q in (_read(near, true).drawn if near != "" and FileAccess.file_exists(near) else seen[s.piece].drawn):
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = _skin_of(rocks, s.piece, s.get("coat", ""), mi.mesh.get_aabb().size.length() * mi.transform.basis.x.length(), sand, bank)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
-			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); add_child(mi, true)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
+			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
+			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:
@@ -122,7 +131,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
 	if wide > ISLAND:
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
-	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.35 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
+	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
 
@@ -186,7 +195,7 @@ static func _block(f: String) -> Array:
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
-	var m := ShadowCopy.for_maps(mi.mesh, mi.transform.basis.x.length()) if MAP_COPIES else null; if m == null: return
+	var m: ArrayMesh = _of_stone(mi, "maps", ShadowCopy.for_maps.bind(mi.mesh, mi.transform.basis.x.length())) if MAP_COPIES else null; if m == null: return
 	var q := MeshInstance3D.new(); q.name = "Copy_map"; q.mesh = m; q.material_override = mi.material_override; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	q.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1); mi.add_child(q)
 
@@ -196,7 +205,7 @@ const SCREEN_ERR := 0.18
 const BENDS := 0.15            # each colony is bent on its own, no point by more than this share of its size (look/coral_own.gdshaderinc)
 var _screen := PackedVector3Array()
 func _to_screen(mi: MeshInstance3D) -> void:
-	_screen.append_array(mi.transform * ShadowCopy.inner(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR))
+	var it: PackedVector3Array = _of_stone(mi, "screen %s" % SCREEN_ERR, ShadowCopy.inner.bind(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR)); _screen.append_array(mi.transform * it)
 
 func _reef(list: Array) -> void:
 	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
@@ -207,14 +216,16 @@ func _reef(list: Array) -> void:
 			if got.drawn.is_empty(): break
 			levels.append(got.drawn[0]); if l == 0: blocks = got.blocks
 		if levels.is_empty(): continue
-		var box: AABB = levels[0][1] * levels[0][0].get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
+		var near := _read(file.trim_suffix(".glb") + NEAR) if FileAccess.file_exists(file.trim_suffix(".glb") + NEAR) else {}; var low := 0
+		var base: Mesh = levels[0][0]; if not near.is_empty(): levels.push_front(near.drawn[0]); low = -1
+		var box: AABB = levels[0][1] * base.get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
-		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
-		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
-		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(_skin(base) / SKIN)) * levels[0][1].basis.x.length()
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
+		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l + low] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
 		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
 		if PolypField.bears(file.get_file()): polyps.append([levels[0][0], levels[0][1], stand, tint])
@@ -226,7 +237,7 @@ func _reef(list: Array) -> void:
 				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
-			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
+			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l + low); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
 			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
 		if stats.kinds % 40 == 0: FirstPicture.rest(get_tree())

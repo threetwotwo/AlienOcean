@@ -34,7 +34,7 @@ if [ "$SWAP_GB" -gt 0 ] && [ "$(id -u)" = 0 ] && [ -z "$(swapon --show --noheadi
   else rm -f "$SWAPF"; echo "swap: could not add ${SWAP_GB} GB (the waterline render may run out of memory)"; fi
 fi
 # Python modules the judges import (made_vs_drawn.py needs scipy; a fresh cloud container has numpy + PIL but not scipy, 23 Dec)
-for m in numpy PIL scipy; do python3 -c "import $m" 2>/dev/null || pip install -q "$([ $m = PIL ] && echo pillow || echo $m)" > /dev/null 2>&1 || echo "python: could not install $m"; done
+for m in numpy PIL scipy numba; do python3 -c "import $m" 2>/dev/null || pip install -q "$([ $m = PIL ] && echo pillow || echo $m)" > /dev/null 2>&1 || echo "python: could not install $m"; done
 # Vulkan headers for the handover suite's counting layer (27 Dec: handover_count/run.sh compiles layer.c against vk_layer.h)
 if [ ! -f /usr/include/vulkan/vk_layer.h ] && [ "$(id -u)" = 0 ]; then
   (apt-get install -y -q libvulkan-dev > /dev/null 2>&1 || { apt-get update -q > /dev/null 2>&1 && apt-get install -y -q libvulkan-dev > /dev/null 2>&1; }) || echo "apt: could not install libvulkan-dev"
@@ -92,6 +92,8 @@ suite sand_tiles $XVFB "$G" --path . --rendering-driver vulkan --script res://te
 suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --script res://tests/test_sand_tiles.gd -- --fault"
 # corals are not shaded by their own light copies (Gary 26 Dec: dark slits on a pink thicket), and the check catches the way it was
 # a shader hands over at most 31 values on an Apple chip, 32 here (27 Dec: the corals' had 32, the garden crashed on the Mac alone)
+# what is kept on disk between two starts is what was made (27 Dec: the garden loads in a third of the time)
+suite kept $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_kept.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
 suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh
@@ -101,6 +103,7 @@ suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-
 suite thin_far env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_thin_far.gd      # 25 Dec: a fin's two faces far from the origin
 suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_shafts.gd
 suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_god_rays.gd
+suite sway_clock env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sway_clock.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd

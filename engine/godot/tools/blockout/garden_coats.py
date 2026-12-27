@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_coats.py 0.1.0 (25 Dec 2026): a stone that stands in several places wears in each the colour of the corals that grow on it there.
+"""garden_coats.py 0.2.0 (25 Dec 2026): a stone that stands in several places wears in each the colour of the corals that grow on it there.
 A piece with coats has maps T_<piece>_BC4_<family>.png (tools/reef_rock/finish_head.py, record key `coats`). Its largest place keeps the piece's own map; every
 other one gets the family that most of its corals belong to, so a moved ledge or a new coral field changes the coat with the next run of calm_garden_level.py.
 usage: garden_coats.py <scene.json>   writes the coats into a scene that stands already
@@ -8,7 +8,9 @@ import collections, glob, json, os, struct, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); GODOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../reef_rock'))
 from kin import family
-PIECES = os.path.join(GODOT, 'assets/world/lagoon_keyframe/style_nemo'); REACH = 0.35      # m: a coral this near the stone's skin stands on it
+PIECES = os.path.join(GODOT, 'assets/world/lagoon_keyframe/style_nemo')
+ANY = {'gold', 'green', 'rose', 'violet'}; CALM = {'gold'}      # a low ledge right under pink corals in a rose coat reads as meat (27 Dec): a green one in the sun as a toy block: ledges stay brown
+REACH = 0.35      # m: a coral this near the stone's skin stands on it
 
 
 def points(piece):
@@ -22,7 +24,7 @@ def lay(stones, reef):
     C = [(q[3], q[7], q[11], family(r['file'])) for r in reef if family(r['file']) for q in r['at']]; X = np.array([c[:3] for c in C]); F = [c[3] for c in C]; said = []
     size = lambda s: np.linalg.norm(np.array(s['at']).reshape(3, 4)[:, 0])
     for piece in sorted({s['piece'] for s in stones}):
-        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % piece))}; at = [s for s in stones if s['piece'] == piece]; V = points(piece) if have else None
+        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % piece))} & (CALM if '_ledge_' in piece or '_ridge_' in piece else ANY); at = [s for s in stones if s['piece'] == piece]; V = points(piece) if have else None
         for s in at:
             s.pop('coat', None)
             if not have or s is max(at, key=size): continue
