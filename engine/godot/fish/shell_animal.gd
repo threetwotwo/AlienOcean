@@ -35,7 +35,7 @@ func wear(folder: String) -> bool:
 	dir = folder
 	if not ResourceLoader.exists(dir + FILES[0]): push_warning("ShellAnimal: no mesh in %s, run tools/fetch_assets.py" % dir); return false
 	skin = ShaderMaterial.new(); skin.shader = preload("res://fish/shell.gdshader")
-	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.7, "cl_spec_rough_min": 0.3}[k])
+	for k in {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.35, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.3, "cl_spec_rough_min": 0.13}: skin.set_shader_parameter(k, {"cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.35, "cl_backlight": 1.0, "cl_f0": 0.02, "cl_sheen": 0.3, "cl_spec_rough_min": 0.13}[k])
 	for i in FILES.size():
 		var scene: Node = (load(dir + FILES[i]) as PackedScene).instantiate(); var src: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
 		if i == 0:

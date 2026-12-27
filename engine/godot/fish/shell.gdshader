@@ -7,11 +7,12 @@ render_mode depth_draw_opaque;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float normal_scale = 1.0;
-uniform float roughness = 0.27;
+uniform float roughness = 0.14;
 uniform float rim = 0.55;             // how much of the water it mirrors at a grazing angle
 uniform float eye_k = 6.0;            // art gain, as fish/parted.gdshader
 uniform float through = 0.75;         // how much of the light behind a thin plate comes out in front
 uniform float milk = 0.12;            // light that wanders inside the pale layer and fills its shade side
+uniform float clearness = 0.62;       // how much of the water behind shows through the thin parts
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
@@ -41,6 +42,8 @@ void fragment() {
 	float pale = smoothstep(0.25, 0.7, min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)));
 	cl_dalb *= mix(vec3(1.0), vec3(1.0, 0.84, 0.76), pale * (1.0 - wet) * 0.8 * (1.0 - kind.g)) * mix(vec3(1.0), vec3(0.84, 0.89, 1.0), pale * (1.0 - wet) * 0.45 * edge * edge);      // where plates face each other the light goes to and fro in warm flesh
 	cl_dalb = mix(cl_dalb, vec3(0.62, 0.86, 0.98), 0.6 * pale * kind.r * smoothstep(0.2, 0.9, edge));
+	float glass = smoothstep(0.3, 0.6, kind.r) * (1.0 - pale) * (1.0 - wet) * smoothstep(0.10, 0.28, cl_dalb.g / max(cl_dalb.r, 0.01));      // (dense red pigment shuts it) a clear flank: deep and warm where the eye looks straight into it, light where it looks along the skin
+	cl_dalb *= mix(vec3(1.0), mix(vec3(0.95, 0.80, 0.66), vec3(1.75, 1.75, 1.70), smoothstep(0.08, 0.62, edge)), glass);
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice
 	float ao = screen_ao(SCREEN_UV) * kind.g;
 	AO = ao;
@@ -53,5 +56,7 @@ void fragment() {
 	fl *= mix(vec3(0.62, 0.70, 0.86), vec3(1.12), smoothstep(-0.55, 0.75, wn.y));      // form: its lower half lies in its own shade, cool, its back in the open water's light
 	vec3 back = reflect(-vw, wn);
 	float f = (0.02 + (max(1.0 - rough, 0.02) - 0.02) * mix(rim, 1.0, wet) * pow(1.0 - clamp(dot(wn, vw), 0.0, 1.0), 5.0)) * 0.7 * cl_spec_own * mix(1.0, eye_k, wet * smoothstep(0.5, 0.7, back.y));
-	EMISSION = (cl_dalb * fl + f * creature_water_env(cl_wpos, back)) * ao;
+	vec3 lit = cl_dalb * fl;
+	if (glass > 0.01) lit = mix(lit, creature_water_env(cl_wpos, normalize(-vw + 0.25 * wn)) * mix(vec3(1.0), cl_dalb * 1.8, 0.75), clearness * glass * (0.45 + 0.55 * smoothstep(0.10, 0.6, edge)));      // the water behind it, bent and tinted by the flesh it shines through
+	EMISSION = (lit + f * creature_water_env(cl_wpos, back)) * ao;
 }
