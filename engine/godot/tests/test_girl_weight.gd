@@ -4,8 +4,11 @@
 ##   G5 a climb is slower than the level and a dive faster, by 2 to 20 %      G6 stick let go: she glides on at least 1 m and slows without a jerk
 ##   G7 at rest on the sand she looks aside (57 deg to her left, 120 to her right) and swims off: she has to be set turning (at most 330 deg/s2), her hips stay within 25 cm of where they were across her new way
 ##      while she turns, and no picture shows a jerk (drawn hips at most 5 mm out of line in a tick, boots 25)
+##   G8 it is her hands that turn her (Gary 27 Dec: "arms elbows hands and fingers need to move too. That's where some of the thrust is from"), there and hanging in open water (90 deg to her left, 60 to her right):
+##      her outer hand sweeps at least 35 cm out and back past her, the inner one at least 10 cm in before her, both elbows bend at least 50 deg, both palms face their way within 60 deg on average in open water, the
+##      fingers close for it, no more than a fifth of the turn is gained while her hands are still, and no hand jerks (30 mm out of line in a tick)
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_weight.gd      planted faults: AO_GIRL_WEIGHT=0 (she is carried, main of 26 Dec): G1 and G3 must fail; AO_GIRL_HEFT=0 (she turns
-##      like a compass needle, main of 27 Dec): G7 must fail
+##      like a compass needle, main of 27 Dec): G7 must fail; AO_GIRL_SCULL=0 (she turns, her arms only trail): G8 must fail
 extends "res://tools/girl_swim_speed.gd"
 
 var bad := 0
@@ -31,8 +34,8 @@ func _done() -> void:
 	_say(way >= 1.0 and brake <= 6.0, "G6 let go she glides %.1f m, slowed by %.1f m/s2 at most" % [way, brake])
 	rig.queue_free(); cam.queue_free()
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, -20.5, 0); root.add_child(b)
-	for w: Array in [[57.0, -10.0], [-120.0, 10.0]]:
-		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], -18, 0), true); turns.append({"rig": g, "deg": w[0], "was": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
+	for w: Array in [[57.0, -10.0, -18.0], [-120.0, 10.0, -18.0], [90.0, -20.0, -10.0], [-60.0, 20.0, -10.0]]:
+		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
 	ended = true; t = 0.0; wait = 6
 
 ## her turn from rest, both ways at once
@@ -42,8 +45,8 @@ func _physics_process(dt: float) -> bool:
 	if not ended: super(dt); return false
 	if wait > 0: wait -= 1; return false
 	for w in turns:
-		var g: ActorRig = w.rig; var k = Packet.new(); var rest := t < GO; var aside := deg_to_rad(w.deg)
-		k.cam_yaw = aside * clampf((t - 15.0) * 0.5, 0.0, 1.0); k.cam_pitch = -0.3 if rest else 0.0; k.descend_amount = 0.2 if rest else 0.0; k.move = Vector2.ZERO if rest else Vector2(0, 0.6)
+		var g: ActorRig = w.rig; var k = Packet.new(); var rest := t < GO; var aside := deg_to_rad(w.deg); var sand: bool = rest and not w.open
+		k.cam_yaw = aside * clampf((t - 15.0) * 0.5, 0.0, 1.0); k.cam_pitch = -0.3 if sand else 0.0; k.descend_amount = 0.2 if sand else 0.0; k.move = Vector2.ZERO if rest else Vector2(0, 0.6)
 		g.tick(dt, k, water, t); g.draw(1.0)
 		var s = g.body.motor.swimmer; var skin = g.mq.skin_body; var hips := Vector3.ZERO
 		for n in ["pelvis", "foot_l", "foot_r"]:
@@ -51,6 +54,7 @@ func _physics_process(dt: float) -> bool:
 			if n == "pelvis": hips = p
 			if h.size() == 2 and not rest: w.jerk[n] = maxf(w.jerk.get(n, 0.0), (p - 2.0 * h[1] + h[0]).length() * 1000.0)
 			w.was[n] = [h[-1], p] if not h.is_empty() else [p]
+		_arms(w, g, skin, s, rest, dt)
 		if rest: w.from = hips
 		else:
 			w.acc = maxf(w.acc, (absf(s.att_yaw_rate) - absf(w.rate)) / dt)
@@ -60,6 +64,26 @@ func _physics_process(dt: float) -> bool:
 	if t < GO + 2.0: return false
 	for w in turns:
 		var left := absf(rad_to_deg(angle_difference(w.rig.body.motor.swimmer.att_yaw, deg_to_rad(w.deg)))); var boots := maxf(w.jerk.foot_l, w.jerk.foot_r)
-		_say(left < 10.0 and rad_to_deg(w.acc) <= 330.0 and w.side <= 0.25 and w.jerk.pelvis <= 5.0 and boots <= 25.0, "G7 from rest, %d deg aside: set turning with %d deg/s2, hips %d cm aside, jerk of hips %d and boots %d mm a tick, %d deg left after 2 s" % [w.deg, rad_to_deg(w.acc), roundi(w.side * 100.0), roundi(w.jerk.pelvis), roundi(boots), left])
+		if not w.open: _say(left < 10.0 and rad_to_deg(w.acc) <= 330.0 and w.side <= 0.25 and w.jerk.pelvis <= 5.0 and boots <= 25.0, "G7 from rest, %d deg aside: set turning with %d deg/s2, hips %d cm aside, jerk of hips %d and boots %d mm a tick, %d deg left after 2 s" % [w.deg, rad_to_deg(w.acc), roundi(w.side * 100.0), roundi(w.jerk.pelvis), roundi(boots), left])
+	for w in turns:
+		var o: Dictionary = w.arms["R" if w.deg > 0.0 else "L"]; var i: Dictionary = w.arms["L" if w.deg > 0.0 else "R"]; var alone: float = w.gain.y / maxf(0.01, w.gain.x + w.gain.y); var bend := rad_to_deg(minf(o.bend, i.bend)); var jerk := maxf(o.jerk, i.jerk)
+		var off := rad_to_deg(maxf(o.off / maxf(1.0, o.n), i.off / maxf(1.0, i.n))); var shut := maxf(o.apart.y - o.apart.x, i.apart.y - i.apart.x)
+		_say(o.back >= 0.35 and i.come >= 0.10 and bend >= 50.0 and (off <= 60.0 or not w.open) and shut >= 0.10 and alone <= 0.20 and jerk <= 30.0, "G8 %s, %d deg aside: outer hand sweeps %d cm out and back, inner %d cm in, elbows bend %d deg, palms %d deg off their way, fingers close by %.2f, %d %% of the turn without her hands, jerk of hands %d mm" % ["open water" if w.open else "sand", w.deg, roundi(o.back * 100.0), roundi(i.come * 100.0), roundi(bend), roundi(off), shut, roundi(alone * 100.0), roundi(jerk)])
 	print("girl weight: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
 	return true
+
+## what each hand does against her chest from the moment she sets off till she has turned half her way
+func _arms(w: Dictionary, g: ActorRig, skin, s, rest: bool, dt: float) -> void:
+	var cb := (g.pose.chestMat as Transform3D).basis.orthonormalized(); var busiest := 0.0; var gained: float = (absf(s.att_yaw_rate) - absf(w.rate)); var turning: bool = not rest and gained > 0.0 and s.att_yaw_rate * float(w.deg) > 0.0
+	for sd in ["L", "R"]:
+		var sg := -1.0 if sd == "L" else 1.0; var bone := func(n: String) -> Vector3: return skin.skel.global_transform * (skin.skel.get_bone_global_pose(skin.idx[n + "_" + sd.to_lower()]) as Transform3D).origin
+		var sh: Vector3 = bone.call("upperarm"); var el: Vector3 = bone.call("lowerarm"); var hand: Vector3 = bone.call("hand"); var at := cb.inverse() * (hand - sh); at.x *= sg
+		if not w.arms.has(sd): w.arms[sd] = {"at": at, "h": [hand, hand], "back": 0.0, "come": 0.0, "bend": 0.0, "off": 0.0, "n": 0.0, "apart": Vector2(INF, 0.0), "jerk": 0.0}
+		var a: Dictionary = w.arms[sd]; var d: Vector3 = at - (a.at as Vector3); var v := d.length() / dt; busiest = maxf(busiest, v); a.at = at
+		if not rest: a.jerk = maxf(a.jerk, (hand - 2.0 * (a.h[1] as Vector3) + (a.h[0] as Vector3)).length() * 1000.0)
+		a.h = [a.h[1], hand]
+		if turning:
+			a.back += maxf(0.0, d.x) + maxf(0.0, -d.y) if at.x > 0.12 else 0.0; a.come += maxf(0.0, -d.x); a.bend = maxf(a.bend, (el - sh).angle_to(hand - el))
+			var open: float = g.brig.fingers.spread[sd]; a.apart = Vector2(minf(a.apart.x, open), maxf(a.apart.y, open))
+			var pd: Vector3 = d * Vector3(sg, 1.0, 1.0); if v > 0.4: a.n += 1.0; a.off += (-(cb.inverse() * (g.pose["hand" + sd + "Mat"] as Transform3D).basis.z)).angle_to(pd)
+	if turning: w.gain += Vector2(gained, 0.0) if busiest > 0.25 else Vector2(0.0, gained)

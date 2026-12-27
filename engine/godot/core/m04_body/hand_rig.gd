@@ -57,6 +57,8 @@ const RELAX_WATER := Vector2(0.40, 0.22)     # (r2: 0.30 read as an open fan fro
 const RELAX_LAND := Vector2(0.36, 0.22)
 const STROKE := Vector2(0.20, 0.06)
 const REACH := Vector2(0.10, 0.60)
+const SCULL_OPEN := Vector2(0.20, 0.62)      # her fingers spread as the hand takes the water,
+const SCULL_PRESS := Vector2(0.30, 0.10)     # and close to a shallow paddle, about 10 degrees apart, while it pushes
 const SURFACE := Vector2(0.34, 0.70)
 const GRIP := Vector2(0.64, 0.12)
 const SEEK_GAP := 0.001                    # m: a pad settles to within this of the surface
@@ -339,6 +341,8 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var sk: float = stroke_w[k]
 			want = want.lerp(STROKE, sk)
 			if sk > 0.25 and state == "free": state = "stroke"
+			var sc: Vector2 = (pose.get("scull", {}) as Dictionary).get(k, Vector2.ZERO)      # (27 Dec) the scull that turns her: the hand opens for the water, then its fingers come together and press
+			if sc != Vector2.ZERO: want = want.lerp(SCULL_OPEN, sc.y).lerp(SCULL_PRESS, sc.x); sk = maxf(sk, maxf(sc.x, sc.y)); state = "stroke"; hl = HL_OPEN
 			# the free hand drifts on slow sines of its own (the two hands never mirror)
 			var ph := 0.0 if k == "L" else 2.3
 			want.x += (0.035 * sin(t * 0.61 + ph) + 0.02 * sin(t * 1.73 + 1.7 * ph)) * (1.0 - sk)
