@@ -56,6 +56,7 @@ func setup(mid_: Vector3, r_: float, eggs_: Vector3, flow_: Vector3, seed_: int,
 ## Who is there `gone` days after she left, and how far each has come. Returns how many they are.
 func _heirs() -> int:
 	gone = float(p.get("gone_days", -1.0))
+	if gone < 0.0 and p.get("pair", false): last = 1; return 2      # a young home: only the two parents, nobody waits for his turn (27 Dec, the cup in the leaning tree)
 	if gone < 0.0: return 4
 	var d := maxf(gone - 1.0, 0.0); lead = 1.0 - exp(-d / GROW_D); nurse = 1.0 - exp(-d / NURSE_D); last = 3 if gone >= NEW_FROM else 2
 	for k in 3: out_[k] = lerpf(OUT[k + 1], OUT[k], lead); knows_[k] = lerpf(KNOWS[k + 1], KNOWS[k], lead); back_[k] = lerpf(BACK[k + 1], BACK[k], lead); bed_[k] = lerpf(BED_AT[k + 1], BED_AT[k], lead)
@@ -204,6 +205,7 @@ func _wants(f: One) -> bool:
 
 ## Nobody is there, or somebody they know: one of the small ones tries it a little farther out, until the next bigger one has had enough.
 func _quarrel() -> void:
+	if fish.size() < 3: return
 	if _at < 0:
 		if _cool > 0.0: return
 		var k := last if _rng.randf() < 0.4 else last - 1; var f: One = fish[k]; var g: One = fish[k - 1] if _rng.randf() < 0.7 or k == last else fish[0]

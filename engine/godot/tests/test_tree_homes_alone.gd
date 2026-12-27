@@ -3,6 +3,7 @@ extends SceneTree
 const Perch := preload("res://core/m35_lives/perch.gd")
 const Nest := preload("res://core/m35_lives/nest.gd")
 const Round := preload("res://core/m35_lives/round.gd")
+const Family := preload("res://core/m35_lives/family.gd")
 const FAR := Vector3(0, 1e6, 0)
 const R := 0.16                         # the stub: a round branch along x, its middle at the origin's height
 var fails := 0; var jerk := 0.0; var _was := {}
@@ -24,7 +25,7 @@ func nest(seed_: int) -> RefCounted:
 func walk(her: Vector3, to: Vector3, v: float, dt: float) -> Vector3: return her.move_toward(to, v * dt)
 
 func _init() -> void:
-	for sd in [1, 2, 3, 4]: var dt: float = 1.0 / [30, 60, 120, 30][sd - 1]; _perch(sd, dt); _nest(sd, dt); _rub(sd, dt)
+	for sd in [1, 2, 3, 4]: var dt: float = 1.0 / [30, 60, 120, 30][sd - 1]; _perch(sd, dt); _nest(sd, dt); _rub(sd, dt); _pair(sd, dt)
 	check("A", jerk < 0.35, "largest change of speed in 1/30 s %.2f m/s" % jerk); print("ALL PASS" if fails == 0 else "%d FAILED" % fails); quit(1 if fails else 0)
 
 func _perch(sd: int, dt: float) -> void:
@@ -130,3 +131,12 @@ func _rub(sd: int, dt: float) -> void:
 	for e in g.events: if String(e[1]).begins_with("rub"): who.append(int(String(e[1]).get_slice(" ", 1)))
 	var twice := range(1, who.size()).filter(func(k): return who[k] == who[k - 1]).size(); var rub_s: float = touch.values().min() if touch.size() else 0.0
 	check("R seed %d" % sd, who.size() >= g.rounds * 0.4 and who.size() <= g.rounds and twice == 0 and rub_s > 0.12 and least > 0.025 and worst < 0.45 and rad_to_deg(spin) < 200, "%d rubs in %d rounds by %s, side on the wood %.2f s at least, middle never nearer than %.0f mm; change of way %.2f m/s in 1/30 s, turns %.0f deg/s" % [who.size(), g.rounds, who, rub_s, least * 1000, worst, rad_to_deg(spin)])
+
+func _pair(sd: int, dt: float) -> void:
+	var F = Family.new(); var mid := Vector3(0, 1.0, 0); F.setup(mid, 0.25, Vector3(0.36, 0.80, 0.0), Vector3(-1, 0, 0.2), sd, {"pair": true}); var S = Family.State; var egg := 0; var n := 0; var far := 0.0; var meet := false; var her := Vector3(5, 1.2, 0.2)
+	for k in int(360 / dt): F.step(dt, FAR, 0.0); n += 1; egg += int(F.fish[1].state == S.EGGS); far = maxf(far, maxf(F.fish[0].pos.distance_to(mid), F.fish[1].pos.distance_to(mid)))
+	for k in int(80 / dt): var go := her.x > 1.3; her = walk(her, Vector3(1.25, 1.2, 0.2), 0.5, dt); F.step(dt, her, 0.5 if go else 0.0); meet = meet or F.fish[0].state == S.MEET
+	her.x = 5.0; for k in int(20 / dt): F.step(dt, FAR, 0.0)
+	var hid := false; for k in int(3 / dt): her = walk(her, Vector3(0.6, 1.2, 0.2), 3.5, dt); F.step(dt, her, 3.5); hid = hid or F.fish.all(func(f): return f.state == S.HIDE)
+	var back := -1.0; for k in int(40 / dt): F.step(dt, FAR, 0.0); if back < 0 and F.fish.all(func(f): return f.state != S.HIDE): back = k * dt
+	check("P seed %d" % sd, F.fish.size() == 2 and egg > 0.15 * n and far < 1.45 and meet and hid and back >= 0 and back < 25, "%d fish, father at the eggs %.2f of the time, %.2f m out at most, she stands before her %s, both hide %s, out again after %.0f s" % [F.fish.size(), float(egg) / n, far, meet, hid, back])

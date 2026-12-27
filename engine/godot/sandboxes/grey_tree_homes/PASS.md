@@ -22,4 +22,5 @@ What Gary would notice first if it looked fake: 1 a sitting fish that floats ove
 | N4 | she rushes at him: he gives way (0.6 m or more), and is back at the eggs within 8 s of her leaving | the eggs hold him |
 | N5 | no two rounds the same: the middle distance between two rounds' ways is 6 cm or more | no fixed line |
 | R | the rub: one of the seven in 0.4 to 1 of the rounds, never the same twice running; its side lies on the wood for 0.12 s or more (its middle half a fish's thickness off, 34 mm), never in it; no change of its way over 0.45 m/s in 1/30 s, no turn over 200 degrees/s | an itch, not a collision |
+| P | the pair in the cup: two clownfish; the father at the eggs 0.15 or more of the time; never more than 1.45 m out; the mother stands before a calm visitor; a rush sends both in, out again within 25 s | a young home |
 | A | hawkfish and father, at 30, 60 and 120 steps a second: every number holds; no change of speed over 0.35 m/s in 1/30 s outside a hop, a dart, a chase and a fright | no jitter |
