@@ -1,4 +1,4 @@
-// God rays 1.4.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.5.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -96,6 +96,11 @@ float god_gather(vec3 q, float d, float wide) {
 	return mix(1.0, net * b.b * (1.0 + (b.a - 1.0) * min(s * god_beam_org.w, 1.0)), k);
 }
 
+// A read is as wide across the ray as along it, and it is the width across that draws the streaks: a ray of sunlight seen toward the sun is a hand or two wide. Read as wide as the stretch it stands for, thin
+// streaks melted into one white cone (Gary, 27 Dec, "check photo references": in photos dozens of thin straight ones fan out from the sun). Reads a third as wide keep them, and three of them a step hold
+// the contrast of an exact sum within 2 % toward the sun and 11 % from the side; the wide reads kept half and two fifths of it (tests/test_god_rays.gd G2)
+const float GOD_ACROSS = 0.35;
+
 // lit, open, all (m). cam, dir: Godot world; len_m: the way to the scene; j: where in its step the shade is looked up, 0 to 1
 vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	float sw = clamp(water_sun_w.y, 0.0, 1.0);
@@ -116,7 +121,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 		int n = clamp(int(ceil(over / 0.5)), 1, 3);
 		if (lit > 0.0) for (int k = 0; k < n; k++) {
 			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
-			f += god_gather(p, max(water_y - p.y, 0.0), max(over / float(n), m * god_beam_k.w));
+			f += god_gather(p, max(water_y - p.y, 0.0), max(over / float(n) * GOD_ACROSS, m * god_beam_k.w));
 		}
 		// a level may ask for clear water near the eye ("clear"): that takes the even veil off things. Beams and gaps carry none (together they add nothing), so they keep true water
 		sum += vec3(full * lit * (f / float(n) - 1.0) * float(lit > 0.0), w * lit, w); s0 = s1;
@@ -146,6 +151,9 @@ vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, ve
 		// darker than the grid (it took the light thrown about in the First Cave as well: black bands beside the beams); the eye opens for both alike (place_lift)
 		float s = clamp(dot(here, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 1.0), k = min(reef_light_k.w * PLACE_WATER, 0.9);
 		lift = pow(s, -k / (1.0 - k)); shade = max(sum.y + min(sum.x, 0.0) - s / lift * sum.z, 0.0); sum.x = max(sum.x, 0.0);
+		// that light is the beam itself, straight from the sun, and the streaks in it are the waves' share of the same light: both have one strength. With the level's whole glow on the one and true
+		// strength on the other, a gap between the Coral Trees' branches stood as a smooth white cone 7.5 times too bright and no streak showed in it (27 Dec)
+		shade *= min(god_soft.w, 1.0);
 	}
 	// "glow" of a level is an art gain on the water's light, and a place that needs much of it (6 between the Canyons' walls) got beams as many times too strong for the rock beside them:
 	// each edge read as a strip pasted on. A beam may keep less of it, and the gaps between two beams no more than the beams; a rock's shade takes from the glow that is drawn, so it keeps it all

@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Thin rays fan out from the sun, as in photos (27 Dec, god rays thread; Gary: "Better, but I think rays can be better still, check photo references?")
+- What you will see: looking up toward the sun under the coral trees, many thin straight rays spread from it over deeper blue, where one broad white cone stood; they shift as the waves pass. Beside six photos (kelp forests, a reef, a mangrove).
+- WHY, 1: in a place with its own light grid a beam has two parts: the lit gap, and the streaks the waves draw in it. The streaks kept water's true strength, the gap took the level's whole glow (7.5) and drowned them. Now both have one strength (`look/god_rays.gdshaderinc` 1.5.0).
+- WHY, 2: the light at the surface was read as wide across a ray as along it, so thin streaks melted. Read a third as wide (GOD_ACROSS), at no more work: within 2 % of an exact sum toward the sun and 11 % from the side; before, half and two fifths of it. Test G2 now holds them to the exact sum (its old limit from the side had been found on the blurred picture).
+- No gain was added: twice the strength was tried and smeared white over the trunk again. Everywhere else rays toward the sun get thinner too; the Canyons' gaps take half the light they did ("glow_beams" 3 of 6). Test G11.
+
 ## The light shafts keep real water's strength (27 Dec, god rays thread; Gary: "Godrays from the film. Check them. See if you can improve and fix artifact")
 - What you will see: under the giant coral tree, looking up toward the sun, soft rays round the sun and a clean trunk; before, white patches burned over the bark and jumped from picture to picture.
 - WHY: this place makes its water glow 7.5 x (an art gain), and the shafts took the same gain. Glow makes up for light scattered many times; a shaft is light scattered once. Shafts are now as strong as true water makes them unless a level asks for more ("glow_beams").
