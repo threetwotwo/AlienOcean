@@ -69,6 +69,8 @@ global uniform float reef_fill_form;   // how far the water's soft light comes f
 global uniform float reef_shade_water;   // how much of the water's own light a cast shadow still gets, however closed in (a level's "shade_water"); 0 = none on top
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
+global uniform float reef_fish_shade;   // 1 = rock and coral shade the fish (look/creature_light CREATURE_PLACE), 0 = none of it is read (AO_FISH_SHADE, to time it)
+global uniform float reef_shade_open;   // the share of the sun left in a cast shadow (a level's "shade_open", as the sun lamp's shadow_opacity), for what reads the rock's shade itself (look/creature_light creature_rock)
 global uniform float reef_shade_deep;   // how much faster than its openness the water's light falls off in a closed-in spot (look/reef_light ao_own); 0 = true
 global uniform vec4 water_bathy;
 global uniform vec4 water_depth_rect;

@@ -1,6 +1,50 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, speed thread): the sea's mirror is given only the corals it shows
+- What you will see: nothing. The mirror overhead was given every coral round her, though from 8 m down, looking level, it shows only what lies about 20 m off: where she arrives in the calm garden 540,000 of its 717,000 triangles, in every second picture.
+- Now each coral whose box lies outside the mirror's own picture, or past its far end (40 m), is left out of its batch (ReefCell._no_glass). Thousand coral triangles there: ledge 564 to 127, arrival 484 to 320, start 621 to 209, through the glass beside the domes 891 to 7. AO_REEF_GLASS_TIGHT=0 = as before.
+- Check: tests/test_reef_aside.gd AS3 (the mirror's own wider picture now, also after a turn: the same to the pixel) and AS5. Not timed on the Mac: by run six's price about .3 ms in the mean, twice that in the pictures that draw it.
 
+## 0.6.0-dev (27 Dec 2026, speed thread): places load in a third of the time, from their second start on
+- What you will see: a shorter wait, nothing else. Calm garden in the cloud, until it is built: 81 s before; 26 s now, 75 s at the first start after a change. A Mac is faster at all of it, not timed there yet.
+- Cause: two thirds of the wait was work done anew at each start on files that never change: pictures of 4096 shrunk and packed (2 s each), stones simplified for shadows and maps, fish bodies put together point by point. And each fish file waited a second for programs of materials it never wears.
+- Mend: adapters/godot/kept.gd keeps such answers on disk (user://kept, about 740 MB for the garden), made anew when a file or a script they came from is another. Used by dress_cell.gd (maps), world_textures.gd, scene_place.gd (stones, corals, their copies), fish/creature_school_mesh.gd. The sand's pictures lie on the card once, not twice. AO_KEPT=0 = always made.
+- Same answers: tests/test_kept.gd (nightly "kept"); all 36 values of the sand alike; 11 fish against the old way, 760,000 points, at most .0000002 of a body length off.
+
+## 0.6.0-dev (27 Dec 2026, garden level thread): The calm garden's time check asks for a comparison instead of failing on a slow machine
+- Nothing to see. G10 (tests/calm_garden_check.py) is an aim of .60 ms and fails from .90; between them it says OVER .60, and whoever adds something times main beside it.
+- Why: one and the same game read .53, .60 and .66 ms within three hours on one cloud machine, without a change in the garden. The squirrelfish cost about .05.
+
+## 0.6.0-dev (27 Dec 2026, rock thread): Rocks that lead her count with the real water; sand thins out over their feet
+- Nothing in the game yet: tools and one shader, used in a test copy of the calm garden's way out.
+- `isle_build.py` counts no goal farther off than 42 m: beyond that the game's water hides a rock. The plan drawn with it: first rock, fork of two rocks, arch half seen past the fork, lost for 6 m, then open in front of her; the high way looks down on it.
+- Mesh blend: sand on rock is a thinning veil on slopes and stops in a clean line at walls (look/rock_surface.gdshader `dust`); the old broken band looked torn.
+- Fresh breaks have the sand's own colour, a little darker, instead of the overgrown rock's palest one (which came out dark in shade); old rubble is a third as bare.
+- New `crest_grow.py`: one buried rock grown for the feet of corals that already stand on bare sand. `level_stills.gd`: a look can name the places it is for.
+
+## 0.6.0-dev (26 Dec 2026, animal thread): five squirrelfish in the calm garden, and fish that stand in the shade
+- Told in the project's CHANGELOG.md. New: `core/m35_lives/shade.gd`, `digger.gd`, `blockout/blockout_dwell.gd` (record key "dwell"), `tools/blockout/shade_place.gd`, `digger_place.gd`; checks `tests/run_grey_dwell.sh`, `tests/test_fish_shade.gd`.
+
+## 0.6.0-dev (27 Dec 2026, speed thread): the calm garden no longer breaks off as its first picture is drawn (Mac)
+- What you will see: nothing new. On a Mac the garden loaded and then the game was gone, each time; it loads now in a few goes, which takes a moment longer.
+- Cause: a counting mistake in Godot 4.7's Mac renderer (drivers/metal, _copy_queue_copy_to_buffer). New hand-over lists wait in a buffer of 64 KB; the free room is asked before the place is rounded up to 16 bytes, so filled to its last byte it reads as endless and the next list goes past the end. Only long runs of lists of 8 bytes do that for certain, one for each batch of corals, and the garden's first picture had 4,344 of them (265 KB in all).
+- Mend (adapters/godot/first_picture.gd): FirstPicture.rest() ends a picture of a few pixels now and then while a place loads (scene_place.gd, reef_cell.gd make_draws, game_root.gd, kit_play.gd), which empties the buffer. The first pick of corals is taken then too. Fullest picture 31 of 64 KB. AO_FIRST_PICTURE=0 = as before.
+- Check: tools/perf_runner/handover_count/run.sh counts in the cloud what each picture hands over, as the Mac does it, and says where a Mac would die. In the nightly. The crash was found by reading the Mac's crash reports against the engine's machine code, then replayed with it. Not started on a Mac yet when this was written.
+
+## 0.6.0-dev (27 Dec 2026, speed thread): the shade under a dome coral touches its foot
+- What you will see: no pale rim any more between a thick round coral (domes, brains, cushions, leathers) and its own shadow, in the garden and in the lagoon.
+- Cause: every coral threw its shadow from its far side alone, so that it would not shade itself; a thick one's far side is its foot, which stands in the rock.
+- Mend: thick ones throw it from both sides, the lit one drawn in by 3 cm (look/reef_cast_solid.gdshader, ReefCell.solid). AO_REEF_SOLID_CAST=0 = as before. Check RC5 in tests/test_reef_cast.gd.
+## 0.6.0-dev (27 Dec 2026, giant trees thread): the Grandmother spreads wider
+- What you will see (Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"): her crown reaches about 18 m from her middle (15 before), her roots 12 m (7 before), her trunk is 1.8 m higher. By night the sand on her roots stays dark and the glow on her wood has no square patches.
+- assets/world/giants_r2 supersedes giants_r1 (kept in the store). Way back: sandboxes/coral_trees/README.md.
+- tools/reef/kit/giants: great roots are ropes of strands that leave one by one (grow.py root(far=True)); first growing of the Sisters (sisters.py), not in the game.
+- sandboxes/grey_bloom: "fish_see" 13.5, the soldierfish feed nearer home; all are back when she rushes in.
+- Tests: run_coral_trees 11, run_grey_giants 6, run_grey_bloom 17, all pass. Not timed on the Mac.
+
+## 0.6.0-dev (27 Dec 2026, fish maker thread): the Picasso triggerfish's new coat
+- What you will see: a warm cheek that melts into a tan snout, thin blue lines on lime, soft full black, whole white stripes, clear fins with fine rays.
+- assets/creatures/rhinecanthus_aculeatus_nemo r2_dec27 supersedes r1_dec26. Place and behaviour unchanged.
 ## 0.6.0-dev (27 Dec 2026, speed thread): the garden runs on a Mac again
 - What you will see: nothing new in the cloud's pictures. On the Mac the calm garden broke off within a minute of its start with the game of 26 and 27 Dec; this was one of two causes.
 - Cause: the corals' surface program (look/seabed_surface.gdshader) handed over 32 values from corner to pixel, 16 of them Godot's own. The cloud's renderer allows 32, an Apple chip 31, so every cloud test was green. Three single values now travel as one: 30.

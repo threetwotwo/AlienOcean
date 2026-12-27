@@ -117,7 +117,9 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     lo = np.asarray(g['lo']) + [b.start * h for b in box]; g = {k: np.asarray(v)[box] if np.shape(v) == s.shape else v for k, v in g.items()}; del s
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
-    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, max(0.22, 4 * h))   # the living cover has a body: the stone's outline is cushions too
+    turned = bool(rec.get('any')); bare_ = turned or bool(rec.get('rc'))   # any: a rock that may lie on any side (tools/rock_cast), nothing in it is an up, so light is only how open a place is. rc (any too): what depends on the place is left to the shader: the map RC holds no
+    # colour, only how high on the living body a point lies, its tone and the share of the quiet kind, and ORM's blue is how much of the light from above comes there
+    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)), turned)   # the living cover has a body: the stone's outline is cushions too
     own_tone = None
     if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
@@ -127,25 +129,30 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     if on is None:
         import xatlas
         V0 = np.asarray(m.vertices, np.float32); F = np.asarray(m.faces, np.uint32)
+        under = V0[F.astype(np.int64)][:, :, 2].max(1) < rec['ground'] - 0.12 if rec.get('bury') else np.zeros(len(F), bool)   # record key `bury`: what never leaves the sand gets a scrap of the maps, and what is seen gets the rest (a ledge is half buried)
         best = None
         for cost, bend, cut in ((4.0, 1.5, 0), (2.0, 4.0, 125), (2.0, 4.0, 250), (1.0, 3.0, 125)):   # a chart that had to stretch far leaves a blurred patch on the stone: then the skin is cut into smaller ones (none larger than its share of the whole)
-            at = xatlas.Atlas(); at.add_mesh(V0, F); co = xatlas.ChartOptions(); co.max_cost = cost; co.normal_deviation_weight = bend; co.max_chart_area = float(m.area) / cut if cut else 0.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
-            at.generate(co, po); vm, T, uv = at[0]; V = V0[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]; A3 = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); A2 = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) * (at.width * at.height)
-            thin = A3[A2 < A3 / 3 * A2.sum() / A3.sum()].sum() / A3.sum(); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d, %.2f %% of the skin stretched' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height, 100 * thin))
-            if best is None or thin < best[0]: best = (thin, V, T, uv, at)
+            at = xatlas.Atlas(); at.add_mesh(V0, F[~under]); under.any() and at.add_mesh(V0 * 0.12, F[under]); co = xatlas.ChartOptions(); co.max_cost = cost; co.normal_deviation_weight = bend; co.max_chart_area = float(m.area) / cut if cut else 0.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
+            at.generate(co, po); vm, T, uv = at[0]; V = V0[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); seen = len(T)
+            if under.any(): v2, t2, u2 = at[1]; T = np.r_[T, t2.astype(np.int64) + len(V)]; V = np.r_[V, V0[v2]]; uv = np.r_[uv, u2.astype(np.float64)]
+            a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]; A3 = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); A2 = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) * (at.width * at.height)
+            A2, A3 = A2[:seen], A3[:seen]; thin = A3[A2 < A3 / 3 * A2.sum() / A3.sum()].sum() / A3.sum(); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d, %.2f %% of the skin stretched' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height, 100 * thin))
+            if best is None or thin < best[0]: best = (thin, V, T, uv, at, seen)
             if thin < 0.0010: break
-        _, V, T, uv, at = best
+        _, V, T, uv, at, seen = best
         if at.atlas_count > 1: raise SystemExit('more than one atlas page')
         uv = uv * np.array([at.width, at.height]) / (max(at.width, at.height))   # square page
-    else: V, T, uv = read_glb(on)   # a new skin on the finished piece: same mesh, same charts, only the maps are made again
+    else: V, T, uv = read_glb(on); seen = len(T)   # a new skin on the finished piece: same mesh, same charts, only the maps are made again
     N = gn(V); N[(N * N).sum(1) < 0.25] = (0, 0, -1)      # its flat base, buried
-    tan = tangents(V, N, uv, T); tri, bc = raster(uv, T, res); cov = tri >= 0; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum() / 2; px = math.sqrt(area / cov.sum()); log('texels %.1f s: %.1f mm each' % (time.time() - t0, 1000 * px))
+    tan = tangents(V, N, uv, T); tri, bc = raster(uv, T, res); cov = tri >= 0; area = np.linalg.norm(np.cross(V[T[:seen, 1]] - V[T[:seen, 0]], V[T[:seen, 2]] - V[T[:seen, 0]]), axis=1).sum() / 2; px = math.sqrt(area / (cov & (tri < seen)).sum()); log('texels %.1f s: %.1f mm each' % (time.time() - t0, 1000 * px))
     # light and form on the grown surface, once
     Ps, Ns, cv, sh = surface(d, lo, h); I = np.clip(np.round((Ps - lo) / h).astype(int), 0, np.array(d.shape) - 1); D = G.dirs(96)
-    LT = G.light(d, h, ((Ps - lo) / h).astype(np.float32), Ns.astype(np.float32), D, 0.5, -1e9); sky = spread(d.shape, I, LT[:, 1]); ao = spread(d.shape, I, LT[:, 0]); cvf = spread(d.shape, I, cv.astype(np.float32)); log('light %.1f s' % (time.time() - t0))
+    LT = G.light(d, h, ((Ps - lo) / h).astype(np.float32), Ns.astype(np.float32), D, 0.5, -1e9); sky = spread(d.shape, I, LT[:, 1]); ao = spread(d.shape, I, LT[:, 0]); cvf = spread(d.shape, I, cv.astype(np.float32))
+    if turned: sky = ao; LT[:, 1] = LT[:, 0]
+    log('light %.1f s' % (time.time() - t0))
     # who settles: crusts, turf, sponge, young corals (skin.py); borers in the shade. Record keys `broad` and `cover`: a hill seen from far wears wide, few territories
     wide_ = (float(rec.get('broad', 1.0)), float(rec.get('cover', 1.0)))
-    above = Ps[:, 2] > rec.get('ground', -0.05); up = Ns[:, 2]; skin_m2 = above.sum() * h * h; shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above; pl, bar = K.settle(Ps, Ns, LT[:, 1], young[I[:, 0], I[:, 1], I[:, 2]], h, seed, px, above, *wide_); lob = K.bins(pl, Ps.min(0), Ps.max(0))
+    above = Ps[:, 2] > rec.get('ground', -0.05); up = np.full(len(Ps), 0.6) if turned else Ns[:, 2]; skin_m2 = above.sum() * h * h; shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above; pl, bar = K.settle(Ps, np.c_[Ns[:, :2], up] if turned else Ns, LT[:, 1], young[I[:, 0], I[:, 1], I[:, 2]], h, seed, px, above, *wide_); lob = K.bins(pl, Ps.min(0), Ps.max(0))
     j = rng.permutation(len(Ps))[:120000]; Pj, Nj, cj, uj, Lj, aj, sj = Ps[j], Ns[j], cv[j], up[j], LT[j, 1], above[j], shy[j]      # a big rock has half a million cells of skin: where these few marks fall needs no more than this
     B = [[*(Pj[i] + Nj[i] * 0.1 * r), r] for f in families(Pj, sj * (uj < 0.4), rng, int(min(skin_m2, 60) * 0.6), [5, 11], 0.06, 0.60) for i in f for r in [rng.uniform(0.003, 0.0065)]] if px < 0.004 else []; B = np.array(B or np.zeros((0, 4)))
     # a parrotfish grazes a sunlit rim in passes: a few short scrapes side by side, all running about the same way
@@ -159,7 +166,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     at_ = lambda q, P, S, up: K.coat(P, seed, up, G.sample(sky, q), np.clip(G.sample(young, q), 0, 1), G.sample(cvf, q), G.sample(own, q), S, margins(P, seed + 50), pal, rec.get('film', 0.7), 0.11 * G.sample(wide, q) / bw, np.clip(G.sample(crk, q), 0, 1))
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
     turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
-    liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
+    liv = cover.Field(cover.one(np.array(rec['corals'], float), rec.get('one')), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
     size = rec['old'].get('size', 1.0) if 'old' in rec else 1.0; form_ = [np.clip(-G.blur(d, max(1, int(round(r * size / h)))) / (r * size), -0.6, 0.6) for r in (0.07, 0.16)] if 'old' in rec else None   # how far a place stands out of its surroundings, a hand and a foot wide
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
@@ -167,23 +174,25 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         P = lerp(V); Nm = lerp(N); Nm /= np.maximum(np.linalg.norm(Nm, axis=1, keepdims=True), 1e-6); Tm = lerp(tan[:, :3]); Tm /= np.maximum(np.linalg.norm(Tm, axis=1, keepdims=True), 1e-6); Bm = np.cross(Nm, Tm) * tan[T[t, 0], 3][:, None]
         Q, Nh = project(d, h, ((P - lo) / h).astype(np.float32), Nm.astype(np.float32), 0.05); bad = ~(np.linalg.norm(Nh, axis=1) > 0.5) | ~np.isfinite(Q).all(1); Nh[bad] = Nm[bad]; Q[bad] = ((P - lo) / h)[bad]
         Pw = Q * h + lo; U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); Vv = np.cross(Nh, U); Nh = Nh.astype(np.float64)
-        tf = turf_(Q, Pw, Nh[:, 2]); S = skin(Pw, Nh, Q, tf, False)
+        up_ = np.full(len(Pw), 0.6) if turned else Nh[:, 2]
+        tf = turf_(Q, Pw, up_); S = skin(Pw, Nh, Q, tf, False)
         if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h, rec.get('felt', 0.80 if form_ else 0.38)); W_ = lambda P, only_h: old_reef.grain(P, size, seed, px, only_h) if form_ else np.zeros((len(P), 3), np.float32); sk = G.sample(sky, Q); S2 = L(Pw, False); Gr = W_(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] + W_(Pw + q * e, True)[:, 0] - Gr[:, 0] for q in (U, Vv))
         else: H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv))
         Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
         tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), (Nd * Nm).sum(1)], 1); tn[:, 2] = np.maximum(tn[:, 2], 0.08); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
         worn = (lambda x: cover.shaped(x, G.sample(form_[0], Q), G.sample(form_[1], Q), G.sample(own_tone, Q), Gr, Pw, seed)) if form_ else (lambda x: x)
         if liv: S0 = S2; S2 = worn(S2)
-        rgb, sun, deep, fl = at_(Q, Pw, S, Nh[:, 2])
+        rgb, sun, deep, fl = at_(Q, Pw, S, up_)
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
         shut = 0.5 * S[:, 6]
         for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, worn(cover.coat(S0, Pw, q, seed)), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
         if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C), rec.get('shades', {})); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
-        maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
+        if bare_: q = cover._guest(Pw, seed + 7, 1.6); rgb = np.stack([S2[:, 1], np.clip(0.5 + 0.5 * S2[:, 2], 0, 1), np.maximum(q, S2[:, 5 + cover.QUIET[0]] + S2[:, 5 + cover.QUIET[1]])], 1)
+        maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, sk if bare_ else S[:, 6]], 1)
     log('skin %.1f s' % (time.time() - t0))
     def page(x): p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)
     os.makedirs(out, exist_ok=True); small = rec.get('store_res', res); save = lambda tag, p: (lambda q: q if small == res else q.resize((small, small), Image.BOX))(Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))).save(os.path.join(out, 'T_%s_%s%s%s.png' % (name, tag[:2] if tag[:3] == 'BC_' else tag, LIVING if liv else SKIN, tag[2:] if tag[:3] == 'BC_' else '')), compress_level=3)
-    p = page(maps.pop('N')); p /= np.maximum(np.linalg.norm(p, axis=2, keepdims=True), 1e-6); save('N', p * 0.5 + 0.5); save('ORM', page(maps.pop('ORM'))); save('BC', srgb(page(maps.pop('BC'))))
+    p = page(maps.pop('N')); p /= np.maximum(np.linalg.norm(p, axis=2, keepdims=True), 1e-6); save('N', p * 0.5 + 0.5); save('ORM', page(maps.pop('ORM'))); save('RC' if bare_ else 'BC', page(maps.pop('BC')) if bare_ else srgb(page(maps.pop('BC'))))
     for k in [k for k in maps if k[:3] == 'BC_']: save(k, srgb(page(maps.pop(k))))
     if on is not None: return log('new skin %.1f s' % (time.time() - t0))
     # vertex paint: the same coat, for anything that draws the piece without its maps
@@ -233,7 +242,7 @@ def write_glb(path, meshes):
         if mm: x['min'] = a.min(0).tolist(); x['max'] = a.max(0).tolist()
         J['accessors'].append(x); return len(J['accessors']) - 1
     for i, m in enumerate(meshes):
-        at = {k: add(np.ascontiguousarray(m[k], np.float32), 34962, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[m[k].shape[1]], 5126, k == 'POSITION') for k in ('POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'COLOR_0') if k in m}
+        at = {k: add(np.ascontiguousarray(m[k], np.float32), 34962, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[m[k].shape[1]], 5126, k == 'POSITION') for k in ('POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0') if k in m}
         f = np.ascontiguousarray(m['F'].reshape(-1), np.uint32 if len(m['POSITION']) > 65535 else np.uint16)
         J['meshes'].append({'name': m['name'], 'primitives': [{'attributes': at, 'indices': add(f, 34963, 'SCALAR', 5125 if f.dtype == np.uint32 else 5123), 'mode': 4}]}); J['nodes'].append({'name': m['name'], 'mesh': i})
     while len(B) % 4: B.append(0)

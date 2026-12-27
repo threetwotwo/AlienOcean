@@ -21,7 +21,7 @@ func _of(list: String, s: float) -> String:
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/land"))
-	scene = load(_env("SCENE", "res://sandboxes/aquarium/aquarium.tscn")).instantiate()
+	scene = load(_env("SCENE", "")).instantiate()
 	root.add_child.call_deferred(scene)
 
 func _pad(_t: float):
