@@ -223,7 +223,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -239,7 +239,7 @@ func _ready() -> void:
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
 		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
-		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true)
+		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -526,19 +526,21 @@ static func _bending(tau: float) -> Material:
 static var far_side := OS.get_environment("AO_REEF_FAR_SIDE") != "0"
 static var _cast := {}      # a coral's material -> its shadow's
 static var _cast_wide := {} # the same for the wide thin ones (wide())
-static func _cast_mat(of: ShaderMaterial, thin := false) -> ShaderMaterial:
-	var kept := _cast_wide if thin else _cast
+static var _cast_solid := {}      # and for the round, solid ones (solid(), look/reef_cast_solid.gdshader)
+static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> ShaderMaterial:
+	var kept := _cast_solid if round else _cast_wide if thin else _cast
 	if not kept.has(of):
-		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast.gdshader")
+		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast_solid.gdshader" if round else "res://look/reef_cast.gdshader")
 		for k in ["reef_tier", "reef_end_m", "morph_eye", "morph_band", "own_k"]: var v = of.get_shader_parameter(k); if v != null: m.set_shader_parameter(k, v)
-		if thin: m.set_shader_parameter("cast_in", WIDE_IN)
+		if round: m.set_shader_parameter("cast_in", 0.0)
+		elif thin: m.set_shader_parameter("cast_in", WIDE_IN)
 		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return kept[of]
 
 ## what an entry's light copies are drawn with
 func sh_mat(i: int) -> ShaderMaterial:
-	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0) if far_side else m
+	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0, solid(_file(i))) if far_side else m
 
 func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
 	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
@@ -552,7 +554,10 @@ func make_draws(budget_ms: float) -> bool:
 	var rs := RenderingServer
 	var scen := get_world_3d().scenario
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
+	var held := 0      # new batches since the last rest
 	while _made < _rids.size():
+		if budget_ms < 0.0 and held >= FirstPicture.SHARE: held = 0; FirstPicture.rest(get_tree())
+		held += 1 + (BANDS if _sh_rids[maxi(_made - 1, 0) * BANDS].is_valid() else 0) + 2      # (at most: what the one before has)
 		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
@@ -615,6 +620,10 @@ static func wide(file: String) -> bool:
 	return wide_cast and wide_kind(file)
 static func wide_kind(file: String) -> bool:
 	return ["kf_plate_", "kf_table_", "kf_shelf_", "kf_tiers_", "kf_kit_tiers_"].any(func(k): return file.begins_with(k))
+## A dome, a brain or a cushion is one thick body on the rock: its shade has to touch its foot (27 Dec 2026). AO_REEF_SOLID_CAST=0 = from the far side alone, as the branching ones.
+static var solid_cast := OS.get_environment("AO_REEF_SOLID_CAST") != "0"
+static func solid(file: String) -> bool:
+	return solid_cast and ["kf_dome_", "kf_brain_", "kf_cushion_", "brain_", "boulder_", "leather_"].any(func(k): return file.begins_with(k))
 static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
@@ -774,6 +783,11 @@ func _process(dt: float) -> void:
 			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
+
+## The pick for where the eye is now, at once (while a place loads: FirstPicture)
+func settle() -> void:
+	if _task < 0: _process(0.0)
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
 
 ## True when the cell draws its final picture for the current eye and view: every draw made, no pick running, and the last pick
 ## taken at this eye/view (so _process would not start another). Shot tools and checks wait on it (a shot taken before it showed

@@ -36,7 +36,7 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	_ground(ground, d.get("sand", {})); sand_slope = float(d.get("sand", {}).get("sand_slope", 1.0)); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
+	FirstPicture.rest(get_tree()); _ground(ground, d.get("sand", {})); sand_slope = float(d.get("sand", {}).get("sand_slope", 1.0)); FirstPicture.rest(get_tree()); _stones(d.stones); FirstPicture.rest(get_tree()); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
 		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
@@ -90,6 +90,7 @@ func _stones(list: Array) -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; var skin := rocks._baked_material(s.piece, s.get("coat", "")); mi.material_override = skin; if skin != null: skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 			mi.name = String(s.piece); add_child(mi, true); if sand != null and skin != null and skin.get_shader_parameter("use_rc") == 1.0: skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.0 if drifted else 0.92); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); _map_copy(mi); stats.stones += 1; if ReefCell.behind: _to_screen(mi)
+			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	rocks.free()
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
@@ -139,6 +140,7 @@ func _reef(list: Array) -> void:
 			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l + low); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
 			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
+		if stats.kinds % 40 == 0: FirstPicture.rest(get_tree())
 		if not r.solid: continue
 		if blocks.is_empty(): blocks = [levels[-1][1] * (levels[-1][0] as Mesh).get_faces()]      # no blocks of its own: the hull of its coarsest form
 		var at := []
@@ -152,7 +154,7 @@ func _reef(list: Array) -> void:
 	if not _screen.is_empty(): cell.screen = TriangleMesh.new(); cell.screen.create_from_faces(_screen); _screen = PackedVector3Array()
 	add_child(cell)
 	for m in ReefCell._mats: ProgramFit.set_value(m, "foot_paint", Vector2(stone_paint.x, stone_paint.y))      # the corals' stony feet are stone too
-	cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+	FirstPicture.rest(get_tree()); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
 	if polyps.is_empty() or ReefCell.life == "": return
 	bodies = PolypField.new(cell._mats[-1]); add_child(bodies)
 	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])

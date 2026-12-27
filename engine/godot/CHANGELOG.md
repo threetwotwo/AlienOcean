@@ -1,6 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 
+## 0.6.0-dev (27 Dec 2026, speed thread): the calm garden no longer breaks off as its first picture is drawn (Mac)
+- What you will see: nothing new. On a Mac the garden loaded and then the game was gone, each time; it loads now in a few goes, which takes a moment longer.
+- Cause: a counting mistake in Godot 4.7's Mac renderer (drivers/metal, _copy_queue_copy_to_buffer). New hand-over lists wait in a buffer of 64 KB; the free room is asked before the place is rounded up to 16 bytes, so filled to its last byte it reads as endless and the next list goes past the end. Only long runs of lists of 8 bytes do that for certain, one for each batch of corals, and the garden's first picture had 4,344 of them (265 KB in all).
+- Mend (adapters/godot/first_picture.gd): FirstPicture.rest() ends a picture of a few pixels now and then while a place loads (scene_place.gd, reef_cell.gd make_draws, game_root.gd, kit_play.gd), which empties the buffer. The first pick of corals is taken then too. Fullest picture 31 of 64 KB. AO_FIRST_PICTURE=0 = as before.
+- Check: tools/perf_runner/handover_count/run.sh counts in the cloud what each picture hands over, as the Mac does it, and says where a Mac would die. In the nightly. The crash was found by reading the Mac's crash reports against the engine's machine code, then replayed with it. Not started on a Mac yet when this was written.
+
+## 0.6.0-dev (27 Dec 2026, speed thread): the shade under a dome coral touches its foot
+- What you will see: no pale rim any more between a thick round coral (domes, brains, cushions, leathers) and its own shadow, in the garden and in the lagoon.
+- Cause: every coral threw its shadow from its far side alone, so that it would not shade itself; a thick one's far side is its foot, which stands in the rock.
+- Mend: thick ones throw it from both sides, the lit one drawn in by 3 cm (look/reef_cast_solid.gdshader, ReefCell.solid). AO_REEF_SOLID_CAST=0 = as before. Check RC5 in tests/test_reef_cast.gd.
 ## 0.6.0-dev (27 Dec 2026, giant trees thread): the Grandmother spreads wider
 - What you will see (Gary: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"): her crown reaches about 18 m from her middle (15 before), her roots 12 m (7 before), her trunk is 1.8 m higher. By night the sand on her roots stays dark and the glow on her wood has no square patches.
 - assets/world/giants_r2 supersedes giants_r1 (kept in the store). Way back: sandboxes/coral_trees/README.md.
