@@ -40,9 +40,9 @@ def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
                 for _ in range(rng.integers(2, 4)): m = X[int(len(X) * rng.uniform(.4, .75))]; e = m + unit(rng.normal(0, .6, 3) + V(0, .8, 0) + n * .5) * h * .45; Y = curve([m, (m + e) / 2 + n * .05, e], .12); T.cord(Y, a * .75, k=.5, tag=1); T.head(Y, unit(Y[-1] - Y[-2]), p, .36)
         T.kin(since)
 
-def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thick=(.095, .20), heads=1.):
+def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thick=(.095, .20), heads=1., berth=.55):
     """young strands that climb the old wood out of the sand, wind round it, part, and end in a small head or sink back in. Without them old wood is one large smooth form, and that close up reads as a thigh.
-    way(p, n, turn) -> where they strive, at a point of the skin; most turn the same way round her, some against it and cross the others. heads: how many and how large the living heads on them (1: as the Grandmother's). shun: places (point, metres) that stay free: her doors"""
+    way(p, n, turn) -> where they strive, at a point of the skin; most turn the same way round her, some against it and cross the others. heads: how many and how large the living heads on them (1: as the Grandmother's). berth: how far (m) each keeps off those before it. shun: places (point, metres) that stay free: her doors"""
     st = .16; laid = np.zeros((0, 3))
     for i in S.pick(w, rng, apart, many):
         since = len(T.C); turn = 1. if rng.random() < .75 else -1.; todo = [(S.P[i], None, rng.uniform(*thick), rng.uniform(*long), 0)]
@@ -51,8 +51,8 @@ def climbers(T, S, w, many, rng, way, shun=(), apart=1.0, long=(4.0, 10.5), thic
             for m in range(n):
                 near = S.t.query_ball_point(p, .24); k = S.t.query(p)[1]; q, v = S.P[k], unit(S.N[near].mean(0)) if near else S.N[k]; lift = max(((S.P[near] - q) @ v).max(), 0) if near else 0
                 if len(X) > 4 and any(np.linalg.norm(q - c) < d for c, d in shun): break
-                X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); c = others.query_ball_point(q, .55) if others and m > 5 else ()
-                if len(c): c = laid[c]; e = q - c[np.argmin(np.linalg.norm(c - q, axis=1))]; e = e - v * (e @ v); g = unit(g + 1.6 * unit(e) * max(1 - np.linalg.norm(e) / .55, 0))      # it keeps off the strands before it (left to themselves they all ran together into one orange lump)
+                X.append(q + v * (r * .38 + .55 * min(lift, .16))); g = way(q, v, turn); g = unit(g - v * (g @ v)); c = others.query_ball_point(q, berth) if others and m > 5 else ()
+                if len(c): c = laid[c]; e = q - c[np.argmin(np.linalg.norm(c - q, axis=1))]; e = e - v * (e @ v); g = unit(g + 1.6 * unit(e) * max(1 - np.linalg.norm(e) / berth, 0))      # it keeps off the strands before it (left to themselves they all ran together into one orange lump)
                 t = g if t is None else unit(.74 * t + .26 * g)
                 t = unit(t - v * (t @ v) + np.cross(v, t) * bend[m]); p = q + t * st
                 if m in forks and (L - m * st) > 2.2: todo.append((p, unit(t + np.cross(v, t) * rng.choice([-1, 1]) * rng.uniform(.32, .62)), r * rng.uniform(.62, .85), (L - m * st) * rng.uniform(.65, 1.), depth + 1))
