@@ -7,7 +7,7 @@ until the feet that stand there need the least lifting. Left free it would lay i
 usage: isle_seat.py <level folder> <pieces folder> <ask.json> <in.json> <out.json> [--row 0] [--seconds 25] [--tilt 3.5] [--yaw 7] [--size .06] [--slide .5] [--seed 3]
   in.json: "stones" rows (isle_under.py's, or a plan); row --row is seated, and written with what it reached as the one row of out.json
   ask.json: {"feet": [[x, y, over, wide, most], ...],  a foot, how high it stands over the sand now, how wide the coral is, how far it may be lifted
-             "low":  [[x, y, most], ...],             as isle_under.py
+             "low":  [[x, y, most], ...],             as isle_under.py; [x, y, most, weight] = open sand that counts, each such place for itself
              "step": {"line": [[x0, y0], [x1, y1]], "toward": [dx, dy], "high": [.25, .4], "share": .4}}   along this line, on its side `toward`, the rock should break off that high, hollow underneath, on this share of it
 """
 import argparse, json, os, sys, time
@@ -25,7 +25,7 @@ def rot(r):
 
 class Seat:
     def __init__(s, sand, V, ask):
-        s.sand, s.ask = sand, ask; F = np.array(ask['feet'], float); s.F, s.L = F, np.array(ask.get('low', []), float).reshape(-1, 3); m = F[:, :2].mean(0); s.piv = np.array([*m, float(sand(m[:1], m[1:])[0])])
+        s.sand, s.ask = sand, ask; F = np.array(ask['feet'], float); s.F, s.L = F, np.array([[*l, 0][:4] for l in ask.get('low', [])], float).reshape(-1, 4); m = F[:, :2].mean(0); s.piv = np.array([*m, float(sand(m[:1], m[1:])[0])])
         P = np.vstack([F[:, :2], s.L[:, :2]]); s.P = P - m; s.G = sand(P[:, 0], P[:, 1]) + np.r_[np.zeros(len(F)), s.L[:, 2]]; s.V = V[np.hypot(*(V[:, :2] - m).T) < np.hypot(*s.P.T).max() + 1.5] - s.piv; s.want = np.maximum(F[:, 2], .12)
         q = ask.get('step'); s.q = q
         if q: a, b = np.array(q['line'], float); s.a = a; s.long = np.linalg.norm(b - a); s.u = (b - a) / s.long; t = np.array(q['toward'], float); t -= s.u * (t @ s.u); s.t = t / np.linalg.norm(t)
@@ -42,7 +42,7 @@ class Seat:
 
     def cost(s, p):
         Q = s.put(p); t = cKDTree(Q[:, :2]); h = np.array([Q[i, 2].max() if len(i) else -9. for i in t.query_ball_point(s.P, NEAR)]) + s.piv[2] - s.G; n = len(s.F); r = h[:n]; w = s.F[:, 3]; lift = r - s.F[:, 2]
-        c = 1.2 * (r < LEAST).sum() + 4 * (np.abs(np.clip(r, -.5, 2) - s.want) * w).sum() / w.sum() + 6 * np.clip(lift - s.F[:, 4], 0, 1).sum() + (3 * (h[n:] > 0).mean() if len(s.L) else 0); g = None
+        c = 1.2 * (r < LEAST).sum() + 4 * (np.abs(np.clip(r, -.5, 2) - s.want) * w).sum() / w.sum() + 6 * np.clip(lift - s.F[:, 4], 0, 1).sum() + (3 * (h[n:] > 0).mean() + (s.L[:, 3] * np.clip(h[n:] / .1, 0, 1)).sum() if len(s.L) else 0); g = None
         if s.q: g = s.step(Q); lo, hi = s.q['high']; good = np.clip(1 - np.maximum(lo - g[:, 0], g[:, 0] - hi) / .12, 0, 1) * np.clip(.35 + g[:, 1] / .12, .35, 1); c += 4 * max(s.q['share'] - good.mean(), 0) / s.q['share']
         return c, r, lift, g
 
