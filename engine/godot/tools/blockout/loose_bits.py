@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""loose_bits.py 0.3.0 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
+"""loose_bits.py 0.3.1 (garden picture thread, 27 Dec 2026): the pieces of a coral one by one. rooted.py asks for a coral as a whole: a bunch of loose tubes with one on the rock passed, though three stood on sand.
 And Gary, zoomed in on the phone: "Lots of artifacts going on": scraps that hang in the water, rock that comes up through a leaf.
 Every coral's near shape is taken apart into what hangs together. A part STANDS ON SAND when its lowest end meets the sand and no rock is within REACH of it; it FLOATS when nothing (rock, sand, its own coral, a neighbour) is within GAP.
 Broad thin corals (plates, shelves) are also asked where a stone comes up THROUGH them: rock higher than the leaf over it, away from the stem, counted in 3 cm squares.
@@ -93,12 +93,12 @@ def leaves(s, sand, line=None, near=8.0):      # what comes up through broad thi
         W = X @ M[:, :3].T + M[:, 3]; a, b, c = (W[G[:, k]] for k in range(3)); f = np.cross(b - a, c - a); N = np.zeros_like(W); [np.add.at(N, G[:, k], f) for k in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]; up = N @ M[:, 2] > 0; Wu, Nu = W[up], N[up]; t = cKDTree(Wu); r = np.linalg.norm(W - M[:, 3], axis=1).max(); all_.append(np.concatenate([W, (a + b + c) / 3]))
         for g, j, B, Y0, H in rest:
             if np.linalg.norm(M[:, 3] - B[:, 3]) > r + 1.2: continue
-            Y = Y0 @ B[:, :3].T + B[:, 3]; d, q = t.query(Y, distance_upper_bound=.16); on = np.isfinite(d); q = np.where(on, q, 0); h = np.where(on, np.einsum("ij,ij->i", Y - Wu[q], Nu[q]), -1); side = np.sqrt(np.maximum(np.where(on, d * d, 1) - h * h, 0)); E = H[(on & (h > 0) & (side < .075))[H].all(1)]
+            Y = Y0 @ B[:, :3].T + B[:, 3]; d, q = t.query(Y, distance_upper_bound=.35); on = np.isfinite(d); q = np.where(on, q, 0); h = np.where(on, np.einsum("ij,ij->i", Y - Wu[q], Nu[q]), -1); side = np.sqrt(np.maximum(np.where(on, d * d, 1) - h * h, 0)); E = H[(on & (h > 0) & (side < .075))[H].all(1)]
             if not len(E): continue
             lab = joined(E, len(Y)); ij = np.r_[H[:, :2], H[:, 1:]]
             for u in np.unique(lab[E[:, 0]]):
                 v = lab == u; w = float(np.linalg.norm(np.ptp(Y[v], axis=0))); ring = np.unique(np.r_[ij[v[ij[:, 0]], 1], ij[v[ij[:, 1]], 0]]); ring = ring[~v[ring]]
-                if .02 < w < .2 and h[v].max() < .12 and len(ring) and (h[ring] <= .004).mean() > .8:
+                if .02 < w < .5 and h[v].max() < .33 and len(ring) and (h[ring] <= .004).mean() > .8:
                     others = np.setdiff1d(np.flatnonzero((h > 0) | ~on), np.flatnonzero(v)); m = Y[v].mean(0); off = float(np.linalg.norm(Y[others] - m, axis=1).min()) - w / 2 if len(others) else 9
                     if off > .05: rows.append(dict(what="tip through a leaf", piece=g, i=j, at=B[:, 3].round(2).tolist(), part=m.round(2).tolist(), size=round(w, 2), gap=round(off, 2)))
     if all_:

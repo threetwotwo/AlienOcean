@@ -38313,6 +38313,41 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
+   "md5": "eb176ebae11bd2377f8a3647430b97b6",
+   "bytes": 2474568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_v273.tar",
+   "built_by": "engine/godot/tools/reef/kit/heal_patch.py 0.1.0 on kf_plate_b1_mint_v272"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273_l1.glb",
+   "md5": "389f1190c7b37fa2667715d1d5cdbc38",
+   "bytes": 793468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_v273.tar",
+   "built_by": "engine/godot/tools/reef/kit/heal_patch.py 0.1.0 on kf_plate_b1_mint_v272"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273_l2.glb",
+   "md5": "3486a5e2d40030f50c684a30795b59c1",
+   "bytes": 181456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_v273.tar",
+   "built_by": "engine/godot/tools/reef/kit/heal_patch.py 0.1.0 on kf_plate_b1_mint_v272"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273_l3.glb",
+   "md5": "29784741fef0164922852f1be835776e",
+   "bytes": 44644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_v273.tar",
+   "built_by": "engine/godot/tools/reef/kit/heal_patch.py 0.1.0 on kf_plate_b1_mint_v272"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273_l4.glb",
+   "md5": "a686b7011850d2ffd1f088cc46afd8de",
+   "bytes": 12236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_v273.tar",
+   "built_by": "engine/godot/tools/reef/kit/heal_patch.py 0.1.0 on kf_plate_b1_mint_v272"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v272.glb",
    "md5": "6de3841bdc3ff823078765f22fcac6c8",
    "bytes": 2474568,
