@@ -2391,6 +2391,7 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
     B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
     B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over
+    u = R['under']; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][u] += 0.012 * R['VN'][u]; assert len(u) and not st(B)['NL1_pass']      # the body's skin standing out through the gill cover it should lie under
     k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
     assert not st(B)['NL1_pass']           # one face missing
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
@@ -2401,7 +2402,9 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     for t, f in zip(R['tags'], R['faces']):
         if t == 'gill': gill[f] = 1
     # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec): however deep its foot lies in the shade (its step grew on 25 Dec, 0.25 to 0.54), that shade runs evenly along it
-    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0); pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
+    # (the body's skin that has gone in under the shut cover is not that edge: it is out of sight, and wears no more than UNDER_SHADE; at the slit's two ends, where the tuck runs out, its shade comes in within a row)
+    hid = np.zeros(n, bool); hid[R['under']] = True; assert R['fold'][hid].max() <= near.UNDER_SHADE
+    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0) & ~hid; pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
     assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
     comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)

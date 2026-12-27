@@ -341,7 +341,7 @@ def build(C, V0, form, face):
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
+    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 
@@ -382,6 +382,7 @@ def audit(C, R, face):
     V, faces, tags = R['V'], R['faces'], R['tags']; go = ~R['held']; off = np.abs(face.sd(V[go], R['side'][go]))
     # (a point far off is one that has no skin of the form within OFF_FAR up or down its facing: the field's own number jumps where a great eye's mound is cut off at the crown, and read 0.9 % beside the skin, beryx)
     s_ = R['side'][go]; out_, in_ = (np.sign(face.sd(V[go] + q * OFF_FAR * R['VN'][go], s_)) for q in (1, -1)); lost_ = (off > OFF_FAR) & (out_ == in_)
+    hid = np.zeros(len(V), bool); hid[R.get('under', [])] = True; lost_ &= ~hid[go] | (out_ > 0)      # (what has gone in under a shut gill cover lies under the form on purpose, as deep as the cover is thick: out there it would stand through the cover, and that is the fault)
     sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not R['held'][f].any()]; c = np.array([V[f].mean(0) for f in sk]); n = np.array([np.cross(V[f[2]] - V[f[0]], V[f[-1]] - V[f[1]]) if len(f) > 3 else np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) for f in sk])
     j = np.array([np.sign(R['side'][f].sum()) for f in sk])      # (a lip is judged against its own jaw's roll, not the one it touches)
     g = grad(lambda P: face.sd(P, np.tile(j, len(P) // len(j))), c); cs = (n * g).sum(1) / (np.linalg.norm(n, axis=1) * np.linalg.norm(g, axis=1) + 1e-15)
