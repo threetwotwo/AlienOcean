@@ -33,7 +33,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
-	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0],      # (the tail fin whole, from the side and from behind)
+	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],

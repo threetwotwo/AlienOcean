@@ -1128,7 +1128,8 @@ TAIL_FROM = 0.10, 0.42      # ESTIMATE: the open part begins over this stretch o
 TAIL_SEE = 0.25, 1.6        # ESTIMATE: what the solid part and the open part let through, x what the record says of the fin as a whole
 TAIL_STRAND = 0.55          # ESTIMATE from the same: ... and a strand there holds this much of it back: gold strands, clear lines
 TAIL_LEAST = 0.50           # DEFAULT: ... and no skin there is thinner than this: under about 0.4 the game draws it as clear glass, without the fin's own colour in it (and cuts a fin out under 0.25)
-TAIL_LINES = 0.055, 0.6     # ESTIMATE: in the open part every line between two strands is this wide (x the spacing of the rays), whether two rays part there or a ray's own branches, and each this much more or less
+TAIL_LINES = 0.075, 0.6     # ESTIMATE from the same: in the open part the line between two strands is this wide (x the spacing of the rays), and each this much more or less
+TAIL_SLASH = 0.22, 2.2      # ESTIMATE from the same: hardly two are alike: most lines are faint (this much of a full one), some open wide for a stretch and close again, like slashes. All even and equally strong, thirty rays of them were combed hair
 TAIL_FRAY = 0.024, 0.055    # ESTIMATE from the same (a tail spread by hand, and three swimming): the strands end up to this share of a ray short of the margin, and the deepest split between two of them is this deep
 TAIL_CALM = (0.12, 0.60), 0.25      # ESTIMATE from the same: small scales and thick skin cover the first third of a tail, so its rays show little there (the second number: this share of their lines) and in full from here on. Lined from the stalk on, a tail is a comb
 TAIL_FOLDS = 0.10           # ESTIMATE: the fan never lies flat: rays stand in soft folds, a few to each, and take the light this much more and less
@@ -1146,11 +1147,11 @@ def tail_lines(ph, tv, px, seed, split=1.0):
     """the clear lines between the strands of an open fan, 0 .. 1 (as `hairlines`, but none stands out: past its forks a fan is strands and no longer rays), each its own width and wandering a little.
     split: how clearly a ray falls apart into its strands: 1 many fine ones (a snapper), 0 few broad flat rays (a triggerfish); record paint.fins.<fin>.split."""
     from scipy.ndimage import map_coordinates
-    ph, tv = np.asarray(ph, float), np.asarray(tv, float); r = np.random.default_rng(seed); n = 4 * (int(np.max(ph)) + 2) + 4; G = r.uniform(-1, 1, (n, 5)); H = r.uniform(-1, 1, (n, 4)); fine = 0.8 / max(px, 1e-6)
+    ph, tv = np.asarray(ph, float), np.asarray(tv, float); r = np.random.default_rng(seed); n = 4 * (int(np.max(ph)) + 2) + 4; G = r.uniform(-1, 1, (n, 5)); H = r.uniform(-1, 1, (n, 4)); q = np.random.default_rng(seed + 500); S = TAIL_SLASH[0] + (1 - TAIL_SLASH[0]) * np.clip(0.5 * q.uniform(0, 1, (n, 6)) + 0.7 * q.uniform(0, 1, (n, 1)), 0, 1) ** TAIL_SLASH[1]; fine = 0.8 / max(px, 1e-6)
     x = 4 * ph; k = np.floor(x); at = lambda A, i: map_coordinates(A, [np.clip(i, 0, n - 1), tv * (A.shape[1] - 1)], order=1); out = np.zeros_like(ph)
     for j in (0, 1):      # (the line on either side; the odd ones lie between a branch's own two halves, which part last)
-        i = k + j; w = TAIL_LINES[0] * (1 + TAIL_LINES[1] * at(G, i)); off = (x - i - 0.22 * at(H, i) * np.clip(tv / 0.4, 0, 1)) / 4; m4 = np.mod(i, 4); show = np.where(m4 == 2, 1.0, np.where(m4 == 0, np.clip(1.6 * split, 0, 1) * np.clip((tv - RAY_BRANCH + 0.04) / 0.12, 0, 1), split * np.clip((tv - RAY_BRANCH2 + 0.02) / 0.12, 0, 1)))      # (the two halves of a ray are the last to run together)
-        out = np.maximum(out, show * np.exp(-(off / np.maximum(w, fine)) ** 2) * np.minimum(1.0, w / fine))
+        i = k + j; much = at(S, i); w = TAIL_LINES[0] * (1 + TAIL_LINES[1] * at(G, i)) * (0.55 + 0.75 * much); off = (x - i - 0.22 * at(H, i) * np.clip(tv / 0.4, 0, 1)) / 4; m4 = np.mod(i, 4); show = np.where(m4 == 2, 1.0, np.where(m4 == 0, np.clip(1.6 * split, 0, 1) * np.clip((tv - RAY_BRANCH + 0.04) / 0.12, 0, 1), split * np.clip((tv - RAY_BRANCH2 + 0.02) / 0.12, 0, 1)))      # (the two halves of a ray are the last to run together)
+        out = np.maximum(out, show * much * np.exp(-(off / np.maximum(w, fine)) ** 2) * np.minimum(1.0, w / fine))
     return out
 
 
