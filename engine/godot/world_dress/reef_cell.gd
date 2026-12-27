@@ -530,8 +530,8 @@ static func mat_of(skin: float, name := "") -> Material:
 	return _mats[0] if skin == 2.0 else _mats[-1]
 
 ## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
-## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). AO_REEF_SWAY=1 = they bend.
-## Off until a swinging net stays sharp: in the film of 26 Dec a fan lost 40 % of its fine edges while it moved (TAA took it for a still one).
+## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). A place asks for it (scene_place.gd "fans_swing"); AO_REEF_SWAY=1 = they bend
+## anywhere, 0 = nowhere. Off elsewhere: a swinging net loses 8 to 15 % of its fine edges (40 % until 26 Dec, when TAA took it for a still one).
 static var sways := OS.get_environment("AO_REEF_SWAY") == "1"
 const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
 const BEND_WHIP := 0.5      # a thin rod follows the water further
