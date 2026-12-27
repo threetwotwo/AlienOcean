@@ -40,7 +40,7 @@ def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 
 
 class Ground:
-    def __init__(self, sand, world, lo=(-95, -100), hi=(155, 115), cell=0.5):
+    def __init__(self, sand, world, lo=(-95, -100), hi=(155, 115), cell=0.5, canyons=None):
         m = trimesh.load(sand, force='mesh', process=False); self.mesh = m; v = np.asarray(m.vertices)
         self.V = np.c_[v[:, 0], -v[:, 2], v[:, 1] - DEPTH]; self.F = np.asarray(m.faces)
         self.x, self.y = np.arange(lo[0], hi[0] + cell, cell), np.arange(lo[1], hi[1] + cell, cell); X, Y = np.meshgrid(self.x, self.y); self.cell = cell
@@ -52,6 +52,7 @@ class Ground:
         W = self._slide(W); W = gaussian_filter(W, 1.2 / cell)
         w = gaussian_filter(np.random.default_rng(5).normal(size=r.shape), 9 / cell); w = r + 5 * w / w.std()      # no ring drawn with a compass round the mound
         W = W - 9 * (1 - smooth(OLD, CLEAR, w)); k = 1.6; h = np.clip(.5 + .5 * (M - W) / k, 0, 1); Z = np.where(r < NEAR, M, W * (1 - h) + M * h + k * h * (1 - h)); self.Z = np.where(r < NEAR, M, self._slide(Z))
+        if canyons: self.Z = meet(X, Y, self.Z, canyons, self._slide)
         self.world = W; self.r = r; self.d = d; self.middle, self.near = MIDDLE, NEAR
         n = np.asarray(m.vertex_normals); self.N = np.c_[n[:, 0], -n[:, 2], n[:, 1]]; self.C = np.asarray(m.visual.vertex_colors)
 
@@ -101,3 +102,41 @@ class Ground:
 
 def write(path, part):
     P, F, n, C = part; m = trimesh.Trimesh(np.c_[P[:, 0], P[:, 2], -P[:, 1]], F, vertex_normals=np.c_[n[:, 0], n[:, 2], -n[:, 1]], process=False); m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=C); m.export(path)
+
+
+# ---- where the garden ends and the Canyons begin (map thread, 27 Dec 2026) ----
+CANYONS = (240.0, -112.0)                     # the Canyons level's zero on the map (m east, m north); its x is east, its y north
+MEET, THEIRS = 104.0, 114.0                   # m along the way out's last leg: from MEET on the ground turns into the Canyons' own sand, from THEIRS on it is that sand
+LEG = np.array([0.77, 0.64])                  # that leg's direction
+
+
+def sand_of(record):
+    """a level's ground (the "ground" of its profile.json) -> its heights (nan where it has none), x0, y0"""
+    import base64, json, os
+    g = json.load(open(record))['ground']; h = np.frombuffer(base64.b64decode(open(os.path.join(os.path.dirname(record), g['file'])).read()), '<i2').reshape(g['ny'], g['nx']).astype(float) / 100
+    assert g['cell'] == 1.0; h[h < -99] = np.nan; return h, g['x0'], g['y0']
+
+
+def meet(X, Y, Z, canyons, slide=None):
+    """The garden's ground runs into the Canyons' own: one sand under both levels, so the Canyons' walls stand in it here as they do there. The map's ground knows
+    only a soft valley at that place; the walls and their flat floor came later. X, Y, Z: a grid of the garden's frame; slide: Ground._slide of that grid's step."""
+    h, x0, y0 = sand_of(canyons); p = to_map(np.c_[X.ravel(), Y.ravel()]) - CANYONS; C = map_coordinates(np.nan_to_num(h, nan=1e6), [p[:, 1] - y0, p[:, 0] - x0], order=1, cval=1e6).reshape(X.shape)
+    w = smooth(MEET, THEIRS, X * LEG[0] + Y * LEG[1]); w[C > 0] = 0; n = Z * (1 - w) + np.where(C > 0, 0, C) * w; return np.where(w > 0, slide(n) if slide else n, Z)
+
+
+def main():
+    """python3 tools/blockout/calm_garden_ground.py: lays meet() into the ground as it stands (sandboxes/calm_garden/ground.b64 and ground_far.glb) without making the garden anew"""
+    import base64, json, os, struct, types
+    G = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); rec = os.path.join(G, 'sandboxes/calm_garden/profile.json'); Z, x0, y0 = sand_of(rec); X, Y = np.meshgrid(np.arange(Z.shape[1]) + x0, np.arange(Z.shape[0]) + y0)
+    N = meet(X, Y, Z, os.path.join(G, 'sandboxes/canyons/profile.json'), lambda z: Ground._slide(types.SimpleNamespace(cell=1.0), z)); D = N - Z; print('ground: %d m2 moved, %.1f to %.1f m' % ((np.abs(D) > .02).sum(), D.min(), D.max()))
+    # the drawn ground: only its corners' places and normals, straight in the file (trimesh would work out all normals anew, and the seam to the near ground needs its own)
+    f = os.path.join(G, 'assets/world/calm_garden/ground_far.glb'); b = bytearray(open(f, 'rb').read()); k = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + k]); has = j['meshes'][0]['primitives'][0]['attributes']
+    def corners(what): a = j['accessors'][has[what]]; return np.frombuffer(b, '<f4', a['count'] * 3, 28 + k + j['bufferViews'][a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)
+    v, n = corners('POSITION'), corners('NORMAL'); at = lambda A: map_coordinates(A, [-v[:, 2] - y0, v[:, 0] - x0], order=1, mode='nearest')
+    d = at(D); moved = np.abs(d) > .005; gy, gx = np.gradient(N); q = np.c_[-at(gx), np.ones(len(v)), at(gy)]; q /= np.linalg.norm(q, axis=1)[:, None]; v[:, 1] += d; n[moved] = q[moved]
+    a = j['accessors'][has['POSITION']]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist(); t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); rest = bytes(b[20 + k:])
+    open(f, 'wb').write(struct.pack('<4sIIII', b'glTF', 2, 20 + len(t) + len(rest), len(t), 0x4E4F534A) + t + rest)
+    open(os.path.join(G, 'sandboxes/calm_garden/ground.b64'), 'w').write(base64.b64encode(np.round(N * 100).astype('<i2').tobytes()).decode()); print('%d of %d corners of the drawn ground moved' % (moved.sum(), len(v)))
+
+
+if __name__ == '__main__': main()

@@ -24,6 +24,7 @@
 ##   doors    [{at: [x, y, z], r: m, to: a scene, arrive: {at, yaw}}]: swim there and the next place opens; arrive = where she comes out in it (adapters/godot/place_door.gd)
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
+##            "from": [x, y, turn]: they are another level's, whose zero lies at (x, y) here and whose east points turn degrees left of ours; "seen": m, past which they are not drawn
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
@@ -180,10 +181,11 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()
+	var o_: Array = q.get("from", [0, 0, 0]); var stand := Transform3D(Basis(Vector3.UP, deg_to_rad(float(o_[2]))), Vector3(float(o_[0]), surface_y, -float(o_[1]))); var seen := float(q.get("seen", 0.0))
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
-		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.position.y = surface_y; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
-		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.position.y = surface_y; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
+		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
+		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = stand; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
