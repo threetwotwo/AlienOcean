@@ -27,7 +27,7 @@ def tail(tmp_path, web=0.5, style=None, rims=True, see=False, rim=None):
     from creature_maker.fins import RAY_BRANCH, RAY_FORK, parting
     at, nr, _ = paint(tmp_path, dict(translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {})), dict(dict(band=None), **(style or {})))      # (band None: rays as lines on a pale web, as spiny and clear fins keep them)
     k = np.arange(5) + max(nr // 8, 1); fork = lambda t: RAY_FORK * parting(t, RAY_BRANCH)      # (branched rays away from the tail's notch and its outer rays; past the fork a branch of each)
-    rows = [(at(k + fork(t), t).mean(0), at(k + 0.5, t).mean(0)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.97).mean(0)
+    rows = [(at(k + fork(t), t).mean(0), at(k + 0.5, t).mean(0)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.93).mean(0)      # (inside the edge's black, short of the worn end: a tail's margin is split up to 0.055 of a ray deep between two rays, fins.TAIL_FRAY)
 
 
 def glows(rows, edge):

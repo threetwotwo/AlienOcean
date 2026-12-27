@@ -30,3 +30,8 @@ def test_open_only_past_the_foot():
 def test_a_deep_fork_is_stiff():
     a = np.linspace(-0.8, 0.8, 21); out = lambda short: np.stack([np.cos(a), np.sin(a)], -1) * (short + (1 - short) * np.abs(a / 0.8))[:, None]
     assert fin_fold.soft(out(1.0)) == 1.0 and abs(fin_fold.soft(out(0.3)) - fin_fold.TAIL_STIFF[1]) < 1e-9 and fin_fold.TAIL_STIFF[1] < fin_fold.soft(out(0.5)) < 1.0
+
+
+def test_a_record_says_how_far_a_ray_falls_apart():
+    ph = np.linspace(2, 12, 2001); n = lambda split: int((np.diff((FN.tail_lines(ph, 0 * ph + 0.95, 40, 7, split) > 0.3).astype(int)) == 1).sum())
+    many, two, few = n(1.0), n(0.5), n(0.0); assert many > 32 and few in (10, 11) and few < many / 3 and few <= two <= many, (many, two, few)
