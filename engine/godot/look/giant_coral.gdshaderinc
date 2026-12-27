@@ -19,6 +19,7 @@ uniform float polyp_m : hint_range(0.01, 0.2) = 0.044;    // from one open polyp
 uniform float polyp_pale : hint_range(0.0, 1.0) = 0.50;   // how far their arms go from the coral's paint to its palest
 uniform vec3 pale_c : source_color = vec3(1.0, 0.80, 0.68);
 uniform float velvet_k : hint_range(0.0, 0.5) = 0.10;     // the coat of fine hairs: pale along every outline
+uniform float velvet_max : hint_range(0.0, 1.0) = 0.55;   // and never more of it than this: a limb seen along its length was covered with it from end to end, a pale smooth sausage without skin or polyps, on which the grid's last steps showed as ripples
 uniform float wart_k : hint_range(0.0, 1.0) = 0.17;       // how high the closed ones stand
 uniform float bead_k : hint_range(0.0, 1.0) = 0.30;       // and the small beads between them, seen from an arm's length
 uniform float swell_k : hint_range(0.0, 1.0) = 0.22;
@@ -115,7 +116,7 @@ void fragment() {
 	float R = 0.35 * polyp_m, seen = 1.0 - smoothstep(0.30, 0.90, px / R); float round_ = 0.0; vec4 f = vec4(0.0); if (seen > 0.0 && many > 0.0) f = open_polyps(cm_p, cn, A, B, many, polyp_m, round_); float part = 0.26 * many;      // (a polyp fills some .3 of its place)
 	if (bodies_m > 0.0) f *= smoothstep(0.62 * bodies_m, bodies_m, d + 0.35);
 	alb *= 1.0 - 0.45 * round_ * seen * (1.0 - f.x); alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.65 * seen);
-	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep));
+	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); fz = velvet_max * (1.0 - exp(-fz / velvet_max)); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep));
 #endif
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;

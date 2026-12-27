@@ -67,6 +67,8 @@ func _process(_d: float) -> bool:
 			for q in root.find_children(k, "", true, false):
 				if q.get("visible") == true: q.visible = false; _hidden.append(q)
 	n += 1
+	if S.has("wide"):      # {place: angle across, degrees}: a zoom into one place, the way a person enlarges a picture (left out = the game's own view)
+		var w := float(S.wide.get(P[0], 0)); if w > 0: RenderingServer.frame_pre_draw.connect(func() -> void: root.get_camera_3d().fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(w) * 0.5) * size_.y / size_.x)), CONNECT_ONE_SHOT)
 	if S.has("film") and P.size() > 4:      # a short swim: every picture of it, for flicker and things that pop
 		if n >= _settle() and n < _settle() + int(S.film): RenderingServer.frame_post_draw.connect(_frame.bind("%s/%s_%s_%04d.jpg" % [a["--out"], P[0], S.looks[j][0], n - _settle()]), CONNECT_ONE_SHOT)
 		elif n >= _settle() + int(S.film): n = 0; j += 1; i += int(j >= S.looks.size()); j %= S.looks.size()

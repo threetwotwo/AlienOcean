@@ -1,0 +1,103 @@
+{
+ "why": "one small animal in a view, never a sprinkle (rounds 69, 71, 73 to 75): sea whips v258, a tall bunch close to the bare boulder (a hand's breadth off: against it two stems ran into the rock and their tips floated) and a small one apart, their rubble feet nearly under the sand (whole it read as a model stand), on her way in, so that their pale tips stand against the dark rock; both bend in one current along the rock, square to her look (toward her they read as straight sticks). One small rose bush at the foot. Half way in one old giant clam v257 on the sand at a stone's foot, touching the violet round corals: whole on its collar, square to the sand; sunk deeper the sand cut its lip in two. By hand in soft: a gold feather star on the violet round coral at the domes, .13 m under its top on her side, where she swims past at 1.5 m; on the quiet stretch's flat golden stone it read as a scribble. Also by hand: the tube sponge at (2.31, 3.35) leans half way out from the slope, turned 310 degrees: every tube's foot is in the rock and every rim at least 23 cm out of it (one showed only its rim, like a broken cup). The small coral before the violet round one (1.91, 4.61) orchid pink instead of violet: both ran together; rose came out peach and stole from the star. After that feet_check.py --out (six far corals hovered), and the violet fingers at (6.14, -5.99) tilted half way to the sand and 3 cm down. Stone 11 at the quiet stretch = v8_head_garden12_own_quiet (HJuN): its flat foot, a ragged gold patch, lies under the sand. Mint plates b1 to b3 = v260 (deep sea green), the red table = v259 at its old seat (further back it lost its form, round 80); the plate in full sun at (-1.53, 4.02, -8.89) = v261.",
+ "reefs": [],
+ "keep_n": false,
+ "new": [
+  [
+   "kf_whip_a_lavender_v258",
+   [
+    0,
+    3.0,
+    6.0,
+    11.0,
+    20.0
+   ],
+   "soft"
+  ],
+  [
+   "kf_whip_b_lavender_v258",
+   [
+    0,
+    3.0,
+    6.0,
+    11.0,
+    20.0
+   ],
+   "soft"
+  ],
+  [
+   "kf_kit_clam_violet_a_v258",
+   [
+    0,
+    2.4,
+    5.0,
+    10.0,
+    16.0
+   ]
+  ]
+ ],
+ "group": [
+  {
+   "name": "her way in: sea whips bent by the current before the bare boulder",
+   "at": [
+    -15.65,
+    -39.01
+   ],
+   "to": 0,
+   "clear": 0.25,
+   "sink": 0.02,
+   "large": [
+    [
+     "kf_whip_a_lavender_v258",
+     1.68,
+     0,
+     0,
+     0.95,
+     0,
+     236
+    ]
+   ],
+   "small": [
+    [
+     "kf_whip_b_lavender_v258",
+     0.8,
+     78,
+     0.52,
+     0.95,
+     0,
+     228
+    ],
+    [
+     "kf_kit_bush_rose_o4_v238",
+     0.27,
+     150,
+     0.4,
+     1.0,
+     0.3,
+     40
+    ]
+   ]
+  },
+  {
+   "name": "half way in: an old clam grown in at the stone's foot, beside the violet round corals",
+   "at": [
+    5.0,
+    -5.8
+   ],
+   "to": 270.0,
+   "clear": 0.0,
+   "sink": 0.01,
+   "large": [
+    [
+     "kf_kit_clam_violet_a_v258",
+     0.95,
+     0,
+     0,
+     0.95,
+     1.0,
+     -8.0
+    ]
+   ]
+  }
+ ]
+}
