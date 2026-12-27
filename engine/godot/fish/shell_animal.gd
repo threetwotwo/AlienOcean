@@ -32,6 +32,7 @@ var _rng := RandomNumberGenerator.new()
 var _vel := Vector3.ZERO
 var _was := Vector3.INF
 var _set := false
+var _reach_m := 0.0                    # m: how far the shade's net must reach where no foot tells it
 var _belly := Vector3(0.018, 0.0, 0.035)      # m: half width, how far behind its middle, half length of what shades the ground
 var _walk := 0.0                      # 0 stands .. 1 walks at full speed
 
@@ -122,7 +123,7 @@ func _contact(up: Vector3) -> void:
 	if _net == null:
 		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
 		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
-	var far := 0.0; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
+	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
 	far = far * size * 1.25; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
