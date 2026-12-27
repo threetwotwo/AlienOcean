@@ -1209,6 +1209,28 @@ def _smooth_ring(P, reach=0.012, step=0.002):
     return np.stack([gaussian_filter1d(np.interp(u, s, Q[:, k]), reach / step, mode='wrap') for k in (0, 1)], -1)
 
 
+# The two lobes of a tail are never one another's mirror image (27 Dec, Gary: "tails are rarely perfectly mirrored"). Ours were: an outline read off many photos is their average, and what each
+# fish has of its own, this one's upper lobe longer, that one's fan hanging a little, is gone from an average. Measured on 14 living tails side on (bluestripe snapper, bluefin trevally, sergeant
+# major, moon wrasse; landmarks: kit w/lobes.py): the longer lobe is longer by 4 to 9 % where no lobe is turned away from the camera, the fan leans 1 to 8 degrees off the stalk's own way and more in a
+# turn, the fork's foot lies 1 to 9 degrees off the middle, and the upper lobe ends in a point where the lower one is blunt.
+LOBES = dict(long=1.06, lean=-4.0, fork=-2.5, blunt=0.6)      # DEFAULT for a tail whose record says nothing (skeleton.median.caudal.lobes): the upper lobe's length over the lower one's; which way the fan leans (degrees, + up); how far off its middle the fork's foot lies (degrees, + up); how blunt the lower lobe ends (0 as traced .. 1)
+LOBE_FROM = 0.25, 0.75      # DEFAULT: ... all of it comes in between these shares of a lobe's length, so the fan still leaves the stalk along its skin
+LOBE_BLUNT = 0.016          # DEFAULT (SL): at 1 the lower lobe's tip is rounded over this much of its outline
+
+
+def uneven(E, root, how=None):
+    """a tail's outline (lower lobe to upper, SL) with two lobes that differ, as those of any one living fish do. root: where the fan starts (x, y). how: see LOBES; False: as it is."""
+    from scipy.ndimage import gaussian_filter1d
+    if how is False: return np.asarray(E, float).copy()
+    k = dict(LOBES, **(how or {})); E = np.asarray(E, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; n = max(int(s[-1] / 0.0015), 60); q = np.linspace(0, s[-1], n); P = np.stack([np.interp(q, s, E[:, j]) for j in (0, 1)], -1)
+    d = P - root; r = np.linalg.norm(d, axis=1); up = d[:, 1] > 0; low = int(np.argmax(np.where(up, 0, r)))
+    if k['blunt'] > 0:      # (rounded over a part of its outline: the tip draws in a little, as a blunt one does)
+        w = np.exp(-((q - q[low]) / (2.5 * LOBE_BLUNT)) ** 2)[:, None] * k['blunt']; w[[0, -1]] = 0; P = P * (1 - w) + np.stack([gaussian_filter1d(P[:, j], LOBE_BLUNT / (q[1] - q[0]), mode='nearest') for j in (0, 1)], -1) * w
+    d = P - root; r = np.linalg.norm(d, axis=1); a = np.arctan2(d[:, 1], d[:, 0]); hi, lo = r[up].max(), r[~up].max(); far = np.clip((r / max(hi, lo) - LOBE_FROM[0]) / (LOBE_FROM[1] - LOBE_FROM[0]), 0, 1); far = far * far * (3 - 2 * far)
+    tip = np.array([np.abs(a[int(np.argmax(np.where(up, r, 0)))]), np.abs(a[int(np.argmax(np.where(up, 0, r)))])]); u = np.clip(a / np.where(up, tip[0], tip[1]), -1, 1)
+    r2 = r * (1 + (np.exp(0.5 * np.log(k['long'] * lo / hi) * u) - 1) * far); a2 = a + np.radians(k['lean'] * far + k['fork'] * far * (1 - u * u) ** 2); return root + np.stack([r2 * np.cos(a2), r2 * np.sin(a2)], -1)
+
+
 def off_stalk(E, form):
     """a tail's outline leaves the stalk along the stalk's own skin and swings out to what the photo shows over TAIL_FILLET stalk half heights: the small rays in front of the first long one lie in the
     skin there, each a little longer than the last. The two outlines are two reads, and a fan traced a little wider than its stalk began at a step in the silhouette (clownfish and moon wrasse:
@@ -1352,13 +1374,13 @@ def build_fins(form, rec, out, tris_left=None):
         if F.get('fault') != 'relaxed':
             E = fair_edge(E); r_ = np.linalg.norm(E - [xr, cc], axis=1); up = E[:, 1] > cc
             if F.get('fault') not in ('dip', 'raw margin') and up.any() and (~up).any(): E = margin(E, None, 1, (xr, xr), c['rays'], hold=(int(np.argmax(np.where(up, r_, 0))), int(np.argmax(np.where(~up, r_, 0)))))
-            E = off_stalk(E, form)
+            E = off_stalk(uneven(E, np.array([xr, cc]), c.get('lobes')), form)
         edge_card(base, E, EDGE_ROWS, 'caudal', c['rays'], both=True, **{a: 1 - c[b] for a, b in (('first', 'last'), ('last', 'first')) if c.get(b) is not None})
     else:
         ang = np.radians(ty * c['spread'] / 2)
-        dirs = np.stack([np.cos(ang), np.sin(ang), 0 * ty], -1)
-        ol = np.array(c['outline']); lens = c['len'] * np.interp(ty, ol[:, 0], ol[:, 1]) + 0.012
-        card(base, dirs, lens, 6, 'caudal', c['rays'])
+        ol = np.array(c['outline']); lens = c['len'] * np.interp(ty, ol[:, 0], ol[:, 1]) + 0.012; h_ = dict(LOBES, **(c.get('lobes') or {})) if c.get('lobes') is not False else dict(long=1.0, lean=0.0, fork=0.0)      # (no traced edge: its rays differ as `uneven` has it)
+        ang = ang + np.radians(h_['lean'] + h_['fork'] * (1 - ty * ty) ** 2); lens = lens * np.exp(0.5 * np.log(h_['long']) * ty)
+        dirs = np.stack([np.cos(ang), np.sin(ang), 0 * ty], -1); card(base, dirs, lens, 6, 'caudal', c['rays'])
     for name in ('pectoral', 'pelvic'):
         if name not in F: continue          # fins the record does not have are not made
         f = F[name]
