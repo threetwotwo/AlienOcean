@@ -135,7 +135,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
-	if wide > ISLAND:
+	if wide > ISLAND and at_side_of == null:      # (the big rocks beside the calm garden wait for Gary's yes on PR 809, which shows them so)
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
