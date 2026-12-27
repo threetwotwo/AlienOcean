@@ -56,6 +56,7 @@ static var behind := OS.get_environment("AO_REEF_BEHIND") != "0"
 var _alone := PackedByteArray()                      # per entry: only the eye sees its batch (its shadow and the mirror's picture come from copies), so rows may be left out
 var _hid := PackedByteArray()                        # per colony: 1 = behind a stone. The picks read it, so it is only changed while none runs
 var _aside := PackedByteArray()                      # worker only: per colony 1 = beside the picture, 3 = its shadow too (_set_aside)
+var _no_glass := PackedByteArray(); var _glass_rows := []      # the same for the picture the water's mirror takes, and what it was given
 var _eye_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows the eye was given
 var _lit_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows whose light copies throw a shadow
 var _look_task := -1; var _look_parts := []; var _look_us := []; var _look_eye := Vector3(1e9, 1e9, 1e9); var _look_fwd := Vector3.ZERO; var _hid_eye := Vector3(1e9, 1e9, 1e9)
@@ -186,15 +187,16 @@ static var _lives := {}                            # a kind's coarsest mesh -> [
 ## what a kind is like, read once from its coarsest mesh: mean paint by area, reach, whether it is a mass of arms
 static func life_of(m: Mesh, name: String) -> Array:
 	if _lives.has(m): return _lives[m]
-	var sum := Vector3.ZERO; var area := 0.0; var reach := 0.0
+	var sum := Vector3.ZERO; var area := 0.0; var reach := 0.0; var high := 0.0
 	for k in m.get_surface_count():
 		var q := m.surface_get_arrays(k); var v: PackedVector3Array = q[Mesh.ARRAY_VERTEX]; if q[Mesh.ARRAY_COLOR] == null: continue
 		var c: PackedColorArray = q[Mesh.ARRAY_COLOR]; var ix: PackedInt32Array = q[Mesh.ARRAY_INDEX] if q[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 		for t in range(0, ix.size() - 2, 3):
 			var a := v[ix[t]]; var b := v[ix[t + 1]]; var d := v[ix[t + 2]]; var w := (b - a).cross(d - a).length(); area += w;
-			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
+			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length()); high = maxf(high, v[ix[t + i]].y)
 	if area > 0.0: sum /= area
 	var n := name.trim_prefix("kf_").trim_prefix("kit_").trim_prefix("pic_h").trim_prefix("pic_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
+	if n.begins_with("creeper"): reach = high      # a crust is ten times as wide as high: measured by its width it is all root, and its lobes lay in the root's shade (small sea life thread, 27 Dec)
 	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.75 if n.begins_with("bush") else mass if mass > 0.0 else 0.6 if n.begins_with("plate") or n.begins_with("tiers") or n.begins_with("table") else 0.0, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry part of their coat: reef thread, 25 Dec; a plate has an edge, a dome has none)
 	return _lives[m]
 
@@ -222,7 +224,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -238,7 +240,7 @@ func _ready() -> void:
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
 		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
-		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true)
+		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -414,28 +416,41 @@ func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:     
 
 ## Which of the corals given stand wholly beside the picture (1), and throw their shadow beside it too (3): for the batches of the eye alone and of the sun alone (_alone). Judged by the coral's own box
 ## (`corners`; without one: never left out), the shadow by that box drawn down the sun's way, in the picture and in the water's mirror. Worker thread, after the wide pass.
+## The water's mirror looks from the eye's place mirrored in the sea: 8 m down, level, it sees only what lies 20 m off or more, but was given every coral round her (540,000 triangles of its 717,000 where she arrives
+## in the calm garden). What lies outside its own picture is left out of its batch (_no_glass), by the same boxes. Same picture. AO_REEF_GLASS_TIGHT=0 = all, as before.
+static var glass_tight := OS.get_environment("AO_REEF_GLASS_TIGHT") != "0"
+const GLASS_WIDER := 1.3       # SeaMirror.WIDER, and a little for the eye's margin, which grows with it
 const SHADE_FAR_M := 14.0      # so far a shadow is followed: from the highest coral to the lowest sand
 const SHADE_SOFT_M := 0.4      # ... and so much wider it is there, for the sun is 3 degrees wide
 static var sun_way := Vector3.ZERO      # to the sun, world space (WorldRoot sets it, and where the water's face lies); none = every shadow is kept
 static var water_at := 0.0
 func _set_aside(eye: Vector3, view: Array, d: PackedFloat32Array) -> void:
 	var n := seat.size(); var on := eye_tight and view.size() >= 8 and not pick_all and WorldRoot.sea_air <= 0.0 and corners.size() == n * 8 and not _alone.is_empty()
-	_aside.resize(n if on else 0)
+	_aside.resize(n if on else 0); var in_glass := on and glass_tight and view.size() >= 10; _no_glass.resize(n if in_glass else 0)
 	if not on: return
-	_aside.fill(0); var done := PackedByteArray(); done.resize(n)
+	_aside.fill(0); _no_glass.fill(0); var done := PackedByteArray(); done.resize(n)
 	var x: Vector3 = view[0]; var y: Vector3 = view[1]; var z: Vector3 = view[2]; var th: float = view[6]; var tv: float = view[7]
 	var sides: Array[Vector3] = [(x - z * th).normalized(), (-x - z * th).normalized(), (y - z * tv).normalized(), (-y - z * tv).normalized(), -z]      # out of the picture through each side
 	var sun: Vector3 = view[8] if view.size() >= 10 else Vector3.ZERO; var glass: float = view[9] if view.size() >= 10 else 0.0; var seen_in := sides.map(func(q: Vector3) -> Vector3: return Vector3(q.x, -q.y, q.z)); var eye2 := Vector3(eye.x, 2.0 * glass - eye.y, eye.z)
-	var down := -sun * SHADE_FAR_M
+	var down := -sun * SHADE_FAR_M; var gh := th * GLASS_WIDER; var gv := tv * GLASS_WIDER
+	var glass_sides: Array[Vector3] = []
+	for q: Vector3 in [(x - z * gh).normalized(), (-x - z * gh).normalized(), (y - z * gv).normalized(), (-y - z * gv).normalized(), -z]: glass_sides.append(Vector3(q.x, -q.y, q.z))
+	var gz := Vector3(z.x, -z.y, z.z)
 	for m in draw_mm.size():
 		if _alone[m] == 0: continue
 		var ids: PackedInt32Array = draw_ids[m]
 		for j: int in _wide[m]:
 			var i := ids[j]; if done[i] == 1: continue
 			done[i] = 1; var a := i * 8; if corners[a] == corners[a + 7]: continue
+			if in_glass and (_beside(a, eye2, glass_sides, Vector3.ZERO, 0.0) or _beyond(a, eye2, gz)): _no_glass[i] = 1
 			if not _beside(a, eye, sides, Vector3.ZERO, 0.0): continue
 			_aside[i] = 1
 			if sun != Vector3.ZERO and _beside(a, eye, sides, down, SHADE_SOFT_M) and _beside(a, eye2, seen_in, down, SHADE_SOFT_M): _aside[i] = 3
+
+## Does box `a` lie past the mirror's far end (SeaMirror.FAR_M along its look), also when she has turned by TURN_DEG?
+func _beyond(a: int, eye: Vector3, look: Vector3) -> bool:
+	var mid := (corners[a] + corners[a + 7]) * 0.5; var v := mid - eye; var l := v.length(); var near := l - corners[a].distance_to(mid)
+	return near * cos(minf(acos(clampf(v.dot(look) / l, -1.0, 1.0)) + deg_to_rad(TURN_DEG), PI)) > (SeaMirror.FAR_M if SeaMirror.LIGHT else 400.0)
 
 ## Is box `a` (drawn out along `way`) wholly beyond one side of a view?
 func _beside(a: int, eye: Vector3, sides: Array, way: Vector3, soft: float) -> bool:
@@ -449,7 +464,7 @@ func _beside(a: int, eye: Vector3, sides: Array, way: Vector3, soft: float) -> b
 func _pick_fine(eye: Vector3, slack: float) -> void:
 	var nm := draw_mm.size()
 	var first := _rows.size() != nm
-	if first: _rows.resize(nm); _eye_rows.resize(nm); _lit_rows.resize(nm)
+	if first: _rows.resize(nm); _eye_rows.resize(nm); _lit_rows.resize(nm); _glass_rows.resize(nm)
 	var out := _fresh.duplicate() if _fresh.size() == nm else []; out.resize(nm)
 	var changed := PackedInt32Array()
 	for m in nm:
@@ -468,9 +483,13 @@ func _pick_fine(eye: Vector3, slack: float) -> void:
 			if aside:
 				lit = PackedInt32Array()
 				for j in keep: if _aside[ids[j]] < 3: lit.append(j)
-		if not first and keep == _rows[m] and seen == _eye_rows[m] and lit == _lit_rows[m]: continue
-		_rows[m] = keep; _eye_rows[m] = seen; _lit_rows[m] = lit; changed.append(m)
-		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, lit, eye, all if lit.size() == keep.size() else _packed(m, lit)) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen))
+		var glass := keep      # what the water's mirror is given
+		if not _no_glass.is_empty() and m < _alone.size() and _alone[m] == 1:
+			glass = PackedInt32Array()
+			for j in keep: if _no_glass[ids[j]] == 0: glass.append(j)
+		if not first and keep == _rows[m] and seen == _eye_rows[m] and lit == _lit_rows[m] and glass == _glass_rows[m]: continue
+		_rows[m] = keep; _eye_rows[m] = seen; _lit_rows[m] = lit; _glass_rows[m] = glass; changed.append(m)
+		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, lit, eye, all if lit.size() == keep.size() else _packed(m, lit)) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen)); all.append(all.slice(0, 3) if glass.size() == keep.size() else _packed(m, glass))
 		out[m] = all
 	_fresh = out; _fresh_new = changed
 
@@ -525,19 +544,21 @@ static func _bending(tau: float) -> Material:
 static var far_side := OS.get_environment("AO_REEF_FAR_SIDE") != "0"
 static var _cast := {}      # a coral's material -> its shadow's
 static var _cast_wide := {} # the same for the wide thin ones (wide())
-static func _cast_mat(of: ShaderMaterial, thin := false) -> ShaderMaterial:
-	var kept := _cast_wide if thin else _cast
+static var _cast_solid := {}      # and for the round, solid ones (solid(), look/reef_cast_solid.gdshader)
+static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> ShaderMaterial:
+	var kept := _cast_solid if round else _cast_wide if thin else _cast
 	if not kept.has(of):
-		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast.gdshader")
+		var m := ShaderMaterial.new(); m.shader = load("res://look/reef_cast_solid.gdshader" if round else "res://look/reef_cast.gdshader")
 		for k in ["reef_tier", "reef_end_m", "morph_eye", "morph_band", "own_k"]: var v = of.get_shader_parameter(k); if v != null: m.set_shader_parameter(k, v)
-		if thin: m.set_shader_parameter("cast_in", WIDE_IN)
+		if round: m.set_shader_parameter("cast_in", 0.0)
+		elif thin: m.set_shader_parameter("cast_in", WIDE_IN)
 		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return kept[of]
 
 ## what an entry's light copies are drawn with
 func sh_mat(i: int) -> ShaderMaterial:
-	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0) if far_side else m
+	var m := mat_of(CoralSkin.of(_file(i)), _file(i)) as ShaderMaterial; return _cast_mat(m, wide(_file(i)) and draw_tier[i] == 0, solid(_file(i))) if far_side else m
 
 func _rise(rid: RID, i: int) -> void:      # the height of an entry's colonies over their feet, the mean of them
 	var src: PackedFloat32Array = draw_src[i]; var n := src.size() / 16; if n == 0: return
@@ -551,7 +572,10 @@ func make_draws(budget_ms: float) -> bool:
 	var rs := RenderingServer
 	var scen := get_world_3d().scenario
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
+	var held := 0      # new batches since the last rest
 	while _made < _rids.size():
+		if budget_ms < 0.0 and held >= FirstPicture.SHARE: held = 0; FirstPicture.rest(get_tree())
+		held += 1 + (BANDS if _sh_rids[maxi(_made - 1, 0) * BANDS].is_valid() else 0) + 2      # (at most: what the one before has)
 		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
@@ -614,6 +638,10 @@ static func wide(file: String) -> bool:
 	return wide_cast and wide_kind(file)
 static func wide_kind(file: String) -> bool:
 	return ["kf_plate_", "kf_table_", "kf_shelf_", "kf_tiers_", "kf_kit_tiers_"].any(func(k): return file.begins_with(k))
+## A dome, a brain or a cushion is one thick body on the rock: its shade has to touch its foot (27 Dec 2026). AO_REEF_SOLID_CAST=0 = from the far side alone, as the branching ones.
+static var solid_cast := OS.get_environment("AO_REEF_SOLID_CAST") != "0"
+static func solid(file: String) -> bool:
+	return solid_cast and ["kf_dome_", "kf_brain_", "kf_cushion_", "brain_", "boulder_", "leather_"].any(func(k): return file.begins_with(k))
 static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
@@ -713,9 +741,10 @@ func _apply_one(i: int) -> void:
 		RenderingServer.instance_set_visible(_sh_rids[i * BANDS + b], int(part[1]) > 0)
 	if _mi_rids[i].is_valid():
 		var c: MultiMesh = _mi_mm[i]
-		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
-		c.visible_instance_count = int(res[1]); c.custom_aabb = res[2]
-		RenderingServer.instance_set_visible(_mi_rids[i], int(res[1]) > 0)
+		var glass: Array = res[6]
+		if int(glass[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), glass[0])
+		c.visible_instance_count = int(glass[1]); c.custom_aabb = glass[2]
+		RenderingServer.instance_set_visible(_mi_rids[i], int(glass[1]) > 0)
 
 func _apply() -> void:
 	_picked = _fresh
@@ -774,6 +803,11 @@ func _process(dt: float) -> void:
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 
+## The pick for where the eye is now, at once (while a place loads: FirstPicture)
+func settle() -> void:
+	if _task < 0: _process(0.0)
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
+
 ## True when the cell draws its final picture for the current eye and view: every draw made, no pick running, and the last pick
 ## taken at this eye/view (so _process would not start another). Shot tools and checks wait on it (a shot taken before it showed
 ## different colonies on the same build: 45% of pixels changed between two runs of one Arch camera, 12 Dec).
@@ -827,7 +861,7 @@ func stats() -> Dictionary:
 	var s := {"mmi": 0, "instances": [0, 0, 0, 0, 0], "hard": hard_xf.size() / 13, "soft": soft_xf.size() / 5, "chunks_filled": _next}
 	for i in _rids.size():
 		s.mmi += 1
-		s.instances[int(draw_tier[i])] += (draw_ids[i] as PackedInt32Array).size()
+		s.instances[maxi(draw_tier[i], 0)] += (draw_ids[i] as PackedInt32Array).size()
 	return s
 
 ## OUTLINES (reef life round 4): a colony's room toward a SurfGrow-frame direction d (unit, about in its seat plane) in height band b, metres.

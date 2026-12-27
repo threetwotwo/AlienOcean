@@ -43,6 +43,12 @@ def near(scene, root, piece, was='', scene_=None):
     return np.array(out)
 
 
+def one(C, fam):
+    """The whole stone in the colour of one family (record key `one`), whatever stands on it."""
+    if fam: C = C.copy(); C[:, 4] = NAMES.index(fam)
+    return C
+
+
 @njit(parallel=True, cache=True, fastmath=True)
 def _hold(C, lo, h, n, nf, seed, broad, reach):
     """How strongly each family holds each block of space."""
@@ -136,7 +142,7 @@ def lie(P, sky, W, lo, h, seed, px, only_h, felt=0.38):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def mounds(d, lo, h, seed, a):
+def mounds(d, lo, h, seed, a, turned=False):
     """The body of the cover, in the stone's own field (d > 0 inside): low mounds a wide that swell out of it and run into each other, so the outline is
     grown too and not only painted. As much is taken between them as is laid on, so
     corals and sand keep their seat: 5 cm out or in at most. Nothing under a lip."""
@@ -146,6 +152,7 @@ def mounds(d, lo, h, seed, a):
             for k in range(1, nz - 1):
                 if abs(d[i, j, k]) > top + 2 * h: continue
                 gx, gy, gz = d[i + 1, j, k] - d[i - 1, j, k], d[i, j + 1, k] - d[i, j - 1, k], d[i, j, k + 1] - d[i, j, k - 1]; up = -gz / (math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-9)
+                if turned: up = 0.5      # a rock for any side has no underside
                 if up < -0.45: continue
                 x, y, z = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h; x += 0.25 * a * vnoise(x / a, y / a, z / a, seed + 81); y += 0.25 * a * vnoise(x / a, y / a, z / a, seed + 82)
                 p, _, _ = _pads(x, y, z, a, seed + 83, 0.45, 12.0); q, _, _ = _pads(x, y, z, 0.5 * a, seed + 90, 0.4, 12.0) if 0.5 * a > 3 * h else (0.0, 0.0, 0.0)
