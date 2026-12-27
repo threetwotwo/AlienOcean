@@ -22,7 +22,7 @@ func setup(rs := RenderingServer) -> void:
 	tex = _volume(g.get_meta("facings"), n[0], n[2], n[1] * 6); glow = _volume(g.get_meta("glow"), n[0], n[2], n[1])
 	var s: float = g.get_meta("across")
 	rs.global_shader_parameter_set("reef_light_tex", tex); rs.global_shader_parameter_set("place_glow_tex", glow)
-	rs.global_shader_parameter_set("reef_light_org", Vector4(o[0] + 0.5 * s * (n[0] - 1), o[2] + 0.5 * s * (n[2] - 1), s, 1.0)); rs.global_shader_parameter_set("reef_light_lay", Vector4(o[1], g.get_meta("up"), n[1], n[0]))
+	rs.global_shader_parameter_set("reef_light_rim", Vector4.ZERO); rs.global_shader_parameter_set("reef_light_org", Vector4(o[0] + 0.5 * s * (n[0] - 1), o[2] + 0.5 * s * (n[2] - 1), s, 1.0)); rs.global_shader_parameter_set("reef_light_lay", Vector4(o[1], g.get_meta("up"), n[1], n[0]))
 
 static func _volume(b: PackedByteArray, w: int, h: int, d: int) -> ImageTexture3D:
 	var im: Array[Image] = []; var one := w * h * 8

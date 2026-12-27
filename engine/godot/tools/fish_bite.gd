@@ -13,6 +13,7 @@ const Suction := preload("res://fish/suction.gd")
 const Course := preload("res://tools/fish_course.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
 	"side": [Vector3(0.12, 0.03, 1), 0.5, 0.09], "q": [Vector3(0.8, 0.08, 0.75), 0.5, 0.07], "front": [Vector3(1, 0.04, 0.16), 0.5, 0.06], "low": [Vector3(0.6, -0.35, 0.8), 0.5, 0.1],
+	"tail": [Vector3(-0.3, 0.1, 1), 1.0, 0.88], "wake": [Vector3(-1, 0.22, 0.3), 1.1, 0.86],      # (the tail from the side, and from behind)
 	"back": [Vector3(-0.35, 0.1, 1), 0.5, 0.2], "over": [Vector3(0.25, 0.75, 0.8), 1.4, 0.45], "whole": [Vector3(0.2, 0.1, 1), 1.5, 0.5], "half": [Vector3(0.45, 0.12, 0.9), 1.3, 0.4]}
 
 var file := ""; var o := {}; var g: GameRoot; var cam: Camera3D; var idle := true; var t := 0.0; var f := 0; var shown: MultiMeshInstance3D; var shade: MultiMeshInstance3D; var hm; var su; var bl := 1.0; var at := Vector3.ZERO
@@ -87,7 +88,7 @@ func _process(_d: float) -> bool:
 				hm.show(0, String(a[1]).substr(5), float(a[2]) if a[2] != "" else 1.0, (VIEWS[o.get("view", "side")][0] as Vector3).normalized())      # (toward the lens)
 			else: hm.play(0, a[1], float(a[2]) if a[2] != "" else 1.0)
 	hm.advance(dt, PackedFloat64Array([1.0 if dash > 1.2 else 0.0])); _swim(dt); var xf := _place(); var mm := shown.multimesh; mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, Color(ph, 0.6 * stroke * hm.wave_left(fast + dash), hm.mood.bend(0), 0.35))
-	if course != null: course.step(dt); xf = Transform3D(course.basis().scaled(Vector3.ONE * bl), at + Vector3(course.pos.x, 0.006 * sin(1.7 * t), course.pos.y) * bl); mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, course.custom()); fast = course.v; dash = 0.0; ph = course.ph; hm.put_spine(0, 0, course.rear - course.bend)
+	if course != null: course.step(dt); xf = Transform3D(course.basis().scaled(Vector3.ONE * bl), at + Vector3(course.pos.x, 0.006 * sin(1.7 * t), course.pos.y) * bl); mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, course.custom()); fast = course.v; dash = 0.0; ph = course.ph; hm.put_spine(0, 0, course.rear - course.bend, hm.fan_lean(0))
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)

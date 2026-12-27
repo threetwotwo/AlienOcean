@@ -22,6 +22,7 @@ SAG = 0.045          # ESTIMATE from photos of spread fins: the web hangs this s
 SOFT_FLAT = 0.12      # ESTIMATE from photos (a clownfish's spread side fin, a bluestripe snapper's tail, 25 Dec): between soft rays the web hangs this much of that, and a soft ray stands out this much of a
                      # spine's RAY_HIGH: such a ray is a flat band, not a rod. At 1 the light drew every gap as a deep fold and the fin's own fine lines were lost in it; at 0.4 (until 26 Dec) a clownfish's side fin still stood pleated beside the living ones, which are smooth
 EASE = 0.026         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
+EASE_TAIL = 0.055   # ESTIMATE from photos of living tails (bluestripe snappers, 27 Dec): the two lobes never lie in one plane, each curves its own way and takes the light another way: at 0.026 ours was a card
 LONG = 1.6            # NUM: rays this much longer than the fin's middle one are a thread, not the fin's height
 SCALLOP = 0.03       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
 RAY_WIDE, RAY_HIGH = 0.95, 0.3      # ESTIMATE from photos: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest
@@ -29,6 +30,10 @@ RAY_WIDE, RAY_HIGH = 0.95, 0.3      # ESTIMATE from photos: a ray is a ridge in 
 LEAVE_MAX = 0.5      # NUM: the furthest out a side fin's card is looked for inside the body
 LIES_OFF = 0.0045    # ESTIMATE (body lengths, a millimetre on a hand-long fish): so far off the flank a side fin's sheet lies where it lies closest ...
 LIES_FROM = 0.04, 0.35      # DEFAULT: ... from this share of a ray's length (none) to this (all of it)
+
+
+TAIL_RODS = False      # a tail's soft rays are flat and drawn (fins.py: wedges, strands, slashes, and their relief): each laid on its sheet as a ridge a hair high as well, their edges came through the skin
+                       # as white slivers that began in one line at the fleshy root (a triggerfish's tail, close from the side, 27 Dec). False: none; True plants the fault again
 
 
 def _grid(f):
@@ -87,6 +92,7 @@ def refine(f, name, flat=False, body=None, form=None):
     flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     if f.get('fan') and R > 2: e_ = np.diff(G[:, [0, -1]], axis=0); e_ /= np.linalg.norm(e_, axis=-1, keepdims=True) + 1e-15; ROWS = int(np.clip(np.ceil((R - 1) * np.degrees(np.arccos(np.clip((e_[1:] * e_[:-1]).sum(-1), -1, 1))).max() / BEND) + 1, ROWS, max(ROWS_BENT, ROWS)))
+    if name == 'caudal': ROWS = max(ROWS, 2 * R - 1)      # (its card's rows lie closer together toward the tips: one more between each two)
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     lies = form is not None and name[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank')
     if f.get('fan') and M == 2 * nr - 1:      # its card's web ends in a straight notch from ray tip to ray tip (fins.MARGIN_NOTCH, one point a web): on the fine sheet a saw blade. Here the edge runs over the tips in one curve
@@ -110,7 +116,7 @@ def refine(f, name, flat=False, body=None, form=None):
             k_ = np.r_[0.5, np.ones(q - 1), 0.5] / q; h_ = q // 2 + 1; e0, e1 = 2 * g[:, :1] - g[:, h_:0:-1], 2 * g[:, -1:] - g[:, -2:-h_ - 2:-1]; w_ = np.concatenate([e0, g, e1], 1)
             m_ = sum(k_[i] * w_[:, h_ - q // 2 + i:h_ - q // 2 + i + nc] for i in range(q + 1)); foot = FINS.RAY_FOOT; g = m_ + (g - m_) * put(np.clip((free - 0.5 * foot) / foot, 0, 1))
         else: foot = base['edge'][None, :, None] if base else 0.0
-        g = g + n * side * gap * sag * hang[None, :, None] * put(np.clip((free - foot) / 0.3, 0, 1)) + n * EASE * np.minimum(H, across) * soft * out ** 2.5 * np.sin(2 * np.pi * 1.5 * ph / (nr - 1) + 0.7)[None, :, None]
+        g = g + n * side * gap * sag * hang[None, :, None] * put(np.clip((free - foot) / 0.3, 0, 1)) + n * (EASE_TAIL if name == 'caudal' else EASE) * np.minimum(H, across) * soft * out ** 2.5 * np.sin(2 * np.pi * 1.5 * ph / (nr - 1) + 0.7)[None, :, None]
         g[-1] += (g[-2] - g[-1]) / (np.linalg.norm(g[-2] - g[-1], axis=-1, keepdims=True) + 1e-15) * np.minimum(SCALLOP * gap[-1], 0.5 * np.linalg.norm(g[-2] - g[-1], axis=-1, keepdims=True)) * hang[:, None] * soft[0]
     if lies: g = off_flank(g, t, form)      # (its slack web and the soft wave of its margin, too)
     V = g.reshape(-1, 3); F = [[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(ROWS - 1) for i in range(nc - 1)]
@@ -118,7 +124,7 @@ def refine(f, name, flat=False, body=None, form=None):
     S = _shares(np.tile(cu, ROWS), np.repeat(ru, nc), R, M)
     # the rays: every one a rod (fins.ray_strands on the fine sheet), kept to the stations that hold its curve
     fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show, sp); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
-    if len(tb['V']):
+    if len(tb['V']) and (TAIL_RODS or name != 'caudal'):
         tu, tt = tb['UV'][:, 0], np.asarray(tb['T'], float); c = np.clip(tu, 0, 1) * (M - 1); tcol = t[:, np.clip(np.round(tu * (nc - 1)).astype(int), 0, nc - 1)]
         rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)
         lie = cKDTree(G_.reshape(-1, 3)).query(np.asarray(tb['V'], float))[1] % G_.shape[1] / k_; S = vstack([S, _shares(np.interp(lie, np.arange(nc), cu), rr, R, M)]).tocsr()      # (a fork lies on its neighbours' web: it goes with the web it lies on, or its tips stood out of a folded fin as spikes)
@@ -137,6 +143,7 @@ def slack(fine, k_rays):
 
 FOOT_RUN = 0.55      # DEFAULT: over this share of a foot's own reach from the line where it leaves the skin its colour turns from the skin's into its fin's
 ROOT_SKIN = (0.03, 0.20)      # ESTIMATE from photos (bluestripe snapper and bluefin trevally in the hand: the side fin's base is a scaled pad): over this share of its free length
+FOOT_GOES = 0.3      # DEFAULT: ... and on a belly fin's foot of flesh, from this share of the foot's own height on, whatever its height, it is gone by the foot's upper edge
                               # a side fin, or the tail, still wears the skin it grew out of
 
 
@@ -148,6 +155,7 @@ TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the 
 # a side fin's base in life (bluefin trevally, moon wrasse, sergeant major, bluestripe snapper, iNaturalist photos, 25 Dec): a small pad of smooth flesh without scales, in the flank's ground colour,
 # a dark fold all round it, and the rays start at its outer edge in one clean arc. Until then the pad wore the flank's scales, read off a flat fin and drawn on a standing one: they stood beside the
 # true ones like a double exposure, and thinned away in a milky patch (both blind judges, first fault of four of the five fish).
+TONE_GROUND = 0.8       # DEFAULT: past the stalk's end a tail's foot wears the commonest colour this far round, x reach
 LOBE_GROUND = 0.8       # DEFAULT: the ground colour is taken this far round, x reach: past a scale's width, so that a line or a spot is not in it
 LOBE_ARC = (0.6, 0.95)  # ESTIMATE from the photos: over this part of the way up the pad's skin gives way to the rays
 LOBE_OWN = (0.3, 0.95)   # ESTIMATE from photos and from which of our own the judges preferred: ... and over this part of its run the pad turns from the flank's colour into its fin's. Its first half faces forward and is hardly seen from the side: with the colour in by then a wrasse's red base stood on the green flank as a triangle with a seam (blind judge, 27 Dec)
@@ -304,6 +312,15 @@ def painted_where_it_stands(sheet, P, ink, base):
     return np.where(near[0][:, :1] < step, out, base)
 
 
+RAY_MARK = 0.12, 0.3      # DEFAULT (natural log): columns of a fin that differ from those round them by more than the first are no longer rays alone, past the second they are the border of a mark
+
+
+def _no_mark(r):
+    """a ray's own lightness beside the fin round it, 1 where the difference is a mark's border and no ray: read across the edge of a moorish idol's black band, its yellow beside it was drawn half as light again,
+    a bright chip at the root of its back fin (27 Dec)."""
+    l = np.log(r); x = np.clip((np.abs(l) - RAY_MARK[0]) / (RAY_MARK[1] - RAY_MARK[0]), 0, 1).max(-1, keepdims=True); return np.exp(l * (1 - x * x * (3 - 2 * x)))
+
+
 def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
@@ -324,7 +341,11 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     d, i, read = find(Pf[want]); more = fin.get('again')
     if more is not None:      # (past the first stretch of skin the same skin once more, from further in: its own place, d, scales and slopes, each by how far it has taken over)
         Pa, wa = _on_map(Fs, [uv[q] for q in Fs], more[0], more[1], nf); wa = np.clip(wa[want], 0, 1); d2, i2, read2 = find(Pa[want]); read1 = read; d = d * (1 - wa) + d2 * wa; read = lambda A: read1(A) * (1 - wa)[:, None] + read2(A) * wa[:, None]
-    f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
+    f_ = fr[want]
+    x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
+    firm = x
+    if fin.get('steep') and not fin.get('lobe'):      # (a belly fin's foot climbs a tenth of its rays: by its height alone it still wore two thirds of the skin at its upper edge and ended there in one line: a white stump under a sergeant major, 27 Dec. Over its upper part the skin goes, however low it is)
+        up = np.clip((np.nan_to_num(_on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1][want]) - FOOT_GOES) / (1 - FOOT_GOES), 0, 1); x = x * (1 - up * up * (3 - 2 * up))
     place = Pf if fin.get('place') is None else _on_map(Fs, [uv[q] for q in Fs], fin['place'], fin['free'], nf)[0]
     if len(bands): x = x * _place_in(bands, place[want], pts[i[:, 0]])
     sm = np.asarray(skin_maps[0], float)[::-1]; tint = read(sm)[:, :3]
@@ -333,14 +354,14 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     if fin.get('tone') is not None and not fin.get('lobe'):      # (its scales from one place, its tone from another: both without the scales' own light and dark, a blur over them)
         Pt = _on_map(Fs, [uv[q] for q in Fs], fin['tone'], fin['free'], nf)[0][want]; there = at[cKDTree(pts).query(Pt)[1]]; off = np.linalg.norm(pts[i[:, 0]] - Pt, axis=1)
         if more is not None: plain = plain * (1 - wa)[:, None] + calm(*at[i2[:, 0]].T) * wa[:, None]; off = off * (1 - wa) + np.linalg.norm(pts[i2[:, 0]] - Pt, axis=1) * wa
-        far = np.clip(off / (0.25 * reach), 0, 1)[:, None]; own_ = tint - plain; plain = calm(*there.T)
+        far = np.clip(off / (0.25 * reach), 0, 1)[:, None]; own_ = tint - plain; plain = calm(*there.T); plain = plain * (1 - far) + ground(pts, sm[tuple(at.T)][:, :3], Pt, TONE_GROUND * reach) * far      # (... and the skin's plain ground, not what is painted at the stalk's very end: a spot there was drawn out along every ray, a convict surgeonfish's two black dots a comb across its tail, 27 Dec)
         tint = np.clip(plain + own_ * (1 - far) + np.clip(own_.mean(1, keepdims=True), -SCALE_TONE, SCALE_TONE) * far, 0, 255)      # (away from its own place only a scale's light and dark, no mark: read back again a bar on the stalk stood a second time on the tail, a sergeant major's, 25 Dec)
     if fin.get('lobe'): tint = plain = ground(pts, sm[tuple(at.T)][:, :3], Pf[want], LOBE_GROUND * reach)
     # pale skin lends a fin its scales, not its paleness: a yellow fin is yellow to its root (maps.pale_beside), but for a band of the coat that ends on the way (own is read past the foot: a clownfish's orange,
     # from behind the black line, stood in the white in front of it, 25 Dec). Its foot of flesh, laid over the root in the belly's white, stood there as a white kerb
     rr, cc = np.nonzero(want); top = np.zeros(nf, int); np.maximum.at(top, cc, rr); cols = np.unique(cc); s_ = max(nf // 128, 2); ink = np.asarray((under or fin_maps)[0], float)[::-1]
     past = lambda a, b: np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(a, b)]).mean(0); even = lambda q: np.stack([gaussian_filter1d(q[:, k], nf / 100, mode='nearest') for k in range(3)], -1); at_c = np.searchsorted(cols, cc)
-    far_ = bool(fin.get('lobe')) and not fin.get('rooted'); own_u = even(past(*(LOBE_AT if far_ else (0, 3)))); own = own_u[at_c]; blotch = 0.0; ray_ = past(*(LOBE_AT if far_ else RAYS_AT)); ray_u = np.clip((ray_ + 4) / (even(ray_) + 4), 0.5, 1.6); ray_ = ray_u[at_c]      # (how much darker or lighter than the fin round it each of its columns is: a ray runs along a column)
+    far_ = bool(fin.get('lobe')) and not fin.get('rooted'); own_u = even(past(*(LOBE_AT if far_ else (0, 3)))); own = own_u[at_c]; blotch = 0.0; ray_ = past(*(LOBE_AT if far_ else RAYS_AT)); ray_u = np.clip((ray_ + 4) / (even(ray_) + 4), 0.5, 1.6); ray_u = _no_mark(ray_u) if len(bands) else ray_u; ray_ = ray_u[at_c]      # (how much darker or lighter than the fin round it each of its columns is: a ray runs along a column)
     from ..maps import lab_rows, pale_beside
     lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(plain, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); pale = np.maximum(pale, fin.get('pad', 0.0)) * (_place_in(bands, place[top[cc], cc], place[want]) if len(bands) else 1.0); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = pale * r_ * r_ * (3 - 2 * r_)
     if fin.get('steep'):      # (... and a foot's front stands up steeply out of the skin: by its height alone it was all yellow a thousandth of the body from its edge, one hard line on a trevally's silver flank, 25 Dec. So the fin's colour also comes in along the skin. Not a tail's foot: its free length runs along the skin already, and the skin it wears is read back again half way, past the same corners: a ladder of yellow bits across the root of a snapper's tail, 25 Dec)
@@ -364,16 +385,20 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     base = out[0][want][:, :3]
-    if fin.get('sheet') is not None: base = painted_where_it_stands(fin['sheet'], place[want], ink, base)
+    if fin.get('sheet') is not None:      # (... and below the sheet's own root, where no part of it stands beside the foot, from the skin under it, seen from the side too: left with the sheet's paint from its place on the map, a moorish idol's white line stood there a second time, a line's breadth ahead, with yellow and black crumbs in it, 27 Dec)
+        side = pts[:, 2] * np.sign(np.median(place[want][:, 2]) or 1.0) >= -1e-9; flat_ = np.nonzero(side)[0] if side.sum() > 3 else np.arange(len(pts)); under_ = at[flat_[cKDTree(pts[flat_][:, :2]).query(place[want][:, :2])[1]]]
+        base = painted_where_it_stands(fin['sheet'], place[want], ink, sm[tuple(under_.T)][:, :3] if len(bands) else base)
     if fin.get('flesh'): base = base * (1 - pale) + own_ray * pale      # (under a foot's upper edge lies the root of its fin's own map, still pale from the join it was painted for: a silver band stood between a trevally's yellow foot and its yellow fin, 25 Dec)
     out[0][want, :3] = pigments(base, tint, w); solid = W
     if fin.get('flesh'):      # (and past the foot, where the fin's own map has its rays come up little by little, what they lack there: without it a smooth band stood between the foot and the fin)
         n_ = (LOBE_AT if far_ else RAYS_AT)[1] * s_; r1 = top[cols][:, None] + np.arange(1, n_ + 1); c1 = np.repeat(cols[:, None], n_, 1); in_ = r1 < nf; k_ = (1 - np.arange(1, n_ + 1) / n_)[None, :, None]; was = ink[np.minimum(r1, nf - 1), c1, :3]; new = was * ray_u[:, None] ** k_
         if far_: k_ = k_ * k_ * (3 - 2 * k_) * (1 - blotch); new = new * (1 - k_) + (own_u * ray_u)[:, None] * k_
         out[0][r1[in_], c1[in_], :3] = np.clip(new[in_], 0, 255)
-    if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec)
+    if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec.)
         up = _on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1]; up = np.where(np.isfinite(up), np.clip((np.nan_to_num(up) - fin['flesh']) / (1 - fin['flesh']), 0, 1), 1); solid = np.maximum(W, 1 - up * up * (3 - 2 * up))
-    if out[0].shape[-1] == 4: out[0][..., 3] += (255 - out[0][..., 3]) * solid
+    if out[0].shape[-1] == 4:
+        web = out[0][want][:, 3]; web = float(np.median(web[web > 64])) if (web > 64).any() else 255.0; out[0][..., 3] += (255 - out[0][..., 3]) * solid
+        if fin.get('flesh'): out[0][want, 3] = np.maximum(out[0][want, 3], web * np.clip(2 * firm, 0, 1))      # (never thinner than its fin's web: a foot stands out past the fin's own front ray, where the map has nothing, and once it no longer wore the skin there a pinhole stood in the sergeant major's belly fins, a black dot, 27 Dec)
     shine = read(S[2])[:, :out[2].shape[-1]]; much = np.repeat(w, shine.shape[1], 1)
     if fin.get('lobe') and much.shape[1] > 2: shine[:, 2:3] *= LOBE_DULL
     if much.shape[1] > 2: much[:, 2:3] *= 1 - pale      # (where the root wears the fin's own colour it is no mirror either: under the flank's silver a trevally's yellow side fin began in a grey-green stump, both blind judges, 25 Dec)

@@ -320,3 +320,10 @@ def test_a_foot_wears_the_paint_of_the_place_it_stands_at():
     F = [[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(rows - 1) for i in range(nc - 1)]; ink = np.zeros((n, n, 3)); ink[..., 0] = np.linspace(0, 200, n)[None]      # (its red says how far along the fin)
     P = np.array([[0.1, 0.05, 0.02], [0.3, 0.1, 0.02], [0.2, 0.5, 0.0]]); base = np.full((3, 3), 7.0); c = N.painted_where_it_stands(dict(V=V, F=F, UV=UV, cols=nc, rows=rows), P, ink, base)
     assert np.allclose(c[:2, 0], (P[:2, 0] / 0.4 * 0.9 + 0.05) * 200, atol=2) and (c[2] == 7).all()          # its own place's, whatever height it has off the sheet; far from it a point keeps what it had
+
+
+def test_a_tails_rays_are_drawn_and_no_ridge_stands_on_its_sheet(monkeypatch):
+    # (27 Dec: a triggerfish's tail close from the side: the edges of ridges a hair high came through its skin as white slivers)
+    f = side_card(); sheet = lambda d: d['cols'] * d['rows']; tail, side = N.refine(f, 'caudal'), N.refine(f, 'pectoral_L')
+    assert len(tail['V']) == sheet(tail) == tail['S'].shape[0] == len(tail['UV']) == len(tail['T']) and max(map(max, tail['F'])) < sheet(tail) and len(side['V']) > sheet(side)      # (a side fin keeps its own)
+    monkeypatch.setattr(N, 'TAIL_RODS', True); assert len(N.refine(f, 'caudal')['V']) > sheet(tail)      # planted: the ridges it had

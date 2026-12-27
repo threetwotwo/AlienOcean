@@ -14,4 +14,7 @@ for t in 30 120; do
   "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd -- --tick $t 2>&1 | grep -E "^(FAIL|PASS)" ; "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd -- --tick $t >/dev/null 2>&1 || rc=1
 done
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd -- --fault jump >/dev/null 2>&1; then echo "BUBBLES PLANTED FAULT jump NOT CAUGHT"; rc=1; else echo "bubbles planted fault jump caught"; fi
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_bubbles.gd -- --fault nose >/dev/null 2>&1; then echo "BUBBLES PLANTED FAULT nose NOT CAUGHT"; rc=1; else echo "bubbles planted fault nose caught"; fi
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.gd > /tmp/craft_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/craft_air.txt
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.gd -- always >/dev/null 2>&1; then echo "CRAFT AIR PLANTED FAULT NOT CAUGHT"; rc=1; else echo "craft air planted fault caught"; fi
 exit $rc

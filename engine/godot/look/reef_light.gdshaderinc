@@ -5,6 +5,7 @@
 // the switch off (AO_REEF_LIGHT=0) this is w_fill_ratio, the fill of open water. Include after water_physics.
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/place_glow.gdshaderinc"      // the grid's place and size, and the light of the water itself
+global uniform vec4 reef_light_rim;   // rows at its rim (-x, -z, +x, +z) that no light has reached yet: the open water's fill stands there
 global uniform sampler3D reef_light_tex : filter_linear, repeat_disable;   // six facings (+x -x +y -y +z -z) as slices; irradiance / pi, nits; a = open
 // The eye in deep shade (24 Dec, "shade_white" of a level's light): under a ledge most light comes up from the water and is far bluer than the sky's, so rose and mauve stone read navy
 // there. 0 = as it falls; 1 = the shade keeps how bright it is and takes the hue of the light that comes down at this depth, which is what the eye holds for white.
@@ -25,7 +26,7 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
 	vec3 q = p + n * vec3(0.4 * sp, 0.25 * dy, 0.4 * sp);   // off the face, into the water it looks at
 	vec3 g = vec3((q.xz - reef_light_org.xy) / sp + 0.5 * nx, (q.y - reef_light_lay.x) / dy + 0.5);
-	vec2 e = min(g.xy, nx - g.xy);
+	vec2 e = min(g.xy - reef_light_rim.xy, nx - reef_light_rim.zw - g.xy);
 	float k = smoothstep(1.5, 6.0, min(e.x, e.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 	if (k <= 0.0) return shade_eye(fr, z);
 	g.z = clamp(g.z, 0.5, nl - 0.5);
@@ -52,7 +53,7 @@ void place_sides(vec3 p, out vec3 e[6]) {
 	float z = max(water_y - p.y, 0.0), nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
 	if (reef_light_k.w > 0.0) now *= place_lift(place_here(p), 1.0);
 	for (int i = 0; i < 6; i++) {      // each as in w_fill_here, which mixes three of them
-		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy, nx - g.xy);
+		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy - reef_light_rim.xy, nx - reef_light_rim.zw - g.xy);
 		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
 		vec3 fo = w_fill_at(z, 0.5 + 0.5 * n.y); e[i] = mix(fo, mix(reef_light_k.w < 0.0 ? 0.35 * fo : vec3(0.0), t.rgb / max(t.a, 1e-3) * now, smoothstep(0.0, 0.08, t.a)), k);
@@ -96,4 +97,20 @@ vec3 ao_own(float a, vec3 c, float living) {
 	if (reef_shade_deep <= 0.0) return own;
 	vec3 fall = mix(vec3(1.0, 1.25, 0.6), 1.6 - 0.9 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living);
 	return own * pow(vec3(clamp(a, 0.02, 1.0)), fall * reef_shade_deep);
+}
+// The sun in a closed-in spot. The screen's shade dims the soft light alone, and the sun is most of what lies on this reef: sunlit sand met a coral's foot in a knife line ("set down, not grown", four
+// critics, 26 Dec), and a gap between two corals stayed as light as its rim. Under water a good part of the sun comes scattered from all round it, and in so far as a spot is closed in it gets less of
+// that, too. a: the screen's shade there (1 = open), from: where it is darkest | where it begins, k: how much of the sun it takes (0 = true to a sun of one point), c: the paint. living 1: a paint's strongest colour
+// goes last, so the gap sinks into the paint's own deep colour; 0 (sand): its own colour, a little warm (a red brown one read as a stain or a fringe, and .8 in a paint as blood red and ink: two blind judges, 27 Dec). It knows all that stands there, animals too, and reads nothing new
+vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
+	return pow(vec3(1.0 - k * (1.0 - smoothstep(from.x, from.y, a))), mix(vec3(0.98, 1.05, 1.03), 1.4 - 0.55 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living));
+}
+// The water in front of a deep hollow glows too, and that light reaches its back wall from where the eye looks in: the hole under a big table coral is blue green, not black (two judges, 27 Dec). Everything
+// else in there is a product of small numbers (the shadow, the screen's shade, its power), so no share of those lifts it; this is a sum. lit: what the cast shadow lets through (1 = in the sun), c: the paint.
+// In the camera's units, for SPECULAR_LIGHT of the sun's pass. "shade_water" of a level's light, an art lever; 0 = none
+// It keeps to the thing's own hue, the water's blue green the more the greyer the thing is. A side turned from the sun counts as shade, whatever the shadow map says there: it flips along such a side, and the light lay in hard-edged patches (27 Dec)
+// fr: how much of the water's light the spot gets (the fill's ratio, its shade included). Only where little of that is left: on an open shade side it lay as milk over the dark (two judges, 27 Dec)
+vec3 shade_water(float lit, float ndl, vec3 c, float z, vec3 fr) {
+	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b)); vec3 w = w_fill_at(z, 0.5);
+	return reef_shade_water * (1.0 - 0.85 * smoothstep(0.12, 0.55, dot(fr, vec3(0.333)))) * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
 }

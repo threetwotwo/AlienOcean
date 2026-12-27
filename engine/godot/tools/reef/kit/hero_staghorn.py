@@ -26,15 +26,16 @@ CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m
 # gold, bluebell, lilac and rose (and the dome's violet) set by the garden's lead against the approved picture in the game's light, 24 Dec (c14.png)
 WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#feefb6"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#eab2bb"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#ead8fa"), "bluebell": ("#6050be", "#ac94fe", "#c4b1ff"), "blush": ("#bc5773", "#e7869b", "#f6c2bc")}      # blush = the pink of a coral that stands in blue shade: its pale tips hold half as much blue as red, so they do not turn violet (blind round 21)
 
-def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., **_):
+def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., lobe=0., base=.035, **_):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
+    lobe: how unevenly the crown reaches out (0 = an even dome). base: how far from the middle the outer stems leave the crust (m): twenty stems from one point starve each other.
     clear: an arm lower than this slope turns up, so the colony stands free of a round stone (22 Dec: low arms sank into a knoll and poke out of it)."""
     g = np.random.default_rng(seed); S = []; up = np.array([0, 1.0, 0])
-    inside = lambda p, m: (p[0] / W) ** 2 + (p[2] / D) ** 2 + (max(p[1], 0) / H) ** 2 < m
+    ph = seed * 1.7; inside = lambda p, m: (p[0] / W) ** 2 + (p[2] / D) ** 2 + (max(p[1], 0) / H) ** 2 < m * (1 + lobe * (np.sin(2 * np.arctan2(p[2], p[0]) + ph) + .6 * np.sin(3 * np.arctan2(p[2], p[0]) + 2 * ph)) * min(np.hypot(p[0], p[2]) / (.5 * W), 1)) ** 2      # lobe: a large crown reaches farther on some sides, or it is a ball
     def add(p, d, par, i, order, m): S.append(dict(P=[np.array(p, float)], d=K.unit(d), par=par, i=i, order=order, m=m, live=True, last=0, roll=g.uniform(0, 6.28), w=g.normal(size=3), gap=bud * g.uniform(.6, 1.2)))
     for k in range(stems):
         a = 2.399963 * k + g.uniform(-.25, .25); s = ((k + .35) / stems) ** .6; e = flat * s * 1.45      # lean from upright
-        add([np.cos(a) * .035 * s, -.02, np.sin(a) * .035 * s], [np.cos(a) * np.sin(e), np.cos(e), np.sin(a) * np.sin(e)], -1, 0, 0, g.uniform(.80, 1.0) ** 2)
+        add([np.cos(a) * base * s, -.02, np.sin(a) * base * s], [np.cos(a) * np.sin(e), np.cos(e), np.sin(a) * np.sin(e)], -1, 0, 0, g.uniform(.80, 1.0) ** 2)
     for t in range(120):
         P = np.concatenate([np.array(s["P"]) for s in S]); own = np.concatenate([np.full(len(s["P"]), j) for j, s in enumerate(S)]); T = cKDTree(P); n0 = len(S)
         for j in range(n0):

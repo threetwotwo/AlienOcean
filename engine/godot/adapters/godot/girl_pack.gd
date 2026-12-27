@@ -21,6 +21,8 @@ const FAR := {"0": [0.0, 4.5], "1": [4.5, 13.0], "2": [13.0, 0.0]}
 
 var breath := 0.4      # 0 empty .. 1 full (the brain's breathSignal), set by actor_rig.gd
 var push := 0.0        # 0 rest .. 1 as fast as she can swim: how hard the jets work
+var wash: JetWash = null
+var jet := -1.0        # 0..1 how fast the jets' fan turns, from what drives her (actor_rig.gd); under 0: nothing does, it follows push
 var air := 0.0         # 1 out of the water
 var open := 0.1; var _open_v := 0.0; var spin := 0.0; var draw_in := 0.0
 var swing := 0.0; var _swing_v := 0.0      # rad its foot stands off her back
@@ -93,7 +95,11 @@ func step(carried: Transform3D, dt: float) -> void:
 	if dt > 0.0:
 		var from: Transform3D = _was
 		for i in k: _tick(from.interpolate_with(x, float(i) / k), from.interpolate_with(x, float(i + 1) / k), h)
-	_was = x; _pose(carried, x); usec = Time.get_ticks_usec() - t0
+	_was = x; _pose(carried, x)
+	if jet >= 0.0 and dt > 0.0:
+		if wash == null: wash = JetWash.new(); add_child(wash)
+		wash.step(nozzles(), _v, jet * (1.0 - air), dt)
+	usec = Time.get_ticks_usec() - t0
 
 func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 	_t += h; var v := (x.origin - a.origin) / h; var acc := ((v - _v) / h).limit_length(30.0); _v = v; var b := x.basis
@@ -106,8 +112,8 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 	if absf(sway) > SWAY_MAX and not wild: sway = clampf(sway, -SWAY_MAX, SWAY_MAX); _sway_v = 0.0
 	_nod_v += (-140.0 * nod - 9.0 * _nod_v + clampf(-pull.z, -12.0, 12.0) * 2.2 - (b.inverse() * v).z * 5.0) * h; nod = clampf(nod + _nod_v * h, -0.35, 0.60)
 	# petals, fan, jets
-	var want := clampf(0.07 + 0.16 * breath + 0.80 * push, 0.0, 1.0); _open_v += ((want - open) * 60.0 - _open_v * 12.0) * h; open = clampf(open + _open_v * h, 0.0, 1.05)
-	draw_in += (0.10 + 0.9 * open - draw_in) * (1.0 - exp(-h / 0.7)); spin += (push - spin) * (1.0 - exp(-h / (0.35 if push > spin else 1.6)))
+	var want := clampf(0.07 + 0.16 * breath + 0.80 * push, 0.0, 1.0); var quick := 2.6 if jet >= 0.0 and want > open else 1.0; _open_v += ((want - open) * 60.0 * quick * quick - _open_v * 12.0 * quick) * h; open = clampf(open + _open_v * h, 0.0, 1.05)
+	draw_in += (0.10 + 0.9 * open - draw_in) * (1.0 - exp(-h / 0.7)); spin += (maxf(push * 0.25, jet) - spin) * (1.0 - exp(-h / (0.05 if jet > spin else 1.2))) if jet >= 0.0 else (push - spin) * (1.0 - exp(-h / (0.35 if push > spin else 1.6)))
 	_fan = fposmod(_fan + h * TAU * 1.1 * draw_in, TAU); _turn = fposmod(_turn + h * TAU * (0.05 + 2.4 * spin), TAU)
 	# the straps' loose ends
 	var n: int = TAIL.n; var drag := lerpf(TAIL_DRAG[0], TAIL_DRAG[1], air); var fall := lerpf(TAIL_FALL[0], TAIL_FALL[1], air); var away := b.z; var down := -b.y; var inv := x.affine_inverse()
@@ -121,6 +127,18 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 			var near := inv * p; var lie := _lie(near) + _puff(s, near.y); var rub := near.z < lie + 0.002; if near.z < lie: near.z = lie; p = _link(tail_p[i - 1], x * near, dir)
 			if rub: var again := inv * p; var more := _lie(again) + _puff(s, again.y) - again.z; if more > 0.0: p = _link(tail_p[i - 1], p + away * more * 1.4, dir)      # it lies on her jacket, not in it
 			var u := v + ((p - tail_p[i]) / h - v).limit_length(TAIL_FAST); tail_v[i] = u.lerp(v, 1.0 - exp(-TAIL_RUB * h)) if rub else u; tail_p[i] = p; dir = (dir * 0.35 + (p - tail_p[i - 1]) / TAIL.seg * 0.65).normalized()
+
+## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn. The jets are canted: outward, so that the water passes beside her
+## legs and not over them (straight back it lay on her trousers as two white stripes; Gary's film of 27 Dec), and a little up from her back
+const CANT := [0.82, 0.06]      # rad: outward (between her hip and the hand that steers), away from her back
+func nozzles() -> Array:
+	var out := []
+	for k in ["prop_l", "prop_r"]:
+		if part[0].has(k) and is_inside_tree(): var x: Transform3D = (part[0][k] as Node3D).global_transform.orthonormalized(); out.append([x.origin - x.basis.z * 0.016, _cant(-x.basis.z, k == "prop_l")])
+	return out
+
+func _cant(d: Vector3, left: bool) -> Vector3:
+	var b := global_transform.basis.orthonormalized(); var s: Vector3 = b.x * (part[0]["prop_l" if left else "prop_r"].global_position - part[0]["prop_r" if left else "prop_l"].global_position).dot(b.x); return (d + s.normalized() * tan(CANT[0]) + b.z * tan(CANT[1])).normalized()
 
 func _link(from: Vector3, p: Vector3, dir: Vector3) -> Vector3:      # one length away, and never folded back on the link before it
 	var w := p - from; if w.dot(dir) < 0.25 * w.length(): w += dir * (0.25 * w.length() - w.dot(dir) + 1e-5)

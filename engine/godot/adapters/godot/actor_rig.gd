@@ -66,14 +66,29 @@ func draw(alpha := 1.0) -> void:
 	mq.own_eyes = not head_visible and body.motor.act.kind == "aboard" and body.motor.act.phase == "seated" and mq.can_hide_head()      # at the sticks she sees her own arms and hands
 	mq.set_alpha(1.0 if mq.own_eyes else alpha)
 	if mq.skin_body != null and "on_land" in mq.skin_body: mq.skin_body.on_land = clampf(body.motor.swimmer.ground_walk_blend, 0.0, 1.0)      # (suit_room.gd) feet that stand stay where they stand
+	if mq.skin_body != null and "room" in mq.skin_body and mq.skin_body.room != null: mq.skin_body.room.ground = _by_her_hands()
 	if mq.skin_body != null and "in_air" in mq.skin_body: mq.skin_body.in_air = smoothstep(0.0, 0.12, (pose.headMat as Transform3D).origin.y - float(body.motor.swimmer.config.get("surface_y", 0.0))) if float(body.motor.swimmer.config.get("surface_y", 0.0)) > -900.0 else 1.0
 	if mq.skin_body != null and "rides" in mq.skin_body:      # in a vessel's cabin there is air, and it goes along with her
 		var ab = body.motor.act.aboard if body.motor.act.kind == "aboard" else null; var dry: float = ab.vessel.air_at((pose.headMat as Transform3D).origin) if ab != null and ab.vessel != null and ab.vessel.has_method("air_at") else 0.0
 		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
 	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
 		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)
-		pk.push = clampf((body.motor.swimmer.vel.length() - 0.6) / 4.2, 0.0, 1.0) * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
+		var sw = body.motor.swimmer; var swims := clampf((sw.vel.length() - 0.6) / 4.2, 0.0, 1.0)
+		if sw.jets: pk.jet = maxf(sw.jet_n, 0.0); swims = maxf(0.25 * swims, sw.jet_want)      # they push her (m02 jets): its petals open for what she asks, its fan turns as fast as it pushes; swimming by herself it only breathes a little harder
+		pk.push = swims * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
 	mq.apply(pose, head_visible)
+
+## (suit_room.gd) the ground or rock her arms may not give way into: what a hand's reflex reaches for or rests on, else the floor under it, if it is near
+const HAND_NEAR := 0.60      # m
+func _by_her_hands() -> Dictionary:
+	var out := {}
+	if wq == null or not pose.has("skel") or body.motor.act.kind == "aboard": return out
+	for s in ["l", "r"]:
+		var h: Vector3 = (pose.skel["hand_" + s] as Transform3D).origin; var r: Dictionary = brig.reflex_out.get(s.to_upper(), {})
+		if r.get("point") != null and float(r.get("w", 0.0)) > 0.0: out[s] = [r.point, r.normal]; continue
+		var f: Dictionary = wq.ray_down(h.x, h.z, maxf(h.y, body.motor.swimmer.pos.y) + 0.05, HAND_NEAR + 0.5)
+		if not f.is_empty() and h.y - float(f.position.y) < HAND_NEAR: out[s] = [f.position, f.normal]
+	return out
 
 func _capsule_from_pose() -> void:
 	## the body as a capsule from the head to the ankles (the fish school's perceived-actor shape, radius 0.25)

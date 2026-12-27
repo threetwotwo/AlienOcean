@@ -30,6 +30,7 @@ const RE_FULL := 400.0
 const TILT := 0.2094                      # rad, 12 deg (Gary 12 Nov 16:05Z: 25 swung the reflected horizon too far)
 const SP0 := 0.5                          # s: a spiralling bubble winds in between SP0 and SP1 of age
 const SP1 := 1.5
+const DRAFT_S := 1.2                      # s: the water a gulp of air drags up with it carries its bubbles on for this long (0.2.0)
 const P_ATM_M := 10.3                     # m of seawater per atmosphere
 # 4 eddies (bubbles v4 motion.py Water: u_rms 1 cm/s, L 0.3 m, Kolmogorov speeds), fixed so GPU and CPU agree
 const EDDY_U := 0.01
@@ -43,13 +44,13 @@ const EDDY_P := [1.3, 4.1, 2.2, 5.9]
 
 ## terminal rise speed (m/s) of a bubble of radius a_mm
 static func rise(a_mm: float) -> float:
+	if _la.is_empty():
+		for q in RISE_A.size(): _la.append(log(float(RISE_A[q]))); _lw.append(log(float(RISE_W[q])))
 	var la := log(clampf(a_mm, RISE_A[0], RISE_A[-1]))
-	for i in RISE_A.size() - 1:
-		var l0 := log(float(RISE_A[i])); var l1 := log(float(RISE_A[i + 1]))
-		if la <= l1:
-			var f := (la - l0) / (l1 - l0)
-			return 0.01 * exp(lerpf(log(float(RISE_W[i])), log(float(RISE_W[i + 1])), f))
+	for q in range(1, _la.size()):
+		if la <= _la[q]: return 0.01 * exp(lerpf(_lw[q - 1], _lw[q], (la - _la[q - 1]) / (_la[q] - _la[q - 1])))
 	return 0.01 * float(RISE_W[-1])
+static var _la := PackedFloat64Array(); static var _lw := PackedFloat64Array()      # the table's logarithms, taken once: this runs for every bubble born
 
 ## the jet's settling time (s): art stand-in, see the header
 static func jet_tau(a_mm: float) -> float:
@@ -89,12 +90,14 @@ static func eddy(p0: Vector3, w: float, t: float) -> Vector3:
 	return d
 
 ## the path without the water's drift, eddies or wake: jet settling to the rise
-static func base(p0: Vector3, v0: Vector3, w: float, tau: float, t: float) -> Vector3:
+## draft (m/s, 0.2.0): many bubbles let go together drag the water up with them and rise faster than each would alone; the
+## stream they made spreads and dies over DRAFT_S
+static func base(p0: Vector3, v0: Vector3, w: float, tau: float, t: float, draft := 0.0) -> Vector3:
 	var up := Vector3(0, w, 0)
-	return p0 + up * t + (v0 - up) * (tau * (1.0 - exp(-t / tau)))
+	return p0 + up * t + (v0 - up) * (tau * (1.0 - exp(-t / tau))) + Vector3(0, draft * DRAFT_S * (1.0 - exp(-t / DRAFT_S)), 0)
 
-static func base_y(y0: float, v0y: float, w: float, tau: float, t: float) -> float:
-	return y0 + w * t + (v0y - w) * tau * (1.0 - exp(-t / tau))
+static func base_y(y0: float, v0y: float, w: float, tau: float, t: float, draft := 0.0) -> float:
+	return y0 + w * t + (v0y - w) * tau * (1.0 - exp(-t / tau)) + draft * DRAFT_S * (1.0 - exp(-t / DRAFT_S))
 
 ## the wake's zigzag / spiral offset (m) at age t for a bubble of radius a (m) rising at w; ph from its seed
 static func wake(a: float, w: float, t: float, ph: float, spiral: bool, tau: float) -> Vector3:
@@ -115,13 +118,14 @@ static func grown(a0: float, z0: float, z: float) -> float:
 	return a0 * pow((P_ATM_M + maxf(z0, 0.0)) / (P_ATM_M + maxf(z, 0.0)), 1.0 / 3.0)
 
 ## age (s) at which the bubble's top reaches cap_y (Newton on the base path; the growth is small and taken at the cap)
-static func time_to_cap(y0: float, v0y: float, a_cap: float, w: float, tau: float, cap_y: float) -> float:
+static func time_to_cap(y0: float, v0y: float, a_cap: float, w: float, tau: float, cap_y: float, draft := 0.0) -> float:
 	var target := cap_y - a_cap
 	if y0 >= target: return 0.0
-	var t := maxf(0.0, (target - y0 - (v0y - w) * tau) / w)
+	var t := maxf(0.0, (target - y0 - (v0y - w) * tau - draft * DRAFT_S) / w)
 	for i in 12:
-		var f := base_y(y0, v0y, w, tau, t) - target
-		var df := w + (v0y - w) * exp(-t / tau)
+		var f := base_y(y0, v0y, w, tau, t, draft) - target
+		var df := w + (v0y - w) * exp(-t / tau) + draft * exp(-t / DRAFT_S)
+		if absf(f) < 1e-6: break      # there: the first guess is, unless the cap is near
 		if absf(df) < 1e-5: df = w
 		t = maxf(0.0, t - f / df)
 	return t
@@ -134,7 +138,7 @@ static func soft_cap(y: float, y_max: float, k: float) -> float:
 
 ## the full position (without the shared drift, which the shader adds as drift_now - drift0) at age t
 static func position(rec: Dictionary, t: float) -> Vector3:
-	var p := base(rec.p0, rec.v0, rec.w, rec.tau, t)
+	var p := base(rec.p0, rec.v0, rec.w, rec.tau, t, float(rec.get("draft", 0.0)))
 	p += eddy(rec.p0, rec.w, t)
 	var a_cap := float(rec.a_cap)
 	var y_max := float(rec.cap_y) - a_cap

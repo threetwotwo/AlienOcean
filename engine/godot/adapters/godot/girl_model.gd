@@ -67,8 +67,9 @@ func _load() -> bool:
 		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
-		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
+		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT, "fold_soft": 0.72}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
 		hands = ArmHold.new(bind)
+	if bind.has("hand_ball"): ball = [_v3(bind.hand_ball[0]), _v3(bind.hand_ball[1])]
 	mats["film"] = _mat("girl_light_glass", {"only_under": 1.0}); mats["film"].render_priority = 2      # after the underwater view (0) and the marine snow (1)
 	var inst: Node = (load(DIR + "girl.glb") as PackedScene).instantiate()
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
@@ -104,6 +105,7 @@ func _load() -> bool:
 				lods.push_front(m)
 				for k in (m.mesh as ArrayMesh).get_blend_shape_count(): shape[String((m.mesh as ArrayMesh).get_blend_shape_name(k))] = k
 			else: lods.append(m)
+			if m.find_blend_shape_by_name(&"ball_l") >= 0: swell.append(m)
 		elif part == "film":
 			m.visibility_range_end = FAR.LOD2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gear[nm] = m
@@ -151,6 +153,7 @@ func apply(bones: Dictionary) -> void:
 	super.apply(bones)
 	if not loaded: return
 	_hips_front()
+	_thumbs()
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
@@ -169,6 +172,22 @@ func _hips_front() -> void:
 		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
 		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
 		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
+
+## the ball of her thumb is a muscle: it swells as the thumb closes (tools/girl_light/hands.py BALL). By joints alone the skin there sinks in, and the palm of a hand that holds something looked hollow (Gary, 27 Dec 2026:
+## "Palm looks a bit funky still"). How far the thumb has closed is read from where its first bone points, whoever moved it
+const PALM_FLAT := 0.85      # so much of the palm's painted lines goes: pressed skin is smooth, and in the shade under a thumb they read as creases
+var swell: Array[MeshInstance3D] = []
+var ball: Array[Vector3] = []      # where that bone points in the open hand and in the shut one, her hand's frame
+var swollen := {"l": 0.0, "r": 0.0}
+func _thumbs() -> void:
+	if swell.is_empty() or ball.is_empty(): return
+	var a := ball[0]; var b := ball[1] - a
+	for s in swollen:
+		var y := _pose("hand_" + s).basis.inverse() * _pose("thumb_01_" + s).basis.y; if s == "r": y.x = -y.x
+		var t := smoothstep(0.0, 1.0, (y - a).dot(b) / b.length_squared()); if absf(t - float(swollen[s])) < 0.002: continue
+		swollen[s] = t
+		for m in swell: m.set_blend_shape_value(m.find_blend_shape_by_name("ball_" + s), t)
+		mats["hands"].set_shader_parameter("shut", Vector2(swollen.l, swollen.r) * PALM_FLAT)
 
 ## last of all the cloth: it follows the finished pose and moves nothing but itself
 func _cloth(dt: float) -> void:

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""crab.py 0.1.0: every true crab from one maker, on kit.py and the limbs of shrimp.py. A species is a record (records/<id>.json) read off a photograph from the front and one from above.
+The maker knows what every crab has: ONE broad shell (hull) whose middle section runs hind edge, back, brow, face, mouth field, breast; eyes on stalks in the brow's corners, two pairs of small feelers between them,
+two plates that close the mouth like doors, a pair of claws and four walking pairs that knee up beside the body and stand out sideways.
+usage: crab.py RECORD OUT [--seed N] [--shape]      frame, files and bones as shrimp.py; one unit = the width of the shell. Extra bones: polyp_<l|r> (what a boxer crab holds), polyp1..6 (its fingers in bunches)
+"""
+import numpy as np
+from kit import A, curve, leaf, lerp, noise, sheet, ss, tube, unit, _fn
+from shrimp import Shrimp, main, side
+
+class Crab(Shrimp):
+    SOLIDS = {'thorax': ['thorax'], 'polyp_l': ['polyp_l'] + ['polyp%d_l' % i for i in range(1, 7)], 'polyp_r': ['polyp_r'] + ['polyp%d_r' % i for i in range(1, 7)]}
+    def hull(s):
+        """sections from left to right, each the middle one drawn in: front, back, top, low = how far it reaches at each distance from the middle"""
+        from scipy.interpolate import CubicSpline
+        h = s.r['hull']; mid = A(h['middle'] + h['middle'][:1], float); t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]); t /= t[-1]; M = CubicSpline(t, mid, bc_type='periodic'); zc = h['belt']; F, B, T, L = (_fn(h[k]) for k in ('front', 'back', 'top', 'low')); f0, b0, t0, l0 = mid[:, 0].max(), -mid[:, 0].min(), mid[:, 1].max() - zc, zc - mid[:, 1].min(); half = h['half']
+        g = np.linspace(0, 1, 721); a = np.arctan2((M(g)[:, 1] - zc) / .3, M(g)[:, 0] / .45); O = CubicSpline(g, np.stack([np.where(np.cos(a) > 0, f0, b0) * np.cos(a), np.where(np.sin(a) > 0, t0, l0) * np.sin(a)], -1))      # toward the sides the face's hollows fill to a plain egg
+        def bare(u, v):
+            y = np.sin(np.pi * (u - .5)); q = np.abs(y); m = M(v % 1.); m = np.stack([m[..., 0], m[..., 1] - zc], -1); o = O(v % 1.); m = m + (o - m) * ss(q, .30, .85)[..., None]; x, z = m[..., 0], m[..., 1]; edge = np.sqrt(np.clip(1 - np.clip((q - .9) / .1, 0, 1) ** 2, 0, 1))
+            return np.stack([x * np.where(x > 0, F(q) / f0, B(q) / b0) * edge + h.get('shift', 0) * q ** 2, y * half, zc + h.get('sag', 0) * q ** 2 + z * np.where(z > 0, T(q) / t0, L(q) / l0) * edge], -1)
+        def f(u, v):      # every field of the shell stands up a little as a cushion, the lanes between them lie deep
+            P = bare(u, v); d = s.fields(P)[0]; C = A([0, 0, zc]); out = unit((P - C) * [1 / .45, 2., 1 / .25]); q = np.exp(-((np.abs(P[..., 1]) - s.r['eye']['root'][1]) / .075) ** 2 - ((P[..., 0] - .40) / .10) ** 2 - ((P[..., 2] - .915) / .05) ** 2); return P + out * (h.get('cushion', .020) * (1 - np.exp(-np.clip(d, 0, 1) / .022)) - .045 * q)[..., None]      # and the eye's stalk rises from a hollow
+        s.bare = bare; s.names = [n.strip('_') for c in ('top', 'face') for n, _ in s.r['fields'][c]]; return f
+    def fields(s, P, warp=.007):
+        """the shell's fields and how deep a point lies in one (0 = on the lane between two), and which: a shell's marks follow the organs under it, so they are the animal's own map (record: fields), from above (x, y) and on the face (y, z)"""
+        F = s.r['fields']; w = [warp * noise(P * 6, 60 + i) for i in range(3)]; x, y, z = P[..., 0] + w[0], np.abs(P[..., 1]) + w[1], P[..., 2] + w[2]; edge = .888 - .05 * (y / .5) ** 2; front = (z < edge) & (x > .06 + .1 * (y < .3)); low = (z < .70) & ~front; best = np.full(x.shape, -1.); who = np.full(x.shape, -1); k = 0
+        for c, a, b, on in (('top', x, y, ~front & ~low), ('face', y, z, front)):
+            for name, q in F[c]:
+                q = A(q, float); m = q.mean(0); d = None; free = name[-1] == '_'
+                for p0, p1 in zip(q, np.roll(q, -1, 0)):
+                    if free and c == 'top' and p0[1] <= 1e-9 and p1[1] <= 1e-9 or free and c == 'face' and p0[0] <= 1e-9 and p1[0] <= 1e-9: continue      # open to its mirror twin
+                    n = A([-(p1 - p0)[1], (p1 - p0)[0]]); n /= np.linalg.norm(n) + 1e-9; n = n if (m - p0) @ n > 0 else -n; e = (a - p0[0]) * n[0] + (b - p0[1]) * n[1]; d = e if d is None else -.012 * np.logaddexp(-d / .012, -e / .012)
+                d = np.where(on, d, -1.); who = np.where(d > best, k, who); best = np.maximum(best, d); k += 1
+        brim = np.where((x > .05) & (y > .2), np.abs(z - edge) - .004, 1.); return np.minimum(best, brim), np.where(best > 0, who, -1), front, low
+    def make(s):
+        r = s.r; add, bone = s.add, s.bone; bone('root', None, (0, 0, 0)); bone('thorax', 'root', (0, 0, r['hull']['belt'])); H = s.hull(); s.shell = H
+        add('hull', H, 72, 96, 'thorax', 'hull', thin=.05, dens=1.25, least=(16, 20))
+        for sd, q in ((1, '_l'), (-1, '_r')):
+            sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
+            e = r['eye']; e0, e1 = side(e['root'], sd), side(e['at'], sd); rr = e['r']; d = unit(e1 - e0); bone('eye' + q, 'thorax', e0); full = np.linalg.norm(e1 - e0) + rr; h = 1 - 2 * rr / full
+            def ball(t, rr=rr, full=full, h=h): x = np.clip((t - h) * full, 0, 2 * rr); return np.where(t < h + .10 * rr / full, 0, np.sqrt(np.clip(rr ** 2 - (x - rr) ** 2, 1e-9, None)))
+            stalk = lambda t, rr=rr, h=h: rr * lerp(*e['stalk'], ss(t, .2 * h, h + .1)); add('eye' + q, tube([e0, lerp(e0, e1, .5) + [0, 0, .01], e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, 'eye' + q, 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), info=dict(sd=sd, c=e1, r=rr, edge=h + .55 * rr / full))
+            # small feelers: the inner pair folded and flicking, the outer a hair
+            f = r['antennule']; rad = f['r']; nm = ['feeler', 'feelerb', 'feelerc']
+            for j, n, fn, span, L, _ in s.limb('feeler', sd, nm, f['line'], [(rad[j], rad[j + 1]) for j in range(3)], 'feeler'): add(n, fn, 8, 10, n, 'feeler', share=sh(nm[j]), thin=.4, dens=.8, info=dict(span=A(span) / L))
+            f = r['antenna']; a, b = (side(p, sd) for p in f['foot']); bone('horn' + q, 'thorax', a); add('hornfoot' + q, tube([a, lerp(a, b, .5), b], f['r'], ends=(.3, .3)), 8, 12, 'horn' + q, 'horn', share=sh('hornfoot'), dens=.8); s.whip('whipd', sd, f['whip']['line'], f['whip']['r'], 'whip', 'horn' + q, 3, sh('whipd'), 24)
+            # the mouth's doors: a broad plate, and the palp that hangs from its corner
+            for j, w in enumerate(r['mouth']): n = 'palp%d' % (j + 1); bone(n + q, 'thorax' if j == 0 else 'palp%d%s' % (j, q), side(w['line'][0], sd)); add(n + q, tube([side(p, sd) for p in w['line']], w['r'], lambda t, w=w: _fn(w['r'])(t) * w['flat'], unit(side(w['up'], sd)), 2.4, (.3, .35)), 18, 18, n + q, 'palp', thin=.25, share=sh(n), dens=.9, info=dict(j=j))
+            for key, l in r['limbs'].items():
+                nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]; fat = l.get('high', 1.3)
+                if key[:3] == 'leg': j_ = s.rng.normal(0, .035, 2); pts[3] = pts[3] + [*j_, 0]; pts[4] = pts[4] + [*j_, 0]
+                for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key, high=fat, stout=True):
+                    add(n, fn, (16, 11, 14, 12)[j], 16, n, 'limb', share=sh(nm[j]), thin=(.2, .2, .25, .35)[j], dens=.9, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, long=L, beads=False))
+                    if l.get('pincer') and j == len(l['r']) - 1:
+                        r0 = l['r'][j][0]; out = unit(np.cross(d, [0, 1., 0])) * r0; n2 = key + 'e' + q; bone(n2, nm[j - 1] + q, a + out * .9); add(n2, tube([a + out * 1.0 - d * r0 * .5, lerp(a, b, .5) + out * 2.1, b + out * .9], [r0 * .72, r0 * .70, r0 * .45, r0 * .15], ends=(.12, .08)), 9, 9, n2, 'limb', share=sh(key + 'e'), thin=.35, dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, long=L, beads=False))
+                h0, r0, k2 = side(pts[0], sd), l['r'][0][0], unit(side(pts[1] - pts[0], sd)); inn = side([pts[0][0] * .8, pts[0][1] - .16, pts[0][2] - .05], sd); add(key + 'hip' + q, tube([inn, lerp(inn, h0, .62) - [0, 0, .015], h0 + k2 * r0 * .9], [r0 * 1.7, r0 * 1.55, r0 * 1.1], ends=(.1, .10)), 10, 14, 'thorax', 'limb', share=sh(key + 'hip'), thin=.15, dens=.7, least=(3, 5), info=dict(key=key, j=-1, span=A([0., 0.]), long=1., beads=False))
+            if 'polyp' in r: s.polyp(r['polyp'], sd, q, sh)
+        return s
+    def polyp(s, a, sd, q, sh):
+        """the small anemone a boxer crab holds in each claw: a soft column, pinched where it is held, a disc, and fingers in rings that lean out"""
+        o, ax = side(a['at'], sd), unit(side(a['way'], sd)); e1 = unit(np.cross(ax, [0, 0, 1.])); e2 = np.cross(ax, e1); bone, add = s.bone, s.add; bone('polyp' + q, r_ := s.r['polyp']['held'] + q, o); cr = a['column']; rng = np.random.default_rng(s.seed + 40 + (sd < 0)); up = a['long']
+        add('polyp' + q, tube([o - ax * up * .45, o, o + ax * up * .55], [(0, cr * 1.05), (.25, cr * 1.0), (.45, cr * .62), (.62, cr * 1.0), (.85, cr * 1.7), (1, cr * 1.5)], ends=(.2, .16)), 22, 22, 'polyp' + q, 'polyp', clear=True, thin=.6, share=sh('polyp'), dens=.9, least=(5, 8), info=dict(k=0))
+        top = o + ax * up * .42; k = 0
+        for i in range(6): bone('polyp%d%s' % (i + 1, q), 'polyp' + q, top)
+        for ring, (n, lean, long, r0) in enumerate(a['rings']):
+            for i in range(n):
+                w = (i + .5 * (ring % 2) + rng.normal(0, .12)) / n * 2 * np.pi; out = e1 * np.cos(w) + e2 * np.sin(w); le = np.deg2rad(lean + rng.normal(0, 7)); d = ax * np.cos(le) + out * np.sin(le); L = long * (1 + rng.normal(0, .10)); p0 = top + out * cr * min(1.45, .3 + 1.2 * np.sin(min(le, 1.57))) - ax * .012 * ring; bend = unit(rng.normal(size=3)) * L * .20 - A([0, 0, 1.]) * L * a['hang']
+                own = 'finger%d' % (k % 3); name = own if sd > 0 and k < 3 else 'f%d_%d%s' % (ring, i, q); b = 'polyp%d%s' % (int(w / (2 * np.pi) * 6) % 6 + 1, q)
+                add(name, tube([p0 - d * .02, p0 + d * L * .4 - bend * .35, p0 + d * L * .75 + bend * .25, p0 + d * L + bend * 1.6], [(0, r0 * .9), (.3, r0), (.7, r0 * .74), (.92, r0 * .52), (1, r0 * .46)], ends=(.05, .14)), 10, 6, ([b, b], [0., .5]) if 0 else b, 'finger', clear=True, thin=lambda u, v, P: .55 + .4 * u, share=None if name == own else own, dens=1., least=(3, 4), info=dict(long=L)); k += 1
+
+if __name__ == '__main__': main(Crab)
