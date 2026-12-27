@@ -15,6 +15,8 @@
 ##   T14 a warm place ("places") of the garden is stronger than its plain sun, or it does nothing; one that does not say "sunny" keeps the drifting shade, and every place's sun is read in the shader
 ##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
 ##      sand throws back up is told (SunMap.gap_share), and no jump where the sea's clock wraps
+##   T23 "cloud_sand": the picture of a place's reefs is 1 on a stone and 0 on sand 5 m from it, and knows nothing of what lies buried; a level that does not say it keeps its shade on the sand
+##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
 extends SceneTree
@@ -28,7 +30,7 @@ func _init() -> void:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
 		if not j is Dictionary: wrong.append(f); continue
 		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
-		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t", "cloud_edge", "beam_soft"]: wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_sand", "cloud_m", "cloud_at", "cloud_t", "cloud_edge", "beam_soft"]: wrong.append("%s: %s" % [f, k])
 	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
 	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
 	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
@@ -70,6 +72,14 @@ func _bounce(level: Node) -> void:
 	var open_: Array[float] = []
 	for w: Dictionary in [{"shade_open": 0.2}, {"neutral": 20.0}]: WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); wr.apply(-1.0); open_.append(snappedf(1.0 - wr.light.shadow_opacity, 0.001)); WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	_say("T18 scattered sun in the shadows of the place that asks: %s, in another's none: %s" % open_, open_ == [0.2, 0.0])
+	SunMap.reefs = {}; var box := BoxMesh.new(); box.size = Vector3(6, 4, 2); SunMap.stand(Transform3D(Basis.IDENTITY, Vector3(4, 0, 2)) * box.get_faces(), func(_x: float, _z: float) -> float: return 0.0)      # half in the sand
+	SunMap.stand(Transform3D(Basis.IDENTITY, Vector3(-20, -3, -15)) * box.get_faces(), func(_x: float, _z: float) -> float: return 0.0)      # and one that lies under it
+	var pic := SunMap.reef_picture(SunMap.reefs.keys()); SunMap.reefs = {}; var seen: Array = []; var o: Vector4 = pic[1]
+	for w: Vector2 in [Vector2(4, 2), Vector2(6.5, 2), Vector2(4, 8.5), Vector2(-1, -5)]:
+		var u: Vector2 = (w - Vector2(o.x, o.y)) / o.z * SunMap.REEF_PX; seen.append(snappedf((pic[0] as Image).get_pixel(clampi(int(u.x), 0, 255), clampi(int(u.y), 0, 255)).r, 0.1))
+	seen.append(o.x > -10.0)
+	SunMap.set_level({"clouds": 0.8}, Transform3D.IDENTITY, level); var unsaid: float = SunMap.level.cloud_sand; SunMap.drop_level(level)
+	_say("T23 shade of the gaps on a stone, near its end, 5.5 m beside it, 7 m off: %s (1, 1, 0, 0, and a buried stone is none); on sand if a level says nothing: %.1f (1)" % [seen, unsaid], seen == [1.0, 1.0, 0.0, 0.0, true] and unsaid == 1.0)
 	var nz := [WorldRoot.light_neutral_z]
 	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
@@ -167,5 +177,17 @@ func _gaps() -> void:
 	SunMap.set_level({"places": [{"at": [0, 0, -9]}, {"at": [0, 0, -9], "sunny": 1.0}]}, Transform3D.IDENTITY, self)
 	_say("T14 a place keeps the shade off only if it says so: %s" % [SunMap.level.sunny], SunMap.level.sunny == [0.0, 1.0] and code.contains("max(gap(e) * (1.0 - shut), open)"))
 	SunMap.drop_level(self)
+	# T24: the tall fans within 8 m of where she starts have the sun from foot to tip at every moment (the least the slow lobes of a place's rim leave it is .77 of its r)
+	var at0: Array = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")).spawn.at; var least := 1.0; var fans := 0
+	for q: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/scene.json")) as Dictionary).reef:
+		if not String(q.file).contains("_fan_tall"): continue
+		for f: Array in q.at:
+			if Vector2(f[3] - at0[0], f[7] - at0[1]).length() > 8.0: continue
+			fans += 1
+			for up_m: float in [0.0, 1.0, 2.0]:
+				var in_: Vector2 = enter.call([f[3], f[7], f[11] + up_m]); var open := 0.0
+				for z: Dictionary in g.places: open = maxf(open, float(z.get("sunny", 0.0)) * (1.0 - smoothstep(0.35, 1.0, in_.distance_to(enter.call(z.at)) / (0.77 * float(z.r)))))
+				least = minf(least, open)
+	_say("T24 the %d tall fans at her start keep %.2f of their sun in the deepest drifting shade" % [fans, least], fans == 2 and least > 0.9)
 	var base := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.base)
 	for q: Dictionary in g.get("places", []).filter(func(q: Dictionary) -> bool: return float(q.get("sunny", 0.0)) >= 0.0): _say("T14 the garden's warm place at %s: %.1f x plain sun, over its %.1f" % [q.at, q.k, base], float(q.k) > base)

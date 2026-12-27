@@ -71,4 +71,14 @@ func _initialize() -> void:
 	run(5.0, calm); var quick := 0; up = false
 	for i in 900: tick({"aboard": true, "run": 1.0}); if (m.breath > 0.0) != up: up = not up; quick += int(up)
 	ok(quick >= 11 and quick <= 16, "C10 after a sprint %d beats in 15 s" % quick); ok(jump < 1.0, "C11 nothing moves faster than it may: %.2f of the limit (%s)" % [jump, worst])
+	# she calls it from outside (core/m09_vessel/ship_comes.gd says when)
+	her = Vector3(0, -1, 50); run(60.0); var slept: bool = m.state == Mind.ASLEEP; m.answers(); var flash := 0; var bright := false
+	for i in 150: tick({"called": 1} if fault != "unheard" else {}); if (m.lamps > 0.6) != bright: bright = not bright; flash += int(bright)
+	ok(slept and flash >= 2 and m.state != Mind.ASLEEP, "C12 called in its sleep it wakes and flashes %d times" % flash)
+	run(4.0, {"called": 2} if fault != "unheard" else {}); ok(m.ears.x > 0.1 and m.ears.y > 0.1 and m.lamps > 0.9 and absf(m.turn) < 0.01, "C12 on its way it is all ears (%.2f), lamps on, and leaves the turning to its way" % m.ears.x)
+	var n0: int = m.nods; var low := 0.0; m.arrives()
+	for i in 120: tick(); low = minf(low, m.pose.x)
+	ok(m.nods == n0 + 1 and low < -0.03, "C12 there it bows once, %.1f degrees" % rad_to_deg(-low)); run(3.0); var sway := 0.0; m.refuses()
+	for i in 120: var y1 := yaw; tick(); sway = maxf(sway, absf(m.pose.y)); y1 = 0.0
+	ok(sway > 0.01, "C12 where it can't go it shakes its head, %.1f degrees" % rad_to_deg(sway))
 	print("SHIP MIND ", fails, " failed"); quit(1 if fails else 0)
