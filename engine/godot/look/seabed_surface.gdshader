@@ -152,7 +152,7 @@ void fragment() {
 	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin.y = 0.0;      // UV.x -1 = bare stone grown into a coral's or a shell's file (tools/reef/kit/giant_clam.py): no living coat on it
-	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = nub * coral_fuzz(dot(lobe_n, VIEW), eye_m) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
+	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(lobe_n, VIEW), eye_m, nub) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = w_up(wnorm);
@@ -193,7 +193,7 @@ void light() {
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), life_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION * smoothstep(0.0, 0.35, dot(sun_k, vec3(0.333))), ndl_r, ALBEDO / fr, z);      // (lit = what comes through the shadow map AND the clouds AND the gap: a grain that turned to the sun where a gap or a cloud took it got neither light and stood there as a black dot, 27 Dec)
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z);
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_skin.x) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;

@@ -123,9 +123,9 @@ void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 // The coat of fuzz: polyps' arms and cilia a fraction of a mm long stand on every living coral. Looked at straight on you see between them to the dark, rich skin; along the outline you look through many of them,
 // so there the coral is pale and bright (film stills: a lobe's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8; garden thread, 25 Dec 2026).
 // share of the view the fuzz fills: Beer's law through a coat of depth life_fuzz whose hairs also stand closer the more you look along them. Where a pixel holds a good part of an arm it goes to the arm's own mean, so no outline is drawn far off
-float coral_fuzz(float nv, float d) {      // d: metres to the eye. With the grain the coat has no bright edge up close: a pale rim round a dark middle is a cell
+float coral_fuzz(float nv, float d, float thick) {      // d: metres to the eye. With the grain the coat has no bright edge up close: a pale rim round a dark middle is a cell. thick: x its usual thickness, inside the power, so that the coat never hides more than all of the skin (times the share, a skin seen along itself went under nothing and stood there in black dots, 27 Dec)
 	float w = fwidth(nv); nv = clamp(nv, mix(0.3, 0.58, min(life_grain, 1.0) * (1.0 - smoothstep(2.0, 8.0, d))), 1.0); nv *= nv;
-	return mix(1.0 - exp(-life_fuzz / (nv * nv)), min(2.0 * life_fuzz, 0.5), smoothstep(0.4, 1.0, w));
+	return mix(1.0 - exp(-thick * life_fuzz / (nv * nv)), min(2.0 * thick * life_fuzz, 0.5), smoothstep(0.4, 1.0, w));
 }
 // deeper in its own hue the darker it is, a rose less than the others: at full depth the lit pinks went to signal red (garden thread, 25 Dec)
 // the warm paints were mixed for a water that ate their red; the garden's gives it back (a level's "red" 1), so a gold went orange and a rose to signal red: a seventh of the red goes, and they deepen less
