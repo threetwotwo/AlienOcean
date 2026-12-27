@@ -94,6 +94,7 @@ suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --
 # a shader hands over at most 31 values on an Apple chip, 32 here (27 Dec: the corals' had 32, the garden crashed on the Mac alone)
 # what is kept on disk between two starts is what was made (27 Dec: the garden loads in a third of the time)
 suite kept $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_kept.gd
+suite place_numbers "$G" --headless --path . --script res://tests/test_place_numbers.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
 suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh
