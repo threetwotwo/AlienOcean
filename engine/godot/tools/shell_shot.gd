@@ -3,7 +3,7 @@
 ## LIVE=file: stays open; when that file appears it takes the next order from it, KEY=value lines (CAMS, OUT, MOOD, WALK, PAIR, FRAMES, WHO, FOVLESS), reads mesh and scripts afresh, and removes it; QUIT=1 ends it
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_shot.gd
 extends SceneTree
-const AT := {"side": [Vector3(-1, 0.22, -0.05), 0.31], "q": [Vector3(-0.75, 0.35, -0.8), 0.31], "front": [Vector3(-0.12, 0.25, -1), 0.40], "face": [Vector3(-0.5, 0.25, -0.9), 0.24], "back": [Vector3(-0.6, 0.4, 0.8), 0.31], "top": [Vector3(-0.15, 1, -0.3), 0.42], "low": [Vector3(-0.8, 0.02, -0.7), 0.40], "meet": [Vector3(-0.7, 0.5, -0.8), 1.2], "far": [Vector3(-0.7, 0.5, -0.8), 3.0]}      # way to the eye, metres off
+const AT := {"side": [Vector3(-1, 0.22, -0.05), 0.31], "q": [Vector3(-0.75, 0.35, -0.8), 0.31], "front": [Vector3(-0.2, 0.22, -1), 0.27], "face": [Vector3(-0.5, 0.25, -0.9), 0.24], "back": [Vector3(-0.6, 0.4, 0.8), 0.31], "top": [Vector3(-0.15, 1, -0.3), 0.42], "low": [Vector3(-0.8, 0.02, -0.7), 0.40], "meet": [Vector3(-0.7, 0.5, -0.8), 1.2], "far": [Vector3(-0.7, 0.5, -0.8), 3.0]}      # way to the eye, metres off
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 var idle := false
 var wr: WorldRoot; var cam: Camera3D; var a: Array = []; var cams := _env("CAMS", "side,q,front").split(","); var frames := int(_env("FRAMES", "0")); var ci := -1; var wait := 3; var n := 0; var t := 0.0; var y := 0.0

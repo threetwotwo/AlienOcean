@@ -34,7 +34,7 @@ class Surface:
     def across(s, v): return np.where(v <= .5, v * 2 * (1 - s.inner), 1 - (1 - v) * 2 * s.inner)      # where v lies in the picture: the face nobody sees takes less of it
     def along(s, x): return np.where(x <= 1 - s.inner, x / (2 * (1 - s.inner)), 1 - (1 - x) / (2 * s.inner))
     def rows(s, k):
-        n = max(int(round(s.n / k)), s.least[0]); return np.linspace(0, 1, n + 1)
+        n = max(int(round(s.n / k)), s.least[0]); u = np.linspace(0, 1, n + 1); return lerp(u, .5 - .5 * np.cos(np.pi * u), .8)      # rows gather at both ends, where an outline turns fastest: evenly spaced, every tip was a cut corner
 
 def _volume(P):
     V = P.reshape(-1, 3) - P.mean((0, 1)); F = grid(P.shape[0], P.shape[1], False); return np.einsum('ij,ij->', V[F[:, 0]], np.cross(V[F[:, 1]], V[F[:, 2]]))
@@ -71,7 +71,7 @@ def leaf(axis, across, lo, hi, camber=0., curl=0., teeth_lo=None, teeth_hi=None)
     c = axis if callable(axis) else curve(axis); lo, hi, camber, curl = _fn(lo), _fn(hi), _fn(camber), _fn(curl); across = unit(A(across, float))
     def mid(u, b):
         d = c.d(u); w = unit(across - d * (d @ across)[..., None]); n = np.cross(d, w); a = curl(u)[..., None]; w, n = w * np.cos(a) + n * np.sin(a), n * np.cos(a) - w * np.sin(a)
-        x = lerp(-lo(u), hi(u), (b + 1) / 2)
+        x = lerp(-lo(u), hi(u), (b + 1) / 2) * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 14, 0, 1))      # both ends close in a round
         if teeth_lo: x = x - teeth_lo(u) * np.clip(-b, 0, 1) ** 9
         if teeth_hi: x = x + teeth_hi(u) * np.clip(b, 0, 1) ** 9
         return c(u) + w * x[..., None] + n * (camber(u) * (1 - b ** 2))[..., None]
@@ -169,13 +169,12 @@ def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):
     return got / most
 
 to_game = lambda V, k=1.: np.stack([-V[..., 1], V[..., 2], -V[..., 0]], -1) * k
-def solids(mesh, bones, groups, size, most=26):
+def solids(mesh, bones, groups, size, most=120):
     """what can be touched: one convex body a group {bone: [bones whose skin it wraps]}, in game metres from that bone's joint"""
-    from scipy.spatial import ConvexHull
     V, J, W = mesh[0], mesh[5], mesh[6]; names = list(bones); main = J[np.arange(len(J)), W.argmax(1)]; out = []
     for b, own in groups.items():
-        P = to_game(V[np.isin(main, [names.index(o) for o in own])] - A(bones[b][1], float), size); P = P[ConvexHull(P).vertices]; keep = [int(P[:, 1].argmax())]; far = np.full(len(P), 9.)
-        while len(keep) < min(most, len(P)): far = np.minimum(far, np.linalg.norm(P - P[keep[-1]], axis=1)); keep.append(int(far.argmax()))
+        P = to_game(V[np.isin(main, [names.index(o) for o in own])] - A(bones[b][1], float), size); k = np.arange(most) + .5; z = 1 - 2 * k / most; w = k * 2.399963; D = np.stack([np.sqrt(1 - z * z) * np.cos(w), np.sqrt(1 - z * z) * np.sin(w), z], -1)
+        P = P - P.mean(0) * 0; Q = P / (P.std(0) + 1e-6); keep = sorted(set((Q @ D.T).argmax(0).tolist()))      # the outermost point each way round, measured in the shape's own stretch: a flat claw keeps its rim
         out.append(dict(bone=b, points=np.round(P[keep], 5).ravel().tolist()))
     return out
 def glb(path, name, mesh, bones, size, extras, pics=()):
