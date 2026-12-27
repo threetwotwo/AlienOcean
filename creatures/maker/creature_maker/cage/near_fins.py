@@ -32,6 +32,10 @@ LIES_OFF = 0.0045    # ESTIMATE (body lengths, a millimetre on a hand-long fish)
 LIES_FROM = 0.04, 0.35      # DEFAULT: ... from this share of a ray's length (none) to this (all of it)
 
 
+TAIL_RODS = False      # a tail's soft rays are flat and drawn (fins.py: wedges, strands, slashes, and their relief): each laid on its sheet as a ridge a hair high as well, their edges came through the skin
+                       # as white slivers that began in one line at the fleshy root (a triggerfish's tail, close from the side, 27 Dec). False: none; True plants the fault again
+
+
 def _grid(f):
     """the card as rows x columns: points, place in the atlas, T."""
     V = np.asarray(f['V'], float); T = np.asarray(f['T'], float); md = f.get('median') or f.get('fan')
@@ -119,7 +123,7 @@ def refine(f, name, flat=False, body=None, form=None):
     S = _shares(np.tile(cu, ROWS), np.repeat(ru, nc), R, M)
     # the rays: every one a rod (fins.ray_strands on the fine sheet), kept to the stations that hold its curve
     fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show, sp); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
-    if len(tb['V']):
+    if len(tb['V']) and (TAIL_RODS or name != 'caudal'):
         tu, tt = tb['UV'][:, 0], np.asarray(tb['T'], float); c = np.clip(tu, 0, 1) * (M - 1); tcol = t[:, np.clip(np.round(tu * (nc - 1)).astype(int), 0, nc - 1)]
         rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)
         lie = cKDTree(G_.reshape(-1, 3)).query(np.asarray(tb['V'], float))[1] % G_.shape[1] / k_; S = vstack([S, _shares(np.interp(lie, np.arange(nc), cu), rr, R, M)]).tocsr()      # (a fork lies on its neighbours' web: it goes with the web it lies on, or its tips stood out of a folded fin as spikes)
