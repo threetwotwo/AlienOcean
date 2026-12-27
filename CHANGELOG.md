@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A plate coral throws a shadow as finely cut as itself (27 Dec, water and light thread; seen by the garden's picture thread beside the green plates on the way out)
+- What you will see: from a few steps away the shadow of a plate, table or shelf coral on open sand keeps its small frills; it had been cut into teeth of 10 to 20 cm.
+- CAUSE: such a coral threw the shadow of a shape one or two levels coarser than the one drawn (1,100 triangles for a plate 3.6 m wide). Now it throws the level that is drawn, close by the second (`world_dress/reef_cell.gd` _light_copy). `tests/test_reef_cast.gd` RC6. Not timed on the Mac.
+- NOT CURED HERE: the rim of that shadow is still knife-sharp in some spots. That is a fault of Godot 4.7 and 4.7.1: how soft a sun shadow is depends on where in the world the eye is (`range_begin`, renderer_scene_cull.cpp). Mended in Godot 4.7.2.
+
 ## The soft light reaches sand and rock higher than its grid (27 Dec, water and light thread; seen by the ships thread as a hard zigzag on the way out's sand)
 - What you will see: the sand of the way out no longer turns brown and dark along a zigzag line, and what stands more than 2.6 m over a place's floor has its share of the light from the water.
 - CAUSE: the live grid of light points has eight layers up to 2.6 m over the floor. Where the ground is higher every point of a column lies inside it, so materials took it for a crack no light gets into (.35 of the open water's light).
