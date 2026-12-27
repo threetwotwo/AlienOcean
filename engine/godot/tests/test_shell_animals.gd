@@ -4,7 +4,7 @@
 ## than 1 mm inside it; standing still, no foot steps; one tick costs under 0.4 ms (headless, this machine); two animals of one kind don't move as one.
 ## Run: godot --headless --path . --script res://tests/test_shell_animals.gd     (-- --fault slide: the feet are dragged along, must FAIL)
 extends SceneTree
-const WHO := {"harlequin_shrimp": {"tris": [26000, 6500, 2500], "far": "flap_l", "solids": 6, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}}
+const WHO := {"harlequin_shrimp": {"tris": [36500, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}}
 var who := ""; var row := {}
 var bad := 0
 func _initialize() -> void: _run.call_deferred()

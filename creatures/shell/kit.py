@@ -1,4 +1,4 @@
-"""kit.py 0.1.0: what every animal in a jointed shell shares (harlequin.py; crabs next).
+"""kit.py 0.1.0: what every animal in a jointed shell shares (shrimp.py; crabs next).
 An animal is a list of Surfaces, each closed and each a formula P(u, v): u along the piece, v once round it. The formula gives every detail level, the colour and the relief,
 so all levels are one shape. Two makers cover all of it: tube() = a limb, sheet() = a plate with two faces (shell over the back, petal, claw, fan), both bent as you like.
 A bone sits at every living joint; pieces are rigid between joints, as a shell is, and slide over the soft body under them.
