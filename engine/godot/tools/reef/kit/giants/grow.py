@@ -51,7 +51,7 @@ def rock_at(stands, file):
     return lambda x, z: sand(x, z) + np.maximum(over(x, z), 0), over
 
 def drape(T, rock):
-    """roots that meet a rock lie on its faces: every line that runs near one is stepped closely and held off the stone square to its face (held by height alone it cut through every steep side, and only slivers of it showed)"""
+    """roots that meet a rock lie on its faces: every line that runs near one is stepped closely and held off the stone square to its face (held by height alone it cut through every steep side, and only slivers of it showed; sunk in by a fifth it drowned in the stone's own knobs and came out again under its brow as pegs)"""
     e = .12; done = 0
     for c in T.C:
         if c.tag not in (0, 3) or len(c.P) < 4 or c.P[:, 1].min() > 3: continue
@@ -60,9 +60,12 @@ def drape(T, rock):
         k = np.linspace(0, len(c.P) - 1, 4 * len(c.P) - 3); i = np.arange(len(c.P)); f = lambda a: np.interp(k, i, a); X = np.stack([f(c.P[:, 0]), f(c.P[:, 1]), f(c.P[:, 2])], 1); r = f(c.r); m = f(near.astype(float))[:, None]; m = np.minimum(m * 2, 1); d = np.clip(f(c.P[:, 1] - g), -1.2, .9)
         for turn in range(3):
             h = T.ground(X[:, 0], X[:, 2]); n = np.stack([T.ground(X[:, 0] - e, X[:, 2]) - T.ground(X[:, 0] + e, X[:, 2]), np.full(len(X), 2 * e), T.ground(X[:, 0], X[:, 2] - e) - T.ground(X[:, 0], X[:, 2] + e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
-            Q = np.c_[X[:, 0], h, X[:, 2]] + n * np.where(d > -.8 * r, np.maximum(d, -.22 * r), d)[:, None] if turn == 0 else X + n * np.clip((h - .30 * r - X[:, 1]) * n[:, 1], 0, .5)[:, None] * (d > -.8 * r)[:, None]; X = X * (1 - m) + Q * m
+            Q = np.c_[X[:, 0], h, X[:, 2]] + n * np.where(d > -.38, np.maximum(d, .15 * r + .02), d)[:, None] if turn == 0 else X + n * np.clip((h + .10 * r + .015 - X[:, 1]) * n[:, 1], 0, .5)[:, None] * (d > -.38)[:, None]; X = X * (1 - m) + Q * m
             for _ in range(5): X[1:-1] += .5 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1])
-        c.P, c.r = even(X, .16, r); c.out = None; done += 1
+        on = (m[:, 0] > .3) & (d > -.38)
+        g_ = np.random.default_rng(c.seed + 5); X[:, [0, 2]] += (np.c_[wander(len(X), g_, .55, .08), wander(len(X), g_, .55, .08)] * .05 * m)      # feeling its way (where the face falls steeply they hung as straight as pipes)
+        for turn in range(3): X[1:-1] += .25 * m[1:-1] * (.5 * (X[:-2] + X[2:]) - X[1:-1]); h = T.ground(X[:, 0], X[:, 2]); X[:, 1] = np.where(on & (rock(X[:, 0], X[:, 2]) > .03), np.maximum(X[:, 1], h + .10 * r + .015), X[:, 1])      # and where the stone breaks off she goes over its edge and straight down its face (smoothed there, she cut the corner through the stone)
+        c.P, c.r = even(X, .11, r); c.out = None; done += 1
     return done
 
 # ---- crowns

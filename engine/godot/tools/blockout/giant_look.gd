@@ -105,7 +105,9 @@ func _coral(t: Dictionary) -> void:
 	if q.has("parts"):
 		for c in tree.get_children(): c.queue_free()
 		for m: Mesh in ResourceLoader.load(q.parts + "_parts.res", "", ResourceLoader.CACHE_MODE_IGNORE).get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = m; one.material_override = mat; one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; tree.add_child(one)
-		var i := tree.get_index(); (tree.get_parent().get_child(i + (2 if fs.polyps.has(tree) else 1)) as MeshInstance3D).mesh = ResourceLoader.load(q.parts + "_shade.res", "", ResourceLoader.CACHE_MODE_IGNORE)      # (its shadow is made right after it)
+		var kids := tree.get_parent().get_children(); var i := tree.get_index() + 1
+		while not (kids[i] is MeshInstance3D and kids[i].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY): i += 1
+		kids[i].mesh = ResourceLoader.load(q.parts + "_shade.res", "", ResourceLoader.CACHE_MODE_IGNORE)      # (its shadow is the next one after it that is only that)
 		if fs.polyps.has(tree): fs.polyps[tree].cells = ResourceLoader.load(q.parts + "_polyps.res", "", ResourceLoader.CACHE_MODE_IGNORE).get_meta("cells"); fs.polyps[tree]._had = []; fs.polyps[tree]._seen = Vector3.INF
 		if fs.flora.has(tree): fs.flora[tree].queue_free(); fs.flora.erase(tree)
 		if ResourceLoader.exists(q.parts + "_flora.res"): var fl := GiantFlora.new(); fs.add_child(fl); fl.setup(q.parts + "_flora.res", tree.transform); fs.flora[tree] = fl

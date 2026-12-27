@@ -5,7 +5,7 @@ import math
 import numpy as np
 from scipy.spatial import cKDTree
 from cords import Cord, ball
-from grow import V, unit, curve, crook, soften, wander, size, R_END
+from grow import V, unit, curve, crook, across, even, soften, wander, size, R_END
 
 class Skin:
     """the first skin as a place to settle on: points, outward ways, whose they are, how much they lie in a join (0 a free back .. 1 between strands)"""
@@ -104,3 +104,30 @@ def cup(T, p, n, R, rng, tag=0):
         A = [tail(0, i, 1 if up_ == 0 else -1) for i in (3, 2, 1)]; B = [tail(-1, i, 1 if up_ == -1 else -1) for i in (1, 2, 3)]; Y = curve(np.vstack([A, X[1:-1:2], B]), .09); w = R * r * np.interp(np.linspace(0, 1, len(Y)), [0, .2, .5, .8, 1], [.8, 1., 1.05, 1., .6] if g > 0 else [.6, 1., 1.05, 1., .8]) * (1 + .16 * wander(len(Y), rng, .5, .09)); T.cord(soften(Y, w), w, k=.12, fold=(3, .16), tag=tag)
     T.C.append(ball(c - V(0, R * .40, 0) - out * R * .10, R * .62, .5, tag)); T.C.append(ball(c - V(0, R * .20, 0) - out * R * .45, R * .62, .5, tag)); T.kin(since)      # (a shallow bowl: in a deep one she who lives there could not be seen from the way)
     return (c + V(0, R * 1.30, 0) + out * R * .85, c + V(0, R * .34, 0) + out * R * .04, R * .84, R * .62, .06), dict(bed=c - V(0, R * .26, 0), r=R * .70, lip=c + out * R * .92 + V(0, R * .16, 0), way=out)
+
+# ---- age (Gary, 27 Dec: "The tree should show its age"): an old tree dies in strips and lives on in the rest. Where a limb tore off or a root starved, the strand between them died with it: its bark fell long ago, the wood stands bare, dry and furrowed, a little sunk, and the living wood on both sides swells over its edges year by year without ever closing. (Bristlecone pines and yews do it; so do old corals, whose dead sides the living skin creeps over again.)
+def dies(T, b, y0, y1, rng, sink=.34, lip=.15, wide=1.05, top=1.5, foot=.7):
+    """b: a strand of her trunk (sisters.py one: line, r, cords, axis; "with": the cords of a neighbour that lies on the same place); dead from y0 to y1 m, closing over `top` m above and `foot` m below. -> the strip for the paint: a row (point, way out, half width, how dead) for every step of it; the lips' cords are in T.lips"""
+    L, f, X = b["line"], b["r"], b["axis"]; tr = cKDTree(X); ax = np.gradient(X, axis=0); ax /= np.linalg.norm(ax, axis=1)[:, None]; S = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1)); dead = lambda y: S((y - y0) / foot) * S((y1 - y) / top)
+    def way(P): i = tr.query(P)[1]; o = P - X[i]; o = o - (o * ax[i]).sum(1)[:, None] * ax[i]; return i, o / (np.linalg.norm(o, axis=1)[:, None] + 1e-9)
+    for c in [c for a_, b_ in (b["cords"], *b.get("with", ())) for c in T.C[a_:b_]]:
+        g = dead(c.P[:, 1])
+        if g.max() < .05 or len(c.P) < 4: continue
+        c.P = c.P - way(c.P)[1] * (sink * f * g)[:, None]; c.r = c.r * (1 - .20 * g); c.k = .05; c.fold = (6, .34); c.out = None
+    L, r_ = even(L, .10, np.full(len(L), f)); m = (L[:, 1] > y0 - .15) & (L[:, 1] < y1 + .1) & (np.arange(len(L)) < len(L) - 1); i0, i1 = np.flatnonzero(m)[[0, -1]]; P = L[i0:i1 + 1]; i, o = way(P); side = np.cross(ax[i], o); g = dead(P[:, 1]); half = f * wide * np.sqrt(np.clip(g, 0, 1)) * (1 + .16 * wander(len(P), rng, 1.4, .10)); far = np.linalg.norm(P - X[i], axis=1) + .30 * f; since = len(T.C)
+    for q in (-1, 1):
+        h = half * (1 + .12 * wander(len(P), rng, .9, .10)) + lip * .55; e = o * far[:, None] + side * (q * h)[:, None]; e = e / np.linalg.norm(e, axis=1)[:, None] * far[:, None]; Y = X[i] + e + o * (.02 * f); w = lip * (.62 + .48 * np.sqrt(np.clip(g, 0, 1))) * (1 + .24 * wander(len(P), rng, .8, .10)); n = min(8, len(Y) // 4); t = np.linspace(1, 0, n); Y[:n] -= o[:n] * (t ** 2 * .30)[:, None]; Y[-n:] -= o[-n:] * (t[::-1] ** 2 * .30)[:, None] * (1 if y0 > .6 else 0); T.cord(soften(Y, w), w, k=.42, fold=(3, .14), tag=0)
+    T.lips = getattr(T, "lips", []) + list(range(since, len(T.C))); T.kin(since); return np.c_[P - o * (sink * f * g)[:, None], o, half, g]
+
+def fallen(T, way_, R, rng, tag=0):
+    """the limb that tore off lies where it came down, sunk into the sand by its own years, its torn end toward where it came from. way_: points on the ground plane (x, z) from its thin end to the torn one. -> the hollow in its torn end, a home as good as the one above it"""
+    since = len(T.C); W_ = curve(np.array([[p[0], 0, p[1]] for p in way_], float), .10); n = len(W_); q = np.linspace(0, 1, n); g = T.ground(W_[:, 0], W_[:, 2]); g = np.convolve(np.pad(g, 6, mode="edge"), np.full(13, 1 / 13), "valid"); w = R * np.interp(q, [0, .25, .5, .78, 1], [.60, .72, .90, .96, 1.04]) * (1 + .10 * wander(n, rng, .8, .1)); X = W_ + V(0, 1, 0) * (g + w * .10 + .20 * R * np.sin(q * 7.5 + 1.2) + .40 * R * np.clip(q - .7, 0, 1) / .3)[:, None]; D, E, F = across(X); m = 9; a0 = rng.uniform(0, 6.28); up = V(0, 1, 0)
+    for k in range(m):      # its strands, wound as on the tree; at the torn end each let go at a place of its own
+        a = a0 + k * 6.283 / m + 1.7 * q + .25 * wander(n, rng, 1.2, .1); r = w * rng.uniform(.30, .42); Y = X + (E * np.cos(a)[:, None] + F * np.sin(a)[:, None]) * (w - r * .9)[:, None]; e = rng.uniform(-.10, .16) if k % 3 else rng.uniform(.12, .30); L = np.linalg.norm(np.diff(X, axis=0), axis=1).sum()
+        if e > 0: t = np.linspace(0, e, max(3, int(e * L / .08)))[1:]; o = unit(Y[-1] - X[-1]); Y = np.vstack([Y, Y[-1] + D[-1] * (t * L)[:, None] + o * (t * L * rng.uniform(-.1, .35))[:, None]]); r = np.r_[r, np.full(len(t), r[-1])]
+        else: Y, r = Y[:int(n * (1 + e))], r[:int(n * (1 + e))]
+        r = r * np.interp(np.linspace(0, 1, len(r)), [0, .80, .93, 1], [1, 1, .62, .16]); T.cord(Y, np.maximum(r, .032), k=.10, fold=(4, .28), tag=tag)
+    T.cord(X[:int(.88 * n)], (w * .62)[:int(.88 * n)], k=.3, tag=tag)
+    for at, turn, long, r0, lift in ((.0, .22, .9, .80, -.16), (.05, -.62, 1.15, .70, .10), (.20, .70, .95, .62, .52), (.46, -.95, .62, .52, .34), (.64, 1.0, .30, .46, .5)):      # and its branches, snapped short: one still stands up like a horn, the rest lie on the sand or end in it
+        i = int(at * n); r0 = r0 * w[i]; e = -D[i] * math.cos(turn) + unit(np.cross(up, D[i])) * math.sin(turn); m_ = max(8, int(long / .08)); u = np.linspace(0, 1, m_); Y = X[i] + e * (long * u)[:, None] + up * (lift * long * u ** 1.5)[:, None] + (np.cross(up, e) * wander(m_, rng, .5, .08)[:, None] + up * wander(m_, rng, .6, .08)[:, None]) * (.16 * long * np.sin(np.pi * u))[:, None]; T.cord(Y, r0 * np.interp(u, [0, .15, .7, .94, 1], [1.25, 1, .74, .62, .25]), k=.35, fold=(4, .24), tag=tag)
+    T.kin(since); T.downed = getattr(T, "downed", []) + list(range(since, len(T.C))); d = D[-3]; mouth = X[-1]; r = R * .42; return (mouth + d * .5, mouth - d * .75, r * 1.05, r * .75, .05), dict(mouth=mouth, way=d, r=r, deep=.75)

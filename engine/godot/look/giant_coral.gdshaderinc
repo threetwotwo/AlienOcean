@@ -68,6 +68,8 @@ vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell, out flo
 	}
 	return best;
 }
+// How the skin leans where something h (0..1) stands on it; times its height in m
+vec3 relief(float h, vec3 at, vec3 nn) { vec3 dx = dFdx(at), dy = dFdy(at), fn = normalize(nn), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1); return sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9); }
 // Stony red algae: thin crusts that have crept over old wood for years, wide patches with a lobed edge that fill its hollows and leave its backs. (As round plates, each with a pale rim, they were cells under a microscope.)
 // x = here is crust (its edge soft over a pixel), y = its youngest edge, z = its kind, w = how far in
 vec4 crusts(vec3 p, float many, float px) {
@@ -132,14 +134,22 @@ void fragment() {
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= cn * dot(g, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)));
 	float many = clamp(UV.x, 0.0, 0.95);
 	vec3 flesh = paint * mix(body_k, 1.0, 0.75 * grow) * (1.0 + 0.16 * (sw.x - 0.5)), alb = flesh, pale = mix(paint, dot(paint, vec3(0.3, 0.5, 0.2)) * 0.5 + pale_c * 0.55, polyp_pale);
-	float skinless = v_more.y; vec4 cr = v_more.x > 0.02 ? crusts(cm_p, v_more.x * crust_k, px) : vec4(0.0); float hard = max(cr.x, skinless); many *= 1.0 - hard;
+	float skinless = clamp(v_more.y, 0.0, 1.0), bark = clamp(-v_more.y, 0.0, 1.0) * old * (1.0 - v_sand); vec4 cr = v_more.x > 0.02 ? crusts(cm_p, v_more.x * crust_k, px) : vec4(0.0); float hard = max(cr.x, skinless); many *= 1.0 - hard;
 	if (cr.x > 0.0) {      // dusty rose, here and there mauve: matt and stony, knobbly up close
 		vec4 kn = ct_noise(cm_p * 34.0); vec3 c0 = mix(vec3(0.34, 0.120, 0.160), vec3(0.25, 0.125, 0.23), cr.z) * (0.80 + 0.40 * kn.x) * (0.88 + 0.24 * ct_noise(cm_p * 9.0).x); c0 = mix(c0, c0 * 1.10 + 0.01, cr.y); vec3 s = kn.yzw - cn * dot(kn.yzw, cn);
 		n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.30 * cr.x * (1.0 - smoothstep(3.0, 7.0, d)));
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1), h = smoothstep(-0.01, 0.045, cr.w); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);      // it lies on the wood, a finger thick (without its edge it was paint)
 		n = normalize(n - 0.014 * clamp(sg, vec3(-40.0), vec3(40.0)) * (1.0 - smoothstep(5.0, 12.0, d))); flesh = mix(flesh, c0 * (1.0 - 0.45 * deep), 0.60 * cr.x); alb = flesh; pale = mix(pale, flesh, cr.x);
 	}
-	if (skinless > 0.0) { float gr = ct_noise(vec3(own_p.xy * 26.0, own_p.z * 2.2)).x, fl = ct_noise(vec3(own_p.xy * 90.0, own_p.z * 7.0) + 5.0).x; alb = mix(alb, paint * (0.46 + 0.66 * gr + 0.42 * fl), skinless); flesh = mix(flesh, alb, skinless); }      // bare wood shows its fibres
+	if (skinless > 0.0) {      // bare wood, dry for a lifetime: fibres along it, long cracks that opened as it dried, silver where the light falls, dark in the grain
+		vec3 s = vec3(own_p.xy * 15.0, own_p.z * 1.1 + 7.1 * floor(own_p.w)); float w0 = ct_noise(cm_p * 6.0).x, gr = ct_noise(vec3(own_p.xy * 34.0, own_p.z * 2.0)).x, fl = ct_noise(vec3(own_p.xy * 95.0, own_p.z * 6.0) + 5.0).x, near = 1.0 - smoothstep(0.25, 0.9, px / 0.024), c1 = smoothstep(0.0, 0.13, abs(ct_noise(s + 0.5 * w0).x - 0.5)), h = min(c1, 0.55 + 0.45 * smoothstep(0.30, 0.62, gr));
+		alb = mix(alb, paint * mix(0.80, (0.50 + 0.52 * gr + 0.34 * fl) * mix(0.36, 1.06, c1), near), skinless); flesh = mix(flesh, alb, skinless); n = normalize(n - 0.020 * skinless * near * smoothstep(0.03, 0.25, fract(own_p.w)) * clamp(relief(h, VERTEX, NORMAL), vec3(-45.0), vec3(45.0)));
+	}
+	if (bark > 0.0) {      // the bark of an old strand: it could not grow as fast as the wood under it and tore open along the strand, again and again: long plates, worn and grey on top, dark deep furrows between them that meet and part; finer ones on the plates
+		vec3 s = vec3(own_p.xy * 8.0, own_p.z * 1.35 + 3.7 * floor(own_p.w)); vec4 wv = ct_noise(cm_p * 7.0); s += 0.30 * wv.x; float near = 1.0 - smoothstep(0.25, 0.9, px / 0.030), f1 = smoothstep(0.010, 0.095, abs(ct_noise(s).x - 0.5)), f2 = smoothstep(0.0, 0.10, abs(ct_noise(s * vec3(2.4, 2.4, 2.9) + 11.0).x - 0.5)), h = min(f1, 0.50 + 0.50 * f2), wide = 1.0 - smoothstep(0.25, 0.9, px / 0.11), f0 = smoothstep(0.012, 0.11, abs(ct_noise(vec3(own_p.xy * 3.6, own_p.z * 0.62 + 5.3 * floor(own_p.w)) + 0.22 * wv.x).x - 0.5)); h = mix(1.0, h, bark); f0 = mix(1.0, f0, bark);
+		float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); vec3 worn = mix(alb, l0 * vec3(1.42, 1.02, 1.36), 0.34 * bark); alb = mix(worn * mix(0.90, 0.74, bark), worn * mix(0.34, 1.10, h), near) * mix(1.0, mix(0.42, 1.06, f0), wide); flesh = alb; pale = mix(pale, alb * 1.5, 0.35 * bark); many *= mix(1.0, 0.25 + 0.75 * h, near) * (1.0 - 0.45 * bark);
+		float seam = smoothstep(0.03, 0.25, fract(own_p.w)); n = normalize(n - 0.026 * near * seam * clamp(relief(h, VERTEX, NORMAL), vec3(-45.0), vec3(45.0)) - 0.045 * wide * seam * clamp(relief(f0, VERTEX, NORMAL), vec3(-25.0), vec3(25.0)));
+	}
 	float wart = (1.0 - smoothstep(0.25, 0.7, px / 0.022)) * (1.0 - 0.6 * deep) * (1.0 - 0.85 * hard), bead = (1.0 - smoothstep(0.20, 0.55, px / 0.009)) * (1.0 - 0.7 * hard);
 	if (wart > 0.0) { vec4 c = warts(cm_p, 0.034, mix(0.75, 1.10, smoothstep(0.3, 0.7, fine))); vec3 s = c.yzw - cn * dot(c.yzw, cn); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * wart_k * wart); alb *= 1.0 + wart * (0.25 * c.x - 0.10); }
 	if (bead > 0.0) {      // the skin itself, an arm's length away: closed polyps like small beads, a dark mouth in each, touching here, worn off there; between them a grain of a few mm
@@ -157,6 +167,11 @@ void fragment() {
 	alb *= 1.0 - 0.45 * round_ * seen * (1.0 - f.x); alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.65 * seen);
 	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); fz = velvet_max * (1.0 - exp(-fz / velvet_max)); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep));
 #endif
+#if defined(POLYPS) || defined(FLORA)
+	float dry = 0.0;
+#else
+	float dry = clamp(v_more.y, 0.0, 1.0);
+#endif
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;
 	vec3 bounce = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);
@@ -164,12 +179,12 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
-	EMISSION += fluor_k * PIGMENT * (1.0 - 0.85 * v_sand) * mix(0.85, far_own, smoothstep(2.0, 20.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(mix(vec3(1.06, 0.72, 0.52), vec3(1.85, 0.62, 0.36), smoothstep(6.0, 24.0, d)), vec3(1.0, 0.86, 1.05), deep) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep);
+	EMISSION += fluor_k * PIGMENT * (1.0 - 0.85 * v_sand) * mix(0.85, far_own, smoothstep(2.0, 20.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * mix(mix(mix(vec3(1.06, 0.72, 0.52), vec3(1.85, 0.62, 0.36), smoothstep(6.0, 24.0, d)), vec3(1.0, 0.86, 1.05), deep), vec3(0.98, 0.92, 0.84), dry) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) * (1.0 + 2.2 * deep * (1.0 - dry)) * (1.0 - 0.75 * dry * deep);
 #ifdef FLORA
 #elif defined(POLYPS)
 	EMISSION += cave_k * v_deep * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (0.1 + v_arm.x);
 #else
-	EMISSION += cave_k * smoothstep(0.5, 0.85, deep) * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (mix(0.25 * many, f.x, seen) + 1.5 * ct_specks(cm_p, px, 0.42, 0.11, 0.022));      // in the dark of her room the polyps give back the little blue light as green, as deep corals do: small lights by day too
+	EMISSION += cave_k * (1.0 - dry) * smoothstep(0.5, 0.85, deep) * dot(blue, vec3(0.0, 0.4, 0.6)) * night_tone(wpos) * (mix(0.25 * many, f.x, seen) + 1.5 * ct_specks(cm_p, px, 0.42, 0.11, 0.022));      // in the dark of her room the polyps give back the little blue light as green, as deep corals do: small lights by day too
 #endif
 	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * min(1.0, 0.13 / max(max(alb.r, max(alb.g, alb.b)), 1e-3)) * (1.0 - 0.75 * v_sand) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark (a pale strand or the sand on a root takes no more of it than the dark wood: they stood there white as bone)
 	if (glow_nits > 0.0) {
