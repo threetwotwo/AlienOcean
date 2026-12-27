@@ -17,6 +17,9 @@ var tail := 0.0; var _v := 0.0; var _wave := 0.0; var _wag := 0.0      # rad, it
 var fault := ""
 
 func step(dt: float, w: Dictionary) -> void:
+	if dt > 0.05:      # its soft joints would swing up in longer steps
+		var n := ceili(dt / 0.05); for i in n: step(dt / n, w if i == 0 else w.merged({"wag": false}, true))
+		return
 	var t: Vector3 = w.throttle; var gap: Vector2 = w.gap; var ears: Vector2 = w.ears; var look: Vector2 = w.look; var k := 1.0 - exp(-14.0 * dt)
 	if fault == "late lamps": k = 1.0 - exp(-1.2 * dt)
 	lamp += (clampf(look.y + LAMP_REST, LAMP_DOWN, LAMP_UP) - lamp) * k; pan += (clampf(look.x, -PAN, PAN) - pan) * k
