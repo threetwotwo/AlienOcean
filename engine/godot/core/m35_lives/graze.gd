@@ -214,7 +214,7 @@ const CROSS_K := 1.8                             # over open sand they hurry up 
 const START_S := 2.6                              # until they are all under way, and the slope down to the sand
 const BERTH := 3.0                                # m they keep from her way as they cross it
 const CROSS_V := 2.8                             # m/s: faster than this she rushes
-const EASE := 0.6                                 # of `ahead`: so little they keep before one who comes at 1 m/s or slower, the whole of it from 1.4 m/s on. A slow body is no threat, and from close she reads their stripes (27 Dec, when her camera went higher and further back)
+const EASE := 0.35                                # of `ahead`: so little they keep before one who comes at 1 m/s or slower, the whole of it from 1.4 m/s on. A slow body is no threat, and from close she reads their stripes (27 Dec, when her camera went higher and further back)
 func _cross() -> void:
 	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * lerpf(EASE, 1.0, smoothstep(1.0, 1.4, _near_v)) * maxf(_near_v, 0.0)
 	var mid := Vector3.ZERO; for f: One in fish: mid += f.pos / fish.size()
