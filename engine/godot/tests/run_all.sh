@@ -373,7 +373,7 @@ echo "== The girl's hair in the water (stays behind on a turn, streams back, nev
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
 echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
 "$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
-for f in open late level stiff; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
+for f in open late level stiff hollow; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
 echo "== Room for the girl's suit (arms, hands and legs keep out of jacket, pack, head and each other; feet that stand stay)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd > "$OUT/girl_weight.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_weight.txt"
 AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL WEIGHT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WEIGHT planted fault caught"

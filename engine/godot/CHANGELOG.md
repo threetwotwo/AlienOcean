@@ -1,7 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (27 Dec 2026, girl's model thread): a gentler thumb
-- `core/m04_body/hand_grip.gd`: SPAN 44 mm below the palm's middle (was 50), a thumb's end joints cost more past 45 and 40 degrees, two new starts for the search. `core/m04_body/arm_hold.gd` before(): through a window by its middle, then down on the bar.
+## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
+- `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
+- `tools/girl_light/hands.py` BALL: one shape per hand that fills the hollow under a closed thumb (blend shapes ball_l, ball_r on girl_hands_LOD0 and 1); `adapters/godot/girl_model.gd` _thumbs drives it, `look/girl_light.gdshader` shut flattens the palm's painted lines. Store: light_r13.tar.
 
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship picks her up, and its cabin has a back
 - What you will see: she asks to get in and the ship glides to her; she sits 3 to 5 s later in deep water, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in. The back of the sofa, which one always looks at, is a dark shell that carries pale cushions.
