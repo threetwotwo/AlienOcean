@@ -368,6 +368,8 @@ const float EYE_WINDOW_ON = 0.5;        // DEFAULT: ... and how small it is on a
 const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in the brow's shade at its upper edge. Living snappers, sergeant majors and clownfish are all darkest over the pupil; one even tone read as a flat disc (blind judge, 25 Dec)
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
+const float EYE_LOW = 0.35;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
+const vec2 EYE_GEL = vec2(0.22, 0.80);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
 varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; on the eye z w: how far its lids are shut and how they tilt; the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
@@ -781,13 +783,14 @@ void fragment() {
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		vec2 dt = ep * eye_dome.y; dome_n = normalize(vec3(dt, sqrt(max(1.0 - dot(dt, dt), 0.01)))); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); float top = max(eye_cap(sqrt(e2), eye_dome.x), 0.0) + EYE_CHAMBER, down = top / max(-ed.z, 0.12);
+		vec2 at_iris = ep + vec2(0.0, EYE_LOW * (1.0 - eye_socket.a));
 		if (eye_socket.a < 1.0) {      // the swollen iris is a ball's cap too: where the ray enters that ball, over the rim's plane (exact; stepping towards it went behind the ray at the near rim)
-			float hi = EYE_FULL * eye_dome.x, ball = (eye_socket.a * eye_socket.a + hi * hi) / (2.0 * hi); vec3 o = vec3(ep, top - hi + ball); float b = dot(o, ed), q = b * b - dot(o, o) + ball * ball, hit = -b - sqrt(max(q, 0.0));
+			float hi = EYE_FULL * eye_dome.x, ball = (eye_socket.a * eye_socket.a + hi * hi) / (2.0 * hi); vec3 o = vec3(at_iris, top - hi + ball); float b = dot(o, ed), q = b * b - dot(o, o) + ball * ball, hit = -b - sqrt(max(q, 0.0));
 			if (q > 0.0 && top + ed.z * hit > 0.0) down = hit; }
-		vec2 ip = ep + ed.xy * down;
+		vec2 ip = at_iris + ed.xy * down;
 		// (does the ray leave through the ball's other side before it comes down to the iris? Then the water stands behind the clear layer there)
 		if (eye_socket.a < 1.0) { eye_clear = smoothstep(1.12, 0.88, -2.0 / eye_dome.y * dot(dome_n, ed) / down); eye_past = smoothstep(eye_socket.a * 0.92, eye_socket.a * 1.01, length(ip)); }
-		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip /= eye_socket.a;
+		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, smoothstep(eye_foil_in * 0.97, mix(eye_foil_in, eye_socket.a, 0.8), eye_r));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
 		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.42, 0.98, length(ip))      /* the iris narrows on the side it turns to, as a ball turning in its socket: x gaze it must never fold, so its slope stays under 1 */);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
@@ -849,7 +852,7 @@ void fragment() {
 		vec2 lean = normalize(eye_at + vec2(0.0, 1e-4)); float far = dot(ep, -lean); foil *= 1.0 - eye_mirror;
 		if (eye_socket.a < 1.0) {
 			// past the iris the clear layer stands alone: the socket's skin through it, a dark line where the iris ends, and at the bulge's edge the water behind (its light is added below)
-			float line = (eye_r - eye_socket.a) / 0.03; vec3 gel = (eye_socket.rgb * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.25 * exp(-line * line)) * (eye_foil.a > 0.0 ? 0.35 : 0.6);      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
+			float line = (eye_r - eye_socket.a) / 0.03; vec3 gel = (eye_socket.rgb * (0.7 + 0.4 * smoothstep(-0.3, 0.9, far)) + 0.01) * (1.0 - 0.35 * exp(-line * line)) * mix(EYE_GEL.y, EYE_GEL.x, smoothstep(-0.75, 0.65, ep.y));      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);

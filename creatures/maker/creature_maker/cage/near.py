@@ -34,6 +34,12 @@ FOLD_WAYS = 8              # DEFAULT: ways looked round each point
 FOLD_GAIN = 5.0            # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
 RIM_WAVES = (2, 4)        # DEFAULT: the orbit's rim is an ellipse (a line of this many waves at most round the eye), the rings outside it of the second
+ORBIT_LEAN, ORBIT_LIP = (0.0, 0.13), (0.045, 0.15)      # DEFAULT (eye radii; under the eye, over it): how far the skin lies in over the ball, how high it stands beside it: a soft brow over the eye, next to nothing under it.
+                          # (One height and one width all round, first try 27 Dec, was a rubber ring: a porthole)
+ORBIT_CREST, ORBIT_OUT = (1.05, 1.17), (1.30, 1.85)      # DEFAULT (eye radii from the eye's middle; under, over): where it stands highest, where the head's own skin goes on
+ORBIT_FOLD = (0.0, 0.035, 1.45, 0.13)      # DEFAULT (eye radii): the fold between that skin and the forehead: its depth under and over the eye, where it lies, its half width
+ORBIT_NOTCH = (0.05, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low, and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
+ORBIT_SEAT = 0.02         # DEFAULT (eye radii): the skin's edge lies this far over the clear eye
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
 
 
@@ -231,6 +237,30 @@ def round_rims(C, V0, V):
     return V
 
 
+def _dome(e, rise):
+    """the clear eye's height over its rim's plane, e eye radii from its middle (the piece of a ball cage/eye.py dome_mesh makes)."""
+    if not rise: return np.zeros_like(e)
+    R = (1 + rise * rise) / (2 * rise); return np.sqrt(np.maximum(R * R - np.minimum(e, 1) ** 2, 0)) - (R - rise)
+
+
+def orbit_skin(C, V, on_skin, much=1.0):
+    """the soft skin round the eye: a lip that thickens toward the ball, turns over its edge and lies ON it, more above than below, and a shallow groove where it runs out over the orbit's bone. Without it the skin
+    ended flat at a round hole and the ball stood in it like a glass in a drilled plate (Gary 27 Dec: "not just the look, but their surrounding tissue/base"). Living ones (snappers, butterflyfish, batfish, clownfish):
+    the skin lies in over the ball above, flush under it, with a small corner toward the snout. -> (V, which points it is made of)"""
+    V = V.copy(); made = np.zeros(len(V), bool)
+    for e in C['eyes']:
+        c, n, r = np.asarray(e['c'], float), np.asarray(e['n'], float), float(e['r']); up = np.array([0, 1.0, 0]); up = up - (up @ n) * n; up /= np.linalg.norm(up); d = V - c; h = d @ n; flat = d - h[:, None] * n; rho = np.linalg.norm(flat, axis=1) / r
+        k = np.where(on_skin & (rho < ORBIT_OUT[1]) & (np.abs(h) < 1.2 * r) & (rho > 0.5))[0]
+        if not len(k): continue
+        way = flat[k] / (rho[k, None] * r); a = way @ up; t = np.clip((a + 0.35) / 1.25, 0, 1); t = t * t * (3 - 2 * t); mix = lambda p: p[0] + (p[1] - p[0]) * t
+        fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
+        s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((rho[k] - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
+        lean, crest, end = much * (mix(ORBIT_LEAN) - notch), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
+        out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((rho[k] - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
+        V[k] += r * (out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way); made[k] = True
+    return V, made
+
+
 def shade(V, VN, m, skin, side):
     """how much of the open water over each point m the fish's own form takes up (0 = none): how high the skin round it stands over its own plane, every way round, less with the distance
     (the square of that height's sine is the share of a flat patch's light it takes: a shallow dip has next to none, a groove much).
@@ -318,11 +348,13 @@ def build(C, V0, form, face):
     if len(edge) and len(inner):
         far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; own = np.setdiff1d(edge, under); deep = np.minimum(0.5 * cKDTree(V[own if len(own) else edge]).query(V[w])[0], UNDER)      # (from the edges that lie open: the body's lip, tucked in under the cover, is itself under the skin. Counted too, it let the cover's lining lie a hair under the cover, and as the throat dropped it came through: a dark speck, snapper, 26 Dec)
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
-    VN = vnormals(V, faces); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
+    much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
+    if much > 0: V, eyed = orbit_skin(C, V, on_skin, much)
+    held = held | eyed; VN = vnormals(V, faces); m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
     # it takes the shade of the skin beside it
-    free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
+    free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & ~eyed & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
