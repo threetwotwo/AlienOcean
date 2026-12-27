@@ -805,7 +805,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
-	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push
+	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -3216,6 +3216,10 @@ const AS_REACH := 0.965                            # of the arm's length: the re
 const AS_SWAY := Vector2(4.5, 4.0)                 # deg: her chest up and down through a stroke; her roll from one stroke to the next
 const AS_HURRY := Vector2(2.2, 0.30)               # slower than she wants to be, she cuts the ride short by this and strokes quicker by this
 const AS_RIDE := Vector2(0.28, 0.70)               # where the ride is
+## a limit she gives into, not a wall: as it is up to six tenths of m, then ever less, never past m. At a hard limit her waist stopped bending (and later began again) within one tick, in the middle of a turn
+static func _give(x: float, m: float) -> float:
+	var a := absf(x) / m; return x if a < 0.6 else signf(x) * m * (0.6 + 0.4 * tanh((a - 0.6) / 0.4))
+var turn_heft := OS.get_environment("AO_GIRL_HEFT") != "0"           # from rest she turns about her middle and has to be set turning (m02 heft; 0: before)
 var stroke_drives := OS.get_environment("AO_GIRL_WEIGHT") != "0"     # her drawn stroke is what pushes her (m02 feel_stroke; 0: main of 26 Dec)
 var jets_push := OS.get_environment("AO_GIRL_JETS") != "0"           # the jets on her backpack push her (m02 jets; 0: main of 26 Dec, a bigger kick)
 var _as_rate := 0.0                                # 1/s: the stroke's clock, now
@@ -4779,10 +4783,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# ---- swim wave4 END
 	# ---- swim wave END (torso)
 	neck_pos += body_back * sc_recoil     # (swim calib; zero when exact. swim abzu: the surge stand-in is gone, the motor's speed carries the kick)
-	var carve_lat := clampf(-yaw_vel * lerpf(0.036, 0.082, stream_mix), -0.115, 0.115) + cur_r * 0.042
+	var soft := people_swim and turn_heft
+	var carve_lat := (_give(-yaw_vel * lerpf(0.036, 0.082, stream_mix), 0.115) if soft else clampf(-yaw_vel * lerpf(0.036, 0.082, stream_mix), -0.115, 0.115)) + cur_r * 0.042
 	# (motion10 r2b: the drift's curve on her spine is an ANGLE now, SF_DRIFT_ANG below; the m of carve stay her hips' side, sc_hip_side)
 	var carve_sp := carve_lat
-	if not thalassa_exact: carve_lat = clampf(carve_lat + SF_DRIFT_BEND.x * _sf_curve, -0.115, 0.115)     # (swim r6) drifting off her line, the body curves toward the drift (swim r9: held, SF_DRIFT_BEND)
+	if not thalassa_exact: carve_lat = _give(carve_lat + SF_DRIFT_BEND.x * _sf_curve, 0.115) if soft else clampf(carve_lat + SF_DRIFT_BEND.x * _sf_curve, -0.115, 0.115)     # (swim r6) drifting off her line, the body curves toward the drift (swim r9: held, SF_DRIFT_BEND)
 	if thalassa_exact or drift_carve_fault: carve_sp = carve_lat
 	# (swim abzu) in a turn the body curves toward where she is going (Abzu: "curve her body towards the direction of
 	# her drift"): Thalassa's offsets grew evenly down the spine (a straight trunk, swung); the waist now stays out
@@ -4882,9 +4887,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var chest_z := chest_x.cross(chest_axis_y)
 	var chest_mat := BM.basis_xf(chest_pos, chest_x, chest_axis_y, chest_z, breath_scale, 1.0, breath_scale)
 	var pelv_axis_y := BM.nrm(waist_pos - pelvis_pos)
-	var pelv_twist := sin(kick_phase) * lerpf(0.14, 0.29, swim_fluid) * (1.0 - glide_blend * 0.16) + clampf(-yaw_vel * 0.10 + cur_r * 0.06, -0.22, 0.22)
+	var turn_twist := _give(-yaw_vel * 0.10 + cur_r * 0.06, 0.22) if soft else clampf(-yaw_vel * 0.10 + cur_r * 0.06, -0.22, 0.22)
+	var pelv_twist := sin(kick_phase) * lerpf(0.14, 0.29, swim_fluid) * (1.0 - glide_blend * 0.16) + turn_twist
 	if not thalassa_exact:     # (swim wave; swim abzu: the flutter's twist is the packet's scissor)
-		pelv_twist = (pelv_twist - clampf(-yaw_vel * 0.10 + cur_r * 0.06, -0.22, 0.22)) * (1.0 - swim_dol) * (1.0 - 0.7 * sa_idle) + clampf(-yaw_vel * 0.10 + cur_r * 0.06, -0.22, 0.22) + 0.35 * sa_scis * swim_dol
+		pelv_twist = (pelv_twist - turn_twist) * (1.0 - swim_dol) * (1.0 - 0.7 * sa_idle) + turn_twist + 0.35 * sa_scis * swim_dol
 	var pelv_back_r := BM.nrm(body_back * cos(pelv_twist) + body_right * sin(pelv_twist))
 	var pelv_x := BM.nrm(pelv_axis_y.cross(pelv_back_r))
 	var pelv_z := pelv_x.cross(pelv_axis_y)
