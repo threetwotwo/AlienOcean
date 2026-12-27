@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Picasso triggerfish wears a new coat (27 Dec, fish maker thread; Gary: "Coat fit these two does not look grown", "Better, but not there yet", then yes to putting it in)
+- What you will see: a tan snout that melts into a warm cheek, thin blue lines on lime, soft full black, whole white stripes, a clean belly and clear fins with fine rays.
+- HOW: its coat is read off one sharp photo of a living one in about 40 soft layers with crisp stripes on top (`creatures/tracer/living/triggerfish.json`), laid by `creature_maker/coat/pigment.py` (PR 770). `rhinecanthus_aculeatus_nemo` r2_dec27 supersedes r1_dec26; its place and behaviour are unchanged.
+- Still rough: a small dark nib on its back, an eye a little too orange, a plain tail (the shared work on all tails is next). Not seen on the Mac yet.
+
 ## A real backpack, slimmer sleeves, folds where she bends (27 Dec, girl's model thread; Gary: "Maybe arms are bit too fat. Backpack could use some upgrade too. Match the quality of atlas and ship, while adding subtle physics and diegetic feel")
 - What you will see: a cream sand dollar of a pack on a dark teal frame, buckled to her straps and belt. Its ring of light fills with her breath, five red petals open over a fan when she swims hard, it swings on its straps when she stops or turns, the loose belt ends trail. Slimmer sleeves that hang closer to her; folds that rise in the crook of an elbow, behind a knee and at her waist.
 - PACK: `tools/girl_pack/` (README), `adapters/godot/girl_pack.gd`, `look/pack_ring.gdshader`; breath and push come from `actor_rig.gd`; 34,720 / 7,759 / 1,273 triangles; about 0.16 ms a tick in the cloud. AO_GIRL_PACK=0 = without. The pieces of the old pack are gone from girl.glb. Test: `tests/test_girl_pack.gd` (planted fault --fault).
