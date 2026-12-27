@@ -29,6 +29,7 @@ uniform float rim_k = 0.35;
 uniform float glow_k = 1.2;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
+uniform float net_cloth = 0.60;      // on her suit the moving net of light reaches farther round, or her back stood evenly lit in a sea full of it
 varying float v_nv;
 varying float v_open;                                  // 1 = open skin, 0 = deep in a fold: light that creeps round or comes through ends there too, or lips, lids and hairline glow orange
 vec3 skin_white(vec3 l, vec3 to) { return mix(l, dot(l, vec3(0.2126, 0.7152, 0.0722)) * to, skin_hue * skin_v * step(0.001, skin_soft)); }
@@ -44,7 +45,7 @@ uniform vec4 cloth_axis[30];                           // the way down of each r
 uniform vec4 cloth_mid[12];                            // the plane between her legs, seen from each row of each leg
 uniform vec4 cloth_fold[4]; uniform vec4 cloth_fold2[4];      // the plane through a folded elbow or knee; how much it counts, where the joint is on the way down, m
 uniform float pleat_k = 1.0;                           // the folds that rise where she bends (27 Dec 2026)
-const float PLEAT_L[5] = float[](0.046, 0.031, 0.031, 0.042, 0.042); const float PLEAT_H[5] = float[](0.0095, 0.0080, 0.0080, 0.0105, 0.0105);      // m from fold to fold, and how high they stand
+const float PLEAT_L[5] = float[](0.046, 0.031, 0.031, 0.042, 0.042); const float PLEAT_H[5] = float[](0.0120, 0.0080, 0.0080, 0.0105, 0.0105);      // m from fold to fold, and how high they stand
 varying vec2 v_pleat;                                  // how many folds down the cloth, and how steep
 varying vec3 v_down;                                   // the way down the cloth, as the camera sees it
 const float SHEET_R[5] = float[](0.155, 0.075, 0.075, 0.100, 0.100); const float SHEET_L[5] = float[](0.52, 0.39, 0.39, 0.535, 0.535);
@@ -120,7 +121,7 @@ void light() {
 	if (skin_soft > 0.0) { float w1 = clamp(0.5 + 0.5 * nl, 0.0, 1.0); on_skin = mix(on_skin, 0.80 * vec3(pow(w1, 1.15), pow(w1, 1.24), pow(w1, 1.28)), skin_soft); on_skin = mix(vec3(ndl), on_skin, open); } float on_cloth = clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0);
 	DIFFUSE_LIGHT += mix(vec3(on_cloth), on_skin, skin_v) * lk * caus;
 	if (LIGHT_IS_DIRECTIONAL) { vec3 dye = ALBEDO / fr; dye = mix(dye, vec3(dot(dye, vec3(0.2126, 0.7152, 0.0722))), 0.30); DIFFUSE_LIGHT += (1.0 - skin_v) * cloth_glow * cloth_sun * dye * mix(0.45, 1.0, at_c) * (1.0 - ndl) * sun; }
-	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(mix(net_cloth, net_wrap, skin_v) - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
 	float nv = v_nv;
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * open * lk * mix(vec3(1.0), vec3(1.0, 0.84, 0.74), skin_v);
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);

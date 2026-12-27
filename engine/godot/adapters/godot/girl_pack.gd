@@ -12,7 +12,7 @@ const LIFT := 0.0055                    # m the shell rises on a full breath
 const WIDE := deg_to_rad(58.0)          # a petal all the way open
 const HANG := 95.0; const HANG_DAMP := 11.0; const HANG_MAX := deg_to_rad(4.0)      # 1/s2, 1/s, rad: how it hangs from its straps: it swings out once and comes to rest
 const SWAY_MAX := deg_to_rad(3.2)
-const TAIL := {"n": 5, "seg": 0.0185, "at": Vector3(0.1260, 0.0490, -0.0320), "wide": 0.0068, "thick": 0.0011}      # a strap's loose end: joints, m between them, where it leaves the belt's buckle (the pack's own axes, x mirrored)
+const TAIL := {"n": 5, "seg": 0.0185, "at": Vector3(0.1260, 0.0490, -0.0320), "wide": 0.0068, "thick": 0.0018}      # a strap's loose end: joints, m between them, where it leaves the belt's buckle (the pack's own axes, x mirrored)
 const LIE := [-0.039, -0.029, -0.018, -0.013, -0.012, -0.006, 0.004, 0.009, 0.006, -0.006]      # m: how far out her jacket stands beside the pack, from 0.06 above its middle down in steps of 0.02: the ends lie on it
 const TAIL_DRAG := [9.0, 1.2]; const TAIL_FALL := [0.5, 9.0]; const TAIL_STIFF := 42.0      # 1/s in water, in air; m/s2; 1/s2: webbing likes to be straight
 const TAIL_RUB := 9.0; const TAIL_FAST := 1.1      # 1/s: where they lie on her jacket they rub on it; m/s: never faster than that against her
@@ -62,12 +62,12 @@ func _make_tails() -> void:
 	tails = Skeleton3D.new(); add_child(tails); tails.top_level = true; var n: int = TAIL.n; var st := SurfaceTool.new(); st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS); st.begin(Mesh.PRIMITIVE_TRIANGLES); var skin := Skin.new()
 	for s in 2:
 		for j in n + 1: tails.add_bone("t%d_%d" % [s, j]); skin.add_bind(s * (n + 1) + j, Transform3D(Basis(), Vector3(0, float(j) * TAIL.seg, 0)))
-	var rows := n * 3 + 1; var ring := [Vector2(-1, -1), Vector2(-0.9, -1), Vector2(0.9, -1), Vector2(1, -1), Vector2(1, 1), Vector2(0.9, 1), Vector2(-0.9, 1), Vector2(-1, 1)]; var teal := Color(sqrt(0.0066), sqrt(0.053), sqrt(0.079)); var red := Color(sqrt(0.39), sqrt(0.0062), sqrt(0.0080)); var id := 0
+	var rows := n * 3 + 1; var ring := [Vector2(-1, -1), Vector2(-0.9, -1), Vector2(0.9, -1), Vector2(1, -1), Vector2(1, 1), Vector2(0.9, 1), Vector2(-0.9, 1), Vector2(-1, 1)]; var teal := Color(sqrt(0.0066), sqrt(0.053), sqrt(0.079)); var red := Color(sqrt(0.22), sqrt(0.0035), sqrt(0.0060)); var id := 0
 	for s in 2:
 		var first := id
 		for i in rows + 1:
-			var last := i == rows; var t := float(mini(i, rows - 1)) / (rows - 1); var y: float = -t * n * TAIL.seg; var end := t > 0.80; var fat: float = TAIL.thick * (2.3 if end else 1.0); var w: float = TAIL.wide * (0.86 if last else 1.0)
-			if last: y -= 0.0016; fat *= 0.35
+			var last := i == rows; var t := float(mini(i, rows - 1)) / (rows - 1); var y: float = -t * n * TAIL.seg; var end := t > 0.80; var fat: float = TAIL.thick * (1.7 if end else 1.0); var w: float = TAIL.wide * (0.55 if last else (0.93 if i == rows - 1 else 1.0))
+			if last: y -= 0.0042; fat *= 0.55      # a rounded tip
 			var f := t * n; var a := mini(int(f), n - 1); var k := f - a; k = k * k * (3.0 - 2.0 * k)
 			for q: Vector2 in ring:
 				st.set_color(red if end else teal); st.set_uv(Vector2(0.72, 0.0)); st.set_uv2(Vector2(-1, -1)); st.set_bones(PackedInt32Array([s * (n + 1) + a, s * (n + 1) + a + 1, 0, 0])); st.set_weights(PackedFloat32Array([1.0 - k, k, 0, 0])); st.set_normal(Vector3(0.6 * signf(q.x) if absf(q.x) > 0.95 else 0.0, 0, signf(q.y)).normalized()); st.add_vertex(Vector3(q.x * w, y, q.y * fat)); id += 1

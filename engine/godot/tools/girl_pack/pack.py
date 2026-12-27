@@ -8,7 +8,7 @@ import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from field import *
 import mission_kit as K, math
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); QUICK = bool(os.environ.get("QUICK"))
-K.SRGB.update(pearl=(.875,.785,.635), petal=(.660,.070,.085), petal_in=(.36,.05,.07), teal=(.070,.205,.235), teal_deep=(.045,.125,.150), lung=(.90,.56,.10), pad=(.085,.255,.300), web=(.075,.255,.310)); K.KIND.update({k: (.4,0,.1) for k in ("pearl","petal","petal_in","teal","teal_deep","lung","pad","web")}); K.ROUGH.update(pearl=.42, petal=.60, petal_in=.6, teal=.50, teal_deep=.62, lung=.78, pad=.85, web=.80)
+K.SRGB.update(pearl=(.875,.785,.635), petal=(.500,.042,.062), petal_in=(.36,.05,.07), teal=(.070,.205,.235), teal_deep=(.045,.125,.150), lung=(.90,.56,.10), pad=(.085,.255,.300), web=(.075,.255,.310)); K.KIND.update({k: (.4,0,.1) for k in ("pearl","petal","petal_in","teal","teal_deep","lung","pad","web")}); K.ROUGH.update(pearl=.42, petal=.60, petal_in=.6, teal=.50, teal_deep=.62, lung=.78, pad=.85, web=.80)
 R0, LOBE = .1130, .016                      # the round, and how far its five sides swell
 Y_SH, H_AP, DROP = .0375, .0765, .0250      # where the shell begins, its highest point, how much lower it is at the edge
 P0, P1 = .0325, .0935; PW = .0172           # a petal: from, to (m from the middle), half its width
@@ -25,21 +25,21 @@ def leaves(p, g=0.): return np.min([leaf(p, k, g) for k in range(5)], axis=0)
 SKIN = .0050
 def shell(p):
     d = body(p); f = rho(p)
-    d = cut(.0030, d, leaves(p, .0016)); d = cut(.0030, d, np.maximum(f-.0288, .02-p[:,1]))      # sockets for the petals and for the light, right through
-    lip = np.exp(-(leaves(p, .0016)/.0030)**2); d = d-.0016*lip*(p[:,1] > top(f)-.004)            # a fine raised edge round each socket
+    d = cut(.0030, d, leaves(p, .0026)); d = cut(.0030, d, np.maximum(f-.0288, .02-p[:,1]))      # sockets for the petals and for the light, right through
+    lip = np.exp(-(leaves(p, .0026)/.0030)**2); d = d-.0016*lip*(p[:,1] > top(f)-.004)            # a fine raised edge round each socket
     d = np.maximum(d, -(body(p, -SKIN)))                                                           # it is a cover, 5 mm thick
     d = cut(.0016, d, np.maximum(np.abs(rim(p, -.0135))-.0013, top(f)-.0022-p[:,1]))              # the seam between cover and outer ring
     for a in ANG:                                                                                   # seats for five screws, between the petals
         b = a+math.radians(36); c = A(math.cos(b)*.0880, 0, math.sin(b)*.0880); q = p-c; d = cut(.0010, d, np.maximum(np.hypot(q[:,0], q[:,2])-.0058, top(f)-.0026-p[:,1]))
     return d
-JX, JZ, JY, JR = .0660, -.0930, .0245, .0195      # the two jets: small, dark, tucked under (audit of 25 Dec: two white ones read as goggle eyes)
+JX, JZ, JY, JR = .0670, -.0970, .0290, .0240      # the two jets: small, dark, tucked under (audit of 25 Dec: two white ones read as goggle eyes)
 AIM_ = lambda s: A(-s*.12, -.16, 1.)/np.linalg.norm(A(-s*.12, -.16, 1.))      # they push her head first; the water leaves away from her legs
 def frame(p):
     q = sym(p); d = sm(.009, rim(p, .0050), sm(.005, .0110-p[:,1], p[:,1]-.0300)); d = cut(.004, d, sm(.004, rho(p)-.0880, .0165-p[:,1]))      # a dark tray with a rounded bumper all round
-    u = AIM_(1); c = A(JX, JY, JZ); a, b = c-u*.0235, c+u*.030; d = U(.024, d, seg(q, a, b, .0300, .0280))      # it swells round the jets
-    h = (q-c)@u; r = np.linalg.norm(q-c-h[:,None]*u, axis=1); d = sm(.0030, d, -(h+.0245)); d = cut(.0030, d, np.maximum(r-.0258, h-.0190))      # an open mouth with a rounded lip, room for the jet
+    u = AIM_(1); c = A(JX, JY, JZ); a, b = c-u*.0235, c+u*.030; d = U(.036, d, seg(q, a, b, .0352, .0310))      # it swells round the jets
+    h = (q-c)@u; r = np.linalg.norm(q-c-h[:,None]*u, axis=1); d = sm(.0030, d, -(h+.0245)); d = cut(.0030, d, np.maximum(r-.0306, h-.0190))      # an open mouth with a rounded lip, room for the jet
     d = cut(.0016, d, np.maximum(np.abs(rim(p, .0050))-.0016, np.abs(p[:,1]-.0190)-.0013))      # a fine line round the bumper, where its two halves meet
-    d = U(.012, d, slab(q, TAB_A, TAB_B, (1,0,0), .0150, .0036)); return U(.010, d, slab(q, WING_A, WING_B, (0,0,1), .0130, .0034))      # what the shoulder straps and the belt are buckled to: it reaches down to them, for they lie on her back and the frame stands off it
+    d = U(.026, d, slab(q, TAB_A, TAB_B, (1,0,0), .0165, .0056)); return U(.022, d, slab(q, WING_A, WING_B, (0,0,1), .0145, .0052))      # what the shoulder straps and the belt are buckled to: it reaches down to them, for they lie on her back and the frame stands off it
 TAB_A, TAB_B = (.0650,.0130,.0860), (.0735,-.0300,.1040); WING_A, WING_B = (.0940,.0110,.0520), (.1120,-.0330,.0575)      # measured on her: her straps lie at x .0735 and the belt at z .058
 def slab(p, a, b, side, w, t):      # a flat bar from a to b, w half its width along side, t half its thickness
     a, b, e = A(*a), A(*b), A(*side); L = np.linalg.norm(b-a); u = (b-a)/L; e = e-u*(e@u); e /= np.linalg.norm(e); n = np.cross(u, e); d = p-(a+b)/2; return box_(np.c_[d@u, d@e, d@n], (0,0,0), (L/2+.004, w, t), .0030)
@@ -70,8 +70,8 @@ def light(r):
     y = H_AP-.0040; T = lambda p, n=64: turned(p, (0,y,0), (0,1,0), n)
     mesh("bezel", T([(.0200,-.010),(.0272,-.010),(.0277,.0010),(.0271,.0032),(.0255,.0042),(.0236,.0040),(.0226,.0026),(.0222,-.0010)]), "titanium", r, 50)
     mesh("cup", T([(.0224,-.0012),(.0206,-.0050),(.0078,-.0054),(.0066,-.0040),(0,-.0040)]), "graphite", r, 40)
-    e = empty("ring", r, (0,y,0)); k0 = set(bpy.data.objects); mesh("glow", T([(.0148+.0048*math.cos(t), -.0036+.0026*math.sin(t)) for t in np.linspace(0, 2*math.pi, 15)], 80), "status", e); under(e, (0,y,0), k0)
-    mesh("cap", T([(.0064,-.0050),(.0066,-.0008),(.0058,.0004),(.0030,.0010),(0,.0011)], 40), "petal", r, 50)
+    e = empty("ring", r, (0,y,0)); k0 = set(bpy.data.objects); mesh("glow", T([(.0142+.0062*math.cos(t), -.0036+.0026*math.sin(t)) for t in np.linspace(0, 2*math.pi, 15)], 80), "status", e); under(e, (0,y,0), k0)
+    mesh("cap", T([(.0064,-.0050),(.0066,-.0008),(.0058,.0004),(.0030,.0010),(0,.0011)], 40), "pearl", r, 50)      # pale: a dark or red one made an eye of it
 def fan(r):
     """what the petals open over: a quiet fan that draws the water in"""
     e = empty("fan", r, (0,.0300,0)); k0 = set(bpy.data.objects); N = 9
@@ -83,7 +83,7 @@ def fan(r):
         mesh("fanblade", (V, [(j*5+i, j*5+i+1, j*5+i+6, j*5+i+5) for j in range(8) for i in range(4)]), "titanium", e, thick=.0011)
     mesh("fanhub", turned([(0,-.004),(.0210,-.004),(.0225,.001),(.0200,.0045),(0,.0055)], (0,.0300,0), (0,1,0), 40), "slate", e, 50); under(e, (0,.0300,0), k0)
 def pack():
-    r = fresh("girl_pack"); sh = empty("shell", r); B = (-.135,-.03,-.150), (.135,.085,.145); 
+    r = fresh("girl_pack"); sh = empty("shell", r); B = (-.140,-.034,-.166), (.140,.085,.145); 
     field("cover", shell, "pearl", sh, (-.13,.02,-.13), (.13,.085,.13), .0022 if QUICK else .0010, 5); petals(sh); light(sh)
     for a in ANG:
         b = a+math.radians(36); c = Vector((math.cos(b)*.0880, float(top(np.array([.0880]))[0])-.0030, math.sin(b)*.0880)); n = Vector((math.cos(b)*.16, 1, math.sin(b)*.16)).normalized()

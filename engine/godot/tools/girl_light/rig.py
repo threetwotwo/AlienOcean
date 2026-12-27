@@ -18,6 +18,8 @@ for g in ('suit','skin'):
         m,k4,w4=q['eased']; X=np.zeros_like(Wt); np.add.at(X,(np.arange(len(V))[:,None],k4.astype(int)),w4); Wt=np.where((w4.sum(1)>0)[:,None],X,Wt)
     for i,n in enumerate(q['names']):
         if n in ('suit','strap'): m=np.flatnonzero(own==i); Wt[m]=held(q['V0'][m],Wt[m])
+    for i,n in enumerate(q['names']):      # the badge goes with the sleeve under it, point by point
+        if n=='patch': m,s_=np.flatnonzero(own==i),np.flatnonzero(own==q['names'].index('suit')); d,j=cKDTree(q['V'][s_]).query(q['V'][m],k=4); w=1/(d+1e-3)**2; Wt[m]=(Wt[s_[j]]*(w/w.sum(1)[:,None])[...,None]).sum(1)
     C=np.array([KIND[k] for k in q['kind']],np.float32)[own]
     if g=='skin': C[:,0]=np.isin(own,[i for i,n in enumerate(q['names']) if n in ('teeth','moist','tongue')])      # wet
     CM=None
