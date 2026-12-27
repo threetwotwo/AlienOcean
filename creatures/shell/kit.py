@@ -3,6 +3,7 @@ An animal is a list of Surfaces, each closed and each a formula P(u, v): u along
 so all levels are one shape. Two makers cover all of it: tube() = a limb, sheet() = a plate with two faces (shell over the back, petal, claw, fan), both bent as you like.
 A bone sits at every living joint; pieces are rigid between joints, as a shell is, and slide over the soft body under them.
 Frame here: x forward, y left, z up, one unit = the length of the back shell. Files: metres, head toward -z, y up. All bones rest unturned, so a pose is written in the body's own axes.
+A clear piece is painted twice, over black and over white: what differs is glass (albedo alpha), and the shader marches into the body behind it through the picture `inside` (place there: UV2 = x, z; COLOR a = y).
 COLOR_0: r = how much light comes through (0 thick, 1 thin edge), g = shade from its neighbours at rest, b = 1 on an eye.
 """
 import json, os, struct, sys
@@ -27,8 +28,8 @@ def curve(pts):
 class Surface:
     """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name, weight), ...]; paint(P, u, v) -> (colour, relief height);
     thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin)"""
-    def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5):
-        s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner
+    def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False):
+        s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear      # clear: a window into the body (the shader looks inside it)
         P = f(*np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 49), indexing='ij')); s.high = np.linalg.norm(np.diff(P, axis=0), axis=-1).sum(0).max(); s.wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).sum(1).max() * .5 / (1 - inner)
         s.flip = _volume(P) < 0
     def round_(s, k):
@@ -135,9 +136,11 @@ def pack(surfs, W, H, pad=6):
     return tryit(lo), lo
 def _go(i): return _ONE(_OWN[i])
 def paint_all(surfs, W, H, relief=1., pad=6):
-    R, q = pack(surfs, W, H, pad); C = np.full((H, W, 3), .5); N = np.zeros((H, W, 3)); N[..., 2] = 1
+    R, q = pack(surfs, W, H, pad); C = np.full((H, W, 4), .5); C[..., 3] = 1; N = np.zeros((H, W, 3)); N[..., 2] = 1
     def one(s):
         x, y, w, h = R[s.name]; v, u = np.meshgrid((np.arange(-pad, w + pad) + .5) / w, np.clip((np.arange(-pad, h + pad) + .5) / h, 0, 1)); v1 = s.along(np.mod(v, 1.)); P = s.f(u, v1); c, r = s.paint(P, u, v1)
+        if s.clear: c1 = s.paint(P, u, v1, 1.)[0]; k = np.clip(1 - (c1 - c).mean(-1), 0, 1); base = s.paint(P, u, v1, None)[0]; c = np.concatenate([np.where((k > .04)[..., None], c / np.maximum(k, .04)[..., None], base), k[..., None]], -1)
+        else: c = np.concatenate([c, np.ones(c.shape[:-1] + (1,))], -1)
         n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))) * (-1 if s.flip else 1); u2 = np.clip(u, .5 / h, 1 - .5 / h)
         t = tangent_normal(P + n * (np.asarray(r) * relief)[..., None], P, False, 1.); t = np.where(np.isfinite(t), t, A([0, 0, 1.])); return np.clip(c, 0, 1).astype('f4'), unit(t).astype('f4')
     global _ONE; _ONE = one; maze(np.zeros(1), np.zeros(1)); own = sorted((s for s in surfs if s.share is None), key=lambda s: -R[s.name][2] * R[s.name][3]); import multiprocessing as mp
@@ -152,7 +155,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         if far and not s.far: continue
         u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = grid(len(u), m + 1, False); f = f[:, ::-1] if s.flip else f
         p = P.reshape(-1, 3); _, w = np.unique(np.round(p / 2e-5).astype(np.int64), axis=0, return_inverse=True); ar = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1); f = f[ar > 1e-10]
-        x, y, tw, th = R[s.share or s.name]; uv = np.stack([(x + s.across(V_) * tw) / W, (y + U_ * th) / H], -1).reshape(-1, 2); c = np.zeros((len(p), 4)); c[:, 3] = 1; c[:, 1] = 1
+        x, y, tw, th = R[s.share or s.name]; uv = np.stack([(x + s.across(V_) * tw) / W, (y + U_ * th) / H], -1).reshape(-1, 2); c = np.zeros((len(p), 4)); c[:, 3] = .1 + .45 * (np.clip(p[:, 1], -1, 1) + 1) if s.clear else 0; c[:, 1] = 1
         c[:, 0] = (s.thin(U_, V_, P) if callable(s.thin) else np.full(U_.shape, s.thin)).ravel()
         if s.eye is not None: c[:, 2] = s.eye(U_, V_).ravel()
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
@@ -190,7 +193,7 @@ def glb(path, name, mesh, bones, size, extras, pics=()):
     def put(a, ct, ty, target=None, norm=False, mm=False):
         b = a.tobytes(); b += b'\0' * (-len(b) % 4); views.append(dict(buffer=0, byteOffset=sum(map(len, B)), byteLength=len(b), **({'target': target} if target else {}))); B.append(b)
         acc.append(dict(bufferView=len(views) - 1, componentType=ct, count=a.size if ty == 'SCALAR' else len(a), type=ty, **({'normalized': True} if norm else {}), **(dict(min=a.min(0).astype(float).tolist(), max=a.max(0).astype(float).tolist()) if mm else {}))); return len(acc) - 1
-    at = dict(POSITION=put(V.astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(N.astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(UV.astype('<f4'), 5126, 'VEC2', 34962), COLOR_0=put(np.round(np.clip(C, 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', 34962, True), JOINTS_0=put(J.astype('<u2'), 5123, 'VEC4', 34962), WEIGHTS_0=put(Wt.astype('<f4'), 5126, 'VEC4', 34962)); ix = put(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963)
+    at = dict(POSITION=put(V.astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(N.astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(UV.astype('<f4'), 5126, 'VEC2', 34962), TEXCOORD_1=put(mesh[0][:, [0, 2]].astype('<f4'), 5126, 'VEC2', 34962), COLOR_0=put(np.round(np.clip(C, 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', 34962, True), JOINTS_0=put(J.astype('<u2'), 5123, 'VEC4', 34962), WEIGHTS_0=put(Wt.astype('<f4'), 5126, 'VEC4', 34962)); ix = put(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963)
     names = list(bones); pos = {b: to_game(A(bones[b][1], float), size) for b in names}; M = np.tile(np.eye(4), (len(names), 1, 1)); M[:, 3, :3] = [-pos[b] for b in names]; ib = put(M.astype('<f4'), 5126, 'MAT4')
     nodes = [dict(name=name, mesh=0, skin=0, extras=extras), dict(name='rig', children=[])]
     for b in names: par = bones[b][0]; nodes.append(dict(name=b, translation=(pos[b] - (pos[par] if par else 0)).tolist()))
@@ -198,6 +201,7 @@ def glb(path, name, mesh, bones, size, extras, pics=()):
     mat = dict(name='skin', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.4)); imgs = []
     for p in pics: b = open(p, 'rb').read(); n = len(b); b += b'\0' * (-n % 4); views.append(dict(buffer=0, byteOffset=sum(map(len, B)), byteLength=n)); B.append(b); imgs.append(dict(name=os.path.basename(p)[:-4], mimeType='image/png', bufferView=len(views) - 1))
     if imgs: mat['pbrMetallicRoughness']['baseColorTexture'] = dict(index=0); mat['normalTexture'] = dict(index=1)
+    if len(imgs) > 2: mat['emissiveTexture'] = dict(index=2)      # what lies inside a clear body
     D = dict(asset=dict(version='2.0', generator='creatures/shell/kit.py 0.1.0'), scene=0, scenes=[dict(nodes=[0, 1])], nodes=nodes, meshes=[dict(name=name, primitives=[dict(attributes=at, indices=ix, material=0)])], materials=[mat], skins=[dict(inverseBindMatrices=ib, joints=list(range(2, 2 + len(names))))], accessors=acc, bufferViews=views, buffers=[dict(byteLength=sum(map(len, B)))])
     if imgs: D['images'] = imgs; D['textures'] = [dict(source=i) for i in range(len(imgs))]
     j = json.dumps(D, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(B); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)

@@ -18,7 +18,10 @@ AMBER, HONEY, GLOW, OLIVE, SHADE = (lin(h) for h in ('#b9742c', '#cf9a50', '#a34
 
 def lysmata_amboinensis(part, P, u, v, o):
     n = noise(P * 3.2, 11); m = noise(P * 9, 12); f = noise(P * 34, 13); b = across(v); q = np.abs(b); inner = v > .5; seed = o['seed']
-    def amber(P):      # glassy sides: honey over orange flesh, muscle bundles and gut shining through, few red stars
+    def amber(P):
+        if o.get('glass') is None: return flesh(P)
+        st = stars(P, 26, seed, .20) * ss(noise(P * 2.2, 17), -.35, .5); C = np.full(P.shape, float(o['glass'])); C = mix(C, HONEY, .10 + .05 * ss(n, -.4, .6)); return mix(C, RED, .60 * st), .0008 * f      # a clear plate: a breath of colour, a few stars; the flesh lies behind it (inside_...)
+    def flesh(P):      # glassy sides: honey over orange flesh, muscle bundles and gut shining through, few red stars
         x, z = P[..., 0], P[..., 2]; C = mix(AMBER, HONEY, np.clip(.5 + .8 * n, 0, 1)); C = mix(C, GLOW, .70 * ss(z, 1.42, 1.02) * ss(x, -.1, .25)); C = mix(C, OLIVE, .38 * ss(x, .02, -.18) * ss(x, -1.0, -.6) * ss(z, 1.30, 1.0)); organ = np.exp(-((x - .40 + .60 * (z - 1.40)) / .17) ** 2 - ((z - 1.44) / .20) ** 2) * (.8 + .5 * m); C = mix(C, SHADE, np.clip(-.05 + .85 * organ, 0, .85))
         roe = cells(x * 15 + z * 2, z * 15 + P[..., 1] * 6) * ss(x, -.12, -.3) * ss(x, -1.15, -.75) * ss(z, 1.24, 1.02); C = mix(C, mix(OLIVE, HONEY, .55), .42 * ss(roe, .15, .7)); C = mix(C, SHADE, .16 * ss(roe, .12, .0) * ss(z, 1.24, 1.02) * ss(x, -.12, -.3) * ss(x, -1.15, -.75))      # eggs under the tail, seen through its flaps
         fib = np.sin((x * 1.0 + z * .85) * 44 + 3.2 * n) * ss(x, .0, -.12); gill = np.sin(x * 62 + 2.5 * n + z * 6) * ss(x, .06, .16) * ss(x, .72, .5) * ss(z, 1.45, 1.2); C = mix(C, CREAM, .12 * ss(fib, -.2, 1.)); C = mix(C, SHADE, .30 * ss(gill, -.4, 1.)); C = C * (1 + .07 * m + .04 * f)[..., None]
@@ -27,7 +30,7 @@ def lysmata_amboinensis(part, P, u, v, o):
         C = mix(RED, DEEP, .60 * ss(n + .15 * m, -.05, .9)); C = mix(C, ORANGE, .22 * ss(noise(P * 2.0, 19), .05, .8)); C = mix(C, WINE, .12 * stars(P, 60, seed + 3, .26)); return C * (1 + .06 * f)[..., None]
     def band(C, h, low, white, P):
         """the back: white on the ridge, red down to `low`, over what C is"""
-        w = .024 * n + .009 * m + .002 * f; R = red(P); d = low + 1.2 * w - q; R = mix(R, WINE, .45 * np.exp(-((d - .012) / .014) ** 2)); lace = .6 * stars(P, 74, seed + 6, .40 * ss(d, -.050, .004)); C = mix(C, ORANGE, .45 * ss(d, -.085, .0)); K = np.clip(.97 * ss(d, -.016, .016) + .5 * lace, 0, 1); C = mix(C, R, K); d = white + .7 * w + .010 * np.abs(m) - q; C = mix(C, WINE, .55 * np.exp(-((d + .010) / .011) ** 2)); W_ = WHITE * (1 - .06 * ss(f, .1, .9) - .05 * ss(m, .1, .8))[..., None]; k = ss(d, -.013, .012); W_ = mix(W_, lin('#e3b7b4'), .55 * np.exp(-((d - .006) / .012) ** 2)); W_ = mix(W_, RED, 0 * d); return mix(C, W_, k), h * (1 - .7 * K) + .0012 * K * m
+        w = .024 * n + .009 * m + .002 * f; R = red(P); d = low + 1.2 * w - q; R = mix(R, WINE, .45 * np.exp(-((d - .012) / .014) ** 2)); lace = np.maximum(.9 * stars(P, 46, seed + 5, .40 * ss(d, -.095, -.005)), .8 * stars(P, 80, seed + 6, .46 * ss(d, -.055, .004))); C = mix(C, ORANGE, .45 * ss(d, -.085, .0)); K = np.clip(.97 * ss(d, -.016, .016) + .5 * lace, 0, 1); C = mix(C, R, K); d = white + .7 * w + .010 * np.abs(m) - q; C = mix(C, WINE, .55 * np.exp(-((d + .010) / .011) ** 2)); W_ = WHITE * (1 - .06 * ss(f, .1, .9) - .05 * ss(m, .1, .8))[..., None]; k = ss(d, -.013, .012); W_ = mix(W_, lin('#e3b7b4'), .55 * np.exp(-((d - .006) / .012) ** 2)); W_ = mix(W_, RED, 0 * d); return mix(C, W_, k), h * (1 - .7 * K) + .0012 * K * m
     if part == 'carapace':
         x = P[..., 0]; C, h = amber(P); low = PchipInterpolator([0, .35, .7, .95, 1.1], [.385, .385, .375, .365, .35])(np.clip(x, 0, 1.1)); C, h = band(C, h, low, .058 + .012 * ss(x, .95, .4), P); C = mix(C, CREAM, .30 * np.exp(-((1 - q) / .03) ** 2)); return np.where(inner[..., None], C * .55, C), h * ~inner
     if part == 'ring':
@@ -65,4 +68,19 @@ def lysmata_amboinensis(part, P, u, v, o):
         if o.get('beads'): r = np.sin(u * np.pi * 22); C = C * (1 - .12 * ss(r, .6, 1.))[..., None]; h = h + .002 * r
         return C, h
     if part == 'brush': return mix(HONEY, WHITE, .7) * np.ones(P.shape), 0 * u
-    C, h = amber(P); return mix(C, HONEY, .4), h      # swimmerets
+    C, h = amber(P); return mix(C, CREAM, .30 + .25 * ss(u, .3, 1.)), h      # swimmerets
+
+
+def inside_lysmata_amboinensis(X, Z, s):
+    """what one sees through its clear flanks: (colour, half width) over the side view. Muscle fills the tail in slanting bundles, roe hangs under it; in the chest the brown liver, the dark stomach, a pale heart, and the gills in combs along each side"""
+    P = np.stack([X, 0 * X, Z], -1); n = noise(P * 3, 31); m = noise(P * 8, 32); C = np.ones(X.shape + (3,)) * HONEY; w = np.zeros(X.shape)
+    def lay(c, k, width):      # a soft body: k = 1 in its middle, 0 at its rim
+        nonlocal C, w
+        t = ss(k, .0, .35); C = mix(C, c, t); w = np.where(k > 0, np.maximum(w * (1 - t), width * np.sqrt(np.clip(1 - (1 - np.clip(k, 0, 1)) ** 2, 0, 1))), w)
+    x = np.clip(X, -1.7, 1.); low = np.interp(X, [-1.6, -1.2, -.7, -.1, .1], [1.05, 1.02, .93, .92, .95]); tail = ss(X, .06, -.06)
+    band = np.sin((X + .55 * np.abs(Z - 1.32) + .02 * n) * 30); lay(mix(lin('#e4a873'), lin('#ad5f34'), .8 * ss(band, -.2, -1.)) * (1 + .12 * m)[..., None], np.clip((Z - low - .16 + .02 * n) / .12, 0, 1) * tail, .30)
+    egg = cells(X * 17, Z * 17); lay(mix(lin('#4c4a1a'), lin('#b0a24a'), ss(egg, .05, .55)), np.clip((low + .20 + .03 * n - Z) / .10, 0, 1) * np.clip((Z - low - .015) / .05, 0, 1) * ss(X, -.02, -.14) * ss(X, -1.02, -.80), .26)
+    ball = lambda a, c, r, q, tilt=0.: 1 - np.hypot((X - a + tilt * (Z - c)) / r, (Z - c) / q) + .10 * n + .05 * m
+    lay(lin('#6a2a10') * (1 + .25 * m)[..., None], ball(.40, 1.34, .32, .22, .5) * 1.3, .36); lay(lin('#2c0f0c'), ball(.69, 1.42, .14, .15) * 1.3, .22); lay(lin('#e6b79a'), ball(.09, 1.47, .10, .10) * 1.8, .13)
+    comb = np.sin(X * 74 + 9 * (Z - 1.1) * (X - .3) + 9 * (Z - 1.1) ** 2 + 1.6 * n); k = np.clip((1.20 - .9 * (X - .34) ** 2 - Z + .03 * m) / .16, 0, 1) * np.clip((Z - 1.00) / .06, 0, 1) * ss(X, .03, .09) * ss(X, .72, .58); lay(mix(lin('#9c5030'), lin('#e6b283'), ss(comb, -.9, .9)), k * (.55 + .45 * ss(comb, -.9, .2)), .37)
+    from scipy.ndimage import gaussian_filter as g; px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .010 * px) for i in range(3)], -1), 0, 1), g(w, .012 * px)      # soft bodies: no hard line lies inside

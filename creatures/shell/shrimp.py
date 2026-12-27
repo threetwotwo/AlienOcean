@@ -21,7 +21,7 @@ class Shrimp:
     def at(s, p): p = A(p, float); return np.stack([(s.o[0] - p[..., 0]) / s.k, (s.o[1] - p[..., 1]) / s.k], -1)      # a point of the photograph -> (x, z)
     def bone(s, n, par, p): s.B[n] = (par, tuple(np.round(A(p, float), 5)))
     def add(s, name, f, n, m, bone, part, **k):
-        info = k.pop('info', {}); paint = (lambda P, u, v: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v: s.coat(part, P, u, v, dict(info, seed=s.seed))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
+        info = k.pop('info', {}); paint = (lambda P, u, v, g=None: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=(0. if k.get('clear') else None): s.coat(part, P, u, v, dict(info, seed=s.seed, glass=g))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
 
     # ---- the armour: cross sections are eggs, open below where the limbs come out
     @staticmethod
@@ -62,8 +62,8 @@ class Shrimp:
         # soft body, one skin from the face to the tail
         stat = [(x, float(lerp(s.T(x), s.H(x), .52)), float(s.W(x) * face(x)) * .84, float((s.T(x) - s.H(x)) * face(x)) * (.45 if x > .3 else .39)) for x in hx] + [(*s.tC(i), float(s.tW(i)) * .80, float(np.linalg.norm(s.tT(i) - s.tB(i))) * (.44 if i > 2 else .39)) for i in range(1, 7)]; stat = A(stat); cc = curve(np.stack([stat[:, 0], 0 * stat[:, 0], stat[:, 1]], -1)); tt = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stat[:, :2], axis=0), axis=1))]); tt /= tt[-1]
         names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3)
-        add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(.4, 0, 1.3)), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12)
-        for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > 1 else .115 if i == 0 else -1., .845 if i == 0 else 2.)))
+        add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(.4, 0, 1.3)), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12, clear=True)
+        for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14, clear=True, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > 1 else .115 if i == 0 else -1., .845 if i == 0 else 2.)))
         z_ = float(s.T(.96)); add('brow', tube([[.86, 0, z_ - .10], [.98, 0, z_ - .115], [1.07, 0, z_ - .13]], [.13, .125, .06], [.085, .080, .045], (0, 0, 1), 2., (.1, .5)), 10, 18, 'thorax', 'brow', thin=.3)      # between the eyes, under the blade
         # the blade over the brow and its teeth
         o = r['rostrum']; ln = s.at(o['line']); saw = lambda t, at: sum(np.clip((t - c + .055) / .055, 0, 1) * (t <= c) + np.clip(1 - (t - c) / .012, 0, 1) * (t > c) for c in at) * o['tooth'] * (1.1 - .6 * t); up, low = _fn(o['high']), _fn(o['low'])
@@ -109,18 +109,26 @@ class Shrimp:
             for i, L_ in enumerate(r['swim']['long']):
                 b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], .62), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], .62)], sd); d = unit(A([-.62, .02 * sd, -.60])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; add(n + q, sheet(leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd), .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6)
         return s
+    BOX = (-1.75, .70, 1.20, 2.05)      # x0, z0, x1, z1 of the picture of the inside
+    def inside(s, W=640, H=320):
+        """what lies in the clear body, seen from the side: upper half the organs' colour, lower half how far the skin (r) and the organs (g) reach to either side of the middle"""
+        from scipy.ndimage import gaussian_filter, grey_closing
+        x0, z0, x1, z1 = s.BOX; X, Z = np.meshgrid(lerp(x0, x1, (np.arange(W) + .5) / W), lerp(z1, z0, (np.arange(H) + .5) / H)); hull = np.zeros((H, W)); u, v = np.meshgrid(np.linspace(0, 1, 500), np.linspace(0, .25, 500), indexing='ij')
+        for q in s.S:
+            if q.clear: P = q.f(u, v).reshape(-1, 3); i = np.clip(((z1 - P[:, 2]) / (z1 - z0) * H).astype(int), 0, H - 1); j = np.clip(((P[:, 0] - x0) / (x1 - x0) * W).astype(int), 0, W - 1); np.maximum.at(hull, (i, j), np.abs(P[:, 1]))
+        hull = gaussian_filter(grey_closing(hull, 7), 1.2); C, w = getattr(coats, 'inside_' + s.r['id'])(X, Z, s); w = np.minimum(w, hull - .03); return np.concatenate([C, np.stack([hull, np.clip(w, 0, 1), 0 * w], -1)])
     SOLIDS = {'thorax': ['thorax'], 'a2': ['a1', 'a2'], 'a4': ['a3', 'a4'], 'a6': ['a5', 'a6'], 'tail': ['tail', 'faninner_l', 'faninner_r', 'fanouter_l', 'fanouter_r']}
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=3); ap.add_argument('--shape', action='store_true'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rec = json.load(open(os.path.join(HERE, 'records', a.record + '.json')))
     s = Shrimp(rec, a.seed).make(); W = H = 1024 if a.shape else 2048; pics = []
     if a.shape: R, q = pack(s.S, W, H)
-    else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False); pics = [a.out + '/albedo.png', a.out + '/normal.png']
+    else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False); png(a.out + '/inside.png', s.inside(), True); pics = [a.out + '/albedo.png', a.out + '/normal.png', a.out + '/inside.png']
     sizes = []; size = rec['unit_m']
     for l, k in enumerate((1.25, 2.6, 5.)):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, s.SOLIDS, size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': ex}, pics if l == 0 else ()); sizes.append(len(F))
+        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, s.SOLIDS, size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, inside=s.BOX)}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()
