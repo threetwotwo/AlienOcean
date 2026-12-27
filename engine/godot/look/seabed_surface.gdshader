@@ -155,7 +155,7 @@ void fragment() {
 	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(lobe_n, VIEW), eye_m, nub) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
-	float up = w_up(wnorm);
+	float up = w_up(wnorm); if (skin_is(3.0) && reef_fill_form > 0.0) up = mix(up, max(up, 1.0 - up), 0.6);      // (a fan's twigs are a few mm of horn: soft light from behind comes through them, or the side turned from the sun goes from rose to wine)
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, wnorm.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, wnorm, z, up);
