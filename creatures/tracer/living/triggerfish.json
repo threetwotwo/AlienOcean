@@ -11891,18 +11891,18 @@
   },
   "caudal": {
    "lab": [
-    66,
-    -4,
-    -6
+    60,
+    -3,
+    -5
    ],
    "tip_lab": [
-    71,
+    64,
     -3,
-    -1
+    -2
    ],
    "ray": [
-    79,
-    -3,
+    88,
+    -2,
     1
    ],
    "root": {
@@ -11915,7 +11915,7 @@
     "soft": 0.15
    },
    "film": 0.72,
-   "split": 0.15,
+   "split": 0.1,
    "ray_film": 0.97,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
