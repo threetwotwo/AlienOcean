@@ -75,6 +75,31 @@ def drape(T, rock):
         c.P, c.r = even(X, .11, r); c.out = None; done += 1
     return done
 
+def ease(T, rock, stay=(), quiet=(), most=.35):
+    """and none of them bends tighter than its thickness allows: over an edge of the stone a root goes in one curve, a little off it if need be, as a rope would lie (held to the stone every 5 cm they had knees and elbows). Only where they meet rock; `stay`: cords that keep their shape; `quiet`: places (point, radius) where somebody lives and nothing moves. An end that shows runs out thin. Moves lines, adds none and drops none. -> {cord: how each of its points moved}"""
+    from scipy.ndimage import gaussian_filter1d as blur, maximum_filter1d as widest; e = .12; moved = {}; stay = set(stay)
+    for i, c in enumerate(T.C):
+        if i in stay or c.tag not in (0, 3) or len(c.P) < 6 or c.P[:, 1].min() > 3: continue
+        X0, r = c.P, c.r; g = T.ground(X0[:, 0], X0[:, 2]); near = (rock(X0[:, 0], X0[:, 2]) > .0) & (np.abs(X0[:, 1] - g) < .8)
+        if near.sum() < 3: continue
+        w = blur(widest(near.astype(float), 7), 3.); w[[0, -1]] = 0
+        for q, far in quiet: w *= np.clip((np.linalg.norm(X0 - q, axis=1) - r - far) / .5, 0, 1)
+        w = w[:, None]; left = np.cumsum(np.linalg.norm(np.diff(X0, axis=0, append=X0[-1:]), axis=1)[::-1])[::-1]; free = blur((X0[:, 1] > g - .9 * r).astype(float), 1.) > .5; X = X0.copy(); wide = np.clip(2.1 * r, .11, .36)
+        for turn in range(10):
+            X = X * (1 - w) + soften(X, wide) * w; h = T.ground(X[:, 0], X[:, 2]); n = np.stack([T.ground(X[:, 0] - e, X[:, 2]) - T.ground(X[:, 0] + e, X[:, 2]), np.full(len(X), 2 * e), T.ground(X[:, 0], X[:, 2] - e) - T.ground(X[:, 0], X[:, 2] + e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
+            sunk = np.clip((h - .15 * r - X[:, 1]) * n[:, 1], 0, .5) * free * w[:, 0] * np.clip((left - .15) / .5, 0, 1)
+            if turn < 9: X = X + blur(n * widest(sunk, 5)[:, None], 2.0, axis=0) * .8
+        d = X - X0; far = np.linalg.norm(d, axis=1); X = X0 + d * np.minimum(1, most / np.maximum(far, 1e-6))[:, None]
+        thin = X[-1, 1] > T.ground(X[-1:, 0], X[-1:, 2])[0] - 1.1 * r[-1] and w[-4:].max() > .5
+        if thin: c.r = np.maximum(r * np.interp(left, [0, .55], [.30, 1]), np.minimum(r, .032))
+        if far.max() > .015 or thin: c.P = X; moved[i] = (X0, r, X - X0)
+    return moved
+
+def carried(moved, P, reach=.12):
+    """where a point P goes that lay on one of the lines `ease` moved: along with it, the less the further off it lay"""
+    if not moved: return np.zeros((len(P), 3))
+    X, r, d = (np.concatenate([m[k] for m in moved.values()]) for k in range(3)); q, j = cKDTree(X).query(P, k=6); w = np.clip(1.6 - (q - r[j]) / reach, 0, 1) * np.exp(-((q - q[:, :1]) / .08) ** 2); return (d[j] * (w / (w.sum(1)[:, None] + 1e-9) * w.max(1)[:, None])[..., None]).sum(1)
+
 # ---- crowns
 def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
     """One cloud of a crown: living ends on a low dome round c (its middle, at the rim's height), closer grown in the middle, its outline uneven."""

@@ -4,6 +4,7 @@
 ##       lit pixels, well inside the lit skin, that only the copy darkens. At most DARK_ONE % on any coral, DARK_ALL % over all of them. The same at middle distance, where the second level is drawn.
 ##   RC2 the shadow is still there: at most LIGHT_ALL % of the pixels are lighter than with its own shadow.
 ##   RC5 the shade of a dome, a brain or a cushion touches its foot on the rock: at most FOOT_ALL % of it is a pale line between shade and coral (27 Dec 2026). AO_REEF_SOLID_CAST=0 = red.
+##   RC6 a plate, table or shelf throws the level that is drawn (close by the second): no teeth on the sand (27 Dec 2026).
 ##   RC3 the reef's copies wear that material in the game, and every one of them follows the eye.
 ##   --only=name, --levels=2,3, --pull=share, --front, --save=dir: to look closer and to choose cast_in
 ##   --fault = the copy throws from the side the sun sees, as until 26 Dec: RC1 must fail.
@@ -133,7 +134,12 @@ func _run() -> void:
 	if levels.size() > 1:
 		vp.remove_child(own); vp.remove_child(copy); var place := ScenePlace.new(); vp.add_child(place); place.setup("res://sandboxes/calm_garden/scene.json", [], 0.0); var c := place.cell; c.set_process(false); var with := 0; var wrong := 0
 		for i in c._rids.size(): for b in ReefCell.BANDS: if c._sh_rids[i * ReefCell.BANDS + b].is_valid(): with += 1; wrong += int(c.sh_mat(i) == null or c.sh_mat(i).shader.resource_path != ("res://look/reef_cast_solid.gdshader" if ReefCell.solid(c._file(i)) else "res://look/reef_cast.gdshader") or not c.sh_mat(i) in ReefCell._mats or c.sh_mat(i).get_shader_parameter("reef_tier") != ReefCell._mats[0].get_shader_parameter("reef_tier"))
+		var broad := 0; var rough := 0      # a wide thin coral lays its outline on open sand: thrown by a coarser shape than the one drawn it is a row of teeth
+		for i in c._rids.size():
+			var q = c._sh_mm.get(i * ReefCell.BANDS)
+			if ReefCell.wide(c._file(i)) and c._casts(i): broad += 1; rough += int(q == null or q.mesh != c.ladder[i].get(maxi(c.draw_tier[i], 1)))
 		if c._task >= 0: WorkerThreadPool.wait_for_task_completion(c._task); c._task = -1
 		place.free()
+		check("RC6 a wide thin coral's shadow is as finely cut as the coral drawn (its second shape at the least)", broad > 10 and rough == 0, "%d batches, %d coarser" % [broad, rough])
 		check("RC3 the garden's light copies throw from their far side and are told where the eye is", with > 100 and wrong == 0, "%d copies, %d wrong" % [with, wrong])
 	print("REEF CAST %s in %d s" % ["GREEN" if fails == 0 else "RED", Time.get_ticks_msec() / 1000]); quit(1 if fails else 0)

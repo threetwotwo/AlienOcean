@@ -620,17 +620,17 @@
  "mouth_from": "iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face): a small mouth low on a blunt snout, thick pale lips that stand out as a soft pad; the line runs down and back to below the nostrils",
  "ground_tone": {
   "back": [
-   82,
-   -15,
-   46
+   79,
+   -8,
+   66
   ],
   "belly": [
-   96,
+   89,
    -4,
-   4
+   9
   ],
   "line": -0.3,
-  "soft": 1.1,
+  "soft": 1.0,
   "from": "iNaturalist 691297607 (its whites read white): lemon on the back, pale green yellow on the flank, clean white below"
  },
  "marks_read": {
@@ -788,15 +788,19 @@
    ],
    "fade_SL": 0.012,
    "airbrush": true,
-   "from": "iNaturalist 691297607 (its whites read white)"
+   "from": "iNaturalist 691297607 (its whites read white)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "olive snout and brow",
    "fins": false,
    "lab": [
-    75,
-    -11,
-    33
+    74,
+    -1,
+    56
    ],
    "outlines": [
     [
@@ -979,8 +983,8 @@
    "fins": false,
    "lab": [
     78,
-    -8,
-    50
+    -9.4,
+    58.8
    ],
    "outlines": [
     [
@@ -1111,309 +1115,11 @@
     ]
    ],
    "fade_SL": 0.007,
-   "from": "iNaturalist 691297607 (its whites read white)"
-  },
-  {
-   "name": "thin arched side line",
-   "fins": false,
-   "lab": [
-    62,
-    -10,
-    22
-   ],
-   "outlines": [
-    [
-     [
-      0.2695,
-      0.2265
-     ],
-     [
-      0.2917,
-      0.2309
-     ],
-     [
-      0.3137,
-      0.2344
-     ],
-     [
-      0.3355,
-      0.237
-     ],
-     [
-      0.357,
-      0.2388
-     ],
-     [
-      0.3784,
-      0.2397
-     ],
-     [
-      0.3995,
-      0.2397
-     ],
-     [
-      0.4204,
-      0.239
-     ],
-     [
-      0.4412,
-      0.2374
-     ],
-     [
-      0.4617,
-      0.235
-     ],
-     [
-      0.482,
-      0.2319
-     ],
-     [
-      0.5022,
-      0.228
-     ],
-     [
-      0.5222,
-      0.2234
-     ],
-     [
-      0.542,
-      0.2181
-     ],
-     [
-      0.5617,
-      0.2121
-     ],
-     [
-      0.5812,
-      0.2054
-     ],
-     [
-      0.6006,
-      0.198
-     ],
-     [
-      0.6198,
-      0.19
-     ],
-     [
-      0.6388,
-      0.1814
-     ],
-     [
-      0.6577,
-      0.1721
-     ],
-     [
-      0.6765,
-      0.1624
-     ],
-     [
-      0.6952,
-      0.1521
-     ],
-     [
-      0.7138,
-      0.1415
-     ],
-     [
-      0.7322,
-      0.1306
-     ],
-     [
-      0.7505,
-      0.1194
-     ],
-     [
-      0.7688,
-      0.1081
-     ],
-     [
-      0.7869,
-      0.0968
-     ],
-     [
-      0.8049,
-      0.0854
-     ],
-     [
-      0.8229,
-      0.0742
-     ],
-     [
-      0.8408,
-      0.0631
-     ],
-     [
-      0.8586,
-      0.0524
-     ],
-     [
-      0.8763,
-      0.0419
-     ],
-     [
-      0.8939,
-      0.0319
-     ],
-     [
-      0.9116,
-      0.0224
-     ],
-     [
-      0.9291,
-      0.0135
-     ],
-     [
-      0.9466,
-      0.0053
-     ],
-     [
-      0.9457,
-      0.0033
-     ],
-     [
-      0.9281,
-      0.0115
-     ],
-     [
-      0.9105,
-      0.0205
-     ],
-     [
-      0.8929,
-      0.03
-     ],
-     [
-      0.8752,
-      0.04
-     ],
-     [
-      0.8574,
-      0.0505
-     ],
-     [
-      0.8396,
-      0.0613
-     ],
-     [
-      0.8217,
-      0.0723
-     ],
-     [
-      0.8038,
-      0.0836
-     ],
-     [
-      0.7857,
-      0.0949
-     ],
-     [
-      0.7676,
-      0.1062
-     ],
-     [
-      0.7494,
-      0.1175
-     ],
-     [
-      0.7311,
-      0.1287
-     ],
-     [
-      0.7127,
-      0.1396
-     ],
-     [
-      0.6941,
-      0.1502
-     ],
-     [
-      0.6755,
-      0.1604
-     ],
-     [
-      0.6568,
-      0.1702
-     ],
-     [
-      0.6379,
-      0.1794
-     ],
-     [
-      0.6189,
-      0.188
-     ],
-     [
-      0.5997,
-      0.196
-     ],
-     [
-      0.5805,
-      0.2033
-     ],
-     [
-      0.561,
-      0.21
-     ],
-     [
-      0.5414,
-      0.216
-     ],
-     [
-      0.5217,
-      0.2213
-     ],
-     [
-      0.5018,
-      0.2259
-     ],
-     [
-      0.4817,
-      0.2297
-     ],
-     [
-      0.4614,
-      0.2328
-     ],
-     [
-      0.4409,
-      0.2352
-     ],
-     [
-      0.4203,
-      0.2368
-     ],
-     [
-      0.3995,
-      0.2375
-     ],
-     [
-      0.3784,
-      0.2375
-     ],
-     [
-      0.3572,
-      0.2366
-     ],
-     [
-      0.3357,
-      0.2348
-     ],
-     [
-      0.314,
-      0.2322
-     ],
-     [
-      0.2921,
-      0.2287
-     ],
-     [
-      0.27,
-      0.2243
-     ]
-    ]
-   ],
-   "from": "iNaturalist 691297607 (its whites read white)"
+   "from": "iNaturalist 691297607 (its whites read white)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dark line under the front back fin",
@@ -1555,7 +1261,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "bar through the eye",
@@ -1857,7 +1567,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "bar behind the gill cover",
@@ -2127,7 +1841,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "third bar",
@@ -2429,7 +2147,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "fourth bar",
@@ -2699,7 +2421,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "fifth bar",
@@ -2937,7 +2663,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "saddle spot on the tail root",
@@ -3055,7 +2785,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "small spot under it",
@@ -3161,7 +2895,11 @@
      ]
     ]
    ],
-   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)"
+   "from": "iNaturalist 55144146 (flat side-on, 1168 px a body length)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   },
   {
    "name": "dash under the side fin",
@@ -3303,20 +3041,24 @@
      ]
     ]
    ],
-   "from": "iNaturalist 62102635 (CC BY, nmoorhatch: laid out, fins open), iNaturalist 770410950 (sharp face)"
+   "from": "iNaturalist 62102635 (CC BY, nmoorhatch: laid out, fins open), iNaturalist 770410950 (sharp face)",
+   "living": {
+    "calm": 0.35,
+    "clean": true
+   }
   }
  ],
  "fins_seen": {
   "dorsal2": {
    "lab": [
-    80,
-    -16,
-    50
+    77,
+    -8,
+    64
    ],
    "tip_lab": [
     84,
-    -9,
-    26
+    -7,
+    42
    ],
    "film": 0.72,
    "web": 0.85,
@@ -3324,9 +3066,9 @@
   },
   "anal": {
    "lab": [
-    78,
-    -14,
-    36
+    80,
+    -4,
+    50
    ],
    "tip_lab": [
     94,
@@ -3354,8 +3096,8 @@
   "pectoral": {
    "lab": [
     84,
-    -6,
-    14
+    -7.2,
+    16.8
    ],
    "tip_lab": [
     84,
@@ -3368,14 +3110,14 @@
   },
   "caudal": {
    "lab": [
-    76,
-    -9,
-    20
+    78,
+    -2,
+    36
    ],
    "tip_lab": [
-    72,
-    -6,
-    16
+    74,
+    -2,
+    28
    ],
    "film": 0.65,
    "web": 0.9,
@@ -3490,15 +3232,15 @@
  },
  "cover_from": "iNaturalist 55144146 (flat side-on, 1168 px a body length): its lower edge runs forward low on the cheek as a fine dark line",
  "hand": {
-  "style.pure": 0.35,
+  "style.pure": 0.8,
   "style.own": 0.15,
-  "style.vessels": 0.0,
-  "style.grain": 0.3,
-  "paint.ground.wet": 0.1,
-  "style.lean": 0.25,
+  "style.vessels": 0.3,
+  "style.grain": 0.2,
+  "paint.ground.wet": 0.35,
+  "style.lean": 0.3,
   "skeleton.median.d2.notch": 0.05,
   "skeleton.eye.pupil": 0.47,
-  "scales.show": 0.2,
+  "scales.show": 0.45,
   "skeleton.gills.show": [
    0.45,
    0.0
@@ -3517,7 +3259,29 @@
   },
   "skeleton.median.d2.rays_show": 0.6,
   "skeleton.median.an.rays_show": 0.6,
-  "skeleton.median.caudal.rays_show": 0.6
+  "skeleton.median.caudal.rays_show": 0.6,
+  "scales.rows": 62,
+  "skin.type": "satin",
+  "style.face": 0.12,
+  "style.clouds": 0.08,
+  "style.flesh": 0.25
  },
- "hand_from": "minute scales, velvet to the eye: no scale and no cheek bone shows at half a metre (iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face))"
+ "hand_from": "minute scales, velvet to the eye: no scale and no cheek bone shows at half a metre (iNaturalist 55144146 (flat side-on, 1168 px a body length), iNaturalist 770410950 (sharp face))",
+ "scale_lines": {
+  "lab": [
+   70,
+   -8,
+   66
+  ],
+  "reach": [
+   0.4,
+   0.3
+  ],
+  "soft": 0.35,
+  "share": [
+   0.22,
+   0.12
+  ],
+  "from": "design: the free edge of each scale, as on our snapper and sergeant"
+ }
 }
