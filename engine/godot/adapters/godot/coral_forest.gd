@@ -134,6 +134,7 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 	return _shapes[key]
 
 var polyps := {}               # a giant's tree -> its open polyps near the eye
+var flora := {}                # and -> the plants and soft animals that live on it
 var giant: ShaderMaterial      # the skin of the giants that come in blocks (look/giant_coral.gdshader)
 func _giant() -> ShaderMaterial:
 	if giant == null: giant = ShaderMaterial.new(); giant.shader = load("res://look/giant_coral.gdshader")
@@ -144,6 +145,7 @@ func _drawn(mi: MeshInstance3D, path: String) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for m: Mesh in load(path + "_parts.res").get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = m; mi.add_child(one); out.append(one)
 	if GiantPolyps.on and ResourceLoader.exists(path + "_polyps.res"): var q := GiantPolyps.new(); q.setup(path + "_polyps.res", _giant()); add_child(q); q.transform = mi.transform; polyps[mi] = q
+	if GiantFlora.on and ResourceLoader.exists(path + "_flora.res"): var g := GiantFlora.new(); add_child(g); g.setup(path + "_flora.res", mi.transform); flora[mi] = g
 	return out
 ## The meshes of one tree (its number or name): one, or one for each block.
 func meshes(who: Variant) -> Array[Mesh]:

@@ -30,6 +30,12 @@ def buds(T, S, w, families, rng, many=(2, 6), big=(.17, .40)):
             if len(got) == n: break
         T.kin(since)
 
+def bushes(T, S, w, families, rng, many=(1, 4), big=(.35, .8)):
+    """small bushes of fine twigs straight out of the old bark, where light falls (veins.py twigs): new life on her. As thick shoots with heads they were hands holding on to her"""
+    for i in S.pick(w, rng, 1.5, families):
+        near = np.array(S.t.query_ball_point(S.P[i], .40))
+        for q in rng.choice(near, int(rng.integers(*many)), False): p, n = S.P[q], unit(S.N[S.t.query_ball_point(S.P[q], .15)].mean(0)); T.tops.append((np.array([p - n * .16, p - n * .08, p - n * .01]), unit(n * .8 + V(0, .7, 0) + rng.normal(0, .15, 3)), unit(n * [1, .3, 1]), rng.uniform(*big), -1 - int(S.W[q]))); T.ends.append((p + n * .05, .10))
+
 def shoots(T, S, w, families, rng, tall=(.5, 1.5), many=(2, 6)):
     """young shoots on old wood, where light falls: each one a small tree of its own kind"""
     for i in S.pick(w, rng, 1.6, families):
@@ -74,3 +80,25 @@ def scar(T, p, n, r, rng, deep=.45):
     u = unit(np.cross(n, [.2, .3, .9])); v = np.cross(n, u); a0 = rng.uniform(0, 6.28); w = np.linspace(0, 2 * math.pi, 30); oval = 1 + .34 * np.cos(2 * (w - a0)) + .13 * np.sin(3 * w + a0) + .06 * np.sin(5 * w)
     for k, (d, up, t) in enumerate(((1.05, -.12, .26),)): X = p + n * r * up + (u * np.cos(w)[:, None] + v * np.sin(w)[:, None]) * (r * d * oval)[:, None]; T.cord(X, r * t * (1 + .28 * np.sin(w * 2 + a0 + k) * (.7 + .3 * np.sin(w))), k=.9, tag=0)
     return (p + n * r * .5 + u * r * .35, p - n * r * deep - u * r * .35, r * .62, r * .34, .20)
+
+# ---- homes (Gary, 27 Dec: "Create more stories within its skin and spaces. It's a home for many, including flora."): each is made by something that happened to her, and is as large as the one who lives in it needs
+def broken(T, base, way, L, R, hole, rng, long_side=None, perch_side=1, tag=0):
+    """a limb that tore off long ago: a stub of the strands that carried it, torn off unevenly (long on the side it was bent to, there in splinters), its heart rotted out from the end: a hollow. A level side twig, broken too, is a lookout. (Its lookout was a knob on top at first: with the hole and the splinters the whole was the head of a crocodile.)
+    base: deep in the trunk; way: where it pointed; L: from base to the torn end; R: its radius; hole (radius, depth). -> the hollow to cut, homes {mouth, way, r, perch}"""
+    since = len(T.C); d = unit(way); base = np.asarray(base, float); e1 = unit(np.cross(d, [.13, .97, .2])); e2 = np.cross(d, e1); dn = V(0, -1, 0) if long_side is None else unit(long_side); dn = unit(dn - d * (dn @ d)); m = 11; a0 = rng.uniform(0, 6.28); n = 34; u = np.linspace(0, 1, n); g = np.linspace(-.5, .5, n)
+    line = curve([base, base + d * L * .30, base + d * L * .62 - dn * L * .03, base + d * L], L / (n - 1))[:n]; line = np.stack([np.interp(u, np.linspace(0, 1, len(line)), line[:, i]) for i in range(3)], 1); line += (e1 * wander(n, rng, .9, L / n)[:, None] + e2 * wander(n, rng, .9, L / n)[:, None]) * (.10 * np.sin(np.pi * u))[:, None]; ahead = np.gradient(line, axis=0); ahead /= np.linalg.norm(ahead, axis=1)[:, None]; tail = lambda q: np.stack([np.interp(q, u, line[:, i]) for i in range(3)], 1) + ahead[-1] * np.maximum(q - 1, 0)[:, None] * L
+    for k in range(m):      # what tore: each strand let go at a place of its own, none in line with its neighbour
+        a = a0 + k * 6.2832 / m + rng.normal(0, .10); s = (e1 * math.cos(a) + e2 * math.sin(a)) @ dn; end = 1. + .10 * s + rng.uniform(-.13, .13) * (1 if k % 2 else .4); q = np.linspace(0, end, n); t = a + .9 * (q - .5) + .12 * wander(n, rng, .9, L / n); o_ = e1 * np.cos(t)[:, None] + e2 * np.sin(t)[:, None]; wide = R * np.interp(q, [0, .30, .55, .85, 1.2], [1.05, 1.02, .96, .98, 1.04]) * (1 + .08 * wander(n, rng, .7, L / n)); r = R * rng.uniform(.25, .36); X = tail(q) + o_ * (wide - r)[:, None]; w = r * np.interp(q / end, [0, .5, .86, .95, 1], [1.1, 1.0, .90, .60, .32]); T.cord(X, np.maximum(w, .034), k=.26, fold=(3, .22), tag=tag)
+    j = int(.80 * n); T.cord(line[:j], R * np.interp(u[:j], [0, .3, .7, .8], [.90, .80, .70, .60]), k=.3, tag=tag); up = unit(V(0, 1, 0) - ahead[-1] * ahead[-1][1]); side = unit(np.cross(V(0, 1, 0), d)) * (1 if perch_side > 0 else -1); i = int(.70 * n); tw = np.array([line[i] + side * R * .4, line[i] + side * R * 1.0 + V(0, .06, 0), line[i] + side * (R + .22) + V(0, .10, 0), line[i] + side * (R + .42) + V(0, .105, 0) + d * .05]); T.cord(curve(tw, .08), .078, k=.8, fold=(3, .15), tag=tag)      # a side twig, broken too: level, as thick as a wrist, a lookout for a fish that sits
+    T.kin(since); r, deep = hole; h = ahead[-3]; mouth = line[-1]; return (mouth + h * .6, mouth - h * deep, r * 1.15, r * .80, .06), dict(mouth=mouth, way=h, r=r, deep=deep, perch=tw[-1] - side * .10 + V(0, .08, 0))
+
+def cup(T, p, n, R, rng, tag=0):
+    """a nest of roots: strands that once grew round something soft (a sponge, long gone) and closed again beyond it: a basket on her bark, open to the light. (As a burl of round lobes it was a toad.)
+    -> the hollow to cut, homes {bed, r, lip}"""
+    since = len(T.C); out = unit(np.asarray(n, float) * [1, 0, 1]); side = np.cross(V(0, 1, 0), out); p = np.asarray(p, float); c = p + out * R * .62; lean = rng.choice([-1, 1])
+    for k, (h, wide, r) in enumerate(((.02, 1.10, .15), (-.06, 1.06, .13), (-.20, 1.08, .16), (-.30, 1.00, .12), (-.44, 1.0, .17), (-.56, .90, .13), (-.70, .80, .17), (-.84, .62, .15), (-1.02, .42, .16))):
+        a = np.linspace(-.12, 1.12, 16) * np.pi; tilt = lean * (.46 if k % 2 else -.20) + rng.uniform(-.10, .10); x = np.cos(a) * wide * rng.uniform(.95, 1.05); y = h + tilt * x + .07 * wander(16, rng, .5, .1) - .16 * np.sin(np.clip(a, 0, np.pi)); z = np.sin(a) * wide * rng.uniform(.98, 1.12); X = c + R * (side * x[:, None] + out * (z - .22)[:, None] + V(0, 1, 0) * y[:, None]); g = lean * (1 if k % 2 else -1); up_, dn_ = (0, -1) if g > 0 else (-1, 0)      # one end comes down out of the bark, the other runs on down it
+        def tail(e, i, u): b = X[e] - out * R * (.42 * i + .10 * i * i) + V(0, 1, 0) * u * R * i * .42 + side * np.sign(x[e]) * R * .10 * i; return b
+        A = [tail(0, i, 1 if up_ == 0 else -1) for i in (3, 2, 1)]; B = [tail(-1, i, 1 if up_ == -1 else -1) for i in (1, 2, 3)]; Y = curve(np.vstack([A, X[1:-1:2], B]), .09); w = R * r * np.interp(np.linspace(0, 1, len(Y)), [0, .2, .5, .8, 1], [.8, 1., 1.05, 1., .6] if g > 0 else [.6, 1., 1.05, 1., .8]) * (1 + .16 * wander(len(Y), rng, .5, .09)); T.cord(soften(Y, w), w, k=.12, fold=(3, .16), tag=tag)
+    T.C.append(ball(c - V(0, R * .40, 0) - out * R * .10, R * .62, .5, tag)); T.C.append(ball(c - V(0, R * .20, 0) - out * R * .45, R * .62, .5, tag)); T.kin(since)      # (a shallow bowl: in a deep one she who lives there could not be seen from the way)
+    return (c + V(0, R * 1.30, 0) + out * R * .85, c + V(0, R * .34, 0) + out * R * .04, R * .84, R * .62, .06), dict(bed=c - V(0, R * .26, 0), r=R * .70, lip=c + out * R * .92 + V(0, R * .16, 0), way=out)

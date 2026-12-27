@@ -7,11 +7,11 @@ usage: sisters.py <out folder> [h=.05]      frame: x = the way they lean, y up, 
 import sys, os, json, time, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cords, settle
+import cords, settle, veins, grow
 from grow import *
 from scipy.spatial import cKDTree
 
-STANDS = (33, 8, -21.23, 80); wr = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
+STANDS = (33, 8, -21.23, 80); ROCKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sisters_rocks.npz"); wr = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
 ELDER = dict(axis=[(3.5, 10.6, .7), (2.3, 9.0, .95), (.5, 7.2, 1.15), (-1.5, 5.2, 1.15), (-3.3, 3.0, .85), (-4.2, 1.2, .5), (-4.5, -.35, .4)], w=[(0, .80), (.3, .98), (.55, 1.04), (.78, 1.14), (.92, 1.50), (1, 2.15)], bundles=7, thick=(.36, .52), twist=1.55, wander=.32, open=.94, crown=[
     dict(c=(7.6, 16.8, 1.6), R=5.0, thick=1.8, via=[(4.6, 12.2, .9), (6.2, 13.9, 1.5)], m=8, turn=.3, stretch=1.15), dict(c=(2.0, 14.2, -4.8), R=3.9, thick=1.2, via=[(3.4, 11.9, -.8), (2.8, 12.9, -2.9)], m=7, turn=1.1),
     dict(c=(13.8, 12.3, -2.4), R=4.1, thick=1.2, via=[(5.4, 11.5, .3), (8.4, 11.4, -.9), (11.6, 11.2, -1.7)], m=7, turn=.2, stretch=1.2), dict(c=(5.6, 12.6, 8.6), R=3.6, thick=1.1, via=[(4.2, 11.7, 2.3), (4.9, 12.0, 5.2)], m=6, turn=.8), dict(c=(16.6, 14.9, 4.4), R=2.8, thick=1.0, via=[(6.0, 12.0, 1.2), (10.0, 13.1, 2.4), (14.2, 14.2, 3.4)], m=5),
@@ -43,6 +43,7 @@ def one(T, S, who, roots):
     for j in np.argsort([-max((L[0] - X[0]) @ o for o in out_) for L in lines]): s = [(lines[j][0] - X[0]) @ o + 1.2 * min(todo[i], 1) for i, o in enumerate(out_)]; to[j] = int(np.argmax(s)); todo[to[j]] -= 1
     def foot_of(a):
         def go(Y, q, mid, w_):
+            on = np.flatnonzero(Y[:, 1] - T.ground(Y[:, 0], Y[:, 2]) < .12); k_ = max(int(on[0]) + 1, 6) if len(on) and T.ground(Y[on[0], 0], Y[on[0], 2])[0] > .25 else len(Y); Y, q = Y[:k_], q[:k_]      # where a rock stands under her the strand has reached it higher up, and runs on over it
             d = Y[-1] - foot; b = math.atan2(d[2], d[0]); e = np.hypot(d[0], d[2]) / max(w[-1], .1); inner = e < .45; b = b + rng.normal(0, .12); reach, bend, arch = roots(b, q[-1], rng); Z, k = T.root(Y[-1], b, reach * (.45 if inner else 1.), q[-1], bend=bend, give=True, arch=arch, split=reach > 1.6, far=reach > 4.8 and not who); L = np.vstack([Y, Z[1:]]); k = np.r_[q, k[1:]]; m = len(Y); g = np.exp(-((np.arange(len(L)) - m) / 4.) ** 2)[:, None]
             for _ in range(14): L[1:-1] += .45 * g[1:-1] * (L[:-2] + L[2:] - 2 * L[1:-1])
             return L, k
@@ -97,7 +98,7 @@ def props(T, rng):
     T.who.append((since, len(T.C), 1)); return out
 
 def sisters(seed=37, sand=True):
-    T = Tree(seed); rng = T.rng; T.ground = sand_at(STANDS) if sand else T.ground; T.who, T.trunk, T.lines = [], [], []
+    grow.R_END = .088; T = Tree(seed, fine=True); rng = T.rng; T.ground = (rock_at(STANDS, ROCKS)[0] if os.path.exists(ROCKS) else sand_at(STANDS)) if sand else T.ground; T.who, T.trunk, T.lines = [], [], []
     def stays(b, r, rng):      # away from her lean they run long and nearly straight, under tension; toward the gate they dive
         back = -math.cos(b); return (rng.uniform(5.0, 8.6) if back > .55 else rng.uniform(2.6, 4.4) if back > -.2 else rng.uniform(1.3, 2.1)), .35 if back > .55 else .8, rng.uniform(.25, .5) if back > .3 and rng.random() < .3 else 0.
     def knees(b, r, rng): inner = -math.cos(b); return (rng.uniform(1.3, 2.2) if inner > .5 else rng.uniform(2.6, 5.2)), 1.2, 0.
@@ -110,7 +111,9 @@ def sisters(seed=37, sand=True):
     since = len(T.C); A, B = T.trunk
     for ya, yb, z, w, sag in ((4.9, 4.8, .0, .22, .45), (5.2, 4.9, -.5, .17, .40), (4.6, 5.1, .5, .15, .50), (5.4, 5.3, .25, .20, .20), (8.1, 7.6, -.1, .20, -.35), (8.6, 7.9, .35, .14, -.5)):      # woven across the top of the gate, and in the fork above the crossing: two bare trunks over a gap are a pair of legs
         a, b = (X[0][np.argmin(np.abs(X[0][:, 1] - y))] for X, y in ((A, ya), (B, yb))); u = np.linspace(0, 1, 22); Y = a + (b - a) * u[:, None]; Y[:, 1] += sag * np.sin(np.pi * u) + .05 * wander(22, rng, .8, .2); Y[:, 2] += z + .10 * wander(22, rng, .9, .2); T.tie(Y, w, T.lines[0] + T.lines[1])
-    T.who.append((since, len(T.C), 1)); T.posts = props(T, rng); T.hung = veil(T, rng); open_ways(T); T.info = dict(veil=T.hung, cords=len(T.C)); return T
+    T.who.append((since, len(T.C), 1)); T.cuts = []; T.place = {}; r_ = np.random.default_rng(23); at = lambda k, y: (lambda X, i: (X[i], T.trunk[k][1][i]))(T.trunk[k][0], int(np.argmin(np.abs(T.trunk[k][0][:, 1] - y))))      # homes: what happened to them, and who lives there since
+    since = len(T.C); c, w_ = at(0, 1.95); d = unit(V(.10, .62, .85)); cut, h_ = settle.broken(T, c + V(0, 0, w_ * .25), d, w_ * .75 + 1.95, .37, (.175, .80), r_, long_side=V(-.7, -.7, .1), perch_side=1); T.cuts.append(cut); T.place["broken_limb"] = h_; T.who.append((since, len(T.C), 0))
+    since = len(T.C); c, w_ = at(1, 2.0); n_ = unit(V(.42, 0, 1.)); cut, h_ = settle.cup(T, c + n_ * w_ * 1.0 + V(0, .15, 0), n_, .50, r_); T.cuts.append(cut); T.place["cup"] = h_; T.who.append((since, len(T.C), 1)); T.posts = props(T, rng); T.hung = veil(T, rng); open_ways(T); T.lying = drape(T, rock_at(STANDS, ROCKS)[1]) if sand and os.path.exists(ROCKS) else 0; T.info = dict(roots_on_rock=T.lying, veil=T.hung, cords=len(T.C)); return T
 
 def who_of(T): w = np.full(len(T.C), -1, "i1"); [w.__setitem__(slice(a, b), k) for a, b, k in T.who]; return w
 def homes(T):
@@ -119,19 +122,44 @@ def homes(T):
 
 def years(T, h=.10):
     """what the years left on them, read off the skin of a first coarse growing"""
-    rng = np.random.default_rng(6); tags = np.array([c.tag for c in T.C]); P, F, N, W, _ = cords.skin(T.C, h, floor=-1.4); S = settle.Skin(P, N, W, tags); who = who_of(T)[W]; up = P[:, 1] - T.ground(P[:, 0], P[:, 2]); wood = np.isin(S.tag, (0, 3)); free = clear_of(P); holes = []; dist, near = zip(*[cKDTree(X).query(P) for X, _ in T.trunk]); x = np.array(homes(T)["crossing"])
+    rng = np.random.default_rng(6); tags = np.array([c.tag for c in T.C]); P, F, N, W, _ = cords.skin(T.C, h, floor=-1.4); S = settle.Skin(P, N, W, tags); who = who_of(T)[W]; up = P[:, 1] - T.ground(P[:, 0], P[:, 2]); wood = np.isin(S.tag, (0, 3)); free = clear_of(P); holes = list(T.cuts); dist, near = zip(*[cKDTree(X).query(P) for X, _ in T.trunk]); x = np.array(homes(T)["crossing"])
     both = sum(np.abs(d - np.interp(near_, np.arange(len(w_)), w_)) for d, near_, (_, w_) in zip(dist, near, T.trunk)); w = (np.linalg.norm(P - x - [0, -.2, 1.2], axis=1) < 1.9) & (N[:, 2] > .05) & (S.join > .10) & wood      # where the one lies on the other (in the open bark of one of them it was an eye)
-    if w.any(): i = np.flatnonzero(w)[np.argmin(both[w])]; n = unit(N[i] + V(0, 0, .8)); holes.append((P[i] + n * .25, P[i] - n * .42, .30, .24, .12)); T.niche = P[i] + n * .1      # the niche between them, where the pair of butterflyfish sleeps
-    T.homes = homes(T); shun = [(p, r + .1) for X, r in (upper(*k) for k in WAYS[:2]) for p in X[::5] if abs(p[2]) < 3]
-    def up_her(k): X, _ = T.trunk[k]; Xt = cKDTree(X); t = -np.gradient(X, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; return lambda p, n, turn: (lambda i: t[i] * 1.0 + V(0, .35, 0) + .60 * turn * np.cross(t[i], n))(Xt.query(p)[1])
-    for k, many, thick, long in ((0, 4, (.060, .10), (5., 11.)), (1, 7, (.060, .105), (3.5, 8.5))): foot = T.trunk[k][0][-1]; r = np.hypot(P[:, 0] - foot[0], P[:, 2] - foot[2]); at = wood & (who == k) & (up > .03) & (up < .5) & (N[:, 1] > .05) & (r < T.trunk[k][1][-1] + 1.3) & (free > .25); print("climbers", k, at.sum()); settle.climbers(T, S, at.astype(float), many, rng, up_her(k), shun=shun, apart=.9, thick=thick, long=long, heads=.45, berth=1.0, forks=1)
-    for k, turn, many in ((1, -1., 2), (0, -1., 1)):      # the clasp: each sends young strands over onto the other, and they wind round her as arms do, in the colour of the one they come from (as strands laid round a trunk they were straps, and square across the grain a stick: they climb as they wind)
-        X, t = T.trunk[1 - k][0], cKDTree(T.trunk[1 - k][0]); g = -np.gradient(X, axis=0); g /= np.linalg.norm(g, axis=1)[:, None]; at = wood & (who == k) & (dist[1 - k] < T.trunk[1 - k][1].mean() + .85) & (np.linalg.norm(P - x, axis=1) < 3.0) & (free > .15); print("clasp", k, at.sum())
-        settle.climbers(T, S, at.astype(float), many, rng, lambda p, n, side: (lambda i, q: unit(np.cross(g[i], q)) * turn - .40 * unit(q) + .85 * g[i])(t.query(p)[1], p - X[t.query(p)[1]]), shun=shun, apart=1.1, thick=(.065, .105), long=(5.0, 8.5), heads=.3, berth=.8, forks=0)
-    settle.buds(T, S, (wood & (up > .8) & (up < 9) & (N[:, 1] > -.3) & (free > .4) & (who == 1)) * (.04 + S.join ** 1.5), 5, rng, many=(2, 4), big=(.16, .28)); settle.buds(T, S, (wood & (up > .8) & (up < 11) & (free > .4) & (who == 0)) * (.03 + S.join ** 1.5), 2, rng, many=(2, 3), big=(.15, .24))
-    settle.shoots(T, S, (wood & (up > 1.4) & (N[:, 1] > .35) & (free > .8)) * (.3 + S.join) * np.where(who == 1, 1.2, .8), 15, rng); return holes, P, W
+    if w.any(): i = np.flatnonzero(w)[np.argmin(both[w])]; n = unit(N[i] + V(0, 0, .8)); holes.append((P[i] + n * .25, P[i] - n * .46, .34, .25, .12)); T.niche = P[i] + n * .1      # the niche between them, where the pair of butterflyfish sleeps
+    T.homes = homes(T); w = (who == 1) & wood & (P[:, 1] > 7.4) & (P[:, 0] > -3.3) & (P[:, 0] < -.9) & (N[:, 1] > .5)
+    q = P[w]; c = q[np.argmin(np.linalg.norm(q - [-2.0, 9.4, -.9], axis=1))]; T.place["lawn"] = dict(mid=c, r=1.0)      # her lying bole is a level bridge up there, in full light, on the high way through the window: whoever climbs finds a garden
+    for k, side in ((0, 1), (1, -1)): w = (who == k) & wood & (np.abs(up - 2.15) < .3) & (np.abs(P[:, 2]) < 1.1) & (N[:, 0] * side > .6) & (np.abs(P[:, 0]) < 4.2); T.place["rubbed_%d" % k] = dict(mid=(c := P[w][np.argmax((N[w, 0] * side) - .4 * np.abs(P[w, 2]))]), r=.34, way=V(side, 0, 0))      # where the batfish rub in passing
+    c = T.place["rubbed_1"]["mid"]; j = np.flatnonzero((who == 1) & wood & (np.abs(up - 2.4) < .25) & (S.join > .12) & (N @ unit(V(-1, 0, .5)) > .35) & (np.linalg.norm(P - c, axis=1) < 1.6)); t = cKDTree(P); best = (-9, None, None)
+    for i in j:      # a fold she can look into: open water before it, a strand on either side
+        n = N[t.query_ball_point(P[i], .30)].mean(0) * [1, 0, 1]; k = np.linalg.norm(n); n = unit(n); go = min(t.query(P[i] + n * q)[0] - .35 * q for q in (.45, .8, 1.3)); v = S.join[i] - .30 * np.linalg.norm(P[i] - c) + .4 * (n @ unit(V(-1, 0, .7))) - (9 if go < 0 or k < .55 else 0)
+        if v > best[0]: best = (v, P[i], n)
+    p, n = best[1:]; a = np.cross(V(0, 1, 0), n); y = V(0, 1, 0)
+    holes += [(p + n * .03 - a * .09, p + n * .03 + a * .09, .085, .085, .05), (p - n * .10 - a * .08, p - n * .10 + a * .08, .085, .085, .04), (p - n * .02 + y * .02, p + n * .02 + y * .36 + a * .05, .085, .022, .05)]; since = len(T.C); u = np.linspace(-1, 1, 18)      # where two old strands part a pointed hollow stayed open, and a younger strand crosses under it: a shelf at the height of her eyes for the pair of harlequin shrimps (cut into one strand's flank it was a mouth with lips)
+    u = np.linspace(-1, 1, 34); w = np.interp(np.abs(u), [0, .3, 1], [.066, .056, .036]); X = p[None] + a * (.62 * u + .12 * np.sin(2.6 * u))[:, None] + y * (-.140 + .06 * u + 1.05 * u ** 3)[:, None]; d = P - p; lie = np.array([max([(P[q] - x_) @ n for q in np.flatnonzero((np.linalg.norm(np.cross(P - x_, n), axis=1) < .10) & (np.abs((P - x_) @ n) < .55))] or [0]) for x_ in X])      # (she lies on the wood all the way and lifts off it only under the hollow; as a straight stick across it she was a peg)
+    lie = np.where(np.abs(u) < .22, np.maximum(lie, .02), lie); [lie := np.r_[lie[0], .25 * lie[:-2] + .5 * lie[1:-1] + .25 * lie[2:], lie[-1]] for _ in range(4)]; X = X + n * (lie + .25 * w - .16 * np.clip((np.abs(u) - .82) / .18, 0, 1))[:, None]; T.cord(X, w, k=.14, tag=0); T.kin(since); T.who.append((since, len(T.C), 1)); T.place["knot"] = dict(mid=p - n * .05 - y * .075, r=.15, way=n)
+    settle.bushes(T, S, (wood & (up > 1.4) & (N[:, 1] > .35) & (free > .8)) * (.3 + S.join) * np.where(who == 1, 1.2, .8), 16, rng); return holes, P, W
+
+DEAD = [((8.0, 13.2, 11.2), 1.9), ((-5.6, 14.9, 2.2), 1.3)]      # two ends of the elder's crown that died: bone pale, snapped, never grown again
+
+def net(T, V_, N, W, who):
+    """the young net on each of them (veins.py), in her own colour: it starts from the sand and climbs into the light, thick round every wound (that is where living flesh is needed), and stays off what is kept bare: the rubbed cheeks, the lawn, the torn end"""
+    tag = np.array([c.tag for c in T.C])[W]; low = (V_[:, 1] < 11) & np.isin(tag, (0, 3)); key = np.floor(V_[low] / .075).astype(np.int64); i = np.flatnonzero(low)[np.unique(key @ [1 << 40, 1 << 20, 1], return_index=True)[1]]; P, n, k_of = V_[i].astype(float), N[i].astype(float), who[W[i]]; g = T.ground(P[:, 0], P[:, 2]); up = P[:, 1] - g; lines, seed = [], []; h = T.place; far = lambda q: np.linalg.norm(P - np.asarray(q, float), axis=1); from finish import calm
+    calls = np.exp(-(far(h["broken_limb"]["mouth"] - h["broken_limb"]["way"] * 1.5) / .75) ** 2) + np.exp(-(far(h["cup"]["bed"] - V(0, .5, 0)) / .8) ** 2) + .8 * np.exp(-(far(T.niche) / 1.0) ** 2); keep = np.clip(far(h["lawn"]["mid"]) / .7 - 1.1, 0, 1) * np.clip(far(h["cup"]["bed"] + V(0, .15, 0)) / .2 - 2.1, 0, 1) * np.clip(far(h["broken_limb"]["mouth"]) / .5 - 1.2, 0, 1) * np.clip(far(h["broken_limb"]["perch"]) / .2 - 1.5, 0, 1)
+    for k in (0, 1): keep *= np.clip(far(h["rubbed_%d" % k]["mid"]) / .4 - 1., 0, 1)
+    T.net = []
+    for k, sun, many, twist in ((0, V(.25, .45, .45), 5, .55), (1, V(.10, .55, .35), 7, .25)):
+        rng = np.random.default_rng(11 + k); X, w = T.trunk[k]; d, j = cKDTree(X).query(P); ax = -np.gradient(X, axis=0); ax /= np.linalg.norm(ax, axis=1)[:, None]; hers = (k_of == k) & (d < np.interp(j, np.arange(len(w)), w) * 1.35 + .35); patch = np.clip((calm(P, 2.6, 31 + k) - .36) / .22, 0, 1); wish = hers * keep * (up > .15) * np.clip((9.8 - P[:, 1]) / 2.5, 0, 1) * np.clip(patch * np.clip(.50 + n @ sun, 0, 1) + .9 * calls, 0, 1); foot = X[-1]; r = np.hypot(P[:, 0] - foot[0], P[:, 2] - foot[2]); seeds = []
+        for q in rng.permutation(np.flatnonzero(hers & (up > .0) & (up < .22) & (r < w[-1] + .9))):
+            if all(np.linalg.norm(P[q] - P[a]) > 1.6 for a in seeds): seeds.append(q)
+            if len(seeds) == many: break
+        tr = cKDTree(X); S = veins.grow(P, n, wish, seeds, lambda p, v: (lambda a: ax[a] + V(0, .25, 0) + twist * np.cross(ax[a], v))(tr.query(p)[1]), rng, apart=.155, done=.13, reach=1.5); veins.join(S, rng); L = veins.lines(S, rng); T.net.append(S); lines += L; seed += [k] * len(L); print("net", k, "places", S.wishes, "not reached", S.unmet, "strands", len(L), "thickest %.3f" % S.r.max(), "m", round(len(S.P) * veins.STEP))
+    nets = [l for l, s_ in zip(lines, seed) if not l[3] or len(l[0]) > 5]; hers = [s_ for l, s_ in zip(lines, seed) if not l[3] or len(l[0]) > 5]; parts = []      # (the net leaves as lines: finish.py lays them on her final skin. As tubes on this one they were half drowned once it was thinned: loose bits of gold)
+    dark = []; wind = V(.8, .1, .35); own = np.array([who[min(t[4], len(who) - 1)] if t[4] >= 0 else who[-1 - t[4]] for t in T.tops])
+    for k, a in ((0, dict(wind=wind * .8, long=(.42, .95), many=(4, 7), r=(.030, .042), spread=.85)), (1, dict(wind=wind * .12, long=(.26, .55), many=(5, 8), r=(.032, .046), spread=1.05, fork=.9))): L = veins.twigs([t for t, o in zip(T.tops, own) if o == k], np.random.default_rng(60 + k), dead=DEAD if k == 0 else (), **a); parts.append(veins.tubes(L, V_[:9], N[:9], None)); dark.append(veins.shades(L)); print("twigs", k, len(L), "triangles", len(parts[-1][1]))
+    out = {}; at = np.r_[0, np.cumsum([len(p[0]) for p in parts])]; out["tV"], out["tN"], out["tO"], out["tr"], out["ty"] = (np.concatenate([p[q] for p in parts]).astype("f4") for q in (0, 2, 3, 4, 5)); out["tF"] = np.vstack([p[1] + a for p, a in zip(parts, at)]).astype("i4"); out["tw"] = np.repeat([0, 1], np.diff(at)).astype("i1"); out["tk"] = np.repeat([1, 1], np.diff(at)).astype("i1"); out["nX"], out["nr"], out["ny"], out["nn"] = (np.concatenate([l[q] for l in nets]).astype("f4") for q in (0, 1, 2, 4)); out["nl"] = np.array([[len(l[0]), l[3], l[5], w] for l, w in zip(nets, hers)], "i4"); out["ts"] = np.concatenate([p[6] for p in parts]).astype("i4"); out["hV"], out["hN"], out["hF"] = np.vstack([d[0] for d in dark]).astype("f4"), np.vstack([d[2] for d in dark]).astype("f4"), np.vstack([dark[0][1], dark[1][1] + len(dark[0][0])]).astype("i4"); return out      # tk: 0 = the net on her bark, 1 = the twigs of her crown
 
 if __name__ == "__main__":
-    out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = sisters(); n = len(T.C); say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True); say(T.info); holes, P0, W0 = years(T); open_ways(T, n); w = who_of(T); late = np.flatnonzero(w < 0); own = who_of(T)[:n]; w[late] = own[W0[cKDTree(P0).query(np.array([T.C[i].P[0] for i in late]))[1]]]
-    say(len(T.C), "cords"); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-1.4); V_ = cords.relax(V_, F, 6); say("skin", len(V_), len(F), "size", np.ptp(V_, 0).round(1)); json.dump(dict(homes=T.homes, info=T.info, ways=dict(zip(("gate", "window", "curtain", "her way", "her way in a rush"), WAYS))), open(os.path.join(out, "sisters.json"), "w"), indent=1)
-    np.savez(os.path.join(out, "sisters.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=np.full((len(V_), 3), .5, "f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), who_of=w, stand=np.array(STANDS, "f4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"))
+    out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = sisters(); n = len(T.C); say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True); say(T.info); holes, P0, W0 = years(T); open_ways(T, n); w = who_of(T); late = np.flatnonzero(w < 0); own = who_of(T)[:n]; 
+    if len(late): w[late] = own[W0[cKDTree(P0).query(np.array([T.C[i].P[0] for i in late]))[1]]]
+    say(len(T.C), "cords"); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-1.4); V_ = cords.relax(V_, F, 6); say("skin", len(V_), len(F), "size", np.ptp(V_, 0).round(1))
+    more = net(T, V_, N, W, w); say("net and twigs", len(more["tF"]), "triangles"); json.dump(dict(homes=T.homes, place={k: {a: np.round(b, 3).tolist() for a, b in v.items()} for k, v in T.place.items()}, info=T.info, ways=dict(zip(("gate", "window", "curtain", "her way", "her way in a rush"), WAYS))), open(os.path.join(out, "sisters.json"), "w"), indent=1)
+    np.savez(os.path.join(out, "sisters.npz"), **more, dead=np.array([[*c, r] for c, r in DEAD]), **{"at_" + k: np.r_[v.get("mid", v.get("mouth", v.get("bed"))), v["r"]] for k, v in T.place.items()}, V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=np.full((len(V_), 3), .5, "f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), who_of=w, stand=np.array(STANDS, "f4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"))
