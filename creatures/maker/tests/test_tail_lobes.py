@@ -39,3 +39,10 @@ def test_a_round_lobe_is_not_cut_off_in_straight_pieces():
     a = np.linspace(np.pi, 0, 60); lobe = np.vstack([np.stack([np.linspace(0, 0.05, 80), np.full(80, 0.004)], -1), np.stack([0.05 + 0.004 * np.sin(a), -0.004 * np.cos(a)], -1)[1:], np.stack([np.linspace(0.05, 0, 80), np.full(80, -0.004)], -1)[1:]]); O = fins.resample(lobe, fins.EDGE_FINE)
     def corner(share): P = fins.margin_row(O, fins.EDGE_RAYS, share); d = np.diff(P, axis=0); a = np.arctan2(d[:, 1], d[:, 0]); return np.degrees(np.abs(np.angle(np.exp(1j * np.diff(a))))).max()
     assert corner(fins.TIP_SHARE) < 35 < 60 < corner(0.0), (corner(fins.TIP_SHARE), corner(0.0))
+
+
+def test_a_lobes_front_edge_turns_into_its_tip_without_a_corner():
+    """... and the rows of a tail's card lie closer together toward its tips (fins.TAIL_ROWS): the front edge is its first ray, drawn through the rows. Planted: seven even rows, as every other fin has."""
+    q = np.linspace(0, 1, 2000); edge = np.stack([0.055 * q, 0.02 * q - 0.006 * np.clip((q - 0.75) / 0.25, 0, 1) ** 2], -1)      # (straight for three quarters of the way, then it curves in to the tip)
+    def off(rows): r = np.asarray(rows); P = np.stack([np.interp(r, q, edge[:, k]) for k in (0, 1)], -1); s = np.interp(q, r, P[:, 1]); return np.abs(s - edge[:, 1]).max()
+    assert off(fins.TAIL_ROWS) < 0.5 * off(np.linspace(0, 1, fins.EDGE_ROWS + 1)) and np.all(np.diff(fins.TAIL_ROWS) > 0) and fins.TAIL_ROWS[0] == 0 and fins.TAIL_ROWS[-1] == 1, (off(fins.TAIL_ROWS), off(np.linspace(0, 1, 7)))

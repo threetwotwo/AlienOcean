@@ -68,7 +68,8 @@ LEAD_STAND, LEAD_TURN = 35.0, 45.0  # DEFAULTS (deg): an outline that leaves its
 LAST_STAND, LAST_BOW = 48.0, 0.22   # DEFAULTS: a fan's last ray ends at least this many deg off the root row, and leaves its head LAST_BOW rad steeper, bending
                     # down to its tip. (35 deg and straight before 23 Dec: root and last ray read as one long straight cut, the fin as a leaf glued
                     # on. A real pectoral's lowest ray leaves its short fleshy base backwards and curves away)
-TIP_SHARE = 0.3     # DEFAULT: this share of a tail's rays ends where its margin turns (margin_row)
+TAIL_ROWS = 0, 0.18, 0.36, 0.53, 0.68, 0.8, 0.89, 0.955, 1      # DEFAULT: the rows of a tail's card, closer together toward its tips: seven even ones drew the round end of a lobe's front edge in two straight pieces (sergeant major, 27 Dec)
+TIP_SHARE = 0.25    # DEFAULT: this share of a tail's rays ends where its margin turns outward, round a lobe's tip (margin_row)
 LEAD_WIN = 0.025    # DEFAULT: headings are read over this share of the outline (a trace steps from pixel to pixel)
 PAIR_MARGIN = 0.1   # DEFAULT: the margin between a belly fin's inner corner and its tip is at least this share of the outline
 PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share of its rear edge
@@ -288,7 +289,10 @@ def margin_row(O, n, turned=0.0):
     short one for the eye, and evenly by length a tail's lobes were cut off in two or three straight pieces, "snipped" (sergeant major, blind judge 35, 27 Dec)."""
     O = np.asarray(O, float); m = len(O); sm = np.r_[0, np.cumsum(np.linalg.norm(np.diff(O, axis=0), axis=1))]; w = max(2, int(round(0.4 * LEAD_WIN * m)))
     turn = turns(O, w); keep = []
-    if turned > 0: g = np.interp(np.arange(m), np.arange(w, m - w), turn[w:m - w]) if m > 2 * w else turn; at = np.r_[0, np.cumsum(0.5 * (g[1:] + g[:-1]))]; sm_ = (1 - turned) * sm / max(sm[-1], 1e-15) + turned * at / max(at[-1], 1e-15)
+    if turned > 0:      # (where it turns outward, a tip: into the foot of a fork the rays run side by side and only end sooner)
+        c = np.zeros(m); a, b = O[w:m - w] - O[:m - 2 * w], O[2 * w:] - O[w:m - w]; c[w:m - w] = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]; g = turn * (c * np.sign(np.sum(O[:-1, 0] * O[1:, 1] - O[1:, 0] * O[:-1, 1]) + O[-1, 0] * O[0, 1] - O[0, 0] * O[-1, 1]) > 0)
+        if m > 2 * w: g[:w], g[m - w:] = g[w], g[m - w - 1]
+        at = np.r_[0, np.cumsum(0.5 * (g[1:] + g[:-1]))]; sm_ = (1 - turned) * sm / max(sm[-1], 1e-15) + turned * at / max(at[-1], 1e-15) if at[-1] > 0 else sm
     else: sm_ = sm
     for j in np.argsort(-turn):
         if turn[j] < EDGE_CORNER: break
@@ -1322,9 +1326,10 @@ def build_fins(form, rec, out, tris_left=None):
         if flt == 'relaxed':
             top = resample(np.asarray(edge_sl, float), Mb); G = relaxed_grid(base, np.c_[top, np.zeros(Mb)], rows)
         else:
-            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt, spines, joined, first, last); GIVE[name] = lam
+            G2, lam = edge_grid(base[:, :2], edge_sl, np.array(TAIL_ROWS) if both else np.linspace(0, 1, rows + 1), both, flt, spines, joined, first, last); GIVE[name] = lam
             G = np.concatenate([G2, np.zeros(G2.shape[:2] + (1,))], -1); G[0] = base
         # each point's height in the texture is its own share of its ray's length, wherever the rows fall
+        rows = len(G) - 1
         cl = np.r_[np.zeros((1, Mb)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=-1), axis=0)]
         tv = np.where(cl[-1] > 1e-9, cl / np.maximum(cl[-1], 1e-9), np.linspace(0, 1, rows + 1)[:, None]); tv[0], tv[-1] = 0.0, 1.0
         vs = G.reshape(-1, 3); uv = [(i / (Mb - 1), float(tv[r, i])) for r in range(rows + 1) for i in range(Mb)]
