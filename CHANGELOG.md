@@ -4,15 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Two rocks in the garden lose their odd ends (27 Dec, rock thread; the first asked by the garden's picture thread)
-- What you will see: nothing yet. Where they are placed: the garden's first reef ends in a short broken edge, its long thin green tail lies under the sand; the low olive ledge under the lilac brain coral on her way out no longer has a head, an eye and a flipper.
-- Cause: both rocks were grown with a lobe that left them through a thin neck. Growing them anew would have moved the sixty corals that sit well on them. `tools/rock_cast/part_under.py` lets one named lobe of a finished rock break off and go under the sand; the rest of the rock stays to the millimetre.
-- The new pieces wear the old ones' paint: a stone's row in a scene may say `skin` (`adapters/godot/scene_place.gd`), so 26 MB of maps are not there twice.
-- Pieces: v8_head_garden8_own_green_b, v8_head_ledge_a2_b; their rows and the five corals to seat anew: `tools/rock_cast/garden_parts.json`.
-
-## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
-- What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
-- kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+## Two golden ringed corals on the big hill, and two rocks without their odd ends (27 Dec, garden picture thread with the big corals and the rock thread; Gary's card: PENDING)
+- What you will see: the two big orange domes on the big hill that looked like heaps of balls are two different 2 m colonies in golden orange now, covered in small ringed cups, their edge creeping over the rock. The first reef she comes to ends in a short broken edge: the long thin green tail with the rose patch is gone from the sand. The low olive ledge under the lilac brain coral no longer looks like a turtle.
+- Corals: kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (`kit/hero_star.py` 0.3.2, seats in `kit/star_seats.json`), each grown for its own seat, in place of kf_dome_c1_salmon_v226 numbers 0 and 10. Judged blind twice over the old domes (v281); v282 is the pass on the judges' notes: softer, fewer cups, plain skin between them, a browner underside.
+- Rocks: both were grown with a lobe that left them through a thin neck. Growing them anew would have moved the sixty corals that sit well on them. `tools/rock_cast/part_under.py` lets one named lobe of a finished rock break off and go under the sand; the rest stays to the millimetre. Pieces v8_head_garden8_own_green_b and v8_head_ledge_a2_b (`tools/rock_cast/garden_parts.json`); they wear the old ones' paint (`skin` in a stone's row, `adapters/godot/scene_place.gd`), so 26 MB of maps are not there twice.
+- Two of the five corals that stood on those lobes have new seats on the reef's bare end; two small finger corals and a crust that was moulded to the old lobe are left out. 2,127 corals and crusts, none on sand.
+- Mended at the cause: the shell grit in the sand was laid once, from the first scene, and drew the tail's outline after the tail had gone (`tools/rock_cast/grit_gone.py`). Fifteen rows that stood twice in `assets.lock.json` stand once.
 
 ## A parked ship costs next to nothing (27 Dec, ships thread; asked by the calm garden's thread)
 - What you will see: nothing new, the garden only gets lighter for the Mac. The parked ship took as long to work out as Atlas while she just swam past; now about a sixth of that. It still hears her, wakes, bows and turns to her at the same moments.
