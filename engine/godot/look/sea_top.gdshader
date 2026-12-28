@@ -1,4 +1,4 @@
-// Sea seen from above 0.12.2 (0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.15.0 (what changed since 0.12.2 is told at its place below; 0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -102,12 +102,13 @@ void fragment() {
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
-	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
 #endif
 	N = sea_foam_bump(N, fo.foam, still);
-	N = normalize(N + vec3(0.0, 0.0, 2.0 * clamp((0.05 - dot(N, V)) / 0.05, 0.0, 1.0)));   // open water v144
+	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
+	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
 	// 0.3.0: the waves too small to draw still tilt the mirror (S.z, their slope variance, grows with distance): averaged
 	// over them the Fresnel never reaches 1 at the horizon and the mean reflected ray comes from higher, bluer sky
@@ -246,6 +247,10 @@ void fragment() {
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
 	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
+	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
+	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
+	float all_ = sqrt(0.5 * (dot(sea_mom_x + sea_mom_y, vec4(1.0)) + sea_mom_r.x + sea_mom_r.y)), down = windy * (1.0 - smoothstep(-1.5 * sv, 1.5 * sv + 1.2 * max(all_ - sv, 0.0), Rd.z));      // (all_: how steep the whole sea is. A ray that leaves it flatter than that soon meets a crest)
+	if (down > 0.0) refl = mix(refl, under / max(water_exposure, 1e-6) + 0.20 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, 0.5)))), down);
 	// the sun's glint
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
 	float sigs = 0.25 * pow(0.0046514 * sun_size, 2.0);

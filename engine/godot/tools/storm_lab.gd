@@ -18,6 +18,14 @@ class Sea:      # the water the ship floats on: the waves that are drawn
 var wr: WorldRoot; var cam: Camera3D; var ship: Node3D; var sea := Sea.new(); var buoy := Buoy.new(); var fft: FftSea
 var t := 0.0; var wait := 30; var n := 0; var at: Array = []; var every := 0; var from_ := 0.0; var to_ := 0.0; var shown := false; var tick := 0; var step := 4; var course := Vector3.FORWARD; var speed := 5.0
 var touch: SeaTouch; var beads: Array = []; var vel := Vector3.ZERO; var spin := Vector3.ZERO; var mass := 0.0; var inert := Vector3.ONE
+## SWAP=file.json: [["sea_foam_shade.gdshaderinc", "old text", "new text"], ..]: the same sea with a line of its shaders other than it is, to find what a fault comes from
+func _swap() -> void:
+	if tries > 1: RenderingServer.global_shader_parameter_add("sea_try", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	if _env("SWAP", "") == "": return
+	for q: Array in JSON.parse_string(FileAccess.get_file_as_string(_env("SWAP", ""))):
+		var r: Resource = load("res://look/" + q[0]); if not (r.code as String).contains(q[1]): print("SHADER ERROR: SWAP finds nothing in ", q[0]); continue
+		r.code = (r.code as String).replace(q[1], q[2]); print("SWAP ", q[0], ": ", (q[2] as String).left(80))
+var tries := int(_env("TRY", "1")); var try_ := 0
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
 func _initialize() -> void:
@@ -27,6 +35,7 @@ func _initialize() -> void:
 	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); fft = wr._surface.fft; sea.fft = fft; fft.readback_frames = 1
 	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.beaufort(int(_env("SEA", "11"))); p.wind_deg = w; p.swell_deg = w
+	_swap()
 	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
@@ -111,6 +120,10 @@ var nose := Vector2(90, -90)
 
 var view := _env("CAM", "bow")
 func _aim() -> void:
+	if view == "pin":      # an eye that stands still: what moves in its film is the water
+		var q := _env("PIN", "0,14,0,18,0,-18,36").split_floats(","); cam.look_at_from_position(Vector3(q[0], S + q[1], q[2]), Vector3(q[3], S + q[4], q[5]), Vector3.UP); wr.set_fov(q[6])
+		if wait > 0: wr.apply(cam.global_position.y)
+		return
 	var c := ship.global_position; var side := course.cross(Vector3.UP); var y := maxf(sea.water_y(c.x, c.z), S - 3.0)
 	var o: Array = {"bow": [course * 58.0 + side * 34.0, 13.0, course * 6.0, 3.0, 42.0], "side": [side * 74.0 + course * 8.0, 12.0, course * 6.0, 3.0, 48.0], "high": [side * 70.0 - course * 50.0, 48.0, course * 8.0, 0.0, 48.0], "low": [side * 40.0 + course * 34.0, 5.0, course * 10.0, 5.0, 60.0],
 		"deck": [-course * 2.0 + side * 2.4, 14.2, course * 40.0, 4.0, 62.0], "far": [side * 210.0 + course * 60.0, 22.0, Vector3.ZERO, 6.0, 40.0], "tele": [side * 150.0 + course * 120.0, 5.0, course * 4.0, 5.0, 19.0], "long": [side * 270.0 + course * 150.0, 3.0, course * 6.0, 6.0, 12.5], "near": [side * 6.4 + course * 3.0, 3.0, Vector3.ZERO, 0.35, 46.0], "wake": [-course * 78.0 + side * 16.0, 26.0, -course * 6.0, 0.0, 46.0], "bridge": [side * 60.0 + course * 60.0, 11.0, -course * 30.0 - side * 30.0, 0.0, 36.0], "swell": [side * 95.0 + course * 150.0, 5.0, course * 8.0, 7.0, 26.0], "trough": [side * 78.0 + course * 104.0, 3.2, course * 8.0, 7.0, 36.0], "trough2": [side * 95.0 + course * 150.0, 2.6, course * 8.0, 8.0, 28.0]}[view]
@@ -159,7 +172,11 @@ func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
 		root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if wait == 20: fft.set_process(false); fft.preroll(float(_env("PRE", "14")), 1.0 / 8.0); fft.step_now()
+		if wait == 20 and _env("SPRAY", "") != "": for q in wr._surface.get_children(): if q is SeaSpray: q.amount = float(_env("SPRAY", "1")); q.haze_amount = q.amount
 		_aim(); return false
+	if shown and tries > 1:      # TRY=n: every picture n times, with sea_try 0 .. n - 1 (a number SWAP's text reads): what a line does, seen in the very same water
+		if try_ == 0 and n == 0: for k in tries: DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/storm") + str(k))
+		root.get_texture().get_image().save_png("%s%d/s%04d.png" % [_env("OUT", "/tmp/storm"), try_, n]); try_ = (try_ + 1) % tries; RenderingServer.global_shader_parameter_set("sea_try", float(try_)); if try_ > 0: return false
 	if shown:
 		root.get_texture().get_image().save_png("%s/s%04d.png" % [_env("OUT", "/tmp/storm"), n]); n += 1; shown = false; print("rows %d fly %d " % [touch.thrown, touch._fly] if touch else "", "STORM t %.2f after %d s, ship %s nose %.1f deg over %.1f deg" % [t, Time.get_ticks_msec() / 1000, ship.global_position.snappedf(0.1), rad_to_deg(asin(-ship.global_basis.z.y)), rad_to_deg(asin(ship.global_basis.x.y))]); if every == 0: at.pop_front()
 		if (every == 0 and at.is_empty()) or (every > 0 and t > to_): _told(); quit(); return true

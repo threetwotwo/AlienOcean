@@ -49,7 +49,8 @@ var foam_tex: Texture2DRD
 var foam := {}                   # SeaSpectrum.foam_consts() of the current params
 var foam_eye := Vector2.ZERO     # island xy of the eye (set each frame from the camera)
 var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
-var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO
+var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO; var _foam_run := Vector2.ZERO      # how far the wind has carried the foam, m: all that is drawn on it rides with it (look/sea_foam_shade), on this one clock
+const FOAM_RUN := 16384.0      # (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
@@ -91,6 +92,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_crest_glow", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_CREST_GLOW")) if OS.get_environment("AO_CREST_GLOW") != "" else 1.0)   # art lever, 1 = the tank
 	rs.global_shader_parameter_add("sea_foam", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("sea_foam_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, FOAM_SIZE, 0))
+	rs.global_shader_parameter_add("sea_foam_run", rs.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO)
 	rs.global_shader_parameter_add("sea_foam_k", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(-10.0, 0.04, 0.0, 1.0))
 	rs.global_shader_parameter_add("sea_foam_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0); ShaderNumbers.start({"sea_foam_on": 0.0}, "res://look/shader_numbers_sea.gdshaderinc")
 	rs.global_shader_parameter_add("sea_wind", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0, 2, 0))
@@ -240,6 +242,7 @@ func _foam_prep(t: float) -> void:
 	var tx := FOAM_SIZE / FOAM_N
 	var drift: Vector2 = foam.get("drift", Vector2.ZERO)
 	_foam_acc = Vector2(fposmod(_foam_acc.x + drift.x * dt, tx), fposmod(_foam_acc.y + drift.y * dt, tx))
+	_foam_run = Vector2(fposmod(_foam_run.x + drift.x * dt, FOAM_RUN), fposmod(_foam_run.y + drift.y * dt, FOAM_RUN))
 	var c := ((foam_eye - _foam_acc) / tx).round() * tx + _foam_acc
 	var pc := _foam_c if _foam_c.x != INF else c
 	_foam_c = c
@@ -249,6 +252,7 @@ func _foam_prep(t: float) -> void:
 		patch.x, patch.y, patch.z, patch.w])
 	rd.buffer_update(_foam_ubo, 0, v.size() * 4, v.to_byte_array())
 	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_org", Vector4(c.x, c.y, FOAM_SIZE, 1.0))
+	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_run", _foam_run)
 
 func _foam_step(cl: int) -> void:
 	## one foam step in the compute list, after the cascades are made

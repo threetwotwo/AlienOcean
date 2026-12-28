@@ -1,4 +1,4 @@
-// Sea foam look 0.6.0 (0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.7.0 (0.7.0, 28 Dec: far foam read along the whole pixel, and all of it carried on one clock, sea_foam_run; 0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -39,12 +39,11 @@
 //   cloud shadow (no cloud map here), the v340 second copy of cascade 2 in `detail` (one read: the term only thins or
 //   thickens the foam a little near the eye).
 // Stand-ins, because the sea has no global for them yet (say so to whoever owns fft_sea.gd):
-//   the lace's slide down the wind (the tank's LaceAt.x = the drift x the sea clock) = 0.03 U x the `clock` argument
-//     (pass TIME); the pattern then slides at the foam map's own drift speed, but a held sea's lace keeps sliding;
 //   the roller's height gate saturate(min(0.12 Hs, 0.6) / 0.1) is taken as 1 (true for Hs over 0.83 m);
 //   the water's colour for the old foam's tint is b / (a + b) instead of the tank's Rrs.
 global uniform sampler2D sea_foam : filter_linear, repeat_disable;
 global uniform vec4 sea_foam_org;    // centre island x, y, size m, 1 = valid
+global uniform vec2 sea_foam_run;    // how far the wind has carried the foam, island m (FftSea): whatever is drawn on it is worked out at (place - this)
 #include "res://look/shader_numbers_sea.gdshaderinc"
 global uniform vec4 sea_foam_k;      // FoamK: the Jacobian threshold (cascades 0-1), soft width, the deep-fold step, 1
 global uniform vec4 sea_wind;        // wind dir island x, y, U10 m/s, storm ramp (not used: the tank's own ramp below)
@@ -122,10 +121,10 @@ float sf_hole(vec2 p, float rlo, float rhi) {   // v6: distance to the nearest h
 
 #include "res://look/sea_foam_lace.gdshaderinc"
 // Xl = the pixel's island still-water point, P = its island world point, cam = island camera, nq = the mesh's quads
-// per ring, clock = seconds (TIME)
+// per ring
 // jc0, jc1, jl: cascades 0-1's squeeze sums from sea_slope_j where it read them at mip 0 (jl = 1), the same reads this
 // fold takes (sea speed thread, 28 Nov); jl = 0 reads them here
-SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 jc0, vec3 jc1, vec2 jl) {
+SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1, vec2 jl) {
 	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0);
 	// the pixel's footprint on the sea (m), as sea_slope() and the tank take it
 	vec3 vr = P - cam;
@@ -140,6 +139,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	float U = sea_wind.z;
 	vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0));
 	vec2 wp = vec2(-wd.y, wd.x);
+	vec2 Xr = Xl - sea_foam_run;
 	float storm = clamp(clamp(SF_STORM, 0.0, 2.0) * clamp((U - 15.5) / 10.9, 0.0, 1.0), 0.0, 1.0);
 	o.storm = storm;
 	// the map
@@ -152,18 +152,18 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		vec2 fw_t = vec2(0.0);
 		for (int q = 0; q < 4; q++) {
 			float sc = q < 2 ? 2.6 : 1.1;
-			float v = sf_vs(Xl / sc + vec2(3.7 + 13.1 * float(q), 11.9 - 7.3 * float(q)), uint(q + 11)) * (1.0 - smoothstep(0.4, 1.6, fp / sc));
+			float v = sf_vs(Xr / sc + vec2(3.7 + 13.1 * float(q), 11.9 - 7.3 * float(q)), uint(q + 11)) * (1.0 - smoothstep(0.4, 1.6, fp / sc));
 			float w = q < 2 ? 0.55 : 0.25;
 			if (q == 0 || q == 2) fw_t.x += w * v; else fw_t.y += w * v;
 		}
 		fw_u = fu + fw_t / sea_foam_org.z;
 	}
 	vec3 fm = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0).rgb;
-	float fmr = fm.r;
+	float fmr = fm.r, flr = sf_flare(fm.b);
 	if (SF_WARP) {
-		float e = 0.0004883;
-		fmr = 0.25 * (textureLod(sea_foam, clamp(fw_u + vec2(e, e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u + vec2(-e, e), 0.0, 1.0), 0.0).r
-			+ textureLod(sea_foam, clamp(fw_u + vec2(e, -e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u - vec2(e, e), 0.0, 1.0), 0.0).r);
+		// 0.7.0: a pixel of a far, flat seen sea is metres long and a hand wide, and the map was read at one spot of it: every crest wore rows of dots that jumped from picture to picture. Four reads along the pixel's length
+		float e = 0.0004883; vec2 lo = along / sea_foam_org.z; fmr = 0.0; flr = 0.0;
+		for (int q = 0; q < 4; q++) { vec3 m = textureLod(sea_foam, clamp(fw_u + lo * (float(q) - 1.5) * 0.25 + vec2(q == 0 || q == 3 ? e : -e, q < 2 ? e : -e), 0.0, 1.0), 0.0).rgb; fmr += 0.25 * m.r; flr += 0.25 * sf_flare(m.b); }
 	}
 	// the fold of cascades 0-1 at full detail (v361 mp_a0: four taps along the view), wanted beyond the map, for the
 	// roller and for the small waves' modulation; and the squeeze of cascades 2-3 while the tank draws them
@@ -220,8 +220,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	float dj = min(0.06 + 0.004 * max(U - 6.0, 0.0), 0.2);
 	float nowf = clamp(2.5 * clamp((sea_foam_k.x + dj - J0) / (sea_foam_k.y + dj), 0.0, 1.0), 0.0, 1.0);
 	float fcov = mix(nowf, fmr, edge);
-	float lace_off = mod(0.03 * U * clock, 1.0e5);
-	vec2 xw = vec2(dot(Xl, wd) - lace_off, dot(Xl, wp));
+	vec2 xw = vec2(dot(Xr, wd), dot(Xr, wp));
 	// the bubble cloud under breaking water: the map over about 2 m round the point; v331: the bright crest too
 	float plume = 0.0, fr_cs = 0.0;
 	if (edge > 0.0) {
@@ -240,7 +239,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	plume = clamp(mix(max(1.5 * now, 0.6 * nowf), max(plume, 0.6 * fmr), edge) * SF_AMOUNT, 0.0, 1.0);
 	// v325-v331: bright and opaque only while the crest breaks
 	float fr_a = clamp((sea_foam_k.x - 1.7 * sea_foam_k.z - J0) / sea_foam_k.y, 0.0, 1.0);
-	float fr_c = 0.5 * sf_flare(fm.b) + 0.5 * fr_cs;
+	float fr_c = 0.5 * flr + 0.5 * fr_cs;
 	float fresh = mix(fr_a, fr_c, fr_e);
 	float detail = clamp(0.5 + 2.5 * (1.0 - Jf), 0.0, 1.0);
 	float foam = clamp(fcov * SF_AMOUNT * sea_foam_k.w * mix(1.0, 0.3 + 1.4 * detail, w2), 0.0, 1.0);
@@ -365,9 +364,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	if (storm > 0.0 && foam > 0.001) o.thick = mix(0.5, clamp(0.5 + 0.62 * sf_vs(xw / vec2(3.4, 1.5) + 2.0 * rag, 31u) * (1.0 - smoothstep(0.4, 1.6, fp / 1.5)) + 0.42 * sf_vs(xw / vec2(0.9, 0.5) + 3.0 * streak, 32u) * (1.0 - smoothstep(0.4, 1.6, fp / 0.5)) + 0.40 * sf_vs(xw / vec2(0.42, 0.10) + 2.0 * rag, 34u) * (1.0 - smoothstep(0.4, 1.6, fp / 0.10)), 0.0, 1.0), storm);
 	float laced = clamp((U - 4.0) / 3.0, 0.0, 1.0), blown = clamp((U - 6.0) / 12.0, 0.0, 1.0);
 	if (laced > 0.0 && raw > 0.001) {      // 0.6.0: foam is lace, look/sea_foam_lace, and the harder it blows the more it lies in chains (it was chips, and in a storm soft sheets and streaks)
-		vec2 xl = vec2(dot(Xl, wd) - lace_off, dot(Xl, wp)); float cm = clamp(1.10 * pow(fcov, 1.15) * (1.0 - 0.30 * fcov) + mix(0.3, 0.5, blown) * fresh, 0.0, 1.2); cm *= mix(1.0, 0.50 + 0.85 * mix(sf_vn(xl / vec2(6.5, 1.3), 81u), sf_vn(xl / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);      // (a gale combs it into streaks: a smooth heap was a pad of cotton)
+		float cm = clamp(1.10 * pow(fcov, 1.15) * (1.0 - 0.30 * fcov) + mix(0.3, 0.5, blown) * fresh, 0.0, 1.2); cm *= mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);      // (a gale combs it into streaks: a smooth heap was a pad of cotton)
 		 cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs, 0.0, 1.0));      // (what has just broken has a ragged edge, no net round it: a net takes time)
-		vec2 lc = foam_lace(xl, cm, fp, mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown); foam = mix(foam, lc.x, laced); o.thick = mix(o.thick, lc.y, laced);
+		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown); foam = mix(foam, lc.x, laced); o.thick = mix(o.thick, lc.y, laced);
 	}
 	o.foam = foam;
 	o.fresh = fresh;
@@ -382,8 +381,8 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 float sea_foam_heap(vec2 still_, float away, float grid) {
 	float gale = clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0); if (gale <= 0.0 || sea_foam_on < 0.5 || sea_foam_org.w < 0.5) return 0.0;
 	vec2 fu = (still_ - sea_foam_org.xy) / sea_foam_org.z + 0.5; if (min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y)) < 0.02) return 0.0;
-	float f = 0.0; for (int k = 0; k < 4; k++) f += 0.25 * sf_flare(textureLod(sea_foam, fu + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 1.1 / sea_foam_org.z, 0.0).b);
-	return gale * f * (0.25 + mix(0.33, abs(sf_vs(still_ / 2.7, 71u)), 1.0 - smoothstep(0.7, 1.8, grid)) + 0.6 * mix(0.33, abs(sf_vs(still_ / 1.1, 72u)), 1.0 - smoothstep(0.3, 0.8, grid))) * 0.75 * smoothstep(6.0, 20.0, away);
+	vec2 on_ = still_ - sea_foam_run; float f = 0.0; for (int k = 0; k < 4; k++) f += 0.25 * sf_flare(textureLod(sea_foam, fu + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 1.1 / sea_foam_org.z, 0.0).b);
+	return gale * f * (0.25 + mix(0.33, abs(sf_vs(on_ / 2.7, 71u)), 1.0 - smoothstep(0.7, 1.8, grid)) + 0.6 * mix(0.33, abs(sf_vs(on_ / 1.1, 72u)), 1.0 - smoothstep(0.3, 0.8, grid))) * 0.60 * smoothstep(8.0, 30.0, away);
 }
 // v24: the drawn foam, lace and all, is a 2 cm layer; its gradient on the still sea tilts the normal (island, z up)
 vec3 sea_foam_bump(vec3 N, float foam, vec2 Xl) {
@@ -439,6 +438,6 @@ vec3 sea_foam_under_haze(SeaFoam f, vec3 Ls) {
 	if (f.plume <= 0.0) return Ls;
 	return Ls * (1.0 - 0.6 * f.plume) + sf_daylight() * w_Td(0.5) * 0.11 * f.plume;
 }
-SeaFoam sea_foam_read(vec2 Xl, vec3 P, vec3 cam, float nq, float clock) {
-	return sea_foam_read_j(Xl, P, cam, nq, clock, vec3(0.0), vec3(0.0), vec2(0.0));
+SeaFoam sea_foam_read(vec2 Xl, vec3 P, vec3 cam, float nq) {
+	return sea_foam_read_j(Xl, P, cam, nq, vec3(0.0), vec3(0.0), vec2(0.0));
 }
