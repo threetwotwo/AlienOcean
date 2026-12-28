@@ -236,6 +236,7 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+const PACK_LUNG := Vector2(0.0060, 0.0018)      # m a full breath at rest carries her pack out: her chest's, her belly's (suit_cloth.gd LUNG, behind)
 var _beside := []      # the cloth's knots that lie under the two loose belt ends, three each, from the top
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"]); var out_: Vector3 = (on.basis * pack.home.basis.z).normalized()
@@ -246,6 +247,7 @@ func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 					var at: Vector3 = pack.home * Vector3(0.126 if s == 0 else -0.126, y, 0.0); var best := 9.0; var who := 0
 					for i in cloth.act.size(): if cloth.act[i] < cloth.nu * cloth.nv and (cloth.kp[i] as Vector3).distance_to(at) < best: best = (cloth.kp[i] as Vector3).distance_to(at); who = i
 					_beside.append(who)
+		on.origin += out_ * cloth.lungs.dot(PACK_LUNG)      # her back swells under it
 		for k in 6: var e: Vector4 = cloth.out[cloth.act[_beside[k]]]; pack.puff[k / 3][k % 3] = Vector3(e.x, e.y, e.z).dot(out_)
 	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
 	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)

@@ -5,6 +5,8 @@
 ## do is look stiff. And where two trouser legs, or shank and thigh of a folded knee, meet, each side ends at the plane between them, point by point in the shader: pads press flat, they never go through each other.
 ## Where she bends, the cloth has too much length: every knot knows how far its neighbours above and below have come together (`pleat`), and the shader lays folds across the limb there, in the crook of an
 ## elbow, behind a knee, at her waist (27 Dec 2026). Nothing says "elbow": it is the cloth's own shortening, so it holds for every pose.
+## Her breath lies under it (28 Dec 2026, Gary: "Is the girl breathing?" .. "Add life to her"): her chest and belly swell by `lungs`, and the padding is carried out by them and falls back a moment later, by the same springs. Her
+## bones alone moved her chest by some 6 mm, and 4 cm of padding on it lay still.
 ## One way only: her arms and legs move the cloth, the cloth never moves them. Last pass on the drawn pose, 60 steps a second whatever the picture does.
 extends RefCounted
 const SLACK := [0.004, 0.040]          # m a knot may leave its place: where the cloth sits tight, where it is loosest
@@ -23,6 +25,8 @@ const PRESS := 2.6                      # m/s2 at 1 m/s and faster: the stream l
 const STIR := 1.8                       # m/s2 at 1 m/s: ripples that run down the cloth in the stream
 const PLEAT := [0.05, 0.12]              # s: how fast folds rise where she bends, how slowly they smooth out again
 const GAP := 0.0015                     # m of air between two cloths that press together
+const LUNG := [[0.0030, 0.0010, 0.0030], [0.0165, 0.0080, 0.0070], [0.0185, 0.0080, 0.0080], [0.0200, 0.0080, 0.0060], [0.0170, 0.0060, 0.0040], [0.0060, 0.0030, 0.0010]]      # m her jacket is carried out by a full breath at rest, row by row from the collar: before, at the sides, behind (a child breathes with her belly)
+const BELLY := [0.0, 0.15, 0.45, 0.85, 1.0, 1.0]      # ... how much of a row is her belly's, the rest is her chest's
 const AXES := [["arm", "upperarm_l", "lowerarm_l", "hand_l"], ["arm", "upperarm_r", "lowerarm_r", "hand_r"], ["leg", "thigh_l", "calf_l", "foot_l"], ["leg", "thigh_r", "calf_r", "foot_r"]]
 
 var ok := false; var usec := 0
@@ -46,6 +50,8 @@ var mid := PackedVector4Array()                 # the plane between the two legs
 var fold := PackedVector4Array()                # the plane through a folded elbow or knee, and in fold2 how much it counts
 var fold2 := PackedVector4Array()
 var rest := {}; var len2 := {}
+var lungs := Vector2.ZERO                       # chest, belly: 0 breathed out, 1 a full breath at rest, 2 and more after hard work (body_rig.gd lungs)
+var swell := PackedVector2Array()                # knot -> how far her chest and her belly carry it out, m
 var started := false; var ph := 0.0; var lee := Vector3.ZERO; var was := Vector3.ZERO
 
 func _init(bind: Dictionary, r: Dictionary) -> void:
@@ -65,6 +71,10 @@ func _init(bind: Dictionary, r: Dictionary) -> void:
 		side.append(near); var ri: int = s * nu * nv + j * nu + (u + 1) % nu; var le: int = s * nu * nv + j * nu + (u + nu - 1) % nu; beside.append([at.get(ri, at[i]), at.get(le, at[i])])
 		var below: int = at[i + nu] if j < nv - 1 and at.has(i + nu) else at[i]; var above: int = at[i - nu] if j > 0 and at.has(i - nu) else at[i]; pair.append([above, below]); var pa: Dictionary = K[act[above]]; var pb: Dictionary = K[act[below]]
 		gap0.append(Vector3(pa.p[0], pa.p[1], pa.p[2]).distance_to(Vector3(pb.p[0], pb.p[1], pb.p[2])))
+	for i in act.size():
+		var at_row: int = row[i]; var n: Vector3 = kn[i]
+		if at_row >= nv: swell.append(Vector2.ZERO); continue
+		var L: Array = LUNG[at_row]; var q := n.x * n.x + n.z * n.z; var m := ((float(L[0]) if n.z < 0.0 else float(L[2])) * n.z * n.z + float(L[1]) * n.x * n.x) / maxf(q, 1e-4); swell.append(Vector2(m * (1.0 - BELLY[at_row]), m * BELLY[at_row]))
 	av.resize(act.size()); v.resize(act.size()); a0.resize(act.size()); pleat.resize(act.size()); d.resize(act.size()); out.resize(5 * nu * nv); axis.resize(5 * nv); mid.resize(2 * nv); fold.resize(4); fold2.resize(4); ok = true
 
 ## the room she is in, when it moves with her (the ball of the small sub), else null: the cloth feels only how she moves in it, not how fast the ship is (as girl_hair.gd ride). Call before step, every picture
@@ -83,7 +93,7 @@ func step(m: Array, o: Vector3, bones: Dictionary, air: float, dt: float) -> voi
 	for i in n:
 		var js: Array = kj[i]; var ws: Array = kw[i]; var p: Vector3 = kp[i]; var w: Vector3 = kn[i]; var a := Vector3.ZERO; var g := Vector3.ZERO
 		for k in js.size(): var M: Transform3D = m[js[k]]; var f: float = ws[k]; a += (M * p) * f; g += (M.basis * w) * f
-		A[i] = a + o; N[i] = g.normalized()
+		N[i] = g.normalized(); A[i] = a + o + N[i] * swell[i].dot(lungs)
 	now_n = N; var slow := 1.0 - exp(-dt / PLEAT[1]); var quick := 1.0 - exp(-dt / PLEAT[0])
 	var own := PackedFloat32Array(); own.resize(n)
 	for i in n: if gap0[i] > 0.02: own[i] = clampf(1.0 - A[pair[i][0]].distance_to(A[pair[i][1]]) / gap0[i], 0.0, 0.6)
@@ -110,7 +120,7 @@ func step(m: Array, o: Vector3, bones: Dictionary, air: float, dt: float) -> voi
 				var g := to.dot(nn); if g < -deep[i] and not wild: to += nn * (-deep[i] - g)
 				var l := to.length(); if l > far and not wild: to *= far / l
 				v[i] = (to - e) / h; d[i] = to
-	for i in n: var e := d[i]; out[act[i]] = Vector4(e.x, e.y, e.z, pleat[i])
+	for i in n: var e := d[i] + N[i] * swell[i].dot(lungs); out[act[i]] = Vector4(e.x, e.y, e.z, pleat[i])
 	_planes(bones); usec = Time.get_ticks_usec() - t0
 
 ## the way down of every row, the plane between the legs, the planes in folded elbows and knees; all in the skeleton's space

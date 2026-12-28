@@ -9,6 +9,7 @@
 ## tree glows, 0 to 1, 0.3 at rest (blockout/blockout_bloom.gd feeds it). A tree without a name goes by its number in "trees".
 class_name CoralForest
 extends Node3D
+const BrainSenses := preload("res://adapters/godot/brain_senses.gd")
 
 const HUES := [Color(1, 1, 1), Color(1.0, 0.98, 1.0), Color(1.0, 1.0, 0.86), Color(0.90, 0.92, 1.0), Color(1.0, 1.0, 0.76), Color(0.97, 0.88, 0.98)]      # rose, rose, apricot, violet, amber, orchid
 const GLOW_NITS := 0.17        # a tip at rest, in the full dark
@@ -53,6 +54,14 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
 	for k in mini(LAMPS, crowns.size()):
 		var l := OmniLight3D.new(); l.light_color = Color(0.1, 1.0, 0.8); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
+
+## Its larger corals, and each great tree at the height of her eyes when she is at its foot (adapters/godot/brain_senses.gd).
+func _enter_tree() -> void: add_to_group("her_sights")
+func sights() -> Array:
+	var out := []
+	for i in each.size(): var x := each[i].global_transform; out.append({"id": "tree_%d" % i, "kind": "arch", "label": "a great coral tree", "pos": x.origin + x.basis.y.normalized() * 5.0, "r": 2.0, "near": 30.0, "want": 0.8})
+	for k in _beds.size(): out.append_array(BrainSenses.of_seats("bed_%d" % k, "coral", global_transform * _beds[k].at, _beds[k].r))
+	return out
 
 const LIFE_END := 45.0         # m: no small coral is drawn past this
 const FAR_END := 100.0

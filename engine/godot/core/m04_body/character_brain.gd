@@ -133,6 +133,9 @@ var _reflex_glance_last = null
 var _reflex_first := ""          # (tactile) the hand felt first
 var _reflex_stroke_sup := false
 var _reflex_spin := 0.0
+const LOOKS_DOWN := 1.05          # rad under her look, swimming: still seen
+const DWELL_REEF := 4.4           # s she stays on a coral or a stone at most
+const LOOKS_AWAY := 3.0
 const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
 const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
 const REFLEX_STROKE := Vector2(0.28, 0.40)     # swim blend: suppressed from the upper value, allowed again under the lower
@@ -372,6 +375,8 @@ static func eval_asymmetric_breath(phase: float) -> float:
 	return 0.5 + 0.5 * cos(PI * pow(u, 0.88))
 
 func _max_dwell_for_kind(kind, familiarity := 0.0) -> float:
+	# FIX (28 Dec 2026): Thalassa's explorer stood on a deck and could look at one thing for 9 to 12 s. In a reef full of life, a child of nine goes on from a coral after some 4 s and stays with an animal
+	if not exact and (kind == "coral" or kind == "rock"): return lerpf(DWELL_REEF, DWELL_REEF * 0.56, _cl(familiarity, 0.0, 1.0))
 	var base: float = config.focusMaxDwellWonder if (kind == "kora" or kind == "fauna" or kind == "vessel") else config.focusMaxDwellScene
 	return lerpf(base, base * 0.56, _cl(familiarity, 0.0, 1.0))
 
@@ -410,11 +415,17 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		exertion += (eff - exertion) * BM.expk(1.0 / (2.5 if eff > exertion else 9.0), sdt)
 		goal_freq = maxf(goal_freq, 0.21 + 0.26 * exertion)
 		goal_amp = maxf(goal_amp, 1.0 + 0.45 * exertion)
-		goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
+		if BEATS and mode != "swim" and ctx.get("beat") is Dictionary:      # on land her steps give the pace as before; the beat only says where in a breath a foot comes down
+			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead"))); _beat_n = _lock_n; _beat_w = 0.5 * _lock_w
+		elif BEATS and ctx.get("beat") is Dictionary: goal_freq = _beat_goal(goal_freq, 0.21 + 0.26 * eff, ctx.beat, sdt)
+		else:
+			_beat_n = 0; _beat_w = move_toward(_beat_w, 0.0, sdt / BEAT_IN)
+			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
+		if BEATS: goal_amp = _own_breath(goal_amp, eff)
 	var prev_phase := breath_phase
 	var breath_freq: float = breath_freq_spring.step(goal_freq, 1.1, sdt)
 	var breath_amp: float = breath_amp_spring.step(goal_amp, 1.1, sdt)
-	breath_phase += breath_freq * sdt
+	breath_phase += breath_freq * sdt if exact or not BEATS else minf(breath_freq * _pace(ctx, breath_freq, sdt), BREATH_MOST) * sdt
 	if breath_phase >= 1.0:
 		breath_phase -= floorf(breath_phase)
 		breath_cycle_count += 1
@@ -570,7 +581,9 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			var signed_yaw := atan2(r, f)
 			var rel_yaw := absf(signed_yaw)
 			var rel_pitch := absf(atan2(u, Vector2(f, r).length()))
-			var ellip_r := Vector2(rel_yaw / (max_yaw * 1.08 if is_current else max_yaw), rel_pitch / (max_pitch * 1.08 if is_current else max_pitch)).length()
+			# FIX (28 Dec 2026): a reef lies BELOW whoever swims over it, and she was blind to all that is more than 35 degrees under her look. People see farther down than up (some 70 degrees against 50)
+			var pitch_max := max_pitch if exact or mode != "swim" or u > 0.0 else LOOKS_DOWN
+			var ellip_r := Vector2(rel_yaw / (max_yaw * 1.08 if is_current else max_yaw), rel_pitch / (pitch_max * 1.08 if is_current else pitch_max)).length()
 			if ellip_r > 1.0: continue
 			if not _has_line_of_sight(head_pos, poi, mode, ctx):
 				if is_current:
@@ -605,6 +618,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 					mem.cooldown = minf(mem.cooldown, 1.6)
 					mem.last_dist = d
 			if mem.cooldown > 0.0 and not is_current and not strong_intent: continue
+			# FIX (28 Dec 2026): with the camera on one fish she stared at it for as long as it stayed there. After a full look (it leaves a long cooldown) her eyes go elsewhere for LOOKS_AWAY s, then come back
+			if not exact and not is_current and mem.cooldown > (10.5 if is_living else 16.0) - LOOKS_AWAY: continue
 			var cand_side := _side_from_yaw(signed_yaw)
 			var opposite := last_gaze_side != 0 and cand_side != 0 and cand_side == -last_gaze_side
 			var near_ref := (9.0 if is_fauna else 4.0) if mode == "deck_walk" else 9.0
@@ -703,13 +718,15 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 				last_gaze_side = snd_side
 				side_reversal_cooldown = maxf(side_reversal_cooldown, config.sideReversalCooldownSec)
 			sound_accepted = true
+			if urgent or best_sound.kind == "fright": catch_breath(0.9 if urgent else 0.6)
 
 	var glance_waited := _glance_wait     # (breath gate below; reset unless a look is still waiting this step)
 	_glance_wait = 0.0
 	if not objective_active and objective_post_cooldown <= 0.0 and not sound_accepted and not active_turning and not sustained_turning and best_poi != null and best_poi_score > 0.12 and (head_turn_cooldown <= 0.0 or best_poi_intent):
 		var bid: String = str(best_poi.id)
 		var no_focus_ready := active_focus == null and (scan_beat_timer <= 0.0 or best_poi_intent)
-		var cur_dwell_ok: bool = active_focus == null or active_focus.dwell >= 0.85 or _f(active_focus.dist) > best_poi_dist * 1.65
+		# FIX (28 Dec 2026, a shoal round her): of two fish at different depths the nearer took the look at once and gave it back the next tick, five looks in a second. A look lasts 0.85 s, whoever comes nearer
+		var cur_dwell_ok: bool = active_focus == null or active_focus.dwell >= 0.85 or (exact and _f(active_focus.dist) > best_poi_dist * 1.65)
 		var intent_switch: bool = best_poi_intent and cur_dwell_ok and active_focus != null and bid != active_focus.id and best_poi_score > current_score * 1.15
 		if not exact and intent_switch and active_focus.isSound and clock - active_focus.born < 0.85:
 			# FIX (stress J9 focus): a sound focus has no score and never gains dwell, so a camera-centred target took
@@ -731,7 +748,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			if (can_switch or intent_switch) and active_focus != null:
 				_record_focus_end(active_focus, false, head_pos)
 			var max_dwell := _max_dwell_for_kind(best_poi.get("kind"), best_poi_fam)
-			var min_dwell := lerpf(config.focusMinDwell, 3.2, _cl(best_poi_fam, 0.0, 1.0))
+			var min_dwell := minf(lerpf(config.focusMinDwell, 3.2, _cl(best_poi_fam, 0.0, 1.0)), INF if exact else max_dwell * 0.6)
 			var bk = best_poi.get("kind")
 			active_focus = _make_focus(bid, bk if (bk != null and bk != "") else "poi", str(best_poi.get("label", bid)) if best_poi.get("label") else bid,
 				best_poi.pos, best_poi_dist, best_poi_score, false, max_dwell, best_poi_side, best_poi_fam, best_poi_angle)
@@ -923,6 +940,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		"breathInflection": breath_inflection, "exertion": exertion,
 		# hooks (bubbles, sounds): exhaleStart / inhaleStart are true on the step the phase crosses; exhaleCount only grows
 		"exhaleStart": _exhale_start, "inhaleStart": _inhale_start, "exhaleCount": exhale_count,
+		"beatN": _beat_n, "beatErr": _beat_err, "beatW": _beat_w, "breathCatch": catch_t,
 		"breathLockN": _lock_n, "breathLockW": _lock_w, "focusStartKind": focus_start_kind,
 		"gazeDirWorld": gaze_dir_world, "gazeBlend": gaze_blend,
 		"gazeGoalWorld": eye_goal, "gazeGoalPos": eye_goal_pos,     # (head upgrade) the eyes' goal
@@ -966,6 +984,57 @@ func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: f
 	# (ahead, on land where she walks as recorded people do: the first seconds of a run, the number belongs to where the effort takes the breath, so the breath may already go half way there)
 	var locked := _cl(cad_hz / float(_lock_n), goal * 0.85, maxf(goal, lerpf(goal, goal_n, ahead)) * 1.18)
 	return lerpf(goal, locked, _lock_w)
+
+# ---- her breath and her motions (28 Dec 2026, Gary: "Make sure breathing sync with every motion that she does. Her breath calms when she's idle. Heavier when doing more work.") BEGIN
+## ROOT: her breath was tied to a clock (body_rig arm_phase) that no longer moves her arms: since 25 Dec her strokes are a swimmer's, with a time of their own, and those back, to the side and round have theirs. So her chest rose
+## and fell beside them. Now whatever motion she makes tells her breath its beat (body_rig _breath_beat): {turns: beats so far, hz, at: where in a beat her muscles press, w}, and she breathes OUT as they press, in as her
+## limbs come back, as swimmers, rowers and runners do. The motion leads, for the water sets its pace; hanging still nothing presses, and her breath leads her hands and feet as before.
+static var BEATS := OS.get_environment("AO_GIRL_BREATH") != "0"      # 0 = before
+const BEAT_IN := 0.5               # s: a motion takes her breath over so softly
+const BEAT_CLOSE := 0.55           # s in which her breath makes up for what it is off the beat
+const PACE := Vector2(0.40, 2.10)  # she lingers at the end of a breath, or takes a quick one, at most so much
+const BREATH_MOST := 0.60          # breaths a second at most, 36 a minute: a child of nine at hard play
+var _beat_n := 0; var _beat_w := 0.0; var _beat_err := 0.0
+var _deep := 1.0; var _deep_n := -1; var _quick := 1.0
+var catch_t := -1.0                # s since something took her breath away; < 0: nothing did
+var catch_k := 0.0
+const CATCH := Vector3(0.45, 0.75, 1.6)     # s: a quick breath in until x, held until y, let go slowly until z
+
+## what her breath wants to be when a motion carries it: one breath to each beat, or to every second, third .. as her effort asks; her effort may pull it by a third either way, no more
+func _beat_goal(goal: float, goal_n: float, beat: Dictionary, dt: float) -> float:
+	var hz := _f(beat.get("hz")); _beat_w = move_toward(_beat_w, _cl(_f(beat.get("w")), 0.0, 1.0), dt / BEAT_IN)
+	if hz <= 0.05: return goal
+	var ratio := hz / maxf(lerpf(goal_n, goal, 0.5), 0.05); ratio = 1.0 if hz <= BREATH_MOST * (1.12 if _beat_n == 1 else 1.0) else 2.0 if hz <= 2.0 * BREATH_MOST else maxf(ratio, 3.0)      # a slow beat: a breath to every stroke, as swimmers do; to every second of a quicker one; steps she can't follow
+	if _beat_n <= 0 or absf(ratio - float(_beat_n)) > (0.80 if _beat_n < 4 else 1.6): _beat_n = clampi(roundi(ratio), 1, 12)
+	return lerpf(goal, _cl(hz / float(_beat_n), goal * 0.60, minf(maxf(goal, 0.38) * 1.6, BREATH_MOST)), _beat_w)
+
+## how much quicker or slower than its usual pace her breath runs in this moment, so that it turns when her motion does
+func _pace(ctx: Dictionary, freq: float, dt: float) -> float:
+	var k := 1.0; _beat_err = 0.0
+	if _beat_n > 0 and _beat_w > 0.0 and ctx.get("beat") is Dictionary:
+		var b: Dictionary = ctx.beat; _beat_err = wrapf(_f(b.get("turns")) - _f(b.get("at")) - float(_beat_n) * (breath_phase - BREATH_EXHALE_AT), -0.5, 0.5)
+		k = 1.0 + _beat_w * _cl(_beat_err / float(_beat_n) / (BEAT_CLOSE * maxf(freq, 0.1)), PACE.x - 1.0, PACE.y - 1.0)
+	else: k *= _quick
+	if catch_t >= 0.0:      # her breath catches: in, quickly, held for a moment, and let go
+		catch_t += dt; var c := catch_k * (1.0 if catch_t < CATCH.y else 1.0 - _ss(CATCH.y, CATCH.z, catch_t))
+		var want := (2.6 if breath_phase < 0.36 or breath_phase > 0.90 else 1.8 if breath_phase > 0.62 else 0.08) if catch_t < CATCH.y else 0.7
+		k = lerpf(k, want, c)
+		if catch_t > CATCH.z: catch_t = -1.0
+	return k
+
+## Something startles her, or her fingers meet something for the first time: her breath catches. how: 0..1
+func catch_breath(how := 1.0) -> void:
+	if catch_t >= 0.0 and catch_t < CATCH.y or exact or not BEATS: return
+	catch_t = 0.0; catch_k = _cl(how, 0.0, 1.0)
+
+## no two breaths are alike, and now and then, at rest, one is a sigh (people sigh about every five minutes; a child who has been swimming, more often)
+func _own_breath(amp: float, eff: float) -> float:
+	if breath_cycle_count != _deep_n:
+		_deep_n = breath_cycle_count; var a := fposmod(sin(float(_deep_n) * 12.9898) * 43758.5453, 1.0); var b := fposmod(sin(float(_deep_n) * 78.233 + 1.7) * 24634.6345, 1.0)
+		_deep = 0.94 + 0.14 * a; _quick = 0.92 + 0.16 * b
+		if idle_time > 40.0 and _deep_n % 9 == 7: _deep = 1.35; _quick = 0.80
+	return amp * lerpf(_deep, 1.0, 0.6 * eff)
+# ---- END
 
 ## the breath is turning: near the top of the inhale or the start of the next (where breath_inflection fires)
 func _breath_turning() -> bool:
