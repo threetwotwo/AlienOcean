@@ -1,10 +1,11 @@
-## View smoother 0.1.0 (migration audit, 23 Dec 2026): the camera and the girl drawn between the game's fixed steps.
+## View smoother 0.2.0 (migration audit, 23 Dec 2026): the camera and the girl drawn between the game's fixed steps.
 ## The game steps 60 times a second (GameRoot._physics_process), the picture is drawn whenever it is ready. Both the camera and the girl
 ## were left where the last step put them, so a frame showed 1 step of movement and the next 2 (Mac, 23 Dec, swim: 61 % of neighbouring
 ## frames differ, at an even 27 ms the camera went 1, 2, 1, 2 steps): a stutter that no frame rate but an exact 60 cures. The fish, the
 ## bubbles and the grass already drew themselves between steps; now what they are seen from does too.
 ## Before each picture: place = last step but one -> last step, by Engine.get_physics_interpolation_fraction() (at most one step, 17 ms, late,
 ## the same clock the bubbles and WaterSway draw on). Before each step everything is put back where the step left it, so the game never reads a drawn place.
+## What a part tells its shaders (her jacket's cloth, her eyes) goes the same way: a part under the figure with keep_step() and draw_between(f) is asked to keep it at every step and to draw it between two (28 Dec 2026).
 ## A jump (teleport, cut) is drawn as a jump. Whoever places the camera himself (stills, films) keeps his place. AO_VIEW_SMOOTH=0 = as before.
 class_name ViewSmoother
 extends Node
@@ -18,6 +19,7 @@ var figure: Node3D = null            # everything under it that moves is drawn b
 var _cam := [Transform3D(), Transform3D(), Transform3D()]      # last step but one, last step, as last written here
 var _nodes: Array[Node3D] = []; var _n0: Array[Transform3D] = []; var _n1: Array[Transform3D] = []
 var _skels: Array[Skeleton3D] = []; var _b0 := []; var _b1 := []      # per skeleton: every bone's local pose
+var _own: Array[Node3D] = []         # parts that draw something of their own between steps
 var _count := -1
 var _steps := 0                      # steps kept: 0 none, 1 = nothing to draw between yet
 var _drawn := false
@@ -47,6 +49,7 @@ func keep(still := false) -> void:
 		var a: Array[Transform3D] = []
 		for i in s.get_bone_count(): a.append(s.get_bone_pose(i))
 		_b1.append(a)
+	for n in _own: n.keep_step()
 	_steps = mini(_steps + 1, 2); _drawn = false
 	if still or _jumped(): _steps = 1
 
@@ -60,11 +63,12 @@ func _list() -> void:
 	if figure == null: return
 	var all := figure.find_children("*", "Node3D", true, false)
 	if all.size() == _count: return
-	_count = all.size(); _nodes = [figure]; _skels = []; _n1 = []; _b1 = []; _steps = 0
+	_count = all.size(); _nodes = [figure]; _skels = []; _own = []; _n1 = []; _b1 = []; _steps = 0
 	for n in all:
 		if n is BoneAttachment3D or n is CollisionObject3D or n is CollisionShape3D: continue      # follow by themselves, or belong to the game
 		_nodes.append(n)
 		if n is Skeleton3D: _skels.append(n)
+		if n.has_method("draw_between"): _own.append(n)
 
 static func between(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
 	if absf(a.basis.determinant()) < 1e-12 or absf(b.basis.determinant()) < 1e-12: return b      # a hidden part shrunk to nothing has no turn to blend
@@ -82,6 +86,7 @@ func draw(f: float) -> void:
 		var a: Array = _b0[k]; var b: Array = _b1[k]
 		for i in b.size():
 			if a[i] != b[i]: _skels[k].set_bone_pose(i, between(a[i], b[i], f))
+	for n in _own: n.draw_between(f)
 	_drawn = true
 
 func put_back() -> void:

@@ -2,7 +2,15 @@
 
 ## 0.6.0-dev (29 Dec 2026, film light thread): no white scrap at the garden's sun, a cleaner blue hour
 - Seen end-on (within 13 degrees of the sun) a ray widens on its way down by the ripples a calm level leaves out of its drawn sea ("slick"): `"sun_ripple"`, `god_spread`. Root: a ray seen so was read as fine as the picture is, so in the calm garden it stood before the sun as a white scrap with a cut edge ("torn paper", two blind judges). Levels that draw all their waves are unchanged. No cost per pixel: a wider read of the same picture.
-- Blue hour under water: the sky's light has more green (1.5, .85, 1.9 for 1.9, .6, 1.9), so yellow things stay warm yellow to orange where they turned salmon pink (the ship), and white things are less lilac. The purple corals and the blue water stay.
+- Blue hour under water: the sky's light has more green (1.5, .85, 1.9 for 1.9, .6, 1.9), so her suit stays orange and the yellow ship reads as dull gold where it turned salmon pink, and white things are less lilac. The purple corals and the blue water stay.
+
+## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping below 60 pictures a second
+- What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
+- Why no test saw it: every test draws one step of the game to a picture. The Mac draws about 30 pictures a second, so a picture brings one step or two; that is enough, however even they come (the same at an even 30, 33 and 36 ms).
+- Root (she): `girl_model.gd` is posed in every step but counted by the picture's time. The part that takes a limb's jumps (`calm_limbs.gd`; its limit grows with the square of the time) let jumps through in the first step of every picture; suit room, cloth, pack and hair were pushed by a time she had not moved in. The same swim ended up to 11 cm apart at 30 pictures a second and at 60; now 0.0 mm.
+- Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
+- Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
+- Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
 - What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
