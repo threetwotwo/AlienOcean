@@ -12,7 +12,7 @@ const FULL_K := 3000.0; const COLD_K := 1500.0      # kelvin: a halogen lamp; a 
 const RIM_K := 2350.0      # what falls round the core comes from the rim of the lens and is warmer
 const NEAR := 3.5; const FAR := 20.0; const SLIDES := 0.30      # m: from here on wide, from there on long; s for half the way
 const WIDE := 27.0; const LONG := 13.0      # degrees from the core's middle to its edge
-const SPILL := 2.2      # how much wider all its light goes than its core (as a tangent), wide or long
+const SPILL := 2.7      # how much wider all its light goes than its core (as a tangent), wide or long
 const APART := 1.8; const TOE := 0.20      # m from the ship's middle to a lamp; rad a lamp turns in at most
 var heat := 0.0; var focus := 0.4; var toe := 0.0; var fault := ""
 
@@ -33,7 +33,7 @@ func all_deg() -> float: return rad_to_deg(atan(SPILL * tan(deg_to_rad(core_deg(
 ## blue more than red, so the core ends a little earlier in blue than in red: a warm seam. It comes to nothing smoothly: a light that ends at a slope draws a hard line on pale sand, however weak it is there
 static func disc(r: float) -> Vector3:
 	var o := Vector3.ZERO; var warm := kelvin(RIM_K).srgb_to_linear(); var full := kelvin(FULL_K).srgb_to_linear()
-	for i in 3: var q: float = r * SPILL / [1.05, 1.0, 0.94][i]; o[i] = (0.84 * exp(-pow(q / 0.86, 2.6)) + 0.16 * exp(-pow(q / 1.25, 2.0)) * warm[i] / full[i]) * (1.0 - smoothstep(0.70, 1.0, r))
+	for i in 3: var q: float = r * SPILL / [1.05, 1.0, 0.94][i]; o[i] = (0.72 * exp(-pow(q / 0.90, 2.4)) + 0.28 * exp(-pow(q / 1.65, 2.0)) * warm[i] / full[i]) * (1.0 - smoothstep(0.70, 1.0, r))
 	return o
 func core_colour() -> Color: return kelvin(lerpf(COLD_K, FULL_K, heat))
 

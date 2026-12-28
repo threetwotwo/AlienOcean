@@ -18,7 +18,7 @@ void vertex() {
 vec3 warm(float d) { vec3 c = mix(vec3(1.0, 0.30, 0.02), vec3(1.0, 0.66, 0.22), smoothstep(1.4, 3.2, d)); return mix(vec3(1.0, 0.045, 0.012), c, smoothstep(0.5, 1.5, d)); }
 void fragment() {
 	float x = at_.x; int i = int(floor(x)) % 24; float f = fract(x), g = 1.0 - f, d = (min(gap[(i + 23) % 24], 4.6) * g * g * g + min(gap[i], 4.6) * (3.0 * f * f * f - 6.0 * f * f + 4.0) + min(gap[(i + 1) % 24], 4.6) * (3.0 * g * g * g - 6.0 * g * g + 4.0) + min(gap[(i + 2) % 24], 4.6) * f * f * f) / 6.0;      // a soft curve through what it feels, 24 ways round
-	float in_ = d - at_.y, fw = max(fwidth(in_), 1e-5), bar = clamp(min(in_ - 0.06, 0.52 - in_) / fw + 0.5, 0.0, 1.0); if (d < 0.52) bar = clamp((0.46 - at_.y) / fw + 0.5, 0.0, 1.0);      // one line, half a metre wide, that lies along the rock just before it
+	float in_ = d - at_.y, fw = max(fwidth(in_), 1e-5), edge = d < 0.52 ? 0.46 - at_.y : min(in_ - 0.06, 0.52 - in_), bar = smoothstep(-1.2, 2.2, edge / fw); bar *= bar;      // one line, half a metre wide, that lies along the rock just before it
 	float here = 1.0 - smoothstep(3.0, 3.8, d);      // where the rock ends it bends away and fades
 	float beat = d < 0.45 ? 0.72 + 0.28 * cos(TIME * 14.0) : 1.0;
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec2 p = on_pane(w, INV_VIEW_MATRIX[3].xyz); float seen = smoothstep(-0.002, -0.020, pane_edge(p, 0.052));

@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
 uniform vec3 lamp_a; uniform vec3 lamp_b; uniform vec3 way_a = vec3(0.0, 0.0, -1.0); uniform vec3 way_b = vec3(0.0, 0.0, -1.0);
 uniform float core = 0.32; uniform float lit = 0.0; uniform vec3 colour = vec3(1.0, 0.60, 0.28); uniform vec3 middle;      // where the box's middle is
-const float BOX = 11.0; const vec3 TAKES = vec3(0.30, 0.075, 0.060);
+const float BOX = 11.0; const vec3 TAKES = vec3(0.17, 0.075, 0.070);
 varying flat vec3 light_; 
 float meets(vec3 p, vec3 lamp, vec3 way) { vec3 d = p - lamp; float z = dot(d, way); if (z < 0.3) return 0.0; float r = length(d - way * z) / (0.12 + core * z); return exp(-1.6 * r * r) / (1.0 + 2.5 * core * core * z * z); }
 void vertex() {
