@@ -46,6 +46,7 @@ uniform float plane_e = 0.22; uniform float plane_k = 0.0;     // painted: light
 uniform float plane_n = 3.0; uniform float brush_w = 0.45;    // and the edge of a plane is a brush's: how far a stroke pushes it
 vec4 coat_read(vec3 t) { return vec4(t.r, max(t.g * 2.0 - 1.0, 0.0), t.b * 2.0 - 1.0, min(t.g * 2.0, 1.0)); }      // its green holds two things: tools/girl_light/skin_calm.py
 float planes(float x, float b, float n, float k) { if (plane_k <= 0.0) return x; float v = x * n + b * brush_w; float i = floor(v); return mix(x, (i + smoothstep(0.5 - plane_e, 0.5 + plane_e, v - i)) / n, plane_k * k); }
+uniform float big_n = 0.90;     // how far that light sees only the big form: on skin a painter leaves out the dents, on her suit the folds are what he paints
 uniform float edge_k = 0.0;
 uniform float dye_k = 0.0;       // cloth and hair: where light goes from fold to fold their own colour gets deeper, white stays white
 vec3 form_at(vec3 n, vec2 b, vec3 base) {
@@ -124,7 +125,7 @@ void fragment() {
 	v_coat = coat_k > 0.0 && skin_v > 0.5 && far < 0.5 ? coat_read(texture(tex_coat, UV).rgb) : vec4(0.0, 0.0, 0.0, 1.0);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(mix(0.85, mix(0.62, 0.66 - 0.32 * v_coat.r, coat_k), skin_v), mix(0.42, 0.25, skin_v), kind.r);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	vec3 nb = plane_k > 0.0 ? normalize(mix(nw, (INV_VIEW_MATRIX * vec4(normalize(v_n), 0.0)).xyz, 0.90)) : nw;      // a painter sees the big form, not every dent
+	vec3 nb = plane_k > 0.0 ? normalize(mix(nw, (INV_VIEW_MATRIX * vec4(normalize(v_n), 0.0)).xyz, big_n)) : nw;      // a painter sees the big form, not every dent
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	v_nv = max(nv, abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)));      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back
 	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft)));
