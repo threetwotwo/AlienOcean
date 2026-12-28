@@ -32,7 +32,7 @@ B2=[(-.60,-.30,.40,1.80),(.12,-.30,.32,1.80),(-1.05,-.30,.32,1.80),(-.20,-1.22,.
 G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); print('"wheels":',json.dumps({k:np.round(G@np.array(wh.seat(*w).to_3x3().col[1]),4).tolist() for k,w in zip(('wheel_l','wheel_r','wheel_t'),wh.WAY)}))
 rim=[]
 for w in range(24):
-    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array([0.,1.283,.72])+[0,.318,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
+    a=np.pi*w/12; u=np.array([-np.sin(a),0,-np.cos(a)]); l=A_-(np.array([0.,ch.DK[1]-.017,-ch.DK[0]])+[0,.318,0]+u*.11); h=np.hypot(l[:,0],l[:,2]); k=(h>.30)&(l@u>h*.990); rim.append(np.degrees(np.arctan2(-l[k,1],h[k])).min() if k.any() else 90.)
 rim=np.array(rim); f=rim[::3].copy()
 for _ in range(400):      # as high as the straight lines between the eight numbers stay under what the hull lets him see
     x=np.arange(24)/3; i=x.astype(int); t=x-i; says=f[i%8]*(1-t)+f[(i+1)%8]*t; e=np.maximum(says-rim-.2,0); np.subtract.at(f,i%8,e*(1-t)*.5); np.subtract.at(f,(i+1)%8,e*t*.5)

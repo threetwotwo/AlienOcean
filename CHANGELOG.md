@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A bigger glass ball on the ship (28 Dec, ships thread; Gary: "Can you make the glass dome a bit bigger so it hugs the frame more closely")
+- What you will see: the glass ball fills the yellow arch. It is 11 cm wider, the 6 cm gap round it is closed to about 2 cm, and a thin rubber lip lies on the glass. The cabin is a little roomier, the ship around it is the same. Supersedes the ship models assets/vessel/r13 (now r14).
+- By day the ship's lamps only glow: they no longer burn the sand and corals round her to white. Dusk, night, the deep and caves are as before.
+
 ## The five close fish: new eyes, and the snapper's fringed tail (28 Dec, close fish thread; Gary: "Yes, all fish" on "Give these new eyes to every fish?"; "Snapper tail needs to be more uneven regardless of photo", "More fringes perhaps"; his card "Eyes and fringed tail"; "OK eyes are looking good")
 - What you will see: an eye that sits in the face. Soft skin hangs over the ball from above and runs flat on to it below, in the colour of the skin beside it; the moon wrasse's pink bands and the snapper's yellow run on to the iris instead of stopping at a round glass. The snapper's upper tail lobe is clearly longer than its lower one, and its edge is worn as a living tail is: long calm stretches, a few slim nicks, loose rounded ray ends.
 - THE RING ROUND THE IRIS is skin under a clear layer, but it was lit by the dome's own lean: its lower half looked down into the green water, a teal crescent under a snapper's eye. It takes the light as flat skin now (`creature_school.gdshader` ring_skin; EYE_GEL.y 1.05 to 0.62 follows: lightness 57 beside skin at 60).
