@@ -10,8 +10,8 @@
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body, eye and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
-##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down) and how far the lids are shut (/0 .. 1; below 0 wide open); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
-##   Unsaid: a living fish, breathing, its eye on the camera, its lids at rest. "still" = as built, a mannequin: every close picture until 25 Dec showed that, and four blind judges found nobody at home
+##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down) and how far the eye stands out (/1 .. -1 drawn in); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   Unsaid: a living fish, breathing, its eye on the camera, as it lies at rest. "still" = as built, a mannequin: every close picture until 25 Dec showed that, and four blind judges found nobody at home
 ##   AO_CLOSE_FIT=1: each material with the smaller program it has in the game (look/program_fit.gd); without it the whole one, so that values can be laid over it.
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
@@ -33,6 +33,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
+	"eye": [Vector3(0.05, 0.02, 1), 5.0, 0.0, 34.0], "eyeq": [Vector3(0.75, 0.1, 0.72), 5.0, 0.0, 34.0],      # (its eye alone, from so many eye radii)
 	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
@@ -186,13 +187,13 @@ func _next() -> bool:
 			mm.set_instance_transform(i + 1, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) .scaled(Vector3.ONE * bl * rng.randf_range(0.8, 1.1)), at + (dir * far + side * out.x * far * 0.75 + Vector3.UP * out.y * far * 0.75) * bl)); mm.set_instance_custom_data(i + 1, Color(rng.randf() * TAU, 1.0, 0.0, 0.5))
 	var hs := String(jobs[ji][3])
 	if hs != "still" and s.swim.has("head_motion"):
-		var turn := views.find(jobs[ji][1]) + 5 * ids.find(jobs[ji][0]); var hm := HeadMotion.new(s.swim, 1 + crowd, 1 + turn); var d := Color(0, 0, 0, 0); var lid := 0.0; var hard := 0.0
+		var turn := views.find(jobs[ji][1]) + 5 * ids.find(jobs[ji][0]); var hm := HeadMotion.new(s.swim, 1 + crowd, 1 + turn); var d := Color(0, 0, 0, 0); var seat := 0.0; var hard := 0.0
 		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75), i + 1)
 		if hs == "":      # as a living one hangs there: somewhere in its breath, each view and each fish at another moment, its near eye on whoever looks at it
 			hm.hold_acts()
 			var way: Vector3 = VIEWS[jobs[ji][1]][0]; var to := way if absf(way.normalized().z) < 0.7 else Vector3(HeadMotion.GAZE_REST.x, HeadMotion.GAZE_REST.y, signf(way.z)) * Vector3(HeadMotion.GAZE_FAR, HeadMotion.GAZE_FAR, 1.0)      # (seen from the side it looks where it swims: at the viewer, its pupil stood in the middle and stared)
 			for f in 70 + 23 * turn: hm.look(0, to); hm.advance(1.0 / 30.0)
-			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0)); lid = HeadMotion.lids_packed(hm.lids(0)); hard = hm.pull(0)
+			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); seat = HeadMotion.seat(hm.stand(0)); hard = hm.pull(0)
 		elif "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))
@@ -205,8 +206,8 @@ func _next() -> bool:
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); var fold := Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))) if fu != "" else HeadMotion.FOLD_CRUISE
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
-		if hs.get_slice_count("/") > 7: lid = HeadMotion.lids_packed(Vector2(float(hs.get_slice("/", 7)), 0.0))
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+		if hs.get_slice_count("/") > 7: seat = HeadMotion.seat(float(hs.get_slice("/", 7)))
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
@@ -214,6 +215,10 @@ func _next() -> bool:
 	for i in mm.instance_count: sm.set_instance_transform(i, mm.get_instance_transform(i)); sm.set_instance_custom_data(i, mm.get_instance_custom_data(i))
 	shade.multimesh = sm; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
+	if String(jobs[ji][1]).begins_with("eye"):
+		for k in mm.mesh.get_surface_count():
+			var se = mm.mesh.surface_get_material(k).get_shader_parameter("seat_eye")
+			if se != null and se.w > 0.0: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]; break
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")
