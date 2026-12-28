@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
+- What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)
 - What you will see: sitting in the ship, one black leather dashboard sewn in yellow, with nothing in the middle. Left: what Atlas sees, in his own colours. Right: the sea floor round the ship as height lines, warm where rock is near. Lever, stick and four controls, each with its own form.
 - The quiet watch (X or its bar): lamps and displays out, a low orange glow, half speed, fish come closer.

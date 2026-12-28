@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ships thread): from 11 m on the ship is drawn in few pieces
+- Nothing to see: the picture is the same (62 of 518,400 dots differ, by the seams). To5G's Mac run of 28 Dec: the view with the ship was the one that got slower, and what costs there is triangles and pieces.
+- Its small moving parts (rams, sticks, wheels, the lid in the ball, buttons) were a piece of their own each in every weight of the model, and once more for the shadow. In the two lighter weights they are one with what they sit on (`adapters/godot/vessel_rig.gd` _join): 17 pieces instead of 43 from 11 m, 13 instead of 31 from 30 m. Engines, propellers and tail still move there, the lamps up to 30 m.
+- The small sea on the right display builds its ground itself, and its triangles came in rows: now in the graphics chip's order (`CornerOrder.of`), as `test_place_speed.gd` PS14 asks of every mesh.
+- AO_SHIP_JOIN=0 = as before, for timing. Tests: `test_ship_thrift.gd` T5 (every part is where it was; fault apart), `test_place_speed.gd` PS15.
+
 ## 0.6.0-dev (28 Dec 2026, ships thread): the small ship's cockpit: one black piece, the middle free for the sea, a display at each side, the quiet watch
 - Gary, 28 Dec: "Upgrade the cockpit. Diegetic switches, real life handles/sticks that carry weight and are responsive", "Lever and stick"; on the first form, in wood: "Displays are too small. Can hardly see hologram", "I prefer the black from the previous cockpit. Now it's too noisy with too many material", "unify everything a bit more so less moving parts", "I prefer the thicker base", "Clear the middle part", "Player should spend time looking at the ocean not the displays", "Also an observation mode with low, warm orange light"; on the black one in the game: "Cockpit silhouette is right. But far from 10/10". What you will see: plans/ships/r17 in the project files.
 - One soft black dashboard that rises into a case at each side; three materials in the whole cabin: black for what is built, pale cloth where a body rests, yellow where a hand goes. Compass, gauge, console, glass ball and the big switches are gone. Four keys, two under each display: lamps, Atlas, sonar, quiet watch.
