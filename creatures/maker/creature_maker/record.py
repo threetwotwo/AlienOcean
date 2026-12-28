@@ -526,6 +526,7 @@ def adapt(path, style=None):
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
+    if get(S, 'grain', None, need=False) is not None: out['scales']['grain'] = float(S['grain'])          # (a fish without scales: how long the scale would be whose fine grain its skin has, maps.scale_step)
     if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
     # ... and how those scales are laid (record scales.head: show, front, size, rim; maps.py): what the record leaves out the maker decides

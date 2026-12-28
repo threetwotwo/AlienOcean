@@ -462,7 +462,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
 	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
 	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
-	if nm == "fins": sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
+	if nm == "fins" and o.has("uv_BL"): sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
 
 ## The foot of flesh a fin stands on takes the light as the skin beside it does (shader fin_flesh): the near level's wet film, its scales' relief and its folds' shade too.
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
