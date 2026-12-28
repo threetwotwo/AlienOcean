@@ -871,16 +871,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
-   "md5": "dbb1174a5699bd9401a927c5cb0225a8",
-   "bytes": 269568,
-   "store": "project files assets/girl/light_r14.tar",
+   "md5": "5b4b9872a7d69a5d5f0dded0d6970dcd",
+   "bytes": 277870,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
-   "md5": "65530477343e2e9dc46e8de576cffc74",
-   "bytes": 338578,
-   "store": "project files assets/girl/light_r14.tar",
+   "md5": "4322fcd4b4c5e6ac655bedddb36e1fe5",
+   "bytes": 360057,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
   },
   {
@@ -906,16 +906,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
-   "md5": "af4e6cc08429c7f53a20f8215756a503",
-   "bytes": 7277537,
-   "store": "project files assets/girl/light_r17.tar",
+   "md5": "c6effaefe84c24599991f9e55eaceb09",
+   "bytes": 6439417,
+   "store": "project files assets/girl/light_r18.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
-   "md5": "d78f05e958300a6a34ee045ca4c9b34a",
-   "bytes": 10852639,
-   "store": "project files assets/girl/light_r17.tar",
+   "md5": "7e6cf3157f7e4614ae439a88939731da",
+   "bytes": 10237779,
+   "store": "project files assets/girl/light_r18.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
@@ -34429,23 +34429,23 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "a693e73db31a52eb5cfbdf1a37045138",
-   "bytes": 11577820,
-   "store": "project files assets/girl/light_r17.tar",
-   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+   "md5": "9f155038263a34cc95c3aab0a3e8a977",
+   "bytes": 12122272,
+   "store": "project files assets/girl/light_r19.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
-   "md5": "0b04c8d66b6b2e2a5a82d2c8214871d5",
-   "bytes": 170763,
-   "store": "project files assets/girl/light_r13.tar",
+   "md5": "1e6c93f0fb2061b0f6354562182f3db4",
+   "bytes": 197200,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
-   "md5": "be056877ba1a6bf54724edd36e234254",
-   "bytes": 400617,
-   "store": "project files assets/girl/light_r13.tar",
+   "md5": "7a7e2d344952e0ef6f0a227d872713de",
+   "bytes": 366856,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
@@ -42373,6 +42373,251 @@
    "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p6.glb",
+   "md5": "7d99a57b1d55373322c5554f461fc901",
+   "bytes": 12429484,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p6.sdf",
+   "md5": "5a0777f4c8a19f2f5bb06aca790385c2",
+   "bytes": 2286032,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p6.glb",
+   "md5": "7d99a57b1d55373322c5554f461fc901",
+   "bytes": 12429484,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p6.sdf",
+   "md5": "5a0777f4c8a19f2f5bb06aca790385c2",
+   "bytes": 2286032,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p6_RC4.png",
+   "md5": "7de4a0b70721fe58b9d547c4be7543c4",
+   "bytes": 19271687,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p6_N4.png",
+   "md5": "b58096060e72aa444017e79499546b67",
+   "bytes": 26738948,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p6_ORM4.png",
+   "md5": "4fbd971f78b48d58ca3be60277d44421",
+   "bytes": 9062748,
+   "store": "project files assets/world/rocks_den_r2/rocks_den_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_a.glb",
+   "md5": "97f7ae28a05c3d162943531e2b594c95",
+   "bytes": 138452,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_a.sdf",
+   "md5": "56ab898c31b2078630dc68323d5bfef0",
+   "bytes": 10976,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_a.glb",
+   "md5": "97f7ae28a05c3d162943531e2b594c95",
+   "bytes": 138452,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_a.sdf",
+   "md5": "56ab898c31b2078630dc68323d5bfef0",
+   "bytes": 10976,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_a_RC4.png",
+   "md5": "72058d94b9757c9be788e6d2c087eb37",
+   "bytes": 931011,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_a_N4.png",
+   "md5": "d738bbf6f8f7fd0a7bc2ad1751374e94",
+   "bytes": 1644448,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_a_ORM4.png",
+   "md5": "2514188374ef32f3e916d12dea0c8def",
+   "bytes": 472631,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_b.glb",
+   "md5": "f7a3759031adbc4c34620d518f16f553",
+   "bytes": 135972,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_b.sdf",
+   "md5": "5151a95c24d5db0dfa01632780d3a3eb",
+   "bytes": 8832,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_b.glb",
+   "md5": "f7a3759031adbc4c34620d518f16f553",
+   "bytes": 135972,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_b.sdf",
+   "md5": "5151a95c24d5db0dfa01632780d3a3eb",
+   "bytes": 8832,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_b_RC4.png",
+   "md5": "8c9b394a045fdcc1dcae74677c6330bb",
+   "bytes": 832603,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_b_N4.png",
+   "md5": "e8341fab14affc2ea7115117763191fa",
+   "bytes": 1668123,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_b_ORM4.png",
+   "md5": "e44f5bd62676c65c7b9fa4e8e3ed80da",
+   "bytes": 416547,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_c.glb",
+   "md5": "f1323b61b3e41278c9a2c5581eec2390",
+   "bytes": 138340,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_c.sdf",
+   "md5": "2931d176e3c653ae13d2617e95aad33f",
+   "bytes": 10658,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_c.glb",
+   "md5": "f1323b61b3e41278c9a2c5581eec2390",
+   "bytes": 138340,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_c.sdf",
+   "md5": "2931d176e3c653ae13d2617e95aad33f",
+   "bytes": 10658,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_c_RC4.png",
+   "md5": "20d4dfc2e715073babf7f7f5a22eb573",
+   "bytes": 900476,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_c_N4.png",
+   "md5": "4f14d038bbd5d951eab6d6d380ad816b",
+   "bytes": 1594990,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_c_ORM4.png",
+   "md5": "bc73c5f2627da7d2a8096f76237c25fb",
+   "bytes": 462360,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_d.glb",
+   "md5": "19f41e27f53e8aa8788f0360e6543fd7",
+   "bytes": 138020,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fall_d.sdf",
+   "md5": "c2ac7c2bb143115c564f787f08c28eee",
+   "bytes": 11072,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_d.glb",
+   "md5": "19f41e27f53e8aa8788f0360e6543fd7",
+   "bytes": 138020,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fall_d.sdf",
+   "md5": "c2ac7c2bb143115c564f787f08c28eee",
+   "bytes": 11072,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_d_RC4.png",
+   "md5": "f008fab996033296a8cde8f54073dd7e",
+   "bytes": 898416,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_d_N4.png",
+   "md5": "c74ff15f886fa84807c30da8f69a59b1",
+   "bytes": 1552894,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fall_d_ORM4.png",
+   "md5": "96c67e816c16ab0da19df375e6c85b92",
+   "bytes": 450614,
+   "store": "project files assets/world/rocks_den_r1/rocks_den_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (grown; row in cast.json)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2.glb",
    "md5": "d2d63f44c4f09dbe366e559411a57e41",
    "bytes": 12352776,
@@ -44523,23 +44768,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
-   "md5": "037de523c50417c67ab9ab7719b9a3a6",
-   "bytes": 11825116,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "63dbcafd3cac1c4acb5291bd586f1c5b",
+   "bytes": 12783540,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
-   "md5": "0876e2af3503f09e9f56b42ede190621",
-   "bytes": 539656,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "8e9a6536b9ce46443339a734dde9c198",
+   "bytes": 663896,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
-   "md5": "f93710125b7ff88fd9f564b7d0926729",
-   "bytes": 354540,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "c17478d76d9c4c867a2a1dbb532e646c",
+   "bytes": 359668,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {

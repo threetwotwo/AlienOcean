@@ -58,7 +58,7 @@ func tick(dt: float, inp, water, t: float) -> void:
 	if senses != null: var seen_ = brig.brain_out.get("focusId"); senses.watched = "" if seen_ == null else String(seen_)
 	wq.top = s.pos.y + 0.05      # floor rays start at the eye (from higher up a cave roof reads as floor)
 	brig.update_timers(dt)
-	pose = brig.update_swim(dt, s, null, t, benv, senses.sense(s.pos, brig.brain_out.get("gazeDirWorld", Vector3.ZERO)) if senses != null else null)
+	_limbs_at = -1; pose = brig.update_swim(dt, s, null, t, benv, senses.sense(s.pos, brig.brain_out.get("gazeDirWorld", Vector3.ZERO)) if senses != null else null)
 	_capsule_from_pose()
 
 ## Draw the pose (after the camera decided whether the head shows). alpha: the camera's body_alpha.
@@ -103,8 +103,12 @@ func _capsule_from_pose() -> void:
 	capsule.half_len = maxf(L * 0.5 - capsule.radius + 0.12, 0.0)   # + head radius above the head joint
 
 ## Her body in the parts that move by themselves, as [from, to, radius] (m, world): what soft things make way for (the seagrass). Empty before the first pose.
+var _limbs: Array = []; var _limbs_at := -1      # what parts() said last, and at which tick: the grass, the soft life and the anemone's fish all ask it
 func parts() -> Array:
 	if pose.is_empty() or not visible: return []
+	if _limbs_at == Engine.get_physics_frames(): return _limbs
+	_limbs = _parts_now(); _limbs_at = Engine.get_physics_frames(); return _limbs
+func _parts_now() -> Array:
 	var head: Transform3D = pose.headMat; var hip: Vector3 = pose.pelvisMat.origin; var chest: Vector3 = pose.chestMat.origin
 	var suit := not BodyLen.girl_bind().is_empty()      # the girl in her suit is wider than the bare body all over, and carries a pack
 	var r: Dictionary = {"head": 0.20, "trunk": 0.16, "thigh": 0.105, "shin": 0.09, "arm": 0.07} if suit else {"head": 0.13, "trunk": 0.13, "thigh": 0.08, "shin": 0.06, "arm": 0.045}

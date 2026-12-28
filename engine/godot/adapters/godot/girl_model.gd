@@ -132,7 +132,7 @@ func _load() -> bool:
 ## tools/girl_light/README.md "Her finish". AO_GIRL_FINISH=0: the girl before it.
 const FINISH := {
 	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.1, "form_k": 1.0, "form_shade": Vector3(1.35, 1.12, 1.03), "edge_k": 1.0, "plane_k": 0.2, "level_k": 1.0, "bounce_k": 0.8, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
-	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.32, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 0.88, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.22, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
 	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.36, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.95, 0.95, 1.06), "plane_n": 3.0, "big_n": 0.25},
 	"hair": {"soft_k": 1.0, "form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
 	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
@@ -303,6 +303,7 @@ func _solids() -> Array:
 	var g := skel.global_transform; var at := func(b: String, r: Vector3) -> Vector3: return g * (_pose(b) * ((rest[b] as Transform3D).affine_inverse() * r))
 	var out := [[at.call("neck_upper", Vector3(0, 1.225, -0.004)), at.call("head", Vector3(0, 1.330, 0.000)), 0.060], [at.call("neck_lower", Vector3(0, 1.185, 0.0)), at.call("neck_lower", Vector3(0, 1.232, 0.0)), 0.089],
 		[at.call("spine_03", Vector3(-0.130, 1.150, 0.0)), at.call("spine_03", Vector3(0.130, 1.150, 0.0)), 0.077], [at.call("spine_03", Vector3(-0.080, 1.065, 0.044)), at.call("spine_03", Vector3(0.080, 1.065, 0.044)), 0.088],
+		[at.call("spine_03", Vector3(-0.013, 1.124, 0.075)), at.call("spine_03", Vector3(0.013, 1.124, 0.075)), 0.044],      # her back rises to the collar there
 		[at.call("spine_02", Vector3(-0.045, 0.885, 0.108)), at.call("spine_02", Vector3(0.045, 0.885, 0.108)), 0.096]]
 	for s in ["_l", "_r"]:      # her sleeves
 		var a: Vector3 = g * _pose("upperarm" + s).origin; var e: Vector3 = g * _pose("lowerarm" + s).origin; var h: Vector3 = g * _pose("hand" + s).origin
