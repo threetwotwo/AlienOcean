@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, sand thread): sand that keeps marks (Gary's card: "Yes, put it in")
+- What you will see: her hand, her feet and a crab's toes press into the sand, with a rim and a puff; the marks settle and heal slowly. `AO_SAND_MARKS=0` = as before: no node, no program, no line runs.
+- `adapters/godot/sand_marks.gd` + `look/sand_marks_step.gdshader`: tiles of 0.6 m, cells of 2.5 mm, worked out on the graphics card only in the box that moves; sand goes in whole grains of 1/64 mm, or 16 bit pictures round thin flows away (3.7 % lost, now about 1 %). `look/ground_surface.gdshader` has the drawing between `#ifdef SAND_MARKS`, in no other program.
+- `adapters/godot/sand_touch.gd` (who touches), `sand_plug.gd` (joins every place's sand by itself), `sand_back.gd` + `sand_fall.gd` + `look/sand_load*` (sand that lies on an animal, slides off, falls as grains and lies on the ground again), `blockout/blockout_ray.gd` (a grey ray that buries itself and bursts out; a stand-in, in no place yet).
+- `look/bubble.gdshader` kind 3.5: a puff from a touch, brighter on top and darker under than the sand it hangs over. Kind 3 is as it was.
+- Test `tests/test_sand_marks.gd` (12 checks, `--fault`), tools `sand_lab.gd`, `sand_film.gd`, `sand_in_game.gd`. Weighed, not timed on the Mac: the sand's own program 3 % heavier where there are marks.
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
 - What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
 
