@@ -206,11 +206,11 @@ static func _borrowed(q: Dictionary) -> Dictionary:
 	for r: Array in f.life:
 		if q.get("not", []).any(func(k: String) -> bool: return String(r[0]).begins_with(k)): continue
 		var p: Array = turned.call(r[1], o)
+		if q.get("gone", []).any(func(g: Array) -> bool: return Vector3(g[0], g[1], g[2]).distance_squared_to(Vector3(p[0], p[1], p[2])) < 0.01): continue      # "gone": those whose rock is not there as it is here (a stone fell, tools/blockout/wall_solid.py): they would hang in the water
 		if r.size() > 7 and r[7] in q.get("walls", []): pass
 		elif r.size() > 7 or not q["in"].any(func(b: Array) -> bool: return p[0] > b[0] and p[1] > b[1] and p[0] < b[2] and p[1] < b[3]): continue
 		var n := r.duplicate(); n[1] = p; n[2] = turned.call(r[2], Vector2.ZERO); if n.size() > 6 and n[6] is Array: n[6] = turned.call(r[6], Vector2.ZERO)
 		life.append(n)
-	if q.has("more"): life.append_array(JSON.parse_string(FileAccess.get_file_as_string(q.more)))      # corals of its own, on this level's axes: on the sides the other level never shows (tools/blockout/wall_life.py)
 	f.trees = []; f.life = life; return f.merged(q, true)      # (its own "fine" and "shade_m" win: from here they are looked at from farther off)
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
@@ -226,12 +226,12 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()
-	var o_: Array = q.get("from", [0, 0, 0]); var stand := Transform3D(Basis(Vector3.UP, deg_to_rad(float(o_[2]))), Vector3(float(o_[0]), surface_y, -float(o_[1]))); var seen := float(q.get("seen", 0.0))
+	var o_: Array = q.get("from", [0, 0, 0]); var stand := Transform3D(Basis(Vector3.UP, deg_to_rad(float(o_[2]))), Vector3(float(o_[0]), surface_y, -float(o_[1]))); var seen := float(q.get("seen", 0.0)); var fine := float(q.get("fine", 3.0))      # "fine": x the engine's own switch distances of the levels of detail
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
-		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
+		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = stand; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)

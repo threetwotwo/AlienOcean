@@ -2,6 +2,7 @@
 ##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees; tone 0 = the paint in its file; a seventh, [x, y, z] or null, = where its own x
 ##   points (a fan that must stand as a picture has it), and a kit entry's "end" = how many metres off, for each metre of its size, it is still drawn
 ##   "seen": m, how far off its small corals are still drawn (all of them; for a few that belong to the next place)
+##   "hidden_from": [[x0, y0, x1, y1], ...]: boxes on the level's map from which rock hides all its small corals: while she looks from there none is drawn (the drawing itself does not know what stands behind a wall)
 ##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
@@ -31,6 +32,7 @@ var _t := 0.0
 var _night := -1.0
 var glow_k := 1.0
 var _seen := INF                # m: farther off than this nothing of it is drawn or worked on ("seen")
+var _hid: Array[Rect2] = []      # "hidden_from"
 var _all: AABB                   # round all its small corals
 
 func setup(rec: Dictionary, surface_y: float) -> void:
@@ -44,6 +46,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
 		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
+	for b: Array in rec.get("hidden_from", []): _hid.append(Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1]))
 	_seen = float(rec.get("seen", INF)); _fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
 	if rec.has("sapling"):
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = load(dir.path_join(q[0] + ".res")); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
@@ -169,7 +172,7 @@ func sapling(tall: float) -> void:
 
 func _process(d: float) -> void:      # four times a second: night comes slowly, and so does she
 	if _seen < INF and get_viewport().get_camera_3d() != null:
-		visible = Near.dist(_all, get_viewport().get_camera_3d().global_position) < _seen
+		var eye := get_viewport().get_camera_3d().global_position; visible = Near.dist(_all, eye) < _seen and not _hid.any(func(b: Rect2) -> bool: return b.has_point(Vector2(eye.x, -eye.z)))
 		if not visible: return
 	if _life != null and get_viewport().get_camera_3d() != null: _life.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); _far.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); if _skin != null: _skin.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position)
 	if _life != null and get_viewport().get_camera_3d() != null: _tend(get_viewport().get_camera_3d().global_position)
