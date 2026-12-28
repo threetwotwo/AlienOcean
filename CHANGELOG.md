@@ -12,6 +12,15 @@ day the milestone was reached.
 - Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep before, now one reading in a hundred is deeper than 2 mm, 5 at worst.
 - Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
 
+## The glassy sweeper: pale silver, with a head that is right from the front (28 Dec, fish maker thread; Gary: "Check more photo references", card "Yes, both", "Check front view of silver sweeper")
+- What you will see: a small pale silver fish with a breath of rose, a yellow green face, a very big yellow eye and clear fins. Seen head-on its eyes stand upright and its chin has the face's own colour. Until now it was a plain grey stand-in with no face of its own.
+- WHY the front was wrong: the maker turns every head to a line read off 79 scanned species ("a low eye looks down"). This fish's eye lies lowest of all, so its head came out a third wider over the eye than under it: eyes that leaned in and ended in points, a shelf at the brow, a scar on the crown where that shelf stopped. Its width had never been measured either, only guessed by a rule.
+- CURE, in its record: how the skin round the eye really faces (`skeleton.eye.skin_up`, `aim`), the head's width read off photos taken head-on (`above`), a rounder crown and a broad U below (`round`, `round_low`). All 16 records were checked: no other fish is turned by more than a hair, except the hawkfish a little.
+- The mouth's corner lay on the sharp lower edge of the jaw and tore on the first try; it lies on the cheek now.
+- `species_tracer/living.py`: the word `width` is a share ADDED, not a factor; the text said otherwise.
+- Pack `parapriacanthus_ransonneti_nemo` r2_dec28 supersedes r1_dec22.
+- Still rough: its body lets no light through (in life one sees the backbone against the light), and no place has it yet; the First Cave is its home.
+
 
 ## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
 - What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
