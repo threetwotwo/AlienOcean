@@ -61,6 +61,14 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - The picture's alpha is stored on the same curve as its colours: .014 is seen as .12, .09 as .33. For a clear belly `veil` and `haze` must be a tenth of what looks right on paper.
 - Judge pictures are taken near (`NEAR=.74`, face `.50`) and without a flash of caustics on the slab.
 
+## The whole animal at a glance (0.9, the red cleaner shrimp after "I can't say it's truly better than the last")
+- `lean` [degrees, x, z] carries the body nose up over feet that stay where they stand: the legs' points after the hip are written in the world.
+- `carapace.wedge` (1.9) narrows the shell toward the ridge, so the head is a wedge and no egg.
+- `organs[].fill`: one soft body that fills the shell from a closed face to the tail (`mass()` in shrimp.py). `front` = its cross sections before x .6 [x, lowest z, half width (0 = the shell's own), how far under the roof], `low`, `blunt`, `wide` = how close it comes to the hem, how square, how close to the side walls. Two of them in one another: a dense `core` that carries the paint of liver, gut, gills, muscle and roe, and a pale `flesh` (`"soft": "flesh"`, whole up to its rim) that lets half of it through. The flesh has to touch the walls: a gap of .04 is a halo of plastic wrap.
+- The flaps that hang past the flesh are solid (`flap()` in the coat); clear is only the window in the flank. The inside of a painted plate is honey (`lining()`), or the red shows through the flesh as brown rags.
+- `antennule.smooth`, `antenna.smooth`: a thick feeler root is ONE skin over its joints (`stalk()`); pieces pushed into one another show as a row of cups from the front.
+- A glass animal wears its see-through surface at every distance: the coarser levels count both surfaces, so `rows` and `round` of the organs decide whether level 1 stays under 8800 triangles. In test_shell_animals.gd its row needs `"glass": true`.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.

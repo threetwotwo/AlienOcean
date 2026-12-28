@@ -1,6 +1,6 @@
 {
  "id": "lysmata_amboinensis", "name": "Pacific cleaner shrimp", "animal": "cleaner_shrimp",
- "unit_m": 0.025, "living_unit_m": 0.016, "stem_limbs": true, "clearness": {"rod": 3.0, "blade": 0.75}, "core": 0.88, "face": 0.16, "flesh": [0.93, 0.47, 0.07], "flesh_k": 0.60, "glass": true, "dense": 0.97, "coat": 1.0, "stain": [0.96, 0.66, 0.20], "rough": 0.25, "skin": 0.085,
+ "unit_m": 0.025, "living_unit_m": 0.016, "stem_limbs": true, "clearness": {"rod": 3.0, "blade": 0.75}, "core": 0.88, "face": 0.16, "flesh": [0.93, 0.47, 0.07], "flesh_k": 0.60, "glass": true, "dense": 0.97, "coat": 1.0, "stain": [0.96, 0.66, 0.20], "rough": 0.22, "skin": 0.085,
  "sources": "outline, stations and the front of the head: iNaturalist photo 680600249 (boeybros), side view, daylight. Widths, eyes, fan: 415381318 (aratea), from above. Limbs, front: 256872637 (wayneosborn), 144249613 (vic_liu); stance and height over the ground: 214047090 (rafi1). All CC BY-NC: measured, never copied. ESTIMATES: how thick the plates are, the swimmerets, what lies under the hems",
  "trace": {"origin": [795, 1050], "px": 434, "note": "pixels of photo 680600249 cut at 620,560 and doubled; origin = hind edge of the back shell above the ground"},
  "lean": [8, 0.1, 1.2],
@@ -30,6 +30,6 @@
   "leg2": {"line": [[0.21, 0.29, 0.985], [0.17, 1.12, 1.21], [0.16, 1.33, 1.03], [0.13, 1.68, 0.13], [0.13, 1.72, 0]], "r": [[0.031, 0.02], [0.02, 0.016], [0.0155, 0.009], [0.009, 0.0015]], "bend": 0.035, "knot": 1.22, "tuft": 0.018, "square": 2.6},
   "leg3": {"line": [[0.02, 0.28, 0.985], [-0.66, 0.88, 1.19], [-0.84, 1.03, 1.0], [-1.28, 1.34, 0.13], [-1.32, 1.37, 0]], "r": [[0.031, 0.02], [0.02, 0.016], [0.0155, 0.009], [0.009, 0.0015]], "bend": 0.035, "knot": 1.22, "tuft": 0.018, "square": 2.6}
  },
- "organs": [{"name": "core", "rows": 38, "round": 18, "fill": 0.84, "roof": 0.1, "front": [[0.985, 1.6, 0.05, 0.2], [0.93, 1.45, 0.105, 0.17], [0.86, 1.28, 0.155, 0.13], [0.76, 1.15, 0.205, 0.1], [0.64, 1.06, 0.26, 0.09]], "low": 0.35, "blunt": 2.35, "wide": 0.98}, {"name": "flesh", "rows": 62, "round": 32, "fill": 0.965, "face": 0.045, "front": [[1.05, 1.62, 0.05, 0.16], [1.0, 1.53, 0.108, 0.15], [0.93, 1.36, 0.15, 0.12], [0.84, 1.18, 0.188, 0.07], [0.72, 1.05, 0.25, 0.05], [0.62, 0.985, 0, 0.05]], "low": 0.35, "blunt": 2.35, "soft": "flesh", "wide": 1.055}],
+ "organs": [{"name": "core", "rows": 38, "round": 18, "fill": 0.84, "roof": 0.1, "front": [[0.985, 1.6, 0.05, 0.2], [0.93, 1.45, 0.105, 0.17], [0.86, 1.28, 0.155, 0.13], [0.76, 1.15, 0.205, 0.1], [0.64, 1.06, 0.26, 0.09]], "low": 0.15, "blunt": 2.35, "wide": 0.98}, {"name": "flesh", "rows": 62, "round": 32, "fill": 0.965, "face": 0.045, "front": [[1.05, 1.62, 0.05, 0.16], [1.0, 1.53, 0.108, 0.15], [0.93, 1.36, 0.15, 0.12], [0.84, 1.18, 0.188, 0.07], [0.72, 1.05, 0.25, 0.05], [0.62, 0.985, 0, 0.05]], "low": 0.2, "blunt": 2.35, "soft": "flesh", "wide": 1.055}],
  "swim": {"lean": [-0.8, -0.52], "at": 0.9, "long": [0.27, 0.3, 0.3, 0.27, 0.21], "w": 0.086, "hair": 0.034}
 }
