@@ -16,7 +16,7 @@ void fragment() {
 	float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5, 0.0, 1.0), slant = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
 	vec3 off = mix(vec3(0.006, 0.011, 0.014), vec3(0.045, 0.060, 0.066), bowl * (0.35 + 0.65 * smoothstep(0.06, 0.15, r)));
 	off = mix(off, vec3(0.16, 0.18, 0.18) * (0.35 + 0.9 * smoothstep(0.012, CUP, c)), cup); off += vec3(0.10) * lip; off = mix(off, vec3(0.62, 0.50, 0.16), core);
-	vec3 warm = mix(vec3(1.0, 0.30, 0.03), vec3(1.0, 0.66, 0.30), smoothstep(0.3, 1.0, heat)); vec3 on = warm * (0.34 * bowl + 0.95 * cup * exp(-pow(c / 0.022, 2.0)) + 0.35 * cup) + mix(vec3(1.0, 0.34, 0.05), vec3(1.0, 0.54, 0.18), smoothstep(0.35, 1.0, heat)) * 7.0 * core;
+	vec3 warm = mix(vec3(1.0, 0.30, 0.03), vec3(1.0, 0.66, 0.30), smoothstep(0.3, 1.0, heat)); vec3 on = warm * (0.34 * bowl + 0.95 * cup * exp(-pow(c / 0.022, 2.0)) + 0.35 * cup) + mix(vec3(1.0, 0.34, 0.05), vec3(1.0, 0.66, 0.34), smoothstep(0.35, 1.0, heat)) * 7.0 * core;
 	float glow = max(lit, 0.10 * smoothstep(0.05, 0.45, heat));      // a wire glows before it lights anything
 	ALBEDO = off + on * glow + vec3(0.10, 0.17, 0.19) * (0.8 * slant + 0.20 * up * up);
 }

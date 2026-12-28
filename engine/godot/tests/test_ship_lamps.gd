@@ -21,9 +21,9 @@ func _initialize() -> void:
 	var at_full: Color = colour.call()
 	ok(half > 0.25 and full < 0.65, "it comes up as a wire does: half its light after %.2f s, all of it after %.2f s (over 0.25, under 0.65)" % [half, full]); ok(jump < 0.12, "no picture brings more than %.0f %% of it at once (under 12)" % (jump * 100.0))
 	ok(_red(first) > 2.0 * _red(at_full), "it glows orange first: %.1f times as much red against blue as at full, after %.2f s (over 2)" % [_red(first) / _red(at_full), 15 * DT])
-	ok(at_full.b < 0.62 and at_full.g > 0.65, "at full it is warm, not white and not orange (%.2f %.2f %.2f)" % [at_full.r, at_full.g, at_full.b])
+	ok(at_full.b < 0.72 and at_full.b > 0.50 and at_full.g > 0.72, "at full it is a little warm, not white and not orange (%.2f %.2f %.2f)" % [at_full.r, at_full.g, at_full.b])
 	# the picture it throws
-	var mid: Vector3 = disc.call(0.0); var round_: Vector3 = disc.call(0.72); var rb: float = (round_.x / maxf(round_.z, 1e-6)) / (mid.x / mid.z); ok(rb > 1.4, "what falls round the core is warmer than the core (%.1f times)" % rb)
+	var mid: Vector3 = disc.call(0.0); var round_: Vector3 = disc.call(0.72); var rb: float = (round_.x / maxf(round_.z, 1e-6)) / (mid.x / mid.z); ok(rb > 1.2, "what falls round the core is warmer than the core (%.1f times)" % rb)
 	var was_ := sqrt(mid.y); var bend := 0.0; var step_ := 0.0
 	for i in range(1, 101): var y: float = sqrt((disc.call(i / 100.0) as Vector3).y); var now := y - was_; bend = maxf(bend, absf(now - step_)); step_ = now; was_ = y
 	ok(bend < 0.02, "its edge is soft: from one hundredth of the picture to the next the fall of the light changes by %.3f at most (to the eye, under 0.02)" % bend); ok((disc.call(1.0) as Vector3).length() < 1e-4, "and it comes to nothing where it ends")

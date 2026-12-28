@@ -749,7 +749,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
-	exposure = _exp0 * pow(2.0, _adapt)
+	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
 
 ## the eye is used to the light on its level's own sand: a garden under 9 m of water has lost 1.2 stops of the lagoon's sun on the way down, and an
