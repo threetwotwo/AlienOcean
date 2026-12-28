@@ -1,6 +1,6 @@
 #ifndef SEA_FOAM_LACE
 #define SEA_FOAM_LACE
-// Sea foam as lace 0.1.0 (bubble and splash thread, 28 Dec 2026). Gary: "10/10 sea foam too. For wakes or floating things", "Use real life references for all effects".
+// Sea foam as lace 0.2.0 (bubble and splash thread, 28 Dec 2026). Gary: "10/10 sea foam too. For wakes or floating things", "Use real life references for all effects".
 // The US Weather Service's photographs of force 9 to 11 (plans/bubbles_dec27/storm/REAL_STORM.md) show no sheets: near black water, and on it threads and small lace, gathered in loose chains that hang down the waves
 // along the wind. Water turns over all the time; where it comes up it sweeps the bubbles aside, where it goes down it leaves them, so foam lies in LINES round open cells, big cells with smaller ones in between them. So here:
 //   sl_line   the lines round the cells of one size: where a noise passes zero. A pixel holds as much of a line as it covers (box filter over fwidth), so a thread far away is faint, never a row of dots
@@ -36,9 +36,16 @@ vec2 foam_lace(vec2 x, float c, float fp, float size, float along, float gather)
 	vec2 p = q + 0.13 * t + 0.035 * u; float bead = 0.10 + 1.8 * mix(0.5, sf_vn(p / 0.24, 60u), 1.0 - smoothstep(0.1, 0.4, fp)), clot = 0.25 + 1.5 * mix(0.5, sf_vn(p / 0.075, 61u), 1.0 - smoothstep(0.04, 0.13, fp));
 	float hold = mix(smoothstep(0.42, 0.62, sf_vn(q / vec2(0.62, 0.50) + 6.6, 74u)), 1.0, smoothstep(0.25, 0.85, h));      // (little foam does not hold a whole net: its walls are torn to pieces)
 	float l1 = mix(hold, 1.0, smoothstep(0.10, 0.30, h)) * sl_line(sf_vs(p / vec2(2.3 * mix(1.0, along, 0.5), 2.3), 62u), (0.45 * h * h + 0.10 * h) * bead * clot * mix(0.35, 1.0, smoothstep(0.05, 0.35, h)));
-	float l2 = hold * sl_wall(sl_cells((q + 0.26 * t + 0.07 * u + 0.35 * s) / vec2(0.95 * mix(1.0, along, 0.35), 0.80), 63u), (0.62 * h - 0.035) * mix(0.55, bead, 0.80) * mix(1.0, clot, 0.6));
-	float l3 = clamp(1.75 * h - 0.22, 0.0, 1.0); if (fp < 0.15) l3 = mix(sl_wall(sl_cells((q + 0.14 * t + 0.05 * u) / 0.27, 64u), (0.80 * h - 0.10) * mix(1.0, clot, 0.7)), l3, smoothstep(0.065, 0.15, fp));      // (cells of two pixels are pepper: before that their mean)
-	float cover = (1.0 - (1.0 - l1 * smoothstep(0.01, 0.10, h)) * (1.0 - 0.92 * l2) * (1.0 - 0.85 * l3)) * step(0.004, c);
+	// cells within cells: what is left between the big holes is itself full of small ones, fewer toward the thick of it, and frays into the holes along them. (Two nets laid over each other were stained glass: clean lines round big panes)
+	float n2 = sl_cells((q + 0.26 * t + 0.07 * u + 0.35 * s) / vec2(0.95 * mix(1.0, along, 0.35), 0.80), 63u), w2 = (0.62 * h - 0.035) * mix(0.55, bead, 0.80) * mix(1.0, clot, 0.6);
+	float froth = 1.0 - (1.0 - 0.92 * hold * sl_wall(n2, w2)) * (1.0 - 0.85 * clamp(1.75 * h - 0.22, 0.0, 1.0));      // (far off: the two as means)
+	if (fp < 0.15) {
+		float hh = 1.35 * h + 0.02, n3 = sl_cells((q + 0.14 * t + 0.05 * u) / 0.27, 64u), g = 0.55 * hh + 1.6 * ((0.62 * hh - 0.035) * mix(0.7, bead, 0.5) - n2) + 0.12 * smoothstep(0.02, 0.1, h) - 0.20 * (1.0 - hold), w3 = (0.80 * g - 0.06) * mix(1.0, clot, 0.5);
+		float fine = sl_wall(n3, w3);
+		if (fp < 0.030) fine = mix(sl_wall(sl_cells((q + 0.05 * t + 0.03 * u) / 0.085, 76u), 0.10 + 1.9 * (w3 - n3)), fine, smoothstep(0.012, 0.030, fp));      // (and those again, right before the lens)
+		froth = mix(fine, froth, smoothstep(0.045, 0.12, fp));      // (cells of two pixels are pepper: before that their mean)
+	}
+	float cover = (1.0 - (1.0 - l1 * smoothstep(0.01, 0.10, h)) * (1.0 - froth)) * step(0.004, c);
 	// what has just fallen over is a heap of rolls, each with its light top and a dark fold beside the next (0.6 of its cover: how thick it lies)
 	float r1 = abs(sf_vs(q / vec2(2.6, 3.4) + 0.5 * s, 68u)), r2 = abs(sf_vs(p / vec2(0.95, 1.2) + 0.4 * r1, 69u)), r3 = abs(sf_vs(p / 0.36, 70u)), r4 = abs(sf_vs(p / 0.13, 73u)); float roll = clamp(-0.18 + 1.10 * r1 + 0.95 * mix(0.33, r2, 1.0 - smoothstep(0.25, 0.9, fp)) + 0.60 * mix(0.33, r3, 1.0 - smoothstep(0.1, 0.35, fp)) + 0.45 * (mix(0.33, r4, 1.0 - smoothstep(0.03, 0.12, fp)) - 0.33), 0.0, 1.3);
 	return vec2(clamp(cover * mix(0.60, 1.0, smoothstep(0.05, 0.5, h)), 0.0, 1.0), mix(clamp(0.20 + 0.55 * h + (0.50 * (mix(0.5, sf_vn(p / 0.42, 83u), 1.0 - smoothstep(0.12, 0.4, fp)) - 0.5) + 0.40 * (mix(0.5, sf_vn(p / 0.13, 84u), 1.0 - smoothstep(0.04, 0.13, fp)) - 0.5)) * smoothstep(0.1, 0.4, h), 0.0, 0.95), roll, smoothstep(0.35, 0.8, h)));

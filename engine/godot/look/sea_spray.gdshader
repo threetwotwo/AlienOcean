@@ -184,8 +184,8 @@ void vertex() {
 		}
 		float tb = kit.x - age;
 		// gusts: a stretch of sea 40 m long smokes for a few seconds, the next does not
-		float gust = 1.0; if (veil > 0.5) { vec2 gp = P0 / 38.0 + wd * 0.02 * kit.x; ivec2 gi = ivec2(floor(gp)); vec2 gf = fract(gp); gf = gf * gf * (3.0 - 2.0 * gf); vec4 gh; for (int q = 0; q < 4; q++) gh[q] = float(pcg(uint(gi.x + (q & 1) + 4096) * 1597334677u ^ uint(gi.y + (q >> 1) + 4096) * 3812015801u) >> 8u) / 16777216.0; gust = smoothstep(0.36, 0.60, mix(mix(gh.x, gh.y, gf.x), mix(gh.z, gh.w, gf.x), gf.y)); if (gust < 0.02) age = -1.0;
-			else { float near_ = 0.0; for (int q = 0; q < 8; q++) { vec2 o = vec2(cos(0.785398 * float(q)), sin(0.785398 * float(q))) * (q % 2 == 0 ? 2.4 : 4.6); near_ += step(textureLod(sea_foam, (P0 + o - sea_foam_org.xy) / sea_foam_org.z + 0.5, 0.0).b, 2.5) * 0.125; } gust *= smoothstep(0.05, 0.32, near_); if (gust < 0.02) age = -1.0; } }      // (a large break smokes, a small one only foams)
+		float gust = 1.0; if (veil > 0.5) { vec2 gp = P0 / 38.0 + wd * 0.02 * kit.x; ivec2 gi = ivec2(floor(gp)); vec2 gf = fract(gp); gf = gf * gf * (3.0 - 2.0 * gf); vec4 gh; for (int q = 0; q < 4; q++) gh[q] = float(pcg(uint(gi.x + (q & 1) + 4096) * 1597334677u ^ uint(gi.y + (q >> 1) + 4096) * 3812015801u) >> 8u) / 16777216.0; gust = smoothstep(0.26, 0.50, mix(mix(gh.x, gh.y, gf.x), mix(gh.z, gh.w, gf.x), gf.y)); if (gust < 0.02) age = -1.0;
+			else { float near_ = 0.0; for (int q = 0; q < 8; q++) { vec2 o = vec2(cos(0.785398 * float(q)), sin(0.785398 * float(q))) * (q % 2 == 0 ? 2.4 : 4.6); near_ += step(textureLod(sea_foam, (P0 + o - sea_foam_org.xy) / sea_foam_org.z + 0.5, 0.0).b, 2.5) * 0.125; } gust *= smoothstep(0.03, 0.20, near_); if (gust < 0.02) age = -1.0; } }      // (a large break smokes, a small one only foams)
 		if (age > 0.0 && age < life && tb >= te && tb + life <= te + EPOCH) {
 			vec2 wn = vec2(-wd.y, wd.x);
 			// the plume: fine spray picked up by the wind in 0.4 s and carried at 0.6 U, lofted by the gusts
@@ -230,7 +230,7 @@ void vertex() {
 				// (a plume goes before it is a fifth of the view long)
 				a *= plume > 0.5 || burst > 0.5 || veil > 0.5 ? smoothstep(2.0, 8.0, dist) : smoothstep(1.0, 3.0, dist);
 				float lens = max(abs(PROJECTION_MATRIX[1][1]) / 1.43, 1.0);      // (0.4.0: a share of the view, whatever the lens: through a long one a near card filled a third of it)
-				a *= burst > 0.5 || veil > 0.5 ? 1.0 - smoothstep(0.12, 0.25, lens * R / dist) : plume > 0.5 ? 1.0 - smoothstep(0.04, 0.1, lens * R / dist)
+				a *= veil > 0.5 ? smoothstep(5.0, 14.0, dist / R) : burst > 0.5 ? 1.0 - smoothstep(0.12, 0.25, lens * R / dist) : plume > 0.5 ? 1.0 - smoothstep(0.04, 0.1, lens * R / dist)
 					: mist > 0.5 ? 1.0 - smoothstep(0.03, 0.08, lens * R / dist) : 1.0 - smoothstep(0.02, 0.05, lens * R / dist);
 				float pix = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);   // a pixel's angle, rad (Kit.z)
 				float Rm = pix * dist * 1.2;
@@ -247,6 +247,7 @@ void vertex() {
 					vec3 e1 = normalize(vec3(wd * 9.0 + wn * (r2.w - 0.5) * 2.0, clamp(vel.z, -0.8, 1.8))) * mix(2.4, 4.2, r3.x), e2 = vec3(wn, 0.0) * 1.7, e3 = vec3(0.0, 0.0, 0.85), Y = normalize(vec3(0.0, 0.0, 1.0) - kw * kw.z), X = cross(Y, kw);
 					vec3 u1 = vec3(dot(e1, X), dot(e2, X), dot(e3, X)), u2 = vec3(dot(e1, Y), dot(e2, Y), dot(e3, Y)); float m11 = dot(u1, u1), m12 = dot(u1, u2), m22 = dot(u2, u2), mid = 0.5 * (m11 + m22), off = sqrt(0.25 * (m11 - m22) * (m11 - m22) + m12 * m12), an = 0.5 * atan(2.0 * m12, m11 - m22);
 					rx = cos(an) * X + sin(an) * Y; ry = cos(an) * Y - sin(an) * X; if (dot(rx, e1) < 0.0) rx = -rx; if (ry.z < 0.0) ry = -ry; sx = R * sqrt(mid + off); flat_ = sqrt(max(mid - off, 0.05));
+					a *= mix(0.10, 1.0, smoothstep(0.40, 0.80, length(e1 - kw * dot(e1, kw)) / length(e1)));      // (seen from its end a veil has no strands and no direction: a pale smudge in the air)
 					c3 += e1 * R * 0.6; lead = dot(rx, e1) / max(length(e1 - kw * dot(e1, kw)), 1e-3) * smoothstep(0.15, 0.6, length(e1 - kw * dot(e1, kw)) / length(e1));      // (its windward end is at the lip and thickest there)
 				} else if (mist < 0.5) {
 					vec3 vp = vel - kw * dot(vel, kw);

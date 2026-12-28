@@ -18,9 +18,9 @@ vec2 spray_shreds(vec2 c, float long_, float R, float worn, float thick, uint wh
 vec2 spray_veil(vec2 c, float long_, float worn, uint who, float px, float fine) {
 	vec2 p = vec2(c.x * long_ * 0.42 + float(who & 1023u) * 0.713, c.y); float b = ss_n(p * vec2(0.9, 1.4), who + 21u) - 0.5; p.y += 0.55 * b; p *= fine; px *= fine;
 	float n0 = ss_n(p * vec2(1.0, 2.3), who + 22u), n1 = ss_n(p * vec2(2.1, 6.1) + n0, who + 23u), n2 = ss_n(p * vec2(4.7, 15.0) + n1, who + 24u) , n3 = ss_n(p * vec2(11.0, 34.0) + n2, who + 25u);
-	float n = 0.42 * n0 + 0.28 * n1 + 0.19 * mix(0.5, n2, 1.0 - smoothstep(0.03, 0.09, px)) + 0.11 * mix(0.5, n3, 1.0 - smoothstep(0.012, 0.04, px)), x = c.x, y = c.y + 0.35 * b;
+	float n = 0.33 * n0 + 0.30 * n1 + 0.22 * mix(0.5, n2, 1.0 - smoothstep(0.04, 0.12, px)) + 0.15 * mix(0.5, n3, 1.0 - smoothstep(0.016, 0.05, px)), x = c.x, y = c.y + 0.35 * b;
 	float body = exp(-3.4 * y * y) * (1.0 - smoothstep(0.35, 1.0, abs(x))) * smoothstep(1.0, 0.6, abs(c.y));
-	return vec2(body * smoothstep(0.26 + 0.24 * worn, 0.86, n + 0.22 * body), clamp(0.5 + 0.9 * y + 0.8 * (n1 - 0.5), 0.0, 1.0));
+	return vec2(body * smoothstep(0.42 + 0.16 * worn, 0.84, n + 0.24 * body), clamp(0.5 + 0.9 * y + 0.8 * (n1 - 0.5), 0.0, 1.0));
 }
 // what a hull throws up, while it is young: lumps in lumps with holes between them, down to crumbs a hand wide; as it wears the wind draws it out into the same strands as a veil. c: x along its way, y across it, -1..1. Out: how thick, how light
 // (all strands from the start, it was fur, and as thick at the stern as at the bow, a bank of wool over the whole ship)
