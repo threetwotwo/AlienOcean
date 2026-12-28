@@ -1,5 +1,5 @@
 ## One fish going about its day on the small stage, in the game's own light and at its own size (fish movement thread, 28 Dec 2026): tools/fish_gaits.gd shows the movement alone in a bare tank, this shows it
-## as it will be seen. A camera swims beside the fish, both eased, and looks at it from the side it starts on. All stage.gd and fish_eats.gd settings hold (STAGE=sand = bare rolling sand, up in a minute;
+## as it will be seen. A camera swims beside the fish, both eased, and swims round it when it shows its tail for long (ROUND, 1/s; 0 = it stays on the side it starts on). All stage.gd and fish_eats.gd settings hold (STAGE=sand = bare rolling sand, up in a minute;
 ## STAGE=key R=13 REEF=1 = the lagoon's corner). AO_GAIT=0 = as before 28 Dec.
 ##   GOES="boxfish:1@0,0,0.3~0.5|16|3.6|1;cowfish:..."   species:how many@place~how far they roam | seconds | how many lengths wide | seed [| how long it is, m (else as its export says)]
 ##   FRAMES=dir   dir/N_species/f0000.jpg at FPS (24) a second, and `done`
@@ -32,7 +32,13 @@ func _go(k: int, q: PackedStringArray) -> void:
 	var aim: Vector3 = s._xf[0].origin; var last := aim; var pan := Vector3.ZERO; RenderingServer.render_loop_enabled = true
 	for f in range(-12, int(float(q[1]) * fps)):
 		s.advance(dt); var p: Vector3 = s._prev[0].lerp(s._cur[0], s._at_alpha)
+		off = _beside(off, s._xf[0].basis.x, dt)
 		pan = pan.lerp((p - last) / dt, 1.0 - exp(-dt * 1.5)); last = p; aim += pan * dt; aim = aim.lerp(p, 1.0 - exp(-dt * 2.2)); see.call(aim)
 		await RenderingServer.frame_post_draw
 		if f >= 0: root.get_texture().get_image().save_jpg(dir.path_join("f%04d.jpg" % f), 0.93)
 	RenderingServer.render_loop_enabled = false; FileAccess.open(dir.path_join("done"), FileAccess.WRITE).store_string("ok"); s.queue_free(); await physics_frame
+
+## A camera that wants the fish's face or flank: between 30 and 105 degrees off its nose it stays where it is, else it swims round, slowly, the shorter way.
+func _beside(off: Vector3, nose: Vector3, dt: float) -> Vector3:
+	var to := Vector2(off.x, off.z).angle_to(Vector2(nose.x, nose.z)); var over := maxf(absf(to) - deg_to_rad(105), 0.0) - maxf(deg_to_rad(30) - absf(to), 0.0)
+	return off.rotated(Vector3.UP, -signf(to) * over * (1.0 - exp(-dt * float(_env("ROUND", "0.7")))))
