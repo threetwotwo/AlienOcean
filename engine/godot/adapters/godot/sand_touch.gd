@@ -31,14 +31,19 @@ func girl(rig: ActorRig, dt: float, t: float) -> void:
 		_limb("hand" + s, HAND, g, xf, s, dt, t); _limb("foot" + s, FOOT, g, xf, s, dt, t); _limb("shin" + s, SHIN, g, xf, s, dt, t)
 	if "pack" in g and g.pack != null and g.pack.jet > 0.15: _jets(g.pack.nozzles(), g.pack.jet, dt)
 
+## A limb with no sand under it looks again a few ticks later, not at every one: from over .65 m up it needs .07 s to come down to .30 m even at 5 m/s
+const NAP := 4
+var _nap := {}               # limb -> ticks until it looks again
 func _limb(limb: String, points: Array, g, xf: Transform3D, s: String, dt: float, t: float) -> void:
+	var rest: int = _nap.get(limb, 0)
+	if rest > 0: _nap[limb] = rest - 1; return
 	var hand := points == HAND; var flat := false; var f := []; var most := 0.0; var where := Vector3.ZERO; var last := []
 	for i in points.size():
 		var q: Array = points[i]; var a: Vector3 = (xf * g._pose(q[0] + s)).origin; var p := a.lerp((xf * g._pose(q[1] + s)).origin, q[2])
 		if i == 0:
 			f = marks.floor_at(p.x, p.z, p.y + 0.25, 0.9); where = p
 			if not f.is_empty() and p.y - f[0] < 0.45: marks.near(p, f[0], 0.05)
-			if f.is_empty() or p.y - f[0] > 0.30: _off(limb, points.size()); return
+			if f.is_empty() or p.y - f[0] > 0.30: _off(limb, points.size()); _nap[limb] = NAP - 1 if f.is_empty() else mini(int((p.y - f[0] - 0.30) * 12.0), NAP - 1); return
 		var n: Vector3 = f[1]; var y: float = f[0] - ((p.x - where.x) * n.x + (p.z - where.z) * n.z) / maxf(n.y, 0.3)      # the floor's slope carries to its fingers
 		var who := limb + str(i); var gap: float = p.y - q[3] - y; var reach := 0.014; var sink: float = q[4]
 		if hand:      # it lands as one: its palm says whether it lies there, and then all its fingers lie there; a hand that hovers off lets go with all of them
