@@ -96,6 +96,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 class Bed:
 	var at := PackedVector3Array(); var r := PackedFloat32Array(); var end := PackedFloat32Array(); var rows := PackedFloat32Array(); var box: AABB
 	var from := []; var to := []; var draw: Array[MultiMeshInstance3D] = []; var seen := Vector3.INF
+	var others: MultiMeshInstance3D = null      # what the mirror and the maps get of it (_others)
 	var on := []
 	func fill(eye: Vector3) -> int:      # how many batches it handed over anew
 		seen = eye; var got := []; var who := []; var new := 0
@@ -127,7 +128,7 @@ func _others(b: Bed, mesh: Mesh, k: String, like: MultiMeshInstance3D) -> void:
 	if rows.is_empty(): return
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = rows.size() / 16; mm.buffer = rows
 	var mi := MultiMeshInstance3D.new(); mi.name = "Others_" + k.validate_node_name(); mi.multimesh = mm; mi.material_override = like.material_override; mi.custom_aabb = b.box; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (SeaFloorMap.MAP_LAYER - 1); add_child(mi)
-	mi.set_instance_shader_parameter("reef_win", Vector3(0.0, 1.0e4, 1.0))
+	mi.set_instance_shader_parameter("reef_win", Vector3(0.0, 1.0e4, 1.0)); mi.visible = false; b.others = mi      # (shown when its bed is first filled, a few beds a frame: all at once took the Mac's hand-over buffer from 47 to 55 of 64 KB)
 	for q: String in ["life_mean", "life_form"]: var v: Variant = like.get_instance_shader_parameter(q); if v != null: mi.set_instance_shader_parameter(q, v)
 const WAKE := 48               # batches a frame while a forest of the next place wakes ("seen"): she is far off yet, and all at once they fill the Mac's hand-over buffer (first_picture.gd)
 func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once when the eye has just come here
@@ -137,6 +138,7 @@ func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once
 		if b.seen.distance_squared_to(eye) < STEP * STEP * 0.36: continue
 		var jump := b.seen.distance_to(eye) > 6.0
 		new += b.fill(eye)
+		if b.others != null and not b.others.visible: b.others.visible = true; new += 2      # (and its shadowless twin in the maps)
 		if (not jump and k > n / 8) or (_seen < INF and new >= WAKE): break
 
 ## Where one small coral stands. The library grew it on a slope whose normal tips to +x: turned to this slope, then set on it.
