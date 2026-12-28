@@ -10,8 +10,9 @@ class_name HeldAir
 extends MultiMeshInstance3D
 static var ON := OS.get_environment("AO_HELD_AIR") != "0"
 const ON_SUIT := 150        # places on her suit ...
-const IN_HAIR := 80         # ... and in her hair
+const IN_HAIR := 44         # ... and in her hair
 const OUT := 0.013           # m from the middle of a lock to its outside, away from her head
+const LOCKS := 0.60         # share of her locks that hold air
 const HALF_S := 9.0         # s until half of what clings is gone: a little sooner than the 15 s measured on winter clothes, her suit is thinner
 const DRY_S := 0.2          # s out of the water until a place has all its air again
 const RUSH := 1.4           # s in which the loose air leaves by the openings
@@ -21,7 +22,7 @@ var her = null                                   # girl_model.gd
 var n := 0
 var on := []                                     # suit: its joints
 var knot := []; var loose := PackedFloat32Array()                                                   # the four knots of the cloth round it and their shares, how far it follows them
-var lock := PackedInt32Array(); var along := PackedFloat32Array(); var off := PackedVector3Array()  # hair: joint of a lock, how far to the next, how far beside it
+var lock := PackedInt32Array(); var tip := PackedFloat32Array(); var along := PackedFloat32Array(); var off := PackedVector3Array()  # hair: joint of a lock, how far to the next, how far beside it
 var size := PackedFloat32Array(); var seed_ := PackedFloat32Array()
 var air := PackedFloat32Array(); var till := PackedFloat32Array()                                   # how full, and when it lets go (s; INF: out of the water)
 var face := PackedVector3Array(); var since_ := PackedFloat32Array()                                    # which way the cloth faces there now; when it went under
@@ -53,25 +54,27 @@ func wear(g) -> void:
 		for k in per: if bw[i * per + k] > 0.08: sum_w += bw[i * per + k]
 		for k in per:
 			if bw[i * per + k] > 0.08: var inv := m.skin.get_bind_pose(bo[i * per + k]); js.append([m.skin.get_bind_bone(bo[i * per + k]), bw[i * per + k] / sum_w, inv * q, (inv.basis * nn[i]).normalized()])
-		on.append(js); lock.append(-1); along.append(0.0); off.append(Vector3.ZERO)
+		on.append(js); lock.append(-1); tip.append(0.0); along.append(0.0); off.append(Vector3.ZERO)
 		loose.append(co[i].a if co != null and u2 != null and g.cloth != null and g.cloth.ok else 0.0); knot.append(_knots(u2[i], g.cloth) if loose[n] > 0.004 else [])
-		size.append(exp(lerpf(log(3.4), log(7.5), pow(r.randf(), 1.3)))); n += 1
+		size.append(exp(lerpf(log(3.8), log(8.0), pow(r.randf(), 1.3)))); n += 1
 	if g.hair != null and g.hair.n > 0:
 		var nj: int = g.hair.p.size() / g.hair.n
+		var full_ := []; for k in g.hair.n: if r.randf() < LOCKS and (g.hair.rest[k * nj + 1] as Vector3).z > g.hair.HEAD_C.z: full_.append(k)      # air sits in some locks and leaves the others bare
 		for tries in 2000:
+			if full_.is_empty(): break
 			if n >= ON_SUIT + IN_HAIR: break
-			var j := r.randi_range(1, nj - 2); var who: int = r.randi_range(0, g.hair.n - 1) * nj + j
+			var j := mini(int(lerpf(1.0, nj - 1.0, sqrt(r.randf()))), nj - 2); var l: int = full_[r.randi() % full_.size()]; var who: int = l * nj + j      # most of it toward the tips
 			if (g.hair.rest[who] as Vector3).z < g.hair.HEAD_C.z - 0.01: continue      # her fringe is dry behind the glass
-			on.append([]); loose.append(0.0); knot.append([]); lock.append(who); along.append(r.randf()); off.append(Vector3(r.randfn(), r.randfn(), r.randfn()) * 0.004)
-			size.append(exp(lerpf(log(2.8), log(8.0), pow(r.randf(), 1.4)))); n += 1
+			on.append([]); loose.append(0.0); knot.append([]); lock.append(who); tip.append(nj - 1.02 - j); along.append(r.randf()); off.append(Vector3(r.randfn(), r.randfn(), r.randfn()) * 0.006)
+			size.append(exp(lerpf(log(3.0), log(9.0), pow(r.randf(), 1.6)))); n += 1
 	for k in n: seed_.append(r.randf())
 	air.resize(n); air.fill(0.0); till.resize(n); till.fill(-INF); now_at.resize(n); face.resize(n); since_.resize(n); was_at.resize(n)
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _eight(); mm.instance_count = n; mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5)); multimesh = mm; material_override = bub.material_override
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _six(); mm.instance_count = n; mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5)); multimesh = mm; material_override = bub.material_override
 
-## one bead and seven small ones, each a square of its own that the shader turns to the eye (look/bubble.gdshader, kind 1.4)
-static func _eight() -> ArrayMesh:
+## one bead and five small ones, each a square of its own that the shader turns to the eye (look/bubble.gdshader, kind 1.4)
+static func _six() -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 8:
+	for k in 6:
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st.set_uv(c); st.set_uv2(Vector2(k, 0)); st.add_vertex(Vector3(c.x - 0.5, 0.5 - c.y, 0.0))
 	return st.commit()
 
@@ -84,7 +87,10 @@ func _place() -> void:
 	var sk: Skeleton3D = her.skel; var home := sk.global_transform; var pose := {}; var hp: PackedVector3Array = her.hair.p if her.hair != null else PackedVector3Array(); var mid: Vector3 = her.hair._hc if her.hair != null else Vector3.ZERO
 	for i in n:
 		var l := lock[i]
-		if l >= 0: var q := hp[l].lerp(hp[l + 1], along[i]); face[i] = (q - mid).normalized(); now_at[i] = q + face[i] * OUT + off[i]; continue
+		if l >= 0:
+			var s := along[i]
+			if till[i] != INF and air[i] > 0.0: s = minf(s + 1.6 * pow(clampf((_t - since_[i]) / maxf(till[i] - since_[i], 0.1), 0.0, 1.0), 2.0), float(tip[i]))      # it creeps to the tip before it lets go
+			var q := hp[l + int(s)].lerp(hp[l + int(s) + 1], s - floorf(s)); face[i] = (q - mid).normalized(); now_at[i] = q + face[i] * OUT + off[i]; continue
 		var w := Vector3.ZERO; var f := Vector3.ZERO
 		for j: Array in on[i]:
 			var b: int = j[0]

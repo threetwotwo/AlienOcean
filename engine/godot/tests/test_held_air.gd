@@ -1,7 +1,7 @@
 ## The air that goes down with her (adapters/godot/held_air.gd), checked on her own swimming in open water.
 ## Run: AO_GIRL_BODY=girl godot --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- [--fault lag|glue]
 ##   H1 wet        while she swims 2 m under and has not been out, she holds nothing and not one place is worked out
-##   H2 leap       a leap fills her hair and the upper part of her suit (over 40 in the hair, over 30 on the suit), and only what was out of the water
+##   H2 leap       a leap fills her hair and the upper part of her suit (over 30 in the hair, over 30 on the suit), and only what was out of the water
 ##   H3 lets go    from the first two seconds on, half is gone after 5 to 20 s (measured on clothed people: about 15); after 90 s nothing is left; each that goes becomes a bubble
 ##   H4 on her     every bead lies within 60 mm of its spot on the stiff suit in the pose she is drawn in: the cloth's own slack (40) and the bead (--fault lag must FAIL)
 ##   H5 treading   20 s with her head at the surface: not over 15 bubbles a second from her hair, no endless fountain
@@ -25,7 +25,7 @@ func _physics_process(dt: float) -> bool:
 	if wait > 0 or rig == null: return false
 	super._physics_process(dt)
 	if rig.pose.is_empty(): return false
-	if int(t) != int(t - dt): print("  t ", int(t), " head ", snappedf(rig.pose.headMat.origin.y, 0.01), " holds ", h.held, " clock ", Time.get_ticks_msec())
+	if int(t / 5.0) != int((t - dt) / 5.0): print("  t ", int(t), " head ", snappedf(rig.pose.headMat.origin.y, 0.01), " holds ", h.held, " clock ", Time.get_ticks_msec())
 	rig.draw(1.0)
 	if fault == "glue": for i in h.n: if h.till[i] != INF and h.air[i] > 0.0: h.till[i] = t + 99.0
 	var u := h.used_us; cost += u - told.get("u", 0); told.u = u
@@ -41,13 +41,16 @@ func _physics_process(dt: float) -> bool:
 				phase = 1
 		1:
 			peak = maxi(peak, h.held); told.s = maxi(told.get("s", 0), suit); told.h = maxi(told.get("h", 0), hair_)
-			if h.held > 0 and rig.pose.headMat.origin.y < -0.7: phase = 2; start = t; cost = 0; ticks = 0; gone0 = h.let_go
+			if not told.has("up") and rig.pose.headMat.origin.y > 0.3: told.up = true
+			if told.has("up") and rig.pose.headMat.origin.y < 0.2: phase = 2; start = t; cost = 0; ticks = 0; gone0 = h.let_go
 		2:
+			if ticks == 0 and rig.pose.headMat.origin.y > -0.6: return false      # still falling in
+			if ticks == 0: start = t; cost = 0; gone0 = h.let_go
 			ticks += 1
 			if ticks == 1:
 				var feet := 0
 				for i in h.n: if h.lock[i] < 0 and h.air[i] > 0.0 and h.now_at[i].y < rig.pose.headMat.origin.y - 1.15: feet += 1
-				if told.h < 40 or told.s < 30 or feet > 0: _bad("H2", "hair %d, suit %d, feet %d" % [told.h, told.s, feet])
+				if told.h < 30 or told.s < 30 or feet > 0: _bad("H2", "hair %d, suit %d, feet %d" % [told.h, told.s, feet])
 				else: _good("H2", "hair %d, suit %d, none at her feet" % [told.h, told.s])
 			if ticks == 60: _on_her()
 			if ticks == 120: told.two = h.held

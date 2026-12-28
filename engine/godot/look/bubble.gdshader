@@ -198,7 +198,7 @@ float skin(vec3 u, out vec3 g) {
 // strongest toward the outline and the top, so a big bubble keeps its form against the blue
 vec3 veil(vec3 v, vec3 N, float z) {
 	float e = 1.0 - clamp(-dot(v, N), 0.0, 1.0);
-	return silver_k * vec3(0.80, 0.95, 1.0) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));
+	return silver_k * vec3(0.80, 0.95, 1.0) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (big_v > 2.5 ? mix(0.12, 1.5, smoothstep(0.0, 0.85, N.y)) : 0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));      // (a bead on her: silver on top, below it the colour of what it sits on)
 }
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
@@ -269,10 +269,10 @@ void vertex() {
 	float t0 = MODEL_MATRIX[2].x, a0 = MODEL_MATRIX[2].y, cap_y = MODEL_MATRIX[2].z;
 	float t_cap = INSTANCE_CUSTOM.x, t_end = INSTANCE_CUSTOM.y, w = INSTANCE_CUSTOM.z, tau = INSTANCE_CUSTOM.w;
 	float seed = COLOR.x; float kind = COLOR.y;
-	bool clings = kind > 1.35 && kind < 1.5; vec3 wall = v0;      // kind 1.4 (adapters/godot/held_air.gd): a bead that sits on her suit or hair, with seven small ones round it. v0 is then the way out of the cloth, COLOR.b how many of the seven are still there
+	bool clings = kind > 1.35 && kind < 1.5; vec3 wall = v0;      // kind 1.4 (adapters/godot/held_air.gd): a bead that sits on her suit or hair, with five small ones round it. v0 is then the way out of the cloth, COLOR.b how many of the five are still there
 	if (clings) {
 		v0 = vec3(0.0); float k = UV2.x, h = fract(seed * 17.3 + k * 0.618), g = fract(seed * 91.7 + k * 0.7549);
-		if (k > 0.5) { vec3 e = normalize(cross(wall, vec3(0.31, 0.2, 0.93))); float an = TAU * h, d = 0.006 + 0.032 * sqrt(g); p0 += (e * cos(an) + cross(wall, e) * sin(an)) * d - wall * (d * d * 4.0 + a0 * 0.4); a0 *= mix(0.62, 0.28, sqrt(g)) * smoothstep(0.0, 0.12, COLOR.b * 1.12 - fract(h * 7.0 + g)); seed = h; }
+		if (k > 0.5) { vec3 e = normalize(cross(wall, vec3(0.31, 0.2, 0.93))); float an = TAU * h, d = 0.007 + 0.030 * sqrt(g); p0 += (e * cos(an) + cross(wall, e) * sin(an)) * d - wall * (d * d * 4.0 + a0 * 0.4); a0 *= mix(0.60, 0.26, sqrt(g)) * (k > 5.5 ? 0.0 : 1.0) * smoothstep(0.0, 0.12, COLOR.b * 1.12 - fract(h * 7.0 + g)); seed = h; }
 	}
 	float t = now - t0;
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
@@ -353,7 +353,7 @@ void vertex() {
 		vec3 wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * rq;
 		float zc = max(water_y - cam.y, 0.0);
 		vec3 cw = w_c_eye();
-		v_tr = exp(-cw * dist) * place_lit(c);
+		v_tr = exp(-cw * dist) * pow(place_lit(c), vec3(0.65));      // under rock a bubble mirrors the bright mouth of the cave as well as the dark round it, so it is never as dark as the wall beside it
 		v_glow = w_glow(f, zc, dist);
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);

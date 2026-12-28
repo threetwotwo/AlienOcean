@@ -59,3 +59,17 @@ Air under rock (adapters/godot/roof_air.gd, look/roof_air.gdshader): what Gary w
 
 In the First Cave (22,677 metre cubes of its water, 474 roof spots): 56 % of the air finds a way out, 44 % ends in a pool; of the 207 pools 95 are in clear view from four sides or more, the others lie in cracks between two rocks.
 See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_cave_film.gd (the First Cave, her own camera; LOOK=pool close by).
+
+## Air that goes down with her (28 Dec 2026, adapters/godot/held_air.gd)
+What Gary would notice first: beads that trail behind her when she turns; pearls spread evenly like decoration; air on parts that never left the water; all of it gone at once, or never.
+
+| Check | Number | Where |
+|---|---|---|
+| Never out of the water: nothing on her, nothing worked out | 0 | tests/test_held_air.gd H1 |
+| After a leap: hair and upper body, never her feet | over 30 each | H2 |
+| Lets go | half in 5 to 20 s (clothed people: about 15), all within 90 s | H3 (planted fault: glue) |
+| Sits on her in the drawn pose | under 60 mm from the stiff cloth | H4 (planted fault: lag) |
+| Treading water | under 15 bubbles a second | H5 |
+| Cost while she holds air | under 1.2 ms on the cloud machine | H6 |
+
+See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=game AT=1.9,2.4 (half a minute).
