@@ -8,7 +8,7 @@ Frame and files: see kit.py. Bones: leg1..3 a-d (walking), clawa-e, picka-e, jaw
 import argparse, json, os
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from kit import A, HERE, Hairs, Surface, Thorns, bristle, build, curve, glb, leaf, lerp, mix, noise, open_sky, outward, paint_all, pack, png, rim_of, sheet, solids, ss, tube, unit, _fn
+from kit import A, HERE, Hairs, Surface, Thorns, bristle, build, curve, cushion, glb, leaf, lerp, marks, mix, noise, open_sky, outward, paint_all, pack, png, rim_of, sheet, solids, ss, tube, unit, _fn
 import coats
 
 def rim(n, a=.40, sides=(-1, 1)):
@@ -66,7 +66,7 @@ class Shrimp:
     def ring(s, i):
         d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = CubicSpline(k, s.at(d['top'])), CubicSpline(k, s.at(d['hem'])), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
         def mid(u, b):
-            q = np.clip((np.abs(b) - .55) / .45, 0, 1); m = (a + e) / 2; x = np.clip(m + (lerp(a, e, u) - m) * (1 + g['fan'] * q ** 1.5) + g.get('back', 0) * q ** 2, -.4, 6.35); lobe = 1 - .66 * (1 - np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 2.6, 0, 1))) * q ** 1.6 if i < 5 else 1.      # the flap ends in a round
+            q = np.clip((np.abs(b) - .55) / .45, 0, 1); m = (a + e) / 2; x = np.clip(m + (lerp(a, e, u) - m) * (1 + g['fan'] * q ** 1.5) + g.get('back', 0) * q ** 2, -.4, 6.35); lobe = 1 - .66 * (1 - np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** np.where(u > .5, g.get('corner', 2.6), 2.6), 0, 1))) * q ** 1.6 + g.get('point', 0.) * ss(u, .45, .97) * q ** 2 if i < 5 else 1.      # the flap ends in a round, of some with a drawn-out hind corner
             return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (.055 if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
         return mid
 
@@ -158,7 +158,7 @@ class Shrimp:
             f = r['antenna']; a, b = (side(p, sd) for p in f['foot'][::len(f['foot']) - 1]); bone('horn' + q, 'thorax', a)
             if f.get('smooth'): s.stalk(['horn', 'hornb', 'hornc'], sd, f['foot'] + f['stem'][1:], f['foot_r'], 'horn', 'thorax', [f['foot'][0], *f['stem'][:2]], share=sh('horn'), dens=1.4)
             else: add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], A(f.get('foot_r', [f.get('thick', 1.) * q_ for q_ in (.055, .064, .062, .054)])), ends=(.3, .3)), *((16, 28) if 'foot_r' in f else (12, 20)), 'horn' + q, 'horn', share=sh('hornfoot'), dens=1.5 if 'foot_r' in f else .8, clear='rod')
-            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); bl = leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02); s.fringe('hairscale' + q, 'scale' + q, bl, *rim(int(44 * hairy), .30, (-sd,)), .048, lean=bl.curve.d(.8)); add('scale' + q, sheet(bl, lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5), clear='plate', soft=gl, info=dict(sd=sd))
+            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); tk = c.get('thorn', [.86, .034, .80]); thorn = lambda t, w=w, tk=tk: w(t) * tk[2] + tk[1] * np.clip((t - tk[0] + .16) / .16, 0, 1) * (t < tk[0]) + tk[1] * np.clip(1 - (t - tk[0]) / .02, 0, 1) * (t >= tk[0]); bl = leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02); s.fringe('hairscale' + q, 'scale' + q, bl, *rim(int(44 * hairy), .30, (-sd,)), .048, lean=bl.curve.d(.8)); add('scale' + q, sheet(bl, lambda u, b, k_=c.get('thick', .013): k_ * (1 - .4 * u), 8, 8, face=(0, 0, 1) if 'thick' not in c else (1, 0, .2)), 40, 12, 'scale' + q, 'strap' if 'thick' in c else 'scale', thin=.65, share=None, least=(12, 5), clear='plate', soft=gl, info=dict(sd=sd))
             for j, n, fn, span, L, _ in () if f.get('smooth') else s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [tuple(f.get('thick', 1.) * q_ for q_ in p_) for p_ in ((.044, .043), (.040, .030))], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8, clear='rod')
             s.whip('whipd', sd, f['whip']['line'], f['whip']['r'], 'whip', 'hornc' + q, 6, sh('whipd'), 64)
             # mouth: folded palps
@@ -166,7 +166,7 @@ class Shrimp:
                 n = 'palp%d' % (j + 1); c = curve([side(p, sd) for p in w['line']]); m = int(20 * hairy); t = np.linspace(*w.get('hair', (.35, .98)), m); s.hairs('hair' + n + q, n + q, c(t) + A([0, sd, 0]) * (_fn(w['r'])(t) * .5)[:, None], A([.5, .3 * sd, -.7]), .05, jit=.3); bone(n + q, 'thorax', side(w['line'][0], sd)); add(n + q, tube(c, w['r'], lambda t, w=w: _fn(w['r'])(t) * w['flat'], (.3, 0, 1), 2.1, (.2, .25)), 16, 16, n + q, 'palp', thin=.35, share=sh(n), dens=.7, clear='rod')
             if 'pads' in r:      # first claws of some are three broad pads on an arm
                 w = r['pads']; a, b = side(w['root'], sd), side(w['elbow'], sd); bone('picka' + q, 'thorax', a); add('picka' + q, tube([a, lerp(a, b, .5) + [0, 0, .03], b], w['arm']), 10, 10, 'picka' + q, 'pad', thin=.2, share=sh('picka'), dens=.6, info=dict(j=0))
-                for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd)); add(n + q, tube([side(x, sd) for x in p['line']], p['flat'], p['wide'], unit(side(p['up'], sd)), 2., (.42, .46)), 30, 40, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
+                for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; as_ = A(w.get('askew', [0, 0, 0]), float) * (j / 2 if sd < 0 else 0); bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd) + as_); add(n + q, cushion([side(x, sd) + as_ for x in p['line']], (p['lo'], p['hi']), p['dome'], side(p['up'], sd), side(p['out'], sd), p.get('hollow', .35), wave=p.get('wave', 0.), seed=s.seed + j), 30, 40, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
             if 'great' in r: s.great(r['great'], sd, q, sh)
             # limbs: walking pairs carry their names for the gait; pincers get a second finger
             for key, l in r['limbs'].items():
@@ -188,17 +188,27 @@ class Shrimp:
                 b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], r['swim'].get('at', .62)), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], r['swim'].get('at', .62))], sd); ln = r['swim'].get('lean', [-.62, -.60]); d = unit(A([ln[0], .02 * sd, ln[1]])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; bl = leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd); s.fringe('hair' + n + q, n + q, bl, *rim(int(34 * hairy), .30), r['swim'].get('hair', .055), lean=d) if r['swim'].get('hair', .055) else None; add(n + q, sheet(bl, .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6, clear='plate', soft=gl)
         return s
     def great(s, g, sd, q, sh):
-        """claws that are shields: arm, wrist, then a plate as large as the back shell, thorned at the wrist, with a small finger along its lower edge"""
-        a, b = (side(p, sd) for p in g['arm']); m, w0 = (side(p, sd) for p in g['wrist']); w1 = side(g['tip'], sd); s.bone('clawa' + q, 'thorax', a); s.bone('clawb' + q, 'clawa' + q, b); s.bone('clawc' + q, 'clawb' + q, w0)
+        """claws that are shields: arm, wrist, then a plate as large as the back shell: its outline and its fields of colour are read off a living one that shows it broadside (t = 0 wrist .. 1 tip along its middle line, h = how far above or below that line, units).
+        Every field swells a little out of the plate, the wrist end is ruffled and thorned, the far rim finely scalloped; a small finger lies along the lower edge"""
+        a, b = (side(p, sd) for p in g['arm']); m, w0 = (side(p, sd) for p in g['wrist']); w1 = side(g['tip'], sd); s.bone('clawa' + q, 'thorax', a); s.bone('clawb' + q, 'clawa' + q, b); s.bone('clawc' + q, 'clawb' + q, w0); L = np.linalg.norm(w1 - w0)
         s.add('clawa' + q, tube([a, lerp(a, b, .55) + [-.03, 0, .02], b], g['arm_r']), 10, 12, 'clawa' + q, 'limb', share=sh('clawa'), dens=.7, info=dict(key='great', j=0, span=(0., .5)))
-        s.add('clawb' + q, sheet(leaf([b - side([0, .03, 0], sd), m, w0 + [.12, -.03 * sd, -.03]], (0, 0, 1), [.085, .13, .15, .11], [.085, .13, .15, .11]), lambda u, b: .08 * (1 - .4 * b ** 2), 5, 5), 8, 12, 'clawb' + q, 'pad', thin=.2, share=sh('clawb'), dens=.7, info=dict(j=0))
-        d = unit(w1 - w0); nrm = unit(side(g['face'], sd)); hi_dir = np.cross(nrm, d) * sd; hi_dir = hi_dir if hi_dir[2] > 0 else -hi_dir; hi, lo = _fn(g['hi']), _fn(g['lo']); ax = curve([w0, lerp(w0, w1, .5) + nrm * .05, w1])
-        pm = leaf(ax, hi_dir, lo, hi, teeth_lo=lambda t: THORNS(t, g['thorns_lo']), teeth_hi=lambda t: THORNS(t, g['thorns_hi'])); flat = leaf(ax, hi_dir, lo, hi)
-        def palm(u, b, sd=sd):      # bulged, with a boss at the wrist and a loosely waved rim
-            o = .085 * (1 - b ** 2) * np.sin(np.pi * np.clip(u, .02, .98) ** .8) + .022 * noise(np.stack([u * 3.4, b * 2.2, 0 * u + sd * .3], -1), 55) * (1 - b ** 6) + .06 * np.exp(-((u - .16) / .09) ** 2 - ((b - .25) / .35) ** 2) + .012 * np.sin(u * 7 + 1.) * np.abs(b) ** 5 * ss(u, .1, .3); return pm(u, b) + nrm * o[..., None]
-        info = dict(flat=flat, d=d, hi=hi_dir, sd=sd); s.add('clawc' + q, sheet(palm, lambda u, b: .045 * (1 - .45 * b ** 2) * (1 - .3 * u), 14, 7, face=nrm), 78, 34, 'clawc' + q, 'shield', thin=lambda u, v, P: .12 + .5 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .55, 1.), dens=1.2, least=(13, 10), inner=.4, info=info)
-        h0 = palm(A(.655), A(-.72)); s.bone('clawd' + q, 'clawc' + q, h0); fi = curve([h0 - d * .12 - nrm * .05, palm(A(.80), A(-.80)) - nrm * .050, palm(A(.955), A(-.80)) - nrm * .035])
-        s.add('clawd' + q, sheet(leaf(fi, hi_dir, lambda t: .13 * (1 - t ** 2.2) * (.55 + .45 * np.sqrt(np.clip(t / .25, 0, 1))), lambda t: .085 * (1 - t ** 2.5), teeth_lo=None), lambda u, b: .034 * (1 - .6 * b ** 2) * (1 - .5 * u), 8, 8), 18, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=info)
+        d = unit(w1 - w0); nrm = unit(side(g['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); hi_dir = np.cross(nrm, d) * sd; hi_dir = hi_dir if hi_dir[2] > 0 else -hi_dir; hi, lo = _fn(g['hi']), _fn(g['lo'])
+        s.add('clawb' + q, cushion([b - side([0, .02, 0], sd), m, w0 + d * .10], ([.075, .12, .13, .09], [.075, .12, .13, .09]), .085, (0, 0, 1), nrm, .9), 12, 16, 'clawb' + q, 'pad', thin=.2, share=sh('clawb'), dens=.7, info=dict(j=0))
+        fields = marks([[(x * L, y) for x, y in p] for p in g['fields']], (-.3, -1., L + .3, 1.2)); r_ = np.random.default_rng(s.seed + (5 if sd > 0 else 9)); off = r_.normal(0, .012, 2); grow = r_.normal(0, .004)
+        def deep(P):      # how deep inside a field of colour: the lines wander, on either side in their own way
+            wv = np.stack([noise(P * 2.6, s.seed + 31 + sd), noise(P * 2.6, s.seed + 41 + sd)], -1) * .045; x, y = (P - w0) @ d, (P - w0) @ hi_dir; return fields(x + off[0] + wv[..., 0], y + off[1] + wv[..., 1]) + grow
+        run = lambda u: u + .05 * np.sin(2 * np.pi * u) * -1      # rows gather at the wrist and at the tip
+        def flat(u, b, out=True):
+            t = run(u); H, B = hi(t), -lo(t); k = np.sqrt(np.clip(1 - np.abs(2 * t - 1) ** 26, 0, 1)); y = lerp(B, H, (b + 1) / 2) * k
+            if out: w = g.get('scallop', [.012, .05]); far = ss(t, .16, .34); saw = lambda x: np.abs(np.sin(np.pi * x / w[1])) - .6; y = y + np.where(b > 0, THORNS(t, g['thorns_hi']), -THORNS(t, g['thorns_lo'])) * np.abs(b) ** 7 + np.sign(b) * np.abs(b) ** 9 * w[0] * saw(t * L + .3 * y) * far; t = t + ss(t, .955, 1.) * w[0] / L * saw(y)
+            return w0 + d * (t * L)[..., None] + hi_dir * y[..., None], t, y
+        def palm(u, b):
+            P, t, y = flat(u, b); f = deep(P); puff = ss(f, -.035, .13); e = np.abs(b); fr = ss(t, .24, .03)
+            o = g.get('bulge', .085) * (1 - b ** 2) * np.sin(np.pi * np.clip(t, .02, .98) ** .8) + g.get('puff', .045) * puff * (1 - e ** 8) + .055 * np.exp(-((t - .175) / .075) ** 2 - ((y - .28) / .12) ** 2) + g.get('ruffle', .05) * fr * np.sin(y * 21 + 2. * np.sin(t * 40)) * (.35 + .65 * e) + .016 * np.sin(t * 9 + 1.) * e ** 5 * ss(t, .1, .3) + .05 * np.sin(np.pi * t)
+            return P + nrm * o[..., None]
+        info = dict(d=d, hi=hi_dir, sd=sd, deep=deep, at=lambda P: ((P - w0) @ d / L, (P - w0) @ hi_dir), hem=(lo, hi)); s.add('clawc' + q, sheet(palm, lambda u, b: .040 * (1 - .55 * b ** 2) * (1 - .3 * u), 24, 7, face=nrm), 120, 40, 'clawc' + q, 'shield', thin=lambda u, v, P: .12 + .5 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .55, 1.), dens=1.2, least=(13, 10), inner=.4, info=info)
+        fg = g['finger']; pt = lambda t, h, o: w0 + d * t * L + hi_dir * h + nrm * o; h0 = pt(*fg['line'][0], .03); s.bone('clawd' + q, 'clawc' + q, h0); fi = curve([pt(*x, o) for x, o in zip(fg['line'], fg['off'])])
+        s.add('clawd' + q, sheet(leaf(fi, hi_dir, fg['lo'], fg['hi']), lambda u, b: .034 * (1 - .6 * b ** 2) * (1 - .4 * u), 8, 8, face=nrm), 22, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=dict(info, finger=True))
     BOX = (-1.75, .70, 1.20, 2.05)      # x0, z0, x1, z1 of the picture of the inside
     def inside(s, W=640, H=320):
         """what lies in the clear body, seen from the side: upper half the organs' colour, lower half how far the skin (r) and the organs (g) reach to either side of the middle"""

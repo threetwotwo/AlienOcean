@@ -133,18 +133,16 @@ def inside_lysmata_amboinensis(X, Z, s):
 
 # ---- the harlequin shrimp, purple variety: pearl white, peach where no spot is near; spots with a purple rim melting inward to rose; each ringed by a thin line of straw
 IVORY, WARM, PEACH, HALO, RIM, INK, HEART, MAUVE, ROSE, COOL, NET, RUSSET, SKIN, OCHRE = (lin(h) for h in ('#c0b6c6', '#dcc3b8', '#d8938a', '#dcc07a', '#641a76', '#2a0834', '#842660', '#ac5a9c', '#e2a2b2', '#c2bfe8', '#a05a5a', '#5a1c30', '#d3a596', '#b8743c'))
+GILT, VIOLET, ORCHID, MALLOW, BLUSH = (lin(h) for h in ('#dcae48', '#40127a', '#8a2c98', '#c878b8', '#f2bcc8'))
 BANDS = [(-.1, .20), (.33, .48), (.62, .76), (.83, .975)]
 def _spots(s):
     """where they start: read off side photographs 44194805 and 481023626, a little different on either side"""
     r = np.random.default_rng(s.seed); J = lambda d: r.normal(0, d); out = []; c, q = s.plates[0], s.plates[1:]
     def on(fn, u, b, rad, ax=(1, 0, 0), st=1., both=True):
         for sd in ((-1, 1) if both else (1,)): out.append((fn(A(np.clip(u + J(.02), 0, 1)), A(b * sd + J(.010))), 1.34 * rad * (1 + J(.12)), A(ax, float) * [1, -sd, 1], st))
-    on(c, .24, .22, .125, (.4, .2, 1), 1.5); on(c, .30, .60, .20, (.1, .1, 1), 1.2); on(c, .90, .46, .12, (.6, 0, -1), 1.9); on(c, .60, .30, .085, (.3, .4, -1), 1.5); on(c, .62, .74, .12, (.4, 0, 1), 1.2); on(c, .58, 0, .10, (1, 0, .4), 1.5, False)
-    on(q[0], .60, 0, .17, (0, 1, 0), 1.7, False); on(q[1], .32, .50, .165, (-1, .2, -.7), 1.7); on(q[1], .62, .24, .110, (-.3, .2, 1), 1.5); on(q[1], .45, .86, .135, (1, 0, -.4), 1.5); on(q[2], .55, 0, .13, (1, 0, 0), 1.3, False); on(q[2], .60, .46, .140, (0, .2, 1), 1.05); on(q[2], .70, .80, .065, (1, 0, 1), 1.5)
-    on(q[3], .60, .30, .095, (-.4, 0, 1), 1.6); on(q[3], .60, .72, .125, (-.3, 0, -1), 1.4); on(q[4], .55, 0, .10, (0, 1, 0), 1.6, False); on(q[5], .45, .32, .115, (-1, 0, .2), 1.6); on(q[2], .25, .98, .07); return out
-def _shield_spots(o, seed):
-    r = np.random.default_rng(seed + (5 if o['sd'] > 0 else 9)); pt = lambda t, b: o['flat'](A(t + r.normal(0, .012)), A(b + r.normal(0, .03))); d, h = o['d'], o['hi']
-    return [(p, 1.42 * k, a, t) for p, k, a, t in ((pt(.52, .66), .29, h, 1.35), (pt(.26, .05), .085, d, 1.), (pt(.42, -.62), .19, h, 1.3), (pt(.64, -.72), .10, h, 1.2), (pt(.88, .10), .21, h, 1.4), (pt(.80, -.80), .12, d, 1.3), (pt(.14, -.60), .08, d, 1.), (pt(.20, .80), .085, d, 1.4))]
+    on(c, .26, .25, .145, (.4, .2, 1), 1.35); on(c, .33, .64, .225, (.1, .1, 1), 1.1); on(c, .86, .52, .15, (.5, 0, -1), 1.7); on(c, .64, 0, .115, (1, 0, .4), 1.6, False)
+    on(q[0], .60, 0, .17, (0, 1, 0), 1.7, False); on(q[1], .20, .52, .20, (-1, .2, -.7), 1.5); on(q[1], .66, .26, .135, (-.3, .2, 1), 1.3); on(q[1], .40, .93, .18, (1, 0, -.3), 1.4); on(q[2], .55, 0, .14, (1, 0, 0), 1.3, False); on(q[2], .62, .54, .165, (0, .2, 1), 1.05); on(q[2], .80, .86, .07, (1, 0, 1), 1.4)
+    on(q[3], .62, .32, .115, (-.4, 0, 1), 1.6); on(q[3], .72, .76, .145, (-.3, 0, -1), 1.3); on(q[4], .55, 0, .11, (0, 1, 0), 1.6, False); on(q[5], .45, .36, .14, (-1, 0, .2), 1.5); return out
 _KEEP = {}
 def hymenocera_picta(part, P, u, v, o):
     seed = o['seed']; b = across(v); inner = v > .5; n = noise(P * 7, seed + 20); fine = noise(P * 38, seed + 21); m = noise(P * 2.1, seed + 23); s = o.get('shrimp')
@@ -165,16 +163,21 @@ def hymenocera_picta(part, P, u, v, o):
         if part == 'ring': lap = o['lap']; under = np.where(u > lap[0], np.exp(-np.maximum(u - lap[0], 0) / .05), 1.) + np.where(u < lap[1], np.exp(-np.maximum(lap[1] - u, 0) / .05), 1.); C = C * mix(np.ones(3), A([.46, .33, .42]), np.clip(under, 0, 1) * .8); C = mix(C, IVORY * 1.05, .5 * np.exp(-((1 - u) / .028) ** 2) * (o['i'] > 0))
         if o.get('glass') is not None: film = .97 - .74 * ss(q, .14, .55) * ss(-f, .0, .03) * (1 - .35 * ss(m, .1, .8)); film = np.maximum(film, .9 * np.exp(-((1 - q) / .04) ** 2)); C = mix(np.full(P.shape, float(o['glass'])), C, film)      # a milky pane: thick on the back and under each spot, thin on the flanks
         return np.where(inner[..., None], mix(C, lin('#d9b6b0'), .6) * .6, C), h * ~inner
-    if part == 'shield':
-        k = ('c', seed, o['sd']); 
-        if k not in _KEEP: _KEEP[k] = _shield_spots(o, seed)
-        C, h, f = coat(P, _KEEP[k], .070, .34); bare = f < -.02; ro = np.maximum(np.abs(b), np.abs(2 * u - 1)); thr = noise(np.stack([u * 2.2, b * 19, 0 * u], -1), 71); C = mix(C, PEACH, .50 * ss(noise(P * 3.1, 61), -.1, .6) * bare); C = mix(C, mix(OCHRE, RUSSET, .5), .45 * stars(P, 22, seed + 82, .24) * ss(noise(P * 2.4, seed + 83), .0, .5) * bare); C = mix(C, mix(PEACH, MAUVE, .35), .20 * ss(thr, .15, .7) * ss(u, .1, .3) * bare); C = mix(C, PEACH, .24 * ss(ro, .75, .3) * bare); C = mix(C, COOL, .45 * ss(ro, .72, .98) * bare)
-        w = ss(u, .20, .06); net = cells(u * 13, b * 7); C = mix(C, mix(IVORY, NET, .35 * ss(net, .3, .7)), .8 * w); C = mix(C, IVORY, .75 * np.exp(-((1 - np.abs(b)) / .045) ** 2) * (f < 0)); return glaze(np.where(inner[..., None], mix(C, IVORY, .35) * .86, C), .80 - .5 * ss(noise(P * 5, seed + 81) + .4 * fine, -.1, .6) - .3 * w), h + .0012 * thr + .004 * w * net + .010 * noise(P * 4.2, seed + 77) * ~inner
-    if part == 'pad':      # cushions: ivory, an ochre ring round a rosy boss on the outer face, freckles of the same
-        v = np.mod(v + .25, 1.); on = o['j'] > 0; big = o['j'] >= 2; d = np.hypot(u - .52, (np.mod(v, .5) - .25) * 2.2) + .025 * n; C = mix(IVORY, SKIN, np.clip(.38 + .4 * n + .4 * m, 0, .8)); C = mix(C, mix(OCHRE, RUSSET, .30), .72 * np.exp(-((d - .19) / (.045 + .02 * n)) ** 2) * big); C = mix(C, MAUVE, .60 * np.exp(-(d / .10) ** 2) * big); fr = np.maximum(stars(P, 9, seed + 74, .40), .9 * stars(P, 17, seed + 75, .34)) * ss(d, .22, .30) * ss(noise(P * 3.2, seed + 76), -.55, .0); C = mix(C, mix(OCHRE, RUSSET, .45), .70 * fr * on); C = mix(C, MAUVE, .40 * ss(u, .16, .04) * on); g = o.get('glass'); return mix(C, np.full(3, float(g or 0.)), (g is not None) * .16 * (1 - np.clip(fr, 0, 1)) * on), .0040 * noise(P * 6, seed + 73) * on + .0015 * fr
+    if part == 'shield':      # fields of colour as on a living claw: a violet line, orchid, then a pearl that glows in the middle and darkens again where the field runs off the plate; a line of straw round each; peach clouds in the lanes
+        f = o['deep'](P) + .0012 * fine; t_, h_ = o['at'](P); e = np.abs(b); far = np.maximum(ss(e, .60, 1.), ss(t_, .86, 1.) * .8) * ~inner; ed = .5 + .5 * noise(P * 3.3, seed + 25); bare = f < -.012; cell, tone = mosaic(P, 40, seed + 44)
+        C = mix(IVORY, WARM, .55 * ss(m, -.4, .7)); C = mix(C, PEACH, (.62 * ss(noise(P * 2.3, 61), -.05, .55) + .18) * ss(-f, .035, .12)); C = mix(C, COOL, .45 * far * ss(-f, .0, .05)); C = mix(C, GILT, (.55 + .40 * ed) * np.exp(-((f + .015 + .006 * ed) / (.009 + .008 * ed)) ** 2)); C = mix(C, IVORY, .5 * np.exp(-((f + .044) / .014) ** 2)); C = mix(C, mix(OCHRE, RUSSET, .5), .40 * stars(P, 22, seed + 82, .24) * ss(noise(P * 2.4, seed + 83), .0, .5) * ss(-f, .02, .05))
+        k = f / .17 + .16 * n; S = mix(VIOLET, ORCHID, ss(k, .05, .34)); S = mix(S, MALLOW, ss(k, .30, .74)); S = mix(S, BLUSH, .95 * ss(k, .62, 1.15)); S = mix(S, mix(VIOLET, HEART, .55), .78 * far * ss(k, .02, .3)); S = mix(S, INK, .75 * np.exp(-((f - .003) / (.005 + .005 * ed)) ** 2)); S = S * (1 + .16 * (tone - .5) + .05 * fine)[..., None]; C = C * (1 - .05 * ss(cell, .30, .0) - .05 * (tone - .5))[..., None]; C = mix(C, S, ss(f, -.0035, .0035))
+        w = ss(t_, .15, .02) * ~inner; net = cells(t_ * 26, h_ * 14); C = mix(C, mix(IVORY, NET, .55 * ss(net, .25, .75)), .7 * w); C = mix(C, IVORY * 1.06, .85 * np.exp(-((1 - e) / .030) ** 2) * (1 - ss(f, .0, .01) * .5))
+        if o.get('finger'): C = mix(C, INK, .8 * ss(b, .72, .98) * ~inner)      # the slit where it shuts
+        return glaze(np.where(inner[..., None], mix(C, IVORY, .30) * .84, C), .85 - .5 * ss(noise(P * 5, seed + 81) + .4 * fine, -.1, .6) - .3 * w), -.0025 * ss(f, -.02, .01) + .0006 * fine * bare + .0010 * n + .0005 * ss(cell, 0., .5) + .005 * w * net + .006 * noise(P * 4.2, seed + 77) * ~inner
+    if part == 'pad':      # cushions: ivory with a rosy cheek on the outer face, ochre patches parted by pale lanes toward the rims
+        on = o['j'] > 0; a = v * 2 * np.pi; ca = np.cos(a); front = np.clip(np.sin(a), 0, 1); d = np.hypot((u - .5) * 1.5, ca * .75 - .20) + .05 * n; gir = cells(u * 4.6 + 3 * o['j'], ca * 1.7 + 7 * (np.sin(a) < 0), seed); C = mix(IVORY, WARM, np.clip(.30 + .4 * m, 0, .6)); C = mix(C, mix(ROSE, PEACH, .45), .85 * ss(d, .55, .08) * front ** .5 * on)
+        C = mix(C, mix(OCHRE, GILT, .45), .62 * ss(gir, .20, .60) * ss(ca + .25 * n, .10, -.45) * on); C = mix(C, IVORY * 1.06, .85 * np.exp(-(np.sin(a) / .13) ** 2)); C = mix(C, MAUVE, .30 * ss(u, .16, .04) * on); return C, .0025 * noise(P * 6, seed + 73) * on
+    if part == 'strap':      # the broad stiff scale of the second feeler: brown winding lines packed close, a pale rim
+        g = maze(u * 15 + inner * 3.3, b * 2.3); k = ss(np.abs(b), 1., .88) * ss(u, 1.02, .93); C = mix(mix(IVORY, SKIN, .35), mix(RUSSET, MAUVE, .30 + .15 * n), np.clip(.92 * ss(g, .30, .66) * k * (1 - .35 * ss(u, .6, 1.)), 0, 1)); return C, .0012 * g * k
     if part == 'scale': return quill(26, 5.2, ss(u, 1.03, .90))
     if part == 'flap': return quill(21, 4.6, ss(u, 1.15, .45), .22 * ss(u, .3, .8))
-    if part == 'feeler': return quill(9, 5, .9 + 0 * u)
+    if part == 'feeler': g = maze(u * 5 * np.ptp(o['span']) * 4, v * 2.2); return mix(mix(IVORY, SKIN, .45), mix(RUSSET, OCHRE, .2), .85 * ss(g, .32, .62)), .001 * g
     if part == 'rostrum': C, h = quill(16, 3, ss(u, 1., .6) * ss(u, .05, .3)); return mix(C, MAUVE, .5 * ss(u, .7, 1.)), h
     if part == 'brow': return mix(mix(SKIN, RUSSET, .20), RUSSET, .7 * strokes(P[..., 0] * 26, P[..., 1] * 15, seed + 78)), 0 * u
     if part == 'core': C = mix(lin('#4a2348'), lin('#c98f88'), np.clip(.30 + .3 * n + .5 * ss(P[..., 0], .5, .9), 0, 1)); return mix(C, mix(mix(SKIN, RUSSET, .30 + .12 * n), RUSSET, .75 * strokes(P[..., 2] * 26, P[..., 1] * 14, seed + 79)), ss(P[..., 0], .84, .92)), 0 * u
@@ -182,7 +185,7 @@ def hymenocera_picta(part, P, u, v, o):
     if part == 'horn': g = o.get('glass'); return mix(mix(IVORY, PEACH, np.clip(.35 + .4 * n, 0, 1)), np.full(3, float(g or 0.)), .45 * (g is not None)), 0 * u
     if part == 'whip': return mix(IVORY, lin('#c9b0c4'), ss(u, .2, 1.)), .001 * np.sin(u * o['long'] * 90)
     if part == 'eye':      # a lilac ball under fine facets (its dark spot is the shader's), a purple line where the skin holds it
-        q3 = unit(P - o['c']); ax = A(o['ax']); g = ss(u, o['edge'] - .012, o['edge'] + .012); C = mix(IVORY, SKIN, .5); C = mix(C, RUSSET, .7 * strokes(u * 16, v * 9, seed + 84)); C = mix(C, RIM, .9 * ss(np.sin(v * 2 * np.pi + .6) + .4 * n, .25, .5) * ss(u, .12, .2) * ss(u, o['edge'] - .10, o['edge'] - .16)); C = mix(C, INK, .85 * np.exp(-((u - o['edge'] + .035) / .030) ** 2)); return mix(C, facets(q3, ax, lin('#1c1430'), lin('#54427a'), lin('#0c0618'), lin('#b4a4c4')), g), 0 * u
+        q3 = unit(P - o['c']); ax = A(o['ax']); g = ss(u, o['edge'] - .012, o['edge'] + .012); C = mix(IVORY, SKIN, .5); C = mix(C, RUSSET, .7 * strokes(u * 16, v * 9, seed + 84)); C = mix(C, RIM, .9 * ss(np.sin(v * 2 * np.pi + .6) + .4 * n, .25, .5) * ss(u, .12, .2) * ss(u, o['edge'] - .10, o['edge'] - .16)); C = mix(C, INK, .85 * np.exp(-((u - o['edge'] + .035) / .030) ** 2)); return mix(C, facets(q3, ax, lin('#4a3a80'), lin('#a694cc'), lin('#2a1c50'), lin('#e4dcf0')), g), 0 * u
     if part == 'limb':      # purple and white by turns, one tune from hip to toe
         a = np.sum(0 * P, -1) + lerp(*o['span'], u) + (.010 * noise(P * 10, 9) + .004 * noise(P * 30, 9)); d = np.min(np.stack([np.maximum(p - a, a - q) for p, q in BANDS]), 0); C = mix(IVORY, lin('#e2dcf0'), .4 * ss(noise(P * 9, 4), -.2, .8)); C = mix(C, HALO, .3 * np.exp(-((d - .012) / .010) ** 2)); S = mix(RIM, INK, .30 + .4 * ss(-d, .0, .05)); return mix(C, S, ss(-d, -.007, .007)), .002 * noise(P * 40, 8)
     if part in ('fan', 'telson'):

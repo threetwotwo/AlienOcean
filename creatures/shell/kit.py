@@ -103,6 +103,21 @@ def sheet(mid, thick, round_u=10., round_b=10., bias=0., face=None, away=None):
         n = normal(u, b) * turn
         k = np.sqrt(np.clip(1 - np.abs(b) ** round_b, 0, 1)) * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** round_u, 0, 1)); return mid(u, b) + n * (thick(u, b) * k * np.where(out, 1 + bias, -1 + bias))[..., None]
     return f
+def cushion(line, wide, dome, up, out, hollow=.35, close=2.6, wave=0., seed=1):
+    """a thick pad: line = the way it lies, wide = (lo, hi) how far it reaches against and along `up`, dome = how high its outer face swells toward `out`, hollow = how much of that the inner face has. The two meet in one clear edge"""
+    c = curve(line); lo, hi, dome = _fn(wide[0]), _fn(wide[1]), _fn(dome); up, out = unit(A(up, float)), unit(A(out, float))
+    def f(u, v):
+        d = c.d(u); w = unit(up - d * (d @ up)[..., None]); n = np.cross(d, w); n = n * np.sign(n @ out)[..., None]; a = v * 2 * np.pi; k = np.clip(1 - np.abs(2 * u - 1) ** close, 0, 1) ** .5; ca, sa = np.cos(a), np.sin(a)
+        y = np.where(ca > 0, hi(u), lo(u)) * np.sign(ca) * np.abs(ca) ** .85 * k; P = c(u) + w * y[..., None] + n * (dome(u) * k ** .8 * np.where(sa > 0, np.abs(sa) ** .9, -hollow * np.abs(sa) ** .9))[..., None]
+        return P * 1. if not wave else P + (w * np.sign(ca)[..., None] + d * (2 * u - 1)[..., None] * .5) * (wave * noise(P * 9, seed) * np.abs(ca) ** 3)[..., None]
+    return f
+def marks(polys, box, soft=.022, px=220):
+    """fields of colour read off a living animal, as one map of depth: how far inside a field a point (x, y) lies, in units, below 0 outside. Corners are rounded as a skin draws them. box = x0, y0, x1, y1"""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+    x0, y0, x1, y1 = box; W, H = int((x1 - x0) * px), int((y1 - y0) * px); D = np.full((H, W), -9.)
+    for q in polys: im = Image.new('1', (W, H)); ImageDraw.Draw(im).polygon([((x - x0) * px, (y - y0) * px) for x, y in q], fill=1); on = np.array(im); D = np.maximum(D, gaussian_filter(np.where(on, distance_transform_edt(on), -distance_transform_edt(~on)) / px, soft * px))
+    return lambda x, y: map_coordinates(D, [(np.asarray(y) - y0) * px, (np.asarray(x) - x0) * px], order=1, mode='nearest')
 def leaf(axis, across, lo, hi, camber=0., curl=0., teeth_lo=None, teeth_hi=None):
     """the middle surface of a petal: axis = its line (points), across = the way its width runs, lo(t) and hi(t) = how far it reaches to either side; camber bows it across, curl(t) twists it (rad);
     teeth_lo, teeth_hi (t) = thorns that stand out of the rim alone"""
