@@ -805,7 +805,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
-	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push)
+	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push); s.ways = ways_on; s.feel_way(ways.w, ways.push / maxf(ways.w, 0.01))
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -2453,6 +2453,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_soft_arms(skel, dt, s)
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
+	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, get_floor, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
 	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
@@ -3234,6 +3235,38 @@ const PeopleSwim := preload("res://core/m04_body/people_swim.gd")
 const TurnScull := preload("res://core/m04_body/turn_scull.gd")
 var scull = TurnScull.new()                        # her hands bring her round from rest (AO_GIRL_SCULL=0: without)
 var scull_on := OS.get_environment("AO_GIRL_SCULL") != "0"
+const HandWater := preload("res://core/m04_body/hand_water.gd")
+var hand_water = HandWater.new()                    # her wrists and fingers at work as she sculls and holds herself in place (AO_GIRL_HANDS_WORK=0: without)
+const WaterWays := preload("res://core/m04_body/water_ways.gd")
+var ways = WaterWays.new()                          # her arms' strokes back and sideways (AO_GIRL_WAYS=0: without)
+var ways_on := OS.get_environment("AO_GIRL_WAYS") != "0"
+var _hw_chest := Basis()                            # her chest last tick, and how fast it turns in its own frame
+var _hw_turn := Vector3.ZERO
+var hands_work := OS.get_environment("AO_GIRL_HANDS_WORK") != "0"
+const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first") in place her hands sweep so much wider than the mitts' float, but not where they feel for the sand
+var _hw_deep := 1.0
+var _hold := {"L": 0.0, "R": 0.0}                   # 0..1: how much each hand's slow scull holds her in place now (solve_arm)
+
+## room for wide arms: no rock at her elbows, and not low over the sand
+func _ways_room(s, get_floor, query, _dt: float) -> bool:
+	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; var on: bool = ways.w > 0.0
+	if bool(s.config.get("has_surface", true)) and s.pos.y > float(s.config.surface_y) - 0.35: return false     # (falling in or leaping out there is nothing to press on)
+	if is_finite(fy) and s.pos.y - fy < (AS_CLEAR.x if on else AS_CLEAR.y): return false
+	if query == null or not (on or (s.wish as Vector3).length() > 0.05): return true
+	var hit: Dictionary = query.call(s.pos + (s.vel as Vector3) * 0.25, PS_ROOM.y, null); return hit.is_empty() or absf((hit.get("normal", Vector3.UP) as Vector3).y) >= 0.75 or float(hit.dist) > (PS_ROOM.x if on else PS_ROOM.y)
+
+## the stick asks her to the side, not ahead: her arms sweep her there (water_ways.gd), her stroke ahead waits
+func _aside(s) -> bool:
+	var go: Vector3 = Basis(Vector3.UP, s.att_yaw).inverse() * (s.wish as Vector3); return absf(go.x) > (0.62 if ways.w > 0.0 else 0.72)
+
+func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) -> void:
+	var gw := clampf(float(s.ground_walk_blend), 0.0, 1.0); var free := {}; var clear := {}; var swims := (1.0 if str(pose.get("mode", "")) == "swim" else 0.0) * (1.0 - smoothstep(0.0, 0.3, gw))
+	for k: String in ["L", "R"]: var rw: float = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0; free[k] = swims * (1.0 - smoothstep(0.0, 0.4, rw)); clear[k] = swims * (1.0 - smoothstep(0.35, 1.0, rw))
+	var cb := (skel["spine_03"] as Transform3D).basis.orthonormalized(); var turned := Vector3.ZERO
+	if _hw_chest != Basis(): var q := (_hw_chest.transposed() * cb).get_rotation_quaternion(); turned = Vector3(q.x, q.y, q.z) * 2.0 * signf(q.w) / maxf(dt, 1e-4)
+	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
+	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5)
+	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose
@@ -4776,7 +4809,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
 			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
 			var as_v: float = s.pace if stroke_drives and _as_w > 0.0 else spd     # (her speed swells and falls with each stroke: her pace decides)
-			var as_can: bool = sf_passive < 0.5 and not (s.jet_lead if s.jets else s.sprinting) and as_v < lerpf(AS_FAST.x, AS_FAST.y, _as_w) + (0.5 * s.jet_n if s.jets else 0.0) and as_v > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s)
+			var as_can: bool = sf_passive < 0.5 and not (s.jet_lead if s.jets else s.sprinting) and as_v < lerpf(AS_FAST.x, AS_FAST.y, _as_w) + (0.5 * s.jet_n if s.jets else 0.0) and as_v > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s) and not (ways_on and turn_heft and _aside(s))
 			if people_swim and query != null and (as_can or _as_w > 0.0):      # (girl's swim) knees and elbows go wide: between rocks she glides
 				var ps_c: Vector3 = _ps_mid if _ps_mid.distance_to(s.pos) < 1.2 else (s.pos as Vector3)
 				var ps_d := PS_ROOM.y
@@ -4987,6 +5020,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# (swim r9) let go, the float's arms come in as she slows (_sc_rest), not only as her legs fold (sa_idle: they
 		# folded late, as she rose, and the arms' take-up waited for them)
 		var nbp_w := sa_idle if thalassa_exact else maxf(sa_idle, _sc_rest * sf_passive * (1.0 - tread) * (1.0 - near_bottom))
+		_hold["L" if side < 0.0 else "R"] = nbp_w * float(_sc_grow.get(side, 1.0))
 		var sc_pole := 0.0     # (swim r9) m: the scull swings the upper arm in and out (the elbow's pole with it)
 		if not thalassa_exact and nbp_w > 0.0:
 			# (swim wave4) the hover is a relaxed tread: the hands scull in front of her at waist height, elbows bent, a slow
@@ -5005,7 +5039,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var sc_to: float = 1.0 - _pd_pas.get(side, 0.0)
 				sc_g = lerpf(sc_g, sc_to, BM.expk(1.0 / (SW_SCULL_GROW_S * (1.0 if sc_to > sc_g else 0.25)), _pd_frame if _pd_frame > 0.0 else dt))
 				_sc_grow[side] = sc_g
-			var sc_sw := SW_HOVER_SCULL.x * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
+			var sc_sw := SW_HOVER_SCULL.x * (1.0 + HAND_SWEEP * _hw_deep if hands_work and people_swim else 1.0) * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
 			sc_sw *= lerpf(1.0, SW_TRIM_SCULL, _ft_arm * sf_att)     # (lever 5 r2) keeping her trim her sculls hold her (fault 2: 8-15 cm)
 			sc_pole = (SW_SCULL_POLE.x * asym_amp * sin(sc_th) * sc_g + side * SW_SCULL_POLE.y) * nbp_w
 			var hv_u := (SW_HOVER_ARM - Vector3(shoulder_half_w, 0.044 + (sh_l_off if side < 0 else sh_r_off), nbp_roll)).normalized()
@@ -5807,6 +5841,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		ls = lerpf(ls, rev_s, rev_mix)
 		lb = lerpf(lb, rev_b, rev_mix)
 		lr = lerpf(lr, rev_r, rev_mix)
+		if ways.w > 0.0 and not thalassa_exact:      # (28 Dec) sideways her legs open and snap shut with her hands' press, a sidestroke's scissors; they hung still while she slid along
+			var wl: Vector3 = ways.leg("L" if side < 0 else "R") * (thigh_len + shin_len); var wk: float = ways.w * (1.0 - ways.back) * (1.0 - near_bottom)
+			ls = lerpf(ls, wl.x, wk); lb = lerpf(lb, wl.y, wk); lr = lerpf(lr, wl.z * side + (float(ways.lead.L) - float(ways.lead.R)) * 0.10, wk)
 		var leg_spring = leg_spring_l if side < 0 else leg_spring_r
 		if not thalassa_exact:
 			# (swim wave) Thalassa's soft limits on the ankle (reach softening from 0.60 m, 0.14 m toward her back) bent
@@ -6304,6 +6341,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var under: float = get_floor.call(chest_pos.x, chest_pos.z) if get_floor != null else -INF
 		scull.clock(BM.wrap_pi(s.yaw - s.att_yaw), s.att_yaw_rate, s.att_steer > 0.5, s.heft_still(), s.surface_tread_blend > 0.3 or bp > 0.01 or s.jet_want > 0.1, chest_pos.y - under, dt)
 		swim_pose = scull.pose(swim_pose, self, get_floor, dt); swim_pose["scull"] = scull.fingers; _fl_swept += scull.swept
+	if people_swim and turn_heft and ways_on:
+		ways.swim(Basis(Vector3.UP, s.att_yaw).inverse() * (s.wish as Vector3), not scull.on and s.surface_tread_blend < 0.3 and bp <= 0.01 and not (s.jets and s.jet_lead) and _ways_room(s, get_floor, query, dt) and not _act_live(s), s.get_speed(), dt)
+		swim_pose = ways.pose(swim_pose, self, get_floor, dt)
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
 	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in
