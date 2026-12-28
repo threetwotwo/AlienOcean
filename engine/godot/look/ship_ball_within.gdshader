@@ -14,6 +14,6 @@ void fragment() {
 	float net = caustic_net(wpos * 1.6, 1.6, water_sun_w, 0.02, TIME); float high = smoothstep(0.35, 0.95, up.y);
 	vec3 c = soft * (light_k * high * max(net - 0.7, 0.0) + seat_k * exp(-max(at.y - seat_y, 0.0) * 22.0));
 	float t = (line_y - at.y) / min(r.y, -1e-3); vec3 q = at + r * t; float off = abs(length(q.xz) - line_r), px = max(fwidth(length(q.xz)), 1e-4);
-	float seen = (r.y < -0.02 && t > 0.0) ? smoothstep(0.010 + px * 1.5, 0.004, off) * smoothstep(0.35, -0.25, q.z / line_r) : 0.0; float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(-d, n), 0.0, 1.0), 5.0);
+	float seen = (r.y < -0.02 && t > 0.0) ? smoothstep(0.010 + px * 1.5, 0.004, off) * smoothstep(0.35, -0.25, q.z / line_r) * smoothstep(1.40, 1.20, length(eye)) : 0.0; float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(-d, n), 0.0, 1.0), 5.0);
 	ALBEDO = water_exposure * c + line_colour * line_k * seen * f;
 }
