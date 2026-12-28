@@ -53,3 +53,36 @@ def test_a_turrets_wall_goes_down_outside_the_clear_eye():
     foot = 1.10; D = C['eyes'][0]['shells']['dome']['V']; D[:64, :2] *= foot; D[:64, 2] = -0.07 * r      # (its foot wider than the turret, a little down it: as the cowfish's)
     W, _ = near.orbit_skin(C, V, np.ones(len(V), bool), 1.0, np.zeros(len(V), bool)); rho = np.hypot(W[:, 0], W[:, 1]) / r; low = behind & (W[:, 2] / r < -0.07) & (W[:, 2] / r > -0.25); far = behind & (V[:, 2] < -0.9 * r)
     assert low.any() and (rho[low] > foot - 0.02).all() and np.abs(W[far] - V[far]).max() < 0.02 * r, (rho[low], np.abs(W[far] - V[far]).max() / r)
+
+
+BROW = dict(over=0.34, high=0.16, turn=-5)
+
+
+def test_a_brow_covers_the_top_of_the_eye():
+    """Gary 28 Dec on the boxfish: "in real life the brows are a tiny bit more pronounced and cover the top of the eyes": its edge runs nearly straight over the ball, lies on it, is as thick as said, and falls to the snout"""
+    C, V, e, turn, r, rise = ring(); on = np.ones(len(V), bool); N = np.tile([0, 0, 1.0], (len(V), 1)); W, _ = near.orbit_skin(C, V, on, brow=BROW, N=N); bare, _ = near.orbit_skin(C, V, on); edge = e < 1.01; X, Y, Z = W.T / r; top = edge & (np.abs(turn - 90) < 25)
+    assert abs(Y[top].mean() - 0.66) < 0.03 and np.ptp(Y[top]) < 0.12 and Y[top & (X < 0)].mean() < Y[top & (X > 0)].mean() - 0.01      # (the snout lies toward -x)
+    assert (Z[edge] > near._dome(np.hypot(X, Y)[edge], rise)).all() and Z[top].max() + 0.6 * BROW['high'] < Z[np.abs(turn - 90) < 25].max() < Z[top].max() + 1.2 * BROW['high']
+    low = (turn > 190) & (turn < 350); assert np.allclose(W[low], bare[low]) and np.allclose(W[e > near.ORBIT_OUT[1] + 0.01], V[e > near.ORBIT_OUT[1] + 0.01])
+
+
+def test_a_brow_is_round_from_the_rim_itself_on():
+    """the opening's rim lies a little inside the eye's own circle; begun at the circle the brow had a step under its edge, and dark stitches in it"""
+    C, V, e, turn, r, rise = ring(); q = np.radians(90.0); rho = np.r_[np.arange(0.93, 1.0, 0.018), np.arange(1.0, 1.1, 0.02)]; t = np.radians(np.arange(0, 360, 5)); P = np.concatenate([np.stack([a * np.cos(t), a * np.sin(t), 0 * t], 1) for a in rho] + [V[e > 1.12] / r]) * r
+    W, _ = near.orbit_skin(C, P, np.ones(len(P), bool), brow=BROW, N=np.tile([0, 0, 1.0], (len(P), 1))); mid = [k * len(t) + 18 for k in range(len(rho))]; Y, Z = W[mid, 1] / r, W[mid, 2] / r; steep = np.degrees(np.arctan2(np.diff(Y), np.diff(Z)))      # along the brow's middle, from the rim up: how far the skin has turned
+    assert (np.diff(steep) > -4).all() and steep[0] < 30 and (np.diff(Z) > 0).all()
+
+
+def test_a_brow_on_the_roofs_edge_is_a_ridge_on_the_roof():
+    """a cowfish's eye stands at the edge of the flat roof of its box: skin only pushed outward there was a loose sheet over the eye, dented in the middle"""
+    C, V, e, turn, r, rise = ring(); V = V.copy(); a = np.abs(turn - 90); roof = a < 60; q = (e - 1)[roof]; fall = np.cos(np.radians(a[roof] * 1.5)); V[roof] = np.stack([np.cos(np.radians(turn[roof])) * (1 + q * (1 - fall)), np.sin(np.radians(turn[roof])) * (1 + q * (1 - fall)) + 0.03 * q, -q * fall], 1) * r
+    N = np.tile([0, 0, 1.0], (len(V), 1)); N[roof] = np.stack([0 * fall, np.sin(fall * np.pi / 2), np.cos(fall * np.pi / 2)], 1); W, _ = near.orbit_skin(C, V, np.ones(len(V), bool), brow=BROW, N=N); mid = (a < 8) & (e > 1.05) & (e < 1.5)
+    assert 0.12 * r < (W[mid, 1] - V[mid, 1]).max() < 1.1 * BROW['high'] * r and (W[mid, 2] - V[mid, 2]).max() > 0.2 * r      # up off the roof as far as it is thick (it stood up more than twice that, a lump beside the horn), and out over the eye
+
+
+def test_a_brows_words_are_known(tmp_path):
+    import glob, json, os, pytest; from creature_maker.record import adapt
+    D = json.load(open(sorted(glob.glob(os.path.join(os.path.dirname(__file__), '..', 'records', '*.json')))[0])); p = str(tmp_path / 'r.json')
+    def said(brow): D['record']['eye'] = dict(D['record'].get('eye') or {}, brow=brow); json.dump(D, open(p, 'w')); return adapt(p)['eye']['brow']
+    assert said(dict(BROW, _origin='read on photos')) == BROW
+    with pytest.raises(ValueError): said(dict(up=1))

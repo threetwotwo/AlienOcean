@@ -47,6 +47,9 @@ ORBIT_LEAN, ORBIT_LIP = (0.055, 0.14), (0.045, 0.15)      # DEFAULT (eye radii; 
 ORBIT_CREST, ORBIT_OUT = (1.05, 1.17), (1.30, 1.85)      # DEFAULT (eye radii from the eye's middle; under, over): where it stands highest, where the head's own skin goes on
 ORBIT_FOLD = (0.0, 0.035, 1.45, 0.13)      # DEFAULT (eye radii): the fold between that skin and the forehead: its depth under and over the eye, where it lies, its half width
 ORBIT_NOTCH = (0.045, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low (never past the clear eye's own foot: there one looked in behind it, clownfish, 27 Dec), and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
+BROW = dict(over=0.3, high=0.15, turn=0.0)      # DEFAULT (eye radii, eye radii, degrees), read only where a record names a brow (record.eye.brow): how far its edge lies down over the ball, how thick it stands on it, how its edge rises toward the snout
+BROW_EVEN = 0.4         # DEFAULT (eye radii): the way the head falls away under a brow is read this evenly: point by point it pinched the brow where a horn's foot rises beside it
+BROW_CORNER, BROW_FROM, BROW_CREST = 8, (0.3, 0.9), 1.12      # DEFAULT: how tight the nearly straight edge of a brow turns into the round of the eye (a power), over what part of the turn it rises to its height (sine over its own line), how near its edge it stands highest (eye radii)
 ORBIT_SEAT = 0.02         # DEFAULT (eye radii): the skin's edge lies this far over the clear eye
 BALL_FALL = 2.5           # DEFAULT: past the clear eye's foot the skin over it comes down no steeper than this (height per radius)
 LEVEL = 0.08              # DEFAULT: skin within this height of the rim (eye radii) lies level with it (a head's flat side)
@@ -293,10 +296,13 @@ def _over_ball(P, e):
     return z, foot
 
 
-def orbit_skin(C, V, on_skin, much=1.0, wall=None):
+def orbit_skin(C, V, on_skin, much=1.0, wall=None, brow=None, N=None):
     """the soft skin round the eye: a lip that thickens toward the ball, turns over its edge and lies ON it, more above than below, and a shallow groove where it runs out over the orbit's bone. Without it the skin
     ended flat at a round hole and the ball stood in it like a glass in a drilled plate (Gary 27 Dec: "not just the look, but their surrounding tissue/base"). Living ones (snappers, butterflyfish, batfish, clownfish):
-    the skin lies in over the ball above, flush under it, with a small corner toward the snout. wall: the points of the socket's own wall, which goes down behind the ball. -> (V, which points it is made of)"""
+    the skin lies in over the ball above, flush under it, with a small corner toward the snout. wall: the points of the socket's own wall, which goes down behind the ball.
+    brow: a shelf of skin over the eye (BROW): its edge runs nearly straight across the top of the ball and stands out over it, so the eye looks out from under it. The bony box of a boxfish or a cowfish ends in one over
+    each eye (20 close-ups of each, 28 Dec; Gary: "in real life the brows are a tiny bit more pronounced and cover the top of the eyes").
+    N: the skin's own normals: a brow grows out of the skin it stands on, so where the head turns away over the eye (a cowfish's roof) it is a ridge on that, not a loose sheet. -> (V, which points it is made of)"""
     V = V.copy(); made = np.zeros(len(V), bool)
     for e in C['eyes']:
         c, n, r = np.asarray(e['c'], float), np.asarray(e['n'], float), float(e['r']); up = np.array([0, 1.0, 0]); up = up - (up @ n) * n; up /= np.linalg.norm(up); d = V - c; h = d @ n; flat = d - h[:, None] * n; rho = np.linalg.norm(flat, axis=1) / r
@@ -306,9 +312,19 @@ def orbit_skin(C, V, on_skin, much=1.0, wall=None):
         fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
         run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, np.maximum(-h[k] / r - LEVEL, 0)), rho[k])      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip
         s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((run - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
-        lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
-        out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((run - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
-        V[k] += r * (out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way); made[k] = True
+        lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); lip = much * mix(ORBIT_LIP)
+        if brow:
+            w = dict(BROW, **brow); up_ = np.sin(np.arctan2(a, way @ fwd) - np.radians(w['turn'])); edge = ((1 - lean) ** -BROW_CORNER + (np.maximum(up_, 0) / (1 - w['over'])) ** BROW_CORNER) ** (-1 / BROW_CORNER)
+            q = np.clip((up_ - BROW_FROM[0]) / (BROW_FROM[1] - BROW_FROM[0]), 0, 1); q = q * q * (3 - 2 * q); lean, crest = 1 - edge, crest + (BROW_CREST - crest) * q
+        foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(lip, foot + 0.01); edge_ = s(1.0, crest)
+        if brow: lip = lip * (1 - q) + (foot + w['high']) * q; on = np.ones(len(k), bool) if wall is None else ~wall[k]; th = np.arctan2(a, way @ fwd); d_, j = cKDTree(np.stack([np.cos(th[on]), np.sin(th[on])], 1)).query(np.stack([np.cos(th), np.sin(th)], 1), k=min(48, int(on.sum()))); rim_ = np.minimum(rho[k][on][j].min(1), 1.0); edge_ = edge_ * (1 - q) + np.sqrt(np.clip(1 - (1 - np.clip((run - rim_) / (crest - rim_), 0, 1)) ** 2, 0, 1)) * q      # (a brow's edge is as round as it is thick, from the rim itself on, which lies a little inside the eye's own circle: begun at the circle it had a step in it, a row of dark stitches)
+        out = (foot + (lip - foot) * edge_) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((run - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
+        go = out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way
+        if brow and N is not None:      # (the two ways, out of the skin and along it to the eye, turned with the skin: the edge itself still goes down on to the ball)
+            t = cKDTree(V[k]); d_, j = t.query(V[k], k=min(120, len(k)), distance_upper_bound=2.5 * BROW_EVEN * r); on = np.isfinite(d_); g = np.exp(-(np.where(on, d_, 0) / (BROW_EVEN * r)) ** 2) * on
+            fall = np.arctan2(np.maximum((N[k] * way).sum(1), 0), np.maximum(N[k] @ n, 0.05)); fall = (g * fall[np.where(on, j, 0)]).sum(1) / g.sum(1) * q * s(1.0, crest)
+            up_, in_ = go @ n - foot * np.sin(fall) ** 2 * (1 - s(crest, end)), (go * way).sum(1); go = (up_ * np.cos(fall) - in_ * np.sin(fall))[:, None] * n + (up_ * np.sin(fall) + in_ * np.cos(fall))[:, None] * way
+        V[k] += r * go; made[k] = True
         if ball:                 # where the skin falls away behind the eye the ball stood through its own lid (a cowfish's, whose eye is higher than the roof of its box; the front of a squirrelfish's brow): it is laid over the ball there
             on = rho[k] > 1.0 if wall is None else ~wall[k]; o = k[on]; z, foot = _over_ball(V[o], e); q = z + ORBIT_SEAT * r - (V[o] - c) @ n; q = np.maximum(q, 0)
             V[o] += (q * q / (q + ORBIT_SEAT * r) * (1 - s(crest, end))[on])[:, None] * n
@@ -466,7 +482,7 @@ def build(C, V0, form, face):
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
     floor = np.zeros(len(V0)); floor[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
-    if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL)
+    if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL, getattr(form, 'EY', {}).get('brow'), vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS]))
     held = held | eyed; VN = vnormals(V, faces)
     # a slit's rim is skin and wears the skin's own way round. Shared with the lining behind it, which looks the other way, a rim that lies flat at the slit's two ends faced inward beside a row that faces out,
     # and the light in between ran over one thin face from dark to white: a bright splinter at both ends of every shut gill (moon wrasse and trevally from very near, 28 Dec)
@@ -503,6 +519,8 @@ def build(C, V0, form, face):
 
 SHORE = 0.012          # NUM (x the fish's length): from the lips, the gill slit's edges and the eye's rim out to here a point goes only part of the way back to its paint: over the slit lies the map of the other shore
 
+STUCK = 1e-4          # NUM (x the fish's length): a point that ends farther than this from its place on the painted patches has lost its way
+
 
 def paint_stays(C, V0, V, faces, uv, tags, up, free):
     """the corners' places on the map, led back to where the coat was painted. A map is painted on the cage as it stands, each of its faces a flat patch; the close-up level's points are then laid on the
@@ -527,7 +545,16 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
         m = np.where(good & (far > 1e-5) & (step > 0.01))[0]
         if not len(m): break
         q1 = q[m] + step[m, None] * np.einsum('nij,nj->ni', back[k[m]], P[m] - foot(q[m], k[m])); k1, out = patch(q1); f1 = _along(P[m] - foot(q1, k1), T[k1]); go = (out < 1e-3) & (f1 < far[m]); w = m[go]; q[w], k[w], far[w] = q1[go], k1[go], f1[go]; step[m] = np.where(go, np.minimum(2 * step[m], 1.0), 0.5 * step[m])
-    way = np.zeros((len(V), 2)); way[v] = q - q0; go = np.zeros(len(V)); go[v] = np.asarray(free, float)[v]; turn = lambda u: 0.5 * float((u[:, 0] * np.roll(u[:, 1], -1) - u[:, 1] * np.roll(u[:, 0], -1)).sum()); ks = [k for k, t in enumerate(tags) if t in SKIN_TAGS and go[faces[k]].any()]; own = {k: np.asarray(uv[k], float) for k in ks}; area = {k: turn(own[k]) for k in ks}
+    m = np.where(good & (far > STUCK))[0]
+    if len(m):      # one that began right on the edge between two patches and was sent over it from the wrong one finds no way on: it looks at every patch about it instead (three stood still in a row that went, and the spot at the root of the boxfish's tail had teeth)
+        near_ = find.query(q0[m], k=min(48, len(U)))[1]; w = _nearest(P[m][:, None], X[near_]); d = np.linalg.norm(np.einsum('nki,nkic->nkc', w, X[near_]) - P[m][:, None], axis=2); j = d.argmin(1); n = np.arange(len(m)); k1 = near_[n, j]
+        q1 = np.einsum('ni,nic->nc', w[n, j], U[k1]); f1 = _along(P[m] - foot(q1, k1), T[k1]); go = f1 < far[m]; w = m[go]; q[w], k[w], far[w] = q1[go], k1[go], f1[go]
+    way = np.zeros((len(V), 2)); way[v] = q - q0; lost = np.zeros(len(V), bool); lost[v] = far > STUCK
+    if lost.any() and not lost[v].all():      # (and one with no foot on any patch, over a ridge between two, goes as the points round it go)
+        i, j = np.array([(f[a], f[a - 1]) for k, f in enumerate(faces) if tags[k] in SKIN_TAGS for a in range(len(f))]).T; there = np.zeros(len(V), bool); there[v] = True; m = there[i] & there[j]; i, j = i[m], j[m]; A = csr_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(len(V),) * 2)[lost]; known = there & ~lost
+        for _ in range(60):
+            n = np.asarray(A @ known.astype(float)).ravel(); q_ = np.asarray(A @ (way * known[:, None])); w = np.where(lost)[0][n > 0]; way[w] = q_[n > 0] / n[n > 0, None]; known[w] = True
+    go = np.zeros(len(V)); go[v] = np.asarray(free, float)[v]; turn = lambda u: 0.5 * float((u[:, 0] * np.roll(u[:, 1], -1) - u[:, 1] * np.roll(u[:, 0], -1)).sum()); ks = [k for k, t in enumerate(tags) if t in SKIN_TAGS and go[faces[k]].any()]; own = {k: np.asarray(uv[k], float) for k in ks}; area = {k: turn(own[k]) for k in ks}
     laid = lambda k: own[k] + go[faces[k], None] * way[faces[k]]
     for n in range(40):      # (where a face would turn over its corners go half as far, and half again: the lid's edge stands on another curve than the painted one)
         bad = [k for k in ks if turn(laid(k)) * area[k] <= 0.04 * area[k] ** 2]
@@ -536,6 +563,15 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
     uv = list(uv)
     for k in ks: uv[k] = laid(k)
     m = go[v] == 1; p99 = lambda a: round(float(np.percentile(a, 99)) * 100, 3) if len(a) else 0.0; return uv, dict(slid=p99(far0[m]), left=p99(far[m]), short=int((~m).sum()), of=len(v))      # (% of the fish; short: those that went less than the whole way)
+
+
+def _nearest(P, X):
+    """the place on each triangle X (..., 3 corners, 3) nearest to the point P (..., 3), as shares of its corners (..., 3)"""
+    e = np.stack([X[..., 1, :] - X[..., 0, :], X[..., 2, :] - X[..., 0, :]], -2); g = np.einsum('...ic,...jc->...ij', e, e); r = np.einsum('...ic,...c->...i', e, P - X[..., 0, :]); det = np.maximum(g[..., 0, 0] * g[..., 1, 1] - g[..., 0, 1] ** 2, 1e-30)
+    s, t = (g[..., 1, 1] * r[..., 0] - g[..., 0, 1] * r[..., 1]) / det, (g[..., 0, 0] * r[..., 1] - g[..., 0, 1] * r[..., 0]) / det; best = np.stack([1 - s - t, s, t], -1); far = np.where(best.min(-1) >= 0, -1.0, np.inf)
+    for i, j in ((0, 1), (1, 2), (2, 0)):      # (outside it: the nearest place on one of its edges)
+        d = X[..., j, :] - X[..., i, :]; u = np.clip(((P - X[..., i, :]) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-30), 0, 1); w = np.zeros(best.shape); w[..., i], w[..., j] = 1 - u, u; f = np.linalg.norm(X[..., i, :] + u[..., None] * d - P, axis=-1); m = f < far; best[m], far[m] = w[m], f[m]
+    return best
 
 
 def _along(d, T):
