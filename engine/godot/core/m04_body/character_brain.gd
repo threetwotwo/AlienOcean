@@ -134,8 +134,10 @@ var _reflex_first := ""          # (tactile) the hand felt first
 var _reflex_stroke_sup := false
 var _reflex_spin := 0.0
 const LOOKS_DOWN := 1.05          # rad under her look, swimming: still seen
+const STAYS_LIVE := 3.4            # s an animal keeps her look before a still thing in the middle of the picture may take it
 const DWELL_REEF := 4.4           # s she stays on a coral or a stone at most
 const LOOKS_AWAY := 3.0
+const LOOKS_AWAY_STILL := 9.0       # s, the same for what never moves: a coral seen is seen
 const CORNER := Vector3(3.0, 6.0, 1.40)      # m: nearer than x a moving thing is noticed z rad to the side, from y on only as far as any other
 const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
 const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
@@ -416,17 +418,17 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		exertion += (eff - exertion) * BM.expk(1.0 / (2.5 if eff > exertion else 9.0), sdt)
 		goal_freq = maxf(goal_freq, 0.21 + 0.26 * exertion)
 		goal_amp = maxf(goal_amp, 1.0 + 0.45 * exertion)
-		if BEATS and mode != "swim" and ctx.get("beat") is Dictionary:      # on land her steps give the pace as before; the beat only says where in a breath a foot comes down
+		if beats and mode != "swim" and ctx.get("beat") is Dictionary:      # on land her steps give the pace as before; the beat only says where in a breath a foot comes down
 			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead"))); _beat_n = _lock_n; _beat_w = 0.5 * _lock_w
-		elif BEATS and ctx.get("beat") is Dictionary: goal_freq = _beat_goal(goal_freq, 0.21 + 0.26 * eff, ctx.beat, sdt)
+		elif beats and ctx.get("beat") is Dictionary: goal_freq = _beat_goal(goal_freq, 0.21 + 0.26 * eff, ctx.beat, sdt)
 		else:
 			_beat_n = 0; _beat_w = move_toward(_beat_w, 0.0, sdt / BEAT_IN)
 			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
-		if BEATS: goal_amp = _own_breath(goal_amp, eff)
+		if beats: goal_amp = _own_breath(goal_amp, eff)
 	var prev_phase := breath_phase
 	var breath_freq: float = breath_freq_spring.step(goal_freq, 1.1, sdt)
 	var breath_amp: float = breath_amp_spring.step(goal_amp, 1.1, sdt)
-	breath_phase += breath_freq * sdt if exact or not BEATS else minf(breath_freq * _pace(ctx, breath_freq, sdt), BREATH_MOST) * sdt
+	breath_phase += breath_freq * sdt if exact or not beats else minf(breath_freq * _pace(ctx, breath_freq, sdt), BREATH_MOST) * sdt
 	if breath_phase >= 1.0:
 		breath_phase -= floorf(breath_phase)
 		breath_cycle_count += 1
@@ -622,7 +624,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 					mem.last_dist = d
 			if mem.cooldown > 0.0 and not is_current and not strong_intent: continue
 			# FIX (28 Dec 2026): with the camera on one fish she stared at it for as long as it stayed there. After a full look (it leaves a long cooldown) her eyes go elsewhere for LOOKS_AWAY s, then come back
-			if not exact and not is_current and mem.cooldown > (10.5 if is_living else 16.0) - LOOKS_AWAY: continue
+			if not exact and not is_current and mem.cooldown > (10.5 - LOOKS_AWAY if is_living else 16.0 - LOOKS_AWAY_STILL): continue
 			var cand_side := _side_from_yaw(signed_yaw)
 			var opposite := last_gaze_side != 0 and cand_side != 0 and cand_side == -last_gaze_side
 			var near_ref := (9.0 if is_fauna else 4.0) if mode == "deck_walk" else 9.0
@@ -667,8 +669,9 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 
 	# her own look: she lets go of the coral she has seen, and nothing calm draws her away before she is done
 	var own_w := _cl(_f(own.get("w")), 0.0, 1.0) if not exact else 0.0
+	var ended := ""       # the look that ends in this step
 	if own_w > 0.5:
-		if active_focus != null and own_eyes(): _record_focus_end(active_focus, true, head_pos); active_focus = null; focus_hold_timer = 0.0
+		if active_focus != null and own_eyes(): ended = str(active_focus.id); _record_focus_end(active_focus, true, head_pos); active_focus = null; focus_hold_timer = 0.0
 		if active_focus == null: head_turn_cooldown = maxf(head_turn_cooldown, 0.25)
 	# central attention arbitration
 	focus_hold_timer = maxf(0.0, focus_hold_timer - sdt)
@@ -691,7 +694,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			var mem := _get_or_create_memory(active_focus.id)
 			mem.seen_sec += sdt
 			if (mem.seen_sec >= md and breath_inflection) or mem.seen_sec >= md + 3.0:
-				_record_focus_end(active_focus, true, head_pos)
+				ended = str(active_focus.id); _record_focus_end(active_focus, true, head_pos)
 				active_focus = null
 				focus_hold_timer = 0.0
 				scan_beat_timer = 1.05 + (breath_cycle_count % 3) * 0.22
@@ -700,6 +703,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		active_focus = null
 		scan_beat_timer = 0.85
 
+	# FIX (28 Dec 2026, beside the clownfish in the garden): the best sight of this step was picked while she still looked at it, so the look that had just ended was taken up again at once and she stared at one coral for as long as the camera pointed that way
+	if not exact and best_poi != null and str(best_poi.id) == ended: best_poi = null
 	# sound orienting reflex (not during objective focus or its settle)
 	var sound_accepted := false
 	if not objective_active and objective_post_cooldown <= 0.0 and best_sound != null and best_sound_score > 0.045 and sound_cooldown <= 0.0 and not active_turning:
@@ -741,6 +746,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			# the head back the very next tick (a one-tick turn to the knock, kind cooldowns spent). The sound gets the
 			# same 0.85 s a look gets before an intent switch may take over.
 			intent_switch = false
+		# FIX (28 Dec 2026): the middle of the picture always lies on some coral, and that took her eyes off a clownfish an arm away after 0.85 s. A child stays with what lives
+		if not exact and intent_switch and active_focus.kind in ["fauna", "kora", "vessel"] and not (_b(best_poi.get("moving")) or best_poi.get("kind") in ["fauna", "kora", "vessel"]) and active_focus.dwell < STAYS_LIVE: intent_switch = false
 		var can_switch: bool = active_focus != null and not active_focus.isSound and focus_hold_timer <= 0.0 and bid != active_focus.id and best_poi_score > current_score * (1.0 + config.focusHysteresis) + 0.05
 		var start_kind := "intent" if (intent_switch or best_poi_intent) else "free"
 		if not exact and start_kind == "free" and (no_focus_ready or can_switch):
@@ -974,7 +981,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		# (natural touch, J78 head) how far a limb reflex's glance holds the look now (0..1), and where: the swim head's own
 		# look-about at rest gives way to it, so the head turns to what a hand goes for before the hand goes
 		"reflexGlance": reflex_glance_spring.x if not exact else 0.0, "reflexGlancePos": _reflex_glance_last if not exact else null,
-		"lookDir": BM.nrm(look_dir_spring.x), "lookW": look_w if BEATS and not exact else 0.0,
+		"lookDir": BM.nrm(look_dir_spring.x), "lookW": look_w if beats and not exact else 0.0,
 		"headTiltRad": _cl(head_tilt, -0.055, 0.055) + _f(own.get("tilt")), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
 		"idleHipShift": idle_hip_shift, "anticipationCrouch": 0.0, "anticipationLean": ready_lean,
 		"touchL": touch_out.L, "touchR": touch_out.R,
@@ -1018,6 +1025,7 @@ func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: f
 ## and fell beside them. Now whatever motion she makes tells her breath its beat (body_rig _breath_beat): {turns: beats so far, hz, at: where in a beat her muscles press, w}, and she breathes OUT as they press, in as her
 ## limbs come back, as swimmers, rowers and runners do. The motion leads, for the water sets its pace; hanging still nothing presses, and her breath leads her hands and feet as before.
 static var BEATS := OS.get_environment("AO_GIRL_BREATH") != "0"      # 0 = before
+var beats := BEATS            # this one breathes so (body_rig.gd _beats: the girl's own body, not the stand-in the letting go is measured on)
 const BEAT_IN := 0.5               # s: a motion takes her breath over so softly
 const BEAT_CLOSE := 0.55           # s in which her breath makes up for what it is off the beat
 const PACE := Vector2(0.40, 2.10)  # she lingers at the end of a breath, or takes a quick one, at most so much
@@ -1052,7 +1060,7 @@ func _pace(ctx: Dictionary, freq: float, dt: float) -> float:
 
 ## Something startles her, or her fingers meet something for the first time: her breath catches. how: 0..1
 func catch_breath(how := 1.0) -> void:
-	if catch_t >= 0.0 and catch_t < CATCH.y or exact or not BEATS: return
+	if catch_t >= 0.0 and catch_t < CATCH.y or exact or not beats: return
 	catch_t = 0.0; catch_k = _cl(how, 0.0, 1.0)
 
 ## one deep breath and a long way out, beginning now (small_moments.gd)

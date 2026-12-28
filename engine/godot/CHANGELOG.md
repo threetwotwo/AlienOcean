@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
+- What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
+- Root (senses): in every place read from a record she saw NOTHING; `adapters/godot/brain_senses.gd` 0.2.0 asks two groups, `observe_subjects` (every animal) and `her_sights` (corals, great trees, Atlas); `her_ears` is what she hears. Brain (`core/m04_body/character_brain.gd`): what moves close by is noticed from the corner of the eye; a look that ends is over (`ended`: the best sight had been picked while she still looked at it, so she stared at one coral as long as the camera pointed that way); an animal keeps her look for 3.4 s before a still thing may take it.
+- Root (head): hanging still her head played a look-about of its own and only her eyes followed the brain; now `lookDir`, `lookW` lead it.
+- Root (breath): the clock was tied to an old arm clock nobody sees; now the strokes she is seen to swim lead it (`_beat_goal`, `body_rig.gd` `_breath_beat`), and effort sets pace and depth. The suit breathes with her (`suit_cloth.gd` LUNG, BELLY; `girl_model.gd` PACK_LUNG).
+- `core/m04_body/small_moments.gd` 0.1.0: the seven moments. `foot_water.gd`, `hip_lead.gd`: `more`, for what is laid on top.
+- Setting off from rest her hands stopped dead for two ticks (thrown back 11 mm in a tick) before the stroke: the pull began where the arm is and did not know how it moves. `body_rig.gd` PO_GOES (`AO_GIRL_TAKE=0` = before).
+- Test: `tests/test_girl_life.gd` L1 to L8.
+
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
 - What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
 - A level's `"stones"` may say `"sand_shade"` (0.8 when left out): how much of a rock's baked shade the sand on it takes (`scene_place.gd` stone_sand_shade, `blockout_level.gd`). The calm garden says its own `"sand"` colour now, measured in linear light beside the ground.

@@ -12,7 +12,7 @@ extends RefCounted
 const BM := preload("res://core/m04_body/body_math.gd")
 const HipLead := preload("res://core/m04_body/hip_lead.gd")
 const D := PI / 180.0
-const PAUSE := Vector2(2.2, 6.0)        # s from one to the next
+const PAUSE := Vector2(1.4, 4.4)        # s from one to the next
 const FIRST := 2.4                      # s at rest before the first
 const COMES := 0.7                      # s ... so softly she is free for them
 const GOES := 0.42                      # s ... and so quickly she is not

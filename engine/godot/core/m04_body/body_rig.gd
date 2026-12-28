@@ -1807,6 +1807,8 @@ var _br_cad := 0.0
 var _br_four: Array[float] = []     # s, the last steps' intervals
 var _br_arm_hz := 0.0
 
+## her breath leads and is led on her own body only: Thalassa's stand-in, which the letting go is measured on (J71), keeps its old clocks
+func _beats() -> bool: return CharacterBrain.BEATS and people_swim
 ## (28 Dec 2026) the beat of whatever motion she makes now, for her breath (character_brain.gd BEATS): she breathes out as her muscles press. null: nothing presses (she hangs still, or her jets carry her)
 const BEAT_AHEAD := 0.64          # of her stroke: her hands take the water at 0.70 (AS_ELBOW); her breath turns a little before them
 const BEAT_WAYS := 0.96           # ... of the strokes back and to the side (water_ways.gd: they press from 0)
@@ -1992,7 +1994,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var hx: Transform3D = skel["head"]
 	skel["head"] = Transform3D(Basis(cx, -ext - BR_NOD * es) * hx.basis, hx.origin)
 	# shoulders: each clavicle turns up about its inner end; the arm is carried with the shoulder
-	var shrug := lerpf(0.0018, BR_SHRUG, up_w) * es * (lerpf(lerpf(BR_SHRUG_K.x, BR_SHRUG_K.y, ex), 1.0, float(scull.w) if scull.on else 0.0) if CharacterBrain.BEATS else 1.0)      # (bringing herself round her hands need her shoulders)
+	var shrug := lerpf(0.0018, BR_SHRUG, up_w) * es * (lerpf(lerpf(BR_SHRUG_K.x, BR_SHRUG_K.y, ex), 1.0, float(scull.w) if scull.on else 0.0) if _beats() else 1.0)      # (bringing herself round her hands need her shoulders)
 	for sd in ["l", "r"]:
 		var cl: Transform3D = skel["clavicle_" + sd]
 		var sh: Vector3 = skel["upperarm_" + sd].origin
@@ -2014,7 +2016,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	skel["breath_scale"] = sc
 	var c1: Transform3D = skel["spine_03"]
 	var st1: Vector3 = c1 * (sternum_l * sc.spine_03)
-	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.25) if CharacterBrain.BEATS else Vector2.ZERO
+	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.25) if _beats() else Vector2.ZERO
 	breath_dbg = {"sternum": st1 - st0, "depth": depth, "signal": e, "up_w": up_w, "ext": ext, "shrug": shrug}
 # ============================================================== breath master clock (END)
 
@@ -3547,6 +3549,11 @@ const PO_OWN_SPAN := 1.0                       # rad: (r3c) the pull hands her a
 # holds it there through the tip; critique r9 fault 1)
 const SF_GLIDE_V := Vector2(0.5, 1.2)          # m/s: (swim r10) let go, the stream holds her arms on the trail from the first speed to the second (critique r9 fault 1 (c): over 1.5 m/s they stay in the stream)
 const PO_POLE := Vector3(0.30, 0.05, 0.30)     # (swim r10) her push-off's pull: its elbow's pole (m toward her back, m out) and the share of the pull over which the elbow turns there from its own side
+# FIX (28 Dec 2026, her hands stopped dead the moment she set off): the pull begins where the arm IS, and knew nothing of how it MOVES. A hand on its way through its scull
+# (0.3 m/s, floating 2 cm behind its aim) got an aim that sprang those 2 cm in one tick, and the stroke's tone fed that spring forward as a speed of 1 m/s: the hand was thrown back for two
+# ticks, stood still, then the stroke began. Now the arm goes on the way it goes and that way dies out over PO_GOES
+static var PO_GOES := 0.0 if OS.get_environment("AO_GIRL_TAKE") == "0" else 0.16     # s (0 = as before)
+const PO_MOST := 1.2                           # m/s: no more of it than this
 const PO_REACH := 0.45                         # (swim r10) of the pull: by here her arm has reached out to the pull's finish (a press: the elbow opens as the hand sweeps back; lerped over the whole pull the bent hover arm swept its hand down past her hip with the elbow still bent and out, hand-on-hip from the front at 0.23-0.30 s, J71 front_hoh_n)
 const PO_BACK := 0.25                          # rad: (swim r10) her push-off's pull ends with the arms along her flank this far behind her line (the pull's finish: on screen they lie behind the trunk as she tips, critique r7 fault 1a)
 var _pd := {}                                  # side -> the arm's state (world: elbow, wrist and their speeds; the shoulder and the drawn pose last step)
@@ -3701,7 +3708,7 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	# (J71 hover raise_lo 34.93 -> 34.98 at 20 Hz, st_front_45 33.9 -> 34.1 / 34.4 -> 34.8; 1 on Thalassa's arm)
 	k_tone /= arm_k; k_rest /= arm_k
 	if st == null or absf(t_now - (st.t as float) - dt) > dt * 0.5 + 1e-4 or sh.distance_to(st.sh) > maxf(0.5, 9.0 * dt):
-		st = {"e": te, "w": tw, "ev": v0, "wv": v0, "sh": sh, "tw": tw, "te": te, "t": t_now - dt}
+		st = {"e": te, "w": tw, "ev": v0, "wv": v0, "sh": sh, "tw": tw, "te": te, "t": t_now - dt, "born": t_now}
 	var sh0: Vector3 = st.sh
 	var tw0: Vector3 = tw if aim_cut else st.tw
 	var te0: Vector3 = te if aim_cut else st.te
@@ -3710,7 +3717,7 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	# the arm against the water for that tick while she carried on (0.8 m/s: the wrist 3.5 cm behind its aim after one 20
 	# Hz tick, 0.3 cm at 120 Hz). A cut aim keeps her shoulder's speed: it is hers
 	if aim_cut and not thalassa_exact and not take_stale_fault:
-		tw0 = tw - (sh - sh0); te0 = te - (sh - sh0)
+		tw0 = tw - (sh - sh0) - (st.get("gw", Vector3.ZERO) as Vector3) * dt; te0 = te - (sh - sh0) - (st.get("ge", Vector3.ZERO) as Vector3) * dt     # (and the arm's own way: PO_GOES)
 	var vsh := (sh - sh0) / dt
 	var vtw := (tw - tw0) / dt
 	var vte := (te - te0) / dt
@@ -4552,12 +4559,12 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if not thalassa_exact:
 		# (breath master clock) the stroke's pull falls as the exhale begins, the kick's beat on the inhale's start, a
 		# whole number of strokes / kicks per breath: the tempo wobbles above give way to the breath's own pace
-		if s.jets or CharacterBrain.BEATS:
+		if s.jets or _beats():
 			# (her jets, 27 Dec 2026, stress B61) while she gets her breath back her hands and feet scull faster too, and slow down with it. Held at their resting pace the lock to her breath
 			# pulled with all it had, fell behind, and let the kick run half a turn off its stroke for 6 s
 			var pant := lerpf(clampf(float(brain_out.get("breathRate", 0.0)) / TAU / JET_PANT, 1.0, 2.2), 1.0, clampf(active_stroke, 0.0, 1.0)); arm_rate *= pant; kick_rate *= pant
 		var led := 0.0
-		if CharacterBrain.BEATS:      # (28 Dec 2026) this clock moved her arms once; now her real stroke gives it its pace, so that all that still listens to it (her idle hands, the pull's sound) comes with the stroke that is seen
+		if _beats():      # (28 Dec 2026) this clock moved her arms once; now her real stroke gives it its pace, so that all that still listens to it (her idle hands, the pull's sound) comes with the stroke that is seen
 			# (taken over softly: at once, a fall into the water backing jolted her trunk, stress B27c; and ahead only: back and aside her hips still roll a little on it, and led by the stroke that roll went against her legs, test_girl_hips H3)
 			var bt = _breath_beat(s); var bw: float = float(bt.w) * (1.0 - smoothstep(0.0, 0.05, float(ways.w))) if bt != null and not scull.on else 0.0; _led = move_toward(_led, bw, dt / 0.8); led = minf(_led, bw)
 			if bt != null: arm_rate = lerpf(arm_rate, TAU * float(bt.hz) * tempo, led); kick_rate = lerpf(kick_rate, 2.0 * TAU * float(bt.hz) * (1.0 + sin(total_time * 0.41 + 2.1) * 0.045), led)
@@ -5017,8 +5024,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# One step per rig step now, in the context she is mostly in (ground walk blend 0.5); the other pose reuses it.
 		brain_ctx["checkLineOfSight"] = sense.get("checkLineOfSight") if sense != null else null
 		brain_ctx["effort"] = clampf(0.45 * active_stroke + 0.55 * maxf(sprint_blend, _jet_work), 0.0, 1.0)     # breath drive (see the brain)
-		if CharacterBrain.BEATS: brain_ctx.effort = clampf(brain_ctx.effort + 0.30 * (scull._go if scull.on else 0.0) + 0.25 * ways.w * (1.0 - active_stroke) + 0.12 * clampf(s.vel.y / 1.5, 0.0, 1.0) * active_stroke, 0.0, 1.0)      # turning herself round, swimming back or to the side and climbing are work too
-		if CharacterBrain.BEATS: var bt = _breath_beat(s); if bt != null: brain_ctx["beat"] = bt
+		if "beats" in brain: brain.beats = _beats()
+		if _beats(): brain_ctx.effort = clampf(brain_ctx.effort + 0.30 * (scull._go if scull.on else 0.0) + 0.25 * ways.w * (1.0 - active_stroke) + 0.12 * clampf(s.vel.y / 1.5, 0.0, 1.0) * active_stroke, 0.0, 1.0)      # turning herself round, swimming back or to the side and climbing are work too
+		if _beats(): var bt = _breath_beat(s); if bt != null: brain_ctx["beat"] = bt
 		brain_ctx["cadenceHz"] = _br_arm_hz; brain_ctx["cadenceLock"] = clampf(1.0 - s.ground_walk_blend * 2.0, 0.0, 1.0)     # (breath clock)
 		if s.ground_walk_blend >= 0.5 and not brain_out.is_empty():
 			brain_swim = brain_out
@@ -5473,6 +5481,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# PD_HANDOFF_S (the pull's clock runs on from where the tip left it)
 			var po_rel := 1.0
 			var po_cut := false
+			var arm_goes := false
 			if pt < 0.0 and _po_tip.has(side):
 				var po_el: float = total_time - float(_po_tip[side].t)
 				if pd_on > 0.0 and po_el >= 0.0 and po_el < PD_HANDOFF_S and float(_po_tip[side].own) > 1e-3:
@@ -5509,9 +5518,15 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					var st_f: Dictionary = _pd[side]
 					var f_sh: Vector3 = st_f.sh
 					_po_from[side] = {"w": _pd_local(st_f.w - f_sh + sh, chest_pos, body_right, body_axis_y, body_belly), "e": _pd_local(st_f.e - f_sh + sh, chest_pos, body_right, body_axis_y, body_belly)}
+					if PO_GOES > 0.0 and people_swim and not thalassa_exact and total_time - float(st_f.get("born", 0.0)) > 0.3:     # (an arm that was only just put there has no way of its own)
+						var f_v := (sh - f_sh) / clampf(_pd_frame if _pd_frame > 0.0 else dt, 1e-4, 0.25); st_f["gw"] = ((st_f.wv as Vector3) - f_v).limit_length(PO_MOST); st_f["ge"] = ((st_f.ev as Vector3) - f_v).limit_length(PO_MOST)
+						_po_from[side].merge({"vw": _pd_local(st_f.gw, Vector3.ZERO, body_right, body_axis_y, body_belly), "ve": _pd_local(st_f.ge, Vector3.ZERO, body_right, body_axis_y, body_belly), "t": clampf(_pd_frame if _pd_frame > 0.0 else dt, 1e-4, 0.25)}); arm_goes = true
 				if _po_from.has(side):
 					var pf_w := _pd_world(_po_from[side].w, chest_pos, body_right, body_axis_y, body_belly)
 					var pf_e := _pd_world(_po_from[side].e, chest_pos, body_right, body_axis_y, body_belly)
+					if _po_from[side].has("vw"):
+						var pf_g := PO_GOES * (1.0 - exp(-float(_po_from[side].t) / PO_GOES)); pf_w += _pd_world(_po_from[side].vw, Vector3.ZERO, body_right, body_axis_y, body_belly) * pf_g; pf_e += _pd_world(_po_from[side].ve, Vector3.ZERO, body_right, body_axis_y, body_belly) * pf_g
+						if _sa_back <= 0.0: _po_from[side].t += clampf(_pd_frame if _pd_frame > 0.0 else dt, 1e-4, 0.25)
 					var pf_u := (pf_w - sh).normalized()
 					var pf_off := (pf_e - sh) - pf_u * (pf_e - sh).dot(pf_u)
 					var po_pole := sh + body_back * PO_POLE.x + body_right * (side * PO_POLE.y)
@@ -5584,7 +5599,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var sc0: float = _pd_sc.get(side, 1.0)     # (swim r10) the scull's share last step: the take-up starts as it rises, from the glide's hold too
 				_pd_sc[side] = pd_scull
 				var k0: float = _pd_kt.get(side, PD_K.x)     # (swim r10) her tone on the arm last step
-				var aim_cut := false     # the aim jumps (its speed is not fed forward this step)
+				var aim_cut := arm_goes     # the aim jumps (its speed is not fed forward this step)
 				# (swim r9) let go, her take-up into the float is slow (PD_TAKE.y: the arms drift up into the neutral body
 				# posture, then the scull comes in); taking the stick, a stroke's is quick (PD_TAKE.z), from where the arm is
 				var tk_slow := not thalassa_exact and pd_strong < PD_TAKE.x and sf_passive > 0.5
@@ -7743,7 +7758,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		walk_ctx["checkLineOfSight"] = sense.get("checkLineOfSight") if sense != null else null
 		walk_ctx["effort"] = clampf((float(loco.speed) - 0.2) / 3.0 + (0.25 if s.shore_is_airborne else 0.0), 0.0, 1.0)
 		walk_ctx["cadenceHz"] = _breath_cadence(pw_steps if pw_w >= 1.0 else int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0; walk_ctx["cadenceAhead"] = 0.5 if people_walk != "" else 0.0     # (breath clock)
-		if CharacterBrain.BEATS and _br_cad > 0.0: walk_ctx["beat"] = {"turns": float(_br_steps) + minf(_br_step_age * _br_cad, 1.0), "hz": _br_cad, "at": 0.0, "w": 1.0}      # on land: as a foot comes down
+		if _beats() and _br_cad > 0.0: walk_ctx["beat"] = {"turns": float(_br_steps) + minf(_br_step_age * _br_cad, 1.0), "hz": _br_cad, "at": 0.0, "w": 1.0}      # on land: as a foot comes down
 		_moment(s, walk_ctx, w_right, w_fwd, sdt)
 		bo = brain.update(sdt, walk_ctx)
 		_brain_fresh = true

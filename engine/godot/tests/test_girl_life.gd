@@ -19,27 +19,32 @@ class Water:
 class Fish extends Node3D:
 	var at := Vector3.INF
 	func observe_subject(_eye: Vector3, _look: Vector3) -> Dictionary: return {"pos": at, "radius": 0.12, "id": "a", "name": "a test fish", "calm": 1.0} if at.is_finite() else {}
+class Reef extends Node3D:
+	var at := Vector3.INF; var eye := Vector3.ZERO
+	func sights_move() -> void: pass
+	func sights() -> Array: return [{"id": "coral_a", "kind": "coral", "label": "coral", "pos": at, "r": 0.5, "want": 0.8}] if at.is_finite() else []
 ## SHARD=1..4: only that part of the girls (four at once take a third of the time)
-const ALL := ["ahead", "up", "back", "aside", "sprint", "still", "land", "fish", "ear", "off"]
+const ALL := ["ahead", "up", "back", "aside", "sprint", "still", "land", "fish", "ear", "off", "reef"]
 const END := 60.0
 static var WAYS: Array = ALL.filter(func(n: String) -> bool: return OS.get_environment("SHARD") == "" or n in PARTS[int(OS.get_environment("SHARD")) - 1])
-const PARTS := [["ahead", "up", "off"], ["back", "aside", "fish", "ear"], ["still", "sprint"], ["land"]]
-var girls := {}; var fish := Fish.new(); var water := Water.new(); var t := 0.0; var bad := 0
+const PARTS := [["ahead", "up", "off"], ["back", "aside", "fish", "ear"], ["still", "sprint"], ["land", "reef"]]
+var girls := {}; var fish := Fish.new(); var near_fish := Fish.new(); var reef := Reef.new(); var water := Water.new(); var t := 0.0; var bad := 0
 func _say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += 0 if ok else 1
 
 func _initialize() -> void:
 	Engine.physics_ticks_per_second = 60; root.add_child(fish); fish.add_to_group("observe_subjects")
+	root.add_child(near_fish); near_fish.add_to_group("observe_subjects"); root.add_child(reef); reef.add_to_group("her_sights")
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(20, 1, 20); cs.shape = bx; b.add_child(cs); b.position = Vector3(360, 3.9, 0); root.add_child(b)
 	for i in WAYS.size():
 		var g := ActorRig.new(); root.add_child(g); var land: bool = WAYS[i] == "land"; g.spawn(Vector3(ALL.find(WAYS[i]) * 60.0, 4.45 if land else -60.0, 0), not land)
 		girls[WAYS[i]] = {"rig": g, "u": -1.0, "at": [], "cyc": [], "deep": [], "moments": [], "was": "", "len": {}, "off": 0.0, "knock": 0.0, "hands": {}, "elbow": 0.0, "wrist": 0.0, "head": [], "miss": [], "caught": 0.0, "gone": -1.0, "set": -1.0, "busy": 0, "saw": -1.0}
 		if WAYS[i] == "off": g.brig.moments.only = "hand"
-		if WAYS[i] in ["fish", "ear"]: g.senses = load("res://adapters/godot/brain_senses.gd").new(); g.senses.tree = self
+		if WAYS[i] in ["fish", "ear", "reef"]: g.senses = load("res://adapters/godot/brain_senses.gd").new(); g.senses.tree = self
 
 func _physics_process(dt: float) -> bool:
 	for n: String in girls:
 		var q: Dictionary = girls[n]; var g: ActorRig = q.rig; var k = Packet.new(); var r = g.brig; var on := t > 3.0 and t < 40.0
-		if (n in ["fish", "ear", "off"] and t > 24.0): continue
+		if (n in ["fish", "ear", "off", "reef"] and t > 24.0): continue
 		match n:
 			"ahead": if on: k.move = Vector2(0, 1)
 			"up": if on: k.move = Vector2(0, 1); k.cam_pitch = 0.6
@@ -47,10 +52,13 @@ func _physics_process(dt: float) -> bool:
 			"aside": if on: k.move = Vector2(1, 0)
 			"sprint": if on: k.move = Vector2(0, 1); k.thrust = 1.0 if t > 20.0 else 0.0; r.jets_push = false
 			"fish": var a := lerpf(1.0, -1.0, clampf((t - 12.0) / 10.0, 0.0, 1.0)); fish.at = g.eye_point() + Vector3(sin(a) * 2.6, -0.2, -cos(a) * 2.6) if t > 8.0 else Vector3.INF
+			"reef":      # beside the clownfish in the garden: a coral in the middle of the picture, the fish an arm away a little lower
+				var e := g.eye_point() if t < 1.0 else reef.eye; reef.eye = e; reef.at = e + Vector3(-0.15, -0.30, -3.2); near_fish.at = e + Vector3(0.10 + 0.12 * sin(t * 1.7), -0.60, -1.25)
+				if g.senses.camera == null: g.senses.camera = Camera3D.new(); root.add_child(g.senses.camera); g.senses.camera.position = e + Vector3(0, 0.4, 2.5)
 			"ear": if absf(t - 9.0) < dt * 0.6: g.hear("ship", g.eye_point() + Vector3(-3.0, 0.0, 0.8), 0.95)
 			"off": if q.set < 0.0 and t > 8.0 and r.moments.kind != "" and r.moments.x > 1.2 and not r.moments.arms.is_empty(): q.set = t
 		if n == "off" and q.set > 0.0: k.move = Vector2(0, 1)
-		if n in ["fish", "ear"]: r.moments.on = false
+		if n in ["fish", "ear", "reef"]: r.moments.on = false
 		g.tick(dt, k, water, t)
 		var bo: Dictionary = r.brain_out; var s: Dictionary = g.pose.skel; q.cyc.append(float(bo.breathCycle) + float(bo.breathPhase)); q.deep.append(r.lungs.x)
 		# ---- her strokes: where in a breath her hands begin to press
@@ -68,6 +76,7 @@ func _physics_process(dt: float) -> bool:
 		var hd := -(s.head as Transform3D).basis.orthonormalized().z; q.head.append(rad_to_deg(atan2(-hd.x, -hd.z)))
 		if n == "fish" and t > 11.0 and t < 22.0: q.miss.append(Vector2(rad_to_deg(absf(wrapf(atan2(hd.x, -hd.z) - atan2(fish.at.x - g.eye_point().x, -(fish.at.z - g.eye_point().z)), -PI, PI))), 1.0 if str(bo.get("focusKind")) == "fauna" else 0.0))
 		if n == "fish" and q.saw < 0.0 and t > 8.0 and str(bo.get("focusKind")) == "fauna": q.saw = t - 8.0
+		if n == "reef" and t > 3.0: var w_ := str(bo.get("focusKind")); q.miss.append(w_); q.gone = q.gone + dt if w_ == "coral" else 0.0; q.set = maxf(q.set, q.gone)
 		if n == "ear" and t > 9.0: q.caught = maxf(q.caught, float(bo.get("breathCatch", -1.0)))
 		# ---- her arms
 		if n in ["still", "land", "off"] and t > 3.0 and (q.set < 0.0 or t < q.set + 1.5):      # (after that her strokes have her arms)
@@ -82,7 +91,10 @@ func _physics_process(dt: float) -> bool:
 	_judge(); print("girl life: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0); return true
 
 func _a_minute(q: Dictionary, a: float, b: float) -> float: return (float(q.cyc[int(b * 60)]) - float(q.cyc[int(a * 60)])) * 60.0 / (b - a)
-func _depth(q: Dictionary, a: float, b: float) -> float: var p: Array = q.deep.slice(int(a * 60), int(b * 60)); return p.max() - p.min()
+## how deep she breathes: the middle one of the depths of 6 s pieces (a sigh, once in half a minute, is not how she breathes)
+func _depth(q: Dictionary, a: float, b: float) -> float:
+	var d := []; for k in int((b - a) / 6.0): var p: Array = q.deep.slice(int((a + k * 6.0) * 60), int((a + k * 6.0 + 6.0) * 60)); d.append(p.max() - p.min())
+	d.sort(); return d[d.size() / 2]
 
 func _judge() -> void:
 	var some := func(names: Array) -> Array: return names.filter(func(n: String) -> bool: return girls.has(n))
@@ -94,7 +106,7 @@ func _judge() -> void:
 	if girls.has("still"):
 		var st: Dictionary = girls.still; var sp: Dictionary = girls.sprint; var calm := _a_minute(st, 20.0, 50.0)
 		_say(calm >= 10.0 and calm <= 16.0, "L2 hanging still: %.0f breaths a minute (10 to 16)" % calm)
-		_say(_depth(sp, 32.0, 44.0) >= 1.5 * _depth(st, 20.0, 32.0), "L2 her breath after a sprint is %.2f times as deep as at rest (1.5)" % [_depth(sp, 32.0, 44.0) / maxf(0.01, _depth(st, 20.0, 32.0))])
+		_say(_depth(st, 14.0, 44.0) > 0.02 and _depth(sp, 26.0, 44.0) >= 1.5 * _depth(st, 14.0, 44.0), "L2 her breath after a sprint is %.2f times as deep as at rest (1.5)" % [_depth(sp, 26.0, 44.0) / maxf(0.01, _depth(st, 14.0, 44.0))])
 		_say(_a_minute(sp, 52.0, 59.0) < 19.0, "L2 twelve seconds after the sprint: %.0f breaths a minute (under 19)" % _a_minute(sp, 52.0, 59.0))
 		var turns := []; for i in range(1, st.cyc.size()): if floorf(st.cyc[i]) > floorf(st.cyc[i - 1]) and i > 600: turns.append(i / 60.0)
 		var long := []; for i in range(1, turns.size()): long.append(turns[i] - turns[i - 1])
@@ -104,6 +116,8 @@ func _judge() -> void:
 		for v: Vector2 in see: on += int(v.y); near += 1 if v.y > 0.0 and v.x < 25.0 else 0
 		_say(girls.fish.saw >= 0.0 and girls.fish.saw <= 3.0 and on > see.size() / 2, "L4 the fish is seen %.1f s after it came (3) and looked at in %d of %d ticks (more than half)" % [girls.fish.saw, on, see.size()])
 		_say(near >= on * 0.8 and on > 0, "L4 her head is with her eyes: within 25 degrees of it in %d of %d ticks (4 of 5)" % [near, on])
+	if girls.has("reef"):
+		var see: Array = girls.reef.miss; _say(girls.reef.set <= 8.0 and see.count("fauna") >= see.size() * 0.3, "L4 a coral in the middle of the picture and a fish an arm away: %.1f s on the coral at most (8), %d of %d ticks on the fish (3 of 10)" % [girls.reef.set, see.count("fauna"), see.size()])
 	if girls.has("ear"):
 		var ear: Array = girls.ear.head; var was: float = ear[int(8.9 * 60)]; var most := 0.0
 		for i in range(int(9.0 * 60), int(11.0 * 60)): most = maxf(most, wrapf(float(ear[i]) - was, -180.0, 180.0))
