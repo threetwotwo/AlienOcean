@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The flashlight fish in its living colours, and fins that are as clear as in life (28 Dec, fish maker thread; Gary: "Check more photo references", card "Only the flashlight fish"; "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see: the flashlight fish is dark copper with a black head and black fins, a dark eye with one thin copper ring, and its lamp glows under the eye. Until now it was a flat black shape. No place has it yet; the First Cave is its home.
+- WHY it took a second go: its colours had been read off one flash photo. Now they come from many living ones in different light (measured only, none is in the game).
+- LAMP: in a low sun the lamp's own mesh threw a shadow far too big and blackened the fish. Mended in `fish/creature_school.gdshader`.
+- FINS, in the maker, for every fish built from now on: a fin the record reads as clear comes out clear. Three causes: a floor that held every back, belly and tail fin half solid; rays laid in a clear skin as rods, which flickered through it; side and belly fins painted in stripes, clear beside solid. No fish in the game changes by this until it is built again.
+- NEW, off unless a fish asks: horns and spines grown from a fish's own skin (boxfish thread), cross-sections that change along the body.
+- Not in: the glassy sweeper; it is being redrawn paler and more silvery.
+
 ## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
 - What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
 - WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.

@@ -144,7 +144,7 @@ def test_a_long_mouth_keeps_its_joint_and_a_light_organ_goes_with_the_eye():
     R0, R = P['record'], living.apply(P, L)['record']; J = R['skeleton']['jawJoint'][0]; assert J < R0['mouth']['seam'][-1][0]
     assert abs(R['jaw']['articular'][-1][0] - J) < 0.02 and abs(R['mouth']['seam'][-1][0] / R['outline']['end'] - L['mouth']['corner'][0]) < 1e-3
     e = R['skeleton']['eye']; s = np.array(R['mouth']['seam']); assert np.hypot(s[:, 0] - e['u'], s[:, 1] - e['y']).min() > e['R']      # the lips do not run into the eye
-    P = json.load(open(os.path.join(os.path.dirname(__file__), '../../maker/records/anomalops_katoptron.json'))); L = json.load(open(os.path.join(LIV, 'flashlightfish.json')))
+    P = json.load(open(os.path.join(os.path.dirname(__file__), 'base/anomalops_katoptron.json'))); L = json.load(open(os.path.join(LIV, 'flashlightfish.json')))
     R = living.apply(P, L)['record']; e = R['skeleton']['eye']; o = np.array(R['light_organ']['outline']); assert len(o) == len(L['organ']) and np.hypot(o[:, 0] - e['u'], o[:, 1] - e['y']).min() > e['R']
 
 

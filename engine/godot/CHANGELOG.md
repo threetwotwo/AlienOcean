@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the flashlight fish redrawn (Gary's card: "Only the flashlight fish")
+- `assets/creatures/anomalops_katoptron_nemo` r2_dec28 (replaces r1_dec22): dark copper, black head and fins, new eye, lamp. School species `flashlightfish`; no place casts it yet.
+- `fish/creature_school.gdshader`: a light organ keeps its true size in the sun's shadow pass (it was drawn as wide as its glow there, and its shadow blackened the whole fish).
+
 ## 0.6.0-dev (28 Dec 2026, big corals thread): sunlight through thin coral, red sea fans with stem and twig, in the calm garden (Gary's card: "Yes, both")
 - What you will see: with the sun behind it, a table coral's thin plates light up warm while its trunk stays solid; the garden's 37 red sea fans show deep red limbs in a lighter mesh, where they were one flat pink.
 - Cause, light: the corals' glow from behind was tied to the distance from the foot, so only the farthest tips had it. Now a coral's file says how thin it is at each point (alpha of its paint, 1 = thick, as in every file until today), measured by rays with the new `tools/reef/kit/thin_paint.py` 0.1.0, and `coral_through` in look/coral_life.gdshaderinc lets the sun through there (life_through .70). Corals whose files say nothing look the same.
