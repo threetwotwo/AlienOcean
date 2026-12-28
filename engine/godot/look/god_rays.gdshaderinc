@@ -1,4 +1,4 @@
-// God rays 1.5.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.6.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -79,29 +79,30 @@ float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec4 soft, float most
 	return 1.0 - k * dark;
 }
 
-// x plain sun at q (d m deep), over a look `wide` m across at the surface. A plain read of the mip that wide, the same on every machine: 1.1.0 asked for 16 x anisotropic reads, a mean along
-// the ray only, which the cloud's renderer (lavapipe) leaves out without a word, so no picture ever showed them, and which cost an M1 up to six times the samples
-float god_gather(vec3 q, float d, float wide) {
+// x plain sun over a stretch of the ray, `len` m of it round its middle q (d m deep), in n looks `wide` m across at the surface; slide: how far the place where its sun came in moves with a metre of
+// the ray. Only that place changes from look to look: how far the net has closed at this depth, the mip and the picture's rim are one for the stretch, and worked out once (until 1.6.0 for every look,
+// which was most of what a look cost). A plain read of the mip that wide, the same on every machine: 1.1.0 asked for 16 x anisotropic reads, a mean along the ray only, which the cloud's renderer
+// (lavapipe) leaves out without a word, so no picture ever showed them, and which cost an M1 up to six times the samples
+float god_gather(vec3 q, float d, vec2 slide, float len, int n, float wide) {
 	if (god_beam_org.w <= 0.0) return 1.0;
-	vec2 e = q.xz + water_sun_w.xz * (d / max(water_sun_w.y, 0.2));
-	vec2 uv = (e - god_beam_org.xy) / god_beam_org.z + 0.5, r = min(uv, 1.0 - uv);
+	vec2 uv = (q.xz + water_sun_w.xz * (d / max(water_sun_w.y, 0.2)) - god_beam_org.xy) / god_beam_org.z + 0.5, r = min(uv, 1.0 - uv);
 	float k = smoothstep(0.0, 0.12, min(r.x, r.y));
 	if (k <= 0.0) return 1.0;
-	vec4 b = textureLod(god_beam_tex, uv, clamp(log2(max(wide / god_beam_k.y, 1.0)), 0.0, 6.0));
-	float u = clamp(log2(max(d, 1e-3) / GOD_D0) / GOD_DSTEP, 0.0, 1.0), net = mix(b.r, b.g, u);
-	float past = max(d - 2.0, 0.0) / GOD_NET_M;
-	net = 1.0 + (net - 1.0) * clamp(d / GOD_D0, 0.0, 1.0) / (1.0 + past * past);
+	float mip = clamp(log2(max(wide / god_beam_k.y, 1.0)), 0.0, 6.0), u = clamp(log2(max(d, 1e-3) / GOD_D0) / GOD_DSTEP, 0.0, 1.0);
+	float past = max(d - 2.0, 0.0) / GOD_NET_M, net = clamp(d / GOD_D0, 0.0, 1.0) / (1.0 + past * past);
 	// the sea's own waves: a = the sun traced through them to the eye's floor, as light, so its mips stay true averages (their mean is 1 at any width). Less near the surface, as the beams have only begun to close
-	float s = god_beam_k.x * d; s /= sqrt(1.0 + s * s);
-	return mix(1.0, net * b.b * (1.0 + (b.a - 1.0) * min(s * god_beam_org.w, 1.0)), k);
+	float s = god_beam_k.x * d; s = min(s / sqrt(1.0 + s * s) * god_beam_org.w, 1.0);
+	vec2 go = slide * (len / (float(n) * god_beam_org.z)); uv -= go * (0.5 * float(n) - 0.5); float f = 0.0;
+	for (int i = 0; i < n; i++) { vec4 b = textureLod(god_beam_tex, uv, mip); f += (1.0 + (mix(b.r, b.g, u) - 1.0) * net) * b.b * (1.0 + (b.a - 1.0) * s); uv += go; }
+	return mix(1.0, f / float(n), k);
 }
 
 // A read is as wide across the ray as along it, and it is the width across that draws the streaks: a ray of sunlight seen toward the sun is a hand or two wide. Read half a metre and more wide, as until 1.4.0,
-// thin streaks melted into one white cone (Gary, 27 Dec, "check photo references": in photos dozens of thin straight ones fan out from the sun). So the reads stand a quarter metre apart, eight a step at most.
+// thin streaks melted into one white cone (Gary, 27 Dec, "check photo references": in photos dozens of thin straight ones fan out from the sun). So the reads stand a quarter metre apart, five a step at most (eight until 1.6.0: 1 % more swing from the side, none toward the sun, and no eye could tell the two pictures of the calm garden apart).
 // Each is .6 of their distance wide: its soft rim reaches the next, so none of the way is left out. (Three narrow reads a step held the strength as well, but the gaps between them drew each streak of the
-// calm garden as a row of dashes.) This keeps 93 % of an exact sum's swing toward the sun and 82 % from the side, where 1.4.0 kept 48 and 41 (tests/test_god_rays.gd G2)
+// calm garden as a row of dashes.) This keeps 93 % of an exact sum's swing toward the sun and 81 % from the side, where 1.4.0 kept 48 and 41 (tests/test_god_rays.gd G2)
 const float GOD_READ_M = 0.25;
-const int GOD_READS = 8;
+const int GOD_READS = 5;
 const float GOD_ACROSS = 0.6;
 
 // lit, open, all (m). cam, dir: Godot world; len_m: the way to the scene; j: where in its step the shade is looked up, 0 to 1
@@ -122,12 +123,9 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 		float thin = exp(-m * god_loss.z), full = exp(-kw * m) * ds, w = full * (1.0 - god_loss.w * (2.0 * thin - thin * thin));
 		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i, soft, (len_m - s0 - ds * j) * ahead), over = length(slide) * ds, f = 0.0;
 		int n = clamp(int(ceil(over / GOD_READ_M)), 1, GOD_READS);
-		if (lit > 0.0) for (int k = 0; k < n; k++) {
-			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
-			f += god_gather(p, max(water_y - p.y, 0.0), max(over / float(n) * GOD_ACROSS, m * god_beam_k.w));
-		}
+		if (lit > 0.0) { vec3 p = cam + dir * m; f = god_gather(p, max(water_y - p.y, 0.0), slide, ds, n, max(over / float(n) * GOD_ACROSS, m * god_beam_k.w)); }
 		// a level may ask for clear water near the eye ("clear"): that takes the even veil off things. Beams and gaps carry none (together they add nothing), so they keep true water
-		sum += vec3(full * lit * (f / float(n) - 1.0) * float(lit > 0.0), w * lit, w); s0 = s1;
+		sum += vec3(full * lit * (f - 1.0) * float(lit > 0.0), w * lit, w); s0 = s1;
 	}
 	return sum;
 }
