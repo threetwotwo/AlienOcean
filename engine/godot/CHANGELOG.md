@@ -3,6 +3,32 @@
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
 - What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big lets go or bursts, a stroke shakes some off, the last small ones soak away. All gone in about three seconds, no two dives the same.
 - New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
+## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
+- What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
+- Cause: Godot takes a material whose vertex() names TIME for a moving thing, whether that line ever runs or not. It works out each corner twice, now and a picture ago, in the depth pass and in a colour pass of its own ("Render Motion Pass"). The corals' and lagoon stones' program carried a sea fan's swaying behind a switch that was off. In a small check in the cloud (a grey ball, one line with TIME in it) both passes took 1.5 to 1.8 times as long.
+- Now the swaying is in the program only where a material joins the water's sway (`WaterSway.join`, `#ifdef SWAYS` in `look/seabed_surface.gdshader`). The garden's swinging fans keep it: they do move.
+- `tests/test_still_programs.gd` (nightly, planted fault): every drawing program with TIME in vertex() must be named there with what it moves. `tests/test_place_speed.gd` PS9 asks the garden itself.
+- The Canyons' sand has the bake and the small programs too (`GroundSplit.lay`, one call for every place). Same picture: `tests/test_place_sand.gd -- --canyons`.
+- The coarse shell sand's grain is on the card once, not once for each sand that wears it (`layered_floor.gd`).
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the garden's sand gets the lagoon's speed-ups
+- What you will see: the same sand, faster. The Mac run of 28 Dec put the calm garden's sand at 5 to 8 of 37 to 40 ms.
+- Cause: the sand's noise baked into a picture (SandBake, 28 Nov) and the smaller programs for plain sand (GroundSplit, 23 Dec) were handed to the lagoon's floor alone. A place built from a picture (ScenePlace: the calm garden and what stands beside it) lays its own sand, and drew it with the one program of the whole ground: 42,700 instructions a pixel on the M1, 22,600 now close by and less further off (`tools/m1_weight`).
+- Now `ScenePlace._cheap_sand` gives both to every sand it lays, and builds all their programs while the place loads. `SandBake.bake_now` bakes without waiting for a picture; `GroundSplit.take(..., outside)` also takes sand beyond the bake. AO_PLACE_SAND=0 = as before.
+- So that it does not happen a fourth time (the lagoon's floor pack lost the bake from PR 501 to 23 Dec, places lost the graphics presets until 25 Dec): `tests/test_place_speed.gd` (nightly, with a planted fault) asks the garden as it stands whether each speed-up is there. `tests/test_place_sand.gd` lays the pictures with and without on each other.
+- A coral past its bumps no longer asks the noise how many it would have (`look/coral_life.gdshaderinc`, found by the garden's coral thread).
+- Before and after are the same picture: .02 to .04 of 255 apart on average, no dot by more than 8, from four places in the garden (`tests/test_place_sand.gd`).
+- The lagoon's small sand programs were built when she first swam up to a piece: 12 at once that the picture waits for, a likely part of the 2 to 3 s freezes of the Mac run (the next run's notes will tell). Now `GameRoot._bake_sand` has them built at the start, one for all pieces of a material (`GroundSplit.all_kinds`; test GS7).
+- `tools/perf_runner/place_time.gd` 0.5.0: `--questions programs` (what the corals' and the sand's own programs cost, piece by piece), "the sand's cut"; `slow_notes.gd` says of each frame over 80 ms what was built in it. mac_session.sh step `garden_programs`.
+
+## 0.6.0-dev (28 Dec 2026, big corals thread): the maps from above draw whole corals again
+- What you will see: nothing by eye. The rock under the lagoon's ledge has its bluer shade back (look check LC1 lagoon_key was 3.7 dE there, limit 3).
+- Cause: since 26 Dec (e57f2683) the maps of the sea floor and of the rock's shade draw lighter copies. The simplifier's error is a mean one: at the 4.7 cm meant for stones, corals were up to 40 cm off and lost a third of their skin, so the light worked out from those maps was wrong.
+- Now: a coral's copy is made at `ShadowCopy.CORAL_ERR` (1.2 cm) and must keep nine tenths of its skin, or the coral is drawn as it is. Stones as before (2.18 to .20 million triangles in the calm garden).
+- Test: SC9 in tests/test_shadow_copy.gd (the old tolerance fails 160 of 168 kinds).
+
+## 0.6.0-dev (28 Dec 2026, fish maker thread): six fish in the film's hand, new eyes
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m31_school/school_species.json` `batfish`, `butterflyfish`, `foxface`; six packs in assets/creatures; tests/test_school.gd holds them to what the other close fish are held to.
 
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
 - What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.

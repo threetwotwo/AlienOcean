@@ -72,15 +72,24 @@ static func _pulled_in(v: PackedVector3Array, nr: PackedVector3Array, ix: Packed
 	return out
 
 const MAP_ERR := 0.047      # m, in the world: the maps' own rule, a quarter of a texel of the sea floor's (SeaFloorMap mesh_lod_threshold; half a texel of RockShade's)
+const MAP_SKIN := 0.9       # a copy for the maps keeps at least this share of the drawn skin's area, or there is none
 ## The drawn mesh with its coat, for the maps from above (SeaFloorMap.MAP_LAYER), or null when there is nothing to win. The engine chose the full mesh of nearly every garden stone there: its first coarser level
-## misses the maps' rule by a few mm, as it did for the shadows
-static func for_maps(mesh: Mesh, s: float) -> ArrayMesh:
+## misses the maps' rule by a few mm, as it did for the shadows.
+## err: MAP_ERR for a stone, CORAL_ERR for a coral. The error the simplifier is given is a mean one: on a stone it holds, on a coral of thin arms and sheets the true one is up to eight times that. With MAP_ERR the
+## lagoon's corals stood in the maps 12 cm off with a third of their skin gone, and the light under its ledge came out yellower (26 to 28 Dec 2026, look check LC1; tests/test_shadow_copy.gd SC9)
+static func for_maps(mesh: Mesh, s: float, err := MAP_ERR) -> ArrayMesh:
 	var out := ArrayMesh.new(); var size := mesh.get_aabb().get_longest_axis_size(); var n := 0; var full := 0
 	for si in mesh.get_surface_count():
-		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(MAP_ERR / s / size, 0); var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
+		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(err / s / size, 0); var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
 		full += a[Mesh.ARRAY_INDEX].size(); n += ix.size(); if ix.is_empty(): return null
 		a[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(a); tool.deindex(); tool.index(); tool.commit(out)      # (only the corners it uses)
-	return out if n < full * 0.8 else null
+	return out if n < full * 0.8 and (err >= MAP_ERR or skin(out) >= skin(mesh) * MAP_SKIN) else null
+
+## The area of a mesh's skin
+static func skin(mesh: Mesh) -> float:
+	var f := mesh.get_faces(); var a := 0.0
+	for i in range(0, f.size(), 3): a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length()
+	return a * 0.5
 
 ## A light solid that lies inside a drawn stone, for looks from the eye (ReefCell.screen): its triangles, corner after corner, true to half of err (m, in the world) and pulled in by all of it
 static func inner(mesh: Mesh, s: float, err: float) -> PackedVector3Array:
