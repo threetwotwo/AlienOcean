@@ -71,6 +71,10 @@ func _rest() -> void:
 	var missed := []; for k in OUTSIDE: var o := Vector3(OUTSIDE[k][0][0], OUTSIDE[k][0][1], OUTSIDE[k][0][2]); var w: Vector3 = v.on_skin(o, -Vector3(OUTSIDE[k][1][0], OUTSIDE[k][1][1], OUTSIDE[k][1][2]).normalized()); if w == Vector3.INF or w.distance_to(o) > 0.32: missed.append([k, w])
 	ok(missed.is_empty(), "S10 each of %d parts outside keeps its own mark %s" % [OUTSIDE.size(), str(missed)])
 	s = Scars.new(); seed(5); for i in 600: s._wait = 0.0; s._calm = 0.0; var q: Array = skin[randi() % skin.size()]; s.touch(q[0], randf() * 4.0, Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 8.0)
+
+	s.marks.clear(); s.clean(); for i in 60: s._wait = 0.0; var q: Array = skin[(i * 97) % skin.size()]; s.touch(q[0], 0.0, Vector3(0, 0, -0.8))
+	var full: int = s.marks.size(); s._calm = 0.0; s.touch(Vector3(0.1, 1.3, 0.5), 4.0, Vector3.ZERO); var top: Array = s.marks.filter(func(m): return m.a > 0.8)
+	ok(full == Scars.MOST and s.marks.size() == Scars.MOST and top.size() == 1 and top[0].at.y > 1.2, "S5 with all %d places taken by scuffs a crash still leaves its mark where it was" % full)
 	var again = Scars.new(); again.retold(s.told()); var same := 0; for z in s.sheets.size(): same += int(s.sheets[z].get_data() == again.sheets[z].get_data())
 	print("-- told again: %d of %d sheets the same" % [same, s.sheets.size()])
 	VesselRig._lived = {} if fault == "forgets" else {v.rec.id: _kept}; var next := _rig(); ok(next.scars.told() == _kept and next.scars.marks.size() > 0 and next._box != null, "S6 the ship in the next place has the same %d scars" % next.scars.marks.size())

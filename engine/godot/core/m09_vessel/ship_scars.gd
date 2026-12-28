@@ -9,8 +9,8 @@ const DRAG := 0.6      # m/s along the rock from which it scratches
 const LONG := 0.52      # m: half a scratch
 ## DEGREES OF DAMAGE (Gary, 28 Dec: "Use them together for varying degrees of damage"): how much paint is gone says how it looks, from scuffed lacquer (0.2) over a few fine lines (0.4) to torn paint and bare metal (0.7 and more). A blow counts by its speed, a scrape by its speed too, and what comes again to the same place adds up.
 const LIGHT := 0.22; const CRASH := 0.95      # paint gone after one blow just felt, and after one at HARD
-const MOST := 48      # places; after that a new knock deepens the nearest: a ship that has lived, never a wreck
-const WORN := 1.20      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const MOST := 48      # places; when all are taken a worse one takes the place of the faintest: the crash you remember stays, the scuff you never saw goes
+const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
 const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
 var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
 var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
@@ -38,13 +38,20 @@ func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:
 	var m := {}; var best := INF; var worn := 0.0
 	for q in marks:
 		worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
-		var d: float = (q.at as Vector3).distance_to(at) + (0.0 if marks.size() >= MOST else 1.0 if (q.along == Vector3.ZERO) != (along == Vector3.ZERO) or absf((q.along as Vector3).dot(along)) < 0.8 and along != Vector3.ZERO else 0.0)
+		var d: float = (q.at as Vector3).distance_to(at) + (1.0 if (q.along == Vector3.ZERO) != (along == Vector3.ZERO) or absf((q.along as Vector3).dot(along)) < 0.8 and along != Vector3.ZERO else 0.0)
 		if d < best: best = d; m = q
 	a *= clampf(1.0 - worn / WORN, 0.08, 1.0)
-	if best < 0.6 * r or marks.size() >= MOST:
+	if best < 0.6 * r:
 		var was: float = m.a; m.a = maxf(m.a, minf(1.0 - (1.0 - float(m.a)) * (1.0 - a), most)); if m.a - was < 0.004 and m.r >= r: return
 		m.r = maxf(m.r, r)
-	else: m = {"at": at, "along": along, "r": r, "a": minf(a, most)}; marks.append(m)
+	else:
+		m = {"at": at, "along": along, "r": r, "a": minf(a, most)}
+		if marks.size() >= MOST:
+			var w: Dictionary = marks[0]
+			for q in marks: if float(q.a) * float(q.r) < float(w.a) * float(w.r): w = q
+			if float(w.a) * float(w.r) >= float(m.a) * float(m.r): return
+			_wipe(w)
+		marks.append(m)
 	_stamp(m)
 
 func _lime(at: Vector3, along: Vector3, r: float, k: float) -> void:
@@ -53,11 +60,19 @@ func _lime(at: Vector3, along: Vector3, r: float, k: float) -> void:
 	if fresh.size() >= FRESH: fresh.pop_front()
 	fresh.append({"at": at, "along": along, "r": r, "k": k})
 
-func _stamp(m: Dictionary) -> void:
+## half its size in the hull's own axes, and the points of the box it reaches
+func _far(m: Dictionary) -> float: return maxf(m.r, minf((1.8 + 1.6 * float(m.a)) * float(m.r), LONG)) if m.along != Vector3.ZERO else float(m.r)
+func _span(m: Dictionary) -> Array: var h: Vector3 = Vector3.ONE * float(m.r) + (m.along as Vector3).abs() * (_far(m) - float(m.r)); return [Vector3i(((m.at - h - LO) / CELL).ceil()).clamp(Vector3i.ZERO, N - Vector3i.ONE), Vector3i(((m.at + h - LO) / CELL).floor()).clamp(Vector3i.ZERO, N - Vector3i.ONE)]
+func _wipe(m: Dictionary) -> void:
+	marks.erase(m); var s := _span(m); var lo: Vector3i = s[0]; var hi: Vector3i = s[1]
+	for z in range(lo.z, hi.z + 1): sheets[z].fill_rect(Rect2i(lo.x, lo.y, hi.x - lo.x + 1, hi.y - lo.y + 1), Color(0.5, 0.5, 0.5, 0.0))
+	for q in marks: _stamp(q, lo, hi)      # what lay beside it stays
+
+func _stamp(m: Dictionary, from := Vector3i.ZERO, to := N) -> void:
 	if sheets.is_empty():
 		for z in N.z: var im := Image.create(N.x, N.y, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); sheets.append(im)
-	var r: float = m.r; var way: Vector3 = m.along; var far := maxf(r, minf((1.8 + 1.6 * float(m.a)) * r, LONG)) if way != Vector3.ZERO else r; var reach := Vector3.ONE * r + way.abs() * (far - r)
-	var lo := Vector3i(((m.at - reach - LO) / CELL).ceil()).clamp(Vector3i.ZERO, N - Vector3i.ONE); var hi := Vector3i(((m.at + reach - LO) / CELL).floor()).clamp(Vector3i.ZERO, N - Vector3i.ONE); var c := Color(way.x * 0.5 + 0.5, way.y * 0.5 + 0.5, way.z * 0.5 + 0.5)
+	var r: float = m.r; var way: Vector3 = m.along; var far := _far(m); var span := _span(m); var lo: Vector3i = span[0].max(from); var hi: Vector3i = span[1].min(to); if lo.x > hi.x or lo.y > hi.y or lo.z > hi.z: return
+	var c := Color(way.x * 0.5 + 0.5, way.y * 0.5 + 0.5, way.z * 0.5 + 0.5)
 	if way.z < 0.0: c = Color(0.5 - way.x * 0.5, 0.5 - way.y * 0.5, 0.5 - way.z * 0.5)      # to and fro is the same scratch
 	for z in range(lo.z, hi.z + 1):
 		for y in range(lo.y, hi.y + 1):

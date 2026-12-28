@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## The ship keeps its scars, in degrees of damage (28 Dec, ships thread; Gary: "Use them together for varying degrees of damage", "How about other parts of the ship")
-- What you will see: where she bumps the ship into rock, it keeps a mark for good. A light touch only scuffs the yellow paint, a hard knock chips it, a crash tears it open down to bare metal; more knocks at one place make it worse. Dragging along a rock leaves scratches, fine when slow, deep when fast. Every part outside can be marked: lamps, engines, arch, tanks, belly, back, tail. The tail fin and rubber only turn pale. The glass stays clear. Fresh marks are pale with the reef's lime, which the sea washes off. After 600 knocks 7 % of the coat has lost much.
+- What you will see: where she bumps the ship into rock, it keeps a mark for good. A light touch only scuffs the yellow paint, a hard knock chips it, a crash tears it open down to bare metal; more knocks at one place make it worse. Dragging along a rock leaves scratches, fine when slow, deep when fast. Every part outside can be marked: lamps, engines, arch, tanks, belly, back, tail. The tail fin and rubber only turn pale. The glass stays clear. Fresh marks are pale with the reef's lime, which the sea washes off. After 600 knocks 2 % of the coat has lost much; when all 48 places are taken, a crash takes the place of the faintest scuff.
 - How, cost and test: engine/godot/CHANGELOG.md.
 
 ## The garden's sea fans and whips swing with the water (28 Dec, garden picture thread; Gary's card on the first film: "Yes, but calmer"; on the calmer film, 28 Dec: "Yes, put them in")
