@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
+- What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.
+- Each species its own way (`engine/godot/fish/eye_ways.gd`): most fish turn both eyes together (butterflyfish, Fritsches and Marshall 2002), a triggerfish each by itself, a hawkfish too (keepers' reports only). How often and how far the others look is an estimate, said there.
+- How: `head_motion.gd` (look, turned, gaze_step, stand), `acting.gd` (STAND in place of LID and BROW), shader `seat_pose`: one field moves the clear ball and the skin, so no gap can open; `eye_turned`: a pupil turned far stays round. No fish has to be packed again.
+- Gone: lids, brows, blinking (24 Dec) and `tools/fish_lids.gd`. `tools/fish_close.gd` AO_CLOSE_HEAD's eighth number is now how far the eye stands out. Test S47 is new.
+
 ## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
 - What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
 - THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
