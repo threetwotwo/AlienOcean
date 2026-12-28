@@ -5,6 +5,12 @@
 - Root (colour): half of a warm and half of a cool tint, over the moon's own kelvin, less the air's yellow, left a neutral grey. `SkyClock.MOON_TINTS` is now the whole colour of each moon's light, and the key light, the clouds and the sea all read it. A mood's `"dull"` (moon_night .4 above, `"under"` .5 below) says how much of the night eye's lost colour stays lost.
 - Root (flakes): every wave mirrored the whole sharp disc in one warm white, far over the film's white at the night eye's exposure. `look/sea_top.gdshader`: the glint takes `water_sun_in` (gold from a low sun, blue from the moon), and by night (`sea_glint_soft`, `WorldRoot.MOON_GLINT`) most of it lies as one calm path held under `GLINT_TOP`. By day with the sun over 40 degrees nothing changes.
 - Root (dotted lines): `look/sea_under.gdshader` widened the disc to a pixel's reach and then took the "top" of it, so an edge crossed in a pixel shone like the disc itself. The "top" is taken first, then the pixel's share. Without a "top" the sum is the same as before.
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
+- `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
+- `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the far sea's test notices its planted fault again
+- `tests/test_far_sea.gd`: the old fault (the sea bent down for an eye under it) no longer shows, not even a hundred times as strong, since today's haze hides the surface long before; the test passed with it. Its fault is now a faint bar laid over the picture, and is caught (11.3 of 255, limit 4; without it 1.4). `nightly.sh` runs it (far_sea_fault).
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): blue hour from below, and the coral trees' sand by night
 - What you will see: just after sunset the water itself glows deep blue, paler and a little rose toward where the sun went down, indigo on the other side; corals and her suit keep their colours. Under the coral trees the sand is no longer lawn green by night.
