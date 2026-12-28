@@ -9,14 +9,14 @@ extends "res://core/m35_lives/shade.gd"
 
 enum Shrimp {CALL, GO, HOP, WALK, PICK, HOME, LET_GO, HIDE}
 const SHRIMP_DOING := ["calling its guests", "looking its guest over", "hopping over to its guest", "walking over its guest", "picking its guest clean", "hopping home", "letting go", "keeping low on its ledge"]
-const CLEAN := {"itch_s": 520.0, "calls_s": [20.0, 60.0], "ends_m": 0.85, "walk": 0.030, "pick_s": [1.6, 6.0], "places": [3, 7], "hop_v": 0.11, "low_s": [6.0, 14.0]}
+const CLEAN := {"itch_s": 520.0, "calls_s": [20.0, 60.0], "ends_m": 0.85, "walk": 0.030, "pick_s": [1.6, 6.0], "places": [3, 7], "hop_v": 0.10, "low_s": [6.0, 14.0]}
 ## Its way round the eye of a fish and back: over the lip, snout, brow, nape, gill cover, cheek: x, degrees round, and what it picks at from there (the open mouth, the eye's rim, the cover's edge). None on the jaws, they move; none that lays the shrimp across the eye, which would hide the fish's face.
 const ROUND := [[0.420, 48.0, 0.480, 86.0], [0.360, 20.0, 0.450, 50.0], [0.265, 32.0, 0.345, 66.0], [0.205, 46.0, 0.17, 80.0], [0.165, 84.0, 0.23, 100.0], [0.255, 116.0, 0.325, 96.0]]
 
 var hold := Vector3.ZERO; var look := Vector3.RIGHT; var before := Vector3.ZERO; var side := 1.0      # where a guest's middle hangs, which way it looks, where it comes from; side: which of its flanks (its own right = +1) is toward the ledge
 var guest := -1; var over := false; var itch := PackedFloat32Array(); var next := 8.0; var stays: Array = []; var still := 0.0; var p2 := {}
 # the shrimp
-var s := 0; var st := 0.0; var q := Vector2.ZERO; var goal := Vector2.ZERO; var head := 0.0; var left := 0; var way_on := 1; var at_ := 0; var pick := 2.0; var want := 0.0; var shift := 1.0; var back := false; var hop := 0.0; var hop_s := 0.6; var called := 0.0; var _shy := 5.0; var _r2 := RandomNumberGenerator.new()
+var s := 0; var st := 0.0; var q := Vector2.ZERO; var goal := Vector2.ZERO; var head := 0.0; var left := 0; var way_on := 1; var at_ := 0; var pick := 2.0; var want := 0.0; var shift := 1.0; var tended := false; var back := false; var hop := 0.0; var hop_s := 0.6; var called := 0.0; var _shy := 5.0; var _r2 := RandomNumberGenerator.new()
 
 func open_house(hold_: Vector3, look_: Vector3, before_: Vector3, side_: float) -> void:
 	hold = hold_; look = look_.normalized(); before = before_; side = signf(side_); p2 = CLEAN.duplicate(); p2.merge(p, true); _r2.seed = 991 + int(_rng.seed)
@@ -57,7 +57,8 @@ func _mind(f: One, dt: float) -> bool:
 		if f.t > 25.0 or over: _gone(false); f.spot = _best(f, false); _to(f, State.SHIFT)
 		elif f.pos.distance_to(hold) < 0.045 and f.vel.length() < 0.05: _to(f, State.POSE); feels.append([f.i, "clean", 1.0, Vector3.ZERO])
 	elif f.state == State.POSE:
-		still += dt; if fmod(f.t, 2.2) < dt and not (over and not _busy()): feels.append([f.i, "clean", 1.0, Vector3.ZERO])
+		still += dt; if tended: tended = false; feels.append([f.i, "tended", 1.0, Vector3.ZERO])
+		if fmod(f.t, 2.2) < dt and not (over and not _busy()): feels.append([f.i, "clean", 1.0, Vector3.ZERO])
 		if over and not _busy() and f.t > 1.0: stays.append([f.i, snappedf(f.t, 0.1)]); f.spot = _best(f, false); f.stay = _stay(f); f.off = _rng.randf_range(-0.5, 0.5); _gone(false); _to(f, State.SHIFT)
 	else: _gone(false)
 	return false
@@ -87,10 +88,10 @@ func _shrimp(dt: float) -> void:
 			if guest < 0: _turn(Shrimp.CALL)
 			elif over: _turn(Shrimp.CALL)
 			elif st > pick:
-				at_ = [0, 0, 4, 5][_r2.randi() % 4]; way_on = 1 if _r2.randf() < 0.5 else -1; left = _r2.randi_range(p2.places[0], p2.places[1]); q = _place(at_); hop = 0.0; hop_s = 0.0; _aim(); head = want; _turn(Shrimp.HOP)
+				at_ = [0, 1, 1, 2][_r2.randi() % 4]; way_on = 1 if _r2.randf() < 0.5 else -1; left = _r2.randi_range(p2.places[0], p2.places[1]); q = _place(at_); hop = 0.0; hop_s = 0.0; _aim(); head = want; _turn(Shrimp.HOP)
 		Shrimp.HOP:
 			hop += dt / maxf(hop_s, 0.3)
-			if hop >= 1.0: pick = _r2.randf_range(p2.pick_s[0], p2.pick_s[1]) * 1.4; goal = q; _turn(Shrimp.PICK)
+			if hop >= 1.0: pick = _r2.randf_range(p2.pick_s[0], p2.pick_s[1]) * 1.4; goal = q; tended = true; _turn(Shrimp.PICK)
 		Shrimp.PICK:      # it turns to what it picks at, and shifts its feet now and then
 			head += clampf(wrapf(want - head, -PI, PI), -1.3 * dt, 1.3 * dt); q = q.move_toward(goal, 0.05 * dt); shift -= dt
 			if shift <= 0.0: shift = _r2.randf_range(0.7, 2.2); goal = q + Vector2(_r2.randf_range(-0.012, 0.012), _r2.randf_range(-0.10, 0.10)); goal = Vector2(clampf(goal.x, ROUND[at_][0] - 0.02, ROUND[at_][0] + 0.02), side * clampf(side * goal.y, deg_to_rad(ROUND[at_][1] - 11.0), deg_to_rad(ROUND[at_][1] + 11.0))); _aim()
@@ -106,7 +107,7 @@ func _shrimp(dt: float) -> void:
 			if st <= dt * 1.5: back = absf(wrapf(ang - head, -PI, PI)) > 1.75      # (a place behind it: it walks there backwards, as shrimps do; turned about, its tail would sweep over the eye)
 			if back: ang += PI
 			head += clampf(wrapf(ang - head, -PI, PI), -2.4 * dt, 2.4 * dt); q += (goal - q) * minf(go * dt * maxf(cos(wrapf(ang - head, -PI, PI)), 0.15) / maxf(run, 1e-5), 1.0)
-			if run < 0.002 or st > 9.0: pick = _r2.randf_range(p2.pick_s[0], p2.pick_s[1]) * (1.7 if at_ == 0 or _r2.randf() < 0.2 else 1.0); goal = q; shift = 1.0; _aim(); _turn(Shrimp.PICK)
+			if run < 0.002 or st > 9.0: pick = _r2.randf_range(p2.pick_s[0], p2.pick_s[1]) * (1.7 if at_ == 0 or _r2.randf() < 0.2 else 1.0); goal = q; shift = 1.0; tended = _r2.randf() < 0.6; _aim(); _turn(Shrimp.PICK)
 			elif over: goal = q; want = head; _turn(Shrimp.PICK)
 		Shrimp.HOME:
 			hop += dt / maxf(hop_s, 0.3); if hop >= 1.0: _turn(Shrimp.CALL)

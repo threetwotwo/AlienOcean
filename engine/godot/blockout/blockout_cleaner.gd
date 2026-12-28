@@ -34,8 +34,8 @@ func tick(dt: float) -> void:
 	var why := "calm"; var at := Vector3.ZERO; var k := 1.0
 	match s:
 		S.HOP, S.HOME, S.LET_GO:
-			var to := _spot(g, mind.q, mind.head) if s == S.HOP else {"p": ledge, "n": up, "dir": face}; var far: float = (to.p - _from.p).length(); if mind.hop_s <= 0.0: mind.hop_s = clampf(far / float(mind.p2.hop_v), 0.5, 1.5)
-			var h: float = clampf(mind.hop, 0.0, 1.0); var e := h * h * (3.0 - 2.0 * h); pos = (_from.p as Vector3).lerp(to.p, e) + (_from.n + to.n as Vector3).normalized() * sin(PI * e) * minf(0.35 * far, 0.05); n = (_from.n as Vector3).slerp(to.n, smoothstep(0.25, 0.95, h)).normalized()
+			var to := _spot(g, mind.q, mind.head) if s == S.HOP else {"p": ledge, "n": up, "dir": face}; var far: float = (to.p - _from.p).length(); if mind.hop_s <= 0.0: mind.hop_s = clampf(1.15 * far / float(mind.p2.hop_v), 0.85, 1.9)
+			var h: float = clampf(mind.hop, 0.0, 1.0); var e := h * h * (3.0 - 2.0 * h); pos = (_from.p as Vector3).lerp(to.p, e) + (_from.n + to.n as Vector3).normalized() * sin(PI * e) * minf(0.5 * far, 0.09); n = (_from.n as Vector3).slerp(to.n, smoothstep(0.25, 0.95, h)).normalized()
 			var ahead: Vector3 = to.p - _from.p; dir = (_from.dir as Vector3).lerp(ahead.normalized(), smoothstep(0.0, 0.25, h)).lerp(to.dir, smoothstep(0.55, 1.0, h)); if s == S.LET_GO: dir = _from.dir.lerp(to.dir, h); why = "fright"      # (a frightened shrimp shoots off backwards)
 			body.afloat = (h > 0.06 or s != S.HOP) and h < 0.94
 		S.WALK, S.PICK:
@@ -43,9 +43,17 @@ func tick(dt: float) -> void:
 		_:
 			host = -1; pos = ledge; n = up; dir = face; body.afloat = false
 			if s == S.HIDE: why = "fright"; at = eye; k = 0.7
+			elif s == S.GO and mind.st > mind.pick - 0.35: why = "fright"; at = mind.fish[g].pos; dir = _toward(at); k = 0.55      # it gathers itself before it leaps
 			elif g >= 0: why = "her"; at = mind.fish[g].pos; dir = _toward(at); k = 0.8
 			elif eye.distance_to(ledge) < 2.2: why = "her"; at = eye; k = 0.6
+	if g >= 0 and school.head != null and mind.fish[g].state == mind.State.POSE: _watched(g, s == S.CALL or s == S.GO)
 	_cling(); body.feel(why, k, at); body.pose(pos, dir, n, dt); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0
+## Its guest's eye goes with it: down to the ledge while it waits, then after the shrimp round its own face, a little late (head_motion.gd eases it).
+const EYE := Vector2(0.31, 75.0)      # where a fish's eye is: lengths ahead of its middle, degrees round
+func _watched(g: int, waits: bool) -> void:
+	var to := Vector3((mind.q.x - EYE.x) * 1.6, (EYE.y - rad_to_deg(absf(mind.q.y))) / 90.0 * 0.28, 0.16 * mind.side)
+	if waits: to = Vector3(-0.1, -0.5, 0.6 * mind.side)
+	school.head.look(g, to)
 func _toward(p: Vector3) -> Vector3: var d := p - ledge; d -= up * d.dot(up); return face.slerp(d.normalized(), 0.6) if d.length() > 0.02 and d.normalized().dot(face) > -0.9 else face
 
 ## Once the fish are drawn: along with the one it stands on.
