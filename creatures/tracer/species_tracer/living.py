@@ -35,6 +35,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   cover          {rear, apex, step} the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
                                     stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all); apex = x where the two gill openings end under the throat: far
                                     forward where the covers' skins are free (snapper), near their lower corner where they have grown to the throat (wrasses: a black slit ran along under the cheek)
+  horns          {name: {line, r, blend}}   horns and spines (creature_maker.horns): line = its middle, [[x, y, z], ...] from inside the body at its foot to its tip (z: off the midline; its twin on the
+                                    right is made), r = half thickness at even places along it, blend = how wide its foot runs out into the skin
   hand           {path: value}      THE PLACE FOR HAND FINISHING: numbers of the record set by whoever finishes this fish, dotted path from the record's top ("skeleton.gills.step", "style.pure",
                                     "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
@@ -219,6 +221,9 @@ def apply(D, LV):
         if C.get('apex') is not None and G.get('interopercle'):     # the bone under the cheek ends there: its points drawn together towards its rear end
             I = G['interopercle']; a, b = min(q[0] for q in I), max(q[0] for q in I); t = min(C['apex'] * SL, b); G['interopercle'] = [[r2(t + (q[0] - a) * (b - t) / (b - a))] + q[1:] for q in I]; G['_origin_apex'] = LV.get('cover_from', src)
         if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
+    if LV.get('horns'):
+        lift = lambda p: up([p[:2]])[0] + [r2(p[2] * SL)]
+        sk['horns'] = {k: dict(line=[lift(p) for p in h['line']], r=[round(v * SL, 3) for v in h['r']], **({'blend': round(h['blend'] * SL, 3)} if h.get('blend') is not None else {}), _origin_living=LV.get('horns_from', src)) for k, h in LV['horns'].items()}
     if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(laid=LV['hand'], why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 

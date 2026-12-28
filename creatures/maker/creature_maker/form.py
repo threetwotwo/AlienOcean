@@ -8,6 +8,7 @@ cage snaps to. Input: the adapted record (record.adapt). Output: a Form object (
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.optimize import lsq_linear
+from . import horns
 
 
 def pch(tab):
@@ -513,6 +514,7 @@ class Form:
         self.LIPS = self._lips(rec)
         self.preop = self._on_cheek(self.preop)
         self.PLATES = self._plates(rec)
+        self.HORNS = horns.read(rec)
 
     # ---- level 1: bone plates. Structure rule: a bone under the skin shapes the skin as ONE surface. Each plate is a patch
     # of the skin with an outline whose stretches are either FREE (the bone's margin shows: gill cover rear edge and
@@ -1708,6 +1710,7 @@ class Form:
 
     def sd_full(self, P, parts=False, cleft=True, lips=True):
         d0 = self.sd_body(P); T, ids, _ = self.plates(P, d0); d = d0 - T - (self.lips(P, d0) if lips else 0.0) - SKIN_OVER
+        if self.HORNS: d = horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin).reshape(d.shape)
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
         # no circumorbital ring here: the orbit's rim is the swelling round the eye (_tissue_eye), which is part of the loft and
         # held inside the half-width + record eye.bulge. A ring laid on top of it (an annulus 0.98-1.46 eye radii, cut square
@@ -1744,7 +1747,9 @@ class Form:
         from skimage.measure import marching_cubes
         O, XEND = self.O, self.XEND
         ya = np.array(O['top'])[:, 1].max() + 0.03; yb = np.array(O['bot'])[:, 1].min() - 0.03; za = np.array(O['hw'])[:, 1].max() + 0.03
-        gx = np.arange(-0.01, XEND + 0.01, hres); gy = np.arange(yb, ya, hres); gz = np.arange(-za, za, hres)
+        xa, xb = -0.01, XEND + 0.01
+        for h in self.HORNS: xa, xb, ya, yb, za = min(xa, h.box[0][0]), max(xb, h.box[1][0]), max(ya, h.box[1][1]), min(yb, h.box[0][1]), max(za, h.box[1][2], -h.box[0][2])
+        gx = np.arange(xa, xb, hres); gy = np.arange(yb, ya, hres); gz = np.arange(-za, za, hres)
         Gd = np.zeros((len(gx), len(gy), len(gz)), np.float32)
         YY, ZZ = np.meshgrid(gy, gz, indexing='ij')
         for k, xv in enumerate(gx):

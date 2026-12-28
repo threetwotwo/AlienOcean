@@ -8,7 +8,7 @@ Designed creases are registered where they are made, so the fold check can tell 
 """
 import numpy as np
 
-SKIN_TAGS = ('body', 'eye', 'mouth', 'cap')
+SKIN_TAGS = ('body', 'eye', 'mouth', 'cap', 'horn')
 INNER_TAGS = ('cavity', 'gill')
 
 

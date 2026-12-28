@@ -15,11 +15,12 @@ Order (each step names what it reads and writes on the builder):
   spans      a row where one cell would span a whole swell of the skin -> B.spans
   small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
+  horn       horns and spines drawn out of the finished skin (only where the record has any) -> B.horns, V, VN
 """
 import os
 import numpy as np
 from ..mesh import CageMesh
-from . import template, eye, mouth, gill, plates, small, spans, finish
+from . import template, eye, mouth, gill, plates, small, spans, finish, horn
 
 
 LOOPS_FEWER = (5, 3)   # DEFAULT: loops tried behind lips whose skin crosses itself with the head's own number
@@ -85,6 +86,11 @@ def commissures(B):
 
 
 def build_cage(form, chart, rec, debug_dir=None):
+    """the cage: the cleanest of those that mouth_tried builds, with the record's horns drawn out of its skin."""
+    B = mouth_tried(form, chart, rec, debug_dir); horn.grow(B); return B
+
+
+def mouth_tried(form, chart, rec, debug_dir=None):
     """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built with the lips at mouth.GAP_THIN, and where its mouth
     is not clean (faces of its loops and lining cross each other at rest, or cross and turn as it opens to the record's gape), also at mouth.GAP, and with fewer loops
     behind the lips (LOOPS_FEWER: ten of them in the 1 % SL between a glassy sweeper's lips and its eye folded over each other as the corner moved) and its columns
