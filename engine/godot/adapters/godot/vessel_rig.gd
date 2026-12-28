@@ -181,6 +181,7 @@ func _hold_back() -> bool:
 		if toward > most: sub.vel -= to / maxf(far, 0.01) * (toward - most); held = most < 0.6
 	return held
 
+var hull_no_floor := true      # (tests plant false)
 ## what the prompt offers (field_kit.gd)
 func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
@@ -199,13 +200,14 @@ func plug_tick(dt: float, _services) -> void:
 	_life(dt + _owed); _owed = 0.0; _each = 1; _wait = 0; _driven = false; _sway0 = _sway1; _sway1 = _stir(); _x0 = _x1; _x1 = frame(); _place()
 	for d in doors: d.shut = girl_aboard()
 	var on := girl_aboard(); var coming: bool = a.kind == "aboard" and a.aboard.vessel == self and a.phase != "leave"      # the view goes to the sub as she sets out for the door, so it never gets caught between her and the hull
-	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0)
+	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0); _exclude(_girl.body.wq, coming and hull_no_floor)      # (while she climbs in the hull is no sea floor to her: she levelled out over its tanks and engines as she does over sand, and could not get down beside it)
 	if a.kind == "aboard" and a.aboard.vessel == self and game.cam != null:      # the view belongs to the aim she really has
 		game.cam.yaw = _girl.body.motor.swimmer.target_yaw; game.cam.pitch = _girl.body.motor.swimmer.target_pitch
 	_turn_view(dt, coming and a.phase != "seated")
 	var own: bool = on and a.phase == "seated" and game.cam != null and game.cam.shot == "first_person"; _eyes_w = move_toward(_eyes_w, 1.0 if own else 0.0, dt / 0.35); _loose(dt); _sway(dt)
 	_grip(on and a.phase == "seated" and int(a.aboard.seat) == 0, dt)
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
+	_low = lerpf(_low, 1.0 if low_lens and a.kind == "aboard" and a.aboard.vessel == self and a.phase in ["to_door", "enter", "leave"] else 0.0, 1.0 - exp(-LOW_RATE * dt))
 
 ## Nobody in it and nobody at it: then it only listens, turns to her and stirs (27 Dec 2026, the calm garden's time check: it took as long as Atlas while she just swam past). It works in every n-th tick, the further she is the seldomer, and in
 ## every one while it makes a gesture; the picture glides from one step to the next as it always does (_process). Its place is worked out only while it turns or drifts. AO_SHIP_THRIFT=0: everything, every tick (tests/test_ship_thrift.gd).
@@ -435,6 +437,10 @@ func _turn_view(dt: float, boarding: bool) -> void:
 	var e := Vector2(wrapf(to.x - _view.x, -PI, PI), to.y - _view.y); var most := SWING * dt; var k := 1.0 - exp(-(3.0 if boarding else 6.0) * dt)
 	_view += Vector2(clampf(e.x * k, -most, most), clampf(e.y * k, -most, most)); _view.x = wrapf(_view.x, -PI, PI)
 
+## While she goes in or out through the floor the lens stands lower than the hull's middle, so one sees her dive under it, come up through the ring and sit down behind the glass: from its place over the stern (28 Dec 2026) she was out of the picture for 2 to 4 s and one looked at an empty ship.
+const UNDER_Y := -0.45      # m over the ship's middle (rec.camera shoulder_y is 1.3)
+const LOW_RATE := 2.2       # 1/s
+var _low := 0.0; var low_lens := true      # (tests plant false)
 func over() -> float: return 0.0 if fault_dash else smoothstep(BENDS.x, BENDS.y, -_view.y)
 var fault_dash := false
 func _follow(f: Dictionary, _t: float) -> Dictionary:
@@ -448,6 +454,7 @@ func _follow(f: Dictionary, _t: float) -> Dictionary:
 	o.radius = lerpf(f.radius, 1.6, w); o.roll = lerpf(f.roll, sub.roll * level, w); o.surface_ceiling_y = f.surface_ceiling_y; o.floor_margin = lerpf(f.floor_margin, 0.6, w)
 	var p: Dictionary = (f.camera_profile as Dictionary).duplicate()
 	for k in c: p[k] = lerpf(float(p.get(k, c[k])), float(c[k]), w)
+	p.shoulder_y = lerpf(float(p.shoulder_y), UNDER_Y, w * _low)
 	o.camera_profile = p
 	return o
 

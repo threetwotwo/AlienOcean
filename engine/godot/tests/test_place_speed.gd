@@ -6,6 +6,7 @@
 ##   PS7 of the pictures of 1024 dots a side and more no more than LOOSE_MB lie unpacked on the card (28 Dec: 355, the ship's, the girl's, and the close fish's colours, whole on purpose; the ground's, rocks' and corals' are packed)
 ##   PS8 on a fine screen the picture is drawn at its share, with mesh detail for the pixels drawn
 ##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
+##   PS10 the water's haze and the sea from below carry no other eye's shafts while none is open (OwnShafts), and corals far off have their short program (ReefCell.far_program)
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
 extends SceneTree
 
@@ -88,8 +89,10 @@ func _run() -> void:
 	var still := {}; const Still := preload("res://tests/test_still_programs.gd")
 	for x: ShaderMaterial in used.keys() + ReefCell._mats:
 		var n := (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file().get_basename()
-		if not Still.MOVES.has(n) and not (n == "seabed_surface" and WaterSway._mats.has(x)) and Still.names_time(x.shader.code): still[n] = still.get(n, 0) + 1
+		if not Still.MOVES.has(n) and not (n == "seabed_surface" and WaterSway._mats.has(x)) and x.shader != SoftLife._pulsing and Still.names_time(x.shader.code): still[n] = still.get(n, 0) + 1
 	_say("PS9", still.is_empty() and not ReefCell._mats.is_empty(), "%d materials, drawn as moving though they stand still: %s" % [used.size() + ReefCell._mats.size(), still])
+	var own := OwnShafts._mats.filter(func(q): var x = q[0].get_ref(); return x != null and "#define OWN_SHAFTS" in x.shader.code).size(); var cells := root.find_children("*", "ReefCell", true, false); var short := cells.filter(func(c): return c._far_worn.has(1)).size()
+	_say("PS10", own == 0 and not OwnShafts._mats.is_empty() and short == cells.size() and short > 0, "%d of %d water programs sum another eye's shafts; %d of %d cells have corals in the short program" % [own, OwnShafts._mats.size(), short, cells.size()])
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
