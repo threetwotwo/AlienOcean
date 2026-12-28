@@ -43,10 +43,9 @@ func _init() -> void:
 	mesh_instance.mesh = ring_mesh(NQ, LEVELS, D0)
 	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
 	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
-	if WARM > 0: OwnShafts.ask(true)
 	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
-	OwnShafts.join(under_mat, SeaTouch.ON); OwnShafts.join(under_map_mat, SeaTouch.ON)
-	if SeaTouch.ON: OwnShafts.join(top_mat, true, false)
+	for m in [under_mat, under_map_mat, top_mat]: SeaTouch.join(m)      # each has a second program, worn while a body breaks the surface
+	if WARM > 0: SeaTouch.wear(true)
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
 	# The underside too (0.2.0): it reads the scene behind it (a body above the water, seen through Snell's window), so it
 	# is drawn in the transparent pass and adds the eye's own water path itself, over the quad's
@@ -110,11 +109,10 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if _drawn < 3 * WARM:      # first both with the shafts summed from another eye (OwnShafts), then with touched water (SeaTouch), then as the game wears them
+	if _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them
 		_drawn += 1
-		if _drawn == WARM: OwnShafts.touch(SeaTouch.ON); OwnShafts.ask(false)
-		if _drawn == 2 * WARM: OwnShafts.touch(false)
-		if _drawn < 3 * WARM: return
+		if _drawn == WARM: SeaTouch.wear(false)
+		if _drawn < 2 * WARM: return
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
 	_side = want; _under = under

@@ -52,5 +52,12 @@ func _process(_d: float) -> bool:
 	var there := is_equal_approx(LagoonWaterField.SURFACE_Y - wr.floor_y, 9.0) and is_equal_approx(wr.cdom, 0.05) and wr.floor_eye_stops() > 0.5
 	WorldRoot.drop_level_water(by); by.free(); var back := _at(12.0, -1.0).distance_to(film0) < 1e-4 and own == [wr.floor_y, wr.cdom, wr.light_neutral_z] and wr.floor_eye_stops() == 0.0
 	print("LF9 its depth, colour and open eye %s, and the lagoon's own again after it: %s" % ["PASS" if there else "FAIL", "PASS" if back else "FAIL"]); ok = ok and there and back
+	var her := Node.new(); WorldRoot.set_level_water({"ev": -0.5, "ev_top": -1.2, "ev_sand": 18.0, "neutral": 20.0}, her); _at(12.0, -8.0); var stops := []
+	for d: float in [19.0, 18.0, 13.0, 9.0]:      # m of water over the ground under her; she is always 8 m down
+		for i in 300: wr.view_adapt(0.0, 1.0 / 30.0, 8.0, d)
+		stops.append(log(wr.exposure / wr._exp0) / log(2.0))
+	WorldRoot.drop_level_water(her); her.free(); for i in 300: wr.view_adapt(0.0, 1.0 / 30.0, 8.0, 1.0)
+	var rises: bool = absf(stops[0] - stops[1]) < 0.01 and stops[2] <= stops[1] and stops[3] < stops[1] - 0.2 and stops[3] > -2.0 and absf(wr._adapt) < 0.01
+	print("LF10 over shallower sand the eye closes, stops over ground 19, 18, 13 and 9 m down: %.2f %.2f %.2f %.2f; the lagoon's eye stays: %s" % (stops + ["PASS" if rises else "FAIL"])); ok = ok and rises
 	print("PASS lagoon finish" if ok else "FAIL lagoon finish"); quit(0 if ok else 1)
 	return true

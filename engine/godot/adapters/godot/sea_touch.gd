@@ -4,7 +4,7 @@
 ##   if SeaTouch.now: SeaTouch.now.move("girl", places: PackedVector3Array, radii: PackedFloat32Array, volumes: PackedFloat32Array, dt, t, water_y: Callable)
 ## and nothing else: how high it splashes, what runs off it, the rings, the V behind it and the white come from how those beads go through the surface.
 ## The water itself is adapters/godot/touch_pool.gd; what is thrown is a list of rows (look/splash_events.gdshaderinc) drawn by look/splash_drops and look/splash_sheet.
-## Asleep (nothing touched the water for a few seconds) it costs nothing: no step, nothing drawn, and the sea wears the programs without it (adapters/godot/own_shafts.gd). AO_SEA_TOUCH=0: never.
+## Asleep (nothing touched the water for a few seconds) it costs nothing: no step, nothing drawn, and the sea wears the programs without it (wear). AO_SEA_TOUCH=0: never.
 class_name SeaTouch
 extends Node3D
 
@@ -56,7 +56,22 @@ static func _ring(around: int, along: int) -> ArrayMesh:
 	for j in along: for i in around: var a := j * (around + 1) + i; ix.append_array([a, a + 1, a + around + 1, a + 1, a + around + 2, a + around + 1])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = u; arr[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m
 
-func _exit_tree() -> void: if now == self: now = null; OwnShafts.touch(false)
+## The sea's materials have two programs each: the plain one, and one with SEA_TOUCH written in, worn only while something touches the water (a third of the sea's work). Both are built while the sea comes in (SeaSurface.WARM).
+static var worn := false
+static var _coats := []      # [WeakRef of the material, its program, the same with SEA_TOUCH]
+static func join(m: ShaderMaterial) -> void:
+	if not ON: return
+	var wet := Shader.new(); wet.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH"); wet.set_meta("made_from", m.shader.get_meta("made_from", m.shader.resource_path))
+	_coats = _coats.filter(func(q): return q[0].get_ref() != null); _coats.append([weakref(m), m.shader, wet])
+	if worn: m.shader = wet
+static func wear(wet: bool) -> void:
+	if wet == worn or not ON: return
+	worn = wet
+	for q in _coats:
+		var m: ShaderMaterial = q[0].get_ref()
+		if m != null and m.shader == q[1 if wet else 2]: m.shader = q[2 if wet else 1]      # (one that a check has given a program of its own keeps it)
+
+func _exit_tree() -> void: if now == self: now = null; wear(false)
 func _enter_tree() -> void: now = self
 
 static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.0 else (2.0 + 3.0 * x - x * x * x) * 0.25      # share of a ball under water, its middle x radii down
@@ -220,7 +235,7 @@ func flush() -> void:
 	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS))
 
 func _wake(on: bool) -> void:
-	awake = on; OwnShafts.touch(on)
+	awake = on; wear(on)
 	if not on: _drops.visible = false; _sheet.visible = false; RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4.ZERO); return
 	if t_ - zero > 600.0: zero = t_; _img.fill(Color(0, 0, 0, 0)); _new = true
 	pool.fresh = true; for id in _bodies: for i in _bodies[id].fed.size(): _settle(_bodies[id], i)

@@ -36,6 +36,26 @@ var film_sat := 1.13
 var film_hue := 0.35
 const FILM_WHITE := Vector3(1.12, 1.0, 1.03)   # the locked picture's own white balance
 var film_white := FILM_WHITE
+## The room the look's film keeps above middle grey, for every place that wears it (28 Dec; look/agx_post.glsl look_film): light of FILM_TOP (5 = 4.8 stops over middle grey, more than sunlit white sand
+## anywhere on the way) is where white begins, whatever stops and contrast a place asks for. The shoulder starts at FILM_FROM of white. AO_FILM_ROOM=0 = the short shoulder before
+const FILM_TOP := 5.0; const FILM_FROM := 0.5; const FILM_KEEP := 0.4
+static var film_room := OS.get_environment("AO_FILM_ROOM") != "0"
+var _room := Vector3.ZERO      # stops, contrast it was worked out for, and the shoulder's softness
+## what the film's contrast makes of a light, before any shoulder
+static func film_light(x: float, ev: float, con: float) -> float: var l := x * pow(2.0, ev); return 0.18 * pow(l * (1.0 + l / 25.0) / (1.0 + l) / 0.18, con)
+## the softness c for which FILM_FROM + c ln(1 + (top - FILM_FROM) / c) is just 1
+static func film_softness(ev: float, con: float) -> float:
+	var top := film_light(FILM_TOP, ev, con) - FILM_FROM; if top <= 1.0 - FILM_FROM: return 1e4      # a film that never gets there needs no shoulder
+	var lo := 1e-3; var hi := 1e4
+	for i in 60:
+		var c := sqrt(lo * hi)
+		if c * log(1.0 + top / c) < 1.0 - FILM_FROM: lo = c
+		else: hi = c
+	return lo
+func _film_room() -> Array:
+	if not film_room or film <= 0.0: return [0.0, 0.0, 0.0, 0.0]
+	if _room.x != film_ev or _room.y != film_con or _room.z <= 0.0: _room = Vector3(film_ev, film_con, film_softness(film_ev, film_con))
+	return [FILM_FROM, _room.z, FILM_KEEP, 0.0]
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 ## mode 3, the veil: the share of every point's light that water and lens spread round it, all of it, with no threshold, so no light is made and
 ## nothing pops in or out as it passes one (WorldRoot, a level's "veil"; 0 = off). Wider than the glare below: air in the picture, not a halo
@@ -136,7 +156,7 @@ func _init_compute() -> void:
 		push_error("bloom.glsl: " + bv.compile_error_compute); return
 	bloom_shader = rd.shader_create_from_spirv(bv)
 	bloom_pipeline = rd.compute_pipeline_create(bloom_shader)
-	ubo = rd.uniform_buffer_create(26 * 16)
+	ubo = rd.uniform_buffer_create(27 * 16)
 
 static func bloom_plan(width: int) -> Array:
 	## [level, sigma in that level's px] per PSF part. Each level halves; the 13-tap chain already blurs ~0.7 px at a level,
@@ -261,6 +281,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
 			godot_film.x, godot_film.y, godot_film.z, godot_film.w,
 			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], react if rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2 else 1.0, bloom_max])
+		f.append_array(_film_room())
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

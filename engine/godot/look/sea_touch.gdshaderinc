@@ -1,7 +1,7 @@
 #ifndef SEA_TOUCH_INC
 #define SEA_TOUCH_INC
 // Reading the touched water (adapters/godot/touch_pool.gd; bubble and splash thread, 28 Dec 2026): the dents, rings, wakes and white that bodies leave on the sea.
-// Only in the programs with SEA_TOUCH written in, which the sea wears while something touches it (adapters/godot/own_shafts.gd); asleep there is nothing of this in it.
+// Only in the programs with SEA_TOUCH written in, which the sea wears while something touches it (adapters/godot/sea_touch.gd wear()); asleep there is nothing of this in it.
 // look/sea_waves takes it in; its white is look/sea_touch_white.gdshaderinc. Frames: island x, y (north), z up.
 global uniform sampler2DArray sea_touch_top : filter_linear_mipmap, repeat_enable;      // height m, slope x, slope y
 global uniform sampler2DArray sea_touch_white : filter_linear, repeat_enable;           // cover, 1 = fresh, how far it was carried x, y m
