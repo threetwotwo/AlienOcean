@@ -26,7 +26,7 @@ func _roof_over(h: float) -> void:
 func _input_at(s: float):
 	if _env("JET", "") == "1": var j = Packet.new(); j.cam_yaw = yaw; j.move = Vector2(0, 1.0 if s > 0.3 else 0.0); j.thrust = 1.0 if s > 1.5 and s < float(_env("OFF", "4")) else 0.0; return j
 	if _env("DIVE", "") == "1":      # up to the surface, a breath with her head in the air, then down again from DOWN (6 s)
-		var v = Packet.new(); v.cam_yaw = yaw; var down := float(_env("DOWN", "6")); v.ascend = s > 0.2 and s < down; v.thrust = 1.0 if s < down and _env("LEAP", "") == "1" else 0.0; v.cam_pitch = -0.7 if s > down else 0.0; v.move = Vector2(0, 1.0 if s > down else 0.0); v.descend_amount = 0.6 if s > down else 0.0; return v
+		var v = Packet.new(); v.cam_yaw = yaw; var down := float(_env("DOWN", "6")); v.ascend = s > 0.2 and s < down; v.thrust = float(_env("HARD", "1")) if s < down and _env("LEAP", "") == "1" else 0.0; v.cam_pitch = -0.7 if s > down else 0.0; v.move = Vector2(0, 1.0 if s > down else 0.0); v.descend_amount = 0.6 if s > down else 0.0; return v
 	if _env("HANG", "") != "1": return super._input_at(s)
 	var k = Packet.new(); k.cam_yaw = yaw; return k
 func _physics_process(dt: float) -> bool:
@@ -34,7 +34,13 @@ func _physics_process(dt: float) -> bool:
 	super._physics_process(dt); sv.clock.t = t
 	if roof_y == 0.0 and _env("ROOF", "") != "" and not rig.pose.is_empty(): _roof_over(rig.pose.headMat.origin.y + float(_env("ROOF", "")))
 	if touch != null and not rig.pose.is_empty(): touch.her(rig.pose, dt, t, sv.water_y); touch.tick(dt, t)
-	bub.plug_tick(dt, sv); return false
+	bub.plug_tick(dt, sv)
+	if _env("HEIGHTS", "") != "" and not rig.pose.is_empty():      # when does she break the surface, and how fast
+		var o: Vector3 = rig.pose.headMat.origin
+		if int(t * 60.0) % 6 == 0: print("BUBBLE LAB t %.2f head %.2f over the water, %.2f m/s, rows %d" % [t, o.y - sv.water_y(o.x, o.z), (o.y - was_y) / dt, touch.thrown if touch != null else 0])
+		was_y = o.y
+	return false
+var was_y := 0.0
 func _process(d: float) -> bool:
 	if wait > 0: root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); return super._process(d)
 	if at.is_empty(): return super._process(d)

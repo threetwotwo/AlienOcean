@@ -29,15 +29,27 @@ One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd
 - SP2 volume: a bead lowered into still water raises the pool by its volume before the rings leave (height over it within 5 %, volume near by within 12 %: each square holds its own waves only); taken out again, under half a millimetre is left.
 - SP3 wake: a body of 2 m/s along the top draws a V whose waves fall to half between 19 and 26.5 deg to each side (Kelvin's 19.5 plus its soft edge), the same at 1.6 and 2.4 m/s.
 - SP4 drops: all of them leave from the edge of a body that is in the surface at that moment (within 3 cm), fly down at g less drag, and none is seen under the water.
-- SP5 size follows speed: 0.3 m/s throws nothing; her dive throws to between .4 and 1.2 m, the dolphin stand-in (2.5 m, 7 m/s) to between 1 and 3.5 m.
+- SP5 size follows force. Gary, 28 Dec: "Splash size should act accordingly to how much force one uses when breaching the surface" and, on the first film, "Right idea, make it bigger". 0.3 m/s throws nothing; going in at 1.2, 2, 3 and 4.5 m/s
+  each step throws at least 1.4 times as high as the one before; her dive (3.6 m/s) throws to between .9 and 2.6 m, the dolphin stand-in (2.6 m, 7 m/s) to between 2.5 and 8 m (life: about half; the rest is SeaTouch.WILD, the one number of art here).
 - SP6 torn, not a bell: the rim's height round one splash differs by at least 40 % between its high and low places; two dives with other seeds differ.
 - SP7 the same at 30, 60 and 120 ticks: number of drops within 10 %, highest drop within 10 %.
 - SP8 rest: asleep 6 s after the last touch at the latest; asleep no step, no read, the sea's programs lighter than today's (tools/m1_weight, sea from below under 8,267).
 - SP9 AO_SEA_TOUCH=0: the picture of today without rings and splash.
-- SP10 cost: game's thinking under .15 ms a tick with her, a dolphin and a ship at once; the chip .5 ms (To5G's figure, 28 Dec; the Mac times it).
+- SP10 cost: her dive under .08 ms a tick on average and .4 ms in its dearest tick, the building (once, while the place loads) apart; the chip .5 ms (To5G's figure, 28 Dec; the Mac times it).
 - SP12 the white a dive leaves is over half closed at once and gone in four seconds; SP13 a square of the pool that moves on brings nothing from its other side; SP14 a hull that sets off draws no ring of white where the small square ends (28 Dec: it did, a cut-off that was a step in the water).
 - SP15 where a wave climbs a hull, the hull shows through it (splash lab, WHO=ship SPEED=4 at 2.0 and 3.3 s: no band of plain sea across the grey; until 28 Dec there was one, for the view through the surface only knew what lies under the level sea).
 - SP11 nothing burns: no patch of foam or drops over the white of the sea's own foam (picture, noon).
+
+## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
+Gary, 28 Dec: "How about stormy weather/seas too. Almost maximum Beaufort. Use big ship stand in. Foam work sprays etc". Waves, whitecaps and wind spray were there (core/world/sea_spectrum.gd, look/sea_foam, look/sea_spray); the
+ship is one more body of the same splash system, on a pool four times as large (TouchPool.scale). One wind for all: the sea's own (30.5 m/s at 40 degrees), the same the storm sky blows with (skies thread, 28 Dec).
+- ST1 what is thrown flies in the wind that raised the sea: a drop of 2 mm that is 2 s in the air at Beaufort 11 lands at least 15 m downwind of where it would in still air.
+- ST2 the ship floats by itself: over 30 s its nose goes through at least 8 and at most 40 degrees, it never turns away, never leaves the water, never stays under.
+- ST3 its bow throws water higher than its deck stands (7 m) at least once in 20 s, never higher than 30 m.
+- ST4 no row is given away while its water is still in the air (256 rows; the ship used 200 a second at first, now a large body leaves them farther apart).
+- ST5 cost: the storm's own (waves, foam, spray, ship) at most 1.5 ms a picture more than today's storm on the Mac; the splash part .5 ms as SP10. Not measured yet.
+What Gary would notice first here: spray that hangs like cotton or stands in balls; foam in flat patches of one grey, with cut edges; foam that has nothing to do with where a wave broke; a ship that slides instead of riding; a bow that goes through
+a wave and throws nothing; spray that flies against the wind; everything one grey, so that ship, sea and sky run together; waves that all look alike; drops as large as footballs beside the hull.
 
 ## What Gary would notice first
 - water thrown before she touches it, after she is gone, or beside her

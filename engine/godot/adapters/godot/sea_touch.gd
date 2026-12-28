@@ -10,8 +10,9 @@ extends Node3D
 
 static var ON := OS.get_environment("AO_SEA_TOUCH") != "0"
 static var now: SeaTouch = null
-const ROWS := 256
+const ROWS := 384           # (her hardest leap throws about 250 in two seconds, a ship in a storm 50 a second)
 const EACH := SplashFlight.EACH
+const MIST := 5               # puffs of fine spray a row
 const STAY := 6.0            # s: the last long rings and threads of foam are gone by then
 const REACH := 32.0          # m from the eye: farther off nothing is worked out
 const STEPS := 5            # rows a part leaves on its way through
@@ -25,7 +26,7 @@ var touch_us := 0.0          # the last tick's cost, all bodies
 var t_ := 0.0; var zero := 0.0
 var _bodies := {}            # id -> its parts: places, radii, volumes, speeds, how wet, what of them the pool has (_new_body)
 var _slot := 0; var _when := PackedFloat64Array(); var _fly := 0; var _img := Image.create(4, ROWS, false, Image.FORMAT_RGBAF); var _tex: ImageTexture; var _new := false
-var _drops: MultiMeshInstance3D; var _sheet: MultiMeshInstance3D; var _mats: Array = []
+var _drops: MultiMeshInstance3D; var _sheet: MultiMeshInstance3D; var _mist: MultiMeshInstance3D; var _mats: Array = []
 var _land: Array = []        # [when, where, radius, how much white, dimple m]
 var _later: Array = []; var _jet := -1       # rows still to come (the jet), the last of them
 var _whites: Array = []; var _dimples: Array = []; var _hollows: Array = []
@@ -41,13 +42,13 @@ static func declare_globals() -> void:
 
 func _init() -> void:
 	name = "SeaTouch"; rng.seed = 0x5ea; _when.resize(ROWS); declare_globals(); pool = TouchPool.new(); _tex = ImageTexture.create_from_image(_img)
-	_drops = _many(QuadMesh.new(), ROWS * EACH, "res://look/splash_drops.gdshader", 4); _sheet = _many(_ring(64, 2), ROWS, "res://look/splash_sheet.gdshader", 3)
+	_drops = _many(QuadMesh.new(), ROWS * EACH, "res://look/splash_drops.gdshader", 4); _sheet = _many(_ring(64, 2), ROWS, "res://look/splash_sheet.gdshader", 3); _mist = _many(QuadMesh.new(), ROWS * MIST, "res://look/splash_mist.gdshader", 5)
 	now = self
 
 func _many(mesh: Mesh, n: int, shader: String, prio: int) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = n; mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5))
 	for i in n: mm.set_instance_transform(i, Transform3D())
-	var m := ShaderMaterial.new(); m.shader = load(shader); m.render_priority = prio; m.set_shader_parameter("rows", _tex); _mats.append(m)
+	var m := ShaderMaterial.new(); m.shader = load(shader); m.render_priority = prio; m.set_shader_parameter("thrown_rows", _tex); _mats.append(m)
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; o.layers = 1 << 3; o.visible = false; add_child(o); return o
 
 static func _ring(around: int, along: int) -> ArrayMesh:
@@ -81,11 +82,11 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 	var us := Time.get_ticks_usec(); t_ = t; var n := p.size(); var b: Dictionary = _bodies.get(id, {})
 	if b.is_empty() or b.p.size() != n: b = _new_body(p, r, vol, water_y); b.id = id; _bodies[id] = b; return
 	var was: PackedVector3Array = b.p; b.p = p.duplicate(); b.r = r; b.vol = vol; b.n += 1; if dt <= 0.0: return
-	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var far := _eye().distance_squared_to(p[0]) > REACH * REACH
+	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var reach: float = REACH * (4.0 if b.size > 2.5 else 1.0); var far := _eye().distance_squared_to(p[0]) > reach * reach
 	for i in n:
-		var rr := r[i]; var wy: float = water_y.call(p[i].x, p[i].z); var s1 := p[i].y - wy; var s0: float = was[i].y - b.y[i]; b.y[i] = wy; var v := (p[i] - was[i]) / dt; b.v[i] = v
+		var rr := r[i]; var wy: float = water_y.call(p[i].x, p[i].z); var s1 := p[i].y - wy; var was_wy: float = b.y[i]; var s0: float = was[i].y - was_wy; b.y[i] = wy; var v := (p[i] - was[i]) / dt; b.v[i] = v
 		if jumped or far: b.wet[i] = 1.0 if s1 < 0.0 else 0.0; _settle(b, i); continue      # (set there, or too far off to be seen: the water knows nothing of it)
-		var up: float = (s1 - s0) / dt; var flat := Vector2(v.x, v.z).length()      # how it goes through the moving water, not through the still level
+		b.wy[i] += (clampf((wy - was_wy) / dt, -15.0, 15.0) - b.wy[i]) * minf(dt / 0.08, 1.0); var up: float = v.y - b.wy[i]; var flat := Vector2(v.x, v.z).length()      # how it goes through the moving water, not through the still level. The sea is worked out once a picture, not once a tick, so its height comes in steps: its speed is taken over .08 s (a step taken for speed threw a ship's water to 300 m)
 		if s1 > rr and s0 > rr: _run_off(b, i, dt, t, s1); continue
 		if s1 < 0.0: b.wet[i] = 1.0
 		if s1 > -b.size * 6.0 and v.length_squared() > 0.01: touched(t)
@@ -103,9 +104,9 @@ func hollow(id: String, p: Vector3) -> Vector3: var b: Dictionary = _bodies.get(
 
 func _new_body(p: PackedVector3Array, r: PackedFloat32Array, vol: PackedFloat32Array, water_y: Callable) -> Dictionary:
 	var n := p.size(); var all := 0.0; for x in vol: all += x
-	_who = (_who + 1) % 97; var b := {"p": p.duplicate(), "r": r, "vol": vol, "n": 0, "size": pow(all * 0.2387, 1.0 / 3.0), "v": PackedVector3Array(), "y": PackedFloat32Array(), "wet": PackedFloat32Array(), "row": PackedInt32Array(), "row_t": PackedFloat64Array(), "who": PackedInt32Array(), "open": PackedFloat32Array(), "nth": PackedInt32Array(),
+	_who = (_who + 1) % 97; var b := {"p": p.duplicate(), "r": r, "vol": vol, "n": 0, "size": pow(all * 0.2387, 1.0 / 3.0), "v": PackedVector3Array(), "y": PackedFloat32Array(), "wy": PackedFloat32Array(), "wet": PackedFloat32Array(), "row": PackedInt32Array(), "row_t": PackedFloat64Array(), "who": PackedInt32Array(), "open": PackedFloat32Array(), "nth": PackedInt32Array(),
 		"fed": [], "hole": 0.0, "hole_at": Vector3.ZERO, "last_at": Vector3.ZERO, "hole_t": -INF, "hole_r": 0.0, "hole_u": 0.0, "in_at": Vector3.ZERO, "in_t": -INF, "in_r": 0.0, "in_i": -1}
-	for k in ["v", "y", "wet", "row", "row_t", "who", "open", "nth"]: b[k].resize(n)
+	for k in ["v", "y", "wy", "wet", "row", "row_t", "who", "open", "nth"]: b[k].resize(n)
 	for i in n: b.y[i] = water_y.call(p[i].x, p[i].z); b.wet[i] = 1.0 if p[i].y < b.y[i] else 0.0; b.row_t[i] = -INF; b.who[i] = (_who * 41 + i * 13) % 4096; b.fed.append(Vector4.ZERO); _settle(b, i)
 	return b
 
@@ -115,6 +116,11 @@ func _load(b: Dictionary, i: int) -> Vector4:
 	var d := maxf(b.y[i] - p.y, 0.9 * R); return Vector4(p.x, p.z, d, b.vol[i] * under * (1.0 - smoothstep(4.0, 8.0, d / b.size)))
 func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 
+## GARY, 28 Dec 2026: "Right idea, make it bigger" and "Splash size should act accordingly to how much force one uses when breaching the surface". The laws below are a clean laboratory's; what is
+## art is this one number, x the speed the water leaves with. A gentle entry stays what it was; the harder the blow, the further it goes past life: at 3.6 m/s (her dive) 1.5 times as fast = over twice as high
+const WILD := 0.55
+static func wild(U: float, R := 0.0) -> float: return 1.0 + WILD * smoothstep(1.0, 4.0, U) - 0.10 * smoothstep(0.6, 2.4, R)
+
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
 func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: float, s1: float, wy: float, dt: float, t: float, flat: float) -> void:
 	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096; b.nth[i] = 0; b.open[i] = _opened(b, i, was, t)      # a new dive has its own fingers
@@ -122,14 +128,22 @@ func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: flo
 	for k in STEPS:      # one row at each of the same few depths, whenever in the tick it is passed: the same splash at any pace of the game
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h <= h0 or h > h1: continue
 		var f := (h - h0) / (h1 - h0); var s := R - h; var a := sqrt(maxf(R * R - s * s, 0.0)); var c := minf(sqrt(3.0 * R * h), 1.25 * R)
-		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit; var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
+		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 14.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
+		var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
 		var at := was.lerp(was + v * dt, f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
-		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(c, a), u, rise, 0,      # (it goes on with the body, not down with it)
-			 atan2(v.z, v.x), bias)
+		var lean := atan2(v.z, v.x); if R > 1.0: var o := _outward(b, i); if o.length() > 0.1: lean = atan2(o.z, o.x); bias = 0.8 * minf(o.length() * 1.5, 1.0)
+		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(c, a), u, rise, 0, lean, bias)      # (it goes on with the body, not down with it)
 		var deep := clampf((U / sqrt(9.81 * R) - 1.0) * 0.8, 0.0, 2.5); var hole := minf(PI * a * a * 2.0 * R / STEPS * deep, maxf(2.0 * pow(maxf(b.hole_r, R), 3.0) - b.hole, 0.0)); if hole > 0.0: _hollows.append([at, 0.85 * maxf(b.hole_r, R), hole])      # water pushed aside and not yet back: one dive opens one hollow, no deeper than its widest part is wide
 		b.last_at = at; b.hole += hole; b.hole_at = (b.hole_at as Vector3).lerp(at, hole / maxf(b.hole, 1e-9)); b.hole_t = t; b.hole_r = maxf(b.hole_r, R); b.hole_u = maxf(b.hole_u, U)
 		_whites.append([at, 1.4 * R, clampf((U - 1.2) * 0.07, 0.0, 0.3) / STEPS * 2.0]); if U > 1.5: went_in.emit(b.id, at, v, R, fit)
 	b.in_at = Vector3(was.x, wy, was.z); b.in_t = t; b.in_r = maxf(R, b.in_r if b.in_i != i else 0.0); b.in_i = i
+
+## which way is out of a wide body, seen from one of its parts: water does not fly through a ship's side
+func _outward(b: Dictionary, i: int) -> Vector3:
+	var p: Vector3 = b.p[i]; var c := Vector3.ZERO; var n := 0
+	for j in b.p.size(): if j != i and absf(b.p[j].x - p.x) + absf(b.p[j].z - p.z) < 5.0 * float(b.r[i]): c += b.p[j]; n += 1
+	if n == 0: return Vector3.ZERO
+	c = (p - c / n) / float(b.r[i]); return Vector3(c.x, 0, c.z)
 
 ## a part that follows another through the hole it has just opened throws only what it is wider than that one
 func _opened(b: Dictionary, i: int, at: Vector3, t: float) -> float:
@@ -142,23 +156,24 @@ func _comes_out(b: Dictionary, i: int, was: Vector3, v: Vector3, up: float, s0: 
 	for k in range(STEPS - 1, -1, -1):
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h >= R - s0 or h < R - s1: continue
 		var f := (R - s0 - h) / (s1 - s0); var s := R - h; var at := was.lerp(was + v * dt, f); at.y = wy
-		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(sqrt(maxf(R * R - s * s, 0.0)), 0.3 * R), 1.25 * (up - FAST * 0.5) * R / (R + 0.035), 1.18, 1, atan2(v.z, v.x), clampf(0.3 * Vector2(v.x, v.z).length() / up, 0.0, 0.5))
+		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(sqrt(maxf(R * R - s * s, 0.0)), 0.3 * R), 1.25 * (up - FAST * 0.5) * R / (R + 0.035) * wild(up, R) * lerpf(1.0, 0.7, smoothstep(0.6, 2.4, R)), 1.18, 1, atan2(v.z, v.x), clampf(0.3 * Vector2(v.x, v.z).length() / up, 0.0, 0.5))
 		_whites.append([at, 1.3 * R, clampf((up - 0.8) * 0.03, 0.0, 0.12)])
 
 ## a wet part in the air: water runs off it, much at first, then in drops
 const RUNS := 0.45           # s: a third is left after that
+static func slow(R: float) -> float: return maxf(1.0, sqrt(R / 0.3))      # a large thing goes through the surface at its own pace (Froude: time as the root of size), so it leaves its rows that much farther apart
 func _run_off(b: Dictionary, i: int, dt: float, t: float, s: float) -> void:
 	var R: float = b.r[i]; if s < 0.4 * R or b.wet[i] < 0.04: return
-	var before: float = b.wet[i]; b.wet[i] *= exp(-dt / RUNS); if floorf(log(before) * -9.0 + i * 0.37) == floorf(log(b.wet[i]) * -9.0 + i * 0.37): return      # (each row the same share of what is left)
+	var before: float = b.wet[i]; b.wet[i] *= exp(-dt / RUNS / slow(R)); var by := -9.0 / slow(R) * clampf(R / 0.1, 0.35, 1.0); if floorf(log(before) * by + i * 0.37) == floorf(log(b.wet[i]) * by + i * 0.37): return      # (each row the same share of what is left; a hand sheds in fewer, larger drops than a chest)
 	_throw(b, i, b.p[i], t, b.v[i], R, 0.22 + 0.3 * before, -0.35, 2, 0.0, 0.0, before, b.y[i])
 
 ## half in and moving along: the water piles up before its foremost part and is thrown off to the sides; behind its last part it closes, white
 func _along(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, flat: float, t: float) -> void:
-	var R: float = b.r[i]; if t - b.row_t[i] < clampf(0.45 * R / flat, 0.03, 0.055): return      # (close enough together for one unbroken skin)
+	var R: float = b.r[i]; if t - b.row_t[i] < clampf(0.45 * R / flat, 0.03, 0.055 * slow(R)): return      # (close enough together for one unbroken skin)
 	var way := Vector3(v.x, 0.0, v.z) / flat; var bow := 1.0; var stern := 1.0      # how much of it stands out past the part before it, and past the one behind
 	for j in b.p.size():
 		if j == i: continue
-		var d: Vector3 = b.p[j] - p; var on := d.dot(way); if absf(b.p[j].y - b.y[j]) > b.r[j] or d.length() > R + b.r[j]: continue
+		var d: Vector3 = b.p[j] - p; var on := d.dot(way); if absf(b.p[j].y - b.y[j]) > b.r[j] or d.length() > (R + b.r[j]) * 1.2: continue
 		var past := clampf(2.0 * (R - float(b.r[j])) / R, 0.0, 1.0)
 		if on > 0.25 * R: bow = minf(bow, past)
 		elif on < -0.25 * R: stern = minf(stern, past)
@@ -170,20 +185,20 @@ func _along(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, 
 
 ## the hollow shuts behind it and throws up a last, narrow gush: a real one leans, and comes a moment after (sqrt(2 r / g) and a little)
 func _closes(b: Dictionary, t: float) -> void:
-	var r: float = b.hole_r; var u: float = b.hole_u; var vol: float = b.hole; b.hole = 0.0; b.hole_r = 0.0; b.hole_u = 0.0; if u < 2.2: return
-	var wait := 1.15 * sqrt(2.0 * r / 9.81); var up := minf(0.66 * u, 1.9 * sqrt(9.81 * 2.0 * r) + 1.0)
+	var r: float = b.hole_r; var u: float = b.hole_u; var vol: float = b.hole; b.hole = 0.0; b.hole_r = 0.0; b.hole_u = 0.0; if u < 2.2 or r > 1.2: return      # (a ship leaves no hole that shuts: its bow stays in)
+	var wait := 1.15 * sqrt(2.0 * r / 9.81); var up := minf(0.66 * u, 2.6 * sqrt(9.81 * 2.0 * r) + 1.0) * wild(u)
 	var way := rng.randf() * TAU; var lean := Vector3(cos(way), 0, sin(way)) * up * rng.randf_range(0.15, 0.45); var who := rng.randi() % 4096      # one column: its tip first and fastest, wider and slower toward its foot, all of it leaning one way
 	for k in 7: _later.append({"t": t + wait + k * 0.028, "at": b.hole_at, "v": lean, "r": r * lerpf(0.16, 0.50, k / 6.0), "u": up * (1.0 - 0.11 * k), "rise": lerpf(1.50, 1.32, k / 6.0), "who": who + k / 16.0, "jet": k})
 	_later.append({"t": t + wait, "add": vol * 0.5, "at": b.hole_at, "r": r})
 
 func _throw(b: Dictionary, i: int, at: Vector3, t: float, v: Vector3, r: float, u: float, rise: float, kind: int, lean := 0.0, bias := 0.0, wet := 1.0, y := INF) -> void:
 	if u < 0.12: return
-	var last: int = b.row[i] if t - b.row_t[i] < (0.10 if kind == 3 else 0.06) and b.row_t[i] > -INF and kind != 2 else -1
+	var last: int = b.row[i] if t - b.row_t[i] < (0.10 if kind == 3 else 0.06) * slow(b.r[i]) and b.row_t[i] > -INF and kind != 2 else -1
 	var q := {"at": at, "t": t, "v": v, "r": r, "u": u, "rise": rise, "drop": (0.0030 + 0.011 * minf(b.r[i], 0.6)) * (0.8 if kind == 2 else 1.0) * lerpf(0.5, 1.0, wet), "kind": kind, "before": last if kind != 2 else at.y - y, "who": b.who[i] + (b.nth[i] % 16) / 16.0, "lean": lean, "bias": bias}
 	b.nth[i] += 1; var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t
 
 func _put(q: Dictionary, y := INF) -> int:
-	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _when[e] = q.t; _fly = mini(_fly + 1, ROWS); _flying = maxf(_flying, q.t + 2.5); var at: Vector3 = q.at
+	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _when[e] = q.t + SplashFlight.life(q.u); _fly = mini(_fly + 1, ROWS); _flying = maxf(_flying, q.t + SplashFlight.life(q.u)); var at: Vector3 = q.at
 	q.clock = q.t - zero; _img.set_pixel(0, e, Color(at.x, at.y, at.z, q.t - zero)); _img.set_pixel(1, e, Color(q.v.x, q.v.y, q.v.z, q.r)); _img.set_pixel(2, e, Color(q.u, q.rise, q.drop, q.kind)); _img.set_pixel(3, e, Color(q.before, q.who, q.lean, q.bias))
 	if log_on: q.slot = e; log.append(q)
 	if _marks.size() < 200: _marks.append([q, y if is_finite(y) else at.y])
@@ -193,7 +208,7 @@ func _put(q: Dictionary, y := INF) -> int:
 var _marks: Array = []
 func _mark(m: Array) -> void:
 	var q: Dictionary = m[0]; var level: float = m[1]; var j: int = rng.randi() % 8 * 3 + (0 if q.kind == 3 or (rng.randf() < 0.5 and q.kind != 2) else 1); var d := SplashFlight.drop(q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
-	var w := SplashFlight.fly(d.p, d.v, d.k, s); w.y = level; _land.append([q.t + s, w, (0.05 + 1.3 * d.r) * (1.7 if q.kind == 3 else 1.0) if d.clot else 0.042, clampf(6.0 * d.r, 0.05, 0.5) * (0.25 if q.kind == 2 else 0.55 if q.kind == 3 else 1.0) if d.clot else 0.0, clampf(1.4 * d.r, 0.005, 0.02)])
+	var w := SplashFlight.fly(d.p, d.v, d.k, s, d.air); w.y = level; _land.append([q.t + s, w, (0.05 + 1.3 * d.r) * (1.7 if q.kind == 3 else 1.0) if d.clot else 0.042, clampf(6.0 * d.r, 0.05, 0.5) * (0.25 if q.kind == 2 else 0.55 if q.kind == 3 else 1.0) if d.clot else 0.0, clampf(1.4 * d.r, 0.005, 0.02)])
 
 ## after every body has moved: once a tick
 func tick(dt: float, t: float) -> void:
@@ -215,7 +230,7 @@ var _dt := 0.0
 func flush() -> void:
 	if not _named and pool.ready_ok: _named = true; RenderingServer.global_shader_parameter_set("sea_touch_top", pool.top); RenderingServer.global_shader_parameter_set("sea_touch_white", pool.white)      # (once, while the place loads: handing a picture over anew costs every material that reads it)
 	var stay := t_ < until; if stay != awake: _wake(stay)
-	if _warm > 0 and not awake: _warm -= 1; _drops.multimesh.visible_instance_count = EACH; _sheet.multimesh.visible_instance_count = 1; _drops.visible = _warm > 0; _sheet.visible = _warm > 0      # (drawn with nothing in them while the place loads: their programs are built then, not at her first splash)
+	if _warm > 0 and not awake: _warm -= 1; _drops.multimesh.visible_instance_count = EACH; _sheet.multimesh.visible_instance_count = 1; _mist.multimesh.visible_instance_count = MIST; _drops.visible = _warm > 0; _sheet.visible = _warm > 0; _mist.visible = _warm > 0      # (drawn with nothing in them while the place loads: their programs are built then, not at her first splash)
 	if not awake: _dimples.clear(); _whites.clear(); _patches.clear(); _hollows.clear(); _dt = 0.0; return
 	_follow()
 	for id in _bodies:
@@ -229,14 +244,14 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; if not flying: _fly = 0; return
-	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_ - 2.5: _fly -= 1
-	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly
-	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS))
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if not flying: _fly = 0; return
+	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_: _fly -= 1
+	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly; _mist.multimesh.visible_instance_count = _fly * MIST
+	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS)); m.set_shader_parameter("wind", SplashFlight.wind)
 
 func _wake(on: bool) -> void:
 	awake = on; wear(on)
-	if not on: _drops.visible = false; _sheet.visible = false; RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4.ZERO); return
+	if not on: _drops.visible = false; _sheet.visible = false; _mist.visible = false; RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4.ZERO); return
 	if t_ - zero > 600.0: zero = t_; _img.fill(Color(0, 0, 0, 0)); _new = true
 	pool.fresh = true; for id in _bodies: for i in _bodies[id].fed.size(): _settle(_bodies[id], i)
 
@@ -261,11 +276,12 @@ func _follow() -> void:
 		for i in b.fed.size(): if absf(b.p[i].y - b.y[i]) < 3.0 * b.size + b.r[i]: c += b.p[i]; n += 1
 		if n == 0: continue
 		c /= n; var d := eye.distance_to(c) * (0.7 if id == was else 1.0); if d < best: best = d; at = c; _on = id
-	if best < REACH: _last = t_
+	if _on != was and best < INF: var sc := 4.0 if float(_bodies[_on].size) > 2.5 else 1.0; if sc != pool.scale: pool.scale = sc; pool.fresh = true; for id in _bodies: for i in _bodies[id].fed.size(): _settle(_bodies[id], i)
+	if best < REACH * pool.scale: _last = t_
 	elif not _dimples.is_empty() and t_ - _last > 2.0: var p: Vector3 = _dimples[-1][0]; if Vector2(p.x - pool.middle[0].x, -p.z - pool.middle[0].y).length() > 1.4: at = p
 	if at != Vector3.INF: for l in 2: pool.middle[l] = Vector2(at.x, -at.z)
 	pool.middle[2] = Vector2(eye.x, -eye.z); var m: Array = pool.middle
-	RenderingServer.global_shader_parameter_set("sea_touch_at", Vector4(m[0].x, m[0].y, m[1].x, m[1].y)); RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4(m[2].x, m[2].y, 0.0, 1.0))
+	RenderingServer.global_shader_parameter_set("sea_touch_at", Vector4(m[0].x, m[0].y, m[1].x, m[1].y)); RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4(m[2].x, m[2].y, pool.scale, 1.0))
 var _last := -INF
 
 func _process(_d: float) -> void: flush()

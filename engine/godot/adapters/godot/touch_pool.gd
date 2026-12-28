@@ -13,6 +13,7 @@ const SIZE := [5.0, 20.0, 72.0]      # m; waves up to .5 m live in the first, up
 const SRC := 96
 const FOAM := 96
 const MIPS := 5
+var scale := 1.0            # how many times larger the squares are: a ship of 60 m makes waves and foam a swimmer's 72 m cannot hold (SeaTouch._follow; changed only with fresh = true)
 var depth := 8.0            # m of water under it
 var middle := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]      # island x, y
 var top := Texture2DArrayRD.new()               # height m, slope x, y (island), 0
@@ -32,7 +33,7 @@ func add(p: Vector3, d: float, vol: float) -> void:
 	if _src.size() < SRC * 4 and is_finite(vol) and vol != 0.0: _src.append_array([p.x, -p.z, d, vol])
 ## a drop falls in: a dimple of radius s and depth a (m), no water added; only where the finest square lies
 func dimple(p: Vector3, s: float, a: float) -> void:
-	if _src.size() < SRC * 4 and maxf(absf(p.x - middle[0].x), absf(-p.z - middle[0].y)) < SIZE[0] * 0.42: _src.append_array([p.x, -p.z, -s, a])
+	if _src.size() < SRC * 4 and maxf(absf(p.x - middle[0].x), absf(-p.z - middle[0].y)) < SIZE[0] * scale * 0.42: _src.append_array([p.x, -p.z, -s, a])
 func room() -> int: return SRC - _src.size() / 4
 func whiten(p: Vector3, r: float, cover: float) -> void:
 	if _foam.size() < FOAM * 4 and cover > 0.0: _foam.append_array([p.x, -p.z, r, cover])
@@ -42,19 +43,19 @@ func step(dt: float) -> void:
 	if not ready_ok: return
 	var v := PackedFloat32Array(); v.resize(28 + (SRC + FOAM) * 4)
 	if fresh: _was = middle.duplicate()
-	for l in NL: v[l * 4] = middle[l].x; v[l * 4 + 1] = middle[l].y; v[l * 4 + 2] = SIZE[l]; v[l * 4 + 3] = dt; v[12 + l * 4] = _was[l].x; v[13 + l * 4] = _was[l].y
+	for l in NL: v[l * 4] = middle[l].x; v[l * 4 + 1] = middle[l].y; v[l * 4 + 2] = SIZE[l] * scale; v[l * 4 + 3] = dt; v[12 + l * 4] = _was[l].x; v[13 + l * 4] = _was[l].y
 	v[24] = _src.size() / 4; v[25] = _foam.size() / 4; v[26] = depth; v[27] = 1.0 if fresh else 0.0; _was = middle.duplicate()
 	for i in _src.size(): v[28 + i] = _src[i]
 	for i in _foam.size(): v[28 + SRC * 4 + i] = _foam[i]
 	_src.clear(); _foam.clear(); fresh = false; steps += 1
-	RenderingServer.call_on_render_thread(_run.bind(v, dt, depth))
+	RenderingServer.call_on_render_thread(_run.bind(v, dt, depth, scale))
 
-func _run(v: PackedFloat32Array, dt: float, deep: float) -> void:
+func _run(v: PackedFloat32Array, dt: float, deep: float, sc: float) -> void:
 	rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var g := N / 8; var cl := rd.compute_list_begin()
 	_go(cl, "press", _s_press, _pc([0, 0.0]), g, g)
 	for ax in 2: _go(cl, "fft", _s_fft[0], _pc([ax, -1.0]), 1, N)
-	var p := PackedFloat32Array([0.0, 0.0, dt, deep]).to_byte_array()
+	var p := PackedFloat32Array([sc, 0.0, dt, deep]).to_byte_array()
 	_go(cl, "run", _s_run, p, g, g)
 	for ax in 2: _go(cl, "fft", _s_fft[1], _pc([ax, 1.0]), 1, N)
 	_go(cl, "lay", _s_lay, _pc([0, 0.0]), g, g)

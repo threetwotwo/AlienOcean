@@ -1,9 +1,12 @@
-## The flight of thrown water, the game's side (0.1.0, bubble and splash thread, 28 Dec 2026): the very drops look/splash_drops.gdshader draws, worked out again from a row and a number,
+## The flight of thrown water, the game's side (0.2.0: the wind carries it, stronger throws; 0.1.0, bubble and splash thread, 28 Dec 2026): the very drops look/splash_drops.gdshader draws, worked out again from a row and a number,
 ## for the ones that leave a mark where they land and for the tests. Keep the two in step (tests/test_splash.gd SP4 compares them by the picture).
 class_name SplashFlight
 extends RefCounted
 
 const EACH := 24
+static var wind := Vector3.ZERO      # m/s over the water (SeaTouch.blow)
+const BLOWN := [0.6, 0.35]      # how much of it a drop and a clot meet: close over the waves the air is slower, and a clot shields its own middle
+static func life(u: float) -> float: return clampf(2.5 + 0.25 * (u - 4.0), 2.5, 6.0)      # s a row is drawn: until its last drop is down
 const M := 0xFFFFFFFF
 
 static func mix_(h: int) -> int:
@@ -17,7 +20,7 @@ static func finger(a0: float, q: Dictionary) -> float:
 	var f := 0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine; if q.kind == 3: f = lerpf(f, 0.75, 0.55)
 	return 1.8 * tanh(f * (1.0 + float(q.bias) * cos(a0 - float(q.lean))) / 1.8)
 static func gather(a: float, q: Dictionary, by: float) -> float: return a + clampf((finger(a + 0.16, q) - finger(a - 0.16, q)) * by, -0.30, 0.30)
-static func fly(p: Vector3, v: Vector3, k: float, t: float) -> Vector3: var e := (1.0 - exp(-k * t)) / k; var w := Vector3(0, -9.81 / k, 0); return p + (v - w) * e + w * t
+static func fly(p: Vector3, v: Vector3, k: float, t: float, air := Vector3.ZERO) -> Vector3: var e := (1.0 - exp(-k * t)) / k; var w := Vector3(0, -9.81 / k, 0) + air; return p + (v - w) * e + w * t
 
 ## drop j of a row: where it starts, its speed, the drag's rate, its radius, is it a clot
 static func drop(q: Dictionary, j: int) -> Dictionary:
@@ -28,8 +31,8 @@ static func drop(q: Dictionary, j: int) -> Dictionary:
 	var v: Vector3 = q.v * (0.80 + 0.25 * h2 if off else 0.40) + sp * (cos(rise) * d + Vector3(0, sin(rise), 0))
 	var low := 0.10 + 1.35 * h5; var p: Vector3 = q.at + (Vector3(d.x * cos(low), -sin(low), d.z * cos(low)) if off else d) * float(q.r)      # (what runs off a body leaves from its under side)
 	var r: float = q.drop * exp((h4 - 0.62) + 0.6 * (h5 - 0.5)); var k := 0.9 if clot else clampf(1.6 - 150.0 * r, 0.75, 1.6)
-	if clot: r = clampf(q.r * (0.15 + 0.48 * h4 * h4), 0.012, 0.30) * (0.42 if off else 0.45 if q.kind == 3 else 1.0)
-	return {"p": p, "v": v, "k": k, "r": r, "clot": clot}
+	if clot: r = clampf(q.r * (0.15 + 0.48 * h4 * h4), 0.012, 0.30 + 0.3 * maxf(q.r - 0.6, 0.0)) * (0.42 if off else 0.45 if q.kind == 3 else 1.0)
+	return {"p": p, "v": v, "k": k, "r": r, "clot": clot, "air": wind * (BLOWN[1] if clot else BLOWN[0])}
 ## s until it is back at the height y (INF: it starts under it and never comes over). Without the air first, then two steps of Newton with it
 static func lands(d: Dictionary, y: float) -> float:
 	var up: float = d.v.y; var h: float = d.p.y - y; var q := up * up + 19.62 * h; if q <= 0.0: return INF

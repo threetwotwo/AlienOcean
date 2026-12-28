@@ -9,7 +9,7 @@ varying flat vec4 v_l;               // the white water's light, 1 = drawn
 varying flat vec2 v_n;               // the part's number, 1 = a bow wave
 
 vec3 at_row(Row q, float a, float t) {
-	float f = sp_finger(a, q); vec3 d = sp_dir(a), v = q.v * 0.40 + q.u * f * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0)); return sp_fly(q.at + d * q.r, v, 0.9, t);
+	float f = sp_finger(a, q); vec3 d = sp_dir(a), v = q.v * 0.40 + q.u * f * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0)); return sp_fly(q.at + d * q.r, v, 0.9, t, wind * 0.35);
 }
 void vertex() {
 	Row q = row_of(row_no(INSTANCE_ID)); POSITION = vec4(2.0, 2.0, 2.0, 1.0); v_l = vec4(0.0); v_s = vec4(0.0); v_w = vec3(0.0); v_n = vec2(0.0); float t = now - q.t0;
