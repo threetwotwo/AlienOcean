@@ -80,6 +80,7 @@ suite haze_programs env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rende
 suite haze_programs_fault bash -c 'GALLIVM_PERF=no_aos_sampling HOURS=12.0 "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL HP2"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_haze_programs.gd -- --fault short
 suite graphics env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_graphics.gd
 suite still_corals env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
+suite still_corals_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "keeps its store: FAIL"' _ env AO_STILL_ROWS=0 GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
 suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_water_light_table.gd
 suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
@@ -112,8 +113,16 @@ suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --p
 # what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
 suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
 suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
+suite corner_order "$G" --headless --path . --script res://tests/test_corner_order.gd
+suite corner_order_fault bash -c "! $G --headless --path . --script res://tests/test_corner_order.gd -- --fault"
+suite shell_start env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd
+suite shell_start_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd -- --fault"
 suite coral_far $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd
 suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd -- --fault
+# a close fish wears the maps made for it, not the school's under the same name (28 Dec: the inside of an open mouth came out black)
+suite near_maps "$G" --headless --path . --script res://tests/test_near_maps.gd
+# the crust of a coral on a rock lies at the foot of the coral that stands there (28 Dec: whoever grows a tree anew makes the crust's picture anew)
+suite crust "$G" --headless --path . --script res://tests/test_crust.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 suite film_room $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_film_room.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)

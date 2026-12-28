@@ -11,10 +11,10 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .uv import slits_shut
-from .coat import grown as grown_coat, pigment, skin
+from .coat import grown as grown_coat, pigment, plates, skin
 from .form import TAIL_TIP
 from .fins import ATLAS
-from . import ao_style
+from . import ao_style, horns
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -42,7 +42,7 @@ LINE_ARCH = 1.04      # ESTIMATE (bluestripe snapper: 48 to 51 scales, 0.0141 of
 def scale_step(rec, xend=1.0):
     """how long the part of a scale that shows is, body lengths. The scales are counted from the upper end of the gill opening to the tail's root, not from the snout: spread over the whole length
     (until 25 Dec) every fish wore scales 1.4 times too large, and two blind judges called the sergeant major a toy covered in roof tiles."""
-    return LINE_ARCH * (xend - rec['gill_u']) / max(rec['scales']['lateral_line'], 1.0)
+    n = rec['scales']['lateral_line']; return LINE_ARCH * (xend - rec['gill_u']) / n if n > 0 else float(rec['scales'].get('grain') or BARE_GRAIN)      # (record scales.grain, SL; a fish without scales, a boxfish in its shell of plates: what is measured in scales is measured in its skin's grain)
 
 
 def silver_share(face, mirror=1.0):
@@ -547,7 +547,7 @@ def bake_body(B, uvr, res, out, fins=None):
     _, PID, PW = form.plates(P)          # which bone lies under the skin, and its share of that bone's step (0 at its outline)
     # a fleshy plate (the pectoral's base) is scaled skin, not bone: no head skin, no duller sheen over it (r2: the damsel's base
     # came out a bare pad in front of the fin, its outline drawn by the scales stopping round it)
-    fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
+    fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; soft_ = np.where(fl_, PW, 0.0); PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
     # fine relief = UV-space height (scales by row rule from the record count, lateral line); never in the SDF
     x = P[:, 0]; th = form.theta_of(P[:, 0], P[:, 1], P[:, 2]); arc = chart.arc_of(x, th)
     SC = rec['scales']; sp0 = scale_step(rec, XEND)        # (0 rows = naked skin: relief zeroed below)
@@ -617,7 +617,7 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             fr_, fo_ = skin.face_scales(rec.get('style'), nk); relief = relief + k_ * hc * wc * 0.55 * fr_; tone = tone + (pocket * (hc - HBAR) + nk['tone'] * 2 * rc) * wc * fr_
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
-        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
+        size_ = sp0; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
         bare_ = np.clip(1 - sn - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
         gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * float((rec.get('style') or {}).get('grain', 1.0)) * 0.55 * bare_ * gr      # (record.style grain, a share: a clownfish under its thick slime is smooth as velvet)
         if SC.get('scutes'):
@@ -625,7 +625,7 @@ def bake_body(B, uvr, res, out, fins=None):
         # ... and every scale leans its own way, neighbours a little together (coat/skin.lean): a flat plate needs far fewer texels than its relief does. The
         # cheek's smaller scales lean less, and a bare face's silver only drifts
         le_ = np.zeros((len(x), 2))
-        if nk.get('lean') and SC['lateral_line'] > 0:
+        if nk.get('lean'):
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
             le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
             if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (fo_ * wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
@@ -737,6 +737,15 @@ def bake_body(B, uvr, res, out, fins=None):
         off = Face(form).off_lips(P) if any(L.get('flecks') for L in PA['grown']) else 1.0
         for L, g in zip(PA['grown'], G):
             if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, off * skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
+        if any(L.get('plates') for L in PA['grown']):      # (a boxfish's bony plates, read in space so they run on over its ridges: coat/plates.py)
+            hard_ = Face(form).off_lips(P) * (1 - np.clip(soft_, 0, 1)) * (1 - np.clip(rim_, 0, 1)); case_ = {}      # (no shell under the lips, the side fins' fleshy feet and the gill slit's edges)
+            for n_ in rec.get('nostrils') or []: hard_ = hard_ * skin.smooth(1.2 * n_['r'], 2.0 * n_['r'], np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y']))      # (nor at a nostril)
+            for L, g in zip(PA['grown'], G):
+                if L.get('plates'): g['core'][:nb] = plates.layer(P, L['plates'], shut, np.array(T3), form, rec['eye'], hard_, case_)
+        if any(L.get('horn') for L in PA['grown']):      # (a horn's own colour, from where to where along it: a cowfish's are white from their feet up)
+            t_, own_ = horns.along(P, form.HORNS)
+            for L, g in zip(PA['grown'], G):
+                if L.get('horn'): g['core'][:nb] = own_ * skin.smooth(*L['horn'], t_)
         for L, g in zip(PA['grown'], G):
             if L.get('on') == 'lips':
                 on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]

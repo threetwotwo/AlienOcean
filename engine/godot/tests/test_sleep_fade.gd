@@ -4,6 +4,7 @@
 ##  SF3 the picture her eyes open on already stands: laid bare at the first moment of waking it is the one she sees at the end (no place's light more than SETTLED apart, the waves' play aside)
 ##  SF4 the fade has no jumps: between two pictures the screen's light never changes more than STEP
 ##  SF5 a mood brings its sea, and the place gets its own back; on a later day a mood's moons stand where they were composed
+##  SF6 the storm wears its 11 m waves over deep water alone, and nothing of them stays
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tests/test_sleep_fade.gd      OUT=dir keeps the pictures of SF3
 extends SceneTree
 const SETTLED := 0.05; const STEP := 0.07
@@ -15,6 +16,9 @@ func _initialize() -> void:
 	root.size = Vector2i(320, 180); root.use_taa = true; SkyMap.SIZE = Vector2i(512, 128)
 	var w := WorldRoot.new(); g.world_root = w; w.tide_on = false; w.floor_y = -6.0; root.add_child(w); root.add_child(cam); w.attach_camera(cam); root.add_child(w.make_surface())
 	g.clock = SimClock.new(24.0 * SkyClock.START_DAY + 15.0); w.hours = g.clock.hours; own = w.sea_params(); w.lit_anew.connect(func() -> void: fresh = true)
+	# (SF6, before the first picture: the storm's own sea over deep water, the sheltered one over a reef)
+	w.set_sky_mood("storm", false); var reef: float = SeaSpectrum.moments(SeaSpectrum.derive(w._surface.fft.params)).hs; w.floor_y = -4000.0; w.set_sky_mood("storm", false); var deep := w._surface.fft.params.hash() == SeaSpectrum.young_storm(11, 40.0).hash(); w.floor_y = -6.0; w.set_sky_mood("", false)
+	_ok("SF6", deep and reef < 0.5 * (w.water.level + 6.0) and w._surface.fft.params.hash() == own.hash(), "storm: young_storm(11, 40) in the open %s, waves of %.1f m over a reef %.1f m down (they break from half the depth on), the place's own sea back %s" % [deep, reef, w.water.level + 6.0, w._surface.fft.params.hash() == own.hash()])
 	var q := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(300, 300); q.mesh = p; q.position.y = w.floor_y; root.add_child(q)
 	cam.look_at_from_position(Vector3(0, w.water.level + 1.6, 0), Vector3(8, w.water.level + 1.3, 5)); w.apply(cam.position.y)
 func _part(im: Image, x0: int, y0: int, w: int, h: int) -> Vector3:      # the mean colour of a piece of the picture

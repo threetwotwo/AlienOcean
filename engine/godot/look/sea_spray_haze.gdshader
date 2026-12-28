@@ -50,6 +50,11 @@ float kit_surface(vec2 x) {
 	return sd.z;
 }
 
+float sea_near(vec2 x, float s) {      // the big waves' height there, m (the sideways push left out: a metre or two)
+	if (sea_on < 0.5) return 0.0; float h = 0.0;
+	for (int c = 0; c < 2; c++) { float L = c == 0 ? sea_patch.x : sea_patch.y; h += textureLod(sea_disp, vec3(x / L, float(c)), max(log2(0.12 * s * 256.0 / L), 0.0)).z; }
+	return h;
+}
 float hash2(vec2 p) {
 	uvec2 q = uvec2(ivec2(floor(p)) + 32768);
 	uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);
@@ -89,10 +94,14 @@ void fragment() {
 	float H = max(haze.y, 0.5);
 	float L = min(length(vp.xyz), REACH_M);
 	float hit = 0.0;
-	if (d.z < -1e-4 && z0 / -d.z < L) {
-		L = z0 / -d.z;
-		hit = 1.0;
+	// where the ray meets the sea: its waves, not its still level (28 Dec 2026). A crest that stands over the eye was taken for sky, 6 km of spray in front of it: a flat grey wall, and a ship behind it hung in the air. (eye_z, not z0: in a trough the eye is under the level sea)
+	float s1 = 8.0, h1 = eye_z + d.z * 8.0 - sea_near(CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * 8.0, 8.0);
+	if (d.z < 0.12) for (int i = 0; i < 20; i++) {
+		float s2 = s1 * 1.24, h2 = eye_z + d.z * s2 - sea_near(CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * s2, s2); if (s2 > L) break;
+		if (h2 < 0.0) { L = min(L, mix(s1, s2, clamp(h1 / max(h1 - h2, 1e-3), 0.0, 1.0))); hit = 1.0; break; }
+		s1 = s2; h1 = h2;
 	}
+	if (hit < 0.5 && d.z < -1e-4 && z0 / -d.z < L) { L = max(z0 / -d.z, s1); hit = 1.0; }
 	// the spray along the ray: sigma exp(-(z0 + d.z s) / H) summed over s = 0..L
 	float k = d.z * L / H;
 	float f = abs(k) < 1e-3 ? 1.0 - 0.5 * k : (1.0 - exp(-k)) / k;

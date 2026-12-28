@@ -129,7 +129,7 @@ func light(st: Dictionary, m: Dictionary) -> void:
 		var b: Dictionary = st[k]; var up: Vector3 = WorldRoot.to_godot(b.dir)
 		var on: bool = float(b.elev) > (-14.0 if k == "sun" else -4.0) and float(b.toa) > 0.0
 		var col := Color.WHITE
-		if k != "sun": col = SkyClock.MOON_TINTS[k].lerp(Color.WHITE, .5); col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)
+		if k != "sun": col = SkyClock.MOON_TINTS[k]; col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)
 		if k != "sun" and float(st.sun.elev) > -4.0: on = false      # by day the moons give nothing
 		src.append([up, float(b.toa) if on else 0.0, col])
 	var unit := pow(10.0, roundf(log(maxf(float(st.skylux), .003) / PI) / log(10.0)))
