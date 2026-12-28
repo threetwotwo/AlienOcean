@@ -13,6 +13,17 @@ day the milestone was reached.
 - Test S49 no longer asks about skin nobody can see (under the gill cover, in the eye's socket); its limit is the same.
 - Not checked: both swimming in the garden.
 
+## No more white balls of light in the First Cave (29 Dec, film light thread; found by the ships thread)
+- Soft white balls stood in the First Cave for one picture at a time. Each was one pixel on a coral whose colour could not be worked out; the glare took it for the brightest light there is. Both are mended, so no other material can throw one either. Details: `engine/godot/CHANGELOG.md`.
+
+## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)
+- What you will see: sitting in the ship, one black leather dashboard sewn in yellow, with nothing in the middle. Left: what Atlas sees, in his own colours. Right: the sea floor round the ship as height lines, warm where rock is near. Lever, stick and four controls, each with its own form.
+- The quiet watch (X or its bar): lamps and displays out, a low orange glow, half speed, fish come closer.
+- THE LAMPS: at dusk the sea's own blue shows the way and the lamps give close things their colours back, ending at 20 m; under rock and in the deep they reach 45 m. Gary: "flashlights need a job."
+- Mended: a foot of the ship no longer dips into the fallen arch in the garden.
+- Not measured yet: its speed on the Mac.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## Coral and rock run into each other at the coral trees (29 Dec, coral trees thread; Gary: "Can we have better mesh blending?"; in the game on his yes, 03:22 Bangkok)
 - What you will see: the roots of the Grandmother and the two leaning trees run out over the stone as a thin crust in their own colour, warts and flowers, no longer in one clean line.
 - WHY it never matched: coral stands in the warm sun, stone does not, so even one and the same paint on both sides showed a violet line. A place that is crust is lit as the coral is.

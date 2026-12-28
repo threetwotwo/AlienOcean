@@ -34681,51 +34681,51 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "9a6752351cdd5140964e386c77a7f08e",
-   "bytes": 3156776,
-   "store": "project files assets/vessel/r14/",
+   "md5": "db08a05ed78375e44965fd9f33d7e9a1",
+   "bytes": 4118368,
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "6eb82b390914237747cfd9fde03696db",
-   "bytes": 1380360,
-   "store": "project files assets/vessel/r14/",
+   "md5": "9404b841466f5acb9ce6871e05b75aab",
+   "bytes": 1678172,
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "20bb7c522ec3e18e0a23edcc8d565f13",
-   "bytes": 552912,
-   "store": "project files assets/vessel/r14/",
+   "md5": "b7e44b660f170e87917bf1687abd3216",
+   "bytes": 542784,
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
    "md5": "5464e27e498004404e7b22de4dddb49d",
    "bytes": 1367025,
-   "store": "project files assets/vessel/r14/",
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
    "md5": "5f35624d244f770fb8d599cecf971625",
    "bytes": 3747684,
-   "store": "project files assets/vessel/r14/",
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
    "md5": "756be628926411e089829026ffee891a",
    "bytes": 481457,
-   "store": "project files assets/vessel/r14/",
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
    "md5": "f5285504464843a2bc77e152ca7ab0dc",
    "bytes": 1208366,
-   "store": "project files assets/vessel/r14/",
+   "store": "project files assets/vessel/r20/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
@@ -44761,23 +44761,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
-   "md5": "289688a92457b77851cd05cc2fbbbe14",
-   "bytes": 9653036,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "19021659d42982e01e478d69db2f0a79",
+   "bytes": 9892668,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
-   "md5": "73f2b3911521aebf5d42f4103b1b9b41",
-   "bytes": 566576,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "e7e565f9ef3a88a1d3054cdf68094dfd",
+   "bytes": 607800,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
-   "md5": "60a7089ec4ae448bee828e79154ddc7d",
-   "bytes": 312700,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "df93621f0f59b6d37edbf0c3c298eead",
+   "bytes": 324136,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
