@@ -30,3 +30,10 @@ def test_a_pack_says_what_keeps_it_from_being_stable(tmp_path):
     assert any('another maker' in q for q in say(dict(build=dict(n, maker='x'), export=dict(n, maker='x'))))
     assert any('not in the repo' in q for q in say(dict(build=dict(n, record='x'), export=dict(n, record='x'))))
     assert say(dict(build=n, export=n), head=made.HEAD[:-1], clips=made.CLIPS[1:]) == ['lacks water, breathe_loop']
+
+
+def test_a_build_leaves_its_note(tmp_path, monkeypatch):
+    """the build itself writes made.json, as its last step (28 Dec: a note written from the wrong function ended two 12 minute builds with an error)."""
+    from creature_maker import build as BUILD
+    BUILD.build(os.path.join(made.RECORDS, 'beryx_splendens.json'), str(tmp_path), res=256, dense_form=False, log=lambda *a: None)
+    assert made.read(str(tmp_path), os.path.join(made.RECORDS, 'beryx_splendens.json'))['build'] == made.note(os.path.join(made.RECORDS, 'beryx_splendens.json'))

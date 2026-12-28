@@ -61,6 +61,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     t_bake = time.time() - t_b
     eyes = shells(B, B.V, ((LK or {}).get('eye') or {}).get('dome'))
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
+    made.write(out, now)
     eye_maps.bake(out, eye_res or res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)
     log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; rays {RAYFIT.get('tris')} tris (forks {RAYFIT.get('forks')}, budget {RAYFIT.get('budget')}, tubes on {RAYFIT.get('tubes')}); '
@@ -85,4 +86,4 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
                    uv_relax={str(k): v for k, v in uvr['uv_relax'].items()},
                    provenance=form.provenance() + map_prov,
                    stats=stats, **{k: rec[k] for k in ('ao_style', 'ao_coat', 'ao_fins', 'ao_wet', 'sculpt') if rec.get(k) or rec.get(k) == 0}),      # (a skin with no wet film at all says 0)
-              open(os.path.join(out, 'cage.json'), 'w')); made.write(out, now)
+              open(os.path.join(out, 'cage.json'), 'w'))
