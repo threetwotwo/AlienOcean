@@ -553,7 +553,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []; fins_wedge = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -583,6 +583,7 @@ def adapt(path, style=None):
         if one('own_hue'): fins_own_hue.append(mk)
         if one('film') is not None: fins_film[mk] = float(one('film'))
         if one('ray_film') is not None: fins_ray_film[mk] = float(one('ray_film'))
+        if one('wedge') is not None: fins_wedge[mk] = float(one('wedge'))      # (1 .. 0: how much of the dense front edge of a tail, a back or a belly fin this one has, unset all of it: a boxfish's are clear from edge to edge)
         if one('hem') is not None: fins_hem[mk] = float(one('hem'))      # (how plain the thin dark hem of a tail is, 0 none .. 1, default; none where a border or a mark draws its margin: fins.TAIL_HEM)
         if one('fringe') is not None: fins_fringe[mk] = float(one('fringe')); fins_worn[mk] = int(one('worn') or 0)      # (0 .. 1: a tail's worn edge of loose ray tips, fins.tail_fringe; worn: which one of all the ways it can wear, a whole number: no two fish wear alike)
         if one('split') is not None: fins_split[mk] = float(one('split'))      # (0 few broad rays .. 1 many fine strands: fins.tail_lines)
@@ -617,6 +618,7 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    if fins_wedge: out['paint']['fins_wedge'] = fins_wedge
     if G0.get('living'): out['paint']['living'] = G0['living']      # (pale skin of cells, each a tone of its own: coat/pigment.ground)
     if get(R, 'paint.as_seen', None, need=False): out['paint']['as_seen'] = True      # (its colours are what the game's picture is to show, not paints: ao_style.own_colours, garden_light)
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge

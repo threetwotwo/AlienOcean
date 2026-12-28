@@ -335,12 +335,13 @@ def lies(LV, q):
 
 def by_eye(LV, M):
     """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...] or
-    outlines [[[x, y], ...], ...] in living.py's frame, fins true if it lies on them}], in the
+    outlines [[[x, y], ...], ...] in living.py's frame, fins true if it lies on them, as_drawn true: its outline is not evened. From the side a flat forehead is a sliver: evening by .003 of the
+    length moved a squirrelfish's silver stripes sideways by more than their own width, 28 Dec}], in the
     colour of the darkest mark read"""
     from . import coats
     from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart') if k in q}), q.get('lab', dark), [heights(LV, along(calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart') if k in q}), q.get('lab', dark), [heights(LV, along(o if q.get('as_drawn') else calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
     for m in out:
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
     return out

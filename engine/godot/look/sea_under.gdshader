@@ -239,12 +239,14 @@ void fragment() {
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
 		float sp_i = 0.33 / max(Tn.z, 0.15);
-		float s2_i = 0.25 * Rw_s * Rw_s + bl_i * bl_i + 0.496 * max(S.z, 0.0) * sp_i * sp_i;
+		float s2_o = 0.25 * Rw_s * Rw_s + 0.496 * max(S.z, 0.0) * sp_i * sp_i, s2_i = s2_o + bl_i * bl_i; s2_o += max(0.014 * max(S.z, 0.004), 4e-6);
+		// what a pixel crosses faster than the disc is wide is only partly lit: the "top" is taken of the disc as it is, then its share of the pixel. Taken of the widened disc, every edge the
+		// ray swings over in a pixel or two came out as bright as the disc itself: a dotted white line round each patch of sky
 		float up = step(0.0, water_sun_air.y);
 		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
 		float halo = max(water_snell.y - 1.0, 0.0);
-		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
-			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER);
+		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_o)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
