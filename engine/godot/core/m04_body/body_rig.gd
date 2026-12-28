@@ -3307,11 +3307,13 @@ func _breath_shows(skel: Dictionary, pose: Dictionary, s, swims: float, gw: floa
 var _led := 0.0                                      # 0..1 how far the seen stroke leads the old arm clock
 const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first", later that day on her at rest: "need to scully less, a bit calmer": now only with AO_GIRL_CALM=0) in place her hands sweep so much wider than the mitts' float
 var _hw_deep := 1.0
+var _hw_seen := false
 var calm_hands := OS.get_environment("AO_GIRL_CALM") != "0"      # (AO_GIRL_CALM=0: as busy as before, for the test)
 const CALM_HZ := Vector2(0.16, 0.42)                # sweeps a second at rest: no slower, no faster
-const CALM_LOW := Vector3(-0.012, -0.075, -0.020)   # m: Gary, 28 Dec: "maybe lower the arms a bit": out, up along her, in front
-const CALM_ELBOW := 0.05                            # m: ... with her elbows nearer to her sides, else it reads as hands on her hips
+const CALM_LOW := Vector3(-0.012, -0.072, -0.020)   # m: Gary, 28 Dec: "maybe lower the arms a bit": out, up along her, in front
+const CALM_ELBOW := 0.03                            # m: ... with her elbows nearer to her sides, else it reads as hands on her hips
 const CALM_SWEEP := 0.14                            # ... and only so much wider than the float's
+const CALM_BACK := 1.5                              # 1/s: ... and how soon they are back on the old clock near the sand
 const CALM_PULL := 0.5                              # 1/s: how firmly they keep to her breath
 var _calm_th := 0.0
 var _hold := {"L": 0.0, "R": 0.0}                   # 0..1: how much each hand's slow scull holds her in place now (solve_arm)
@@ -3334,7 +3336,7 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	var cb := (skel["spine_03"] as Transform3D).basis.orthonormalized(); var turned := Vector3.ZERO
 	if _hw_chest != Basis(): var q := (_hw_chest.transposed() * cb).get_rotation_quaternion(); turned = Vector3(q.x, q.y, q.z) * 2.0 * signf(q.w) / maxf(dt, 1e-4)
 	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
-	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5)
+	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5 if _hw_seen else 1.0); _hw_seen = true
 	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
 	if feet_work:
 		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
@@ -4610,7 +4612,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	kick_phase += dt * kick_rate
 	# (28 Dec 2026, Gary: "the hand and fingers need to scully less, a bit calmer") hanging still her hands keep her breath's own time, not her legs': one sweep out and in with each breath, by turns, less than half as fast as before.
 	# Out of breath they work faster, and grow calm with her
-	_calm_th += dt * (clampf(float(brain_out.get("breathRate", 1.26)), TAU * CALM_HZ.x, TAU * CALM_HZ.y) + CALM_PULL * sin(TAU * float(brain_out.get("breathPhase", 0.0)) - PI * 0.5 - _calm_th))
+	# (near the sand they are ready to feel for it: there it is the old float's clock again)
+	var calm_w := _hw_deep if calm_hands else 0.0; var br_at := TAU * float(brain_out.get("breathPhase", 0.0)) - PI * 0.5
+	_calm_th += dt * (lerpf(kick_rate, clampf(float(brain_out.get("breathRate", 1.26)), TAU * CALM_HZ.x, TAU * CALM_HZ.y), calm_w) + lerpf(CALM_BACK * sin(kick_phase - _calm_th), CALM_PULL * sin(br_at - _calm_th), calm_w))
 	breath_phase += dt * (1.32 + sin(total_time * 0.24) * 0.10)
 
 	var body_axis_y := BM.fwd(body_yaw, body_pitch)
@@ -5140,14 +5144,14 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var sc_to: float = 1.0 - _pd_pas.get(side, 0.0)
 				sc_g = lerpf(sc_g, sc_to, BM.expk(1.0 / (SW_SCULL_GROW_S * (1.0 if sc_to > sc_g else 0.25)), _pd_frame if _pd_frame > 0.0 else dt))
 				_sc_grow[side] = sc_g
-			var sc_sw := SW_HOVER_SCULL.x * (1.0 + (CALM_SWEEP if calm else HAND_SWEEP * _hw_deep) if hands_work and people_swim else 1.0) * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
+			var sc_sw := SW_HOVER_SCULL.x * (1.0 + (CALM_SWEEP if calm else HAND_SWEEP) * _hw_deep if hands_work and people_swim else 1.0) * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
 			sc_sw *= lerpf(1.0, SW_TRIM_SCULL, _ft_arm * sf_att)     # (lever 5 r2) keeping her trim her sculls hold her (fault 2: 8-15 cm)
 			sc_pole = (SW_SCULL_POLE.x * asym_amp * sin(sc_th) * sc_g * (0.6 if calm else 1.0) + side * SW_SCULL_POLE.y) * nbp_w - (CALM_ELBOW * sc_g * nbp_w * _hw_deep if calm else 0.0)
 			var hv_u := (SW_HOVER_ARM - Vector3(shoulder_half_w, 0.044 + (sh_l_off if side < 0 else sh_r_off), nbp_roll)).normalized()
 			var hv_d := Vector3(SW_HOVER_SWEEP.x * sc_sw + side * wander_r * 0.5, SW_HOVER_SCULL.y * sin(2.0 * sc_th + 0.6) + wander_y * 0.5 + SA_TIDE.y * 0.6 * td,
 				SW_HOVER_SWEEP.y * sc_sw + SW_HOVER_SCULL.z * cos(2.0 * sc_th + 0.6) + wander_b * 0.5 - SA_TIDE.y * td)
 			hv_d -= hv_u * hv_u.dot(hv_d)
-			if calm: hv_d += CALM_LOW * sc_g * _hw_deep     # (lower than the mitts' float, once she has come to rest; not where she feels for the sand)
+			if calm: hv_d += CALM_LOW * sc_g * _hw_deep     # (lower than the mitts' float, once she has come to rest; near the sand the old float, ready to feel for it)
 			idle_r = lerpf(idle_r, side * (SW_HOVER_ARM.x + side * SW_HOVER_ASYM + hv_d.x), nbp_w)
 			idle_y = lerpf(idle_y, SW_HOVER_ARM.y + hv_d.y, nbp_w)
 			idle_b = lerpf(idle_b, SW_HOVER_ARM.z + hv_d.z, nbp_w)
