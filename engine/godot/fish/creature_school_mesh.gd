@@ -222,7 +222,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_soft := 0.0; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0) / bl), Vector3(0.5, 0, 0)) * g.v       # 180 deg about y, one body length, centred
@@ -258,13 +258,14 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0); mats[mk].set_shader_parameter("tail_flex", tail_give(v2, g.c3))
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
-			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv); lid_soft = float(_dome(g.src).has("socket_ring"))
 			if key == "body_near":
 				flank = [v2, g.uv]; var end := 0.5
 				for p in v2: end = minf(end, p.x)
 				mats[mk].set_shader_parameter("cl_sheen_end", end)
 		if lid_eye.size() == 4 and mats.has("body_near") and out.swim.has("head_motion"):
 			for q in 4: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise", "lid_oval"][q], lid_eye[q])
+			mats["body_near"].set_shader_parameter("lid_soft", lid_soft)
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
@@ -303,6 +304,7 @@ static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))      # (packed since 25 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
+	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
@@ -729,6 +731,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125))); sm.set_shader_parameter("fin_back_reach", float(ms.get("reach", 1.0)))
 	for k in look:
 		if k != "pigment_full" or mname.begins_with("body") or mname.begins_with("fins"): sm.set_shader_parameter(k, look[k])      # (the eye keeps its paint)
+		else: sm.set_shader_parameter("eye_full", look[k])      # (but the ring of skin round its iris is skin)
 	return sm
 
 ## An export's swim at one speed, rows of [station, half swing, lag in turns], as the shader's curve (creature_school.gdshader lateral): the 18 points of an even cubic B-spline that runs

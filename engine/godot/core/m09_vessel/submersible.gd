@@ -40,6 +40,7 @@ var last_impact := 0.0
 var shake := 0.0
 var _bump_wait := 0.0
 var bumped := false              # this tick: a knock worth a sound
+var touch := {}                  # this tick: the hardest contact as the world told it (point, normal, impact, vel), empty = none
 
 static func forward_of(y: float, p: float) -> Vector3: return Vector3(-sin(y) * cos(p), sin(p), -cos(y) * cos(p))
 static func right_of(y: float) -> Vector3: return Vector3(cos(y), 0.0, -sin(y))
@@ -128,6 +129,7 @@ func _collide(dt: float, f: Vector3, env: Dictionary) -> void:
 				if not hit.contact or float(q.impact) > float(hit.impact): hit = q
 	var slide: float = hit.get("slide_speed", 0.0); var goal := clampf(slide / 8.5, 0.18, 1.0) if hit.contact and slide > 0.18 else 0.0
 	scrape = lerpf(scrape, goal, _k(18.0 if goal > scrape else 9.0, dt))
+	touch = hit if hit.contact else {}
 	if hit.contact: scrape_material = hit.get("material", "rock")
 	var impact: float = hit.impact
 	if impact > 0.45:
