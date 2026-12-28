@@ -1,23 +1,34 @@
 # Animals in a jointed shell
 
-One kit, two makers, one record a species. From a record to a skinned body in three detail levels: 15 to 35 s.
+One kit, two makers, one record a species. From a record to a skinned body in three detail levels: 25 to 50 s.
 
 | file | what it is |
 |---|---|
 | `kit.py` | what both share: closed surfaces from formulas, one picture for all pieces, clear bodies, shade, solids, the glb |
 | `shrimp.py` | every shrimp: `shrimp.py lysmata_amboinensis OUT`, `shrimp.py hymenocera_picta OUT` |
-| `crab.py` | every crab: `crab.py lybia_tessellata OUT` |
+| `crab.py` | every crab: `crab.py lybia_tessellata OUT`, `crab.py neopetrolisthes_maculatus OUT` (flat claws and two sweeping fans are words of the record) |
 | `records/<id>.json` | a species: its outline read off one sharp photograph, sources, and what is only estimated |
 | `coats.py` | one function a species: marks, layers, relief |
 | `clay.py` | a grey look in seconds, and the outline drawn over the photograph (`--over`, `--from front`) |
 
-In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that reach) and one small script a species: `cleaner_shrimp.gd`, `harlequin_shrimp.gd`, `boxer_crab.gd`.
+In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that reach) and one small script a species: `cleaner_shrimp.gd`, `banded_shrimp.gd`, `harlequin_shrimp.gd`, `boxer_crab.gd`, `porcelain_crab.gd`.
+
+## Three kinds of surface (0.3)
+- DENSE shell: its coat's alpha says how glazed it is at each point (`glaze(C, k)` in coats.py), the record's `rough` how glazed the whole animal: .14 is china, .22 to .26 a wet living shell, .35 bare lime. A claw or a back of one even gloss reads as a toy whatever its colours.
+- CLEAR shell and limbs (`glass`): alpha is how much one sees of what lies inside.
+- SOFT flesh and hairs (`Surface(soft=True)`, `Hairs`): a second surface of the finest level alone, truly see-through (`fish/shell_hair.gdshader`). The underwater view repaints the whole screen from a copy without see-through things, so it is drawn after that (render_priority 2). Coarser levels carry the soft flesh in their one skin and no hairs.
+
+## What twelve blind judges said, and what helped (28 Dec 2026)
+- The eye first: dark and wet, one bright window and a faint one low on the other side. Stripes in it read as turned wood, pale grey as a glued-on toy eye.
+- Marks follow what lies under them: veins and strokes in rows from root to tip, freckles thicker at a rim, a joint with soft darker flesh. An even dot pattern is wallpaper.
+- Thorns in rows along a limb, not strewn. Claws are drawn over a photograph, never from memory.
+- One judge is ten points off either way: take three, and the mean.
 
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
 3. The coat, read off the same photographs in layers.
-4. `engine/godot/tools/shell_shot.gd` for pictures and films (a crab walks with `WALK=side`), `tools/shell_in_place.gd` in a real place's light (`--scan` finds where it can stand).
+4. `engine/godot/tools/shell_shot.gd` for pictures and films (a crab walks with `WALK=side`), `tools/shell_in_place.gd` in a real place's light (`--scan` finds where it can stand), `tools/shell_in_lagoon.gd` in the calm lagoon (up in a minute and a half; `SCAN=1` finds places in 20 s).
 5. `engine/godot/tests/test_shell_animals.gd`: add a row.
 
 ## Sea star (star.py)
