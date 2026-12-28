@@ -2,6 +2,7 @@
 ## Nothing is drawn until then, so a film costs only its own pictures. All stage.gd settings hold (STAGE=key R=13 REEF=1 for the lagoon's corner; STAGE=sand = bare rolling sand, up in a minute).
 ##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds. Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
 ##   MARK=1       a red dot where the food is
+##                (@w1,2,3 = the engine's own metres instead of the layout's)
 ##   FRAMES=dir   dir/N_species_camera/f0000.jpg at 24 a second, and `done`. SEED=1. AO_EATS=0 = as to 28 Dec (then it films from the first moment)
 ## Run: GALLIVM_PERF=no_aos_sampling STAGE=sand EATS=... FRAMES=/tmp/x xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 -s res://tools/fish_eats.gd
 extends "res://tools/stage.gd"
@@ -19,8 +20,8 @@ func _run() -> void:
 	quit()
 
 func _film(k: int, q: PackedStringArray) -> void:
-	var w := q[0]; var at := w.get_slice("@", 1).get_slice("~", 0).split_floats(","); var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
-	s.home = dress.to_world([at[0], at[1], at[2]]) if dress != null else Vector3(at[0], at[2], -at[1]); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
+	var w := q[0]; var own := "@w" in w; var at := w.get_slice("@", 1).get_slice("~", 0).trim_prefix("w").split_floats(","); var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
+	s.home = Vector3(at[0], at[1], at[2]) if own else dress.to_world([at[0], at[1], at[2]]) if dress != null else Vector3(at[0], at[2], -at[1]); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(s); SeaFloorMap.mark_mover(s); await physics_frame; await physics_frame
 	if s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02

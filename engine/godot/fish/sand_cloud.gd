@@ -16,7 +16,7 @@ var _rng := RandomNumberGenerator.new()
 func _init() -> void:
 	_rng.seed = 977; var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 12; ball.rings = 6
 	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_custom_data = true; multimesh.mesh = ball; multimesh.instance_count = MOST; multimesh.visible_instance_count = 0
-	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", 0.012); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
+	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", 0.012); m.set_shader_parameter("fine", 4.6); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
 	top_level = true; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gi_mode = GeometryInstance3D.GI_MODE_DISABLED; visible = false
 
 func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) -> void:
@@ -26,7 +26,7 @@ func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) ->
 ## The mouth comes down at `at` on ground that faces n: dust goes out from under it on all sides.
 func strike(at: Vector3, n: Vector3, gape: float) -> void:
 	var u := n.cross(Vector3(0.31, 0.2, 0.93)).normalized(); var w := n.cross(u); var a := _rng.randf() * TAU
-	for k in 9: a += TAU / 9.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.5 + n * 0.25) * gape, (out * _rng.randf_range(2.0, 4.5) + n * _rng.randf_range(0.6, 1.8)) * gape, gape, 0.55, _rng.randf_range(0.6, 1.0))
+	for k in 16: a += TAU / 16.0 * 3.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.5 + n * 0.25) * gape, (out * _rng.randf_range(0.8, 5.0) + n * _rng.randf_range(0.6, 1.8)) * gape, gape, _rng.randf_range(0.28, 0.6), _rng.randf_range(0.5, 1.0))
 
 func step(dt: float) -> void:
 	if puffs.is_empty(): visible = false; return

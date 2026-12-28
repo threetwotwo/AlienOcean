@@ -734,8 +734,15 @@ func step(env: Dictionary = {}) -> void:
 		if go != null: go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9), ei.cross(Si).y, homeward)      # (its clock runs on while it flees: fish that do things together would part for good at the first fright)
 		if own:
 			rises[i] = go.lift[i]
-			if fy > -INF: var dn: float = go.to_ground(i, gap); if not is_nan(dn): rises[i] = dn - ei.y * v[i]; Si.y = 0.0      # (it eats off the ground: its mouth goes there, whatever height it likes to swim at)
-			if go.eating(i): Si *= Journey.AT_FOOD      # (it has seen something down there: neither its fellows nor its home turn it from it)
+			go.down_v[i] = 0.0
+			if go.eating(i):      # it has seen something on the ground or on the rock face before it (what is nearer as it sets out) and goes there
+				var face := _wall_n[i]; var far := maxf((xi - wp).dot(face), 0.0) if wp.x != INF else INF; var deep := gap if fy > -INF else INF
+				if go.wall[i] == 0: go.wall[i] = 2 if far < deep and absf(face.y) < 0.6 else 1
+				if (far if go.wall[i] == 2 else deep) == INF: go.give_up(i)
+				elif go.wall[i] == 2:      # (it faces it: the rock pushes away only those who want nothing from it)
+					var to := Vector3(-face.x, 0.0, -face.z).normalized(); go.to_wall(i, far, ei.dot(to)); go.yaw[i] = 0.0; Si = to * (3.0 if ei.dot(to) < 0.97 else 1.0); dvv[i] = 0.0; rises[i] = 0.0
+				else:      # (its mouth goes there whatever height it likes to swim at, and near its food neither its fellows nor its home turn it from it)
+					rises[i] = go.to_ground(i, gap) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)

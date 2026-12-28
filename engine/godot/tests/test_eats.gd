@@ -10,7 +10,7 @@ const DT := 1.0 / 48.0; const SECS := 60.0; const FLOOR := -2.0
 const NAMES := ["gape (body lengths)", "mouth open (s)", "throat", "gills", "lunge (BL)", "nose turns (deg)", "shakes (deg)", "bites a second in a bout", "nose down (deg)"]
 const FINE := [0.012, 0.06, 0.2, 0.2, 0.05, 5.0, 5.0, 0.4, 12.0]      # less than this an eye does not see (ESTIMATE)
 
-var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []
+var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}
 
 func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); bad += int(not good)
 func _initialize() -> void:
@@ -25,11 +25,14 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	if s == null:
 		at += 1
+		if at == who.size() and wall < 0: wall = 0; at = 0; who = walls      # once more, over deep water before a rock face
 		if at >= who.size(): _judge(); return true
-		s = School.new(); s.species_id = who[at]; s.count = 1; s.seed_ = 5; s.threaded = false; s.home_radius_m = 0.0; s.near_px = 1.0; s.process_mode = Node.PROCESS_MODE_DISABLED; tank = Node3D.new(); root.add_child(tank); root.add_child(s); var bl: float = s.sim.bl; s.sim.p.R_home = 3.0
-		var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, FLOOR - 0.5, 0) * bl; g.scale = Vector3.ONE; (c.shape as BoxShape3D).size.y = bl; g.add_child(c); tank.add_child(g); from = Engine.get_physics_frames(); return false
+		s = School.new(); s.species_id = who[at]; s.count = 1; s.seed_ = 5; s.threaded = false; s.home_radius_m = 0.0; s.near_px = 1.0; s.process_mode = Node.PROCESS_MODE_DISABLED; tank = Node3D.new(); root.add_child(tank); root.add_child(s); var bl: float = s.sim.bl; s.sim.p.R_home = 3.0 if wall < 0 else 1.5
+		var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, FLOOR - 0.5, 0) * bl if wall < 0 else Vector3(1.4, 0, 0) * bl; g.scale = Vector3.ONE; (c.shape as BoxShape3D).size = Vector3(80, 1, 80) * bl if wall < 0 else Vector3(1, 80, 80) * bl; g.add_child(c); tank.add_child(g); from = Engine.get_physics_frames(); return false
 	if Engine.get_physics_frames() < from + 3: return false
-	_watch(); s.free(); tank.free(); s = null; return false
+	if wall < 0: _watch()
+	else: _face()
+	s.free(); tank.free(); s = null; return false
 
 func _watch() -> void:
 	var n: String = who[at]; var bl: float = s.sim.bl; var e = s.eats; var all := []; var b := {}; var was := 0; var last := Vector3.INF; var ends := []; s.head.hold_acts(); deep[n] = 0.0; jump[n] = 0.0; var gape: float = s.head.mouth(Color(1, 0, 0, 0)).z
@@ -42,6 +45,7 @@ func _watch() -> void:
 		b.gape = maxf(b.gape, d.r * gape); b.open += DT if d.r > 0.3 else 0.0; b.throat = maxf(b.throat, d.g); b.gills = maxf(b.gills, d.b); b.lunge = maxf(b.lunge, absf((x * e._lips - x0 * e._lips).length()) / bl)
 		var q := x0.basis.orthonormalized().inverse() * x.basis.orthonormalized(); b.nose = maxf(b.nose, absf(rad_to_deg(asin(clampf(q.x.y, -1, 1))))); b.yaw = maxf(b.yaw, absf(rad_to_deg(atan2(q.x.z, q.x.x))))
 		if e.solid: b.off = minf(b.off, absf(p.y / bl - FLOOR)); deep[n] = maxf(deep[n], FLOOR - p.y / bl)
+	if e.takes == "rock": walls.append(n)
 	hits[n] = all.map(func(q): return q.off) if e.solid else []
 	if all.is_empty(): none.append(n); return
 	var gaps := []; for k in range(1, all.size()): if all[k].t - all[k - 1].t < 2.6: gaps.append(all[k].t - all[k - 1].t)
@@ -49,9 +53,19 @@ func _watch() -> void:
 	gaps.sort(); rows[n] = [mid.call("gape"), mid.call("open"), mid.call("throat"), mid.call("gills"), mid.call("lunge"), mid.call("nose"), mid.call("yaw"), 1.0 / gaps[gaps.size() / 2] if not gaps.is_empty() else 0.0, mid.call("down")]
 	print("%-14s bites %3d  " % [n, all.size()], "  ".join(range(NAMES.size()).map(func(k): return "%s %.2f" % [NAMES[k], rows[n][k]])))
 
+## Before a rock face, no floor in reach: what eats off rock swims up to it and bites it.
+func _face() -> void:
+	var n: String = who[at]; var bl: float = s.sim.bl; var e = s.eats; var off := []; var was := 0; var best := INF; var sunk := 0.0; s.head.hold_acts()
+	for f in int(SECS / DT):
+		s.advance(DT); var m: Vector3 = s.head.mouth(s.head.now(0)); var x: Transform3D = e.pose(0, s._xf[0]); var p := x * Vector3(m.x, m.y, 0.0); sunk = minf(sunk, x.origin.y / bl)
+		if e.bites > was: was = e.bites; off.append(best); best = INF
+		if e.busy(0): best = minf(best, absf(p.x / bl - 0.9))
+	off.append(best); off.remove_at(0) if not off.is_empty() else null
+	cliff[n] = [e.bites, snappedf(off.max(), 0.001) if e.bites > 0 else INF, snappedf(sunk, 0.1)]
+
 func _judge() -> void:
 	var off := {}; for n in hits: for q in hits[n]: if q > 0.03: off[n] = maxf(off.get(n, 0.0), q)
-	ok("E1", off.is_empty() and none.is_empty(), "every bite off the ground meets it (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
+	ok("E1", not rows.is_empty() and off.is_empty() and none.is_empty(), "every bite off the ground meets it (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
 	var worst := 99; var pair := ""
 	for a in rows: for b in rows:
 		if a >= b: continue
@@ -60,6 +74,7 @@ func _judge() -> void:
 	ok("E2", worst >= 3, "every two species bite differently in at least 3 things an eye can see; the nearest pair, %s: %d" % [pair, worst])
 	var d := 0.0; for n in deep: d = maxf(d, deep[n])
 	ok("E3", d < 0.03, "no mouth goes into the ground (0.03 body lengths): %.3f %s" % [d, deep])
+	ok("E5", not cliff.is_empty() and cliff.values().all(func(q): return q[0] >= 3 and q[1] < 0.03 and q[2] > -3.0), "before a rock face over deep water: at least 3 bites in a minute, on the face (0.03 body lengths), and it does not sink past it (3): %s" % cliff)
 	var j := 0.0; for n in jump: j = maxf(j, jump[n])
 	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
 	quit(0 if bad == 0 else 1)
