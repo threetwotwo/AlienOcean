@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, caves and Canyons thread): the First Cave glows again, its sand lies in a calm line
+- What you will see and why: the project's CHANGELOG.md.
+- "film_top" in a light file (level or room; `adapters/godot/agx_effect.gd` film_top, `world_root.gd` LEVEL_WATER): how bright a light ends at white. Left out = FILM_TOP 5, open sunlit sand. `tests/test_film_room.gd` reads each place's own.
+- `tools/blockout/sand_shore.py` (new): bends a cave's sand by a hand's breadth where it meets nearly level stone. `tools/blockout/mesh_to_raw.gd` (new): baked meshes back to the raw files the Python tools read. Store canyons_r25.
+- `look/rock_surface.gdshader` WIDE_HOLES (a level's "ledges": "other": "holes", metres): the line of sight goes down into the tile's pits; a program of its own, only the First Cave's rock carries it. `tools/blockout/stone_eaten.py` makes pitted_c.png (alpha = how high the stone stands) and pitted_n.png.
+- `AO_PARTS_OFF=ledges,forest`: the view without all that the canyon wall brought, its corals too (for the Mac run).
 ## 0.6.0-dev (28 Dec 2026, big corals thread): sunlight through thin coral, red sea fans with stem and twig, in the calm garden (Gary's card: "Yes, both")
 - What you will see: with the sun behind it, a table coral's thin plates light up warm while its trunk stays solid; the garden's 37 red sea fans show deep red limbs in a lighter mesh, where they were one flat pink.
 - Cause, light: the corals' glow from behind was tied to the distance from the foot, so only the farthest tips had it. Now a coral's file says how thin it is at each point (alpha of its paint, 1 = thick, as in every file until today), measured by rays with the new `tools/reef/kit/thin_paint.py` 0.1.0, and `coral_through` in look/coral_life.gdshaderinc lets the sun through there (life_through .70). Corals whose files say nothing look the same.

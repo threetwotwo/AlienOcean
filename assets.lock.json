@@ -24271,17 +24271,17 @@
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
-   "path": "engine/godot/assets/world/canyons/eaten_c.png",
-   "md5": "cc6b75e95702a00dc822951850225e9c",
-   "bytes": 6087484,
-   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "path": "engine/godot/assets/world/canyons/pitted_c.png",
+   "md5": "780e036cf6d3b0aa01e1d3ad428a1c0b",
+   "bytes": 4558991,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
    "built_by": "engine/godot/tools/blockout/stone_eaten.py"
   },
   {
-   "path": "engine/godot/assets/world/canyons/eaten_n.png",
-   "md5": "c70e1ad4c8c859337b16277f4df83c65",
-   "bytes": 7342939,
-   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "path": "engine/godot/assets/world/canyons/pitted_n.png",
+   "md5": "e98a281308285d9398744e8cf485bf09",
+   "bytes": 6016331,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
    "built_by": "engine/godot/tools/blockout/stone_eaten.py"
   },
   {
@@ -34527,17 +34527,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
-   "bytes": 1586554,
-   "store": "project files assets/world/canyons_r21/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "420fa6face68af37343a0eca3c8bbd2d",
+   "bytes": 2355449,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "32d89f2a07aa2771bd75912cdc14e302",
-   "bytes": 152295,
-   "store": "project files assets/world/canyons_r21/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "5173f27b5b8e3458537041c215adc04b",
+   "bytes": 151892,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2.res",
