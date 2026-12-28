@@ -1,0 +1,51 @@
+# How each fish moves: pass numbers, what would look fake, sources
+
+Gary, 28 Dec 2026: "Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint. Right now all the clips you've shown me carry the same movement."
+
+One record per species, `core/m31_school/gaits.json`, read by two layers:
+
+| layer | file | what it does |
+|---|---|---|
+| journey | `core/m31_school/journey.gd` (engine free, in the school's step) | what the animal does second by second: runs, glides, hovers, hops, sits, backs up, tips down |
+| gait | `fish/gait.gd` (drawing side) | which fins carry it (tail, side fins as oars or as wings, a wave along back and belly fins), how it turns, leans and bends, and what each stroke does to the body |
+
+Need decides the work, not a clock: need = the push that drag and the gain of speed ask for, shared out between the fins. So a fish works when it speeds up and lies still in a glide.
+A fish that a story moves (`thinks` is not the school) keeps the story's path, pitch and lean; it only gets its species' fins, tail and turning.
+Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as before.
+
+**A new species** needs its record here, each number with a source below or the word ESTIMATE, and `tests/test_gaits.gd` must still name every species.
+
+## Pass numbers
+
+| id | what | pass |
+|---|---|---|
+| F1 | all species on ONE grey body: a 12 s clip is named from movement alone | 95 % or more of 120 clips |
+| F2 | every two species differ, in every clip, in things an eye can see | 2 or more |
+| F3 | nobody gains speed with all its fins at rest | 0 frames |
+| F4 | no jump in what is drawn | 60 BL/s2 at most (ESTIMATE) |
+| F5 | who sits, sits on its belly, neither over the floor nor in it | 0.05 BL |
+| blind | a fresh eye that never saw the code names species from anonymous grey films | 10 of 12 or more |
+| cost | main thread, 420 fish near the eye, against AO_GAIT=0 | 0.1 ms more at most |
+| rest | every older fish test | as green as before |
+
+`--fault` gives the wrasse the surgeonfish's record: F1 and F2 must fail.
+
+## What Gary would notice first
+
+1. A fish slides forward while nothing on it works. 2. Beats like a metronome. 3. A whole school starts and stops as one where the animal does not. 4. A snap from one act to the next.
+5. It pecks at empty water. 6. A fin goes through the body. 7. The fin wave runs the wrong way for the way it swims. 8. A sitting fish floats, or sinks into the rock. 9. The bob of a stroke looks like a shaking camera.
+10. It turns like a toy on a stand, without its body bending; or a stiff fish bends like an eel. 11. A side fin torn, jagged or pinched at its foot. 12. A pose held to the frame for seconds: nothing alive is that still.
+
+## What real ones do, and where it is written
+
+| species | moves by | source |
+|---|---|---|
+| all reef families here | share of swimming on side fins: *Thalassoma* 100 %, *Amphiprion* 100, *Abudefduf* 98, *Acanthurus* 99, *Zanclus* 100; *Lutjanus* about 93 % body and tail | Fulton 2007, [Coral Reefs](https://link.springer.com/content/pdf/10.1007/s00338-007-0195-0.pdf) |
+| moon wrasse | wings up and down, both together, 2.9 beats a second at 22 cm/s to 4.2 at 59, through 125 to 173 degrees, the body heaves with each | bird wrasse, a close relative: Walker and Westneat [1997](https://cob.silverchair.com/jeb/article-pdf/200/11/1549/3405067/jexbio_200_11_1549.pdf), [2002](https://cob.silverchair.com/jeb/article-pdf/205/2/177/1241470/177.pdf) |
+| Picasso triggerfish | soft back fin and belly fin at one rate; tail now and then from 1.5 BL/s, always above 3.5; side fins only below 1 BL/s | Korsmeyer 2002, [J Exp Biol](https://cob.silverchair.com/jeb/article-pdf/205/9/1253/1243803/1253.pdf). How many waves stand on the fin: ESTIMATE |
+| hawkfish | sits, no swim bladder; in a hop side fins and tail in step, about 3.7 a second, 75 degrees | *Cirrhitichthys*, a relative: [PMC9617210](https://pmc.ncbi.nlm.nih.gov/articles/PMC9617210). Length of a sit: ESTIMATE |
+| flashlight fish | zigzag, turns of 42 degrees on average at 18 to 27 cm/s | [PMC11234731](https://pmc.ncbi.nlm.nih.gov/articles/PMC11234731/). Ours turns 55 to 95: pushed, so that it reads |
+| clownfish | 98.6 % of its time inside its anemone; side fins when slow, tail when faster | Mercader 2025, [Curr Biol](https://orbi.uliege.be/bitstream/2268/334708/1/Mercader%20et%20al%202025%20(Curr%20Biol).pdf). Rows in turn, waddle: Pixar's own study for Nemo, [CGW 2003](https://www.cgw.com/Publications/CGW/2003/Volume-26-Issue-5-May-2003-/Cover-Story-Depth-Perception.aspx). Beat rate: ESTIMATE |
+| surgeonfish | flaps ("blue tangs flap", the same study); tips down to graze | rates scaled from the wrasse: ESTIMATE |
+| damsel, sergeant major | rows both side fins together, 0.35 to 0.40 of a length a stroke | surfperch: Drucker and Jensen [1996](https://cob.silverchair.com/jeb/article-pdf/199/10/2235/3391476/jexbio_199_10_2235.pdf). Dash and stop: ESTIMATE |
+| Moorish idol, trevally, snapper, squirrelfish, glassy sweeper | no measured numbers found | ESTIMATE from life on film |

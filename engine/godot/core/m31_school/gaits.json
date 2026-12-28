@@ -1,0 +1,120 @@
+{
+ "_": "How each species moves (fish movement thread, 28 Dec 2026; Gary: 'Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint'). Keyed by the export's species id without its style. journey.gd reads `goes` (what the animal does second by second: BL = body lengths), fish/gait.gd reads `body` (which fins drive it, how it turns). Sources: fish/GAIT.md; everything not named there is an ESTIMATE from life on film and stands to be corrected. acts: w = how often, s = seconds, v = BL/s, turn = degrees in all (either side; alt = the other side each time), pitch = degrees nose up, roll = degrees, lift = BL/s up (bob = up and down again, arc = a leap), then = what follows it, near = only this close (BL) to floor or rock.",
+ "species": {
+  "caranx_melampygus": {
+   "is": "never stops: stiff body, small quick beats of the tail, long banked arcs like a plane, now and then a rush",
+   "goes": {"rate": 75, "up": 0.7, "down": 1.6, "noise": 0.25, "together": 1.0, "acts": {
+    "run": {"w": 6, "s": [3.5, 6.5], "v": [1.4, 1.65], "turn": [10, 50]},
+    "arc": {"w": 3, "s": [2.6, 3.8], "v": [1.5, 1.8], "turn": [100, 170]},
+    "rush": {"w": 1.4, "s": [0.7, 1.0], "v": [3.2, 4.0], "turn": [0, 15], "up": 0.18, "then": "ease"},
+    "ease": {"w": 0, "s": [1.6, 2.4], "v": [1.4, 1.6], "turn": [20, 60]}}},
+   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.62, "bend": 0.55, "sway": 0.25,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.5, "rest_hz": 1.8},
+    "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 26, "brake": 10}}},
+  "thalassoma_lunare": {
+   "is": "flies on its side fins and bobs with every stroke, tail trailing; restless, swerves, tips its nose down to pick",
+   "goes": {"rate": 170, "up": 0.3, "down": 0.35, "noise": 0.3, "acts": {
+    "fly": {"w": 5, "s": [1.1, 2.2], "v": [1.4, 2.1], "turn": [15, 60]},
+    "swerve": {"w": 3, "s": [0.6, 0.9], "v": [1.7, 2.3], "turn": [70, 130], "roll": [14, 26]},
+    "pick": {"w": 2.4, "s": [0.7, 1.1], "v": [0.05, 0.2], "turn": [0, 30], "pitch": [-44, -30], "near": 6, "nip": 1}}},
+   "body": {"head": 9, "turn_max": 3.6, "speed": 7, "bank": 0.16, "bank_cap": 0.45, "bend": 1.0, "sway": 0.5,
+    "tail": {"share": [0, 1], "at": [2.8, 4.0], "hz": 1, "amp": 1, "rest": 0.10, "rest_hz": 0.9},
+    "side": {"way": "flap", "hz": [2.35, 0.66, 5.0], "deg": 128, "rest": 66, "down": 0.6, "steer": 10, "brake": 0},
+    "heave": 0.034, "nod": 3.5}},
+  "amphiprion_ocellaris": {
+   "is": "waddles: one side fin then the other, the whole fish swings from side to side; bobs up and down on the spot, then turns right round and comes back",
+   "goes": {"rate": 330, "up": 0.25, "down": 0.3, "noise": 0.2, "acts": {
+    "bob": {"w": 4, "s": [1.2, 2.2], "v": [0.05, 0.25], "turn": [15, 50], "lift": [0.45, 0.8], "way": "bob"},
+    "waddle": {"w": 4, "s": [0.9, 1.6], "v": [0.9, 1.35], "turn": [10, 40]},
+    "about": {"w": 3, "s": [0.6, 0.85], "v": [0.3, 0.6], "turn": [140, 185]}}},
+   "body": {"head": 13, "turn_max": 6.0, "speed": 7, "bank": 0.05, "bank_cap": 0.25, "bend": 1.2, "sway": 0.6,
+    "tail": {"share": [0.45, 1], "at": [1.6, 3.0], "hz": 1, "amp": 1.0, "rest": 0.42, "with_side": 1},
+    "side": {"way": "row", "hz": [2.3, 0.7, 4.5], "deg": 58, "rest": 22, "both": 0, "steer": 20, "brake": 20},
+    "waddle": 9.0, "heave": 0.008}},
+  "lutjanus_kasmira": {
+   "is": "easy phrases: two or three broad slow beats of the tail, then a long still glide; hangs, drifts, goes again",
+   "goes": {"rate": 65, "up": 0.45, "down": 1.5, "noise": 0.2, "acts": {
+    "beat": {"w": 4, "s": [0.9, 1.25], "v": [1.5, 1.9], "turn": [0, 15], "then": "glide"},
+    "glide": {"w": 0, "s": [1.9, 3.0], "v": [0.15, 0.3], "turn": [15, 50]},
+    "hang": {"w": 1.2, "s": [1.6, 2.6], "v": [0.0, 0.08], "turn": [5, 25], "pitch": [3, 9]}}},
+   "body": {"head": 4.5, "turn_max": 1.7, "speed": 5, "bank": 0.18, "bank_cap": 0.35, "bend": 1.25, "sway": 0.7,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.72, "amp": 1.25, "rest": 0.05, "rest_hz": 0.25},
+    "side": {"way": "row", "hz": [1.0, 0, 1.2], "deg": 26, "rest": 12, "both": 0, "until": [0.2, 0.5], "steer": 22, "brake": 14}}},
+  "abudefduf_vaigiensis": {
+   "is": "stop and go: a dash, a dead stop with its side fins thrown out, a hover nose up, a snap at the water, off again another way",
+   "goes": {"rate": 300, "up": 0.11, "down": 0.12, "noise": 0.2, "acts": {
+    "dash": {"w": 4, "s": [0.32, 0.5], "v": [2.6, 3.4], "turn": [0, 15], "then": "stop"},
+    "stop": {"w": 0, "s": [0.35, 0.6], "v": [-0.25, -0.1], "turn": [0, 8], "pitch": [8, 16], "then": "hover"},
+    "hover": {"w": 1, "s": [0.6, 1.3], "v": [0.0, 0.1], "turn": [0, 20], "pitch": [10, 20]},
+    "snap": {"w": 2.6, "s": [0.24, 0.34], "v": [1.3, 1.8], "turn": [50, 100], "pitch": [14, 30], "then": "stop", "nip": 1}}},
+   "body": {"head": 16, "turn_max": 6.0, "speed": 16, "bank": 0.06, "bank_cap": 0.3, "bend": 0.9, "sway": 0.35,
+    "tail": {"share": [0.1, 1], "at": [1.6, 2.6], "hz": 1.25, "amp": 1.0, "rest": 0.05, "rest_hz": 0.4},
+    "side": {"way": "row", "hz": [3.0, 0.7, 5.0], "deg": 44, "rest": 26, "both": 1, "steer": 12, "brake": 62}}},
+  "acanthurus_triostegus": {
+   "is": "steady even wing beats on a level course, then tips down on its nose to graze, rocking, and flies on",
+   "goes": {"rate": 80, "up": 0.6, "down": 0.55, "noise": 0.15, "together": 0.6, "acts": {
+    "cruise": {"w": 4, "s": [2.6, 4.2], "v": [1.0, 1.25], "turn": [5, 35]},
+    "graze": {"w": 3, "s": [2.4, 3.8], "v": [0.0, 0.06], "turn": [10, 40], "pitch": [-64, -50], "near": 6, "nip": 3}}},
+   "body": {"head": 5, "turn_max": 1.8, "speed": 4, "bank": 0.10, "bank_cap": 0.3, "bend": 0.6, "sway": 0.25,
+    "tail": {"share": [0, 1], "at": [2.4, 3.6], "hz": 1, "amp": 1, "rest": 0.05, "rest_hz": 0.6},
+    "side": {"way": "flap", "hz": [1.5, 0.5, 3.4], "deg": 96, "rest": 62, "down": 0.55, "steer": 8, "brake": 0},
+    "heave": 0.012, "nod": 0.8, "peck": [9, 1.5]}},
+  "paracirrhites_forsteri": {
+   "is": "sits dead still on its fins, shifts round with a jerk, then one hop, fast up and sinking down, and sits again",
+   "goes": {"rate": 260, "up": 0.09, "down": 0.30, "noise": 0.0, "sink": 1.1, "acts": {
+    "sit": {"w": 3, "s": [1.8, 3.8], "v": [0, 0], "turn": [0, 0], "sits": 1},
+    "shift": {"w": 2, "s": [0.4, 0.6], "v": [0, 0], "turn": [35, 80], "sits": 1, "then": "sit"},
+    "hop": {"w": 3, "s": [0.42, 0.6], "v": [2.8, 3.8], "turn": [0, 30], "lift": [1.3, 2.0], "way": "arc", "then": "land"},
+    "land": {"w": 0, "s": [0.7, 1.0], "v": [0.25, 0.5], "turn": [0, 10], "sits": 1, "then": "sit"}}},
+   "body": {"head": 14, "turn_max": 5.0, "speed": 14, "bank": 0.03, "bank_cap": 0.2, "bend": 0.7, "sway": 0.0,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.0, "amp": 1.25, "rest": 0.0, "rest_hz": 0.0},
+    "side": {"way": "row", "hz": [3.7, 0, 3.7], "deg": 75, "rest": 20, "both": 1, "steer": 0, "brake": 30}}},
+  "sargocentron_spiniferum": {
+   "is": "hangs almost still, leaning slowly to one side, fins shivering; then one jolt forward or a snap round, and still again",
+   "goes": {"rate": 420, "up": 0.09, "down": 0.22, "noise": 0.05, "acts": {
+    "hang": {"w": 3, "s": [1.5, 2.8], "v": [-0.10, 0.04], "turn": [0, 12], "roll": [12, 24]},
+    "jolt": {"w": 3, "s": [0.2, 0.28], "v": [2.8, 3.6], "turn": [0, 15], "then": "hang"},
+    "snap": {"w": 2.6, "s": [0.3, 0.42], "v": [0.2, 0.5], "turn": [80, 150], "then": "hang"}}},
+   "body": {"head": 20, "turn_max": 8.0, "speed": 16, "bank": 0.03, "bank_cap": 0.25, "bend": 1.1, "sway": 0.25,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.1, "amp": 1.3, "rest": 0.035, "rest_hz": 0.7},
+    "side": {"way": "row", "hz": [3.4, 0, 3.4], "deg": 16, "rest": 14, "both": 0, "until": [0.5, 1.0], "steer": 10, "brake": 24},
+    "rays": {"hz": [2.6, 0, 2.6], "deg": 9, "waves": 3.0, "until": [0.5, 1.0]}}},
+  "rhinecanthus_aculeatus": {
+   "is": "a stiff board carried by the ripple of its back and belly fins: glides, stops, backs up, turns on the spot, leans over to look; the tail hangs shut",
+   "goes": {"rate": 110, "up": 0.5, "down": 0.4, "noise": 0.05, "acts": {
+    "glide": {"w": 4, "s": [1.8, 3.4], "v": [0.7, 1.1], "turn": [0, 25]},
+    "back": {"w": 2.4, "s": [1.2, 1.9], "v": [-0.55, -0.38], "turn": [0, 15]},
+    "spin": {"w": 2.2, "s": [1.2, 1.8], "v": [0.0, 0.08], "turn": [90, 180]},
+    "lean": {"w": 1.8, "s": [1.4, 2.2], "v": [0.0, 0.12], "turn": [0, 30], "roll": [34, 52], "pitch": [-24, -10]}}},
+   "body": {"head": 8, "turn_max": 2.6, "speed": 6, "bank": 0.0, "bank_cap": 0.1, "bend": 0.06, "sway": 0.12,
+    "tail": {"share": [0, 1], "at": [1.8, 3.5], "hz": 1, "amp": 1, "rest": 0.0, "rest_hz": 0.0},
+    "side": {"way": "row", "hz": [4.5, 0, 4.5], "deg": 20, "rest": 16, "both": 0, "until": [0.8, 1.2], "steer": 0, "brake": 0},
+    "rays": {"hz": [1.8, 2.0, 7.0], "deg": 38, "waves": 4.6}, "fold": {"soft": -0.1, "belly": -0.1, "tail": 0.95}}},
+  "zanclus_cornutus": {
+   "is": "two or three slow wing beats, then it sails with fins held out, rocking gently like a boat, banner trailing",
+   "goes": {"rate": 55, "up": 0.55, "down": 1.9, "noise": 0.1, "together": 0.5, "acts": {
+    "beat": {"w": 4, "s": [1.2, 1.7], "v": [1.3, 1.6], "turn": [0, 20], "then": "sail"},
+    "sail": {"w": 0, "s": [2.2, 3.4], "v": [0.35, 0.5], "turn": [35, 80]},
+    "pick": {"w": 0.8, "s": [1.0, 1.6], "v": [0.0, 0.1], "turn": [0, 20], "pitch": [-36, -24], "near": 6, "nip": 1}}},
+   "body": {"head": 4, "turn_max": 1.5, "speed": 4, "bank": 0.30, "bank_cap": 0.45, "bend": 0.35, "sway": 0.3,
+    "tail": {"share": [0.1, 1], "at": [2.2, 3.4], "hz": 0.8, "amp": 1, "rest": 0.04, "rest_hz": 0.4},
+    "side": {"way": "flap", "hz": [1.35, 0.25, 2.6], "deg": 100, "rest": 64, "down": 0.5, "sails": 1, "steer": 6, "brake": 0},
+    "heave": 0.018, "rock": [8.0, 0.42]}},
+  "anomalops_katoptron": {
+   "is": "zigzag: a short quick run, a sharp turn to the other side, another run, never straight for a second",
+   "goes": {"rate": 430, "up": 0.10, "down": 0.5, "noise": 0.2, "together": 0.5, "acts": {
+    "zig": {"w": 5, "s": [0.5, 0.75], "v": [2.6, 3.5], "turn": [55, 95], "alt": 1, "fade": 0.55},
+    "slip": {"w": 1, "s": [0.7, 1.0], "v": [1.4, 1.8], "turn": [20, 45], "alt": 1}}},
+   "body": {"head": 18, "turn_max": 7.5, "speed": 12, "bank": 0.12, "bank_cap": 0.6, "bend": 1.3, "sway": 0.3,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.0, "amp": 1.15, "rest": 0.12, "rest_hz": 1.0},
+    "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 3, "steer": 30, "brake": 10}}},
+  "parapriacanthus_ransonneti": {
+   "is": "stands nose up in one place and shivers: tiny very fast tail beats, slipping back and creeping up again; then all dart a hand's breadth at once",
+   "goes": {"rate": 300, "up": 0.09, "down": 0.16, "noise": 0.12, "together": 0.85, "acts": {
+    "stand": {"w": 5, "s": [1.4, 3.0], "v": [-0.12, 0.2], "turn": [0, 20], "pitch": [10, 20]},
+    "dart": {"w": 2, "s": [0.16, 0.24], "v": [3.0, 4.0], "turn": [10, 45], "pitch": [0, 8], "then": "stand"}}},
+   "body": {"head": 14, "turn_max": 6.0, "speed": 16, "bank": 0.08, "bank_cap": 0.4, "bend": 1.0, "sway": 0.3,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.3, "amp": 1.0, "rest": 0.30, "rest_hz": 5.5},
+    "side": {"way": "row", "hz": [4.0, 0, 4.0], "deg": 24, "rest": 18, "both": 1, "until": [0.6, 1.2], "steer": 10, "brake": 10}}}
+ }
+}

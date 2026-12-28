@@ -37,6 +37,7 @@
 ##      turns). No path = no change (every rule above, the golden trace and its random sequence are untouched).
 extends RefCounted
 
+const Journey := preload("res://core/m31_school/journey.gd")
 const Rng := preload("res://core/m31_school/school_rng.gd")
 const Senses := preload("res://core/m31_school/fish_senses.gd")
 
@@ -70,6 +71,7 @@ var by_sound := 0               # fish startled by a sound onset this step
 var spheres: Array = []         # [(centre BL, radius BL)]: test obstacles (school.py's own), world rocks come from env
 
 # ---------------------------------------------------------------- state
+var go = null                   # D12 how this species spends its seconds (journey.gd, from gaits.json by the record's asset); null = it swims on at one speed, as the paper's school
 var x := PackedVector3Array()   # BL from origin
 var x_prev := PackedVector3Array()  # before the last step (drawing interpolates; the swept guard)
 var e := PackedVector3Array()   # heading, unit
@@ -81,6 +83,7 @@ var s := PackedFloat64Array()   # startle level 0..1
 var t_on := PackedFloat64Array()
 var t_alert := PackedFloat64Array()   # last time it fled an actor (keeps the alarm on, D6)
 var cdir := PackedVector3Array()  # escape direction of the last startle
+const SIT_NOSE := 0.14           # ESTIMATE (sine): a hawkfish on its seat holds its nose up this much (m35_lives/perch.gd NOSE_UP)
 const AGITATED := 0.45          # D9: the startle level of a fish the wave only agitates (bursting is > 0.5)
 var burst_hops := 2             # D9: hops of the wave that still burst (< 0: all, as school.py)
 var hop := PackedInt32Array()    # D9: wave hops from a direct startle (0 = startled by the actor itself)
@@ -126,6 +129,7 @@ func setup(params: Dictionary, n: int, seed_: int, body_m: float, origin_m: Vect
 	for a in [v, L, v0i, phase, s, t_on, t_alert, calm, turn_rate, yaw_rate, _floor_y]: a.resize(N)
 	_swept.resize(N); nerve.resize(N); nerve.fill(1.0); keen.resize(N); keen.fill(1.0)
 	hop.resize(N); hop.fill(1000000)
+	var gait: Dictionary = Journey.record(String(params.get("asset", ""))); go = Journey.new(gait.goes, n, seed_) if gait.has("goes") else null
 	burst_hops = int(params.get("burst_hops", 1))
 	nb.resize(N * int(p.k))
 	nb.fill(-1)
@@ -506,6 +510,9 @@ func step(env: Dictionary = {}) -> void:
 	for a in actors: watched = watched or a.get("kind", "") == "observer"
 	var s_fade := exp(-dt / 0.25)
 	var turn_noise: float = p.noise * (1.0 + 1.5 * (1.0 - light)) * sqrt(dt)
+	var pace: float = 1.0 / float(p.get("v0_own", v0)); var on_way := 0.25 if lead_on else 1.0      # D12: a place that slows or hurries this school does so to its journey too; one on a path keeps to the path
+	if go != null: turn_noise *= go.noise
+	var rises := PackedFloat64Array(); rises.resize(N if go != null else 0)
 	for i in N:
 		var xi := x[i]
 		var lk := 1.0      # D10: a leader's speed factor (1 for every other fish)
@@ -715,6 +722,16 @@ func step(env: Dictionary = {}) -> void:
 		elif agit:
 			var ca := cdir[i] * 2.0
 			Si += ca - ei * ca.dot(ei)
+		# D12 its journey: what it does of its own accord while nothing frightens it
+		var own: bool = go != null and s[i] <= 0.2 and flee_v <= v0i[i]; var seat := false
+		if own:
+			var gap := y - fy if fy > -INF else 0.0
+			go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9)); rises[i] = go.lift[i]
+			if go.sit[i] == 1:
+				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
+				rises[i] = clampf(-over / dt, -go.sink, 0.5)
+				if seat and Vector2(home.x - xi.x, home.z - xi.z).length() < maxf(R_home, 0.5): Si = Vector3.ZERO      # (it sits and points where it points; too far from home it shifts round)
+		if go != null: go.seated[i] = move_toward(go.seated[i], 1.0 if seat else 0.0, dt / 0.15)
 		# turn, rate limited
 		Si -= ei * Si.dot(ei)
 		var w: float = Si.length() * k_turn
@@ -724,6 +741,9 @@ func step(env: Dictionary = {}) -> void:
 		if Si.length() > 1e-12:
 			en = (ei * cos(ang) + Si.normalized() * sin(ang)).normalized()
 		# rotational diffusion, flatter in pitch; more in the dark (nothing to follow)
+		if own and go.yaw[i] != 0.0: en = en.rotated(Vector3.UP, go.yaw[i] * on_way * dt)
+		if own and absf(v[i]) < 0.8: en.y *= 1.0 - minf(2.5 * dt * (1.0 - absf(v[i]) / 0.8), 1.0)      # (a fish that hangs hangs level: how far it tips is its journey's to say)
+		if own and go.sit[i] == 1: en.y = lerpf(en.y, SIT_NOSE, minf(8.0 * dt, 1.0)); en = en.normalized()      # (it comes down level and sits propped on its front fins)
 		var nz: Vector3 = noise[i] * Vector3(1.0, 0.35, 1.0) * turn_noise
 		nz -= en * nz.dot(en)
 		en = (en + nz).normalized()
@@ -738,8 +758,13 @@ func step(env: Dictionary = {}) -> void:
 		turn_rate[i] = w
 		# speed
 		var vt: float = burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
-		dvv[i] += (vt - v[i]) / (0.12 if burst else (tau_v if flee_v <= v0i[i] else flee_tau))
-		v[i] = clampf(v[i] + dvv[i] * dt, vmin * v0, burst_v + 2.0)
+		if own and not agit:
+			vt = go.v[i] * v0i[i] * pace * lk
+			dvv[i] = (0.0 if seat else dvv[i]) + (vt - v[i]) / maxf(go.tau[i], dt)
+			v[i] = clampf(v[i] + dvv[i] * dt, minf(vt, vmin * v0), burst_v + 2.0)      # (slower than the school's least only where its journey says so: it hovers, it backs up)
+		else:
+			dvv[i] += (vt - v[i]) / (0.12 if burst else (tau_v if flee_v <= v0i[i] else flee_tau))
+			v[i] = clampf(v[i] + dvv[i] * dt, vmin * v0, burst_v + 2.0)
 	if senses:
 		for ai in actors.size():
 			var aid := String(actors[ai].get("id", "a%d" % ai))
@@ -749,6 +774,7 @@ func step(env: Dictionary = {}) -> void:
 	var xn := PackedVector3Array(); xn.resize(N)
 	for i in N:
 		xn[i] = x[i] + (e[i] * v[i] + flow) * dt
+	if go != null: for i in N: xn[i].y += rises[i] * dt
 	var pushes := PackedVector3Array(); pushes.resize(N)
 	if p.no_overlap and pairs_on:
 		# D7: every close neighbour (not only the nearest), measured after the move, each pair shares the gap; two

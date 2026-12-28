@@ -68,6 +68,8 @@ const OAR_BL := 0.6                   # DEFAULT, ESTIMATE: it gets this many bod
 const OAR_HZ_MAX := 5.0               # DEFAULT (1/s): ... and strokes no faster than this
 const OAR_BOTH := Vector2(0.35, 0.9)  # DEFAULT (body lengths a second): hanging, the two fins stroke in turn; under way, both at once
 const OAR_LAG := 0.11                 # DEFAULT: a fin is soft: its tip comes this share of a stroke after its root
+const SIT_SIDE := 1.5                 # DEFAULT, ESTIMATE: a sitting fish holds its side fins out so far, and keeps them there ...
+const SIT_BELLY := 1.5                # DEFAULT, ESTIMATE: ... and its belly fins
 const ROW_STILL := 0.18               # DEFAULT: how much of its body's wave is left while it rows
 const SETS := 6                       # sets of rows: head, eyes, lamp, side fins, the other fins, the spine
 const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows and the other fins' are ever written (their mouth, eyes and side fins rest)
@@ -85,6 +87,7 @@ const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when cal
 var mood := Acting.new()              # what each fish feels, and why (show, calm)
 var close := PackedByteArray()        # 1 = near enough to her for its feelings to be seen; empty = all
 var sharp := PackedByteArray()        # how much of each fish the picture shows: 2 = its face, 1 = its fins and lamps, 0 = nothing; empty = all of it (advance)
+var sits := PackedFloat32Array()        # 1 = it sits on its side and belly fins (school_node.gd); empty = nobody does
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
@@ -113,6 +116,7 @@ var _wink := PackedFloat32Array()     # seconds to the next blink; below 0 = in 
 var _oar := PackedFloat32Array()      # the side fins' own clock, strokes
 var _go := PackedFloat32Array()       # how fast each swims (body lengths a second), as last asked
 var _curl := PackedVector2Array()     # how far the tips of the two side fins hang behind their roots, strokes
+var gait = null                       # how this species drives itself (fish/gait.gd): then its side fins, its fins' wave and how it carries its fins come from there
 var row_u := OAR_U
 var rower := false                    # the export says this species rows its way along
 var _clap := PackedFloat32Array()     # 1 = shut tight against the body
@@ -271,12 +275,16 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 	_go[i] = u; var slow := rowing(u); var flick := 0.5 - 0.5 * cos(beat); var a := TAU * _oar[i]; var b := a + PI * (1.0 - smoothstep(OAR_BOTH.x, OAR_BOTH.y, u))
 	var pull_ := ROW_PULL if rower else OAR_PULL; var l := lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(a)), slow); var r := lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(b)), slow)
 	_curl[i] = Vector2(sin(a), sin(b)) * (-0.5 * TAU * OAR_LAG * pull_ * slow * (1.0 - _clap[i]))
-	var t := clampf(bend, -1.0, 1.0); l += maxf(t, 0.0); r += maxf(-t, 0.0)       # the fin on the inner side of a turn stands out and holds
+	if gait != null: var g: Vector2 = gait.side(i, bend); l = g.x; r = g.y; _curl[i] = gait.tips(i) * (1.0 - _clap[i])
+	var t := clampf(bend, -1.0, 1.0) if gait == null else 0.0; l += maxf(t, 0.0); r += maxf(-t, 0.0)       # the fin on the inner side of a turn stands out and holds
 	if mood.feels(i) != "":      # held out or clapped to the body, and rowing harder or hardly
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
+	var sit := sits[i] if i < sits.size() else 0.0
+	if sit > 0.0: l = lerpf(l, SIT_SIDE, sit); r = lerpf(r, SIT_SIDE, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
 	var c := 1.0 - _clap[i]; return Color(l * c, r * c, lerpf(flick, 0.8, slow) * c, lerpf(flick, 1.0, slow) * c)
 
-func put_fins(row: int, k: int, c: Color, tips := Vector2.ZERO) -> void: put(3 * ROWS + row, k, Color(bent(c.r, tips.x), bent(c.g, tips.y), c.b, c.a))
+## wings: how high the two stand when they beat as wings (rad, + = up; fish/gait.gd): it rides with the pelvics' number.
+func put_fins(row: int, k: int, c: Color, tips := Vector2.ZERO, wings := 0.0) -> void: put(3 * ROWS + row, k, Color(bent(c.r, tips.x), bent(c.g, tips.y), bent(c.b, wings), c.a))
 
 ## A side fin's lift and how far its tip hangs behind, both in one number for the texture (creature_school.gdshader fan_pose takes them apart).
 static func bent(lift: float, tip: float) -> float: return lift if tip == 0.0 else clampf(lift, 0.0, 15.9) + 16.0 * roundf(100.0 * clampf(tip, -1.2, 1.2) + 128.0)
@@ -295,7 +303,9 @@ func unpaired(i: int, spiny: float, soft: float, belly: float, tail: float, for_
 func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	if data.is_empty(): return Color(0, 0, 0, 0)
 	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
-	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn; _rest[i] = w; return _fold[i]
+	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn
+	if gait != null: w = gait.carried(w)
+	_rest[i] = w; return _fold[i]
 
 func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
 
@@ -313,7 +323,8 @@ func fan_lean(i: int) -> float:
 const DRAG := 0.45
 static func push(v: float, gain: float) -> float: var hold := DRAG * maxf(v * v, 0.25); return clampf(sqrt(maxf(hold + gain, 0.0) / hold), 0.3, 1.5)
 ## ... how far the rear's bend is off the front's (the front's rides with the fish's own four numbers); fan: how its tail leans, fan_lean.
-func put_spine(row: int, k: int, off: float, fan := 0.0) -> void: put(5 * ROWS + row, k, Color(off, fan, 0.0, 0.0))
+## rays: the wave on the soft back fin and the belly's, how far a ray leans and where the wave stands (rad; fish/gait.gd).
+func put_spine(row: int, k: int, off: float, fan := 0.0, rays := Vector2.ZERO) -> void: put(5 * ROWS + row, k, Color(off, fan, rays.x, rays.y))
 
 ## The fins move on a damped spring: they start and stop softly, and nothing makes them jump.
 func fold_step(i: int, dt: float, startled: bool) -> void:
