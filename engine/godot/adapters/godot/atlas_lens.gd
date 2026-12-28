@@ -30,14 +30,12 @@ func step(dt: float, eye, at, busy := false) -> void:
 	if busy or _open > SHOWS: _keep = 0.0; _rest = maxf(_rest, RESTS)
 	k = move_toward(k, 1.0 if eye != null and _keep > 0.0 else 0.0, dt / COMES); _n = 0 if k <= 0.0 else _n + 1
 	if k <= 0.0 or eye == null: _off(); return
-	OwnShafts.ask(true)
 	_open += dt; _fov += ((LONG if at != null else WIDE) - _fov) * (1.0 - exp(-1.2 * dt))      # he looks closer, slowly
 	if (_n - 1) % EVERY != 0: return
 	_cam.global_transform = (eye as Transform3D).orthonormalized(); _light(); _angle(_fov); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
-func _exit_tree() -> void: _off()
 func _off() -> void:
-	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; OwnShafts.ask(false)
+	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_fov = WIDE; _open = 0.0
 
 ## A camera's physical exposure also owns its angle and its near and far ends, and overrides the camera's own: so his exposure is a copy of the eye's, never the same object (else he saw through

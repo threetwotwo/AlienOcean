@@ -4,6 +4,39 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The first canyon wall stands at the end of the garden's way out (28 Dec, map thread with the rock thread, PR 809; Gary: "The old one was cleaner and have less artifacts", "Merge if you think it's good enough. It's in the right direction.")
+- What you will see: past the arch a real rose rock face rises, one corner broken off with three clean blocks before it in the sand, and beside it a dark gap that opens on the first ledges and corals of the Canyons. Before, the way ended in open water.
+- HOW: the garden borrows the Canyons' own walls, corals and sand at their true map places (`profile.json` "ledges" with "from", "forest" with "of"); nothing of it is drawn from far away. The walls are solid rock (`tools/blockout/wall_solid.py`), 22 parts of 15 m, no open edge. `canyon_foot.json` = the sand at its foot.
+- Cost at the canyon's mouth: 2.3 million triangles in the picture and 1.4 million in the sun's shadow. The mirror and the looks from above take the borrowed corals over half a metre only, in their coarsest form. Not timed on the Mac.
+- Next: holes, porous stone and rubble (rock thread), moss, then a few corals as accents (project files plans/look/SCATTER_RULES.md).
+
+## Every fish moves in its own way (28 Dec, fish movement thread; Gary: "Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint. Right now all the clips you've shown me carry the same movement.")
+- What you will see: fifteen fish, fifteen ways to move. The trevally runs stiff on quick tail beats, then coasts. The moon wrasse flies on its side fins and bobs with each stroke. The clownfish waddles and rows, left and right in turn. The sergeant major hovers and jabs up and down on one spot. The surgeonfish flaps from bite to bite and tips down to graze. The hawkfish sits propped on its fins, looks, hops on. The squirrelfish hangs on slow broad strokes, swivels, kicks and coasts. The triggerfish glides with a still body while a wave runs along its back and lower fins, forward and backward. The flashlight fish zigzags, the sweeper shivers nose up, the batfish sways like a kite, the foxface stops dead with its spines up.
+- WHY they were alike: one tail wave for all, one way to start, stop and turn for all, and every film on the same course.
+- HOW: one record a species (`core/m31_school/gaits.json`: what it does second by second, which fins drive it, how it turns and leans), read by `core/m31_school/journey.gd` and `fish/gait.gd`. Fins work when the fish needs push and rest when it glides. Numbers from papers on living fish where there are any, the rest is marked ESTIMATE: `engine/godot/fish/GAIT.md`.
+- Fish that a story moves keep their path; they get their own fins and tail beat. `AO_GAIT=0` = as before.
+- Test: `engine/godot/tests/test_gaits.gd` puts all fifteen on one grey body and must name each from its movement.
+
+## Triggerfish and Moorish idol: new eyes and tails; a maker whose fish say what made them (28 Dec, fish maker thread; Gary's card "Put this triggerfish and Moorish idol in the game?": "Yes, both"; "Let the bony fish maker be stable first before moving to eels and other species")
+- What you will see: the triggerfish has a golden cap over a smoky iris, a pupil a little wider than tall in a thin gold ring, a calmer tail with broad pale rays and a soft edge, and hardly any of the pale net that lay over its yellow stripe. The Moorish idol has golden flecks before and behind its pupil, and a tail with a softer edge.
+- Tails: a record traced off one living fish must say `skeleton.median.caudal.lobes: false`, or the maker's own uneven lobes come on top (they had blunted the idol's tips). The triggerfish's pleats of the first try ("a scallop shell", blind judge) went with `split` .25, `film` .63, rays at lightness 80 on a web of 66, `rays_show` .4.
+- STABLE has a pass list (project files plans/handover/stable_bony_fish.md) and a command: `python -m creature_maker stable ../../engine/godot/assets/creatures` says per fish what is missing. Every pack now carries the maker and the record that made it (`creature_maker/made.py`, extras alien_ocean.swim.made, test_made.py), and the records of all 15 bony fish in the game lie in `creatures/maker/records`. Today 0 of 15: they are all made again once the mouths and gill edges are done.
+- A rebuild gives the same fish: the batfish's body, coat and fins, built twice side by side, came out equal to the byte.
+- Packs: rhinecanthus_aculeatus_nemo r3_dec28 (was r2_dec27), zanclus_cornutus_nemo r2_dec28 (was r1_dec27).
+
+## Each species its own eye: shape and iris (28 Dec, faces thread; Gary: "Fish in real life do not have perfectly round eyes/iris", "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance", "the iris can add another level of personality and fingerprint to each species", "As long as they don't look copy pasted")
+- What you will see, as each fish is built again: pupils that are soft eggs, not circles, and an iris you can tell the species by. The Picasso triggerfish wears a yellow cap over a smoky eye, the hawkfish a white rim in hot red, the snapper dark wedges in gold, the Moorish idol golden grains before and behind the pupil, the moon wrasse blue with an orange rim.
+- HOW: records say what is measured or read on living photos; `eye_look/outline.py` HAND (0.5) is how much of the way off the circle the film's hand keeps, one number for every fish. `eye_look/iris_marks.py` grows the marks (record `paint.eye.look.marks`: rim, halo, edge, ring, cap, wedges, flecks, clouds), seeded by the species' name. `look.lip`: the pale edge where clear skin runs over the eye (over 0.35 it is a washer).
+- NO TWO FISH ALIKE: shader EYE_OWN turns, bends and tints the iris's marks for each fish and each of its two eyes; the pupil stays.
+- A pupil near the iris's edge no longer bends (`eye_turned` does the narrower iris and the turn in one step). This changes fish already in the game a little: far glances go slightly less far.
+- Words for 13 fish: plans/handover/living/eye_outlines.json; no fish wears them until its next build. Test: `tests/test_eye_outline.py`.
+
+
+## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
+- What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
+- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. What the casting left is there too: a wide, almost clear joint where the ball's two halves meet, with a few air bubbles as big as a pinhead (Gary: "Imperfections should come from manufacturing.", "Not too much. Just enough .", "Until it’s barely noticeable").
+- From her seat nothing bends. From behind, a thin pale arc over her head is gone.
+
 ## Sun rays in the world's own light, and gentler (28 Dec, god rays thread; Gary: "I think the color of the God rays should follow the world light", "Perhaps make the rays softer, less strength. But still sharp, no artifacts")
 - What you will see: the rays have the colour of the sunlight round them: pale at midday, warmer as the sun goes down, each place with its own tint. They are gentler in the garden, the Canyons and the First Cave, and their fine streaks stay.
 - Root: everything the sun lands on gets the sun's colour of the hour and the place's cream (`water_lit_tint`); the rays got a plain white sun at every hour. New `water_sun_hue` (`world_root.gd`), read in `look/god_rays.gdshaderinc` 1.8.0. GOD_RED 0.5: half of the red the eye gives back to things.
@@ -332,6 +365,9 @@ day the milestone was reached.
 
 ## Big rocks lead her from the calm garden to the Canyons (27 Dec, rock system thread; Gary: "Helps to ground the scene as well as guide the player from point to point", "almost like an island. Big. Reliefs. Buried.", then "Yes, put them in")
 - What you will see: where the way out of the garden was empty sand, a layered tower of rock stands in the sun. Past it a cliff splits the way: low round its foot, or high over its shoulder. Both meet before an arch you swim through, with a long wall behind it. 260 fallen stones lie in seven heaps under the faces they broke off, and sand has drifted against all of it.
+- LATER THE SAME DAY, with the Canyons' first walls behind them: an eighth heap of fallen stone, its block 3 m high, closes the torn corner of the canyon wall just before the gate; no stone lies inside a canyon wall any more (12 did). 292 stones. Sand: store calm_garden_way_r2 (r1 stays). `rock_fall.py` 0.4.0 `--walls`, `--ask`, `level_walls.gd`.
+- Close to her, the big rocks wear the pitted stone of the canyon's walls (`scene_place.gd` ISLAND_NEAR): their own skin has a texel every 1.8 cm and smeared into streaks from 8 m on (two blind critics of the map thread: "stretched and blurry").
+- Mended in the shared rock skin (`look/rock_surface.gdshader`): the "wide" stone took a rock's own normal as if it stood unturned, so sun and shade came from the wrong side on every turned rock, also on the canyon walls borrowed for the garden (turned 61 degrees). In the Canyons, where they stand straight, nothing changes. And sand on a rock takes the rock's own broad shade: between two knobs it lay as a pale rag.
 - They are three rocks, each as big as an island and mostly buried, turned and sunk differently: `v8_head_isle_s2`, `_r2`, `_p2`, broken along their own joints (`isle_grow.py` cleave).
 - WHERE: `sandboxes/calm_garden/way_out.json`, written by `tools/rock_cast/way_part.py`, named by one line in profile.json (`"beside"`, blockout_level.gd). The garden lead's scene.json is not touched and its stones keep their look.
 - The small sub waits at (28, 37), left of the way out: the tower stands where it was. It drives to the Canyons door over the cliff and the arch (`tests/test_sub_garden.gd`).
@@ -1108,6 +1144,13 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+
+## 0.6.0-dev (28 Dec 2026, calm garden): moss on two big rocks of the way out
+- What you will see: on the way from the garden to the Canyons, low grey green moss grows at the foot of the first tall rock and beside the opening of the arch, thicker toward the opening. The rest of both rocks stays bare. Gary's card, 28 Dec 2026: "Yes, put it in".
+- A part beside a place (`way_out.json`) may now bring corals of its own ("reef"); AO_BESIDE_REEF=0 leaves them out, to time them.
+- New tool `tools/reef/kit/moss.py` grows it on the rock's own drawn surface, one mesh a rock with four coarser levels. If either rock moves or changes shape, run it again.
+- Cost: 5 to 10 draws and 33,000 to 39,000 triangles more in a view; .01 ms a tick (.81 against .80). Not timed on the Mac.
+- Still rough: from far away the patch on the first rock is faint and can look painted on.
 
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
 - Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
