@@ -3,6 +3,7 @@
 ##   U1 the sun's light in the water is white with the sun 40 degrees up or more, and gains red and loses blue all the way down
 ##   U2 from below, looking up at the brightest sky, no more than WHITE of the picture is white in any mood that names a "top"
 ##   U3 a "top" of 0 draws the surface exactly as without a mood's numbers would: with "under" taken away golden hour burns again (the fault U2 looks for is really there)
+##   U4 a level's "ev_dim" opens the eye by moonlight and in a storm, and does nothing by day
 ##   GALLIVM_PERF=no_aos_sampling AO_SKY_W=1024 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_mood_under.gd
 extends SceneTree
 const WHITE := 0.02
@@ -22,7 +23,7 @@ func _say(ok: bool, what: String) -> void:
 
 func _process(_d: float) -> bool:
 	n += 1
-	if n == 2: _sun()
+	if n == 2: _sun(); _deep()
 	if n < 2 or (at >= 0 and n % 16 != 2): return false
 	if at >= 0:
 		var im := root.get_texture().get_image(); var c := 0
@@ -47,3 +48,10 @@ func _sun() -> void:
 		else: ok = ok and warm > was + 0.01
 		was = warm; said += " %.0f: %.2f" % [e, warm]
 	_say(ok, "U1 red over blue of the sun's light in the water, by its height:" + said)
+
+func _deep() -> void:
+	var e: Array[float] = []; var was: Dictionary = WorldRoot.level_water
+	for m: String in ["moon_night", "trade_day", "storm"]:
+		wr.set_sky_mood(m)
+		for k: float in [0.0, 1.5]: WorldRoot.level_water = was.merged({"ev_dim": k}, true); wr.apply(LagoonWaterField.SURFACE_Y - 2.0); e.append(wr._bias0)
+	WorldRoot.level_water = was; _say(absf(e[1] - e[0] - 1.5) < 0.05 and absf(e[3] - e[2]) < 0.001 and e[5] - e[4] > 1.0, "U4 a level's ev_dim 1.5 opens the eye %.2f stops by moonlight, %.2f by day, %.2f in a storm" % [e[1] - e[0], e[3] - e[2], e[5] - e[4]])
