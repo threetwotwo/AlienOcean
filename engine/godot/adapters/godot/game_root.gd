@@ -250,11 +250,11 @@ func _physics_process(_delta: float) -> void:
 					pv["noise_db"] = girl_noise_db
 					seen[k] = pv
 			if s.sim != null:
-				s.sim.water_c = _fish_water_c
+				s.water_c = _fish_water_c
 				# the light the school sees: the sky clock's light on the sea, down through the water to the school
 				var wy: float = world_root.water.water_y(s.home.x, s.home.z, clock.t)
 				fish_lux = float(world_root.state.get("total", 10000.0))      # last tick's sky (the world phase comes after)
-				s.sim.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
+				s.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
 			s.actors = seen
 			s.advance(dt, false)                  # step only; drawn once per rendered frame in _process
 	_mark("fauna", tp)

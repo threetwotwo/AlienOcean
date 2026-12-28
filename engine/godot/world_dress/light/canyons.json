@@ -14,7 +14,7 @@
   "clear": 11,
   "eye": 0.95,
   "glow": 6,
-  "glow_beams": 3,
+  "glow_beams": 2,
   "red": 0.85,
   "ev": -0.5,
   "ev_top": -1.2, "ev_sand": 18,
@@ -58,7 +58,7 @@
    "water": {
     "ev": 0.52, "red": 0.93,
     "silt": 1.15, "clear": 6.2,
-    "glow_beams": 20,
+    "glow_beams": 12,
     "warmth": 0.12,
     "bounce": 1.6,
     "film_contrast": 1.6,
