@@ -7,7 +7,7 @@
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 -s res://tests/test_fins_through.gd [-- --out=DIR]
 extends SceneTree
 const CM := preload("res://fish/creature_school_mesh.gd"); const HeadMotion := preload("res://fish/head_motion.gd")
-const WHO := "caranx_melampygus_nemo"; const SETTLE := 24; const SPEED := 0.5
+const WHO := "caranx_melampygus_nemo"; const SETTLE := 14; const SPEED := 0.5
 ## name, the wall (0 = none, 1 = pale, 2 = dark), the fish (0 = away), the switch, how it is smoothed (time = TAA, fine = four times the dots, all = TAA with water at every height), swims
 const SHOTS := [["pale wall", 1, 0, 1, "time", 0], ["dark wall", 2, 0, 1, "time", 0], ["pale", 1, 1, 1, "time", 0], ["dark", 2, 1, 1, "time", 0], ["pale off", 1, 1, 0, "time", 0], ["dark off", 2, 1, 0, "time", 0],
 	["water", 0, 1, 1, "time", 0], ["water off", 0, 1, 0, "time", 0], ["fine", 1, 1, 1, "fine", 0], ["all water", 1, 1, 1, "all", 0], ["swims", 2, 1, 1, "time", 1], ["dark again", 2, 1, 1, "time", 0], ["swims off", 2, 1, 0, "time", 1]]
@@ -15,7 +15,7 @@ var wr: WorldRoot; var cam: Camera3D; var fish: MultiMeshInstance3D; var wall: A
 
 func _initialize() -> void:
 	for a: String in OS.get_cmdline_user_args(): if a.begins_with("--out="): out = a.trim_prefix("--out=")
-	root.size = Vector2i(960, 540); wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
+	root.size = Vector2i(640, 360); wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 40.0; wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var s: Dictionary = CM.load_species(WHO); bl = s.bl_m; at = Vector3(0, wr.water.level - 5.0, 0); cam.position = at + Vector3(0.12 * bl, 0, 1.3 * bl); wr.cam_attr.frustum_near = 0.02
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = s.meshes[3]; mm.instance_count = 1; mm.set_instance_custom_data(0, Color(0, 0, 0, 0)); fish = MultiMeshInstance3D.new(); fish.multimesh = mm
@@ -44,7 +44,7 @@ func _process(_d: float) -> bool:
 	if n == 2: wr.apply(cam.position.y)
 	if n < 12: return false
 	if v < 0: v = 0; _wear()
-	k += 1; var last := SETTLE + (30 if v < 3 else 0); _stand(float(SHOTS[v][5]) * SPEED * (k - last) / 60.0)
+	k += 1; var last := SETTLE + (16 if v < 3 else 0); _stand(float(SHOTS[v][5]) * SPEED * (k - last) / 60.0)
 	if SHOTS[v][4] == "all": WaterlineEffect.hs = 1e6
 	if k <= last: return false
 	pics[SHOTS[v][0]] = root.get_texture().get_image(); if out != "": pics[SHOTS[v][0]].save_png(out.path_join("ft_%s.png" % String(SHOTS[v][0]).replace(" ", "_")))

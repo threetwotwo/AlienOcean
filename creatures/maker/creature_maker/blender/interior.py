@@ -44,7 +44,7 @@ TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same ligh
 MOUTH_LIGHT = 0.60              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
 TONGUE_PALE = (0.55, 0.66)     # DEFAULT, ESTIMATE from photos of living mouths: the tongue is so far from the floor's red toward its own pale tone, which is that red to this power
 TONGUE_LIGHT = (0.55, 0.50, 0.45)      # DEFAULT: ... stands so much more in the light than the floor it lies on, and takes this much of it from the furrow beside it; and it rises out of the depth's dark: so much of the way (as a power) back to the light at the lips. By the first alone it was lost in a deep mouth (snapper, bluefin trevally) and stood well in the clownfish's shallow one
-MOUTH_DARK = 0.012              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
+MOUTH_DARK = 0.035              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
 

@@ -2414,7 +2414,12 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
     # (its rim is skin: it faces the way the skin does, not the way of the lining it shares its points with, or a bright splinter stands at both ends of every shut gill, 28 Dec)
     lips_ = np.unique(np.concatenate([np.ravel(f) for t, f in zip(R['tags'], R['faces']) if t == 'gill'])); own_ = near.vnormals(R['V'], [f for t, f in zip(R['tags'], R['faces']) if t in near.SKIN_TAGS]); lips_ = lips_[np.linalg.norm(own_[lips_], axis=1) > 0.5]
-    assert len(lips_) > 40 and (own_[lips_] * R['VN'][lips_]).sum(1).min() > 0.99 and (own_[lips_] * near.vnormals(R['V'], R['faces'])[lips_]).sum(1).min() < 0      # planted: one direction for both
+    # (where the edge's roll runs out to nothing its own faces are a hair across and know no direction: a few points there face as the skin next to them does, as near.build lays down)
+    from scipy.spatial import cKDTree
+    skin_ = np.unique(np.concatenate([np.ravel(f) for t, f in zip(R['tags'], R['faces']) if t in near.SKIN_TAGS])); by = skin_[cKDTree(R['V'][skin_]).query(R['V'][lips_], k=2)[1][:, 1]]; as_ = lambda N: (own_[lips_] * N[lips_]).sum(1)
+    assert len(lips_) > 40 and (as_(R['VN']) > 0.99).mean() > 0.93 and np.maximum(as_(R['VN']), (R['VN'][by] * R['VN'][lips_]).sum(1)).min() > 0.85 and (as_(near.vnormals(R['V'], R['faces'])) > 0.99).mean() < 0.5      # planted: one direction for both
+    # (shut, the two lips lie on each other by a hair the whole way to the mouth's corner: three to five times that and the lower's edge stood out over the upper's, a pale splinter once the mouth opened, trevally 28 Dec)
+    P_, j_ = R['V'][R['seam']], R['side'][R['seam']]; x_ = np.linspace(0.6, 0.995, 9) * P_[:, 0].max(); y_ = [np.interp(x_, *P_[m][np.argsort(P_[m, 0])][:, :2].T) for m in ((j_ > 0) & (P_[:, 2] > 0), (j_ < 0) & (P_[:, 2] > 0))]; assert np.ptp(y_[1] - y_[0]) < 0.0006 and (y_[1] - y_[0]).max() < 0.0009
     # (and all the rows of a cover's rolled edge wear the shade of the skin they turn out of: a head's drawn lines, laid on after it, left single black dots on them like stitches along a shut gill, 28 Dec)
     on = np.isfinite(R['core'][:, 0]); col = np.unique(R['core'][on].round(9), axis=0, return_inverse=True)[1].ravel(); lo, hi = np.full(col.max() + 1, 9.0), np.full(col.max() + 1, -9.0); np.minimum.at(lo, col, R['fold'][on]); np.maximum.at(hi, col, R['fold'][on]); assert (hi - lo).max() < 1e-6
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)

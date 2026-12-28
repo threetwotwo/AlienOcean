@@ -44,6 +44,7 @@ INCISOR = ((0.55, 1.0), (0.93, 0.86))    # a grazing or plankton picking damself
                    # Fig. 4b). Drawn as cones a sergeant major's row read head-on as a shark's (24 Dec)
 FLAT = 0.45        # DEFAULT, ESTIMATE: an incisor's thickness, front to back, over its width
 EVEN = 0.5         # DEFAULT, ESTIMATE: incisors make one cutting edge: they differ in height by this share of what cones do
+CLOSED = 1.04      # DEFAULT, ESTIMATE: ... and stand side by side, a hair apart (Allen, Abudefduf: 'uniserial, close-set'), none off its even place: spaced like cones they stood in clumps of two and three (judge 39, 28 Dec)
 SHED = 0.05        # DEFAULT, ESTIMATE: ... and so many of its places are empty for now: a tooth shed, the next one still in the gum. Not where one cutting edge is made of them
 UNIFORM = False    # planted fault: the comb
 LOCAL = False      # planted fault: a tooth as tall as the jaw is deep under it
@@ -86,14 +87,14 @@ def _slots(J, D, T, edge, long=None, side=1):
         # one size for the row: its jaw's mean depth. (By the depth at each tooth the lower jaw, thin at its tip, had its tallest teeth at the cheeks and stubs in front, 24 Dec)
         d = D(0.5 * (r['from'] + r['to'])) if LOCAL else mean_(r); size = tall(r, d); rise = r.get('rise') or RISE
         cut = EVEN if r.get('crown') == 'incisor' else 1.0; n = int(round(r.get('n', 0) * cK)); span = abs(r['to'] - r['from']); w = r.get('wid', 0.45) * wK * size * lK / edge      # a grown tooth's width, share of the gum
-        if not UNIFORM: n = min(n, int(span / (PITCH * w)) + 1)
+        if not UNIFORM: n = min(n, int(span / ((PITCH if cut == 1 else CLOSED) * w)) + 1)
         # a fish sheds and regrows its teeth all its life, each in its own turn: along a row the teeth stand at their own stages of growth
         # and never quite evenly, and the row runs down toward the corner. (All alike and evenly spaced they were a comb, 22 Dec)
         step = (r['to'] - r['from']) / max(n - 1, 1)
         for i, t0 in enumerate(np.linspace(r['from'], r['to'], n) if n > 1 else [0.5 * (r['from'] + r['to'])] * n):
             k = i + 1 + (0 if side > 0 else 0.37); stage, place_, tilt = (k * GOLD % 1, k * GOLD ** 2 * 1.7 % 1, k * GOLD * 2.3 % 1) if not UNIFORM else (1.0, 0.5, 0.5)
             if stage < SHED and cut == 1 and 0 < i < n - 1 and not UNIFORM: continue
-            t = float(np.clip(t0 + np.sign(step) * STAGGER * max(abs(step) - w, 0) * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
+            t = float(np.clip(t0 + np.sign(step) * STAGGER * (cut == 1) * max(abs(step) - w, 0) * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
             if not r.get('in') and any(abs(t - c) < 0.02 for c in can): continue        # the canine stands there
             grown = 1.0 if UNIFORM else 1 + cut * ((YOUNG + (1 - YOUNG) * stage) * float(np.interp((t0 - r['from']) / max(r['to'] - r['from'], 1e-9), (0, 0.5, 1), rise)) - 1)
             out.append((t, r.get('in', 0.0) * D(t), tall(r, D(t) if LOCAL else d) * lK * grown, r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + cut * TILT * (2 * tilt - 1), 0.0, r.get('crown')))

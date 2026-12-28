@@ -202,3 +202,22 @@ def test_a_cut_face_knows_where_it_comes_from():
     """the export asks every face of the near level for the cage's face it came from; the faces cut at a gill slit's rim were added without one and stopped it (28 Dec)"""
     from creature_maker.cage import near
     F = [[0, 1, 2, 3], [0, 1, 2, 3, 4, 5], [4, 5, 6]]; f, u, t, k = near.off_the_rim(F, [[(v, 0) for v in q] for q in F], ['body', 'gill', 'gill'], {0, 1, 2}); assert len(f) == len(u) == len(t) == len(k) == 6 and k == [0, 1, 1, 1, 1, 2] and all(set(a) <= set(F[b]) for a, b in zip(f, k))
+
+
+def test_the_two_lips_go_as_one_at_the_mouths_corner():
+    """toward the corner each point of a lip's edge knows the one across from it: moved by the mean of the two, neither lip slides over the other (a pale splinter on the trevally, 28 Dec)."""
+    x = np.linspace(0.07, 0.09, 9); up, lo = np.c_[x, 0 * x - 0.0003, 0 * x + 0.03], np.c_[x + 0.0002, 0 * x + 0.0003, 0 * x + 0.03]; V = np.concatenate([up, lo, up * [1, 1, -1], lo * [1, 1, -1]])
+    side = np.tile(np.repeat([1.0, -1.0], 9), 2); fold = np.arange(36)[::-1]; m = near.mates(V, fold, side); assert (side[m] == -side[fold]).all() and (V[m][:, 2] * V[fold][:, 2] > 0).all() and np.abs(V[m][:, 0] - V[fold][:, 0]).max() < 0.0003
+    D = np.zeros((36, 3)); D[:, 1] = -0.0010 * side; lap = lambda E: ((V + E)[9:18, 1] - (V + E)[:9, 1]).max(); E = D.copy(); E[fold] = 0.5 * (D[fold] + D[m])      # (each with its own skin: the upper's down, the lower's up)
+    assert lap(D) > 0.0025 and lap(E) < 0.0007
+
+
+def test_a_lower_lip_is_a_cushion_with_a_fold_under_it_where_the_record_says_so(head):
+    """a wrasse's thick lower lip was a line drawn across its face (judge 39, 28 Dec). record mouth.lower_lip: the lip fuller, the skin turned in under it; and nothing else on the head has moved."""
+    f, plain = head; m = f.rec['mouth']; was, pl = m.get('lower_lip'), m.get('plate')
+    try:
+        m['plate'] = 0.0; m['lower_lip'] = None; a = face.Face(f); m['lower_lip'] = 1.0; b = face.Face(f)
+    finally: m['lower_lip'], m['plate'] = was, pl
+    assert b.rl[12] > 1.1 * a.rl[12] and not a.cushion and b.cushion == 1
+    G = b.groove[4:12]; assert (b.sd(G, np.full(len(G), -1.0)) - a.sd(G, np.full(len(G), -1.0))).min() > 0.4 * face.CHIN_GROOVE[0]
+    up = b.M[4:12] + b.U[4:12] * 0.03; assert np.abs(b.sd(up) - a.sd(up)).max() < 1e-4

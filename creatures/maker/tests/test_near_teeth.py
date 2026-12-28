@@ -56,3 +56,9 @@ def test_no_tooth_stands_out_of_the_shut_mouth():
     """one that would leans in, and is shorter if that is not enough"""
     V, g = mouth(); out = lambda P: 0.0085 - P[:, 0]; free = NT.grow(V, dentition(), g, 1.0); held = NT.grow(V, dentition(), g, 1.0, out)
     worst = lambda R: out(R['V'][R['H'] >= 0]).max(); assert worst(free) > 1e-5 > worst(held) and held['stats']['leaned'] > 0, (worst(free), worst(held), held['stats'])
+
+
+def test_cutting_teeth_stand_in_one_closed_row_and_cones_do_not():
+    """a damsel's row is one cutting edge: close-set, evenly spaced, none missing. Spaced by the rule for cones they stood in clumps of two and three with holes between (sergeant major, judge 39, 28 Dec)."""
+    def gaps(**k): S = sorted(T.slots(dentition(n=17, wid=0.7, **k), True, 0.05)); t = np.array([q[0] for q in S if q[6] != 'fang']); return np.diff(t)
+    cut, cone = gaps(crown='incisor'), gaps(); assert np.ptp(cut) < 1e-6 and len(cut) >= len(cone) and np.ptp(cone) > 0.1 * cone.mean()

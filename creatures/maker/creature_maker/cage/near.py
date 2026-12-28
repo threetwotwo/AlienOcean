@@ -300,6 +300,17 @@ def shade(V, VN, m, skin, side):
     return f
 
 
+def mates(V, fold, side):
+    """of the rims' points in fold (side: +1 the upper lip's, -1 the lower's) the one across from each on the other lip. Toward the mouth's corner nothing holds the two rims to a seam any more: they are one fold,
+    and go as one. Each with its own jaw's skin they went past each other, the lower lip's edge out over the upper's by three to five times the hair they lie on each other: a pale splinter at the trevally's
+    corner once its mouth opened, a kink in the sergeant major's shut lips (28 Dec)."""
+    mate = fold.copy()
+    for s_ in (1, -1):
+        m, o = side[fold] == s_, fold[side[fold] == -s_]
+        if m.any() and len(o): mate[m] = o[cKDTree(V[o] * [1, 0, 1]).query(V[fold[m]] * [1, 0, 1])[1]]
+    return mate
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -350,7 +361,10 @@ def build(C, V0, form, face):
         clear = (face.sd(V[go], side[go]) < 0) & (cKDTree(V[edge]).query(V[go])[0] > 2 * reach if len(edge) else True)
         ok = ~held; ok[go] = (np.linalg.norm(D[go], axis=1) < 0.98 * reach) | clear; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
         free = free[on_skin[free]]; near_skin = A[free].multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
-        for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
+        fold_ = lip[np.isin(lip, free)] if len(lip) else lip; mate = mates(V, fold_, side)
+        for _ in range(40):
+            D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
+            if len(fold_): D[fold_] = 0.5 * (D[fold_] + D[mate])       # ... and toward the mouth's corner the two lips' rims as one
         if grid is not None:                                       # ... a gill slit's rim in one piece with the skin it ends (where the cover is cut off square, its first rows are that cut: each found a way of its own along its sideways normal, the edge went in front of the row
             for G in grid['covers']: D = MOUTH.with_skin(D, G)     # behind it and later rolled outward: a red crack beside the sergeant major's shut gill and three in the batfish's, 28 Dec)
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
