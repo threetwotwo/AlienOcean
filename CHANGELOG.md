@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
+- What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
+- WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.
+- HOW: only the `"sun"` `"places"` in `sandboxes/calm_garden/profile.json`. A group leads when it lies within 14 m of her, its neighbour is in shade (`"sunny"` below 0) and no wide sunny circle covers the hill behind it.
+- Judged blind three times: the new light won 13 of 18 comparisons; how well the views read went from 5.5 to 6.3 of 10. Burnt white stays under .01 % of the picture.
+- Still open: half way in is close to a tie; the sand near her is still the brightest thing.
+
 ## Her hands and fingers swim, in every direction (28 Dec, girl's body thread; Gary: "Her hands and fingers also need to do something when sculling. Right now they are limp", "More movement first", "Right direction. But also for all 6dof swimming too", "Feeling of graceful fingers, tactile", "almost as of they have a mind of their own")
 - What you will see: hanging in the water she lays her palms down on it, sweeps wide and tilts them to their way like a blade. Backing away she pushes the water off with both palms, opens wide and comes back edge on. Going sideways both hands sweep to the other side, one pulling in, one pushing out, and her legs cross like scissors. Up, down, ahead and in a turn her palms face the push. Her speed swells with every push, in all directions. Each finger moves by itself, a little after the others, and now and then one tries the water, the thumb rubs along two fingertips, or a wave runs through them. At jet speed her hands steer like small fins.
 - Before, she had one stroke for every way: backing away her arms lay still, going sideways she swam ahead with both arms while she slid to the side, at one flat speed, and both hands hung behind their wrists half closed.
