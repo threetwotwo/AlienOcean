@@ -16,20 +16,22 @@ import numpy as np
 
 ROUND = (1.0, 0.0, 0.0, 2.0)
 PUPIL = OPENING = ROUND      # DEFAULT: a record that says nothing keeps its circle. (The measured middle: pupil 1.15 long, egg 0.1; opening 1.06 long. Look at the living fish and say it.)
+HAND = 0.5             # DEFAULT: how much of a living eye's way off the circle the film's hand keeps. Records say what is measured; at 1.0 the eyes were true and lopsided (Gary 28 Dec 2026:
+                       # "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance"). One number for every fish: nobody bends a record for it.
 WORDS = ('long', 'turn', 'egg', 'square')
 REACH = 2.0            # DEFAULT (x eye radius): the skin that goes with the opening runs out here
 DEEP = 1.2             # DEFAULT (x eye radius): ... and as deep under the rim's plane as this
 
 
-def form(said, default):
-    """the four numbers of a record's outline block (or list); None = the default."""
+def form(said, default, hand=None):
+    """the four numbers to draw, from a record's measured outline block (or list), brought back toward the circle by HAND; None = the default."""
     if said is None: return tuple(default)
     if isinstance(said, (list, tuple)): said = dict(zip(WORDS, said))
     bad = set(said) - set(WORDS) - {k for k in said if k.startswith('_')}
     if bad: raise ValueError(f'eye outline: unknown words {sorted(bad)}, known are {WORDS}')
     f = tuple(float(said.get(k, d)) for k, d in zip(WORDS, default))
     if not (0.1 <= f[0] <= 6 and -0.6 <= f[2] <= 0.6 and 1.5 <= f[3] <= 8): raise ValueError(f'eye outline out of range: {dict(zip(WORDS, f))}')
-    return f
+    hand = HAND if hand is None else hand; return (f[0] ** hand, f[1] * hand, f[2] * hand, 2 + (f[3] - 2) * hand)
 
 
 def share(th, f):
@@ -67,3 +69,4 @@ def redraw(im, r0, point, f, undo=False):
     k = np.clip((s - new) / np.maximum(IRIS_EDGE - new, 1e-6), 0, 1); q = np.where(s < new, s * old / new, np.where(s < IRIS_EDGE, old + k * (IRIS_EDGE - old), s)) / np.maximum(s, 1e-9)
     at = [((-y * q) + 1) * n / 2 - 0.5, ((x * q) + 1) * n / 2 - 0.5]; one = im.ndim == 2; im = im[..., None] if one else im
     out = np.stack([map_coordinates(im[..., c].astype(float), at, order=1, mode='nearest') for c in range(im.shape[2])], -1); return out[..., 0] if one else out
+
