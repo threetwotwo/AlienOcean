@@ -15,7 +15,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     both, its front edge sunk, its hind edge out; without them the maker turned a clownfish's eyes back from 36 degrees to 18
                                     pupil (optional) = its radius, share of the visible eye's
   nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
-  width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
+  width          [[x, more], ...]   the half-width against the record's, as the share ADDED (0 = as it was, .2 = a fifth wider), where living fish seen from above or in front are wider or narrower
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own; round_low the lower half (full cheeks, a flat throat)
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
