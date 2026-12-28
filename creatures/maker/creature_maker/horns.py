@@ -47,6 +47,21 @@ def read(rec):
     return out
 
 
+PAINT_FOOT = 0.45     # DEFAULT: a horn's own colour has run out into the body's this share of its flare away from its bare cone
+
+
+def along(P, horns):
+    """how far out along a horn each point lies (0 at its line's start inside the body, 1 at its tip), and how much of the point is that horn's: 1 on it, running out over its flare. For a horn's own colour (record
+    paint.marks[].horn): it stands above the body, where no mark placed by length and height comes."""
+    P = np.asarray(P, float); t, own = np.zeros(len(P)), np.zeros(len(P))
+    for h in horns:
+        m = np.nonzero(((P > h.box[0]) & (P < h.box[1])).all(1))[0]
+        for i in range(0, len(m), 50000):
+            k = m[i:i + 50000]; A, E = h.P[:-1], np.diff(h.P, axis=0); w = P[k][:, None] - A[None]; q = np.clip((w * E[None]).sum(2) / (E * E).sum(1), 0, 1); d = np.linalg.norm(w - q[..., None] * E[None], axis=2) - (h.R[:-1] + q * np.diff(h.R))
+            j = d.argmin(1); r = np.arange(len(k)); o = np.clip(1 - d[r, j] / max(PAINT_FOOT * h.blend, 1e-6), 0, 1); o = o * o * (3 - 2 * o); new = o > own[k]; k = k[new]; own[k] = o[new]; t[k] = ((h.S[j] + q[r, j] * np.diff(h.S)[j]) / h.length)[new]
+    return t, own
+
+
 def beside(Q, eye, share):
     """how far points lie from an eye's own room, in eye radii (negative inside it): round the eye's axis, `share` radii wide, from one radius behind its middle outward."""
     c, n, r = eye; w = (Q - c) / r; t = w @ n; a, b = np.linalg.norm(w - t[:, None] * n, axis=1) - share, -1 - t

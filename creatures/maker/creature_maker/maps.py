@@ -11,10 +11,10 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .uv import slits_shut
-from .coat import grown as grown_coat, pigment, skin
+from .coat import grown as grown_coat, pigment, plates, skin
 from .form import TAIL_TIP
 from .fins import ATLAS
-from . import ao_style
+from . import ao_style, horns
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -547,7 +547,7 @@ def bake_body(B, uvr, res, out, fins=None):
     _, PID, PW = form.plates(P)          # which bone lies under the skin, and its share of that bone's step (0 at its outline)
     # a fleshy plate (the pectoral's base) is scaled skin, not bone: no head skin, no duller sheen over it (r2: the damsel's base
     # came out a bare pad in front of the fin, its outline drawn by the scales stopping round it)
-    fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
+    fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; soft_ = np.where(fl_, PW, 0.0); PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
     # fine relief = UV-space height (scales by row rule from the record count, lateral line); never in the SDF
     x = P[:, 0]; th = form.theta_of(P[:, 0], P[:, 1], P[:, 2]); arc = chart.arc_of(x, th)
     SC = rec['scales']; sp0 = scale_step(rec, XEND)        # (0 rows = naked skin: relief zeroed below)
@@ -737,6 +737,14 @@ def bake_body(B, uvr, res, out, fins=None):
         off = Face(form).off_lips(P) if any(L.get('flecks') for L in PA['grown']) else 1.0
         for L, g in zip(PA['grown'], G):
             if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, off * skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
+        if any(L.get('plates') for L in PA['grown']):      # (a boxfish's bony plates, read in space so they run on over its ridges: coat/plates.py)
+            hard_ = Face(form).off_lips(P) * (1 - np.clip(soft_, 0, 1)); case_ = {}      # (no shell under the lips and the side fins' fleshy feet)
+            for L, g in zip(PA['grown'], G):
+                if L.get('plates'): g['core'][:nb] = plates.layer(P, L['plates'], shut, np.array(T3), form, rec['eye'], hard_, case_)
+        if any(L.get('horn') for L in PA['grown']):      # (a horn's own colour, from where to where along it: a cowfish's are white from their feet up)
+            t_, own_ = horns.along(P, form.HORNS)
+            for L, g in zip(PA['grown'], G):
+                if L.get('horn'): g['core'][:nb] = own_ * skin.smooth(*L['horn'], t_)
         for L, g in zip(PA['grown'], G):
             if L.get('on') == 'lips':
                 on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
