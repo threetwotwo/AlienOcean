@@ -67,6 +67,7 @@ POOL=[(-11.5,-35),(-6,-38),(2,-38.5),(9,-37),(13.5,-31),(12.5,-24),(13,-15),(11,
 RUN=[(4.0,18.5,-11.5,3.0),(8,21,-14.5,4.4),(14,24,-17.2,5.6),(21,27.5,-17.8,6.0),(27,29.4,-16.2,3.4),(33,29.5,-14.8,5.2),(40,28.4,-12.2,4.2),(45,28.3,-11.4,3.4)]
 CRACK=[(3.0,-11.2,-17.2,2.1),(8.6,-10.4,-17.0,2.3),(8.9,-6,-16.8,2.2),(9.6,-1.5,-15.8,2.0),(13.4,1.6,-15.4,2.2),(14.5,8,-15.6,1.9),(14.2,14.5,-16.4,2.2),(13,21,-17.2,2.8)]
 ROOM=dict(at=(-8.6,-4.8),r=(6.4,6.0),floor=-18.4,roof=-12.0); SHAFT=(-13.0,-3.2,2.85); DOOR=[(-3.0,-14.8,-18.7,3.7),(-5.8,-10.2,-18.5,3.3),(-8,-6,-18.4,3.2)]
+WHITE=dict(at=(9.0,-47.5),r=(24.0,14.5),floor=-17.2,dune=(12.5,1.9))      # the empty room before the stone wave (Gary 28 Dec 2026: "How about white space"): a stretch of bare sand in long dunes, open water, nothing added; dune = metres from crest to crest, height
 GROT=dict(at=(17.6,-33.5),r=(4.6,3.7),floor=-17.0,roof=-12.2,hole=(18.2,-34.4,1.25)); GDOOR=[(6.6,-26,-17.6,1.9),(7.6,-29.5,-17.4,2.0),(11,-31.8,-17.2,2.0),(17,-33.5,-16.8,1.9)]
 def build(d):
     Z0=d['Z0']; stone,coral=d['stone'],d['coral']
@@ -75,12 +76,15 @@ def build(d):
     Zf=P3; steps=lambda depth,h=3.1: depth*.13+.95*np.floor(depth/h+.25)-.35*np.sin(depth*6.28/h)      # a wall in beds: ledge, step back, ledge
     dep=np.maximum(-9.6-Zf,0)
     pool=sd(inside(POOL)); fl=-19.2+.9*np.clip((7-pool)/7,0,1)**2+.25*w2; ramp=np.clip(-12.4-(XX-1)*0,-99,0)
-    # one side is a slide of sand: the south-east corner, 31 degrees
-    slide=-10.6-.58*np.clip(edt(~((XX>8)&(YY<-36)|(YY<-40)|(XX>16)))*C,0,30); fl=np.maximum(fl,np.where((XX>-2)&(YY<-24),slide,-99))
+    # to the south the wall is gone: the floor climbs softly into the empty room's bowl of smooth sand
+    x,y=WHITE['at']; far=np.hypot((XX-x)/WHITE['r'][0],(YY-y)/np.where(YY>y,18.5,WHITE['r'][1])); dish=WHITE['floor']+(-9.6-WHITE['floor'])*np.clip(far,0,1.3)**2.2; fl=np.maximum(fl,np.where(XX>-9,-19.2+.30*np.clip(-24-YY,0,14),-99))
+    # its dunes as moving water lays them: a long back she glides up, a crest, a short steep face; the crests bend and die out toward the rim
+    g,h=WHITE['dune']; ph=(XX*.86-YY*.51)/g+.22*np.sin((XX*.51+YY*.86)/9.5)+.18*w2; ph=ph-np.floor(ph); dune=np.where(ph<.72,.5-.5*np.cos(np.pi*ph/.72),.5+.5*np.cos(np.pi*(ph-.72)/.28)); dish=dish+h*(dune-.35)*np.clip((1.15-far)/.45,0,1)*(.8+.3*np.sin((XX*.51+YY*.86)/7))
     lean_=np.clip(.03+.15*noise(XX.shape,13,21),-.16,.20)[...,None]; reef=K[...,None]-.55+.45*np.clip(1-dep/1.6,0,1)**2-lean_*dep-np.where(dep>6,(dep-6)*.22,0)+.5*np.sin(dep*.75+1.2*w2[...,None])*np.clip(dep/2,0,1)      # each tower its own: some hang over, some stand broad, all with a foot
     v=np.minimum(np.minimum(pool[...,None]-steps(dep)+n*.55,reef+n*.45),Zf-fl[...,None])
     lipside=np.clip((-9-XX)/3,0,1)*(YY<-20)                      # under the edge where she comes in the wall falls back: she swims out over nothing
     v=np.maximum(v,np.minimum(np.minimum(pool[...,None]+.6+1.3*np.clip((dep-2.2)/2.5,0,1)*lipside[...,None]-9*(1-lipside[...,None])+n*.4,reef),np.minimum(Zf-fl[...,None],-14.0-Zf)))
+    v=np.maximum(v,np.minimum(np.minimum(Zf-dish[...,None],K[...,None]-1.2),np.minimum((1.25-far)*8,np.hypot(np.maximum(np.abs(XX-14)-5,0),YY+31)-6.5)[...,None]))      # (it keeps clear of the hidden room's roof)
     q,L=near(line(RUN)); hr=np.maximum(Zf-L[...,2][...,None],0); run=np.minimum(np.minimum(L[...,3][...,None]+.10*hr+.85*np.floor(hr/2.9+.3)-q[...,None]+n*.6,K[...,None]-.5+n*.3),Zf-L[...,2][...,None]-.02*q[...,None]**2); v=np.maximum(v,run)
     q,L=near(line(CRACK)); hc=Zf-L[...,2][...,None]; crack=np.minimum(L[...,3][...,None]*(1-.09*np.clip(hc-2.5,0,5))+.28*np.sin(hc*1.3+XX[...,None]*.5)+n*.3-q[...,None],hc); crack=np.minimum(crack,np.where(Zf>-11.5,K[...,None]-.35,9)); v=np.maximum(v,crack)
     def cave(c,door):
@@ -97,7 +101,7 @@ def build(d):
     # the run's north bank stands back half way up, so that its two sides are never alike
     v=np.maximum(v,np.minimum(np.minimum(3.2+1.2*np.sin(XX*.31)[...,None]+n*.6-np.hypot(np.maximum(np.abs(XX-15)-6,0),YY-31.5)[...,None],Zf+12.6+.4*w2[...,None]),K[...,None]-.6+n*.3))
     # what has fallen from the walls lies at their feet: a few big blocks, sunk, with smaller ones beside them
-    rng=np.random.default_rng(12); feet=np.argwhere((v>0).any(2)&(K>.6)&(K<2.6)&(np.where((v>0),Zs,9).min(2)<-15.5)&(YY<-11)|((v>0).any(2)&(np.where((v>0),Zs,9).min(2)<-15.5)&(np.abs(near(line(RUN))[0]-4.6)<.6)&(XX>8)&(XX<24))); fall_=np.full(v.shape,-9.0)
+    rng=np.random.default_rng(12); feet=np.argwhere((v>0).any(2)&((YY>-28)|(XX<-9))&(K>.6)&(K<2.6)&(np.where((v>0),Zs,9).min(2)<-15.5)&(YY<-11)|((v>0).any(2)&(np.where((v>0),Zs,9).min(2)<-15.5)&(np.abs(near(line(RUN))[0]-4.6)<.6)&(XX>8)&(XX<24))); fall_=np.full(v.shape,-9.0)
     for a_,b_ in feet[rng.permutation(len(feet))[:26]]:
         x_,y_=X[a_],Y[b_]; z_=np.where(v[a_,b_]>0,Zs,9).min(); r_=rng.choice([.55,.7,1.3],p=[.45,.35,.2]); g_=[(slice(max(a_-6,0),a_+7)),(slice(max(b_-6,0),b_+7))]; q_=r_-np.sqrt(((XX[g_[0],g_[1]]-x_)[...,None]/rng.uniform(.8,1.4))**2+((YY[g_[0],g_[1]]-y_)[...,None]/rng.uniform(.8,1.3))**2+((Zf[g_[0],g_[1]]-z_-.1*r_)/.8)**2)+n[g_[0],g_[1]]*.12; fall_[g_[0],g_[1]]=np.maximum(fall_[g_[0],g_[1]],q_)
     v=np.minimum(v,-fall_)

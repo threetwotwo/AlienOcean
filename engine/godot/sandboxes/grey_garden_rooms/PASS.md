@@ -20,3 +20,10 @@ Numbers marked * are our own guess.
 ## Result, 29 Dec 2026 01:10 Bangkok (tests/run_grey_garden_rooms.sh)
 P1 MISSED by little: 8.6 m (today 2.2 by the same measure). P2 six of seven stops .03 to .25, over the bridge .52 (today up to .83). P3 yes: two forks, 8 to 11 m apart in height, both meet again. P4 judged by eye only, not measured. P5 yes, 0 of 2,131 moved. P6 yes: stuck .1 s, camera in rock 0 s on four ways. P7 yes: 27 s high, 32 s low. P8 yes: longest stretch under a roof 10 m.
 Blind judge: new shape better on framing 7:4, curiosity 8:3, height 8:2, readability 6:5, variety 8:2, breath 7:3; today better on rest for the eye 6:5. Its six faults mended after; not judged again.
+
+## White space, 29 Dec 2026 03:40 Bangkok
+Gary 28 Dec 20:16Z: "How about white space"; 20:23Z: "Need stretches of bare sand/terrain too. That's the appeal of journey like games. Or sky children of light."
+Built: `WHITE` in the builder, a bowl 48 by 33 m of bare sand in long dunes (12.5 m from crest to crest, up to 1.9 m high) south-east of the pool. Both ways now cross it first; it is a detour, the old straight way still swims.
+Calm = coral under 8 % of her view and three separate groups or fewer, by rays from her camera twice a second. Before: nothing calm with open water ahead of the wave (32 s on the high way, all with coral in view; the low way only between close walls). Now: calm from 14 to 43 s on both ways, with 40 to 60 % open water while she swims; share of the visit calm 21 to 45 % (high), 38 to 59 % (low).
+Costs: P1 7.7 to 7.8 m (was 8.6): soft sand is lower than walls. P7 65 s high and 67 s low, over the 60 s guess, for it includes 7 s of standing still. The rest pass: corals moved 0 of 2,131, never stuck, camera never in rock, the stream lifts her 3.1 m.
+Not reached: the stone wave cannot be seen from the sand (about 45 m, lost in the water's blue); she sees it first after the two towers.
