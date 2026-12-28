@@ -21,6 +21,9 @@ varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/sun_under.gdshaderinc"
 #include "res://look/sand_jewels.gdshaderinc"
 #include "res://look/wet_ground.gdshaderinc"
+#ifdef SAND_MARKS
+#include "res://look/sand_marks.gdshaderinc"      // touched sand (adapters/godot/sand_marks.gd); in no other program
+#endif
 
 // colour tiles WITHOUT source_color: the library (WorldSurface.ush) reads textures as stored and applies toLin itself; source_color linearised them twice (shell bits and rock tiles drew dark; sand audit 28 Nov)
 uniform sampler2D rBC : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -101,6 +104,11 @@ varying float mfade;
 
 void vertex() {
 	mfade = 0.0;
+#ifdef SAND_MARKS
+	vec2 sm_cell = INSTANCE_CUSTOM.xy, sm_m = VERTEX.xz + INSTANCE_CUSTOM.zw; vec4 sm_r = sm_rest_at(sm_cell, sm_m); v_sm = vec3(sm_uv(sm_cell, sm_m), COLOR.a);
+	float sm_h = textureLod(sm_marks, v_sm.xy, 0.0).r * 0.001 * v_sm.z;
+	VERTEX.y = sm_r.x + sm_h; NORMAL = vec3(sm_r.y, sqrt(max(1.0 - dot(sm_r.yz, sm_r.yz), 0.0)), sm_r.z); COLOR = textureLod(sm_paint, (sm_cell * float(SM_REST) + sm_m / SM_REST_M + 0.5) / (float(SM_REST) * vec2(8.0, 4.0)), 0.0);
+#endif
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
@@ -114,12 +122,34 @@ void vertex() {
 		mfade = m;
 	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef SAND_MARKS
+	v_sm_n = NORMAL;
+#else
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#endif
 	substrate = substrate_on > 0.5 ? clamp(CUSTOM2.xy, 0.0, 1.0) : vec2(1.0, 0.0);
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
+#ifdef SAND_MARKS
+	vec3 sm_eye = CAMERA_POSITION_WORLD, sm_to = wpos - sm_eye; float sm_low = max(sm_r.x - wpos.y, 0.0), sm_high = sm_eye.y - sm_r.x - max(wpos.y - sm_r.x, 0.0);
+	// where the way to this spot goes through a plane a few mm over the floor: a pit's bottom lies there, and so nearer than the floor and farther than the sand round it
+	float sm_up = (0.0004 + 0.0014 * length(sm_to)) * mix(1.5, 1.0, clamp(sm_low / 0.004, 0.0, 1.0));
+	// and where nothing is turned the piece dives under the floor again: no border, no two sands at one depth
+	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 12.0 / SM_ATLAS, 0.0); sm_is = max(sm_is, max(abs(q.r), abs(q.a))); }
+	sm_up = mix(-0.0025, sm_up, smoothstep(0.004, 0.05, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth)
+	if (sm_high > 0.02) sm_to *= max(sm_high - sm_up, 0.01) / (sm_high + sm_low);
+	vec4 sm_p = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wpos, 1.0)), sm_d = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sm_eye + sm_to, 1.0));
+	sm_p.z = sm_r.w > 0.5 ? sm_d.z / sm_d.w * sm_p.w : -sm_p.w; POSITION = sm_p;      // (rock or nothing under it: left out)
+#endif
 }
 void fragment() {
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
+#ifdef SAND_MARKS
+	vec4 sm = texture(sm_marks, v_sm.xy); if (max(abs(sm.r), abs(sm.a)) * v_sm.z < 0.10 && sm.g * v_sm.z < 0.02) discard;      // where nothing is turned the floor itself is seen; the piece ends a hair over it, for where the two crossed a thin dark line lay round every mark
+	 vec2 sm_px = vec2(SM_SOFT, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
+	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_SOFT * SM_CELL));
+	wnorm = normalize(vec3(v_sm_n.x / max(v_sm_n.y, 0.2) - sm_g.x, 1.0, v_sm_n.z / max(v_sm_n.y, 0.2) - sm_g.y));
+	float sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g, 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;
+#endif
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
@@ -132,6 +162,9 @@ void fragment() {
 #endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; float built = contact_k * step(1.5, UV2.y); G.noRipple = max(max(water_ripple_off, own_ripples), built); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+#ifdef SAND_MARKS
+	G.noRipple = max(G.noRipple, sm_turned);
+#endif
 	if (ripple_rest > 0.0 && built < 0.5 && fp < 0.08) {   // (past that no ripple is drawn)
 		float lie = vn3(Wg, vec3(P.xy / 2.6, 5.3)) + 0.35 * (vn3(Wg, vec3(P.xy / 0.9, 9.1)) - 0.5), turn = 0.6 + 4.0 * (vn3(Wg, vec3(P.xy / 3.4, 2.7)) - 0.5);
 		G.noRipple = max(G.noRipple, ripple_rest * (1.0 - smoothstep(0.36, 0.56, lie)));
@@ -204,6 +237,11 @@ void fragment() {
 	if (pale_k > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), pale_k);
 	ALBEDO.r *= water_sand_red * mix(1.0, water_sand_deep_red, deep) * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
 	v_seam = water_sand_seam > 0.0 ? sun_in(screen_ao(SCREEN_UV), vec2(0.5, 0.92), water_sand_seam, vec3(1.0), 0.0) : vec3(1.0);
+#ifdef SAND_MARKS
+	v_seam *= sm_sun(v_sm.xy, sm.r * sm_k * 0.001, vec2(sw.x, sw.z) / max(sw.y, 0.2), sm_k);
+	LIGHT_VERTEX = (VIEW_MATRIX * vec4(wpos + vec3(0.0, max(-sm.r, 0.0) * 0.001 * sm_k + 0.0005, 0.0), 1.0)).xyz;      // the uncut floor over a pit would shade it: shadows are asked for at the floor, the rim's own is sm_sun
+	ALBEDO *= mix(1.0, 0.94, sm_deep); v_seam *= 1.0 - 0.42 * sm_deep; ao_f *= 1.0 - 0.16 * sm_deep; AO *= 1.0 - 0.16 * sm_deep;      // less light falls into a hollow, more of the sun's is lost than of the sky's, so it cools as any shade here. In its paint it would be a stain, not a form
+#endif
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, nf, z, up);
@@ -217,6 +255,12 @@ void fragment() {
 	}
 	EMISSION += nemo_b * ao_f * screen_ao(SCREEN_UV);
 }
+#ifdef SAND_MARKS
+// the light was worked out for the place the picture's depth names, which is the floor's plane and not the pit's bottom: ask for it by that distance, else a pit's middle falls back to the other sum with a hard edge
+#undef SUN_SCREEN
+#define SUN_SCREEN(p) sun_screen_at(FRAGCOORD.xy, VIEWPORT_SIZE, sm_drawn(INV_PROJECTION_MATRIX, FRAGCOORD.xy / VIEWPORT_SIZE, FRAGCOORD.z))
+float sm_drawn(mat4 inv, vec2 uv, float d) { vec4 q = inv * vec4(uv * 2.0 - 1.0, d, 1.0); return length(q.xyz / q.w); }
+#endif
 void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
@@ -237,6 +281,10 @@ void light() { float sun_att = SUN_ATT(wpos);
 		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);
 		nl = max(dot(normalize(v_rn + dv), LIGHT), mix(nl, 0.45 * nl_flat, kg));
 	}
+#ifdef SAND_MARKS      // the marks' own slopes always with that gain: at noon a pit's wall is else as bright as its floor
+	vec3 sm_gain = normalize(vec3(wnorm.x + SM_SLOPE * (wnorm.x - v_sm_n.x), wnorm.y, wnorm.z + SM_SLOPE * (wnorm.z - v_sm_n.z)));
+	nl = max(dot(normalize(v_rn + (VIEW_MATRIX * vec4(sm_gain - wnorm, 0.0)).xyz), LIGHT), 0.25 * nl);
+#endif
 	DIFFUSE_LIGHT += style_nl(nl) * sun_att * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
 		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * sun_att * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
