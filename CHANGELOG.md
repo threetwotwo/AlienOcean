@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's low rocks lie in the sand (28 Dec, garden picture thread; Gary: "Maintain this manifesto and use it to make improvements starting with the high impact ones"; Gary's card "Put the low rocks that lie in the sand in the game?": "Yes, put them in")
+- What you will see: at her start and along the garden's low beds the sand runs up over the rock's edge and into it without a line, high on the side the water goes to, bare on the other. Before, each bed stood on the sand with a bare step and a hard line all round, like a display. Four tall sea fans that stood straight through another coral's plate have a place of their own on rock; the one at the pink table is a low lavender fan now.
+- WHY: the sand kept 40 cm away from every coral, and a bed's edge is where the corals stand. The garden never got the file that lets sand run up over a rock's foot. And the sand on its rocks was half as bright as the sand beside them: the ground had been made sunnier three times, that colour never followed.
+- HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
+- Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
+- Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
+
 ## Golden hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before. Blue hour stays a draft: its water has to glow more.
 - WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
+- What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
+- A level's `"stones"` may say `"sand_shade"` (0.8 when left out): how much of a rock's baked shade the sand on it takes (`scene_place.gd` stone_sand_shade, `blockout_level.gd`). The calm garden says its own `"sand"` colour now, measured in linear light beside the ground.
+- `tools/rock_cast/sand_bank.py` 0.9.0: `"lee"` in the `--also` plan, `feet()` (rock left under each coral's foot, and how steeply sand may rise from there), `crevice()` (the dark seam by how high the rock stands out), `thick()`, `laid()`.
+- `tools/blockout/through.py` 0.1.0 (55 s): which coral stands through another's plate. `rooted.py`: each stone rolls its own dice, so one more stone does not move the corals of the next. `level_stills.gd`: a third person picture after an "eye" picture shows her again.
+
 ## 0.6.0-dev (28 Dec 2026, film light thread): the sky moods from below
 - `water_sun_in` (world_root.gd `sun_in`): the colour of the sun's light in the water, seen from the picked afternoon (white from 40 degrees up, gold as it sinks; the moon's own by night). It goes with every `water_es0`: open water, haze, the sand's bounce, the surface's mirror, far fish, bubbles.
 - `world_dress/sky/moods.json` `"under"`: `ev` stops brighter or darker from below, `sun` how many times the sun's own share of the light in the water (an art gain: a sun 5 degrees up gives the water a tenth of what the sky does, and gold got lost in it), `sky` the colour its sky gives the water (rgb over the computed dome's), `top` the brightest the light seen through the surface may get on the picture, soft and keeping its colour (`w_window_top` in look/sea_under.gdshader; the sun or moon three times as high). Left out = as before.
