@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): four tests filed under the levels they test (SB1)
+- `sandboxes/registry.json`: grey_dwell is registered (it had its scene and test, but no line and no `run_grey_dwell.command`), with test_dwell_garden.gd; test_tree_homes.gd and test_shells_place.gd stand under coral_trees. No test and nothing in the game changed. Known: run_grey_dwell.sh still has one red, "D10 calm digger" (the triggerfish, not in the game).
+
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
 - `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
 - Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).
