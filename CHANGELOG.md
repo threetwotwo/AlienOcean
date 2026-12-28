@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The squirrelfish's fins let the water through (28 Dec, fish maker thread; Gary: "Fish fins. They should be somewhat see through yes, for some species", card "Yes, both")
+- What you will see: the squirrelfish in the calm garden has clear side and belly fins with fine soft rays, as the living ones have. Until now they were solid orange paddles. Its body, face and eyes are as they were.
+- WHY its fins needed their own numbers: the maker's cure of this morning made clear fins come out clear, but this fish's rays were as solid as before in a web of glass, so the side fin looked like a contour map. The web is a little denser and the rays much softer now (record `sargocentron_spiniferum`, side fins .45 / .56, belly fins .48 / .58). Check that pair on every fish with clear fins.
+- Pack `sargocentron_spiniferum_nemo` r3_dec28 supersedes r2_dec28.
+- Still rough: a small zigzag at the belly fin's tip, a purple notch on the gill cover. What shows through a fin is the water's colour, not the coral behind it.
+
 ## The canyon wall's sharp edges are worn round (28 Dec, rock thread; Gary: "some parts of the rock including the broken one at the foot are too sharp angular")
 - What you will see: at the way through beside the gap the fallen blocks are worn boulders, no wedge any more, and the wall's edges and ledges are soft. The outline, the way through, the porous pillar and the blocks' places are as before. The moss is grown again on the new shape.
 - HOW, `tools/blockout/wall_solid.py`: `worn` rolls a ball of 15 cm inside the rock, on the bare side only, so nothing grows and no way narrows; `seams` eats the hollows between the beds up to 20 cm deeper and darkens them, so that the layers still read. At 26 cm the ledges melted together and the wall was dough.
