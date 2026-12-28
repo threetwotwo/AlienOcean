@@ -25,8 +25,8 @@ class Shrimp:
     def at(s, p): p = A(p, float); return np.stack([(s.o[0] - p[..., 0]) / s.k, (s.o[1] - p[..., 1]) / s.k], -1)      # a point of the photograph -> (x, z)
     def bone(s, n, par, p): s.B[n] = (par, tuple(np.round(A(p, float), 5)))
     def add(s, name, f, n, m, bone, part, **k):
-        if (s.r.get('glass') or s.r.get('clear_limbs')) and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
-        if s.r.get('clear_limbs') and part == 'swim': k['soft'] = True      # (a dense body may still have clear legs and clear swimmerets)
+        if (s.r.get('glass') or s.r.get('stem_limbs')) and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
+        if s.r.get('stem_limbs') and part == 'swim': k['soft'] = True      # (a dense body may still have clear legs and clear swimmerets)
         info = k.pop('info', {}); paint = (lambda P, u, v, g=None: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=(0. if k.get('clear') else None): s.coat(part, P, u, v, dict(info, seed=s.seed, glass=g, shrimp=s))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
 
     def hairs(s, name, bone, root, way, long, bend=(0, 0, 0), jit=.15, r=.0030):
@@ -67,14 +67,18 @@ class Shrimp:
         return mid
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
-    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, **k):
+    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, plain=False, **k):
         q = '_l' if sd > 0 else '_r'; pts = [side(p, sd) for p in pts]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); n_ = len(radii)
         for j in range(n_):
             a, b = pts[j], pts[j + 1]; d = unit(b - a); n = names[j] + q; s.bone(n, first if j == 0 else names[j - 1] + q, a); r0, r1 = radii[j]; last = j == n_ - 1; ln = np.linalg.norm(b - a); lo, hi = a - d * r0 * (.9 if j else .3), b + d * (0 if last else r1 * .75)
             if knee: lo, hi = a - d * r0 * (.10 if j else .3), b + d * (0 if last else r1 * .16)
             bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * bend * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * knot), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
             if stout: prof = _fn(A([(0, r0 * .74), (.06, r0 * .86), (.18, r0 * 1.03), (.45, lerp(r0, r1, .42) * 1.03), (.80, r1 * .98), (.93, r1 * 1.10), (1, r1 * .98)] if not last else [(0, r0 * .85), (.16, r0 * 1.0), (.50, r0 * .66), (.86, r0 * .25), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
-            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), square, ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+            if plain: prof = _fn(A([(0, r0 * .90), (.05, r0 * .97), (.14, r0), (.50, lerp(r0, r1, .5) * 1.05), (.84, r1 * 1.0), (.95, r1 * .97), (1, r1 * .90)] if not last else [(0, r0 * .96), (.10, r0), (.45, r0 * .70), (.80, r0 * .34), (1, r1)])); bow = bow * (.0 if not last else .8)      # a walker's leg as it is: straight stiff pieces, flat like a board on edge, and all the bend in the knee
+            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof, tall=high[j] if isinstance(high, list) else high: p(t) * tall, s.plane(pts, d) if plain else (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), square, ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+    def plane(s, pts, d):
+        """a leg bends in one plane and is a board that stands in it: which way its height runs where it heads along d"""
+        n = np.cross(pts[1] - pts[0], pts[-2] - pts[1]); up = np.cross(unit(n), d); return tuple(unit(up) * (np.sign(up[2]) or 1.) if abs(up[2]) > .2 else unit(up))
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))

@@ -1,6 +1,6 @@
 {
  "id": "lysmata_amboinensis", "name": "Pacific cleaner shrimp", "animal": "cleaner_shrimp",
- "unit_m": 0.025, "living_unit_m": 0.016, "clear_limbs": true, "core": 0.88, "flesh": [0.94, 0.55, 0.17],
+ "unit_m": 0.025, "living_unit_m": 0.016, "stem_limbs": true, "core": 0.88, "flesh": [0.94, 0.55, 0.17],
  "sources": "outline, stations and the front of the head: iNaturalist photo 680600249 (boeybros), side view, daylight. Widths, eyes, fan: 415381318 (aratea), from above. Limbs, front: 256872637 (wayneosborn), 144249613 (vic_liu); stance and height over the ground: 214047090 (rafi1). All CC BY-NC: measured, never copied. ESTIMATES: how thick the plates are, the swimmerets, what lies under the hems",
  "trace": {"origin": [795, 1050], "px": 434, "note": "pixels of photo 680600249 cut at 620,560 and doubled; origin = hind edge of the back shell above the ground"},
  "carapace": {
