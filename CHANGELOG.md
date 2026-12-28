@@ -4,6 +4,64 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A gill cover's soft edge keeps its light; a throat that narrows evenly behind a wide mouth (29 Dec, close fish thread; Gary: "Make sure mouth doesn’t regress")
+- Nothing in the game changes until a fish is built again. Then the shut gill cover has one soft edge all along, without a dark chip at its upper end (clownfish), and no dark patch lies open just ahead of its lower edge (squirrelfish).
+- WHY the chip: the maker gives each point of that edge the way it faces, and the packed file lost it. Blender read it off the edge's own faces, a hair across and turned back under themselves. `blender/lights.py` now writes the maker's own directions; how far a mesh still misses them stands in the build's stats (`light_off_deg`).
+- WHY the patch: the edge turned by the two or three faces at each point, and where the cover's margin is cut in splinters those face anywhere. It turns by the flank round about now (`cage/near.py _flank`). Squirrelfish: 661 dots of lining in sight before, 0 after.
+- THROAT: the head just behind a wide, short mouth is narrower than the mouth, so the throat began half as wide as the lips and stood as a dark hole in a flat wall beside the tongue (clownfish wide open). It begins at least 0.7 as wide now (`cage/mouth.py behind_lips`), and light goes in by the opening's size, width by height, not by its width alone (`interior.mouth_light`).
+- FASTER: the face's distance to its lines is reckoned column by column (`face.tube`, `edge_side`): the same numbers in half the time.
+
+## Forehead marks as seen from above; paint that stays where it was painted (28 Dec, fish maker and boxfish threads; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes until a fish is built again. Then a squirrelfish's silver stripes and a foxface's white line run straight up the forehead, and close up the coat no longer slides over the skin.
+- WHY the stripes swerved: every mark was placed by its height as seen from the side, and across a flat forehead the height hardly changes. New word `prepattern.above`: outlines drawn from above, along the body and out from the midline (`coat/grow_rd.js`); a reader writes `above` for a mark in a living file (`read_coat.py`).
+- WHY the coat slid: the close-up level's points move along the skin when they are laid on the form, their places on the map stood still. `cage/near.py paint_stays` leads them back (boxfish thread). Fades out toward the gill slit, the lips and the eye's rim.
+- From the boxfish thread, all off unless a record asks: an iris by hand (`flat`, `hand`, `pores`, `grain`), a bare skin (`scales.grain`), plates and horn colours that end softly, a bare gill slit that is not rolled.
+
+## The fish maker makes mouths, teeth, gill edges and see-through fins (28 Dec, close fish thread; Gary: "move on to the next big weakest thing: mouth /throat area", "Teeth may need some more love", "Fish fins. They should be somewhat see through yes, for some species")
+- Nothing in the game changes yet. This is the shared maker alone, so that every bony fish can be built again with it. The five close fish and the game's side of it (light inside a mouth, fins one sees through: `creature_school.gdshader`, `creature_school_mesh.gd`, `sea_fresh`) come in a second change after Gary's yes. A fish built with this maker before that has its mouth, drawn with its own map (`tests/test_near_maps.gd`, nightly), but not yet that light: show its open mouth only after the second change.
+- MOUTH: lip, gutter, gum and tongue have rows of their own (`cage/near_mouth.py`); a pad and a crease at the corner (`face.RICTUS`); light falls with depth (`blender/interior.py`); the open mouth has a map of its own on the near level (`near_lining`). The gill cover ends in a soft edge that lies on the body.
+- THE TWO LIPS GO AS ONE at the corner (`near.mates`): each had gone with its own jaw's skin and they slid past each other, a pale splinter once the mouth opened (trevally, snapper, sergeant major).
+- TEETH of the near level grow on its own gum (`cage/near_teeth.py`: cone, fang, incisor, gum cuff) and have their own patch of the map. Record words: `tall` (share of the mouth's length, read off a photo), `rise`, `notch`, a canine's `lean`. Cutting teeth stand in one closed row (`teeth.CLOSED`).
+- LOWER LIP: record word `mouth.lower_lip` (0 to 1; unsaid: what the jaw plate is) makes it a cushion with a fold of skin under it.
+- FINS: soft rays are drawn on the web, not laid on it as rods (`near_fins`), and a record's clear film goes to the game as clear as it says.
+- A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
+- Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
+
+## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
+- What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
+
+## Rounder eyelids close up, bony plates, and a gentler front check (28 Dec, boxfish and fish maker threads)
+- Nothing in the game changes until a fish is built again. Then, from very near: the skin over an eye closes in one round rim. Where a head falls away in front of or behind a big eye the clear eye stood out through its own lid (squirrelfish, cowfish, flashlight fish), `cage/near.py` orbit_skin.
+- New words for a record, off unless asked for: `plates` (a boxfish's bony plates, their seams and spots, `coat/plates.py`), `horn` (a horn's own colour), `fins_wedge`; a horn's foot grows on the true distance to the body.
+- The front check follows Gary's rule ("doesnt have to match photo 100% as long as front view looks pleasing and can be identified correctly as the species"): the picture decides; the number only stops a head plainly off (25 %, was 12), and bodies as wide as a box are measured whole.
+- Reading marks: `as_drawn` keeps a mark's outline as it was drawn. Evened out, a stripe on a flat forehead moved sideways by more than its own width.
+
+## She blinks like a person (28 Dec, girl's look thread; Gary: "Can blinking be improved also. More natural,  more weight, less robotic")
+- What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike. Their speed goes from a quick flick to a slow, heavy one, quicker when she is alert or out of breath; in about one of four, one lid comes a touch behind the other (Gary: "can one eye lid lag slightly behind sometimes?", "and vary the blink speed?", then on the film "Yes, but less lag": half as far as there).
+- WHY it looked like a robot: every blink was the same 50 ms down and 90 ms up, both lids in step, nothing else moving. Filmed eyes take about 80 ms down and 300 ms up (sources in `core/m04_body/blink.gd`, which now holds one blink).
+- Blinks come after 1.4 to 9 s (was 2 to 6), about 16 a minute as before, faster when she works hard; still with big turns of her eyes and at the start of a breath out.
+- Switch: AO_BLINK=0 (the blink before). New `tests/test_blink.gd`; J42 in `tests/test_body_stress.gd` has the new lengths and asks each lid by itself. Film: `CAM=headnear` in `tools/girl_film.gd`.
+
+## Her lashes, her lids and the seam of her jacket (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: when she blinks, squints or smiles her lashes are one clean dark line and her lids are smooth; before, the lashes tore into black shards and a ridge ran across the lid. The blue band under her jacket stays whole all round while she swims. With her eyes open nothing changes.
+- WHY the shards: lash points were tied to the bridge of her nose and her cheek as if those were lid. They now roll round the eyeball with the edge of the lid (`tools/girl_light/suit_fine/lids.py`).
+- WHY the ridge: the shapes of her face moved skin but kept the light of the open eye; each shape has its own light now, mouth and brows too.
+- WHY the ragged band: it was sewn to the knitted band but 2.5 times as loose, so the jacket's padding slid over it (`suit_fine/seam.py`).
+- New `tests/test_girl_lids.gd` keeps all three; new cameras `hipside` and `hipfront` in `tools/girl_film.gd`.
+
+## The fallen arch before the tower (28 Dec, rock thread; Gary: "Terrain like broken formation are getting low scores ... Any root fixes?", "Take your breath away. Visual storytelling"; his card: "Yes, put it in")
+- What you will see: on the way out of the calm garden, before the tower, a great layered arch once spanned her way. Its middle broke out; the pieces lie below it, and the same layers run on through all of them. She swims through the gap. Broken layered blocks lie at its feet, in warm rose and violet stone. It takes the place of two brown rocks that said nothing.
+- WHY: single rocks laid side by side share no layer and no break, so nobody sees what happened. `tools/rock_cast/event_grow.py` grows one form, breaks it and lets the pieces fall; records in `events.json`. Two blind judges: about 67 of 100 from near, 57 from far (the two rocks before: about 30 and 20).
+- WHY the new skin (`stone_skin.py`, maps of kind 5): the older one lays coral cushions over every rock, which read as melted clay on bare stone. `T_Rock_Stone` gives such stone its grain close by, and the canyon's pores stay off it.
+- Coats "dawn" and "plum". `scene_place.gd`: a stone's row may name its own colour map ("map"), for places whose layers run level through every rock (`world_bands.py`; used by no place yet). `rubble_pile.py --kinds --tilt` piles slabs that lean and sit a third deep.
+- Supersedes: stones "crag left of the way" and "tilted beds right of the way" of `way_out.json`, `way_broken_sand`.
+- Tests: test_way_out W1 to W5 passed (rock 1.7 m from her way at the nearest). run_calm_garden passed, G10 over .60 on this machine: .91 ms, main beside it .96. Close by the picture holds about 180,000 triangles more than before. Not timed on the Mac.
+
+## Every fish is checked from the front (28 Dec, fish maker thread; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
+- So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
+
+
 ## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
 - What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
 - WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).

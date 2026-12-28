@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""room_grow.py 0.3.0 (rock cast, 28 Dec 2026): the rocks a room needs that no boulder can be: a FOOT (low, layered, hollow in front), a ROOF (broad, thin, bowed, with one worn hole) and a SHAFT (a crag with a well through it, ledges inside); and DRIPS (stalactites, stalagmites, a column).
+"""room_grow.py 0.4.0 (rock cast, 28 Dec 2026): the rocks a room needs that no boulder can be: a FOOT (low, layered, hollow in front), a ROOF (broad, thin, bowed, with one worn hole) and a SHAFT (a crag with a well through it, ledges inside); and DRIPS (stalactites, stalagmites, a column).
 
 Gary, 28 Dec 2026, on the First Cave: "I thought we were building a reusable Building block ... rock system", "Feel free to create more rocks if needed". An island rock is as thick as it is broad: over a hall it eats the water above, and at a wall's foot it stands on points and lets light through.
 Both are built as beds: every bed has its own outline (hard ones stand out, soft ones step back), all dip a little one way, and the sea has worn the hollow and the hole bed by bed. Outline from slow noise, never a straight line or a square corner (Gary: "Avoid such shapes for rocks").
 usage: room_grow.py <record.json> <out.npz> [--cell .08]      a record: {"kind": "foot"|"roof"|"shaft"|"drip", "size": [x, y, z], "seed": n, ...}; then rock_field.py <out.npz> for its .sdf, cast.py for its skin
-OPENINGS (0.3.0; Gary, 28 Dec: "For any opening avoid making it too perfect/ mirrored. Openings need character:personality"): they are drawn, not computed from a middle and a radius. A foot takes "front" [[x, height of its lip as a share, how deep], ...] and "crest" [[x, share of its height], ...]; a roof "hole" as a line [[x, y], ...] round it, and "hang" [[x, y, wide, down], ...]: a tongue of its rim that hangs lower; a shaft's mouth
+OPENINGS (0.3.0; Gary, 28 Dec: "For any opening avoid making it too perfect/ mirrored. Openings need character:personality"): they are drawn, not computed from a middle and a radius. A foot takes "front" [[x, height of its lip as a share, how deep], ...] and "crest" [[x, share of its height], ...] ("taper" m a metre: a crag that draws in towards its top, for one that stands free; "calm_top" 0..1: its uppermost beds step in and out less, or the last one sits like a hat); a roof "hole" as a line [[x, y], ...] round it, and "hang" [[x, y, wide, down], ...]: a tongue of its rim that hangs lower; a shaft's mouth
 [turn, [[sideways, up], ...]]. High point off to one side, the two sides broken in different ways, one lip further out. Without them the old regular shapes are made.
 """
 import argparse, json, os, sys, time
@@ -45,12 +45,12 @@ def grow(r, h=0.08, log=print):
     q = Z + dip[0] * X + dip[1] * Y + 0.28 * noise(flat, 4.5, h, rng)[..., None] + 0.05 * noise(flat, 1.2, h, rng)[..., None]; i, f, m = beds(q, r.get('thick', [0.55, 1.15]), rng, S[2] + 2)
     hard = rng.uniform(-1, 1, m).astype(np.float32); hard[::3] = -1.0      # every third bed is thin and soft: it steps back and makes the dark line
     step = r.get('step', 0.20); out = step * hard[i] - 0.16 * np.abs(2 * f - 1) ** 6      # a bed's own rim is worn round, never a sawn edge
-    lobe = np.stack([noise(flat, 2.6, h, rng) for _ in range(m)], -1); out = out + r.get('lobes', 0.16) * np.take_along_axis(lobe, i, 2); out = out + 0.30 * big + 0.09 * mid; del lobe
+    lobe = np.stack([noise(flat, 2.6, h, rng) for _ in range(m)], -1); out = out + r.get('lobes', 0.16) * np.take_along_axis(lobe, i, 2); out = out * (1 - r.get('calm_top', 0.0) * np.clip((Z / S[2] - 0.62) / 0.2, 0, 1)) + 0.30 * big + 0.09 * mid; del lobe
     x2, y2 = X[..., 0], Y[..., 0]
     if r['kind'] == 'foot':
         bow = r.get('bow', 1.5); yb = y2 + bow * ((x2 / (S[0] / 2)) ** 2) - 0.45 * bow      # both ends come forward, so that two of them close a round wall
         a = np.abs(x2) / (S[0] / 2); high = S[2] * np.clip(1 - np.clip(a, 0, 1.2) ** 2.6, 0, 1) ** 0.6 * (1 + 0.16 * noise(flat, 3.2, h, rng)); high = high * line_(x2, r['crest'], 1) if 'crest' in r else high; wide = S[1] / 2 * np.clip(1 - np.clip(a, 0, 1.2) ** 3.0, 0, 1) ** 0.5
-        side = wide[..., None] - np.abs(yb)[..., None]; back = np.clip((Z / S[2]), 0, 1) * 0.9 * (yb > 0)[..., None]      # the back leans away
+        side = wide[..., None] - np.abs(yb)[..., None] - r.get('taper', 0.0) * np.clip(Z, 0, 99); back = np.clip((Z / S[2]), 0, 1) * 0.9 * (yb > 0)[..., None]      # the back leans away
         d = np.minimum(side - back + out, (high[..., None] - Z) + 0.35 * out); d = np.minimum(d, Z + 0.35 + 0.3 * big)
         along = np.clip(1 - (np.abs(x2 + 0.6) / (0.41 * S[0])) ** 3, 0, 1) * (1 + 0.30 * noise(flat, 2.4, h, rng)); deep = r.get('deep', 2.3) * along      # the hollow: how far in from the front rim, by height
         lip = r.get('lip', 0.58) * S[2] * (0.80 + 0.20 * along) + 0.28 * noise(flat, 2.2, h, rng)

@@ -31,7 +31,8 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
 	vec4 h1;          // PSF weights 3-4, the alpha written (1; FSR 2 reads it as its reactive mask: agx_effect.gd), BloomMax
-	vec4 r0;          // the look's film: the room above middle grey (agx_effect.gd film_room): where its shoulder begins (0 = the short one of 23 Dec), how soft it is, how much of a bright colour's own hue it keeps
+	vec4 r0;          // the look's film: the room above middle grey (agx_effect.gd film_room): where its shoulder begins (0 = the short one of 23 Dec), how soft it is, how much of a bright colour's own hue it keeps; w: the night eye's share (0 = by day)
+	vec4 r1;          // the night eye: the blue it sees the dark in (luminance 1), and the light (exposed units) at which half the colour is back
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -124,6 +125,14 @@ vec3 godot_film(vec3 x) {
 	vec3 y = to_srgb(max(OUT * min(mix(s, t, lessThan(x, vec3(0.18))), vec3(1.0)), vec3(0.0)));
 	y = mix(vec3(0.5), y, P.a0.z);
 	return to_linear(clamp(mix(vec3(dot(y, vec3(0.33333))), y, P.a0.w), vec3(0.0), vec3(1.0)));
+}
+
+// THE NIGHT EYE (28 Dec, Gary: "too bright and too colorful in the moonlight"; film stills by moon: Life of Pi, Finding Nemo, Coco). Neither film had one that knew light from dark: all colour went a
+// little, everywhere, toward grey, and the garden's corals stood in the moon in their daytime colours. In the dark the eye sees no colour, only light, all of it bluish, and red things darkest; what is
+// bright or shines by itself is seen in its own colour. So a dim reef is one quiet blue and a glowing animal in it keeps its colour, with no list of what glows
+vec3 night_eye(vec3 x) {
+	float l = 0.5 * dot(x, LUMA) + 0.5 * max(max(x.r, x.g), x.b), v = dot(x, vec3(0.06, 0.62, 0.32));
+	return mix(x, v * P.r1.rgb, P.r0.w * P.r1.w / (l + P.r1.w));
 }
 
 void main() {
@@ -316,6 +325,7 @@ void main() {
 			g = max(g + P.h0.x * (v - clamp(buf, vec3(0.0), vec3(P.h1.w))), vec3(0.0));
 		}
 		g *= vig;
+		if (P.r0.w > 0.0) g = night_eye(g);
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, P.h1.z)); return;
 	}

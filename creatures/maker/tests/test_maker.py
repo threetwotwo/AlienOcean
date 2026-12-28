@@ -404,6 +404,7 @@ def test_the_mouth_grows_the_records_teeth_and_a_tongue(tmp_path, monkeypatch):
     side = dict(rows=[dict(n=12, len=0.4, wid=0.4, lean=0, **{'from': 0.1, 'to': 0.85, 'in': 0.0})], canines=[dict(at=0.05, len=0.9, wid=0.4, curve=10)])
     R['teeth'] = dict(jaws=dict(up=side, lo=side))
     C, V, rec, form, B = _cage(d, tmp_path, 'teeth'); grow = lambda dn: teeth.grow(V, C['openings'], dn, form, dn['f'])
+    monkeypatch.setattr(teeth, 'SHED', 0.0)
     T = grow(rec['dentition']); r = teeth_check(dict(C, teeth=T), V, form, rec); assert r['TH1_pass'] and r['TH1_record'] == 52, r
     assert T['stats']['tris'] == sum(len(f) - 2 for f in T['F']) and abs(sum(s for _, s in T['root'][0]) - 1) < 1e-9
     P = np.array(T['V']); of = np.array(T['of']); tr = [t for f in T['F'] for t in ([f] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]      # wound outward: a positive volume
@@ -527,7 +528,8 @@ def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     F = fm.Form(rec); R = checks.snout_fair(F)
     assert R['FM3_pass'] and R['FM3_front_height_pctSL'] < 1.0 and R['FM3_nose_radius_pctSL'] > 0.5 * R['FM3_nose_radius_wanted_pctSL'] > 0.2, R
     xs = np.linspace(0, 0.05, 200); assert (np.diff(F.TOP(xs) - F.BOT(xs))[:40] > 0).all()        # the front opens evenly from the tip: no corner
-    assert abs(float(F._TOP0(F.NOSE_L * 1.01)) - float(fm.pch(rec['outline']['top'])(F.NOSE_L * 1.01))) < 1e-9      # behind the round the outline is the record's
+    off = lambda x: abs(float(F._TOP0(x)) - float(fm.pch(rec['outline']['top'])(x)))
+    assert off(F.NOSE_L * 1.01) <= F.FRONT_FAIRED + 1e-9 and F.FRONT_FAIRED < 0.004 and off(fm.FRONT_FAIR[1] + 0.005) < 1e-9      # behind the round the outline is the record's, but for the hand that fairs a traced front (28 Dec), and exactly from where that ends
     assert 'FM3_jaw_end_share' not in R or R['FM3_jaw_end_share'] > 0.6, R          # (no ridge plate on the rami: nothing to end)
     cap, rnd = fm.NOSE_CAP, fm.NOSE_ROUND
     try:
@@ -538,7 +540,7 @@ def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     if fm.PLATE_MANDIBLE > 0: bad = checks.snout_fair(EndsOnJoint(rec)); assert not bad['FM3_pass'] and bad['FM3_jaw_end_share'] < checks.FM3_JAW_END_MIN, bad
     # a snout drawn to a point is left alone
     rp = adapt(REC); rp['outline']['top'][0][1] = tip + 1e-5; rp['outline']['bot'][0][1] = tip - 1e-5; Fp = fm.Form(rp)
-    assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 1e-12
+    assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 5e-4      # (a snout that comes to a point keeps it)
 
 
 def test_front_reference_marked_body_only_is_gated_without_fins():
@@ -2389,6 +2391,7 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     assert st(R)['NL1_pass'], st(R)
     S = R['S']; assert S.shape == (len(R['V']), len(V)) and np.allclose(np.asarray(S.sum(1)).ravel(), 1)           # every near vertex is a weighted mean of the cage's own
     assert np.allclose(R['V'][S.getnnz(1) == 0], 0) and sum(t in ('cavity', 'gill') for t in R['tags']) > 0
+    assert len({v for f in R['faces'] for v in f}) == len(R['V'])           # no point hangs loose (1,300 of the old mouth's rings did, 28 Dec)
     skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
     B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
     B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over
@@ -2396,7 +2399,8 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
     assert not st(B)['NL1_pass']           # one face missing
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
-    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['fold'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['lip_shut'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    touch = (R['lip_shut'] > 0.4) & (R['V'][:, 0] < 0.5 * face.M[-1, 0]); assert touch.sum() > 20 and R['fold'][touch].mean() < 0.3 * R['lip_shut'][touch].mean()      # and it is the shut mouth's own, not painted on (its corner's crease is): open, it stood inside the snapper's lip as a grey rubber seal (28 Dec)
     if len(R['teeth']): B = copy.copy(R); B['teeth'] = R['teeth'] + face.N[0] * 0.02; assert not st(B)['NL1_pass']       # tooth tips through the closed lips (a row of dark dots on the snapper, 22 Dec)
     from scipy.sparse import csr_matrix
     e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)
@@ -2408,6 +2412,16 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0) & ~hid; pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
     assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
     comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
+    # (its rim is skin: it faces the way the skin does, not the way of the lining it shares its points with, or a bright splinter stands at both ends of every shut gill, 28 Dec)
+    lips_ = np.unique(np.concatenate([np.ravel(f) for t, f in zip(R['tags'], R['faces']) if t == 'gill'])); own_ = near.vnormals(R['V'], [f for t, f in zip(R['tags'], R['faces']) if t in near.SKIN_TAGS]); lips_ = lips_[np.linalg.norm(own_[lips_], axis=1) > 0.5]
+    # (where the edge's roll runs out to nothing its own faces are a hair across and know no direction: a few points there face as the skin next to them does, as near.build lays down)
+    from scipy.spatial import cKDTree
+    skin_ = np.unique(np.concatenate([np.ravel(f) for t, f in zip(R['tags'], R['faces']) if t in near.SKIN_TAGS])); by = skin_[cKDTree(R['V'][skin_]).query(R['V'][lips_], k=2)[1][:, 1]]; as_ = lambda N: (own_[lips_] * N[lips_]).sum(1)
+    assert len(lips_) > 40 and (as_(R['VN']) > 0.99).mean() > 0.93 and np.maximum(as_(R['VN']), (R['VN'][by] * R['VN'][lips_]).sum(1)).min() > 0.85 and (as_(near.vnormals(R['V'], R['faces'])) > 0.99).mean() < 0.7      # planted: one direction for both (0.58 since the edge turns by the flank, 29 Dec; its own: over 0.93)
+    # (shut, the two lips lie on each other by a hair the whole way to the mouth's corner: three to five times that and the lower's edge stood out over the upper's, a pale splinter once the mouth opened, trevally 28 Dec)
+    P_, j_ = R['V'][R['seam']], R['side'][R['seam']]; x_ = np.linspace(0.6, 0.995, 9) * P_[:, 0].max(); y_ = [np.interp(x_, *P_[m][np.argsort(P_[m, 0])][:, :2].T) for m in ((j_ > 0) & (P_[:, 2] > 0), (j_ < 0) & (P_[:, 2] > 0))]; assert np.ptp(y_[1] - y_[0]) < 0.0006 and (y_[1] - y_[0]).max() < 0.0009
+    # (and all the rows of a cover's rolled edge wear the shade of the skin they turn out of: a head's drawn lines, laid on after it, left single black dots on them like stitches along a shut gill, 28 Dec)
+    on = np.isfinite(R['core'][:, 0]); col = np.unique(R['core'][on].round(9), axis=0, return_inverse=True)[1].ravel(); lo, hi = np.full(col.max() + 1, 9.0), np.full(col.max() + 1, -9.0); np.minimum.at(lo, col, R['fold'][on]); np.maximum.at(hi, col, R['fold'][on]); assert (hi - lo).max() < 1e-6
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
 

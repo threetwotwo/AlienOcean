@@ -248,7 +248,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
-			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
+			# ... and so does the inside of its mouth (maker interior.near_lining, 28 Dec): the same trap, a lining drawn all black with the plain mouth's map
+			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
@@ -306,7 +307,7 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); sm.set_shader_parameter("eye_lip", float(dm.get("lip", 0.0) if dm.get("lip") != null else 0.0)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))
-	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3]))      # (packed since 28 Dec)
+	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3])); sm.set_shader_parameter("eye_flat", Vector2(ho[4], ho[5]) if ho.size() > 5 else Vector2(0, 1))      # (packed since 28 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 
@@ -462,7 +463,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
 	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
 	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
-	if nm == "fins": sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
+	if nm == "fins" and o.has("uv_BL"): sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
 
 ## The foot of flesh a fin stands on takes the light as the skin beside it does (shader fin_flesh): the near level's wet film, its scales' relief and its folds' shade too.
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:

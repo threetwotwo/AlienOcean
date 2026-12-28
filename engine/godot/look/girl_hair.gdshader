@@ -33,6 +33,7 @@ vec3 form_from() { vec2 r = her_right.xz; vec2 s = normalize(water_sun_w.xz + ve
 uniform float plane_e = 0.22; uniform float plane_k = 0.0;     // painted: light turns into shade in planes, not in one long slope
 uniform float plane_n = 3.0; uniform float brush_w = 0.45;    // and the edge of a plane is a brush's: how far a stroke pushes it
 float planes(float x, float b, float n) { if (plane_k <= 0.0) return x; float v = x * n + b * brush_w; float i = floor(v); return mix(x, (i + smoothstep(0.5 - plane_e, 0.5 + plane_e, v - i)) / n, plane_k); }
+global uniform float moon_rim;       // by moonlight her edge of light is this much stronger, so she stands clear of a dark reef (0 by day; a mood's "under" "rim")
 uniform float edge_k = 0.0;
 uniform float dye_k = 0.0;       // cloth and hair: where light goes from fold to fold their own colour gets deeper, white stays white
 vec3 form_at(vec3 n, float b, vec3 base) {
@@ -83,7 +84,7 @@ void fragment() {
 	} else { EMISSION = base * w_fill_at(z, up) * form_at(nw, 0.0, base) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * sa;
 	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * (0.3 + 0.7 * sa); }
-	if (edge_k > 0.0) EMISSION += edge_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0);
+	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0);
 }
 void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
