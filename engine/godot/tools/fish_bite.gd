@@ -94,7 +94,7 @@ func _process(_d: float) -> bool:
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
 	shade.multimesh.set_instance_transform(0, mm.get_instance_transform(0)); shade.multimesh.set_instance_custom_data(0, mm.get_instance_custom_data(0))
-	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), HeadMotion.seat(hm.stand(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph, course.bend if course != null else 0.0), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast, course.bend if course != null else 0.0)); hm.flush()
+	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), HeadMotion.seat(hm.stand(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph, course.bend if course != null else 0.0), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast, course.bend if course != null else 0.0)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
 	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl * (0.0 if course != null else 1.0), (float(o.get("high", 0.0)) - 0.02) * bl, 0)
 	if o.has("follow"): var to := xf * (Vector3(0.5 - e[2], 0.0, 0.0) if str(o.follow) != "eyes" else between); eyed = to if settle > 0 or eyed == Vector3.INF else eyed.lerp(to, 1.0 - exp(-5.0 * dt)); aim = eyed

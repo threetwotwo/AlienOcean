@@ -774,7 +774,7 @@ func _run() -> void:
 				for i in 12: var c: Color = h._aim[i]; var x: bool = c.r != was[i].r; var y: bool = c.b != was[i].b; any += int(x or y); both += int(x and y); was[i] = c; var g: Color = h.gaze(i); ab += (g.r - 0.4) * (g.b - 0.4); aa += pow(g.r - 0.4, 2.0); bb += pow(g.b - 0.4, 2.0)
 			return Vector2(float(both) / any, ab / sqrt(aa * bb))
 		var eyes46 := {}; for id in ["lutjanus_kasmira", "amphiprion_ocellaris", "rhinecanthus_aculeatus", "paracirrhites_forsteri"]: eyes46[id] = pair.call(id)
-		var common := func(v: Vector2) -> bool: return v.x > 0.99 and v.y < -0.8
+		var common := func(v: Vector2) -> bool: return v.x > 0.95 and v.y < -0.8      # (not all: an eye that is at its end already stays there while the other moves)
 		var turret := func(v: Vector2) -> bool: return v.x < 0.2 and absf(v.y) < 0.4
 		# a turn of 1.5 rad a second toward its z side, for 1.5 s: how far the view slides, against eyes that stay fixed in the head; which way they jump; and a lean of 0.3 rad
 		var h = made.call("lutjanus_kasmira", 1); h.hold_acts(); h.glance_soon(0, INF); var still := 0; var jumps := 0; var ahead := true; var g0: Color = h.gaze(0)
@@ -787,6 +787,11 @@ func _run() -> void:
 		var home: float = absf(h.gaze(0).r - h._aim[0].r); for f in 30: h.turned(0, 0.0, 0.3); h.advance(1.0 / 60.0)
 		var level: Color = h.gaze(0); var lean: float = 0.5 * (level.g - level.a) * HM4.GAZE_RAD
 		var most47 := 0.0; for f in 240: h.turned(0, 6.0 * signf(sin(f * 0.05)), 0.4); h.advance(1.0 / 60.0); var g: Color = h.gaze(0); for k in 4: most47 = maxf(most47, absf(g[k]))      # (as hard as a clownfish spins)
+		# the skin round the eye follows a jump softly: a little past it, then at rest on it within a second; both survive the packing into one number
+		h = made.call("lutjanus_kasmira", 1); h.hold_acts(); h.glance_soon(0, INF); h.advance(0.5); var from47: float = h.gaze(0).r; h._aim[0].r = from47 - 1.0; var past47 := 0.0
+		for f in 60: h.advance(1.0 / 60.0); past47 = maxf(past47, (from47 - 1.0) - h.skin(0).r)
+		var soft47 := Vector2(past47, absf(h.skin(0).r - h.gaze(0).r)); var two47 := 0.0
+		for a in [-1.0, -0.2, 0.0, 0.4, 1.0]: for b in [-1.3, 0.0, 0.7, 1.3]: var t := Vector2(HM4._two(a, b), 0.0); two47 = maxf(two47, maxf(absf(floorf(t.x) / 1000.0 - 2.0 - a), absf((t.x - floorf(t.x) - 0.5) / 0.24 - b)))
 		var out47 := {}; var step47 := 0.0
 		for why in ["", "her", "fright", "rival", "yield", "rest"]:
 			h = made.call("lutjanus_kasmira", 1); h.hold_acts(); h.advance(0.1); if why != "": h.show(0, why, 1.0, Vector3.ZERO)
@@ -821,9 +826,9 @@ func _run() -> void:
 			set47[id] = [r47 / e47.w if e47 != null else INF, on47.size() == 2 and ball47 and on47[0] == on47[1], on47[0][3] if on47.size() > 0 else 0.0]
 		_add("S47", "no lid on any fish; a common fish's eyes turn together, a triggerfish's and a hawkfish's each by itself; in a turn they hold the view and jump ahead of it, and lie level in a lean; they stand out in fright, interest and warning, lie drawn in at rest, in giving in and in a bite, without jumps; the eye leads, then its skin, jaw, gill cover; ball and skin move by one field; planted swapped eyes, fixed eyes and a face all at once caught",
 			lidless and common.call(eyes46.lutjanus_kasmira) and common.call(eyes46.amphiprion_ocellaris) and turret.call(eyes46.rhinecanthus_aculeatus) and turret.call(eyes46.paracirrhites_forsteri) and not common.call(eyes46.rhinecanthus_aculeatus) and not turret.call(eyes46.lutjanus_kasmira)
-			and still > 60 and jumps >= 3 and ahead and home < 0.05 and lean > 0.12 and lean < 0.25 and most47 <= 1.0 and out47.fright > 0.6 and out47.her > 0.3 and out47.rival > 0.2 and out47["yield"] < -0.3 and out47.rest < -0.6 and absf(out47[""]) < 0.1 and bite47 < -0.2 and bite47 > -0.8 and step47 < 0.12
+			and still > 60 and jumps >= 3 and ahead and home < 0.05 and soft47.x > 0.05 and soft47.x < 0.35 and soft47.y < 0.02 and two47 < 0.006 and lean > 0.12 and lean < 0.25 and most47 <= 1.0 and out47.fright > 0.6 and out47.her > 0.3 and out47.rival > 0.2 and out47["yield"] < -0.3 and out47.rest < -0.6 and absf(out47[""]) < 0.2 and bite47 < -0.2 and bite47 > -0.8 and step47 < 0.12
 			and in_turn.call(turn47) and not in_turn.call(flat47) and set47.values().all(func(x): return x[0] < 0.03 and x[1]) and set47.rhinecanthus_aculeatus_nemo[2] > 1.5 and set47.lutjanus_kasmira_nemo[2] == 1.0,
-			{"lidless": lidless, "eyes_together": eyes46, "turn_frames_still": still, "jump_frames": jumps, "ahead": ahead, "home": home, "lean": lean, "most": most47, "stand": out47, "bite": bite47, "worst_step": step47, "half_way_s": turn47, "planted_half_way_s": flat47, "eyes": set47})
+			{"lidless": lidless, "eyes_together": eyes46, "turn_frames_still": still, "jump_frames": jumps, "ahead": ahead, "home": home, "skin_past_and_left": soft47, "packing_off": two47, "lean": lean, "most": most47, "stand": out47, "bite": bite47, "worst_step": step47, "half_way_s": turn47, "planted_half_way_s": flat47, "eyes": set47})
 	# S53 (25 Dec): what a fish caught it chews: after the bite its jaw opens three times more, each less than the last, the throat pumps after it, and nothing jumps. Planted: a yawn is not chewed
 	if _want("S53"):
 		var HM53 := load("res://fish/head_motion.gd"); var ck53 := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "throat": [[0.3, 1.4, 1.55, 3.2, 1.0]]}; var got53 := {}

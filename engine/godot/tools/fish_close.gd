@@ -191,7 +191,7 @@ func _next() -> bool:
 			hm.hold_acts()
 			var way: Vector3 = VIEWS[jobs[ji][1]][0]; var to := way if absf(way.normalized().z) < 0.7 else Vector3(HeadMotion.GAZE_REST.x, HeadMotion.GAZE_REST.y, signf(way.z)) * Vector3(HeadMotion.GAZE_FAR, HeadMotion.GAZE_FAR, 1.0)      # (seen from the side it looks where it swims: at the viewer, its pupil stood in the middle and stared)
 			for f in 70 + 23 * turn: hm.look(0, to); hm.advance(1.0 / 30.0)
-			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0)); seat = HeadMotion.seat(hm.stand(0)); hard = hm.pull(0)
+			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); seat = HeadMotion.seat(hm.stand(0)); hard = hm.pull(0)
 		elif "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))

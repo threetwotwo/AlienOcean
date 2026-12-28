@@ -8,8 +8,8 @@ extends RefCounted
 const COMMON := {"apart": 0.0, "far": 1.0, "often": 1.0}
 const FREER := 0.6      # DEFAULT, ESTIMATE: a turret carries its skin along by this much more
 const WAYS := {
-	"rhinecanthus": {"apart": 1.0, "far": 1.5, "often": 1.3},      # triggerfishes turn each eye by itself (Animal Diversity Web on this species, after Hoover 1993; Encyclopedia.com, Tetraodontiformes)
-	"paracirrhites": {"apart": 1.0, "far": 1.5, "often": 1.6},     # hawkfishes too, perched and looking about: keepers' reports only (topshelfaquatics.com), no study found
+	"rhinecanthus": {"apart": 1.0, "far": 1.25, "often": 1.3},      # triggerfishes turn each eye by itself (Animal Diversity Web on this species, after Hoover 1993; Encyclopedia.com, Tetraodontiformes)
+	"paracirrhites": {"apart": 1.0, "far": 1.25, "often": 1.6},     # hawkfishes too, perched and looking about: keepers' reports only (topshelfaquatics.com), no study found
 	"thalassoma": {"often": 1.5},                                  # ESTIMATE: a wrasse picks at small things all day
 	"amphiprion": {"often": 1.3},                                  # ESTIMATE: a clownfish guards its anemone all round
 	"abudefduf": {"often": 1.2},                                   # ESTIMATE

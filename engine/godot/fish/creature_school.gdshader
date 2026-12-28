@@ -372,7 +372,7 @@ const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in th
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
 const float EYE_LOW = 0.6;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
-const float EYE_ROLL = 0.55;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
+const float EYE_ROLL = 0.8;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
 const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
 varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; the light organ's surface has no gaze: x carries how far its light is on)
@@ -412,11 +412,11 @@ uniform vec2 seat_oval = vec2(0.0);     // no eye's rim is a true circle: its ra
 uniform float seat_soft = 0.0;          // 1 = the skin round this eye lies in over the ball (packed since 27 Dec: maker cage/near.py orbit_skin)
 uniform float seat_free = 1.0;          // how freely this species' eyes roll in the skin (eye_ways.gd): more on those whose eyes stand out like turrets
 const float SEAT_REACH = 1.8;           // DEFAULT (eye radii): skin further out stays where it is
-const float SEAT_SLIDE = 0.09;          // DEFAULT, ESTIMATE (eye radii): the eye and its ring go this far with a full turn of the gaze ...
-const float SEAT_TILT = 0.14;           // DEFAULT, ESTIMATE: ... and lean this much: they sink on the side it turns to and rise on the other
-const float SEAT_LIT = 0.35;            // DEFAULT: the light on the ball follows that lean by this share: by all of it, an eye that glanced up flashed pale and its pupil grey
-const float SEAT_FOLD = 0.03;           // DEFAULT (eye radii): ... and this high the skin before it folds up
-const float SEAT_STAND = 0.12;          // DEFAULT, ESTIMATE (eye radii): the eye stands this much further out, or in, at a mood's most
+const float SEAT_SLIDE = 0.15;          // DEFAULT, ESTIMATE (eye radii): the eye and its ring go this far with a full turn of the gaze ...
+const float SEAT_TILT = 0.20;           // DEFAULT, ESTIMATE: ... and lean this much: they sink on the side it turns to and rise on the other
+const float SEAT_LIT = 0.25;            // DEFAULT: the light on the ball follows that lean by this share: by all of it, an eye that glanced up flashed pale and its pupil grey
+const float SEAT_FOLD = 0.05;           // DEFAULT (eye radii): ... and this high the skin before it folds up
+const float SEAT_STAND = 0.18;          // DEFAULT, ESTIMATE (eye radii): the eye stands this much further out, or in, at a mood's most
 const vec2 SEAT_REST = vec2(0.4, -0.2); // the gaze at which it lies as built (head_motion.gd GAZE_REST)
 const float SOFT_REACH = 1.35;          // DEFAULT (eye radii): the skin out to here is soft ...
 const float SOFT_MATT = 0.7;            // DEFAULT: ... and does without this much of the coat's gloss
@@ -435,6 +435,10 @@ vec2 eye_turned(vec2 ip, vec2 g, float rp) {
 	vec2 way = d / r; float b = dot(g, way), far = sqrt(b * b + 1.0 - dot(g, g)) - b, u = (r - rp) / max(far - rp, 1e-3);      // (how far on the way from the pupil's edge to the rim)
 	return normalize(mix(way, g + way * far, u)) * mix(rp, 1.0, u);
 }
+
+// What head_motion.gd put_gaze lays into one number: where the eye looks, and where the skin has come, which is softer and follows it. 0 = nothing was written.
+vec4 gaze_of(vec4 q) { return step(0.5, q) * (floor(q) / 1000.0 - 2.0); }
+vec4 gaze_skin(vec4 q) { return step(0.5, q) * (fract(q) - 0.5) / 0.24; }
 
 vec3 seat_at(vec3 p, vec2 g, float stand) {
 	float e = length(p.xy), w = (1.0 - smoothstep(0.95, SEAT_REACH, e)) * smoothstep(-1.1, -0.6, p.z), d = dot(p.xy, g), f = (e - 1.35) / 0.16;
@@ -621,11 +625,11 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
 		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
 		if (seat_eye.w > 0.0) {
 			float seat = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
-			if (seat > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); vec3 ev = VERTEX, en = normalize(NORMAL), et = TANGENT; seat_pose(ev, en, et, ((VERTEX.z > 0.0 ? gz.xy : gz.zw) - SEAT_REST) * seat_free, seat - 2.0, eye_gaze > 0.0); VERTEX = ev; NORMAL = en; TANGENT = et; }
+			if (seat > 0.0) { vec4 gz = gaze_skin(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); vec3 ev = VERTEX, en = normalize(NORMAL), et = TANGENT; seat_pose(ev, en, et, ((VERTEX.z > 0.0 ? gz.xy : gz.zw) - SEAT_REST) * seat_free, seat - 2.0, eye_gaze > 0.0); VERTEX = ev; NORMAL = en; TANGENT = et; }
 		}
 		if (CUSTOM1.w * mouth_mood > 0.0) { float mc = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y; mc = (mc - floor(mc + 0.5)) / 0.45; VERTEX.xy += CUSTOM1.w * mouth_mood * vec2(-0.3 * abs(mc), mc); }      // (up or down, and a little back)
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);

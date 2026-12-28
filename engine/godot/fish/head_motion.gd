@@ -45,7 +45,13 @@ const GAZE_REST := Vector2(0.4, -0.2)      # DEFAULT: where a calm fish's glance
 const LEVEL := Color(GAZE_REST.x, GAZE_REST.y, GAZE_REST.x, GAZE_REST.y)
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine) ...
 const GAZE_RAD := 0.93                # ... which is this angle (rad)
-const GLANCE := Vector2(0.6, 0.35)     # DEFAULT: a calm fish's glances go this far from where they centre (toward nose and tail, up and down)
+const GLANCE := Vector2(0.8, 0.5)       # DEFAULT: a calm fish's glances go this far from where they centre (toward nose and tail, up and down)
+const GLANCE_S := Vector2(0.8, 2.8)   # DEFAULT (s): one every so often (surfperch: one to 2.6 strokes of the side fins, 1.3 to 2 s; 1.2 to 4.5 until Gary's "livelier eyes", 28 Dec) ...
+const AGAIN := Vector2(0.22, 0.45)    # DEFAULT (s): ... and now and then a second one right after it: it looks, and looks again
+const AGAIN_IS := 0.35                # DEFAULT: so often of all glances
+const SKIN_HZ := 4.5                  # DEFAULT, ESTIMATE: the ball and the skin round it are soft: they follow the eye's aim as on a spring of this many swings a second ...
+const SKIN_DAMP := 0.45               # DEFAULT: ... go a little past it and settle (1 = never past it)
+const STAND_BREATH := 0.12            # DEFAULT, ESTIMATE: ... and stir with each breath, for the mouth's roof lies right under them
 # A turning fish holds its view: its eyes turn back in the head as fast as the body turns, then jump on the way it turns, and again (goldfish and butterflyfish alike: Easter et al. 1974; Fritsches and Marshall 2002)
 const SLIP_MOST := 0.35               # DEFAULT: they turn back this far (19 degrees) before they jump ...
 const SLIP_LEAD := 0.3                # DEFAULT: ... to this far ahead of the turn ...
@@ -104,6 +110,8 @@ var _br := PackedFloat32Array()       # breath phase, breaths
 var _rate := PackedFloat32Array()     # each fish's own breathing rate
 var ways := EyeWays.COMMON            # how this species moves its eyes
 var _gaze := PackedColorArray()       # where the eyes stand (toward the nose, up), -1 .. 1: the z-side eye in r g, the other in b a
+var _skin := PackedColorArray()       # where the skin round them has come, and how fast it goes
+var _skin_v := PackedColorArray()
 var _aim := PackedColorArray()        # ... and where they would, if the body stood still
 var _spin := PackedVector2Array()     # how it turns, told by whoever moves it: toward its z side (rad a second), and how far that side hangs down (rad)
 var _slip := PackedVector3Array()     # how far its turn has carried the eyes back in the head, the seconds to the next jump, the yaw its mood gave it last (deg)
@@ -148,7 +156,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	breath_hz = float(swim.get("clips", {}).get("breathe_loop", {}).get("breath_Hz", 1.2)); _rng.seed = seed_ * 9173 + 11
 	_clip.resize(n); _t.resize(n); _far.resize(n); _br.resize(n); _rate.resize(n); _next.resize(n)
 	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n); _lit.resize(n); _on.resize(n); _turn.resize(n); _shy.resize(n); _oar.resize(n); _clap.resize(n); _busy.resize(n); _busy.fill(1.0); _nosy.resize(n); _nosy.fill(1.0)
-	ways = swim.get("eye_ways", EyeWays.COMMON); _spin.resize(n); _slip.resize(n); _gaze.fill(LEVEL); _aim.fill(LEVEL)
+	ways = swim.get("eye_ways", EyeWays.COMMON); _spin.resize(n); _slip.resize(n); _gaze.fill(LEVEL); _aim.fill(LEVEL); _skin.resize(n); _skin.fill(LEVEL); _skin_v.resize(n); _skin_v.fill(Color(0, 0, 0, 0))
 	for i in n: _glance[i] = Vector2(_rng.randf(), _rng.randf()) * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
 	_fold.resize(n); _fold.fill(Color(0, 0, 0, 0)); _fold_v = _fold.duplicate(); _rest = _fold.duplicate(); _ask = _fold.duplicate(); _ask_s.resize(n); _bold.resize(n); _bold.fill(0.5)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
@@ -241,7 +249,7 @@ func gaze_step(i: int, dt: float) -> void:
 		if _glance[i][e] > 0.0 or (_oar[i] > 0.5 and not feels) or held and (not two or e == near): continue      # (surfperch look elsewhere as the side fins stroke out)
 		var g := GLANCE * float(ways.far); var a := Vector2(_rng.randf_range(-g.x, g.x), _rng.randf_range(-g.y, g.y)); var at := GAZE_REST; var often: float = ways.often
 		if feels: a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often *= mood.ch(i, Acting.LOOKS)
-		_glance[i][e] = _rng.randf_range(1.2, 4.5) / (_nosy[i] * often); var c := _aim[i]; var p := (at + a).clampf(-1.0, 1.0)
+		_glance[i][e] = _rng.randf_range(AGAIN.x, AGAIN.y) if _rng.randf() < AGAIN_IS else _rng.randf_range(GLANCE_S.x, GLANCE_S.y) / (_nosy[i] * often); var c := _aim[i]; var p := (at + a).clampf(-1.0, 1.0)
 		if not two: var q := (at + Vector2(-a.x, a.y)).clampf(-1.0, 1.0); c = Color(p.x, p.y, q.x, q.y)
 		elif e == 0: c.r = p.x; c.g = p.y
 		else: c.b = p.x; c.a = p.y
@@ -254,8 +262,12 @@ func gaze_step(i: int, dt: float) -> void:
 	_slip[i] = s; var r := w.y * ROLL_KEEP / GAZE_RAD; var on := Vector2(float(not held or two and near == 1), float(not held or two and near == 0))      # (an eye that holds something knows where it is already)
 	var to := _aim[i] + Color(s.x * on.x, r * on.x, -s.x * on.y, -r * on.y); for k in 4: to[k] = clampf(to[k], -1.0, 1.0)
 	_gaze[i] = _gaze[i].lerp(to, 1.0 - exp(-GAZE_QUICK * dt))
+	var x := _skin[i]; var v := _skin_v[i]; var hz := TAU * SKIN_HZ; var steps := ceili(dt / 0.017); var h := dt / maxi(steps, 1)
+	for q in steps: v = (v + (_gaze[i] - x) * (hz * hz * h)) * (1.0 / (1.0 + 2.0 * SKIN_DAMP * hz * h)); x += v * h
+	_skin[i] = x; _skin_v[i] = v
 
 ## Both eyes' gaze for the texture: the z-side eye in r g, the other in b a.
+func skin(i: int) -> Color: return _skin[i] if not data.is_empty() else Color(0, 0, 0, 0)
 func gaze(i: int) -> Color: return _gaze[i] if not data.is_empty() else Color(0, 0, 0, 0)
 
 func light_step(i: int, dt: float, startled: bool) -> void:
@@ -270,7 +282,7 @@ func light(i: int) -> float: return _lit[i] if not data.is_empty() else 1.0
 func pull(i: int) -> float: return _pull[i] - PULL_THIN * _gape[i] if not data.is_empty() else 0.0
 ## How far the eye and the skin round it stand out of the head, -1 (drawn in) .. 1.
 func stand(i: int) -> float:
-	return clampf(mood.ch(i, Acting.STAND) - STAND_GAPE * _gape[i] - STAND_HARD * maxf(_pull[i], 0.0), -1.0, 1.0) if not data.is_empty() else 0.0
+	return clampf(mood.ch(i, Acting.STAND) + STAND_BREATH * sin(TAU * _br[i]) - STAND_GAPE * _gape[i] - STAND_HARD * maxf(_pull[i], 0.0), -1.0, 1.0) if not data.is_empty() else 0.0
 ## ... in the texture (creature_school.gdshader seat_pose): 0 = the eye does not move in its skin (a fish drawn by a level that has no skin to follow it).
 static func seat(v: float) -> float: return 2.0 + v
 
@@ -404,7 +416,11 @@ func now(i: int) -> Color:
 		c.r = maxf(c.r * (1.0 - 0.7 * runs), CHEW.z * less * on * on); c.g = maxf(c.g, CHEW.w * less * after * after)
 	return mood.face(i, c)
 
-func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)
+## Where the eyes look and where the skin round them has come (unsaid: the same), each pair in one number (creature_school.gdshader gaze_of, gaze_skin).
+func put_gaze(row: int, k: int, c: Color, s := Color(INF, 0, 0, 0)) -> void:
+	if s.r == INF: s = c
+	put(ROWS + row, k, Color(_two(c.r, s.r), _two(c.g, s.g), _two(c.b, s.b), _two(c.a, s.a)))
+static func _two(a: float, b: float) -> float: return floorf((clampf(a, -1.9, 1.9) + 2.0) * 1000.0) + 0.5 + 0.24 * clampf(b, -2.0, 2.0)
 
 func put(row: int, k: int, c: Color) -> void:
 	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
