@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The fallen arch before the tower (28 Dec, rock thread; Gary: "Terrain like broken formation are getting low scores ... Any root fixes?", "Take your breath away. Visual storytelling"; his card: "Yes, put it in")
+- What you will see: on the way out of the calm garden, before the tower, a great layered arch once spanned her way. Its middle broke out; the pieces lie below it, and the same layers run on through all of them. She swims through the gap. Broken layered blocks lie at its feet, in warm rose and violet stone. It takes the place of two brown rocks that said nothing.
+- WHY: single rocks laid side by side share no layer and no break, so nobody sees what happened. `tools/rock_cast/event_grow.py` grows one form, breaks it and lets the pieces fall; records in `events.json`. Two blind judges: about 67 of 100 from near, 57 from far (the two rocks before: about 30 and 20).
+- WHY the new skin (`stone_skin.py`, maps of kind 5): the older one lays coral cushions over every rock, which read as melted clay on bare stone. `T_Rock_Stone` gives such stone its grain close by, and the canyon's pores stay off it.
+- Coats "dawn" and "plum". `scene_place.gd`: a stone's row may name its own colour map ("map"), for places whose layers run level through every rock (`world_bands.py`; used by no place yet). `rubble_pile.py --kinds --tilt` piles slabs that lean and sit a third deep.
+- Supersedes: stones "crag left of the way" and "tilted beds right of the way" of `way_out.json`, `way_broken_sand`.
+- Tests: test_way_out W1 to W5 passed (rock 1.7 m from her way at the nearest). run_calm_garden passed, G10 over .60 on this machine: .91 ms, main beside it .96. Close by the picture holds about 180,000 triangles more than before. Not timed on the Mac.
+
 ## Every fish is checked from the front (28 Dec, fish maker thread; Gary: "Fish should have front view checks. Like box fish")
 - Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
 - So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
