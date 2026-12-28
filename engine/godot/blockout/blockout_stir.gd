@@ -27,6 +27,7 @@ func _init() -> void:
 	custom_aabb = AABB(Vector3(-500, -200, -500), Vector3(1000, 400, 1000))
 
 func tick(dt: float) -> void:
+	if now == 0.0 and multimesh.visible_instance_count == 0: return      # by day nothing glows
 	now += dt; (material_override as ShaderMaterial).set_shader_parameter("now", now)
 	var n := multimesh.visible_instance_count
 	while n > 0 and _end[n - 1] < now: n -= 1

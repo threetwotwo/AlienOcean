@@ -72,7 +72,7 @@ func _done() -> void:
 	for rate: float in [20.0, 60.0, 144.0]:
 		var wash := JetWash.new(); root.add_child(wash); var z := 0.0
 		for i in int(rate * 2.0): z -= 4.8 / rate; wash.step([[Vector3(0.05, 0, z), Vector3(0.5, 0, 0.85)]], Vector3(0, 0, -4.8), 1.0, 1.0 / rate)
-		var mat: ShaderMaterial = wash.tubes[0][0].material_override; var end: Vector4 = mat.get_shader_parameter("way")[JetWash.ROWS - 1]; reach.append(Vector3(end.x, end.y, end.z).distance_to(Vector3(0.05, 0, z))); wide.append(mat.get_shader_parameter("fat")[JetWash.ROWS - 1].x); wash.free()
+		wash.shape(); var mat: ShaderMaterial = wash.tubes[0][0].material_override; var end: Vector4 = mat.get_shader_parameter("way")[JetWash.ROWS - 1]; reach.append(Vector3(end.x, end.y, end.z).distance_to(Vector3(0.05, 0, z))); wide.append(mat.get_shader_parameter("fat")[JetWash.ROWS - 1].x); wash.free()
 	_say(reach.min() > 0.95 * reach.max() and wide.min() > 0.95 * wide.max() and reach.min() > 1.5, "J9 the water behind a jet: %s m long, %s m wide at 20, 60 and 144 pictures a second" % [reach, wide])
 	print("girl jets: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
 

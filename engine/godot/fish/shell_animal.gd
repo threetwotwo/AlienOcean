@@ -11,7 +11,9 @@ var _inv := Transform3D.IDENTITY
 var slow := 1                         # an animal that hardly moves (a sea star) is posed so many times less often from farther off
 var seen_from := 0.0                  # m from the eye
 const STILL_M := 5.0                  # m from the eye: farther off its small movements stop, it only stands or walks
-const EVERY := [[2.5, 1], [5.0, 2], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
+const EVERY := [[1.2, 1], [2.5, 2], [5.0, 3], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
+const BUSY_M := 2.5                   # m: so near it is posed at every tick all the same while it walks, leaps or starts
+const UNSEEN := 8                     # ... and where the camera does not look (look_at_it): every how many ticks. The moment it comes into the picture it is posed
 var _wait := 0
 var _owed := 0.0
 var dir := ""
@@ -137,11 +139,21 @@ func _floor(p: Vector3, up: Vector3) -> Vector3:
 	if not is_inside_tree(): return p
 	var h := 1.6 * unit * size; var q := PhysicsRayQueryParameters3D.create(p + up * h, p - up * h, 1); var r := get_world_3d().direct_space_state.intersect_ray(q); return r.position if r else p
 
+## It keeps the pose it has at this tick
+func _holds(far: float) -> bool: return _set and _wait > 0 and (far >= (BUSY_M if afloat or _walk > 0.15 or reason == "fright" else EVERY[0][0]) or _blind)
+## The same asked beforehand, by one whose place takes work to find: true = this tick is over for it, nobody would see what is found
+func rests(pos: Vector3, dt: float) -> bool:
+	if not _set or _wait < 2 or _in_picture(pos) == _blind: return false
+	if not _holds(pos.distance_to(eye_at.call())): return false
+	_wait -= 1; _owed += dt; return true
+
 func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if skel == null: return
-	var far := pos.distance_to(eye_at.call()); seen_from = far; _wait -= 1; _owed += dt
-	if _set and _wait > 0 and far >= EVERY[0][0]: return
-	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] * slow if _set else 1 + get_instance_id() / 256 % int(e[1]); break      # (the first wait is each animal's own, so that a pair never falls due on one tick)
+	var far := pos.distance_to(eye_at.call()); seen_from = far; _wait -= 1; _owed += dt; var seen := _in_picture(pos); if seen and _blind: _wait = 0
+	_blind = not seen
+	if _holds(far): return
+	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] * slow if _set else 1 + get_instance_id() / 256 % int(e[1]); break
+	if _blind and _set: _wait = maxi(_wait, UNSEEN)      # (the first wait is each animal's own, so that a pair never falls due on one tick)
 	dt = _owed; _owed = 0.0
 	t += dt; up = up.normalized(); var fw := (face - up * face.dot(up)).normalized(); var want := Basis(fw.cross(up), up, -fw).orthonormalized()
 	if not _set: global_transform = Transform3D(want.scaled(Vector3.ONE * size), pos)
@@ -149,7 +161,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
 	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
-	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
+	for l in legs: if not _set: l.at = _floor(global_transform * _home(l), up); l.from = l.at; l.to = l.at
 	_set = true
 	if afloat: _hang(up, dt)
 	else:
@@ -169,6 +181,12 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	_beat += 1
 	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
 	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+
+## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes
+var _blind := false
+func _in_picture(pos: Vector3) -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return true
+	var d := pos - c.global_position; return d.length_squared() < 0.36 or -c.global_basis.z.dot(d) > 0.34 * d.length()
 
 ## The shade under it: a net of 11 x 11 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
 const NET := 11
@@ -190,7 +208,7 @@ func _contact(up: Vector3) -> void:
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
-		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
 	_net_marks()
 	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
 	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY
@@ -213,13 +231,19 @@ func _hang(up: Vector3, dt: float) -> void:
 	var u := unit * size
 	for l in legs: l.k = 1.0; l.at = (l.at as Vector3).lerp(global_transform * ((l.home as Vector3) * 0.8) - up * 0.05 * u, 1.0 - exp(-dt * 22.0)); l.to = l.at; l.from = l.at
 
+## Where a foot belongs: as the body was built, but the higher it stands on its legs the closer it draws its feet, so that no leg is stretched straight (`straight` of a kind's record: the most of its full length a standing leg may reach; a run keeps its wide stride)
+func _home(l: Dictionary) -> Vector3:
+	var h: Vector3 = l.home; var most: float = ways.body.get("straight", 0.0) if ways != null else 0.0; if most <= 0.0: return h
+	var p: Array = l.p; var whole: float = p[0].distance_to(p[1]) + p[1].distance_to(p[3]); var d: Vector3 = p[3] - p[0]; d.y -= maxf(ways._stood.y, 0.0) * unit
+	var flat := Vector2(d.x, d.z); most = lerpf(most, 0.92, _walk); var room := sqrt(maxf((most * whole) ** 2 - d.y * d.y, (0.25 * whole) ** 2)); if flat.length() <= room: return h
+	var in_ := flat.normalized() * (flat.length() - room); return h - Vector3(in_.x, 0, in_.y)
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
 	var u := unit * size; var air := [0, 0]
 	for l in legs: if l.k < 1.0 and not l.get("lent", false): air[l.group] += 1
 	for l in legs:
 		if l.get("lent", false): l.at = global_transform * (skel.get_bone_global_pose(id[l.bones[3]]) * ((l.p[4] as Vector3) - l.p[3])); l.from = l.at; l.k = 0.0; l["back"] = true; continue      # (this one is a hand just now, fish/shell_ways.gd; given back, it steps down from where it is)
-		var home: Vector3 = global_transform * (l.home as Vector3)
+		var home: Vector3 = global_transform * _home(l)
 		if l.k >= 1.0:
 			var off: Vector3 = l.at - home; off -= up * off.dot(up)
 			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))
@@ -245,7 +269,10 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	l["bend"] = bend; var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
 	var n1 := (knee - hip).cross(wrist - hip).normalized()
 	var qa := _frame(knee - hip, n1) * (l.f0 as Basis); var qb := _frame(wrist - knee, n1) * (l.f1 as Basis); var qd := _frame(toe - wrist, n1) * (l.f2 as Basis)
-	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[3], (qb.inverse() * qd).get_rotation_quaternion())
+	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion())
+	var end := (qb.inverse() * qd).get_rotation_quaternion()
+	if float(l.k) < 1.0 and l.has("end"): var g := (l.end as Quaternion).angle_to(end); if g > 0.5: end = (l.end as Quaternion).slerp(end, 0.5 / g)      # (the last piece too: it points at where the foot will be, and a folding knee is not there yet)
+	l["end"] = end; skel.set_bone_pose_rotation(l.ids[3], end)
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:
@@ -257,14 +284,30 @@ func _rod_list() -> void:
 		for p in own: if p.length_squared() > end.length_squared(): end = p      # its skin's farthest point is where it ends
 		if end.length() < 0.002: continue
 		var ax := end.normalized(); var wide := 0.0
-		for p in own: wide += (p - ax * p.dot(ax)).length()
-		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
+		var tip := 0.0; var n_tip := 0
+		for p in own:
+			var off := (p - ax * p.dot(ax)).length(); wide += off
+			if p.dot(ax) > 0.6 * end.length(): tip += off; n_tip += 1
+		wide /= own.size(); _rods.append([id[b], Vector3.ZERO, end, lerpf(wide, minf(wide, tip / maxi(n_tip, 1)), 0.6) * 0.9, 1.0])      # (a claw runs out to a point: as thick as its root its shadow was a hard dash beside the toe)
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
+		if skel.get_bone_name(h[1]) == "thorax" and _slices(h[1], pts["thorax"]): continue
 		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
 		for p in hull: box = box.expand(p)
 		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.44 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad, 0.55 if skel.get_bone_name(h[1]).begins_with("polyp") else 1.0])
 	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
+## The broad body is five short rods side by side, each as wide and as thick as its own skin there: as one rod its shade was a pill half as long again as the body
+const SLICES := 5
+func _slices(bone: int, own: PackedVector3Array) -> bool:
+	var box := AABB(own[0], Vector3.ZERO); for p in own: box = box.expand(p)
+	var k := box.get_longest_axis_index(); var a := (k + 1) % 3; var b := (k + 2) % 3; var long := box.size[k]; var at := box.position[k]; var found := []
+	for i in SLICES:
+		var lo := Vector2(INF, INF); var hi := -lo; var mid := at + long * (i + 0.5) / SLICES
+		for p in own: if absf(p[k] - mid) < long * 0.6 / SLICES: lo = lo.min(Vector2(p[a], p[b])); hi = hi.max(Vector2(p[a], p[b]))
+		if hi.x <= lo.x or hi.y <= lo.y: return false
+		var half := (hi - lo) * 0.5; var broad := a if half.x > half.y else b; var rad := minf(half.x, half.y); var c := Vector3.ZERO; c[k] = clampf(mid, at + rad, at + long - rad); c[a] = (lo.x + hi.x) * 0.5; c[b] = (lo.y + hi.y) * 0.5
+		var way := Vector3.ZERO; way[broad] = maxf(half.x, half.y) - rad; found.append([bone, c - way, c + way, rad, 1.0])
+	_rods.append_array(found); return true
 ## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
 func _skin_of() -> Dictionary:
 	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}

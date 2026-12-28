@@ -48,7 +48,7 @@ var _prev_head := Transform3D()
 var _have_head := false
 var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0}
 var _pop_next := INF      # s: when the next of them opens
-var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard]
+var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard], the next to open last
 var old_nose := false              # (test: her breath as it was, out through the glass)
 var _head := Transform3D()
 var rings := 0                     # rings so far (tests)
@@ -142,14 +142,12 @@ func _ring_step(t: float) -> void:
 	if t >= _pop_next: _open_up(t)
 
 func _open_up(t: float) -> void:
-	_pop_next = INF
-	for k in range(_pops.size() - 1, -1, -1):
-		var q: Array = _pops[k]
-		if q[0] > t: _pop_next = minf(_pop_next, q[0]); continue
-		_pops.remove_at(k); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
+	while not _pops.is_empty() and _pops[-1][0] <= t:
+		var q: Array = _pops.pop_back(); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
 		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4))
 		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
 			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
+	_pop_next = _pops[-1][0] if not _pops.is_empty() else INF
 
 func ring(p: Vector3, hard: float) -> void:
 	rings += 1; if SeaTouch.now != null: SeaTouch.now.ring(p, hard)
@@ -210,8 +208,17 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 		if source == "exhale": rec["ear"] = _head.affine_inverse() * p
 		log.append(rec)
 	if slips: roof.arrive(rec)
-	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _pops.append([t + t_end, rec, a_cap]); _pop_next = minf(_pop_next, t + t_end)
+	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _will_open(t + t_end, rec, a_cap)
 	return rec
+
+## kept in their order (a sprint has hundreds on their way, and one opens at nearly every tick)
+func _will_open(when: float, rec: Dictionary, a: float) -> void:
+	var lo := 0; var hi := _pops.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if _pops[mid][0] > when: lo = mid + 1
+		else: hi = mid
+	_pops.insert(lo, [when, rec, a]); _pop_next = _pops[-1][0]
 
 ## A leg of its way along the underside of rock (roof_air.gd): from p at v m/s for life s, in the place it already has (-1: a new one)
 func slide(i: int, p: Vector3, v: Vector3, a: float, life: float, t: float, seed: float) -> int:
@@ -316,14 +323,17 @@ func _rebase(by: float) -> void:
 const PART_FAST := 1.2      # m/s down: slower, it slips in
 const PART_DRAGS := 0.55    # s
 var _parts: Array = []      # of each part: where it was, since when it is dry (INF: wet), when it went in
+func _shed_all(t: float) -> bool: return _parts.all(func(q: Array) -> bool: return q[1] == INF and t - float(q[2]) >= PART_DRAGS)
 func _goes_in(dt: float, t: float) -> void:
 	var o: Dictionary = girl.pose
 	if not (o.has("legL") and o.has("pelvisMat") and o.has("chestMat")): return
 	var hip: Vector3 = o.pelvisMat.origin; var l: Vector3 = o.legL.ik.eff; var r: Vector3 = o.legR.ik.eff
+	var over := _water_y(hip); var deep := hip.y < over - 2.5      # (all of her under any wave: one height will do)
+	if deep and _shed_all(t): _parts.clear(); return      # nothing of her comes in from the air, and what did has shed it
 	var at := [l, r, l.lerp(hip, 0.5), r.lerp(hip, 0.5), hip, o.chestMat.origin, o.headMat.origin]
 	if _parts.is_empty(): _parts = at.map(func(q): return [q, INF, -INF])
 	for i in at.size():
-		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := _water_y(q); var was: Vector3 = part[0]; part[0] = q
+		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := over if deep else _water_y(q); var was: Vector3 = part[0]; part[0] = q
 		if q.y > wy: part[1] = minf(part[1], t); continue
 		if part[1] < INF:
 			if v.y < -PART_FAST and t - part[1] > 0.12 and v.length() < 15.0:
@@ -365,8 +375,10 @@ func _girl_sources(dt: float, t: float) -> void:
 				_exh.next = _log_uniform(0.35, 1.3) * (1.0 + 0.5 * _exh.ex)      # never two alike
 	var eye_under: bool = s.pos.y < wy - 0.1
 	var pack = girl.mq.skin_body.pack if s.jets and girl.mq != null and girl.mq.skin_body != null and "pack" in girl.mq.skin_body else null
-	var nz: Array = pack.nozzles() if pack != null else []
-	if not nz.is_empty():
+	var rests: bool = pack != null and s.jet_n <= 0.0 and s.sprint_burst_cd <= _last_cd + 0.01      # the fans stand still: nothing leaves them
+	var nz: Array = pack.nozzles() if pack != null and not rests else []
+	if rests: pass
+	elif not nz.is_empty():
 		if eye_under: _jets(s, nz, vel, dt, t, wy)
 	# the kick burst and the sprint trail, at her feet
 	elif eye_under and pose.has("legL"):
@@ -418,7 +430,7 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 		_mist -= 1.0; _side = 1 - _side; var e := rng.randf(); var on: Vector3 = nz[_side][1]
 		froth(nz[_side][0] - vel * dt * e + on * 0.03, drag + on * rush * rng.randf_range(0.45, 1.0) + _shed(_side, apart, 0.22), rng.randf_range(0.035, 0.085), rng.randf_range(0.65, 1.15) * body, rng.randf_range(0.8, 2.0), t - dt * e, "jet_mist", 0.28, 2.0, rng.randf_range(0.25, 0.60), 0.05)
 	_trail += dt * JET_AIR * push * surge * near_top
-	var cp := find_cap(a0)
+	var cp := find_cap(a0) if _trail >= 1.0 else {}
 	while _trail >= 1.0:      # the air itself: clear bubbles of all sizes. The jet carries the small ones far, the big ones slip out of it at once and climb: behind her they part by size, a curtain that leans
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]
 		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := to.cross(Vector3.UP if absf(to.y) < 0.9 else Vector3.RIGHT).normalized()
