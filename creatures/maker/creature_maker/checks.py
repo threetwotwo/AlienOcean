@@ -820,6 +820,16 @@ MO2_TOL = 0.001         # DEFAULT (SL): a loop round the mouth may lie this far 
 TL1_MAX = 0.003         # DEFAULT (SL): half-width of the body's last ring: 1.5 x the least a section can have (form.HW_MIN)
 
 
+NO_COVER = 'no gill cover on this fish (skeleton.gills.step 0): its edge is not read'
+
+
+def no_cover(form):
+    """A record that says skeleton.gills.step 0, exactly, has a gill opening with no cover standing over it: a slit in a box of bone.
+    What the checks ask of a cover's free edge (PL1, PL3, GJ1's round, GC2) is then not applicable; one skin, no slivers, no crossing
+    and no dark hole (GJ1, GC1, GC3) still are."""
+    return any(p['name'] == 'gill cover' and p['step'] == 0 for p in getattr(form, 'PLATES', []))
+
+
 def plate_rows_check(C, V, form):
     """PL1: bone plates are geometry in one skin. Every plate row the cage lays (C['plate_rows']) reads as a step: its bevel row
     stands on the plate's step over the margin (over an opening, over the bare body under the free edge's fold), at no more than
@@ -834,8 +844,9 @@ def plate_rows_check(C, V, form):
     bad = []; share = []; edge = []; stepw = []
     bevel_of = {p['name']: float(p['bevel']) for p in getattr(form, 'PLATES', [])}
     along = lambda a, m: (lambda d, n: np.linalg.norm(d - (d * n).sum(1, keepdims=True) * n, axis=1))(V[a] - V[m], grad(form.sd_body, V[m]))
+    bare = no_cover(form)
     for p in rows:
-        if not p.get('bevel'): continue
+        if not p.get('bevel') or bare and p['name'] == 'gill cover': continue
         b, m = np.array(p['bevel'][1:-1], int), np.array(p['margin'][1:-1], int); e = lambda v: form.sd_body(V[v])      # the cage's own heights over the bare body
         whole = len(p['bevel']) == len(p['margin'])
         if whole:
@@ -857,7 +868,7 @@ def plate_rows_check(C, V, form):
     have = Counter(p['name'] for p in rows)
     if C.get('junctions') and 'gill cover' in names and have['gill cover'] < 2: bad.append('gill cover: no rows on its free margin')
     return dict(PL1_pass=not bad, PL1_rows=sorted(have), PL1_faults=bad, PL1_bevel_share_min=round(min(share), 2) if share else None,
-                PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None, PL1_step_w_max_bevels=round(max(stepw), 2) if stepw else None)
+                PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None, PL1_step_w_max_bevels=round(max(stepw), 2) if stepw else None, **(dict(PL1_note=NO_COVER) if bare else {}))
 
 
 PL3_TOP = 0.6           # DEFAULT: over an opening (the gill cover's slit) the plate stands to its own edge: the crest row of the round over the edge
@@ -881,6 +892,7 @@ def open_margin_check(C, V, form):
     the bevel row's height over the bare body where that is less); and the body's lip under it lies PL3_OPEN_MIN to PL3_OPEN_MAX behind the round's rearmost point along
     the skin, on PL3_ROW_MIN of the row's middle pairs. (At the outline's height the cover sloped down to the flap and the slit was
     closed under it: "bony plates read as creases and slabs in grey", ceiling round 4; 0.5 % SL behind a knife edge it was a black slot.)"""
+    if no_cover(form): return dict(PL3_pass=True, PL3_rows=0, PL3_note=NO_COVER)
     rows = [p for p in C.get('plate_rows') or [] if p.get('open')]; bad = []; top = []; gap = []
     for p in rows:
         b, m, l = (np.array(p[k][1:-1] if k != 'lip' else p.get('lip') or [], int) for k in ('bevel', 'margin', 'lip'))
@@ -1130,9 +1142,9 @@ def head_join_check(C, V, form, rec):
     def fn(k):
         f = F[k]; P = V[f]; n = np.cross(P[2] - P[0], P[-1] - P[1]) if len(f) == 4 else np.cross(P[1] - P[0], P[2] - P[0]); return n / (np.linalg.norm(n) + 1e-18)
     ang = lambda a, b: math.degrees(math.acos(float(np.clip(a @ b, -1, 1))))
-    turns, totals, thick, bad = [], [], [], []
+    turns, totals, thick, bad = [], [], [], []; bare = no_cover(form)
     for p in C.get('plate_rows') or []:
-        if not p.get('open'): continue
+        if not p.get('open') or bare: continue
         b, m, cr = p['bevel'], p['margin'], p.get('crest')
         if not cr or len(cr) != len(m): bad.append(f"{p['name']} {p['side']:+d}: no crest row: the edge is a corner"); continue
         if any(frozenset((x, y)) in sharp for r_ in (b, cr, m) for x, y in zip(r_[:-1], r_[1:])): bad.append(f"{p['name']} {p['side']:+d}: the round is shaded sharp")
@@ -1151,6 +1163,7 @@ def head_join_check(C, V, form, rec):
         if max(turns) > GJ1_TURN_MAX: bad.append(f"the skin turns {max(turns):.0f} deg at one row of the edge: a corner")
         if np.median(totals) < GJ1_TURN_MIN: bad.append(f"the skin turns {np.median(totals):.0f} deg over the edge: no rear face, a blade")
         if np.median(thick) < GJ1_THICK_MIN: bad.append(f"the edge is {np.median(thick) * 100:.2f} % SL thick: a shell")
+    elif bare: R['GJ1_note'] = NO_COVER
     elif C.get('junctions'): bad.append('no gill cover edge rows to read')
     # one skin: no crossing, no open edge in the cover's band
     x0 = rear - 0.08; band = [f for f, t in zip(F, T) if t in ('body', 'gill', 'cap') and x0 < V[f, 0].mean() < rear + GJ1_REACH]
@@ -1252,9 +1265,9 @@ def gill_skin_check(C, V, form, rec, pix=GC3_PIX):
     R.update(GC1_sharp_edges=len(sharp), GC1_sunk=len(sunk), GC1_flat_walls=len(walls), GC1_preop_dihedral_max_deg=round(dmax, 1))
     R['GC1_pass'] = not sharp and not sunk and not walls and dmax <= GC1_DIHEDRAL_MAX
     # GC2: the free edge
-    te, tb, bad = [], [], []
+    te, tb, bad = [], [], []; bare = no_cover(form)
     for p in rows:
-        if not p.get('open'): continue
+        if not p.get('open') or bare: continue
         cr = p.get('crest') or p['margin']; b = p['bevel']
         if len(cr) != len(p['margin']) or len(b) != len(cr): bad.append(f"{p['name']} {p['side']:+d}: no fold rows"); continue
         k_ = slice(PL1_EDGE_END, len(cr) - PL1_EDGE_END) if len(cr) > 2 * PL1_EDGE_END + 1 else slice(1, len(cr) - 1)
@@ -1263,7 +1276,8 @@ def gill_skin_check(C, V, form, rec, pix=GC3_PIX):
         te.append(float(np.median(ec))); tb.append(float(np.median(eb)))
         if not GC2_EDGE[0] <= te[-1] <= GC2_EDGE[1]: bad.append(f"{p['name']} {p['side']:+d}: the free edge is {te[-1] * 100:.2f} % SL thick")
         if tb[-1] < GC2_TAPER * te[-1]: bad.append(f"{p['name']} {p['side']:+d}: the cover does not thin to its edge (bone {tb[-1] * 100:.2f} % SL)")
-    if C.get('junctions') and not te: bad.append('no gill cover edge to read')
+    if bare: R['GC2_note'] = NO_COVER
+    elif C.get('junctions') and not te: bad.append('no gill cover edge to read')
     R.update(GC2_edge_pctSL=[round(t * 100, 3) for t in te], GC2_bone_pctSL=[round(t * 100, 3) for t in tb], GC2_faults=bad, GC2_pass=not bad)
     # GC3: the opening seen from the side, below, behind
     tris, dark = [], []
