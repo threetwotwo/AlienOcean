@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The first canyon wall stands at the end of the garden's way out (28 Dec, map thread with the rock thread, PR 809; Gary: "The old one was cleaner and have less artifacts", "Merge if you think it's good enough. It's in the right direction.")
+- What you will see: past the arch a real rose rock face rises, one corner broken off with three clean blocks before it in the sand, and beside it a dark gap that opens on the first ledges and corals of the Canyons. Before, the way ended in open water.
+- HOW: the garden borrows the Canyons' own walls, corals and sand at their true map places (`profile.json` "ledges" with "from", "forest" with "of"); nothing of it is drawn from far away. The walls are solid rock (`tools/blockout/wall_solid.py`), 22 parts of 15 m, no open edge. `canyon_foot.json` = the sand at its foot.
+- Cost at the canyon's mouth: 2.3 million triangles in the picture and 1.4 million in the sun's shadow. The mirror and the looks from above take the borrowed corals over half a metre only, in their coarsest form. Not timed on the Mac.
+- Next: holes, porous stone and rubble (rock thread), moss, then a few corals as accents (project files plans/look/SCATTER_RULES.md).
+
 ## Triggerfish and Moorish idol: new eyes and tails; a maker whose fish say what made them (28 Dec, fish maker thread; Gary's card "Put this triggerfish and Moorish idol in the game?": "Yes, both"; "Let the bony fish maker be stable first before moving to eels and other species")
 - What you will see: the triggerfish has a golden cap over a smoky iris, a pupil a little wider than tall in a thin gold ring, a calmer tail with broad pale rays and a soft edge, and hardly any of the pale net that lay over its yellow stripe. The Moorish idol has golden flecks before and behind its pupil, and a tail with a softer edge.
 - Tails: a record traced off one living fish must say `skeleton.median.caudal.lobes: false`, or the maker's own uneven lobes come on top (they had blunted the idol's tips). The triggerfish's pleats of the first try ("a scallop shell", blind judge) went with `split` .25, `film` .63, rays at lightness 80 on a web of 66, `rays_show` .4.
