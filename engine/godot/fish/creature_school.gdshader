@@ -1128,11 +1128,17 @@ void fragment() {
 		// living sergeant majors and snappers, what shows of the ground: a web of .40 lets .65 through, .49 .47, .62 .20)
 		see = mix(see, THROUGH_WEB.z * smoothstep(THROUGH_WEB.x, THROUGH_WEB.y, col.a), over_); clear = mix(clear, 0.8 * see, over_);
 #endif
-		ALBEDO *= 1.0 - see;
+		vec3 shows = vec3(1.0);
+#ifdef FIN_THROUGH
+		// (over the true picture the web colours what shows by how thick it is there, as a layer of its pigment does, and gives back in its own colour what it keeps: left as good as uncoloured, a yellow snapper's
+		// back fin stood like grey glass against the water and a clownfish's turned violet, where every living one is a clear yellow and a clear orange; tinted alone it was mint green, 29 Dec)
+		shows = mix(vec3(1.0), pow(max(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3), 1e-3), vec3(col.a)), fin_hue * over_);
+#endif
+		ALBEDO *= 1.0 - see * dot(shows, vec3(1.0 / 3.0));
 		// (a web as clear as glass hardly colours it: full of its yellow, the open water behind a snapper's side fin turned mint green)
 		vec3 tone = mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue * max(1.0 - 1.5 * clear, 0.0));
 #ifdef FIN_THROUGH
-		through_ = see * tone * over_; tone *= 1.0 - over_;
+		through_ = see * shows * over_; tone *= 1.0 - over_;
 #endif
 		EMISSION += see * tone * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
