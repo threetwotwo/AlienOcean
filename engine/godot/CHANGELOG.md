@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crabs and shrimps thread): the boxer crab rebuilt part by part (Gary's card: "Yes, put it in")
+- What you will see at the two leaning trees: a boxer crab that shows its face as the living one does: a tall shield of a shell with orange windows under its eyes, a cream brow with a crest of bristles, gold barred eyes lying in the shell's corners, a pincer that holds each anemone up beside its face, legs of clear rose with maroon rings and white dots.
+- Why: Gary, 28 Dec, with three photographs: "Can be better. Check every party. Already seeing inaccuracies in the eyes. And legs/ silhouette". Each part was measured against his photographs (front outline within .02 of the shell's width down to four fifths of the face). Three fresh judges: 54, the crab before it 45, our best fish 65.
+- `creatures/shell/` (README): `rear`, `hull.slant`, `sit`, `round`, `brow`, `lobes`, `margin`, `breast`, `eye.egg`, `mouth[].plate`, a claw's `gape`; `fit_outline.py` fits a shell's curves to a photograph; `coats.even` gives lanes one width; `kit.cut` cuts squares along the truer diagonal.
+- `fish/shell.gdshader`: words for an eye whose pupil is painted (lash, glint, glint_up, glint_on, eye_rough, eye_rim), pits that mirror nothing, no dot where a piece closes; `fish/shell_hair.gdshader`: petals of jelly. The other five animals look the same before and after (compared in pictures).
+- Store: assets/creatures/shell/r4/boxer_crab.tar. Checks: tests/run_shells.sh with both planted faults, run_tree_shrimps.sh, run_coral_trees.sh.
+- Rough: from the side the shell is deep, a next version is in work.
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): the flashlight fish redrawn (Gary's card: "Only the flashlight fish")
 - `assets/creatures/anomalops_katoptron_nemo` r2_dec28 (replaces r1_dec22): dark copper, black head and fins, new eye, lamp. School species `flashlightfish`; no place casts it yet.
 - `fish/creature_school.gdshader`: a light organ keeps its true size in the sun's shadow pass (it was drawn as wide as its glow there, and its shadow blackened the whole fish).
