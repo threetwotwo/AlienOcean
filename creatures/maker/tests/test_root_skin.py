@@ -129,6 +129,11 @@ def test_a_scale_is_as_long_as_the_count_says():
     s = maps.scale_step(dict(gill_u=0.327, scales=dict(lateral_line=49.5)), 1.0); assert 0.0137 <= s <= 0.0146 < 1 / 49.5
 
 
+def test_a_fish_without_scales_is_measured_in_its_grain():      # (rows 0 with nothing said means scales too fine to count; they were drawn as rings on a cowfish's hind horns, 28 Dec 2026: such a fish says scales.grow.type_body 'naked')
+    from creature_maker import maps
+    assert maps.scale_step(dict(gill_u=0.27, scales=dict(lateral_line=0.0)), 1.0) == maps.BARE_GRAIN
+
+
 def test_bare_skin_has_a_surface_of_its_own():
     """light stood on a head in one clean spot, "plastic" (every blind judge, 25 Dec): skin without scales has a low grain, felt by the light, never as strong as a scale's edge and never a net."""
     from creature_maker import maps

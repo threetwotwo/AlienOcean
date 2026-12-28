@@ -96,6 +96,7 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, web=FI
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 _OWN = json.load(open(os.path.join(OUT, 'coat_stats.json'))).get('own')
+if _OWN and any(h_.get('laid') for h_ in C.get('horns') or []): _OWN.pop('uv_BL', None)      # (horns lie on the map in strips of their own, so it has no one run along the fish: bent as if it had, each fish's own shift read across the strips' borders, and a cowfish's skin was torn at the feet of its hind horns. Its fish vary in colour and build)
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
     for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
