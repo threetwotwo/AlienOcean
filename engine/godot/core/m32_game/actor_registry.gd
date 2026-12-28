@@ -24,6 +24,7 @@ class Actor:
 	var label := ""
 	var radius := 0.3         # Thalassa selfRadius (m)
 	var priority := 0.5       # Thalassa POI priority (0..1)
+	var guise := ""; var ring_m := 4.8      # what animals take it for instead of its kind ("observer": it watches quietly, nobody flees from it); m round it where they gather then
 	var moving := true        # false = static: not expected to move every tick (never reported stale)
 	var max_range := 32.0     # Thalassa maxRange: how far away it is still worth noticing (m)
 	# committed (what readers see)
@@ -150,7 +151,7 @@ func near(center: Vector3, radius: float, kinds: Array = [], exclude_id := "", o
 ## The records are this commit's snapshots: safe to keep and read from another thread.
 func perceived(center: Vector3, radius: float, kinds: Array = ["player", "predator"]) -> Array:
 	var res := []
-	for a in near(center, radius, kinds): res.append(a.view)
+	for a in near(center, radius, kinds): res.append(a.view if a.guise == "" else a.view.merged({"kind": a.guise, "ring_m": a.ring_m}, true))
 	return res
 
 ## Thalassa getCharacterSenseContext POI record: {id, kind, label, pos, priority, moving, selfRadius, maxRange}

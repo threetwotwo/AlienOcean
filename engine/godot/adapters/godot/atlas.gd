@@ -4,6 +4,7 @@ extends Node3D
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
 const Perch := preload("res://core/m39_companion/atlas_perch.gd")
+const Feed := preload("res://core/m39_companion/atlas_feed.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const LUGS := "res://assets/atlas/atlas_lugs.glb"; var lugs: Node3D = null
@@ -43,7 +44,7 @@ const DUCT_END := 0.05
 ## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
 ## His lightest body throws it and stands in the mirror; the finer ones are for eyes. Until 27 Dec 2026 his finest was drawn again into each cascade of the sun's shadow map: 136,000 triangles a frame beside the ship.
 const MAPS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
-const OWN := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+const OWN := 1 << (SeaFloorMap.HERS_LAYER - 1)      # her eye's alone, never his own camera's: at few pictures a second he has flown on before his picture is drawn, and it showed him from within (28 Dec 2026, ship's cockpit)
 var stand: Array = []              # [root, rig] of the body the maps see
 func _as_mover() -> void:
 	if MoverShade.ON and MOVER: stand = [lods[-1][0].duplicate()]; add_child(stand[0]); stand[0].visible = true; stand.append(Rig.new(stand[0])); layered(true)
@@ -108,6 +109,10 @@ func _process(dt: float) -> void:
 
 ## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
 func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
+
+## What his camera shows on the ship's display for it (core/m39_companion/atlas_feed.gd): once a tick; aboard = she sits before it.
+var feed_ := Feed.new()
+func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_drawn(), mind, aboard)
 
 ## the numbers of the mind on one body
 func pose(r: Rig, q := {}) -> void:
