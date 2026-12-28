@@ -1,0 +1,73 @@
+## The haze has three programs (adapters/godot/haze_program.gd): the whole one, one for an eye well under the waves, one for that over the deep's own water.
+##   HP1 the shortest that will do is drawn: near the surface and in the air the whole one, in the garden's depth the shortest, further down the middle one
+##   HP2 each draws what the whole one draws: the same still picture with both, at noon, golden hour and in the moon's night, no channel off by more than 1 of 255
+##   HP3 all three were built while the place loaded: none is asked of the driver when the program changes
+##   HP4 the ship's ball before the eye, or before Atlas's while his picture is drawn, brings the whole one; behind her, or with her in it, it does not
+##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_haze_programs.gd [-- --fault short | cold | ball]
+##   --fault short: the shortest at every depth: HP2 must fail. cold: none built ahead: HP3 must fail. ball: the ball never told: HP4 must fail
+extends SceneTree
+const AT := [[-4.0, 0], [0.4, 0], [5.0, 2], [26.0, 1], [5.0, 2]]      # m under the still level, the program wanted
+var HOURS: Array = Array(OS.get_environment("HOURS").split_floats(",")) if OS.get_environment("HOURS") != "" else [12.0, 17.6, 0.5]      # HOURS=17.6 = that one alone
+var wr: WorldRoot; var cam: Camera3D; var n := 0; var shots := []; var i := 0; var h := 0; var step := 0; var built := 0; var before := 0; var fault := ""
+var bad := []; var off := []; var worst := 0; var whole: Image
+
+func _initialize() -> void:
+	root.size = Vector2i(320, 180); SeaMirror.ON = false; var a := OS.get_cmdline_user_args(); fault = a[1] if a.size() > 1 else ""
+	if fault == "cold": HazeProgram.WARM = false
+	wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
+	cam = Camera3D.new(); cam.fov = 70.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
+	for k in 14:      # things from near to far, bright and dark, over a floor that ends
+		var m := MeshInstance3D.new(); m.mesh = BoxMesh.new() if k % 2 else SphereMesh.new(); m.position = Vector3(sin(k * 2.1) * (1.5 + k), -12.0 + 1.5 * (k % 3) - (16.0 if k > 9 else 0.0), -2.0 - 2.5 * k); m.scale = Vector3.ONE * (1.0 + 0.2 * k); root.add_child(m)
+		var s := StandardMaterial3D.new(); s.albedo_color = Color.from_hsv(k * 0.13, 0.6, 0.3 + 0.05 * k); m.material_override = s
+
+func _hold(which: int) -> void:      # that program and no other
+	wr.haze.held = which
+func _free() -> void: wr.haze.held = -1
+func _count() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)
+
+func _process(_d: float) -> bool:
+	n += 1; if n == 1: root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(320, 180)
+	if n < 12:
+		cam.position = Vector3(0, wr.water.level - 5.0, 0)
+		if n == 2: WorldRoot.light_neutral_z = 17.0; wr.apply(cam.position.y)      # the garden's own
+		if n == 11: Engine.time_scale = 0.0
+		return false
+	if h < HOURS.size(): return _swim()
+	return _ball()
+
+func _swim() -> bool:
+	var y: float = wr.water.level - AT[i][0]; step += 1
+	if step == 1: _hold(HazeProgram.WHOLE); wr.hours = HOURS[h]; cam.position = Vector3(0, y, 0); cam.rotation_degrees = Vector3(-6.0, 0, 0); wr.apply(y)
+	if step == 5:
+		whole = root.get_texture().get_image(); before = _count()
+		if fault == "short": _hold(HazeProgram.SHALLOW)
+		else: _free()
+	if step == 8:
+		built += _count() - before
+		if wr.haze.now != AT[i][1] and h == 0: bad.append("%s m: %d" % [AT[i][0], wr.haze.now])
+		var one := root.get_texture().get_image().get_data(); var two := whole.get_data(); var most := 0; var many := 0
+		for b in one.size(): var e := absi(one[b] - two[b]); most = maxi(most, e); many += int(e > 1)
+		worst = maxi(worst, most); if many > 0: off.append("%s h %s m: %d by up to %d" % [HOURS[h], AT[i][0], many, most])
+		if OS.get_environment("SHOT") != "": whole.save_png("%s/haze_%d_%d.png" % [OS.get_environment("SHOT"), h, i])
+		step = 0; i += 1
+		if i == AT.size():
+			i = 0; h += 1
+			if h == HOURS.size(): _free(); cam.position = Vector3(0, wr.water.level - 5.0, 0)
+	return false
+
+const BALLS := [[Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 2], [Vector3.ZERO, 2], [Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 0]]      # from the eye; the last one stands before Atlas's
+var wrong := []
+func _ball() -> bool:
+	step += 1; var p: Vector3 = BALLS[i][0]
+	if step == 1 and fault != "ball": var c := cam.position + p; HazeProgram.ball = Vector4(c.x, c.y, c.z, 1.6)
+	if step == 1 and i == BALLS.size() - 1: var his := Camera3D.new(); root.add_child(his); his.position = cam.position; his.rotation.y = PI; AtlasLens.looks = his
+	if step < 3: return false
+	if wr.haze.now != BALLS[i][1]: wrong.append("%s: %d" % [p, wr.haze.now])
+	step = 0; i += 1
+	if i < BALLS.size(): return false
+	AtlasLens.looks = null; HazeProgram.ball = Vector4.ZERO
+	print("PASS" if bad.is_empty() else "FAIL", " HP1 the shortest program that will do, at %d of %d depths %s" % [AT.size() - bad.size(), AT.size(), ", ".join(bad)])
+	print("PASS" if off.is_empty() else "FAIL", " HP2 the same picture at %d eyes (most %d of 255) %s" % [AT.size() * HOURS.size(), worst, "; ".join(off)])
+	print("PASS" if built == 0 else "FAIL", " HP3 %d programs built in the middle of the swim" % built)
+	print("PASS" if wrong.is_empty() else "FAIL", " HP4 the ship's ball before an eye %s" % ", ".join(wrong))
+	quit(0 if bad.is_empty() and off.is_empty() and built == 0 and wrong.is_empty() else 1); return true

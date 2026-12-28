@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): the haze's program is a quarter shorter wherever she swims well under the waves
+- What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, at five depths).
+- Why: the haze covers the whole screen, and since the ship's glass came in more than a quarter of its program was for what is seldom there: the waterline on the lens, the glass ball that bends what lies behind it, the unified water of the deep. What a program holds costs on the Mac even where it never runs.
+- `look/underwater_view.gdshader` is one text for three programs, `adapters/godot/haze_program.gd` picks one before each picture. Counted for the M1 (instructions / picture reads / pixels at once): whole 4,768 / 59 / 512, well under the waves 3,853 / 27 / 512, and over the deep's water (garden, lagoon) 3,462 / 27 / 576. Near the surface, or with the ship's ball in view from outside, the whole one serves. All three are drawn once while the place loads. AO_HAZE_PROGRAMS=0 = before. Not timed on the Mac yet.
+- RULE: something new in the haze that is only there at times goes behind HAZE_BELOW or a define of its own, and `HazeProgram` learns when it is needed.
+- Tests: `tests/test_haze_programs.gd` (HP1 to HP4, three planted faults), `test_place_speed.gd` PS13, both in the nightly run. Mac row: place_time.gd question "short_haze".
 ## 0.6.0-dev (28 Dec 2026, speed thread): the sun's shadows of what stands still can be drawn once and kept (switched OFF)
 - What you will see: nothing yet. With AO_KEPT_SHADE=1 the shadows are practically the same (calm garden, mean difference 2 to 3 of 255); it is turned on after the Mac has timed it and Gary has seen both.
 - Why: the hour now stands still while she plays (Gary, 28 Dec), and rock and coral do not move, yet Godot draws up to 2.9 million triangles of shadow every frame (2.2 to 3.8 ms on the Mac in the garden).
