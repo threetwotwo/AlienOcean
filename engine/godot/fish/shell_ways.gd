@@ -73,6 +73,7 @@ func act(dt: float) -> void:
 func _carriage(_dt: float) -> void:
 	var q: Array = body.get("stand", [0, 0]); shift.y += float(q[0]) - float(body.get("run", 0.0)) * b._walk - float(body.get("sit", 0.0)) * room * (1.0 - row); tilt.x += float(q[1]); var life := 1.0 - 0.7 * k("cower")
 	var g_: float = body.get("life", 1.0); shift += Vector3(0.055 * drift(1, 0.16), 0.030 * drift(2, 0.24), 0.035 * drift(3, 0.13)) * life * g_; tilt += Vector3(0.035 * drift(4, 0.15), 0.055 * drift(5, 0.11), 0.040 * drift(6, 0.16)) * life * g_
+	shift.y += 0.016 * sin(t * TAU * 0.9 + 0.8 * drift(9, 0.1)); shift.z += 0.010 * cos(t * TAU * 0.9); curl += 0.05 * sin(t * TAU * 0.9 - 1.2)      # (never completely still, Gary 28 Dec: the water always pulls at it a little, also when it hides)
 	# each step is felt: the body dips and rolls a little toward the feet that are in the air
 	var air := Vector2.ZERO; for l in b.legs: if l.k < 1.0: air += Vector2(signf(l.home.x), signf(l.home.z)) * sin(PI * l.k)
 	var g: float = body.get("tread", 0.012); shift.y -= g * air.length(); tilt.z += -0.6 * g * air.x; tilt.x += 0.5 * g * air.y
@@ -239,7 +240,7 @@ func _eyes(dt: float) -> void:
 		if b.id.has("eyeb" + s): b.turn("eyeb" + s, Vector3(-0.3, 0, 0.7 * m) * f)
 
 func _feelers(_dt: float) -> void:
-	var g: Dictionary = body.get("whips", {}); var amp: float = g.get("amp", 0.08); var hz: float = g.get("hz", 0.2); var lift: float = g.get("lift", 0.0); var wide: float = g.get("wide", 0.0); var fr := k("cower"); var calm := 1.0 - 0.8 * fr
+	var g: Dictionary = body.get("whips", {}); var amp: float = g.get("amp", 0.08); var hz: float = g.get("hz", 0.2); var lift: float = g.get("lift", 0.0); var wide: float = g.get("wide", 0.0); var fr := k("cower"); var calm := 1.0 - 0.5 * fr
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j; var ph := 3.1 * j + 1.7
 		b.turn("feeler" + s, feel_[j] + Vector3(0.09 * drift(ph + 6, 0.21) + lift, 0.03 * drift(ph + 8, 0.13), 0.06 * m * drift(ph + 7, 0.17)) * calm)

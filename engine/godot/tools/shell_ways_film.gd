@@ -1,5 +1,5 @@
 ## Every crab's and shrimp's own movement, filmed on grey stand-ins in a bare tank (crab and shrimp movement thread, 28 Dec 2026), as tools/fish_gaits.gd does for fish. AO_SHELL_WAYS=0 or old=1: as it was before.
-##   xvfb-run -a godot --path engine/godot --rendering-driver vulkan --resolution 640x360 --script res://tools/shell_ways_film.gd -- OUT KIND[,KIND] [wears=cleaner_shrimp] [secs=14] [seed=1] [coat] [act=pick] [her=4:9] [rush=9.5] [near=0.5] [still] [from=side|front|q|top] [fps=24] [wide=3.2]
+##   xvfb-run -a godot --path engine/godot --rendering-driver vulkan --resolution 640x360 --script res://tools/shell_ways_film.gd -- OUT KIND[,KIND] [wears=cleaner_shrimp] [secs=14] [seed=1] [coat] [act=pick] [her=4:9] [rush=9.5] [near=0.5] [from=side|front|q|top] [fps=24] [wide=0.2] [aim=0.03] [follow=1.2] [look]
 ## act: it does only that. her=a:b she is there from second a to b, before it, `near` metres off; rush: at that second she darts at it. Out: OUT/KIND/f0000.jpg ...
 extends SceneTree
 const SIDES := {"q": Vector3(-0.75, 0.38, -0.75), "side": Vector3(-1, 0.16, -0.22), "front": Vector3(-0.12, 0.30, -1), "top": Vector3(-0.1, 1, -0.2)}
@@ -30,11 +30,12 @@ func _next() -> bool:
 			else: c.visible = false
 	mind = null
 	if not old and a.move_as(kind, int(opt.get("seed", "1")), body): mind = load("res://fish/shell_mind.gd").new(a, int(opt.get("seed", "1"))); mind.roam = float(opt.get("roam", "0.12")); mind.start(Vector3.ZERO, Vector3(-0.35, 0, -1)); if opt.has("act"): mind.long = 0.0
-	way = SIDES[opt.get("from", "q")].normalized(); far = 0.5 * float(opt.get("wide", "0.22")) / (tan(deg_to_rad(cam.fov * 0.5)) * 16.0 / 9.0); aim = Vector3(0, 0.03, 0); t = 0.0; f = 0; tag = {}
+	way = SIDES[opt.get("from", "q")].normalized(); far = 0.5 * float(opt.get("wide", "0.22")) / (tan(deg_to_rad(cam.fov * 0.5)) * 16.0 / 9.0); aim = Vector3(0, float(opt.get("aim", "0.03")), 0); t = 0.0; f = 0; tag = {}
 	DirAccess.make_dir_recursive_absolute(out.path_join(kind)); return true
 
 func _her() -> void:
 	var h: PackedStringArray = String(opt.get("her", "")).split(":", false); var here := h.size() == 2 and t > float(h[0]) and t < float(h[1]); var rush := float(opt.get("rush", "-9")); var d := float(opt.get("near", "0.5")); var p := Vector3(-0.35, 0.10, -1).normalized() * d + Vector3(0, 0.08, 0)
+	if opt.has("look"): p = p.rotated(Vector3.UP, 0.62 * sin(t * 1.6)) + Vector3(0, 0.25 * d * sin(t * 1.3), 0)      # (she swims from side to side: do its eyes go with her?)
 	mind.her = p if here or (t > rush and t < rush + 0.5) else Vector3.INF; mind.her_v = 3.0 if t > rush and t < rush + 0.5 else 0.2
 ## As the game has them today: the walk of blockout/blockout_shells.gd (class One) on a flat floor, the limbs by each body's own script
 var o := {}
@@ -71,9 +72,9 @@ func _process(_d: float) -> bool:
 	if f > 2 + float(opt.get("secs", "14")) / dt: FileAccess.open(out.path_join(who[at]).path_join("acts.json"), FileAccess.WRITE).store_string(JSON.stringify(tag)); return not _next()
 	if f == 0:
 		for k in 30: _tick(1.0 / 24.0)
-		aim = a.global_position + Vector3(0, 0.03, 0)
+		aim = a.global_position + Vector3(0, float(opt.get("aim", "0.03")), 0)
 	var n := ceili(dt * 47.0)
 	for k in n: _tick(dt / n)
 	f += 1; if mind != null: tag["%05.2f" % ((f - 3) * dt)] = mind.act
-	if not opt.has("still"): aim = aim.lerp(a.global_position + Vector3(0, 0.03, 0), 1.0 - exp(-dt * float(opt.get("follow", "1.2"))))
+	if not opt.has("still"): aim = aim.lerp(a.global_position + Vector3(0, float(opt.get("aim", "0.03")), 0), 1.0 - exp(-dt * float(opt.get("follow", "1.2"))))
 	cam.look_at_from_position(aim + way * far, aim, Vector3.UP); return false

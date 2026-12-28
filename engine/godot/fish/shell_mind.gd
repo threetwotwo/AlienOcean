@@ -9,6 +9,7 @@ var floor_at := func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z)
 var up_at := func(_p: Vector3) -> Vector3: return Vector3.UP
 var home := Vector3.ZERO; var roam := 0.20; var pos := Vector3.ZERO; var high := 0.0; var face := Vector3.FORWARD; var up := Vector3.UP; var vel := Vector3.ZERO; var rise := 0.0
 var act := ""; var t := 0.0; var long := 1.0; var bl := 0.07; var flips := 0; var flip_t := -1.0; var _side := 1.0; var _turn := 0.0; var _v := 0.0; var _pitch := 0.0; var _rng := RandomNumberGenerator.new(); var _last := ""; var _why := ""; var _pulse := 0.0; var _air := 0.0; var _quiet := 0.0; var _away := Vector3.ZERO; var _bank := 0.0
+var _facing := false; var _swing := 0.0      # its eyes go first; the body follows only when they no longer reach
 var her := Vector3.INF; var her_v := 0.0; var rival := Vector3.INF; var food := Vector3.INF
 signal blew(at: Vector3, way: Vector3, strength: float)
 
@@ -64,7 +65,7 @@ func step(dt: float) -> void:
 		"side": dir = _right() * _side
 		"round": dir = _right() * _side      # sideways with its face to you
 	if _why in ["her", "rival", "fright"] and says.get(_why, {}).get("faces", false):
-		var to := (her if _why != "rival" else rival) - pos; to -= up * to.dot(up); if to.length() > 0.02: var ang := face.signed_angle_to(to, up); face = face.rotated(up, clampf(ang, -2.2 * dt, 2.2 * dt)); if way == "ahead" and to.length() < float(says.her.get("near", 0.3)): go = 0.0
+		var to := (her if _why != "rival" else rival) - pos; to -= up * to.dot(up); if to.length() > 0.02: var ang := face.signed_angle_to(to, up); _facing = absf(ang) > (0.12 if _facing else 0.65); _swing = lerpf(_swing, clampf(ang * 4.0, -2.0, 2.0) if _facing else 0.0, 1.0 - exp(-dt * 9.0)); face = face.rotated(up, _swing * dt); if way == "ahead" and to.length() < float(says.her.get("near", 0.3)): go = 0.0
 	elif absf(_turn) > 0.0 and t < long: face = face.rotated(up, _turn / long * 0.5 * PI * sin(PI * t / long) * dt)
 	# --- a tail flip: a clap of the whole tail, thrown backward, a glide while it opens again, and once more
 	if flip_t >= 0.0: _flip(dt, a); return

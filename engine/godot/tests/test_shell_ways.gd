@@ -3,6 +3,7 @@
 ##  W2 a hand that should be at its place (feeler, eye, grain, star) is within 0.15 units (3 to 5 mm of an animal of 8 cm) in at least 90 of 100 ticks
 ##  W3 outside a tail flip no joint goes faster than 30 units a second, and none turns by more than 35 degrees in a tick of 1/60 s
 ##  W4 a standing foot moves less than 0.05 mm; no body bone goes under the floor
+##  W6 never completely still (Gary, 28 Dec): in any half second, whatever it does, its body, a hand AND a feeler have each moved at least 0.01 units (0.25 mm)
 ##  W5 one tick of mind and body costs under 0.5 ms (own body)
 ##  godot --headless --path engine/godot -s res://tests/test_shell_ways.gd [-- name | sound KIND] [--fault same]     (same: all six are given the cleaner's record, W1 must FAIL)
 extends SceneTree
@@ -66,7 +67,7 @@ func _names(kinds: Array, same: bool) -> void:
 
 # ---------------------------------------------------------------- W2 to W5
 func _sound(kind: String) -> void:
-	var q := _new(kind, kind, 3); var a: ShellAnimal = q[0]; var m: ShellMind = q[1]; var dt := 1.0 / 60.0; var u := a.unit; var acts: Array = m.acts.keys(); var n := 0; var hit := 0; var asked := 0; var fast := [0.0, "", ""]; var turned := [0.0, "", ""]; var slip := 0.0; var low := 9.0; var cost := 0; var was := {}; var rot := {}; var feet := {}; var ticks := 60 * 5 * acts.size(); var flown := 0
+	var q := _new(kind, kind, 3); var a: ShellAnimal = q[0]; var m: ShellMind = q[1]; var dt := 1.0 / 60.0; var u := a.unit; var acts: Array = m.acts.keys(); var n := 0; var hit := 0; var asked := 0; var fast := [0.0, "", ""]; var turned := [0.0, "", ""]; var slip := 0.0; var low := 9.0; var cost := 0; var was := {}; var rot := {}; var feet := {}; var ticks := 60 * 5 * acts.size(); var flown := 0; var path := {"thorax": 0.0, "hand": 0.0, "whipa4_l": 0.0}; var least := {"thorax": 9.0, "hand": 9.0, "whipa4_l": 9.0}; var hand := "clawc_l"; var calm := {}
 	for i in ticks:
 		if m.t >= m.long - dt and m.flip_t < 0.0 and i > 120: m._next(acts[n % acts.size()]); n += 1
 		var t0 := Time.get_ticks_usec(); m.step(dt); m.pose(dt); cost += Time.get_ticks_usec() - t0
@@ -77,12 +78,19 @@ func _sound(kind: String) -> void:
 			var g := a.skel.get_bone_global_pose(a.id[b]); var r := a.skel.get_bone_pose_rotation(a.id[b])
 			if was.has(b) and flown <= 0: var v: float = g.origin.distance_to(was[b]) / u / dt; var k: float = rad_to_deg(r.angle_to(rot[b])); if v > fast[0]: fast = [v, b, m.act]
 			if was.has(b) and flown <= 0 and rad_to_deg(r.angle_to(rot[b])) > turned[0]: turned = [rad_to_deg(r.angle_to(rot[b])), b, m.act]
+			var w: String = "hand" if b == hand else b
+			if path.has(w) and was.has(b): path[w] += g.origin.distance_to(was[b]) / u
 			was[b] = g.origin; rot[b] = r
 			if b in ["thorax", "head", "a1", "a2", "a3", "a4", "a5", "a6"]: low = minf(low, (a.global_transform * g.origin).y / u)
+		if i % 30 == 29:
+			for w in path:
+				if i > 60 and path[w] < least[w]: least[w] = path[w]; calm[w] = m.act
+				path[w] = 0.0
 		for l in a.legs:
 			var stands: bool = l.k >= 1.0 and not l.get("lent", false) and not a.afloat
 			if stands and feet.has(l.ix): slip = maxf(slip, feet[l.ix].distance_to(l.at))
 			if stands: feet[l.ix] = l.at
 			else: feet.erase(l.ix)
-	print("-- ", kind); _res("W2 hands arrive", asked > 0 and hit >= 0.9 * asked, "%d of %d" % [hit, asked]); _res("W3 no jump", fast[0] < 30.0 and turned[0] < 35.0, "fastest %.0f u/s %s in %s; most turned %.0f deg %s in %s" % (fast + turned))
+	print("-- ", kind); if not a.id.has("whipa4_l"): least.erase("whipa4_l")
+	_res("W6 never still", least.values().min() > 0.01, "least in half a second, units: %s, in %s" % [least, calm]); _res("W2 hands arrive", asked > 0 and hit >= 0.9 * asked, "%d of %d" % [hit, asked]); _res("W3 no jump", fast[0] < 30.0 and turned[0] < 35.0, "fastest %.0f u/s %s in %s; most turned %.0f deg %s in %s" % (fast + turned))
 	_res("W4 stands", slip < 5e-5 and low > 0.0, "slip %.4f mm, lowest body bone %.2f u over the floor" % [slip * 1000.0, low]); var ms := cost / 1000.0 / ticks; _res("W5 cost", ms < 0.5, "%.2f ms" % ms); a.free()
