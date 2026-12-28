@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her after a leap, and leaves in a run
+- What you will see: when she has been out of the water, silver beads sit in her hair and on her suit for about half a second; then they go in a run from her hips up through her hair, faster and faster: some pop, small ones vanish, some rise. A short hold, and one big last pop on the back of her head.
+- New `adapters/godot/held_air.gd` 0.2.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off), kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, two planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
+
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): the pools under cave roofs in the cave's true light
 - What you will see: under a cave roof the pools of her breath mirror the dark cave and its bright mouth; they were flat grey plates.
 - look/roof_air.gdshader 0.2.0: root = its brightness had been set on a film in which the rock threw no shade (PR 835). Now the picture's own soft colours that way, the water's glow and the sunbeams in it, no gain of 2.2; broad ripples, small pools almost still, a rim that shines on one side only.
