@@ -19,10 +19,11 @@ import rock_field as RF
 
 def knobs(d, W, w, E, o, cell, rng):
     """The sea's own crust: rock that corals and tube worms have grown over for ages, in lumps from a fist to a head, packed close (reference/real_caves_dec28/005.jpg). Thick along the lips of the beds, with calm stone between. Single balls set on a face were warts; packed domes are a crust.
-    o: "size" [large, small] width of the lumps in metres, "high" how far the large ones stand out, "share" 0..1 of the face that has any, "grit": how rough their skin is"""
+    o: "size" [large, small] width of the lumps in metres, "high" how far the large ones stand out, "share" 0..1 of the face that has any, "low": world height under which most of it is covered, "grit": how rough their skin is"""
     n = d.shape; on = np.abs(d) < 0.5; f = noise(n, 2.4 / cell, 1.0, rng) + 0.5 * noise(n, 0.8 / cell, 1.0, rng); skin = np.abs(d) < cell; j = np.clip(np.searchsorted(E, w), 1, len(E) - 1); f = f + 0.7 * np.exp(-(np.minimum(np.abs(w - E[j]), np.abs(w - E[j - 1])) / 0.15) ** 2); m = np.clip((f - np.quantile(f[skin], 1 - o.get('share', 0.5))) / 0.7, 0, 1).astype(np.float32)
-    P = np.stack([x[on] for x in W], 1).astype(np.float64); P += 0.10 * np.sin(2.3 * P[:, [1, 2, 0]] + 1.0); a, b = o.get('size', [0.55, 0.22]); g = m[on]; g = g * g * (3 - 2 * g); h = o.get('high', 0.2); d = d.copy(); d[on] += g * (h * (domes(P, a, 3) - 0.45) + 0.45 * h * (domes(P, b, 7) - 0.45)); rough = np.zeros(n, np.float32); rough[on] = np.clip(1.5 * g, 0, 1)
-    return nd.gaussian_filter(signed(d > 0, cell) * 0.4 + np.clip(d, -cell, cell) * 0.6, 0.6), rough
+    if 'low' in o: m = np.maximum(m, np.clip((o['low'] - W[2]) / 1.0, 0, 1) * np.clip(0.62 + 0.45 * noise(n, 1.3 / cell, 1.0, rng), 0, 1)).astype(np.float32)      # under this world height nearly all of it: where she swims past
+    P = np.stack([x[on] for x in W], 1).astype(np.float64); P += 0.10 * np.sin(2.3 * P[:, [1, 2, 0]] + 1.0); a, b = o.get('size', [0.55, 0.22]); g = m[on]; g = g * g * (3 - 2 * g); h = o.get('high', 0.2); d = d.copy(); D1, D2 = domes(P, a, 3), domes(P, b, 7); d[on] += g * (h * (D1 - 0.45) + 0.45 * h * (D2 - 0.45)); rough = np.zeros(n, np.float32); rough[on] = np.clip(1.5 * g, 0, 1); cleft = np.zeros(n, np.float32); cleft[on] = np.clip(1.5 * g, 0, 1) * np.maximum(np.clip((0.55 - D1) / 0.45, 0, 1), 0.7 * np.clip((0.5 - D2) / 0.4, 0, 1))
+    return nd.gaussian_filter(signed(d > 0, cell) * 0.4 + np.clip(d, -cell, cell) * 0.6, 0.6), rough, cleft
 
 
 def cut(glb, at, r, cell):
@@ -50,11 +51,11 @@ def cut(glb, at, r, cell):
     thin = nd.maximum_filter(d[::3, ::3, ::3], max(3, int(0.8 / cell / 3) * 2 + 1)); thin = nd.zoom(thin, [a / b for a, b in zip(n, thin.shape)], order=1); d = d - np.minimum(bite, 0.55 * np.maximum(thin, 0))      # where the rock is thin a bite stays shallow: a lip or a leg is never cut through
     d = signed(d > 0, cell) * 0.6 + np.clip(d, -cell, cell) * 0.4; d = nd.gaussian_filter(d, 1.0)      # the beds lie across the grid: sharper than this their edges come out as a saw
     if r.get('flutes', 0) > 0: d = d + r['flutes'] * (noise(n, np.array([0.30, 0.30, 3.0]) / cell, 1.0, rng) - 0.3); i = np.zeros(n, int); f = np.full(n, 0.5, np.float32)      # dripstone has no beds: water ran down it (the piece stands upright)
-    rough = np.zeros(n, np.float32)
-    if 'knobs' in r: d, rough = knobs(d, W, w, E, r['knobs'], cell, rng)
+    rough = cleft = np.zeros(n, np.float32)
+    if 'knobs' in r: d, rough, cleft = knobs(d, W, w, E, r['knobs'], cell, rng)
     if 'floor' in r: d = np.minimum(d, W[2] - r['floor'])
     l, c = nd.label(d > 0); s = np.bincount(l.ravel()) * cell ** 3 < 3.0; s[0] = False; d = np.where(s[l], -cell, d)      # crumbs go; two legs of one rock that only meet under the floor both stay
-    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), tone=tone, kind=kind, seam=r.get('seam', 0.5), scale=k, **(dict(rough=rough, grit=r['knobs'].get('grit', 1.0)) if 'knobs' in r else {}))
+    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), tone=tone, kind=kind, seam=r.get('seam', 0.5), scale=k, **(dict(rough=rough, cleft=cleft, grit=r['knobs'].get('grit', 1.0)) if 'knobs' in r else {}))
 
 
 def main():
