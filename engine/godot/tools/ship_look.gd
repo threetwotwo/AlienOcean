@@ -7,7 +7,7 @@
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
 ## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote; several sets with | between them = one for each picture of AT
-## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
+## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back), rim (where the glass meets the arch, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -104,6 +104,7 @@ func _aim(now: String) -> void:
 		"beside": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(5.0, 0.7, -1.4), c + y * Vector3(0, 0.05, -0.1)); fov = 48.0      # goes along with it, but never tips with it
 		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
+		"rim": cam.look_at_from_position(f * Vector3(2.3, 1.35, -1.5), f * Vector3(0.45, 0.72, 0.15)); fov = 34.0      # where the glass meets the arch, close
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"lands": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(2.7, 2.2, -3.3), c + y * Vector3(0.1, 1.15, 0.1)); fov = 50.0      # going along, level: the whole flight in and the docking in one shot
 		"wheels": cam.look_at_from_position(f * Vector3(-0.05, 0.62, 2.35), f * Vector3(0.60, 0.0, 1.10)); fov = 26.0      # the right wheel at the ball's back, close; it tips with the hull

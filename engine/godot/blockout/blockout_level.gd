@@ -109,6 +109,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
+	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)
+		var sand: Shader = load("res://look/ground_surface.gdshader"); var lies := parent.find_children("*", "MeshInstance3D", true, false).filter(func(q): return q.material_override is ShaderMaterial and q.material_override.shader == sand)
+		lies.sort_custom(func(a, b): return a.name.begins_with("Sand_") and not b.name.begins_with("Sand_"))
+		if not lies.is_empty(): GroundSplit.lay(parent, lies)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):

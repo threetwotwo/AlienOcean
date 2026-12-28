@@ -57,4 +57,4 @@ func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d(); var now := on and cam != null and _box.has_point(whole.global_transform.affine_inverse() * cam.global_position)
 	if now == visible: return
 	visible = now; whole.layers = REST if now else _layers
-	for q: MeshInstance3D in get_children(): q.material_override = whole.material_override
+	if whole.material_override != null: for q: MeshInstance3D in get_children(): q.material_override = whole.material_override      # (none: GroundSplit gives each piece its own)

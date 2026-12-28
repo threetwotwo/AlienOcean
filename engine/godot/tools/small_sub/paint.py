@@ -96,6 +96,7 @@ def unwrap(V,F,part,size,share):
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,scale=True,margin=4./size,margin_method='FRACTION',shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); uv=get(); bpy.data.objects.remove(o); print(f"charts: {c.max()+1}, turned over {(flip>.02).sum()}, sheet covered {np.abs(cr(uv)).sum()/2*100:.0f} %"); return uv
 def bake(V,N,F,op,part,path,size=2048,share=(1.,.85,1.,1.,.95,1.,.9,.5)):
     """V points, N the light body's directions, F triangles, op openness at the points, part = number of the form (FORMS) of each triangle; one half of the ship, the other wears it mirrored. Returns points anew with their place on the sheet: V index, F, UV2"""
+    k=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)>2e-8; F,part=F[k],part[k]      # a splinter under a hundredth of a square millimetre lies flat as a line, and Blender then packs the sheet for ever
     uv=unwrap(V,F,part,size,share); T,W=sk.raster(uv,size); yy,xx=np.nonzero(T>=0); t=T[yy,xx]; w=W[yy,xx].astype(float); f=F[t]; mix=lambda A: np.einsum('ij,ij...->i...',w,A[f]); P,Nl,o=mix(V),mix(N),mix(op); Nl/=np.linalg.norm(Nl,axis=1)[:,None]+1e-9
     jobs=[]; where=[]
     for k,n in enumerate(FORMS):
