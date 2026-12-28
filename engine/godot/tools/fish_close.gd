@@ -33,6 +33,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
+	"eye": [Vector3(0.05, 0.02, 1), 5.0, 0.0, 34.0], "eyeq": [Vector3(0.75, 0.1, 0.72), 5.0, 0.0, 34.0],      # (its eye alone, from so many eye radii)
 	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
@@ -213,6 +214,10 @@ func _next() -> bool:
 	for i in mm.instance_count: sm.set_instance_transform(i, mm.get_instance_transform(i)); sm.set_instance_custom_data(i, mm.get_instance_custom_data(i))
 	shade.multimesh = sm; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
+	if String(jobs[ji][1]).begins_with("eye"):
+		for k in mm.mesh.get_surface_count():
+			var se = mm.mesh.surface_get_material(k).get_shader_parameter("seat_eye")
+			if se != null: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")

@@ -57,10 +57,13 @@ static func ground_of(st: Dictionary, ground: Material) -> Material:
 	m.set_shader_parameter("slope_k", float(st.get("sand_slope", 1.0))); return m
 
 ## The ground's material for a mesh that carries the coarse shell sand (COLOR_0 = its paint, alpha = the share of plain sand), drawn as single pieces up close.
+static var _lag: ImageTexture = null
 static func with_lag(ground: Material, tile_m := 0.8) -> ShaderMaterial:
 	var m := ground.duplicate() as ShaderMaterial; m.set_shader_parameter("lag_vertex", 1.0)
-	var img := Image.load_from_file("res://look/lag_grain.png")
-	if img != null: img.generate_mipmaps(); m.set_shader_parameter("lag_grain", ImageTexture.create_from_image(img)); m.set_shader_parameter("lag_grain_m", tile_m)
+	if _lag == null:
+		var img := Image.load_from_file("res://look/lag_grain.png")
+		if img != null: img.generate_mipmaps(); _lag = ImageTexture.create_from_image(img)      # (one picture for every sand that wears it: each had its own until 28 Dec 2026)
+	if _lag != null: m.set_shader_parameter("lag_grain", _lag); m.set_shader_parameter("lag_grain_m", tile_m)
 	return m
 
 func _take_out_tiles(lagoon: Node3D) -> void:

@@ -86,6 +86,12 @@ def slope(f,p,flat=False):     # how the pose stretches and turns the fish at p,
 def pinned(f,old,new,root):     # a fin of the midline: its own points, the new fin's root held on the body, and as thick as it is long and high
     k=max(1,len(old)//len(root)); A=np.r_[old,np.repeat(root,k,0)]; B=np.r_[new,np.repeat(f(root),k,0)]; m=bend(A,B,4)[0]
     h=.01*np.ptp(old[:,0]); t=h*slope(m,old,True)[:,:,2]; m=bend(np.r_[A,old+[0,0,h],old-[0,0,h]],np.r_[B,m(old)+t,m(old)-t],4)[0]; return m,new-m(old)
+def to_scale(m,old,new,root):
+    """a tail longer than the pack's bends as the pack's does, only larger: its points are read inside the old tail's reach and the way from its root is scaled back up. Past the old tail's end the map is a
+    guess: longer lobes were drawn out into horns or curled in (27 Dec). Returns the map and the scale."""
+    o=root.mean(0,keepdims=True); to=np.sign((old[:,0]-o[0,0]).mean()); an=lambda q: np.arctan2(q[:,1]-o[0,1],to*(q[:,0]-o[0,0])); rr=lambda q: np.linalg.norm((q-o)[:,:2],axis=1)
+    far=rr(new)>.4*rr(new).max(); ao,ro,aq,rq=an(old),rr(old),an(new[far]),rr(new[far]); w=np.radians(4); wide=np.quantile(ao[ro>.6*ro.max()],[.02,.98])
+    reach=np.array([ro[abs(ao-t)<w].max() if (abs(ao-t)<w).any() else np.nan for t in np.clip(aq,*wide)]); s=float(np.clip(np.nanmin(reach/rq),.4,1.)); return (lambda q: m(o)+(m(o+(q-o)*s)-m(o))/s),s
 def turn(f,p,n,flat=False):
     J=slope(f,p,flat); m=np.linalg.solve(np.transpose(J,(0,2,1)),n[...,None])[...,0]; return f(p),m/np.linalg.norm(m,axis=1,keepdims=True)
 def off_faces(p,n,i):     # degrees between the normals and the faces they stand on, median: a posed fin that says much more than the fish as built is lit from the wrong side
@@ -146,6 +152,7 @@ for (g,_),ps in groups.items():
         if not n.startswith('fin_'): continue
         new=src[n if n in src else n.replace('fin_','finnear_')][0][1]; root=near_body(new)
         maps[n],rr=paired(f,*pair[n],root,new,OPEN if 'pectoral' in n else (0,0)) if 'pectoral' in n or 'pelvic' in n else pinned(f,*pair[n],root)   # each fin by its own points: they are few beside the body's
+        if n=='fin_caudal': maps[n],s_=to_scale(maps[n],pair[n][0],new,root); print('tail to scale %.2f'%s_,end=' ')
         print(n[4:],'fit %.4f, root off the body %.4f'%(np.quantile(np.linalg.norm(rr,axis=1),.95),np.linalg.norm(maps[n](root)-f(root),axis=1).max()),end='; ')
     print()
     inner=[x for v in src.values() for x in v if x[0]=='interior']

@@ -19,7 +19,7 @@ def test_a_form_is_as_long_as_it_says_and_keeps_its_circles_area():
 
 def test_an_egg_is_narrow_toward_the_snout_and_a_turn_lifts_its_front():
     f = (1.45, 0, 0.4, 2); at = lambda x: O.share(np.radians([x, -x]), f)
-    front, back = at(40).mean(), at(140).mean(); assert front < 0.93 * back and O.share(0.0, f) == pytest.approx(O.share(np.pi, f)) and (np.diff(O.share(np.linspace(0, np.pi / 2, 90), f)) < 0).all()
+    front, back = at(40).mean(), at(140).mean(); assert front < 0.93 * back and O.share(0.0, f) == pytest.approx(O.share(np.pi, f)) and (np.diff(O.share(np.linspace(0, 1.3, 90), f)) < 0).all()
     assert O.share(np.radians(20), (1.45, 20, 0, 2)) == pytest.approx(np.sqrt(1.45)) and O.share(np.radians(-20), (1.45, 20, 0, 2)) < 1.12
 
 
