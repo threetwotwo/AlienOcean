@@ -1,18 +1,23 @@
 // A LIT SCREEN IN THE SUB (26 Dec 2026, thread "Design and build the ships"): shows a picture as bright by day as by night, with round corners and dark glass round it.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
-uniform sampler2D page : source_color, filter_linear_mipmap;
+uniform sampler2D page : source_color, filter_linear_mipmap;      // words for who climbs in (cockpit.gd)
 uniform vec2 part = vec2(0.0, 0.5);      // where its share of the page begins (x) and how wide it is
-uniform vec2 size = vec2(0.276, 0.160);      // m
+uniform vec2 size = vec2(0.292, 0.180);      // m
 uniform float glow = 0.0;      // 0 = off
-uniform sampler2D seen : source_color, filter_linear;      // what Atlas sees (adapters/godot/atlas_lens.gd)
-uniform float iris = 0.0;      // how far his lens has opened over the page: a round opening from the middle, 1 = all of it
+uniform float words = 0.0;      // 1 = the page, over everything
+uniform sampler2D seen : source_color, filter_linear;      // what Atlas's camera sees (adapters/godot/atlas_lens.gd)
+uniform float iris = 0.0;      // how far his picture has come up: a round opening from the middle, 1 = all of it
+uniform float shut = 0.0;      // how far his eyelids are closed
 void fragment() {
-	vec2 p = (UV - 0.5) * size; vec2 q = abs(p) - size * 0.5 + 0.018; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.018; if (d > 0.0) discard;
-	vec3 c = texture(page, vec2(part.x + UV.x * part.y, UV.y)).rgb;
-	if (iris > 0.0) {      // his picture, a dark ring where it opens, a little darker toward its rim as any lens is
-		float r = length(p) / length(size * 0.5); float e = iris * 1.12 - r; float w = max(fwidth(r), 1e-4); vec3 s = texture(seen, UV).rgb * (1.0 - 0.35 * r * r);
+	vec2 p = (UV - 0.5) * size; vec2 q = abs(p) - size * 0.5 + 0.021; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.021; if (d > 0.0) discard;
+	float r = length(p) / length(size * 0.5); vec3 c = vec3(0.006, 0.030, 0.034) * (1.0 - 0.6 * r * r);      // at rest: dark glass with a breath of light in it
+	if (iris > 0.0) {      // a dark ring where it opens, a little darker toward its rim as any lens is
+		float e = iris * 1.12 - r; float w = max(fwidth(r), 1e-4); vec3 s = texture(seen, UV).rgb * (1.0 - 0.30 * r * r);
+		float lid = 1.0 - shut * 1.05 - abs(p.y) / (size.y * 0.5) * (1.0 - 0.18 * p.x * p.x / (size.x * size.x * 0.25)); s *= smoothstep(-0.02, 0.05, lid);
 		c = mix(c, vec3(0.0), smoothstep(-0.10, -0.02, e)); c = mix(c, s, smoothstep(-w, w, e));
 	}
-	ALBEDO = c * glow + vec3(0.004, 0.010, 0.014);      // unshaded = already in the camera's units
+	if (words > 0.0) c = mix(c, texture(page, vec2(part.x + UV.x * part.y, UV.y)).rgb, words);
+	c *= smoothstep(0.0, 0.0035, -d) * 0.6 + 0.4;      // its edge lies in the rim's shade
+	ALBEDO = c * glow + vec3(0.004, 0.010, 0.012);      // unshaded = already in the camera's units
 }

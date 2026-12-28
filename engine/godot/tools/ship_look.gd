@@ -7,6 +7,7 @@
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
 ## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote; several sets with | between them = one for each picture of AT
+## ROCKS="x,y,z,r,high;..." boulders on the plain sand, solid, from where it starts (right, up, behind; m; how tall for their width): something for the glass ball to show
 ## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back), rim (where the glass meets the arch, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
@@ -58,6 +59,7 @@ func _physics_process(dt: float) -> bool:
 			v = get_nodes_in_group("vessels")[0]; var q := _env("SUB", "").split_floats(",", false)
 			if q.size() == 4: v.sub.set_pose(Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1]), preload("res://blockout/blockout_level.gd").yaw_of(q[3])); v._last = v.sub.pos; v._x0 = v.frame(); v._x1 = v._x0; v._place()
 			var f := _env("FROM", "").split_floats(",", false); var p: Vector3 = Vector3(f[0], f[2] + LagoonWaterField.SURFACE_Y, -f[1]) if f.size() == 3 else v.frame() * Vector3(-3, 0, 19); var to: Vector3 = v.sub.pos - p; g.girl.body.motor.swimmer.set_pose(p, atan2(-to.x, -to.z), 0.0); g.girl.body.global_position = p - Vector3(0, 0.42, 0)
+		for q in _env("ROCKS", "").split(";", false): _rock(q.split_floats(","))
 		if _env("NEAR", "") != "": var e := _env("NEAR", "").split_floats(","); var at: Vector3 = v.sub.frame() * Vector3(e[0], e[1], e[2]); var on: Vector3 = v.sub.pos - at; g.girl.body.motor.swimmer.set_pose(at, atan2(-on.x, -on.z), 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0)
 		if _env("ATLAS", "") != "": _seat_atlas()
 		here = v.sub.pos; ahead = -v.frame().basis.z; cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye)
@@ -83,6 +85,13 @@ func _physics_process(dt: float) -> bool:
 	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])
 	t += dt; return false
 
+func _rock(q: PackedFloat64Array) -> void:
+	var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; m.radial_segments = 48; m.rings = 24; var a := m.get_mesh_arrays(); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n := FastNoiseLite.new(); n.seed = int(q[0] * 7.0 + q[2] * 13.0); n.frequency = 0.9; n.fractal_octaves = 4
+	for i in v.size(): v[i] = v[i] * Vector3(q[3], q[3] * (q[4] if q.size() > 4 else 1.0), q[3]) * (1.0 + 0.45 * n.get_noise_3dv(v[i]))
+	a[Mesh.ARRAY_VERTEX] = v; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var st := SurfaceTool.new(); st.create_from(am, 0); st.generate_normals(); am = st.commit()
+	var i := MeshInstance3D.new(); i.mesh = am; var mt := StandardMaterial3D.new(); mt.albedo_color = Color(0.45, 0.40, 0.33); mt.roughness = 0.9; i.material_override = mt; g.world_root.add_child(i); i.global_position = v_at(q); i.create_trimesh_collision()
+func v_at(q: PackedFloat64Array) -> Vector3: return v.sub.pos + Vector3(q[0], q[1], q[2])
+
 ## ATLAS=degrees his wings are raised by: his body stands on the lid from ATLAS_FROM s on (a still figure, to see how the two look together)
 var seated: Node3D = null
 func _seat_atlas() -> void:
@@ -99,6 +108,7 @@ func _aim(now: String) -> void:
 		"game": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"eyes": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"screen": var s: Vector3 = Vector3(v.rec.screens.at[0][0], v.rec.screens.at[0][1], v.rec.screens.at[0][2]); cam.look_at_from_position(f * (s + Vector3(0.10, 0.16, 0.42)), f * s); fov = 46.0
+		"display": var c_: Vector3 = f * Vector3(0, -0.04, -0.832); cam.look_at_from_position(f * Vector3(0, 0.20, -0.42), c_); fov = 40.0      # the glass ball, as her eye sees it, close
 		"console": cam.look_at_from_position(f * Vector3(0.05, 0.24, -0.24), f * Vector3(0, -0.15, -0.62)); fov = 40.0
 		"ride": cam.look_at_from_position(f * Vector3(2.6, 2.6, 5.2), f * Vector3(0, 0.9, -0.6)); fov = 52.0
 		"beside": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(5.0, 0.7, -1.4), c + y * Vector3(0, 0.05, -0.1)); fov = 48.0      # goes along with it, but never tips with it

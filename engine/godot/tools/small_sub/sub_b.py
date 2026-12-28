@@ -6,9 +6,9 @@ import importlib.util as iu; _s=iu.spec_from_file_location('atlas_parts',os.path
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
 P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',pink='#e9b7a4',lampc='#fff5db',coat=os.environ.get('COAT','#f2bd1a'),head=os.environ.get('HEADC',os.environ.get('COAT','#f2bd1a')),rib=os.environ.get('RIBC',os.environ.get('COAT','#f2bd1a')),under=os.environ.get('LOWC','#e9e6de'),
     # inside the ball (Gary, 28 Dec 2026: "make it feel like home"): oiled wood, soft hide in the green of deep water, linen, brass. Warm colour only where a hand goes or where something of hers lies
-    plate='#86552f',hide='#2a4648',frame='#3b5856',brass='#b08d5a',wool='#e09a35',rug='#b4523a',cream='#efe6d2')
+    plate='#523722',board='#5e4529',hide='#2a4648',frame='#3b5856',brass='#b08d5a',wool='#e09a35',rug='#b4523a',cream='#efe6d2')
 def pal():
-    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.5,.2),plate=mat('m_plate',q['plate'],.55,.3),hide=mat('m_hide',q['hide'],.65,0),frame=mat('m_frame',q['frame'],.58,0),brass=mat('m_brass',q['brass'],.34,.2,metal=.7),wool=mat('m_wool',q['wool'],.80,0),rug=mat('m_rug',q['rug'],.80,0),yarn=mat('m_yarn',q['cream'],.80,0),cream=mat('m_cream',q['cream'],.5,.1),shellpink=mat('m_pink',q['pink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
+    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.54,.2),plate=mat('m_plate',q['plate'],.55,.3),board=mat('m_board',q['board'],.56,.2),hide=mat('m_hide',q['hide'],.65,0),frame=mat('m_frame',q['frame'],.58,0),brass=mat('m_brass',q['brass'],.34,.2,metal=.7),wool=mat('m_wool',q['wool'],.80,0),rug=mat('m_rug',q['rug'],.80,0),yarn=mat('m_yarn',q['cream'],.80,0),cream=mat('m_cream',q['cream'],.5,.1),shellpink=mat('m_pink',q['pink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
 def near(e):      # what she sees from half a metre is drawn to e metres; in the models for further off to what is asked there
     def wrap(f):
         def g(*a,**k):
@@ -34,7 +34,7 @@ def thrust(p):
     for i in range(-5,6):      # a scale round the drum, long and ochre in the middle: how much it pushes, felt by a thumb and seen from the side
         f=math.radians(90+11*i); q=[c+Vector((math.cos(f)*.0562,y,math.sin(f)*.0562)) for y in ((-.018,.018) if i==0 else (-.010,.010))]; 
         if i: tube('tick',q,.0010,p['shell'],n=5,k=2)
-    top=c+Vector((0,0,ARM)); loft('arm',[(.040,0,0,.0125,.018,.018,2.6),(.075,0,0,.0105,.0155,.0155,2.8),(.115,0,0,.0090,.0120,.0120,2.8),(.150,0,0,.0090,.0115,.0115,2.6),(ARM-.004,0,0,.0110,.0125,.0125,2.2)],p['brass'],M=T(*c)@Rt('Y',-90),n=40,k=40)
+    i_=cb.CUP_[1]-cb.GRIP[1]; top=c+Vector((0,-i_,ARM)); loft('arm',[(.040,0,0,.0125,.018,.018,2.6),(.066,-.08*i_,0,.0110,.0160,.0160,2.8),(.092,-.34*i_,0,.0098,.0138,.0138,2.8),(.120,-.70*i_,0,.0092,.0122,.0122,2.8),(.146,-.93*i_,0,.0092,.0116,.0116,2.6),(ARM-.004,-i_,0,.0110,.0125,.0125,2.2)],p['brass'],M=T(*c)@Rt('Y',-90),n=40,k=40)
     G=[top+Vector((-.007,.056,-.009)),top+Vector((-.0025,.030,-.003)),top,top+Vector((-.001,-.026,.001)),top+Vector((-.004,-.052,-.001))]; tube('grip',G,[.0138,.0168,.0182,.0174,.0146],p['wool'],n=40,k=40)
     for P,Q,r in ((G[0],G[1],.0162),(G[-1],G[-2],.0168)): J=gear.at(P,(P-Q).normalized()); lathe('grip_cap',[(-.008,r-.0024),(-.0065,r-.0004),(-.004,r),(.008,r),(.0125,r-.0022),(.0150,r-.0075),(.0155,.001)],p['graph'],J,n=36,k=20)
 @near(.0005)
@@ -44,10 +44,10 @@ def stick(p):
     for z,w,f in ((-.044,.0158,.0148),(-.034,.0162,.0170),(-.024,.0162,.0150),(-.013,.0164,.0174),(-.003,.0162,.0152),(.008,.0164,.0174),(.018,.0162,.0152),(.029,.0166,.0172)): S.append((z,0,0,w,.0172,f,2.05))      # half widths: to the side, toward her, ahead
     S+=[(.042,0,.001,.0185,.0205,.0170,2.2),(.053,0,.002,.0190,.0225,.0165,2.3),(.062,0,.002,.0170,.0205,.0140,2.3),(.0675,0,.002,.0110,.0130,.0090,2.2),(.069,0,.002,.002,.002,.002,2)]
     loft('grip',S,p['ochre'],M=M@Rt('Y',-90),n=56,k=110); ball('thumb',(.0085,.0085,.0040),p['stat'],M@T(-.007,0,.0655)@Rt('Y',-14),n=32); lathe('thumb_ring',[(-.004,.0112),(.0010,.0112),(.0024,.0100),(.0010,.0088)],p['graph'],M@T(-.007,0,.0655)@Rt('Y',-14)@UP,n=36,k=12)
-    b=Vector(STICK_R); g=M@Vector((0,0,-.070)); tube('rod',[b,b.lerp(g,.5),g],[.0095,.0095,.0105],p['brass'],n=20,k=6)
+    b=Vector(STICK_R); g=M@Vector((0,0,-.070)); tube('rod',[b,b+Vector((0,0,.045)),b.lerp(g,.52),g-(M.to_3x3()@Vector((0,0,.030))),g],[.0095,.0095,.0095,.0100,.0105],p['brass'],n=20,k=18)
 @near(.0005)
 def boot(p):      # stays where it is, on the cup: its folds give as the stick leans
-    b=Vector(STICK_R); lathe('stick_boot',[(-.03,.043),(.000,.043),(.008,.0405),(.0115,.0350),(.0150,.0340),(.0200,.0290),(.0225,.0240),(.0265,.0235),(.0310,.0185),(.0335,.0150),(.0385,.0148),(.0430,.0105)],p['graph'],T(*b)@UP,n=56,k=70); lathe('stick_ring',[(-.010,.0475),(.001,.0475),(.0050,.0455),(.0052,.0425),(.0030,.0410)],p['brass'],T(*b)@UP,n=64,k=16)
+    b=Vector(STICK_R); lathe('stick_boot',[(-.03,.0387),(.000,.0387),(.008,.0365),(.0115,.0315),(.0150,.0306),(.0200,.0261),(.0225,.0216),(.0265,.0212),(.0310,.0185),(.0335,.0150),(.0385,.0148),(.0430,.0105)],p['graph'],T(*b)@UP,n=56,k=70); lathe('stick_ring',[(-.010,.0428),(.001,.0428),(.0050,.0410),(.0052,.0383),(.0030,.0369)],p['brass'],T(*b)@UP,n=64,k=16)
 STICKS=(cb.DRIVER[0]+cb.GRIP[0],cb.GRIP[1],cb.DRIVER[2]+cb.GRIP[2])
 def screen(p,w=cb.SCR[0]+.004,h=cb.SCR[1]+.004):
     """the plate a screen shines on, sunk under the hood of the sill (cabin.py dash), square to the driver's eye"""
@@ -59,14 +59,14 @@ def gauge(p):
     at=Vector(GAUGE); X,Y,Z=[Vector(q) for q in cb.facing(at,cb.EYE)]; M=Matrix((-X,-Y,Z)).transposed().to_4x4(); M.translation=at; R=cb.GAUGE      # its x looks at her eye
     lathe('rim',[(-.004,R+.0075),(.006,R+.0075),(.0095,R+.0062),(.0104,R+.0040),(.0092,R+.0018),(.004,R+.0004)],p['brass'],M,n=72,k=18)
     node('deep',lambda: (bar([M@Vector((.0095,0,-.014)),M@Vector((.0095,0,-.004)),M@Vector((.0088,0,.050))],[.0024,.0022,.0008],p['shell'],n=8,k=8),lathe('pin',[(.003,.0072),(.0105,.0070),(.0120,.0052),(.0124,.0005)],p['slate'],M,n=28,k=10)))
-CUP=cb.BALL; HOOK=(.845,.108,.092)      # the bowl with the compass round it; where the keepsake hangs
-RING=((.0890,-.0530),(.1065,-.0470))      # the compass card: from this radius and height over the bowl's middle to that, leaning in
+CUP=cb.BALL; HOOK=(.772,-.432,.098)      # the ball with the compass round it; where the keepsake hangs, on the free side beside the depth dial: nothing in reach of its swing
+BIG=cb.BALL_R/.100; RING=((.0890*BIG,-.0530*BIG),(.1065*BIG,-.0470*BIG))      # the compass card: from this radius and height over the bowl's middle to that, leaning in
 @near(.0004)
 def compass(p):
     """a ring that floats round the ball and keeps to the north while the ship turns: the letter on the far side is the way ahead, right beside what the ball shows there"""
     (r0,z0),(r1,z1)=RING; M=T(*CUP)@UP; lathe('compass_ring',[(z0-.006,r0-.0002),(z0-.0012,r0-.0002),(z0,r0+.0010),(z0*.35+z1*.65,r0*.35+r1*.65),(z1,r1-.0012),(z1-.0010,r1),(z0-.006,r1)],p['cream'],M,n=120,smooth=False)
     P=lambda f,k,h=.0004: Vector(CUP)+Vector((math.cos(f)*(r0+(r1-r0)*k),math.sin(f)*(r0+(r1-r0)*k),z0+(z1-z0)*k+h))
-    for i,(t,m) in enumerate((('N','ochre'),('E','graph'),('S','graph'),('W','graph'))): letter(t,-math.pi/2*i,.0165 if i==0 else .0140,p[m],P)
+    for i,(t,m) in enumerate((('N','ochre'),('E','graph'),('S','graph'),('W','graph'))): letter(t,-math.pi/2*i,.0195 if i==0 else .0165,p[m],P)
     for i in range(72):
         f=math.radians(5*i); big=i%6==0
         if min(i%18,18-i%18)<2: continue      # a letter stands here
@@ -76,8 +76,9 @@ def letter(t,f,size,m,P):
     me=bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); r0,r1=RING[0][0],RING[1][0]; rm=(r0+r1)/2; mesh('cl',[P(f-v.co.x/rm,.5+v.co.y/(r1-r0)) for v in me.vertices],[tuple(q.vertices) for q in me.polygons],m)
 @near(.0005)
 def cup(p):      # what holds the ball: a soft skirt out of the plate, a gutter for the ring, the dark hollow under the glass; an ochre mark dead ahead. What the ball shows: adapters/godot/sea_ball.gd
-    M=T(*CUP)@UP; r1=RING[1][0]; z=RING[1][1]; lathe('cup',[(-.100,r1+.0150),(-.084,r1+.0142),(-.073,r1+.0115),(-.062,r1+.0080),(z-.004,r1+.0060),(z+.0010,r1+.0044),(z+.0018,r1+.0026),(z-.0002,r1+.0011),(z-.008,r1+.0008),(z-.013,r1+.0006)],p['frame'],M,n=120,k=44)
-    R_=cb.BALL_R-.0012; a=np.linspace(math.asin(.0585/R_),math.pi/2,14); lathe('cup_in',np.concatenate([[(z-.0125,r1+.001),(z-.0125,.0885),(-.0560,.0880)],np.stack([-R_*np.sin(a),np.maximum(R_*np.cos(a),.0008)],1)]),p['graph'],M,n=72,smooth=False)
+    M=T(*CUP)@UP; r1=RING[1][0]; z=RING[1][1]; lathe('cup',[(-.100*BIG,r1+.0150),(-.084*BIG,r1+.0142),(-.073*BIG,r1+.0115),(-.062*BIG,r1+.0080),(z-.004,r1+.0060),(z+.0010,r1+.0044),(z+.0018,r1+.0026),(z-.0002,r1+.0011),(z-.008,r1+.0008),(z-.013,r1+.0006)],p['frame'],M,n=120,k=44)
+    R_=cb.BALL_R-.0012; h_=.066*BIG; a=np.linspace(math.asin(.0585*BIG/R_),math.asin(h_/R_),8); lathe('cup_in',np.concatenate([[(z-.0125,r1+.001),(z-.0125,.0885*BIG),(-.0560*BIG,.0880*BIG)],np.stack([-R_*np.sin(a),R_*np.cos(a)],1),[(-h_,.0290*BIG)]]),p['graph'],M,n=72,smooth=False)
+    lathe('cup_ring',[(-h_-.004,.0290*BIG),(-h_+.0016,.0290*BIG),(-h_+.0026,.0275*BIG),(-h_+.0010,.0255*BIG),(-h_-.004,.0250*BIG)],p['brass'],M,n=48,k=12); lathe('cup_lens',[(-h_-.002,.0258*BIG),(-h_+.0005,.0200*BIG),(-h_+.0030,.0100*BIG),(-h_+.0036,.0005)],p['low'],M,n=40,k=12)      # the lamp that draws the small sea in light
     c=Vector(CUP); q=[c+Vector((r1+x,y,z+h)) for x,y,h in ((.0016,0,.0024),(.0085,-.0045,-.0030),(.0085,.0045,-.0030))]; mesh('cup_mark',q+[v+Vector((-.001,0,-.003)) for v in q],[(0,1,2),(0,3,4,1),(1,4,5,2),(2,5,3,0)],p['ochre'])
 LEVER=(.640,.072,-.158); PUSH=(.640,-.072,-.158); DIAL=(.652,0.,-.142); CALL=(.586,0.,-.1625);      # what moves on the console and turns about these points
 UP=Rt('Y',-90)      # a turned part stands upright
@@ -134,10 +135,8 @@ def drape(f,at,way,n,step,off):
         for _ in range(6): g=np.array([float(f(*(x+d))-f(*(x-d))) for d in np.eye(3)*.003])/.006; g-=side*np.dot(g,side); x=x-g*(float(f(*x))-off)/max(np.dot(g,g),.2)
         P.append(x.copy()); u=g/np.linalg.norm(g); t=t-u*np.dot(t,u); t/=np.linalg.norm(t); x=x+t*step
     return np.array(P)
-def shelf(th,r):      # a level place on the sill, at the angle th from ahead: where a mug stands
-    x,y=r*math.cos(th),r*math.sin(th); z=np.linspace(-.05,-.35,601); return x,y,float(z[np.argmax(cb.dash(np.full(601,x),np.full(601,y),z)<0)])
 def home(p):
-    """what makes it hers: a blanket over one end of the sofa, a cushion on the other, a mug in its ring. They lie behind her and at her side; before her is only what she needs"""
+    """what makes it hers: a blanket over one end of the sofa, a cushion on the other. They lie behind her; before her is only what she needs (Gary: "Mug can go")"""
     far=1 if kit.ERR<.005 else 2 if kit.ERR<.03 else 4; n,step,w=60//far+1,.0250*far,20//far+1; R=[]; f=lambda x,y,z: np.minimum(cb.sofa(x,y,z),cb.sofa_shell(x,y,z))
     for u in np.linspace(-.21,.21,w):      # it lies over the back of the seat, one end before it and one behind
         th=math.radians(127)+u/.86; o=np.array([math.cos(th),math.sin(th),0]); R.append(drape(f,o*(.560+.010*math.sin(u*31))+np.array([0,0,cb.Z0-.075+.012*math.sin(u*23+1)]),o,n,step,.0150+.0045*math.sin(u*40+.6)))
@@ -147,13 +146,13 @@ def home(p):
         for i in np.flatnonzero(band==k): b=len(V); V+=[*R[:,i],*R[:,i+1]]; Q+=[(b+j,b+j+1,b+j+1+w,b+j+w) for j in range(w-1)]
         mesh('rug',V,Q,p[m])
     th=math.radians(-124); o=Vector((math.cos(th),math.sin(th),0)); n=(o*.93+Vector((0,0,-.36))).normalized(); y=Vector((-o.y,o.x,0)); M=Matrix((n,y,n.cross(y))).transposed().to_4x4(); M.translation=o*.800+Vector((0,0,cb.Z0+.150)); near(.0015)(ball)('pillow',(.060,.165,.135),p['wool'],M@Rt('X',9),e=2.7,n=64)
-    th=math.radians(-49); x,y,h=shelf(th,.945); M=T(x,y,h)@UP; L=Vector((x,y,h)); a=Vector((math.sin(.4),math.cos(.4),0)); n6=near(.0006)
-    n6(lathe)('mug',[(-.004,.0335),(.000,.0360),(.006,.0372),(.070,.0378),(.0745,.0386),(.0760,.0378),(.0745,.0362),(.066,.0352),(.012,.0345),(.008,.030),(.008,.001)],p['cream'],M,n=48,k=60); n6(tube)('mug_ear',[L+a*r+Vector((0,0,z)) for r,z in ((.036,.060),(.058,.056),(.061,.034),(.036,.018))],.0042,p['cream'],n=12,k=20)
-    for r,t,z,m in ((.0379,.0016,.0752,'frame'),(.0405,.0052,.0045,'wood')): n6(torus)('mug_ring',r,t,p[m],T(x,y,h+z)@Rt('Y',90),k=10,n=48)
-    n6(lathe)('tea',[(.058,.0350),(.0581,.001)],p['plate'],M,n=32,smooth=False)
 def charm(p):
-    """what the child found and hung up: a scallop on a thread; it swings with the sub"""
-    import kit; e_=kit.ERR; kit.ERR=0. if e_<.005 else e_*.2; h=Vector(HOOK); bar([h,h-Vector((0,0,.046))],.0013,p['ochre'],n=5,k=3); ball('bead',(.009,.009,.008),p['wood'],T(h.x,h.y,h.z-.048),n=14); R=[]; f=np.linspace(-1,1,29); rib=np.cos(f*7*math.pi)      # seven ribs, a scalloped rim, two small ears at the hinge
+    """the thread and its bead, on a small brass crook that stands on the sill: what she finds hangs here. The shell is a part of its own, so that another can take its place (Gary, 28 Dec 2026: "can be replaced with newer shells she picks up along the way")"""
+    h=Vector(HOOK); near(.0002)(tube)('thread',[h,h-Vector((0,0,.046))],.0013,p['ochre'],n=5,k=3); near(.0002)(ball)('bead',(.009,.009,.008),p['wood'],T(h.x,h.y,h.z-.048),n=14)
+def crook(p): h=Vector(HOOK); near(.0004)(tube)('crook',[(.806,-.508,-.300),(.803,-.506,-.16),(.799,-.501,.02),(.793,-.488,.088),(.783,-.462,.112),h+Vector((.002,-.006,.008)),h+Vector((0,.002,-.003))],.0040,p['brass'],n=14,k=60); near(.0004)(lathe)('crook_foot',[(-.02,.014),(.004,.014),(.008,.011),(.011,.0060),(.012,.0040)],p['brass'],T(.806,-.508,-.279)@UP,n=28,k=12)
+def keepsake(p):
+    """the first one: a scallop with seven ribs, a wavy rim and two small ears at the hinge"""
+    import kit; e_=kit.ERR; kit.ERR=0. if e_<.005 else e_*.2; h=Vector(HOOK); R=[]; f=np.linspace(-1,1,29); rib=np.cos(f*7*math.pi)
     for r,sg in [(r,-1) for r in (.03,.3,.6,.85,1.)]+[(r,1) for r in (.7,.03)]:
         a=f*1.15; e=r*.056*(1+.05*rib*r-.12*np.abs(f)**3); w=.013*math.sqrt(max(1-r*r,0))+(.0032*rib*r if sg<0 else 0); R.append(np.stack([h.x+sg*w*np.ones(29),h.y+np.sin(a)*e,h.z-.060-np.cos(a)*e],1))
     V,F=grid(A(R),False); mesh('scallop',V,F,p['shellpink']); ball('scallop',(.005,.017,.006),p['shellpink'],T(h.x,h.y,h.z-.061),e=3,n=12); kit.ERR=e_
@@ -180,12 +179,14 @@ def room(k):      # what was made since then belongs to the ball, which turns in
         if not o.get('node'): o['node']='room'
 _c=Vector(ch.PORT); _e=_c.cross(Vector((0,1,0))); _e=_e if _e.x>0 else -_e
 HINGE=_c*(math.sqrt(ch.R**2-ch.PORT_R**2)-.018)+_e*(ch.PORT_R+.020)      # the floor lid hangs on the front edge of the way in and swings down and forward 110 degrees: there the hull ends, behind it the lid would hit the body (swing.py)
+def rest(p,k):      # an armrest on its spring: the pad, and the brass rod that slides in the wooden arm
+    h=T(cb.DRIVER[0]+cb.REST[0],(1,-1)[k]*cb.REST[1],cb.Z0+cb.REST[2][k]); V,F=RAW['rest'] if 'rest' in RAW else cb.build('rest'); RAW['rest']=V,F; mesh('rest',V[:3],[[0,1,2]],p['linen']).matrix_world=h; lathe('rest_rod',[(-.135,.001),(-.135,.0070),(-.052,.0070),(-.050,.017),(-.036,.021),(-.034,.001)],p['brass'],h@UP,n=20,k=10)
 def cabin(p):
     """everything she lives with: sizes and reasons in cabin.py"""
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     k_=len(OUT); fl=ball('floor',(.86,.86,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
-    form('pilot',p['linen']); form('pilot_shell',p['frame']); form('sofa',p['linen']); form('sofa_base',p['frame']); form('sofa_shell',p['frame']); node('flap',lambda: form('sofa_flap',p['linen']))
-    form('dash',p['hide']); form('rail',p['wood']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); plate(p); node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('call',lambda: call(p)); node('needle',lambda: needle(p)); dial(p); signs(p); near(.0004)(seats)(p); boot(p); home(p); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
+    form('pilot',p['linen']); form('pilot_shell',p['board']); form('pilot_foot',p['frame']); form('mat_',p['hide']); [node('rest_'+'lr'[k],lambda: rest(p,k)) for k in (0,1)]; form('sofa',p['linen']); form('sofa_base',p['frame']); form('sofa_shell',p['frame']); node('flap',lambda: form('sofa_flap',p['linen']))
+    form('dash',p['hide']); form('rail',p['board']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); node('keepsake',lambda: keepsake(p)); crook(p); plate(p); node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('call',lambda: call(p)); node('needle',lambda: needle(p)); dial(p); signs(p); near(.0004)(seats)(p); boot(p); home(p);
     q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.876+.055*e)*np.cos(q),(.876+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):

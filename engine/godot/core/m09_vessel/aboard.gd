@@ -14,6 +14,7 @@ const RoundHull := preload("res://core/m09_vessel/round_hull.gd")
 const REACH := 5.5            # m from her eye to the door: wherever she is within 4.8 m of the hull, since it turns its nose to her and the door lies behind its middle
 const EYE_UP := 0.62          # seated eye over the seat (body_act SEAT_EYE_UP)
 const EYE_FWD := 0.06
+const FEET_IN := 0.25         # her feet stand this much closer together than on a stool, or her knees lean on what holds lever and stick (tools/ship_fit.gd)
 const UNDER := 0.85           # m: her eye this far under the ring before she goes up (she lies flat there: shallow water leaves 1.5 m under the door)
 const PATH_SPEED := 1.45      # m/s along the curve, in and out: nobody likes to wait
 const MEET := 2.2             # m/s the ship comes to meet her with at most
@@ -74,7 +75,7 @@ func feet(side_of: Callable) -> Array:      # side_of(seat, side) -> where her f
 	var f: Transform3D = cabin(); var out := []
 	for s: float in [-1.0, 1.0]:
 		var p: Vector3 = f.affine_inverse() * (side_of.call(seat_xf(), s) as Vector3)
-		p.y = maxf(p.y, float(vessel.rec.seats[seat].feet_y) + 0.065); out.append(f * p)
+		p.x = lerpf(p.x, _v(vessel.rec.seats[seat].at).x, FEET_IN); p.y = maxf(p.y, float(vessel.rec.seats[seat].feet_y) + 0.065); out.append(f * p)
 	return out
 
 ## how much of the seated pose she has (0 swimming .. 1 seated)

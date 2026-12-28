@@ -113,16 +113,17 @@ func _lid(dt: float) -> void:
 	if a.perch == "sits": st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
 	var l = v.cockpit.lens
 	if l != null:      # what comes up on her left screen while he sits (fault "astray": the picture is taken from the ship's nose)
-		if fault == "astray": l._cam.global_transform = v.frame()
+		var fd: Dictionary = v.cockpit.feed
+		if fault == "astray": fd.eye = v.frame()
 		if fault == "borrowed" and l.k > 0.0: l._cam.attributes = g.world_root.cam_attr      # (her camera's exposure brings her wide angle and her near end with it)
 		if fault == "twosuns": l._sun.layers = 1 << (SeaFloorMap.MOVER_LAYER - 1)      # (as it was once: moved there with all that moves)
 		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
-		if l.k > 0.0: st.wide = maxf(st.get("wide", 0.0), l._cam.fov); st.nigh = minf(st.get("nigh", 9.0), l._cam.near); st.long = minf(st.get("long", 99.0), l._cam.fov)
+		if fd.live and l.drawn > 0: var own_: float = rad_to_deg(2.0 * atan(12.0 / l._own.frustum_focal_length)) if l._cam.attributes == l._own else l._cam.fov; st.wide = maxf(st.get("wide", 0.0), own_); st.nigh = minf(st.get("nigh", 9.0), l._own.frustum_near if l._cam.attributes == l._own else 0.02); st.long = minf(st.get("long", 99.0), fd.wide)
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
-			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())))
-		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position) < 0.21)
-		if l.k > 0.0: st.on = st.get("on", 0.0) + dt; st.longest = maxf(st.get("longest", 0.0), l._open)
-		elif l._sun.visible or l._vp.render_target_update_mode != SubViewport.UPDATE_DISABLED: st.idle = st.get("idle", 0) + 1
+			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); var fr: Array = v.rec.dish_free; var w := fposmod(atan2(-d.x, -d.z), TAU) / TAU * fr.size(); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())) - lerpf(fr[int(w) % fr.size()], fr[(int(w) + 1) % fr.size()], w - int(w)))
+		if l.k > 0.9 and fd.looks == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-fd.eye.basis.z).angle_to(fd.at - fd.eye.origin) < 0.21)
+		if v.cockpit.feed.live: st.on = st.get("on", 0.0) + dt
+		elif l._since > 0.2 and l._sun.visible: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
 func _seat_now() -> void:
@@ -203,7 +204,7 @@ func _after(_n: int) -> void:
 			if t < 1.45: st.closed = her.hands.holds("L") and her.hands.holds("R")
 			for k in v._busy: if v._busy[k].done >= 0.0: st.miss = maxf(st.get("miss", 0.0), her.hands.miss[k]); st.touch = maxf(st.get("touch", 0.0), v._busy[k].done)
 	if c.kind in ["hands", "lid"]: _touch()
-	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), v._tip.length())
+	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), minf(absf(v.handles.lever.x), v.handles.stick.length()))
 	if v.cockpit._near.size() > 0: st.line = maxf(st.get("line", 0.0), v.cockpit._near[0])
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
@@ -258,15 +259,15 @@ func _judge() -> void:
 			ok(at.call("up", 24.0) < 2.5 and at.call("away", 24.0) < 7.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 24.0), at.call("away", 24.0)])
 			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
 			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
-			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
+			var l = v.cockpit.lens; ok(l != null and l.drawn > 0 and l.drawn <= st.get("on", 0.0) * 8.0 + 2 and st.get("idle", 0) == 0, n + ": it is drawn %d times in %.1f s, 8 a second at most, and never while it rests" % [l.drawn if l != null else -1, st.get("on", 0.0)])
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
-			ok(st.get("wide", 99.0) < 36.0 and st.get("long", 99.0) < 20.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, then %.0f as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
-			ok(st.get("steep", 99.0) < 22.0, n + ": he looks only at what the roof does not hide, %.0f degrees below level at the steepest" % st.get("steep", 99.0))
+			ok(st.get("wide", 99.0) < 38.0 and st.get("long", 99.0) < 34.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, %.0f across as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
+			ok(st.get("steep", 99.0) < 0.0, n + ": he looks only at what the roof does not hide, %.0f degrees over its edge at the least" % -st.get("steep", -99.0))
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
 			var turn := func(q: String) -> float: var b2: Basis = v._part[q].basis; var r2: Quaternion = b2.get_rotation_quaternion(); return wrapf(-r2.get_angle() * signf(r2.get_axis().dot(k.axis)), 0.0, TAU) if r2.get_angle() > 1e-4 else 0.0
-			if v._part.has("deep"): ok(absf(turn.call("deep") - k.turn_of(k.depth)) < 0.03 and absf(turn.call("ground") - k.turn_of(k.depth + k.under)) < 0.03, n + ": the gauge's needles stand at %.1f m for her and %.1f m for the ground" % [k.depth, k.depth + k.under])
+			if v._part.has("deep"): ok(absf(turn.call("deep") - k.turn_of(k.depth)) < 0.03, n + ": the gauge's needle stands at %.1f m" % k.depth)
 			ok(absf(at.call(-15.0, -10.0) + 10.0) < 0.05 and absf(at.call(15.0, -10.0) + 20.0) < 0.05, n + ": the block is on the map at her left, not at her right (%.1f, %.1f)" % [at.call(-15.0, -10.0), at.call(15.0, -10.0)])
 			ok(absf(at.call(0.0, 15.0)) < 0.05, n + ": a pillar higher than the hull is no hole in the map (%.1f)" % at.call(0.0, 15.0))
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)
@@ -278,7 +279,7 @@ func _judge() -> void:
 				if q is MeshInstance3D:
 					for c4 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 						var p4: Vector3 = x * (q.transform * Vector3(c4.x * v.rec.screens.size[0] * 0.5, c4.y * v.rec.screens.size[1] * 0.5, 0)); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
-			ok(out_ < 0.95, n + ": both screens are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
+			ok(out_ < 0.95, n + ": all her displays are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
 			for h in v.rec.seats[0].hands: var p4: Vector3 = x * Vector3(h[0], h[1], h[2]); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
 			ok(out_ < 0.98, n + ": both hands are in the picture (%.0f %%)" % (out_ * 100.0))
 			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_ring(v.frame())
