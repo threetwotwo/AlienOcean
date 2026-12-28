@@ -211,8 +211,8 @@ float alto_d(vec2 p) {      // a thin sheet that the air's slow waves have broke
 	float big = fbm(p / (u.alto.z * 17.0) + u.alto.w, 4); float patch_ = smoothstep(0.62 - 0.45 * u.alto.y, 0.92 - 0.45 * u.alto.y, big);
 	if (patch_ <= 0.0) return 0.0;
 	vec2 q = rot(0.6) * p / u.alto.z; vec2 w = vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5; q += 1.1 * w; q *= vec2(1.0, 0.7);
-	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.16 * (n2(q * 4.5) - 0.5);
-	return patch_ * smoothstep(0.86 - 0.42 * patch_, 1.12 - 0.32 * patch_, x);
+	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.75 * (fbm(q * 3.1 + 11.0, 5) - 0.5);
+	return patch_ * smoothstep(0.86 - 0.46 * patch_, 1.26 - 0.26 * patch_, x);
 }
 vec4 high(vec3 d, float h, bool ci) {
 	float amt = ci ? u.cirrus.x : u.alto.x; if (amt <= 0.0 || d.y < 0.002) return vec4(0, 0, 0, 1);
@@ -233,7 +233,7 @@ float deck_h(vec2 p) {      // broad hanging bodies first, smaller ones on them,
 // how much of a front stands over a place (1 = under it)
 float front(vec2 p, vec2 q) {
 	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
-	return smoothstep(-0.55, 0.95, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) + 0.7 * (bulge(q / u.deck.z * 2.9 + 5.0) - 0.6) + 0.5 * (fbm(q / u.deck.z * 4.0, 3) - 0.5));
+	return smoothstep(-0.9, 2.0, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) + 0.7 * (bulge(q / u.deck.z * 2.9 + 5.0) - 0.6) + 1.3 * (fbm(q / u.deck.z * 3.2, 5) - 0.5));
 }
 vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
 	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
@@ -247,10 +247,10 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 	if (u.deck2.w > 0.0) {      // a front: a line over the sea, the deck behind it; how far over our heads it has come = deck2.w (.5 = right above)
 		cov *= front(p, q);
 	}
-	float edge = 1.0 - cov, body = smoothstep(edge * 0.95 - 0.10, edge * 0.95 + 0.22, x); if (body <= 0.0) return vec4(0, 0, 0, 1);
+	float edge = 1.0 - cov, body = smoothstep(edge * 0.95 - 0.10, edge * 0.95 + 0.22, x + 0.55 * edge * (1.0 - far) * (fbm(q / u.deck.z * 7.0 + 3.0, 5) - 0.5)); if (body <= 0.0) return vec4(0, 0, 0, 1);
 	float tau = u.deck.y * body * mix(0.35, 1.75, x) , T = exp(-tau * 1.2);
 	float thick = tau / max(u.deck.y, 1e-3); vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) * (1.0 + 2.0 * d.y) / 3.0;
-	L *= exp(-u.deck.w * 1.5 * (thick - 0.9) - 0.95 * shelf);                      // thick lumps dark, thin seams light
+	L *= exp(-u.deck.w * 1.5 * max(thick - 0.9, -0.35) - 0.95 * shelf);                      // thick lumps dark, thin seams light
 	vec2 e = vec2(0.0); for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
 		vec3 s = u.src[n].xyz; float b = deck_h(q + s.xz / max(length(s.xz), 0.1) * u.deck.z * 0.14);
 		float rim = clamp((x - b) * 5.0, -0.6, 1.0), low = 1.0 - smoothstep(0.10, 0.45, s.y);
