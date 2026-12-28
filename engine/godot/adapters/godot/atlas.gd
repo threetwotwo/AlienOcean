@@ -71,10 +71,26 @@ func pass_on(p: Vector3) -> void: mind.pass_on(p)
 var quiet := 0.0                  # 1 = the water's small play in his ears is held back while he scans
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
+## All that is drawn of him, as two steps left it. The game steps 60 times a second and draws when it can (22 to 50 pictures on the Mac), so everything is drawn between them, as his place is; until
+## 28 Dec 2026 his ears, eye and hands were drawn as the last step left them: at uneven pictures they went on by one step here and by three there, and shook against his body.
+var pose0 := {}; var pose1 := {}; var smooth := true
+func _keep() -> void:
+	pose0 = pose1; pose1 = {"blade": [mind.blade[0], mind.blade[1]], "live": [mind.ears.live[0] * (1.0 - 0.8 * quiet), mind.ears.live[1] * (1.0 - 0.8 * quiet)], "bend": [mind.bend[0], mind.bend[1]], "lids": mind.lids, "eye": mind.eye, "arms": mind.arms, "work": mind.work, "show_": mind.show_, "tuck": mind.laid * (1.0 - mind.ears.breath), "glad": mind.show_ if meets.find != null else 0.0}
+	if pose0.is_empty(): pose0 = pose1
+func now_all() -> Dictionary: var o := pose1.duplicate(); o.at = now_; return o
+## f: 0 = the last step but one, 1 = the last one
+func between(f: float) -> Dictionary:
+	if pose1.is_empty(): _keep()
+	var o := {"at": was.interpolate_with(now_, f)}; if not smooth: f = 1.0
+	for k: String in pose1:
+		if pose1[k] is Array: o[k] = [lerp(pose0[k][0], pose1[k][0], f), lerp(pose0[k][1], pose1[k][1], f)]
+		else: o[k] = lerp(pose0[k], pose1[k], f)
+	return o
+
 func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}, fish := {}) -> void:
 	mind.now = now
 	if meets.step(dt, flight, mind, her, fish, world):      # a new species: until he has shown it to her nothing else flies him
-		mind.ears.step(dt, flight, now, 1.0, 0.0); quiet = minf(1.0, quiet + dt / 0.25); was = now_; now_ = meets.find.xform; return
+		mind.ears.step(dt, flight, now, 1.0, 0.0); quiet = minf(1.0, quiet + dt / 0.25); was = now_; now_ = meets.find.xform; _keep(); return
 	quiet = maxf(0.0, quiet - dt / 0.6); mind.step(dt, flight, her, finds, world)
 	if not pad.is_empty() and is_instance_valid(ship): pad.lean = ship.pad_drawn().basis.orthonormalized()
 	if seat_.step(dt, flight, mind, pad, world, water_top):
@@ -82,10 +98,10 @@ func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vec
 		if not seat_.own: flight.face(dt, her, pad.vel, seat_.share())
 	else: flight.step(dt, her, world, water_top, now)
 	if flight.lost: start(her)
-	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
+	was = now_; now_ = Transform3D(flight.basis(), flight.pos); _keep()
 
 func _process(dt: float) -> void:
-	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var at := was.interpolate_with(now_, part)
+	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var k := between(part); var at: Transform3D = k.at
 	global_transform = seat_.drawn(at, ship.pad_drawn(), part) if seat_.held and is_instance_valid(ship) else at
 	var c := get_viewport().get_camera_3d()
 	if c != null:
@@ -93,8 +109,8 @@ func _process(dt: float) -> void:
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 		if lugs != null: lugs.visible = on < 2
-	pose(lods[on][1])
-	if not stand.is_empty(): pose(stand[1])
+	pose(lods[on][1], k)
+	if not stand.is_empty(): pose(stand[1], k)
 
 ## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
 func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
@@ -104,13 +120,13 @@ var feed_ := Feed.new()
 func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_drawn(), mind, aboard)
 
 ## the numbers of the mind on one body
-func pose(r: Rig) -> void:
-	for i in 2: var e: Vector3 = mind.ears.live[i] * (1.0 - 0.8 * quiet); r.blade("l" if i == 0 else "r", maxf(mind.blade[i].x + e.x, -1.5), mind.blade[i].y + e.y, maxf(mind.bend[i] + e.z, -34.0 if mind.blade[i].x > 14.0 else -2.0), mind.laid * (1.0 - mind.ears.breath))      # (the tips only turn in once the wing is up, clear of his cheeks)
-	r.lids(mind.lids.x, mind.lids.y)
+func pose(r: Rig, k := {}) -> void:
+	if k.is_empty(): _keep(); k = between(1.0)
+	for i in 2: var e: Vector3 = k.live[i]; var b: Vector2 = k.blade[i]; r.blade("l" if i == 0 else "r", maxf(b.x + e.x, -1.5), b.y + e.y, maxf(k.bend[i] + e.z, -34.0 if b.x > 14.0 else -2.0), k.tuck)      # (the tips only turn in once the wing is up, clear of his cheeks)
+	r.lids(k.lids.x, k.lids.y); var glad: float = k.glad      # a new species: his hands can't rest
 	var l := {}; var h := {}
-	for k: String in Rig.READY:
-		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))
-	var glad: float = mind.show_ if meets.find != null else 0.0      # a new species: his hands can't rest
-	l.turn += 16.0 * mind.work * sin(t * 1.7); l.nod += 5.0 * mind.work * sin(t * 1.1); l.open += 7.0 * mind.work * sin(t * 2.3); h.turn += 10.0 * mind.show_ * sin(t * 1.9); h.nod += 6.0 * glad * sin(t * 2.6); h.open += 9.0 * glad * maxf(0.0, sin(t * 3.1))      # careful hands, never quite still
-	r.arms(mind.arms, l, h)
-	r.turn("eye", Basis(Vector3.UP, mind.eye.x) * Basis(Vector3.RIGHT, mind.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))
+	for q: String in Rig.READY:
+		l[q] = lerpf(Rig.READY[q], Rig.REACH_OUT[q], k.work); h[q] = lerpf(Rig.READY[q], Rig.HOLD_UP[q], maxf(k.show_, k.work * 0.6))
+	l.turn += 16.0 * k.work * sin(t * 1.7); l.nod += 5.0 * k.work * sin(t * 1.1); l.open += 7.0 * k.work * sin(t * 2.3); h.turn += 10.0 * k.show_ * sin(t * 1.9); h.nod += 6.0 * glad * sin(t * 2.6); h.open += 9.0 * glad * maxf(0.0, sin(t * 3.1))      # careful hands, never quite still
+	r.arms(k.arms, l, h)
+	r.turn("eye", Basis(Vector3.UP, k.eye.x) * Basis(Vector3.RIGHT, k.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))

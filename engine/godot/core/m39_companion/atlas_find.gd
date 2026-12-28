@@ -37,6 +37,12 @@ func start(from: Vector3, face: Vector3, fish: Dictionary, her: Vector3, place: 
 	if joy_at.is_finite(): _off = joy_at - place
 	_turned(Vector3(0, 0, -1)); _out()
 
+## In play he begins out of whatever he was doing: how he stood, leaned and looked, and how fast each of it moved. Call it right after start(). (Without it he snapped upright, 17 degrees within one step.)
+func from(f, mind) -> void:
+	vel = f.vel; _yaw = f.yaw; _yv = f.yaw_v; _pitch = f.pitch; _pv = f.pitch_v; _roll = wrapf(f.roll, -PI, PI); _rv = f.roll_v; _lid = mind.lids; eye = mind.eye; arms = mind.arms; spin = mind.spin
+	for i in 2: _b[i] = mind.blade[i]; _bv[i] = mind.blade_v[i]; _tip[i] = mind.bend[i]
+	xform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, _roll), pos); _out()
+
 func step(dt: float, fish: Dictionary, her: Vector3) -> void:
 	_left += dt
 	while _left >= H - 1e-7: _left -= H; _tick(fish, her)
@@ -49,6 +55,9 @@ func show_at(p: Vector3) -> void: _show = p
 func yaw() -> float: return _yaw
 func yaw_v() -> float: return _yv
 func pitch() -> float: return _pitch
+func pitch_v() -> float: return _pv
+func roll_v() -> float: return _rv
+func blade_v(i: int) -> Vector2: return _bv[i]
 func roll() -> float: return _roll
 func lasts(b: int) -> float: return scan_s if b == SCAN else LASTS[b]
 static func _bow(u: float) -> float: return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
@@ -61,7 +70,7 @@ func _tick(fish: Dictionary, her: Vector3) -> void:
 	spun = 0.0; var to_f := (f - _from).normalized(); var e := [Vector2(3, 0), Vector2(3, 0)]; var ew := 11.0; var ed := 0.62; var tip := 0.0; var lid := Vector2(8, 4); var lean := 0.0; var turn := 10.0
 	match beat:
 		NOTICE:      # the start back is over in a fifth of a second, then nothing moves
-			goal = _from - to_f * 0.075 + Vector3.UP * 0.025; w = 17.0; e = [Vector2(70, -10), Vector2(62, -10) if t > 0.11 else _b[1]]; ew = 24.0; ed = 0.55; lid = Vector2(0, 0); turn = 13.0
+			goal = _from - to_f * 0.075 + Vector3.UP * 0.025; w = 17.0; e = [Vector2(70, -10), Vector2(62, -10) if t > 0.11 else _b[1]]; ew = lerpf(8.0, 24.0, smoothstep(0.0, 0.09, t)); ed = 0.55; lid = Vector2(0, 0); turn = 13.0
 		TELL:
 			var hop := sin(PI * clampf((t - 0.14) / 0.28, 0.0, 1.0)) + 0.6 * sin(PI * clampf((t - 0.44) / 0.24, 0.0, 1.0)); goal = _from + Vector3.UP * 0.11 * hop; w = 19.0; damp = 0.8; turn = 13.5
 			on = her if t < 0.50 else f; e = [Vector2(56, 0), Vector2(56, 0)]; ew = 20.0; lid = Vector2(1, 3)

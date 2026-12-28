@@ -26,14 +26,14 @@ class Balls:      # rock and coral as balls
 		return {}
 
 const EYES := Vector3(0, -4, 0)
-func visit(hz: int, balls: Array, drift: Vector3, flees: float, leaves: float, secs := 40.0) -> Dictionary:
+func visit(hz: int, balls: Array, drift: Vector3, flees: float, leaves: float, secs := 40.0, roll := 0.0) -> Dictionary:
 	var w := Balls.new(); w.all = balls; var none := Balls.new(); var f := Flight.new(); var m := Mind.new(); var k := Meets.new(); var dt := 1.0 / hz; var last := EYES; var o := {"events": [], "gap": INF, "fish": INF, "her": INF, "jump": 0.0, "turn": 0.0, "t": {}, "sight": INF, "busy_end": false, "show": Vector3.ZERO, "p": Vector3.ZERO}
 	f.place(f.seat({"pos": EYES, "yaw": 0.0}, 1.0)); var v0 := Vector3.ZERO; var b0: Basis = f.basis()
 	for i in int(secs * hz):
 		var t := i * dt; var p := EYES + Vector3(0, 0, 1) * 1.6 * maxf(0.0, t - leaves); var her := {"pos": p, "vel": (p - last) / dt, "yaw": 0.0, "look": Vector3(0, 0, -1), "cam": p + Vector3(0, 0.7, 2.6), "busy": false}; last = p
 		var fp := Vector3(0.5, -4.1, -2.6) + drift * minf(maxf(0.0, t - 3.0), 5.0) + Vector3(0, 0.02 * sin(t * 1.3), 0) + (Vector3(-2.5, 0, -1) * (t - flees) if t > flees else Vector3.ZERO)
 		var fish := {"id": "a", "species": "snapper", "pos": fp, "head": Vector3(1, 0, 0.2).normalized(), "long": 0.24, "calm": 0.1 if t > flees and t < flees + 2.0 else 1.0}
-		if absf(t - 3.0) < dt * 0.5: k.met("snapper", "a")
+		if absf(t - 3.0) < dt * 0.5: k.met("snapper", "a"); f.roll = roll; b0 = f.basis(); o.w0 = 0.0
 		if fault == "stubborn" and k.busy(): her.vel = Vector3.ZERO; her.pos = EYES
 		if fault == "forgets": k.known.clear()
 		var on := k.step(dt, f, m, her, fish if fp.distance_to(EYES) < 9.0 else {}, none if fault == "blind" else w)
@@ -45,6 +45,10 @@ func visit(hz: int, balls: Array, drift: Vector3, flees: float, leaves: float, s
 			if k.find.beat == Find.SCAN: o.sight = minf(o.sight, Geometry3D.get_closest_point_to_segment(f.pos, p, fp).distance_to(f.pos))
 			if absf(k.find.t - 2.0) < dt and k.find.beat == Find.SCAN: o.p = f.pos
 		if t > 1.0: o.jump = maxf(o.jump, (f.vel - v0).length() / dt); var b: Basis = f.basis(); o.turn = maxf(o.turn, b.get_rotation_quaternion().angle_to(b0.get_rotation_quaternion()) / dt)
+		if t > 1.0 and (k.busy() != o.busy_end or i == o.get("next", -1)):      # he takes over, he hands back: nothing may leap at the seam
+			if k.busy() != o.busy_end: o.next = i + 1
+			o.seam = maxf(o.get("seam", 0.0), absf(b0.get_rotation_quaternion().angle_to(f.basis().get_rotation_quaternion()) / dt - o.get("w0", 0.0))); o.ear = maxf(o.get("ear", 0.0), (m.blade[0] - o.get("e0", m.blade[0])).length()); o.tip = maxf(o.get("tip", 0.0), absf(m.bend[0] - o.get("p0", m.bend[0])))
+		o.w0 = b0.get_rotation_quaternion().angle_to(f.basis().get_rotation_quaternion()) / dt; o.e0 = m.blade[0]; o.p0 = m.bend[0]
 		v0 = f.vel; b0 = f.basis(); o.busy_end = on
 	o.knows = k.known.has("snapper"); o.waits = k.waits.size(); o.arms = m.arms; o.home = f.pos.distance_to(f.seat({"pos": last, "yaw": 0.0}, f.side)); return o
 
@@ -65,4 +69,5 @@ func _init() -> void:
 	o = visit(60, [], Vector3.ZERO, INF, 13.0); ok("M12 she swims off after the scan: it still counts", o.knows, str(o.events))
 	var cage := []; for i in 14: cage.append([Vector3(0.5, -4.1, -2.6) + Vector3(sin(TAU * i / 14.0) * 0.8, 0.1, cos(TAU * i / 14.0) * 0.8), 0.25])
 	o = visit(60, cage, Vector3.ZERO, INF, INF, 20.0); ok("M13 no room: he does not try, it waits", o.events == [] and o.waits == 1, str(o.events))
+	var lean := visit(60, [], Vector3.ZERO, INF, INF, 40.0, 0.45); ok("M14 begun in the middle of a turn, leaning: no leap when he takes over or hands back", lean.events.size() == 3 and lean.seam < 3.0 and lean.ear < 5.0 and lean.tip < 6.0, "turn changes by %.1f rad/s in a step, ears by %.1f, tips by %.1f degrees" % [lean.seam, lean.ear, lean.tip])
 	print("ATLAS MEETS ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(bad)

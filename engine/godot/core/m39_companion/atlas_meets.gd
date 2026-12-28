@@ -85,7 +85,7 @@ func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 	if not at.is_finite(): return false
 	species = fish.species; id = fish.id; done = false; _lost = 0.0; _gone = 0.0; _start = fish.pos; _at = fish.pos; _drift = Vector3.ZERO; _fish = fish
 	find = Find.new(); find.joy_at = up; find.bow = bow; find.scan_s = clampf(3.4 + 2.0 * fish.long, 3.4, 5.5)
-	find.start(f.pos, -f.basis().z, fish, her.pos, at, up, mind.blade.duplicate()); find.vel = f.vel; mind._to(mind.WITH); f.errand = null; events.append(["began", species]); return true
+	find.start(f.pos, -f.basis().z, fish, her.pos, at, up, mind.blade.duplicate()); find.from(f, mind); mind._to(mind.WITH); f.errand = null; events.append(["began", species]); return true
 
 ## how far the way swings out so that it stays clear of rock and of the animal; null = no such way
 func _way(a: Vector3, b: Vector3, fish: Vector3, world):
@@ -126,8 +126,8 @@ func _place_show(her: Dictionary, world) -> void:
 
 ## his flight and his mind are told what his body does, so that all who ask them (the ship's display, his jets, the water) hear the truth and he flies on from there
 func _give(f, mind) -> void:
-	f.push = find.push; f.pos = find.pos; f.vel = find.vel; f.yaw = find.yaw(); f.yaw_to = f.yaw; f.yaw_v = find.yaw_v(); f.pitch = find.pitch(); f.roll = find.roll(); f.pitch_v = 0.0; f.roll_v = 0.0; f.lost = false
-	for i in 2: mind.blade_v[i] = Vector2.ZERO; mind.blade[i] = find.blade[i]; mind.bend[i] = find.bend[i]
+	f.push = find.push; f.pos = find.pos; f.vel = find.vel; f.yaw = find.yaw(); f.yaw_to = f.yaw; f.yaw_v = find.yaw_v(); f.pitch = find.pitch(); f.roll = wrapf(find.roll(), -PI, PI); f.pitch_v = find.pitch_v(); f.roll_v = find.roll_v(); f.lost = false
+	for i in 2: mind.blade_v[i] = find.blade_v(i); mind.blade[i] = find.blade[i]; mind.bend[i] = find.bend[i]
 	mind.lids = find.lids; mind.lid = find.lids; mind.eye = find.eye; mind.arms = find.arms; mind.show_ = find.show_; mind.work = 0.0; mind.spin = find.spin; mind.gaze = "find"; mind.gaze_t = 0.4; mind.find = {"id": id, "pos": _at}; mind.sees = _at if not done else null; mind.feels = "curious" if not done else "happy"
 
 func _end(f, mind, why: String) -> void:
