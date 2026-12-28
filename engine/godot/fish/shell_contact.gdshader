@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode blend_mul, depth_draw_never, cull_disabled, specular_disabled, fog_disabled;
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 global uniform sampler2D god_rock_tex : filter_nearest, repeat_disable;      // what stands still, as the sun sees it (adapters/godot/rock_shade.gd)
 global uniform mat4 god_rock_vp;
 global uniform vec4 god_rock_o;
@@ -51,4 +52,4 @@ void fragment() {
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0; SPECULAR = 0.0; RADIANCE = vec4(0.0, 0.0, 0.0, 1.0); IRRADIANCE = vec4(stays, 1.0);      // (not EMISSION: the camera's exposure would darken it)
 	 lost = stays * (1.0 - sun) * edge;
 }
-void light() { if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT -= lost * ATTENUATION; }
+void light() { if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT -= lost * SUN_ATT(at); }

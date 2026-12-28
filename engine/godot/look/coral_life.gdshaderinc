@@ -88,6 +88,10 @@ const float THIN_LIT = 0.35;
 // (it comes out through the pale coat, too: with the coat glowing less, "reef_coral_lit", a pale mint's tips showed it as neon jade, 27 Dec)
 vec3 coral_life_thin(float nl, vec3 c) { return life_thin * (1.0 - 0.5 * reef_coral_lit) * life_w.y * clamp(0.45 - nl, 0.0, 1.0) * c * mix(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(0.8), min(reef_coral_lit, 1.0)); }
 
+// the sun that comes out on the far side of a thin plate or finger (thin: 1 = a few mm, 0 = a hand): it has gone through the living skin on both sides, so it wears the colony's own colour, deeper, whatever paint this side has (1.6 and the full colour twice: stained glass)
+uniform float life_through : hint_range(0.0, 2.0) = 0.70;
+vec3 coral_through(float nl, float thin) { vec3 m = life_mean.rgb; return life_through * thin * clamp(0.25 - nl, 0.0, 1.0) * m * mix(m / max(max(m.r, max(m.g, m.b)), 1e-3), vec3(0.8), 0.68); }
+
 // A brain coral's groove: the wall turned from the sun looks onto the wall across, a finger's breadth away and in the sun, and what that one sends on is most of its light: a deep plum. Without it that wall had only the
 // water's thin blue light, a sooty line under every ridge (two blind judges, 27 Dec). n, l: the skin's way and the sun's, u: the round head's own way there (all in the eye's frame): on the head's far side no wall is in the sun
 uniform float life_groove : hint_range(0.0, 4.0) = 1.2;
