@@ -815,45 +815,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "e895a6040020c38aa28504af61060ba0",
-   "bytes": 553532,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "acffca6e5a6a7f9fe85e4e1fd5726045",
+   "bytes": 555133,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "69b8e6ba6792d8b5d7a2f308d547f475",
-   "bytes": 554922,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "161850918ee9139fe22d154f2a02cbf1",
+   "bytes": 559623,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "6c2c0a1e659c53e3f9be6419a0185f24",
-   "bytes": 551778,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "f5a518cba0a74a0cb16003ce9e034f0c",
+   "bytes": 555692,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "dd69dcb8ca1d90da1eddb0963475fe2f",
-   "bytes": 479105,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "2f2921ad38cd9323ee839c95fd3b5bdc",
+   "bytes": 479458,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "93a076f226740c7d92b8e62b986bf7e4",
-   "bytes": 477286,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "99b24cb60caf5a203d987f9c0e2d7e19",
+   "bytes": 479489,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "675943e35c8dd642a2187ff7cc6583aa",
-   "bytes": 478604,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "b69a732d9285e9802ee2cfc1e346f5cd",
+   "bytes": 478510,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -44306,65 +44306,65 @@
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
-   "md5": "839bd55506477b45e8116359e3240659",
-   "bytes": 7263112,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "md5": "67eb3e8241e24492956e0756b6ac68b7",
+   "bytes": 9001792,
+   "store": "project files assets/creatures/shell/r2/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
-   "md5": "a23ffd5d251f47442bc59a07c749af7b",
-   "bytes": 721144,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "md5": "368c0a6a273fb16ddab5af6f08ca0880",
+   "bytes": 758364,
+   "store": "project files assets/creatures/shell/r2/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
-   "md5": "460ecea8582d522e9ef58f8ef0557c55",
-   "bytes": 391816,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "md5": "1aaf562be7eee3848c8e894dc572f56a",
+   "bytes": 435800,
+   "store": "project files assets/creatures/shell/r2/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
-   "md5": "94e27a7acb63808925a09bd16530fc91",
-   "bytes": 5608652,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "md5": "289688a92457b77851cd05cc2fbbbe14",
+   "bytes": 9653036,
+   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
-   "md5": "9a7ead6d49622b749bb91386e71cbe8a",
-   "bytes": 564480,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "md5": "73f2b3911521aebf5d42f4103b1b9b41",
+   "bytes": 566576,
+   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
-   "md5": "67ad49197c6deb45c4f0308656602e44",
-   "bytes": 312168,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "md5": "60a7089ec4ae448bee828e79154ddc7d",
+   "bytes": 312700,
+   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
-   "md5": "4f0704d15d5408dc8b05a787282547d4",
-   "bytes": 5969000,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "md5": "5872e3eae944d39a75b7c2068c089e4a",
+   "bytes": 10344152,
+   "store": "project files assets/creatures/shell/r2/harlequin_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py hymenocera_picta"
   },
   {
    "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD1.glb",
-   "md5": "58ad3f123965f0f53e5cd90e7eb52163",
-   "bytes": 551728,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "md5": "a64aeac4dea76f700b93036acc2469f2",
+   "bytes": 553512,
+   "store": "project files assets/creatures/shell/r2/harlequin_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py hymenocera_picta"
   },
   {
    "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD2.glb",
-   "md5": "e3dde252fee22689fbbcf35f25ab8f22",
-   "bytes": 301624,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "md5": "e430107b3e1da9b2d3cf3a8b5400c30a",
+   "bytes": 303360,
+   "store": "project files assets/creatures/shell/r2/harlequin_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py hymenocera_picta"
   },
   {
@@ -44387,6 +44387,48 @@
    "bytes": 395848,
    "store": "project files assets/creatures/shell/r1/sea_star.tar",
    "built_by": "creatures/shell/star.py fromia_monilis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/banded_shrimp/body.glb",
+   "md5": "1e0eb1d002fa7a837074a9602ecaf0bf",
+   "bytes": 11636812,
+   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD1.glb",
+   "md5": "5aa8542419ae2010c537906b74d5d52b",
+   "bytes": 554812,
+   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD2.glb",
+   "md5": "06fc578830aaf2bb49d6b3639b1d1bd2",
+   "bytes": 300940,
+   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
+   "md5": "0f2e523f626aadcb656edfe0dc0002fe",
+   "bytes": 8629648,
+   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD1.glb",
+   "md5": "84428902f4fcddfcf390fa47b45fc239",
+   "bytes": 571032,
+   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD2.glb",
+   "md5": "2726da0161ddce7ad3333c385be29590",
+   "bytes": 250340,
+   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
