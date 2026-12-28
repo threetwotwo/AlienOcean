@@ -11,7 +11,9 @@
 ##   L9 her breath is seen in her outline: at rest her shoulders rise by 25 mm or more against her hips with every breath, her breastbone by 15, and her elbows open (Gary: "I am not seeing the torso/chest/belly/shoulder? Move with breath")
 ##   L10 her small kicks have a job (Gary: "the girl should slowly sink and then that's when the little kicks fire"): at rest she sinks by 10 to 35 cm, no handful begins before she has sunk 2 cm, each brings her
 ##      up again, and after half a minute she is within 20 cm of where she was. On the ground none of it
-## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_life.gd      planted faults: AO_GIRL_BREATH=0 (L1, L4, L6 must fail), AO_GIRL_MOMENTS=0 (L6), AO_GIRL_SINKS=0 (L10)
+##   L11 calm hands (Gary, on the second film: "the hand and fingers need to scully less, a bit calmer. also maybe lower the arms a bit"): at rest a hand goes 3 to 12 cm a second, about one sweep a breath, 18 to 26 cm
+##      under her shoulder; her wrists and fingers move, but slowly. And her breath is no bigger than 50 mm at her shoulders ("Breath too big now": 66)
+## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_life.gd      planted faults: AO_GIRL_BREATH=0 (L1, L4, L6 must fail), AO_GIRL_MOMENTS=0 (L6), AO_GIRL_SINKS=0 (L10), AO_GIRL_CALM=0 (L11)
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 class Water:
@@ -40,7 +42,7 @@ func _initialize() -> void:
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(20, 1, 20); cs.shape = bx; b.add_child(cs); b.position = Vector3(360, 3.9, 0); root.add_child(b)
 	for i in WAYS.size():
 		var g := ActorRig.new(); root.add_child(g); var land: bool = WAYS[i] == "land"; g.spawn(Vector3(ALL.find(WAYS[i]) * 60.0, 4.45 if land else -60.0, 0), not land)
-		girls[WAYS[i]] = {"rig": g, "u": -1.0, "at": [], "cyc": [], "deep": [], "moments": [], "was": "", "len": {}, "off": 0.0, "knock": 0.0, "hands": {}, "elbow": 0.0, "wrist": 0.0, "head": [], "miss": [], "caught": 0.0, "gone": -1.0, "set": -1.0, "busy": 0, "line": [], "high": [], "kick": [], "sag": [], "saw": -1.0}
+		girls[WAYS[i]] = {"rig": g, "u": -1.0, "at": [], "cyc": [], "deep": [], "moments": [], "calm": [], "was": "", "len": {}, "off": 0.0, "knock": 0.0, "hands": {}, "elbow": 0.0, "wrist": 0.0, "head": [], "miss": [], "caught": 0.0, "gone": -1.0, "set": -1.0, "busy": 0, "line": [], "high": [], "kick": [], "sag": [], "saw": -1.0}
 		if WAYS[i] == "off": g.brig.moments.only = "hand"
 		if WAYS[i] in ["fish", "ear", "reef"]: g.senses = load("res://adapters/godot/brain_senses.gd").new(); g.senses.tree = self
 
@@ -85,6 +87,8 @@ func _physics_process(dt: float) -> bool:
 		if n == "still" and t > 14.0:
 			var pv: Transform3D = s.pelvis; var up := pv.basis.y.normalized(); var hip: Vector3 = ((s.thigh_l as Transform3D).origin + (s.thigh_r as Transform3D).origin) * 0.5; var sh: Vector3 = ((s.upperarm_l as Transform3D).origin + (s.upperarm_r as Transform3D).origin) * 0.5
 			q.line.append([float(bo.breathPhase), (sh - hip).dot(up) * 1000.0, ((s.spine_03 as Transform3D) * Vector3(0, 0.032, -0.080) - hip).dot(up) * 1000.0, (s.lowerarm_l as Transform3D).origin.distance_to((s.lowerarm_r as Transform3D).origin) * 1000.0])
+			if m == "" and r.moments.arms.is_empty():      # (a small moment has her hands)
+				for sd: String in ["_l", "_r"]: var tw := Basis(Vector3.UP, g.body.motor.facing_yaw).inverse(); var fg: Array = r.hand_water.fingers.get(sd.right(1).to_upper(), [0, 0, 0]); q.calm.append([tw * ((s["hand" + sd] as Transform3D).origin - (s["upperarm" + sd] as Transform3D).origin), rad_to_deg(r.hand_water.bend[sd.right(1).to_upper()]), float(fg[2]), sd, t])
 			q.high.append(g.body.motor.swimmer.pos.y); q.kick.append(r.foot_water._left > 0.0); q.sag.append(g.body.motor.swimmer.rest_sag)
 		# ---- her arms
 		if n in ["still", "land", "off"] and t > 3.0 and (q.set < 0.0 or t < q.set + 1.5):      # (after that her strokes have her arms)
@@ -125,7 +129,16 @@ func _judge() -> void:
 			var sum := PackedFloat32Array(); sum.resize(12); var num := PackedFloat32Array(); num.resize(12); for l: Array in st.line: var b := int(float(l[0]) * 12.0) % 12; sum[b] += l[j]; num[b] += 1.0
 			var lo := INF; var hi := -INF; for b in 12: lo = minf(lo, sum[b] / maxf(num[b], 1.0)); hi = maxf(hi, sum[b] / maxf(num[b], 1.0))
 			got.append(hi - lo)
-		_say(got[0] >= 25.0 and got[1] >= 15.0 and got[2] >= 10.0, "L9 with a breath at rest her shoulders rise %.0f mm against her hips (25), her breastbone %.0f (15), her elbows open by %.0f (10)" % got)
+		_say(got[0] >= 25.0 and got[0] <= 50.0 and got[1] >= 15.0 and got[2] >= 10.0, "L9 with a breath at rest her shoulders rise %.0f mm against her hips (25 to 50), her breastbone %.0f (15), her elbows open by %.0f (10)" % got)
+		for sd: String in ["_l", "_r"]:
+			var c: Array = st.calm.filter(func(a: Array) -> bool: return a[3] == sd); var way := 0.0; var wr := 0.0; var fi := 0.0; var time := 0.0; var low := []; var ends := 0; var last: float = (c[0][0] as Vector3).x; var dir := 1.0
+			for i in range(1, c.size()):
+				low.append(-(c[i][0] as Vector3).y * 100.0); if float(c[i][4]) - float(c[i - 1][4]) > 0.03: last = (c[i][0] as Vector3).x; continue
+				way += (c[i][0] as Vector3).distance_to(c[i - 1][0]) * 100.0; wr += absf(c[i][1] - c[i - 1][1]); fi += absf(c[i][2] - c[i - 1][2]); time += 1.0 / 60.0; var x: float = (c[i][0] as Vector3).x
+				if (x - last) * dir > 0.0: last = x
+				elif absf(x - last) > 0.02: dir = -dir; last = x; ends += 1
+			low.sort(); var mid: float = low[low.size() / 2]; var a_breath := ends * 0.5 / time * 60.0 / _a_minute(st, 20.0, 50.0)
+			_say(way / time >= 3.0 and way / time <= 12.0 and a_breath >= 0.5 and a_breath <= 1.5 and mid >= 18.0 and mid <= 26.0 and wr / time <= 16.0 and wr / time >= 2.0 and fi / time <= 0.6 and fi / time >= 0.05, "L11 her hand%s at rest goes %.0f cm a second (3 to 12), %.1f sweeps a breath (0.5 to 1.5), %.0f cm under her shoulder (18 to 26), its wrist %.0f degrees a second (2 to 16), its fingers open and close by %.2f a second (0.05 to 0.6)" % [sd, way / time, a_breath, mid, wr / time, fi / time])
 		var hi: float = st.high.max(); var lo: float = st.high.min(); var early := 0; var many := 0; var back := 0; var at := -1
 		for i in range(1, st.kick.size()):
 			if st.kick[i] and not st.kick[i - 1]: many += 1; early += 1 if float(st.sag[i]) < 0.02 else 0; at = i

@@ -10,14 +10,14 @@ const BM := preload("res://core/m04_body/body_math.gd")
 const AHEAD := 0.14                    # s: her hand answers where the arm will be going so much later: it turns over before the arm does
 const SWEEP_V := 0.085                 # m/s of the wrist, in or out: from about here it is a sweep and not a drift
 const SMOOTH := 0.05                   # s: half life of the speed she feels in her wrist
-const BLADE := 0.72                    # rad: the palm's tilt to its way as she holds herself in place
+const BLADE := 0.62                    # rad: the palm's tilt to its way as she holds herself in place
 const NEAR := Vector2(0.10, 0.42)      # m over the sand: from y down her hand tilts less and less, from x it lies flat over it, ready to be set down
 const LEVEL := 0.75                    # how far the hand lies level then, though the forearm slopes
 const BACK := 0.70                     # rad the wrist bends back at most for it,
 const DOWN := 0.03                     # ... and toward the palm: a hand hanging down from its wrist is the limp hand
 const SET := 0.16                      # rad: and a little back at all times, the fingertips up, the heel of the hand on the water
-const SIDE := 0.36                     # rad: the hand goes ahead of its wrist, to the little finger's side on the way out, to the thumb's on the way in
-const SCOOP := 0.30                    # rad: and dips as it turns over
+const SIDE := 0.24                     # rad: the hand goes ahead of its wrist, to the little finger's side on the way out, to the thumb's on the way in
+const SCOOP := 0.18                    # rad: and dips as it turns over
 const ROUND := 0.10                    # s: half life of the blade's turning over
 const TAKE := Vector2(0.32, 0.22)      # s: half life of her hand's taking up this work, and of leaving it: coming off the sand it settles first
 const COME := 0.45                     # s: ... and only then does its blade follow its way
@@ -36,7 +36,7 @@ const WAY := [[0.0, 0.0, 0, 0.02, 0.95, 2], [0.12, 0.0, 0, 0.14, 0.26, 12], [0.3
 const INNER := 0.3                     # her inner hand, close before her chest, bends less until it lets go: its way turns under it
 ## as she holds herself in place: mid sweep, turning over: [curl, spread, cup]
 const HOLD := [0.22, 0.24, 11.0]
-const OVER := [0.02, 1.0, 0.0]
+const OVER := [0.09, 0.60, 4.0]         # (28 Dec 2026, Gary: "the hand and fingers need to scully less, a bit calmer": 0.02, 1.0, 0 before, her whole hand sprang open at each turn)
 const CAMBER := 11.0                   # deg: the fingers on the side the hand goes to lie higher, the last ones lower: the blade is a little twisted
 ## at speed with her arms at her sides: two fins
 const FIN_V := Vector2(1.0, 2.6)       # m/s: from x her hands lie long in the stream, from y in full
@@ -52,7 +52,7 @@ const FIN_LIVE := Vector2(0.09, 0.07)  # rad: they are never quite still: up and
 const GRACE := [-0.05, 0.03, 0.04, -0.08, 0.06]      # curl, index .. little finger, thumb: what each lies off the row while the hand does not press
 const FOLLOW := 0.42                   # curl per rad: how far a finger stays behind the wrist's turn,
 const AFTER := 0.050                   # s: and how much later each one comes than the one before
-const FEEL := 0.045                    # curl: at ease they are never still, each on its own slow wave, one after the other
+const FEEL := 0.032                    # curl: at ease they are never still, each on its own slow wave, one after the other
 const LINGER := 1.7                    # x: how much longer the row takes to open and to let go than fingers that press
 
 var fingers := {}                      # "L", "R" -> [how much of the hand is at work, curl, spread, cup (deg at the knuckles), camber (deg, + the little finger's side lower), each finger's own curl beside it [index .. little, thumb], how slowly they follow one another (x)]
