@@ -38,10 +38,19 @@ var _by := PackedInt32Array(); var _room := AABB(); var _listed := -1      # who
 var _folded := PackedInt32Array()      # who has not come to rest yet
 static var _mats := {}       # kind -> [ShaderMaterial per level]
 static var _meshes := {}
+static var _pulsing: Shader
 static var _foot: SphereMesh      # throws the shade under a fine crown (KINDS foot_shade)
 
 static func available(kind: String) -> bool:
 	return KINDS.has(kind) and ResourceLoader.exists(DIR % kind + FILES[0])
+
+## The skin's program. Only a kind that pulses gets the one with the pulse in it: that line names TIME, and Godot draws whatever does so in its vertex() twice in every picture, now and a picture ago.
+## Until 28 Dec 2026 every anemone and feather star was drawn twice for it (58 animals in the calm garden), and not one of those pulses.
+static func program(pulses: bool) -> Shader:
+	var plain: Shader = preload("res://look/soft_life.gdshader")
+	if not pulses: return plain
+	if _pulsing == null: _pulsing = Shader.new(); _pulsing.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define PULSES"); _pulsing.set_meta("made_from", plain.resource_path)
+	return _pulsing
 
 static func files_of(kind: String) -> Array: return FILES + ([CLOSE] if KINDS[kind].has("close") and ResourceLoader.exists(DIR % kind + CLOSE) else [])
 
@@ -52,7 +61,7 @@ static func _load(kind: String) -> void:
 	for i in files.size():
 		var scene: Node = (load(DIR % kind + files[i]) as PackedScene).instantiate()
 		gs.append((scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh); scene.free()
-		var m := ShaderMaterial.new(); m.shader = preload("res://look/soft_life.gdshader")
+		var m := ShaderMaterial.new(); m.shader = program(K.has("pulse"))
 		if i != 2:
 			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
