@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, rock thread): the cliff on the way out turns round and loses what hung on it
+- What you will see and why: `CHANGELOG.md` of the repository. `v8_head_isle_p3` = p2 without its cap and two fingers, for both places on the way (the Coral Trees keep p2). `sandboxes/calm_garden/way_out.json`: four big rocks instead of five, 288 fallen stones; sand `calm_garden_way_r3`, laid for the ground of PR 809.
+- `tools/rock_cast/isle_off.py` 0.2.0 (breaks named parts off a finished field; `--necks` lists what hangs on a thin neck in any rock), `cast.py` 0.2.0 (`--fields`), `sand_bank.py` 0.8.7 (`"over"` in the plan: when one stone changes, every drift away from it stays as it was). No shader changed.
+
 ## 0.6.0-dev (28 Dec 2026, rock thread): the big rocks on the way become one stone with the canyon's wall
 - What you will see: the rock beside the canyon's first wall has the wall's violet brown instead of an orange and green of its own; cliff, low rock and arch before it wear one warm brown, and the low rock before the cliff is no longer yellow green. Shapes and places are unchanged.
 - `world_dress/dress_cell.gd` COATS: `loam` with its quiet kind `silt`. `sandboxes/calm_garden/way_out.json`: a coat for every rock and its fallen stones. Waits for Gary beside the canyon wall (PR 809).

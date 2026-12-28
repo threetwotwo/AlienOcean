@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The cliff on the way to the Canyons is a broken crag, no longer a face (28 Dec, rock thread, waits for Gary with the canyon wall)
+- What you will see once Gary says yes: from the way out of the garden no face looks at her any more. A crag with steps stands there, a second ridge behind it, and the arch shows beside it as the next goal. The round low rock that lay before it is gone; fallen stones and a drift of sand lie there. The low way round and the high way over stay open.
+- Cause: the rock's cap over a dark seam made a brow and a mouth, and two of its ends hung on thin necks and stuck out like fingers. They broke off along the rock's own joints (`tools/rock_cast/isle_off.py`), and the rock is turned with its back to her. The same root makes stones look as if they float; `isle_off.py --necks` finds it in every rock.
+
 ## The big rocks on the way to the Canyons become one stone with its wall (28 Dec, rock thread, for the canyon wall's next round)
 - What you will see once Gary says yes to the canyon wall: the rock beside the wall is violet brown like the wall, no longer orange and green; cliff, low rock and arch before it wear one warm brown. No rock moved.
 - Cause: every rock wore the garden's colour, whatever stood next to it, and that colour mixes brown with olive, so of two rocks side by side one came out brown and the other yellow green.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.8.6 (rock cast, 27 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.8.7 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -12,7 +12,7 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
   With corals (--corals) four rules of the calm garden's own round hold too (0.2.4, joined 27 Dec): rock that stands less than 20 cm over the ground goes under (THIN), but for forty centimetres round a coral, whose rock has to show; a tip of rock smaller than a hand is covered; no front is steeper than sand can lie (LIE); rock level with the sand, which comes through it in flakes, goes under (FLAKE; since 0.8.1 beside every island rock too, for whole slivers: SLIVER). An island rock is laid there with the same small cells as a ledge: it is a low bed under corals, not a cliff.
   One rock of a finished garden changed (--keep): only the drifts of the stones that stand with the changed ones are laid anew; every other drift stays as it is, to the last corner.
 
-usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den), "dunes": [[x, y, r, high], ...] sand that must lie here}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
+usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den), "dunes": [[x, y, r, high], ...] sand that must lie here, "over": [x0, y0, x1, y1] the ground it is worked out on, as the last run printed it: give it when a stone changes, so that every drift away from that stone stays as it was (without it the grid shifts with the stones, and 23 fallen stones thirty metres off lay under new sand)}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
 A level whose ground is only its grid (the Coral Trees) needs nothing more: the drift lies on the grid. Put the file last in the level's ground "drawn", or in the part's own "ground" (blockout_level.gd "beside"). It is lit, drawn and solid as the rest of the sand.
 """
 import argparse, json, os, struct, sys
@@ -138,10 +138,10 @@ def flakes(h, G, shells, a, C, free):      # rock that lies level with the sand 
     return h
 
 
-def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=()):
+def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over=()):
     P, N, col, F = ground; C = 0.09 if len(reef) or max(np.ptp(np.concatenate([v[:, :2] for v, _ in shells]), axis=0)) < 18 else 0.2; roof = ROOF if C < 0.1 else 0.9      # m, a cell: beside a rock as big as an island a wider one will do, and there sand has filled what hangs less than .9 m over it (else its lowest lobes lie on the sand like drops, or a foot looks set on a table), and it goes on up to the middle of a round belly (.38 below)
     if len(reef): shells = [near_top(v, f, ground) for v, f in shells]
-    a = np.min([v[:, :2].min(0) for v, _ in shells], 0) - 4; b = np.max([v[:, :2].max(0) for v, _ in shells], 0) + 4; n = ((b - a) / C).astype(int) + 1; shape = (n[1], n[0])
+    a = np.min([v[:, :2].min(0) for v, _ in shells], 0) - 4; b = np.max([v[:, :2].max(0) for v, _ in shells], 0) + 4; a, b = (np.minimum(a, over[:2]), np.maximum(b, over[2:])) if len(over) else (a, b); print('worked out "over": %s' % json.dumps([float(x) for x in (*a, *b)])); n = ((b - a) / C).astype(int) + 1; shape = (n[1], n[0])
     def layer(meshes):
         lo, hi = np.full(shape, 99.0), np.full(shape, -99.0)
         for v, f in meshes: lay_down(v, f, a[0], a[1], C, lo, hi)
@@ -211,10 +211,10 @@ def main():
     if a.keep:
         again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
         out_ = np.bincount(lab, gone(V)) / np.bincount(lab) > .5; k = ~out_[lab]; f = old['F'][k[old['F'][:, 0]]]; u, q = np.unique(f, return_inverse=True); print('kept as they are: %d of %d corners; laid anew: %d stones' % (len(u), len(V), len(S))); old = {n: v[u] for n, v in old.items() if n != 'F'} | {'F': q.reshape(-1, 3)}
-    out = []; tops = []; rng = np.random.default_rng(3); reef = []
+    out = []; tops = []; rng = np.random.default_rng(3); reef = []; also = json.load(open(a.also or a.laid))
     if a.corals: from perch import points; R = json.load(open(a.laid))['reef']; reef = [points(f if os.path.exists(f) else e['file'].replace('res:/', res)) @ M[:, :3].T + M[:, 3] for e in R if '/kf_' in e['file'] for f in [os.path.join(res, e['file']).replace('.glb', '_l1.glb')] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
     for q in groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in shells]):
-        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(json.load(open(a.also or a.laid)).get(w, []) for w in ('clear', 'dunes')))
+        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; rng = np.random.default_rng(3) if also.get('over') else rng; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(also.get(w, []) for w in ('clear', 'dunes', 'over')))
         if b is not None: out.append(b[0]); tops.append(b[1])
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand'); n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
