@@ -3,8 +3,8 @@
 
 Four fresh viewers named the way's loose stones as out of place ("dropped on the sand like crumbs": all small, flat, lying on the sand, evenly strewn). Gary: "The crumbs are good too. It's rubble system that is needed but might to improve." So no stone is taken away. rock_fall.py
 says what falls and where; this says how it lies years later:
-  1. SIZES   every heap has a parent: its largest three stones are grown to a block, one of three fifths and one of two fifths of it. Without them small stones have nothing they broke off.
-  2. GATHER  the small ones lie against a block, most of them on one side of it, the side towards the rock they fell from, where sand and grit are caught. A few that lie at the rock's own foot stay. The sand between heaps is left empty.
+  1. SIZES   every heap has a parent: its largest stone is grown to a thick block (--blocks 3: also one of three fifths and one of two fifths of it; two blocks nearly alike were called "placed").
+  2. GATHER  a quarter of the small ones lie against the block, on the side towards the rock they fell from; the others keep the trail from the rock to it (all gathered, a fresh viewer saw a smudge and no fall). A few that lie at the rock's own foot stay. The sand between heaps is left empty.
   3. SUNK    the sand has come up round all of them: a third of a block, two fifths of a crumb.
 Nothing comes nearer to a way than it may (CLEAR), nothing lies in a big rock's middle.
 
@@ -20,12 +20,12 @@ from isle_build import Rock
 from rock_fall import Drifted
 from rock_way import Sand, read_glb
 HEAP, LEAST, MOST, FOOT, CLEAR = 1.6, 1.1, 2.1, 0.30, 1.0      # m: stones nearer than this are one heap; a heap's block, long; so near the big rock a stone lies at its foot and stays; from a stone's edge to the middle of a way
-SHARE, SUNK, GATHER = (1.0, 0.6, 0.42), (0.36, 0.42), 0.55      # ...; how many of the small ones lie against a block
+SHARE, SUNK, GATHER = (1.0, 0.6, 0.42), (0.36, 0.45), 0.25      # ...; how many of the small ones lie against a block
 CHUNKS = 'v8_head_cast_one', 'v8_head_cast_two'      # what a block is made of: a slab grown to two metres is a torn crust
 
 
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('part', 'level', 'pieces', 'out')]; ap.add_argument('--drift', required=True); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--big', type=float, default=1.9); ap.add_argument('--clear', default='', help='x,y,r;...: no block within r of these (moss on a foot)'); ap.add_argument('--within', type=float, nargs=4, help='x0 y0 x1 y1: only the stones there; near a wall that is no rock of the part, leave them out')
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('part', 'level', 'pieces', 'out')]; ap.add_argument('--drift', required=True); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--big', type=float, default=1.9); ap.add_argument('--clear', default='', help='x,y,r;...: no block within r of these (moss on a foot)'); ap.add_argument('--blocks', type=int, default=1, help='how many stones of a heap grow'); ap.add_argument('--gather', type=float, default=GATHER, help='share of the small stones drawn right against a block'); ap.add_argument('--within', type=float, nargs=4, help='x0 y0 x1 y1: only the stones there; near a wall that is no rock of the part, leave them out')
     a = ap.parse_args()
     d = json.load(open(a.part)); left = []; rng = np.random.default_rng(a.seed); drift = [Drifted(Sand(a.level), f) for f in a.drift.split(',')]; sand = lambda x, y: float(max(q(np.array([x]), np.array([y]))[0] for q in drift))
     body, S = {}, []
@@ -41,7 +41,7 @@ def main():
     free = lambda p, s: lane is None or lane.query(p)[0] > CLEAR + 0.5 * s
     X = np.array([s['xy'] for s in S]); e = np.array(list(cKDTree(X).query_pairs(HEAP))).reshape(-1, 2); heap = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(X),) * 2))[1]; out = {}; told = []
     for h in np.unique(heap):
-        q = sorted((S[i] for i in np.flatnonzero(heap == h)), key=lambda s: -s['size']); n = min(3, len(q) // 3); big = float(np.clip(a.big * q[0]['size'], LEAST, MOST)) if n else 0; lies = []
+        q = sorted((S[i] for i in np.flatnonzero(heap == h)), key=lambda s: -s['size']); n = min(a.blocks, 3, len(q) // 3); big = float(np.clip(a.big * q[0]['size'], LEAST, MOST)) if n else 0; lies = []
         for s in q[:n]:      # blocks: grown where they lie, or a step aside where a way or another block needs the room
             want = max(big * SHARE[len(lies)], s['size']); best = None
             for t in range(160):      # of the places with room the one nearest to the rock and to where it lay: pushed aside at random a block stood out in the open sand
@@ -51,7 +51,7 @@ def main():
         near = [far(*s['xy']) for s in q]; mid = np.mean([p for p, _ in lies], 0) if lies else q[0]['xy']; g = np.array([far(mid[0] + 0.3, mid[1]) - far(mid[0] - 0.3, mid[1]), far(mid[0], mid[1] + 0.3) - far(mid[0], mid[1] - 0.3)]); home = np.arctan2(-g[1], -g[0]); taken = list(lies)
         for s, f in zip(q[n:], near[n:]):      # crumbs
             s['to'] = s['size']
-            if lies and f > FOOT and rng.random() > GATHER:      # the trail of the fall, from the rock to its block: it stays, drawn together by a quarter. With every crumb against a block a fresh viewer saw no fall any more, but a smudge
+            if lies and f > FOOT and rng.random() > a.gather:      # the trail of the fall, from the rock to its block: it stays, drawn together by a quarter. With every crumb against a block a fresh viewer saw no fall any more, but a smudge
                 p = s['xy'] + 0.25 * (lies[0][0] - s['xy'])
                 if free(p, s['size']) and all(np.linalg.norm(p - c) > 0.36 * (s['size'] + u) for c, u in taken): s['xy'] = p
             elif lies and f > FOOT:
