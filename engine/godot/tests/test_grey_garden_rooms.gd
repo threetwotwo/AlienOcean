@@ -7,7 +7,7 @@
 ## Run: godot --headless --fixed-fps 20 --path . --script res://tests/test_grey_garden_rooms.gd -- --who high|low|crack|grotto|drift|today --out x.json
 extends "res://tests/test_grey_garden.gd"
 
-func _record() -> String: return "res://sandboxes/grey_garden_rooms/%s.json" % ("today" if "today" in OS.get_cmdline_user_args() else "profile")
+func _record() -> String: return "res://sandboxes/grey_garden_rooms/%s.json" % ("gentle" if "gentle" in OS.get_cmdline_user_args() else "today" if "today" in OS.get_cmdline_user_args() else "profile")
 func _row() -> Array:
 	var s: Vector3 = g.world_root.water.flow.stream(g.girl.centre())
 	var c: Vector3 = g.cam.global_position; return [snappedf(s.length(), 0.01), snappedf(c.x, 0.01), snappedf(-c.z, 0.01), snappedf(c.y - Y0, 0.01)]
@@ -26,6 +26,7 @@ func _plan() -> Array:
 	var over := [["mark", "fork"], ["look", w(22, 27, -11), 1.5]] + _go([[14, 22, -4.8], [26, 28, -3.0], [36, 28.4, -6.0], [43, 26, -7.0]]) + [["mark", "end"], ["end"]]
 	var white := _go([[-22, -40, -7.0], [-17, -34.8, -7.0], [-9, -37.0, -8.0]]) + [["mark", "bare sand"]] + _go([[-1, -42, -10.0], [8, -48, -11.6], [15, -50, -11.4], [18, -45.5, -10.4]], 0.55) + [["mark", "rest"], ["look", w(3, -26, -9.0), 7.0], ["mark", "leaves it"]] + _go([[10, -40, -10.5]], 0.6)      # both ways cross the long sand first and rest at its far end
 	match who:
+		"gentle": return _go([[-22, -40, -7.5], [-17, -34.8, -8.0], [-9, -36.5, -8.8]]) + [["mark", "bare sand"]] + _go([[-1, -42, -10.4], [8, -48, -11.8], [15, -50, -11.4], [18, -45.5, -10.0]], 0.55) + [["mark", "rest"], ["look", w(3, -26, -9.0), 7.0], ["mark", "leaves it"]] + _go([[10, -39.5, -9.4]], 0.6) + _go([[2.0, -33.5, -8.6], [-3.0, -24.5, -8.0], [-7.5, -16.5, -7.6], [-13.8, -9, -7.0]]) + [["mark", "before the wave"], ["look", w(-9.5, -2.2, -7), 1.5]] + _go([[-14.5, -5.0, -7.2], [-11.8, -4.4, -7.3], [-9.6, -3.0, -6.9]], 0.6, 1.0) + [["mark", "wave"], ["look", w(-18.6, 0.7, -8), 1.5]] + middle + over      # gentle.json: open sand, no cliffs, no caves
 		"high": return white + _go([[1.5, -34, -7.5], [-2.5, -27.5, -5.8], [-8, -19, -5.0], [-14.5, -9.5, -6.0]]) + [["mark", "before the wave"], ["look", w(-9.5, -2.2, -5), 1.0]] + _go([[-14.5, -5.0, -7.2], [-11.8, -4.4, -7.3], [-9.6, -3.0, -6.9]], 0.6, 1.0) + [["mark", "wave"], ["look", w(-18.6, 0.7, -8), 1.5]] + middle + over
 		"low": return white + _go([[2.0, -35.5, -12.5], [-1.4, -28.6, -14.8], [-3.6, -18, -15.8]]) + [["mark", "pool"], ["look", w(-8, -6, -13), 1.5]] + _go([[-4.6, -12.5, -16.2], [-7.8, -6.8, -15.8]], 0.7) + [["mark", "room"], ["look", w(-12.2, -2.6, -10), 1.5]] + _go([[-10.2, -2.0, -14.0], [-12.8, -3.2, -9.8], [-12.0, -3.9, -7.2]], 0.6, 1.0) + [["mark", "wave"], ["look", w(-18.6, 0.7, -8), 1.5]] + middle + [["mark", "fork"], ["look", w(22, 27, -11), 1.5]] + _go([[7, 20, -10.8], [14, 24, -14.6], [21, 27.3, -15.0], [27, 29.3, -14.0], [33, 29.4, -12.2], [38.5, 27.5, -9.0], [43, 26, -7.0]]) + [["mark", "end"], ["end"]]
 		"crack": return _go(IN) + edge + _go([[-9, -26, -8.5], [-5, -20, -13], [-3.5, -13, -13.5], [-1, -11.5, -10.8], [3.2, -10.7, -11.2], [5, -10.9, -14.8], [8.6, -9, -14.6], [9, -4, -14.4], [10, -1.4, -13.6], [12.6, 1.8, -13.5], [14.4, 7, -13.6], [14.4, 14, -14.0], [13, 20.5, -14.6], [21, 27.3, -15.0]]) + [["mark", "end"], ["end"]]
