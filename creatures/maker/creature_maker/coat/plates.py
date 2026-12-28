@@ -12,6 +12,7 @@ Record: a grown layer of paint.marks with the word `plates`:
          Without `apart` a plate is in every layer the same plate: seams, middles and spots are read off one lattice, so a spot sits in the middle of its own plate.
   much   how strong the layer is, one number or [[x, low, high], ...] along the body (a cowfish's plates show on its flank and hardly on its face)
   vary   how much one spot's size, or one plate's strength, strays from the next (share)          soft  an edge's width (SL)          eye  no spot nearer to the eye's middle than this (eye radii)
+         (`eye` may be two numbers: how near, and how far out from the middle plane, SL, the skin beside an eye begins: seen from the side the forehead between two eyes lies near them too)
   room   no spot nearer than this to skin that is not shell (plate widths; layers that must carry the same spots, a spot and its rim, need the same room)
 
 The shell ends where the skin is soft or open: at the lips, round the eye, at the side fins' feet, the gill slit and the nostrils (`hard`, from the maker) and at both ends of `zone` (the tail's stalk).
@@ -27,6 +28,9 @@ SPARE = 0.866        # a six sided plate's area over its width squared
 SEED, VARY, SOFT, EYE = 1, 0.12, 0.002, 1.35      # DEFAULTS: of the words above
 ROOM, MELT = 0.5, 0.12      # DEFAULTS: of the words `room` and `melt`
 EYE_BARE = 1.12, 1.4  # ESTIMATE from the same photos: from the ring of soft skin round the eye (eye radii) to where the seams are whole
+
+
+OFF = 1.03, 1.12      # NUM: how far off the case's own outline (share of its height) a layer begins to end, and is gone: cut off at 1.06 it left a jagged step on a cowfish's forehead, round the feet of its horns
 
 
 def _along(T, x, h=None):
@@ -57,7 +61,8 @@ def lattice(V, F, form, w):
 def spotted(Q, form, w, eye=None, hard=None):
     """which plates carry a spot: all, or a scatter with none nearer to the next than `apart`, and none at the eye's rim"""
     rng = np.random.default_rng(int(w.get('seed', SEED)) + 7); h = height(form, Q); on = np.ones(len(Q), bool)
-    if eye is not None: on &= np.hypot(Q[:, 0] - eye['x'], Q[:, 1] - eye['y']) > w.get('eye', EYE) * eye['d'] / 2
+    if eye is not None:
+        far, out = np.append(np.atleast_1d(w.get('eye', EYE)), 0.0)[:2]; on &= (np.hypot(Q[:, 0] - eye['x'], Q[:, 1] - eye['y']) > far * eye['d'] / 2) | (np.abs(Q[:, 2]) < out)
     if hard is not None: on &= hard > 0.9
     if w.get('apart') is None: return on
     d = _along(w['apart'], Q[:, 0], h); kept = []
@@ -74,7 +79,7 @@ def roomy(P, Q, w, hard):
 def read(P, Q, w, form, eye=None, hard=None):
     """a layer at the points P: 0 where it is not, 1 where it is whole. hard: at each point, how much shell lies under it (1 all)"""
     n = len(Q); toss = np.random.default_rng(int(w.get('seed', SEED)) + 13).normal(size=n).clip(-2, 2); vary, soft, draw = float(w.get('vary', VARY)), float(w.get('soft', SOFT)), w.get('draw', 'seam'); out = np.zeros(len(P)); x0, x1 = (w.get('zone') or {}).get('x', (0.0, form.XEND))
-    near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & (np.abs(height(form, P)) < 1.06))[0]
+    near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & (np.abs(height(form, P)) < OFF[1]))[0]
     if draw == 'spot':
         on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else roomy(P, Q, w, hard)))[0]; r = _along(w['r'], Q[on, 0], height(form, Q[on])) * (1 + vary * toss[on]); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
         d, i = cKDTree(Q[on]).query(T, k=min(3, len(on))); d, i = d.reshape(len(T), -1), i.reshape(len(T), -1); v = np.zeros(len(T))
@@ -85,6 +90,7 @@ def read(P, Q, w, form, eye=None, hard=None):
     T = P[near]; d, i = cKDTree(Q).query(T, k=min(4, n)); size = _along(w['size'], T[:, 0]); e = np.full(len(T), np.inf)
     for j in range(1, d.shape[1]): gap = np.linalg.norm(Q[i[:, j]] - Q[i[:, 0]], axis=1); e = np.minimum(e, (d[:, j] ** 2 - d[:, 0] ** 2) / np.maximum(2 * gap, 1e-9))      # how far the seam is
     ends = smooth(x0 - 0.02, x0 + 0.03, T[:, 0]) * (1 - smooth(x1 - 0.03, x1 + 0.02, T[:, 0]))      # the case runs out under the skin
+    ends = ends * (1 - smooth(*OFF, np.abs(height(form, T))))      # (... and out at a horn's foot, which climbs away from the case)
     if hard is not None: ends = ends * hard[near]
     if eye is not None: ends = ends * smooth(*EYE_BARE, np.hypot(T[:, 0] - eye['x'], T[:, 1] - eye['y']) / (eye['d'] / 2))
     if draw == 'middle': out[near] = smooth(0, 1, 2 * e / size) * np.clip(1 + vary * toss[i[:, 0]], 0, 1) * ends; return out

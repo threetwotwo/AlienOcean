@@ -22,6 +22,14 @@
 - Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
 - Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
 
+
+
+## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
+- What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
+- Root: the eye closed when she looked up (`UP_ADAPT`), but not when she faced the sun, so rays that are as strong and as wide as in a film of a real dive were washed out in pale blue. `WorldRoot.sun_stops`, up to `SUN_ADAPT` 1.3 stops, whole within 16 degrees of the sun as it stands in the water, none past 38 (it has left the picture, and the reef keeps its sunny sand), less the deeper she is, none up to 3 m over the ground and whole from 12 (sunlit sand close by keeps the eye open; two blind judges: open water 8.5 against 6.25, the reef better as it was); the larger of the two counts. AO_SUN_ADAPT=0 = as before.
+- Measured beside the dive: rays 3 to 5 degrees wide in both; ours swing 1.8 to 2.9 %, the dive's 2.5 to 4.6 %; both slide 5 to 25 degrees a second. The ray code is unchanged.
+- `tools/sky_lab.gd` view "shaft" (under water, up to the sun) with her eye as it is there; `tools/blockout/level_stills.gd`: a number for the point looked at = toward the sun, up by so many degrees, and a look's "sun_adapt". `tests/test_lagoon_finish.gd` LF11.
+
 ## 0.6.0-dev (28 Dec 2026, film light thread): cool blue moonlight
 - What you will see: moonlight is a calm blue, in the sky, on the sea and under water. The moon's path on the waves is made of soft blue strokes where hard white flakes were, and from below the dotted white lines round the patches of sky are gone but for a faint pale edge.
 - Root (colour): half of a warm and half of a cool tint, over the moon's own kelvin, less the air's yellow, left a neutral grey. `SkyClock.MOON_TINTS` is now the whole colour of each moon's light, and the key light, the clouds and the sea all read it. A mood's `"dull"` (moon_night .4 above, `"under"` .5 below) says how much of the night eye's lost colour stays lost.

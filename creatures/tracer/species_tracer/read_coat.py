@@ -336,13 +336,14 @@ def lies(LV, q):
 def by_eye(LV, M):
     """small marks where the photos do not meet (the tail's root, the lips), seen on most of them and placed by a reader: LIVING.json marks_seen [{name, from, dots [[s, h, half length, half height], ...] or
     outlines [[[x, y], ...], ...] in living.py's frame, fins true if it lies on them, as_drawn true: its outline is not evened. From the side a flat forehead is a sliver: evening by .003 of the
-    length moved a squirrelfish's silver stripes sideways by more than their own width, 28 Dec}], in the
-    colour of the darkest mark read"""
+    length moved a squirrelfish's silver stripes sideways by more than their own width, 28 Dec; or, better on a brow or a back,
+    above [[[x, z], ...], ...]: drawn from above, z out from the midline in body lengths, under 0 across it}], in the colour of the darkest mark read"""
     from . import coats
     from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart') if k in q}), q.get('lab', dark), [heights(LV, along(o if q.get('as_drawn') else calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
-    for m in out:
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart') if k in q}), q.get('lab', dark), [along(o).round(4).tolist() for o in q['above']] if q.get('above') else [heights(LV, along(o if q.get('as_drawn') else calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    for m, q in zip(out, LV.get('marks_seen', [])):
+        if q.get('above'): m['prepattern']['above'] = True; m['run_on'] = False
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]
     return out
 
@@ -377,6 +378,7 @@ def drawn(p, M):
     from skimage.draw import polygon
     I = np.repeat(shades(p, H_)[:, None], NX, 1)
     for m in M:
+        if m['prepattern'].get('above'): continue      # (drawn from above: no side view holds it)
         a = np.zeros((NY, NX), np.float32)
         for o in m['prepattern']['outlines']: o = np.array(o); a[polygon((1 - o[:, 1] / IN) / 2 * (NY - 1), o[:, 0] * (NX - 1), a.shape)] = 1
         a = ND.gaussian_filter(a, max(m.get('fade_SL', 0) * NX / 2, 0.7))[..., None]; I = I * (1 - a) + np.array(m['lab']) * a
