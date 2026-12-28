@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp thread): the red cleaner shrimp, rebuilt as a whole
+- What you will see: a slimmer red cleaner shrimp that carries its head high on longer legs with low knees, a closed face with a mouth where a hollow was, deep gold flesh with the organs in it, crimson with one broad white line, a wide tail fan.
+- `assets/creatures/shell/r6` (`creatures/shell/shrimp.py lysmata_amboinensis`, the same bytes twice). Maker: `mass()` = the soft body as one skin that fills the shell; `stalk()` = a feeler's root as one skin; the README's "The whole animal at a glance".
+- `fish/shell_hair.gdshader`: a clear body's flesh stays whole up to its rim (COLOR.b .90). `fish/shell_animal.gd`: a clear body's shade is lighter (`dense` in the body's file).
+- The maker's record of the harlequin shrimp already holds its next front; the game keeps today's body until Gary has seen it.
+- Tests: `test_shell_animals` counts both faces of a see-through body for the cleaner too.
+
 ## 0.6.0-dev (28 Dec 2026, ships thread): the small ship's cockpit: one black piece, the middle free for the sea, a display at each side, the quiet watch
 - Gary, 28 Dec: "Upgrade the cockpit. Diegetic switches, real life handles/sticks that carry weight and are responsive", "Lever and stick"; on the first form, in wood: "Displays are too small. Can hardly see hologram", "I prefer the black from the previous cockpit. Now it's too noisy with too many material", "unify everything a bit more so less moving parts", "I prefer the thicker base", "Clear the middle part", "Player should spend time looking at the ocean not the displays", "Also an observation mode with low, warm orange light"; on the black one in the game: "Cockpit silhouette is right. But far from 10/10". What you will see: plans/ships/r17 in the project files.
 - One soft black dashboard that rises into a case at each side; three materials in the whole cabin: black for what is built, pale cloth where a body rests, yellow where a hand goes. Compass, gauge, console, glass ball and the big switches are gone. Four keys, two under each display: lamps, Atlas, sonar, quiet watch.

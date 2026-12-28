@@ -76,7 +76,10 @@ func wear(folder: String) -> bool:
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
-			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
+			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2])); skin.set_shader_parameter("flesh_k", float(says.get("flesh_k", 0.60)))      # how much flesh there is between the organs
+			var st: Array = says.get("stain", []); if st.size() == 3: skin.set_shader_parameter("stain", Vector3(st[0], st[1], st[2]))      # what light keeps of each colour on its way through it
+			if says.has("coat"): _coat = float(says.coat)      # the marks on its glass are shell, not light
+			if says.has("dense"): _dense = float(says.dense)      # a clear body stands less in the light's way
 			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
@@ -91,12 +94,14 @@ func wear(folder: String) -> bool:
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(_tips()); _rod_list(); _make_net(); return true
+	_legs(_tips()); _rod_list(); _make_net()
+	for q in _rods: q[4] = float(q[4]) * _dense
+	return true
 
 ## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
 var hair: ShaderMaterial
 func _hair() -> ShaderMaterial:
-	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
+	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit); hair.set_shader_parameter("normal_tex", skin.get_shader_parameter("normal_tex")); hair.set_shader_parameter("shell_coat", _coat); hair.set_shader_parameter("coat_rough", skin.get_shader_parameter("roughness") if skin.get_shader_parameter("roughness") != null else 0.30)
 	for k in ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_backlight"]: hair.set_shader_parameter(k, skin.get_shader_parameter(k))
 	return hair
 
@@ -280,6 +285,8 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	if float(l.k) < 1.0 and l.has("end"): var g := (l.end as Quaternion).angle_to(end); if g > 0.5: end = (l.end as Quaternion).slerp(end, 0.5 / g)      # (the last piece too: it points at where the foot will be, and a folding knee is not there yet)
 	l["end"] = end; skel.set_bone_pose_rotation(l.ids[3], end)
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
+var _dense := 1.0
+var _coat := 0.0
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:
 	_rods.clear()
@@ -294,6 +301,10 @@ func _rod_list() -> void:
 		for p in own:
 			var off := (p - ax * p.dot(ax)).length(); wide += off
 			if p.dot(ax) > 0.6 * end.length(): tip += off; n_tip += 1
+		if b.begins_with("fan"):      # a blade is broad: two rods side by side that part toward its tip (as one, the tail's shade was a fork)
+			var sd := Vector3.ZERO; for p in own: var off := p - ax * p.dot(ax); if off.length_squared() > sd.length_squared(): sd = off
+			var half := sd.length(); sd = sd.normalized(); for k in [-1.0, 1.0]: _rods.append([id[b], sd * half * 0.12 * k + ax * half * 0.4, ax * (end.length() - half * 0.55) + sd * half * 0.46 * k, half * 0.50, 1.0])
+			continue
 		wide /= own.size(); _rods.append([id[b], Vector3.ZERO, end, lerpf(wide, minf(wide, tip / maxi(n_tip, 1)), 0.6) * 0.9, 1.0])      # (a claw runs out to a point: as thick as its root its shadow was a hard dash beside the toe)
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
@@ -314,14 +325,16 @@ func _slices(bone: int, own: PackedVector3Array) -> bool:
 		var half := (hi - lo) * 0.5; var broad := a if half.x > half.y else b; var rad := minf(half.x, half.y); var c := Vector3.ZERO; c[k] = clampf(mid, at + rad, at + long - rad); c[a] = (lo.x + hi.x) * 0.5; c[b] = (lo.y + hi.y) * 0.5
 		var way := Vector3.ZERO; way[broad] = maxf(half.x, half.y) - rad; found.append([bone, c - way, c + way, rad, 1.0])
 	_rods.append_array(found); return true
-## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
+## every bone's own skin at rest, in that bone's frame, from the coarsest mesh: all it has there, a clear shell and the soft body in it too (they are a surface of their own: left out, the body threw a row of stripes for a shadow)
 func _skin_of() -> Dictionary:
-	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
-	for i in v.size():
-		var b := 0; for k in n: if w[i * n + k] > w[i * n + b]: b = k
-		var j := mi.skin.get_bind_bone(bones[i * n + b]); var name_ := skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(bones[i * n + b]))
-		if not o.has(name_): o[name_] = PackedVector3Array()
-		o[name_].append(v[i] - (rest[name_] as Vector3))
+	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var o := {}
+	for srf in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(srf); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size()
+		for i in v.size():
+			var b := 0; for k in n: if w[i * n + k] > w[i * n + b]: b = k
+			var j := mi.skin.get_bind_bone(bones[i * n + b]); var name_ := skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(bones[i * n + b]))
+			if not o.has(name_): o[name_] = PackedVector3Array()
+			o[name_].append(v[i] - (rest[name_] as Vector3))
 	return o
 static func _frame(d: Vector3, n: Vector3) -> Basis: d = d.normalized(); var m := (n - d * n.dot(d)).normalized(); return Basis(d, m, d.cross(m))
 
