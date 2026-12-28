@@ -14,7 +14,7 @@ DRIVER=(.16,0.,Z0+HIP)        # hip joints of the driver ...
 REAR=(-.627,.564,Z0+HIP)        # ... and of who sits on the left of the sofa
 GRIP=(.33,.262,.150)          # middle of a grip from the driver's hips: elbow at the side, forearm level
 GAP=.012
-# THE CHAIR TO HER MEASURE (Gary, 28 Dec 2026: "Arm rest. Comfy. Chair comfy and functional."): the numbers are her own underside and back as she sits in the game (tools/ship_fit.gd writes her down, fit.py measures), less what the cushion gives: 12 mm under her seat, 6 under her thighs.
+# THE CHAIR TO HER MEASURE (Gary, 28 Dec 2026: "Arm rest. Comfy. Chair comfy and functional."): the numbers are her own underside and back as she sits in the game (tools/ship_fit.gd writes her down, fit.py measures), and what the cushion gives: she sinks in 10 mm under her seat, 6 under her thighs.
 from scipy.interpolate import PchipInterpolator as _P
 _SP=_P([-.12,0,.085,.145,.205,.265,.33,.42,.54],[-.122,-.122,-.120,-.145,-.139,-.131,-.121,-.124,-.140])
 def spine(z):      # how far the backrest's face lies behind the hips at height z over the cushion: filled at the loins, open to her shoulder blades
@@ -25,7 +25,7 @@ PACK=(.132,.112,.408,.062)      # the window in the driver's back: half its widt
 def gap(y,z,k=0.): return rbox([y-PACK[0]-k,np.abs(z-(PACK[1]+PACK[2])/2)-(PACK[2]-PACK[1])/2-k],PACK[3])
 def crown(y,z,w,k=0.): return np.sqrt(np.maximum(y-w+.130,0)**2+np.maximum(z-.395-k,0)**2)-.130      # the back ends in one round line over both shoulders
 def pilot(X,Y,Z):      # the driver's cushions: a hollow for her seat, sides that hold her thighs, a front that falls away before it meets her calves; a back sewn down in three bands
-    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; top=np.interp(x,[-.16,.0,.05,.10,.22],[.016,.014,.006,-.006,-.009])+.050*np.clip((y-.125)/.095,0,1)**2-.095*np.clip((x-.165)/.080,0,1)**2-groove(x-.055)-groove(x-.150)
+    x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; top=np.interp(x,[-.16,.0,.05,.10,.22],[.044,.038,.026,.011,.006])+.050*np.clip((y-.125)/.095,0,1)**2-.095*np.clip((x-.165)/.080,0,1)**2-groove(x-.055)-groove(x-.150)
     pan=smax(rbox([np.abs(x-.035)-.207,y-.247,np.abs(z+.020)-.080],.062),z-top,.030); pan=smax(pan,rbox([np.abs(x-.035)-.209,y-.249],.085),.03)
     w=np.interp(z,[0,.28,.50],[.232,.228,.220]); f=spine(z)+wrap(y)-groove(z-.105)-groove(z-.215)-groove(z-.325); back=smax(smax(rbox([np.abs(x-f+.040)-.044,y-w,np.abs(z-.260)-.265],.040),crown(y,z,w),.02),-gap(y,z),.036)
     return smin(pan,back,.022)

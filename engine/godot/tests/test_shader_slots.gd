@@ -46,6 +46,7 @@ func _run() -> void:
 	OS.add_logger(ear); box.mesh = BoxMesh.new(); root.add_child(box); var all := []; _list("res://", all); var n := 0; var over := []; var broken := []
 	for p: String in all:
 		var code: String = (load(p) as Shader).code
+		for q in RegEx.create_from_string("#include \"(res://[^\"]+)\"").search_all(code): var part := FileAccess.get_file_as_string(q.get_string(1)); if _opened("vertex").search(part): code = code.replace(q.get_string(), part)      # (two shaders may share where their points lie)
 		if not RegEx.create_from_string("shader_type\\s+spatial").search(code): continue
 		var x := _one_more(code); if x == "": continue
 		n += 1

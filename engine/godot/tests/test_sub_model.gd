@@ -1,6 +1,6 @@
 ## Does the drawn small sub agree with the record the game plays by (core/m09_vessel/small_sub.json)? (thread "Design and build the ships", 25 Dec 2026)
-## SM1 weight: near model under 78,000 triangles (the ship is a main character and fills the picture; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
-## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the wheels behind the sofa included.
+## SM1 weight: near model under 108,000 triangles (28 Dec 2026, was 78,000: the cabin she looks at from half a metre has 46,000 of them; Atlas beside it has 92,000), each next one under half of the one before.  SM2 a grip within 45 mm of every hand place.  SM3 the way in is free: no part
+## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 5 to 45 mm under the place she is told to sit at (what the cloth gives; until 28 Dec that place was taken for her hips, and she sat 8 cm over her cushion; her body against the whole cabin: tools/ship_fit.gd, tools/small_sub/fit.py).  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the wheels behind the sofa included.
 ## SM9 the three wheels touch the clear ball, not more than 4 mm in or off, and nothing of what turns with the hull stands in it
 ## SM10 in the steepest dive she looks over her dashboard: along the way the ship goes nothing of the cabin stands within 5 degrees (fault dash: she does not bend forward).  SM11 all that is in the ball may turn right round in the hull: nothing of it reaches further from the middle than the glass
 ## SM13 by day in the shallows the lamps throw a fiftieth of what they throw at dusk, by night, in the deep or under rock (fault noon)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
 		tris.append(k); n.free()
-	ok(tris[0] < 78000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
+	ok(tris[0] < 108000 and tris[1] < tris[0] * 0.5 and tris[2] < tris[1] * 0.5, "SM1 weight %s triangles" % str(tris))
 	var shell: PackedVector3Array = pts["room/shell"]; var hull: PackedVector3Array = pts["body/hull"]
 	for k in pts.keys():
 		if k.begins_with("stick"): for q in pts[k]: shell.append(q + at[k])      # the sticks are parts of their own, they lean
@@ -72,7 +72,7 @@ func _initialize() -> void:
 	ok(inside == 0, "SM3 the way in is free (%d points stand in it)" % inside)
 	for s in rec.seats:
 		var top := cushion_top(pts["room/shell"], tri["room/shell"], s)
-		ok(float(s.at[1]) - top > 0.05 and float(s.at[1]) - top < 0.13, "SM4 cushion %.0f mm under her hips" % ((float(s.at[1]) - top) * 1000.0))
+		ok(float(s.at[1]) - top > 0.005 and float(s.at[1]) - top < 0.045, "SM4 cushion %.0f mm under the place she sits at" % ((float(s.at[1]) - top) * 1000.0))
 	var glass := 9.0
 	for v: Vector3 in pts["room/glass"]:
 		if v.y > 0.0: glass = minf(glass, v.length())
@@ -80,11 +80,10 @@ func _initialize() -> void:
 		var cushion := cushion_top(pts["room/shell"], tri["room/shell"], s)
 		var high := cushion - float(s.feet_y) + (0.10 if fault == "low" else 0.0); var head := Vector3(s.at[0], cushion + 0.525 * 1.87 - 0.10, s.at[2] + 0.04).length() + 0.10      # sitting height = 0.525 of the body, a ball of 100 mm for the head
 		ok(high > 0.34 and high < 0.42 and head < glass - 0.04, "SM6 seat %.0f mm over the floor, a tall man's head %.0f mm from the glass" % [high * 1000.0, (glass - head) * 1000.0])
-	for h in rec.seats[0].hands:
-		var p := Vector3(h[0], h[1], h[2]); var far := 0.0; var n := 0
-		for v in shell:
-			if absf(v.y - p.y) < 0.022 and Vector2(v.x - p.x, v.z - p.z).length() < 0.06: far = maxf(far, Vector2(v.x - p.x + 0.0, v.z - p.z).length()); n += 1
-		var thick := far * 2.0 + (0.03 if fault == "thick" else 0.0); ok(n > 6 and thick > 0.028 and thick < 0.050, "SM7 grip at most %.0f mm thick with its lean (%d points)" % [thick * 1000.0, n])
+	for k: String in rec.grips:      # across the grip, round its own line, where her palm lies
+		var p := Vector3(rec.grips[k].at[0], rec.grips[k].at[1], rec.grips[k].at[2]); var ax := Vector3(rec.grips[k].axis[0], rec.grips[k].axis[1], rec.grips[k].axis[2]).normalized(); var r_ := []
+		for v in shell: var l_: Vector3 = v - p; var o_ := (l_ - ax * l_.dot(ax)).length(); if absf(l_.dot(ax)) < 0.022 and o_ < 0.045: r_.append(o_)
+		r_.sort(); var n := r_.size(); var thick: float = (r_[n / 2] if n > 0 else 0.0) * 2.0 + (0.03 if fault == "thick" else 0.0); ok(n > 6 and thick > 0.028 and thick < 0.050, "SM7 grip %s is %.0f mm thick under her palm (%d points)" % [k, thick * 1000.0, n])
 	var out := 0.0
 	for v in hull:
 		var near := 9.0

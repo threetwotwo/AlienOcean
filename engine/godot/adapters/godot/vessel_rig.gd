@@ -25,7 +25,7 @@ const SWING := 1.5            # rad/s: how fast the view comes round behind the 
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
 ## The seat stays level while the hull dives, so her own dashboard and lap would hide where the ship is going (seen 27 Dec 2026). A driver bends forward and looks over the dash: as she steers down, her head comes forward and up, and her gaze goes down half as far as the nose does; the rest of the way is told by the ship's yellow arms, which dip round her.
-const OVER := Vector3(0, 0.10, -0.34); const LOOKS := 0.5; const BENDS := Vector2(0.10, 0.62)      # m her head comes forward at the steepest; share of the dive her gaze goes along; rad of dive from which, and by which, she has bent over
+const OVER := Vector3(0, 0.14, -0.38); const LOOKS := 0.5; const BENDS := Vector2(0.10, 0.62)      # m her head comes forward at the steepest; share of the dive her gaze goes along; rad of dive from which, and by which, she has bent over
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
 const SETTLES := 4.0            # s after anyone has touched it: then it is alone, and works out only what someone could see (_alone)

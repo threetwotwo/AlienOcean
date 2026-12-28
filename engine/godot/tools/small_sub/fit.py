@@ -1,8 +1,9 @@
 """fit.py DIR [act ...]: her body (written by tools/ship_fit.gd) against the forms of the cabin (cabin.py): how deep skin and clothes go into each of them, where, and what comes nearest where nothing should touch.
-Gary, 28 Dec 2026: "everything that can interact or be touch with her feels safe, ergonomic". mm; + = room, - = that deep inside."""
+Gary, 28 Dec 2026: "everything that can interact or be touch with her feels safe, ergonomic". mm; + = room, - = that deep inside.
+--check: exit 1 if she sits over her cushion or deep in it, or goes into anything hard. --lift M puts her M higher (a planted fault: as she sat until 28 Dec, .035)."""
 import sys,json,numpy as np,cabin as cb
-D=sys.argv[1]; ACTS=sys.argv[2:] or ['rest','ahead','back','left','right','climb','dive','lamps','sonar','call']
-FORMS={k:cb.FORMS[k] for k in ('pilot','pilot_shell','dash','rail')}
+CHECK='--check' in sys.argv; LIFT=float(sys.argv[sys.argv.index('--lift')+1]) if '--lift' in sys.argv else 0.; A_=[a for i,a in enumerate(sys.argv[1:]) if not a.startswith('--') and sys.argv[i]!='--lift']; D=A_[0]; ACTS=A_[1:] or ['rest','ahead','back','left','right','climb','dive','lamps','sonar','call']
+FORMS={k:cb.FORMS[k] for k in ('pilot','pilot_shell','pilot_foot','dash','rail')}
 _REST=[]
 def load(a):      # her pelvis is held where it is at rest: between two ticks the ship has moved on by up to 8 cm
     P,B,j=_load(a); r=_REST[0] if _REST else _load('rest')[1]['pelvis']; _REST[:]=[r]; k=r-B['pelvis']; return {n:v+k for n,v in P.items()},{n:v+k for n,v in B.items()},j
@@ -14,7 +15,17 @@ def _load(a):      # name -> points in the builder's axes; the bones
         else: ix=np.fromfile(f'{D}/{id_}.b','<i4').reshape(len(p),-1); w=np.fromfile(f'{D}/{id_}.w','<f4').reshape(len(p),-1); v=sum(np.einsum('nij,nj->ni',M[ix[:,k]],h)*w[:,k,None] for k in range(ix.shape[1]))
         P.setdefault(id_.rsplit('_',1)[0],[]).append(f(v))
     return {n:np.concatenate(v) for n,v in P.items()},{n:f(np.array([v]))[0] for n,v in j['bones'].items()},j
+def check():
+    bad=0; soft=('pilot',)
+    for a in ACTS:
+        P,B,j=load(a); v=np.concatenate([q for n,q in P.items() if n.split('_LOD')[-1] in ('0',n)])+[0,0,LIFT]; v=v[np.linalg.norm(v[:,:2]-[cb.DRIVER[0]+.15,0],axis=1)<.75]; r=[]
+        for f,g in FORMS.items():
+            d=g(*v.T); m=d.min()*1000; ok=-22<m<-2 if f=='pilot' and a=='rest' else m>-26 if f=='pilot' else m>-6; r.append(f"{f} {m:.0f}{'' if ok else ' FAIL'}"); bad+=not ok
+        u=v-[cb.DRIVER[0],0,cb.Z0]; u=v[(abs(u[:,1])<.15)&(u[:,0]>-.05)&(u[:,0]<.20)&(u[:,2]<.12)]; m=FORMS['pilot'](*u.T).min()*1000; r.append(f"under her {m:.0f}{'' if -22<m<-2 else ' FAIL'}"); bad+=not -22<m<-2
+        h=np.linalg.norm(P['girl_skin_LOD0'],axis=1).max(); r.append(f'glass {(1.16-h)*1000:.0f}'+('' if h<1.10 else ' FAIL')); bad+=h>=1.10; print(f"{'FAIL' if any('FAIL' in q for q in r) else 'PASS'} {a}: mm of room (- = in it): "+', '.join(r))
+    print(f'{bad} FAILED' if bad else 'ALL PASS'); sys.exit(bool(bad))
 if __name__=='__main__':
+    if CHECK: check()
     for a in ACTS:
         P,B,j=load(a); print(f'== {a}   lever {j.get("lever")} stick {j.get("stick")}')
         if a==ACTS[0]: print('   parts',{n:len(v) for n,v in P.items()})
