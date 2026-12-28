@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
-- What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big lets go or bursts, a stroke shakes some off, the last small ones soak away. All gone in about three seconds, no two dives the same.
+- What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big lets go or bursts, a stroke shakes some off, the last small ones soak away. All gone in about two seconds.
 - New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
