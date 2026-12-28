@@ -163,6 +163,7 @@ const AGX_CON := 1.25
 ## A level's own water, from its manifest's "water" (world_dress/dress_cell.gd hands it over and takes it back). Every key may be left out; the
 ## lagoon's value stands then, as it does where the switch on the right is set:
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
+## "ev_sand" how many metres down the sand lies for which those stops were set (left out = everywhere the same): over shallower ground, where the sun has lost less on its way, the eye closes by just as much (rise_stops)
 ## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "ev_top" the stops an eye gives up as it rises to the bright water by day: whole at the surface, none from .6 of "neutral" down, "sand" x the ground's paint, "sand_pale" the share of its colour taken out (0 = as painted, cream; 1 = grey), "sand_slope" how much its ripples turn
 ## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
 ## and beyond (1 = as they were set; far: 0 = none), "motes_n" how many of the near ones to a cubic metre (20) and "motes_mm" how large (6), "net" and "net_to" the ripples' light net on
@@ -187,7 +188,7 @@ const AGX_CON := 1.25
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
-	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
 	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
 ## (the place's own light grid holds it), so what lies in the sun is lit less hard against its shade
@@ -713,9 +714,15 @@ var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
 var _day_eye := 1.0           # 1 by day, 0 in the full dark
-func view_adapt(view_up: float, dt: float, deep := -1.0) -> void:      # deep = m of water over the eye (for a level's "ev_top")
+## An eye that comes up from a deep floor onto shallower sand closes by what the sun gained: the Canyons' stops were set 18 m down, and in their bowl 9 m down all sand burnt (28 Dec). ground: m of water over the ground under the eye
+func rise_stops(ground: float) -> float:
+	var set_for := of_level("ev_sand", 0.0); if set_for <= 0.0 or ground < 0.0 or ground >= set_for: return 0.0
+	var op := _water_optics(); return -(set_for - ground) * _art_k((op.a + op.bb) / 0.9).dot(Vector3(0.2126, 0.7152, 0.0722)) / log(2.0)
+
+func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void:      # deep = m of water over the eye (for a level's "ev_top"), ground = over the ground under it ("ev_sand")
 	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
-	if deep >= 0.0: target += of_level("ev_top", 0.0) * _day_eye * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep))
+	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
+	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a
@@ -764,7 +771,7 @@ func attach_camera(cam: Camera3D) -> void:
 	cam.attributes = cam_attr; SeaFloorMap.hide_from(cam)
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
-	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat; OwnShafts.join(qmat)
+	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
 	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", GOD_K_DEBUG if god_rays else 0.0)
 	SeaSurface.globals(); _sea_god()
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI

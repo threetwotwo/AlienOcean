@@ -23,7 +23,7 @@
   "glow": 7.5,
   "red": 0.9,
   "ev": 0.0,
-  "ev_top": -4.5,
+  "ev_top": -4.5, "ev_sand": 21,
   "warmth": 1.25,
   "bounce": 1.6,
   "whole_sky": 1.0,

@@ -375,6 +375,14 @@ func heft_still() -> float: return 1.0 - smoothstep01(HEFT_STILL.x, HEFT_STILL.y
 func feel_stroke(w: float, u: float, rate: float) -> void:
 	stroke_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); stroke_u = u; stroke_rate = rate
 
+## (28 Dec 2026) her arms push her back and sideways too (body_rig.gd ways): their share of her way, how hard they press now (mean 1 over a round), and how much of her speed goes and comes with it
+var wish := Vector3.ZERO   # which way the stick asks her to swim (world, unit); nothing: it does not
+var ways := false          # a body whose arms do (body_rig.gd); false leaves every line as it was
+var way_w := 0.0
+var way_push := 1.0
+const WAY_SWELL := 0.17    # of her speed: what the hands' press gives and their coming back costs, before her body's mass smooths it
+func feel_way(w: float, push: float) -> void: way_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); way_push = push
+
 static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x) if x > 0.0 and x < 1.0 else 0.0
 
 ## how hard the drawn stroke pushes at u, mean 1 over a stroke
@@ -1565,6 +1573,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var sdt := clampf(dt, 0.0001, 0.05)
 	var c := config
 	kick_lack = 0.0     # (swim r11) set again below while she kicks her way forward
+	wish = Vector3.ZERO
 	var in_fwd: float = _in(inp, "forward"); var in_right: float = _in(inp, "right"); var in_up: float = _in(inp, "up")
 	var in_boost: bool = _in(inp, "boost", false); var jump_held: bool = _in(inp, "jump_held", false)
 	# ROOT (stress B37 turn on the top tread): the yaw rate is measured over the whole step, the look turn included.
@@ -2012,6 +2021,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			elif has_input:
 				var throttle := minf(al, 1.0)
 				var dir := a / throttle
+				if first: wish = dir
 				var dir_line := dir     # (lever 5 r2) the line she asks for (her steering's goal); dir: the line her push carries her along
 				if _dive_po and _tip_t >= 0.0 and not c.thalassa_exact: dir = _dive_bend(dir_line)
 				var tv := dir * max_spd * throttle
@@ -2201,6 +2211,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					vel = dir * v_par + perp2
 					_lk_prev = leg_k
 				else:
+					var give := maxf(way_w, stroke_w) if ways else 0.0     # (her strokes push her here too: up, back, sideways; she was drawn along at one even speed)
+					if give > 0.0: tv *= 1.0 + WAY_SWELL * give * ((way_push if way_w >= stroke_w else stroke_push(stroke_u + stroke_rate * h * float(i_sub))) - 1.0) * (1.0 - opposing)
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
 				var soft_cap := ((base_max if not jets else maxf(base_max, float(c.sprint_speed) * minf(1.0, 0.7 + jet_carry))) + dive_bonus + slip_bonus) * 1.24     # (her jets: no brake as the button comes up, she glides)
