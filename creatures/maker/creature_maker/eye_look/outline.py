@@ -67,3 +67,17 @@ def redraw(im, r0, point, f, undo=False):
     k = np.clip((s - new) / np.maximum(IRIS_EDGE - new, 1e-6), 0, 1); q = np.where(s < new, s * old / new, np.where(s < IRIS_EDGE, old + k * (IRIS_EDGE - old), s)) / np.maximum(s, 1e-9)
     at = [((-y * q) + 1) * n / 2 - 0.5, ((x * q) + 1) * n / 2 - 0.5]; one = im.ndim == 2; im = im[..., None] if one else im
     out = np.stack([map_coordinates(im[..., c].astype(float), at, order=1, mode='nearest') for c in range(im.shape[2])], -1); return out[..., 0] if one else out
+
+
+def clouded(col, r0, f, k):
+    """pigment clouds in the iris (record paint.eye.look.cloud = k, 0 .. 1): a living iris is no even ring (Gary's moray close-ups, 28 Dec 2026): bright by the pupil, and darker patches that gather
+    outward and over the pupil, brown above and olive below. The bright rim round the pupil stays whole. col: (H, W, 3) linear; r0, f: the pupil's mean radius and outline. The clouds follow from the eye's own numbers."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    from .maps import grid
+    if not k: return col
+    x, y, s, th = grid(col.shape[0]); edge = np.minimum(r0 * share(th, f), 0.95 * IRIS_EDGE); q = (s - edge) / np.maximum(IRIS_EDGE - edge, 1e-3); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    rng = np.random.default_rng(int(1e4 * (r0 + f[0] + abs(f[1]) + f[2]))); nt, nq = 720, 64; at = [th / (2 * np.pi) % 1.0 * nt, np.clip(q, 0, 1) * (nq - 1)]
+    def field(st, sq): a = gaussian_filter(rng.standard_normal((nt, nq)), (st, sq), mode=('wrap', 'nearest')); a = (a - a.mean()) / a.std(); return map_coordinates(np.vstack([a, a[:8]]), at, order=1)
+    up = np.sin(th); dark = step(-0.3, 1.3, 0.55 * field(26, 16) + 0.75 * field(11, 8) + 0.35 * field(4, 3) + 0.75 * up + 1.2 * (q - 0.45)); lit = step(0.2, 1.6, field(12, 8) - 0.8 * (q - 0.3))
+    tone = np.array([0.34, 0.50, 0.30]) + step(-0.5, 0.5, up)[..., None] * (np.array([0.30, 0.20, 0.24]) - np.array([0.34, 0.50, 0.30]))
+    w = (k * step(0.08, 0.30, q) * (1 - step(0.9, 1.08, q)))[..., None]; return col * (1 + w * (dark[..., None] * (tone - 1) + 0.45 * (lit * (1 - dark))[..., None]))

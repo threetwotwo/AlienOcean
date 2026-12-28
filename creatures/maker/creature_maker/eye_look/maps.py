@@ -161,6 +161,7 @@ def iris_maps(EY, uv, n, ST=None):
     info['hole'] = [round(float(v), 4) for v in own]
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
+    col = outline.clouded(col, float(uv['pupil']), own, float(look.get('cloud') or 0.0)); info['lip'] = float(look.get('lip') or 0.0)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in

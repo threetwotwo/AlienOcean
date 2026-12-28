@@ -43,3 +43,9 @@ def test_the_maps_draw_the_pupil_the_record_asks_for_and_a_finished_pack_gets_th
     x, y, s, th = M.grid(256); hole = np.where(s < 0.5, 0.0, np.where(s < O.IRIS_EDGE, 0.5 + 0.4 * s, 0.2)); f = O.form(dict(long=1.45, egg=0.4), O.PUPIL)
     new = O.redraw(hole, 0.5, None, f); want = s < 0.5 * O.share(th, f); assert ((new < 0.3) & (s < 0.9) != want).mean() < 0.01 and ((s < 0.5) != want).mean() > 0.04      # (a circle would be caught)
     back = O.redraw(new, 0.5, None, f, undo=True); assert np.abs(back - hole)[(np.abs(s - 0.5) > 0.03) & (s < 0.9)].max() < 0.02
+
+
+def test_an_iris_is_clouded_but_keeps_its_bright_rim_its_pupil_and_what_lies_outside():
+    x, y, s, th = M.grid(256); f = (1.3, -5, 0.2, 2.0); col = np.full((256, 256, 3), 0.4); out = O.clouded(col, 0.5, f, 0.7); q = (s - 0.5 * O.share(th, f)) / (O.IRIS_EDGE - 0.5 * O.share(th, f)); lum = out.mean(-1)
+    assert np.abs(out - col)[(q < 0.06) | (q > 1.1)].max() < 1e-9 and O.clouded(col, 0.5, f, 0) is col and (O.clouded(col, 0.5, f, 0.7) == out).all()
+    ring = (q > 0.35) & (q < 0.85); up = ring & (np.sin(th) > 0.5); low = ring & (np.sin(th) < -0.5); assert lum[ring].std() > 0.08 * lum[ring].mean() and lum[up].mean() < 0.85 * lum[low].mean() and lum.min() > 0.1

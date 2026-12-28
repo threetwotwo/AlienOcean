@@ -359,6 +359,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
 uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
+uniform float eye_lip = 0.0;            // where clear skin runs over the eye's edge it shows as a soft pale line, strongest behind and above (record paint.eye.look.lip; Gary's moray close-ups, 28 Dec)
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
 const float FOIL_WAVE = 0.08;           // DEFAULT: the slope of its unevenness: at 0 one clean crescent, over 0.4 tinsel
@@ -439,9 +440,10 @@ float eye_edge_far() { return sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
 
 // The iris of an eye that turns: its pupil (radius rp) goes along whole and round, the iris is narrow on the side it turns to and wide on the other, and its rim stays in the socket. ip: a point of the iris,
 // rim at 1; back comes the point of the iris as painted that is seen there. (Until 28 Dec the pupil's own outer part was held back too: turned far, it bent.)
-vec2 eye_turned(vec2 ip, vec2 g, float rp) {
-	rp = min(rp * 1.04, 0.9); float m = 0.9 * (1.0 - rp); g *= m / sqrt(m * m + dot(g, g)); vec2 d = ip - g; float r = length(d); if (r <= rp || dot(ip, ip) >= 1.0) return r <= rp ? d : ip;
-	vec2 way = d / r; float b = dot(g, way), far = sqrt(b * b + 1.0 - dot(g, g)) - b, u = (r - rp) / max(far - rp, 1e-3);      // (how far on the way from the pupil's edge to the rim)
+vec2 eye_turned(vec2 ip, vec2 g, float rp, float rim) {
+	if (dot(ip, ip) >= rim * rim) return ip / rim;
+	rp = min(rp * 1.02, 0.95); float m = 0.9 * max(mix(rim, 1.0, 0.15) - rp, 0.09); g *= m / sqrt(m * m + dot(g, g)); vec2 d = ip - g; float r = length(d); if (r <= rp) return d;      // (a wide pupil goes a little way in under the skin's edge, as a living one does)
+	vec2 way = d / r; float b = dot(g, way), far = sqrt(max(b * b + rim * rim - dot(g, g), 0.0)) - b, u = clamp((r - rp) / max(far - rp, 1e-3), 0.0, 1.0);      // (how far on the way from the pupil's edge to the rim)
 	return normalize(mix(way, g + way * far, u)) * mix(rp, 1.0, u);
 }
 
@@ -841,9 +843,9 @@ void fragment() {
 		vec2 ip = at_iris + ed.xy * down;
 		// (does the ray leave through the ball's other side before it comes down to the iris? Then the water stands behind the clear layer there)
 		if (eye_socket.a < 1.0) { eye_clear = smoothstep(1.12, 0.88, -2.0 / eye_dome.y * dot(dome_n, ed) / down); eye_past = smoothstep(eye_socket.a * 0.92, eye_socket.a * 1.01, length(ip)); }
-		float hole_out = min(eye_foil_in * eye_edge_far(), 0.85);
-		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, mix(1.0, smoothstep(hole_out * 0.97, mix(hole_out, eye_socket.a, 0.8), eye_r), eye_ring_on));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
-		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out);
+		float hole_out = min(eye_foil_in * eye_edge_far(), 0.92);
+		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0 / eye_socket.a, 1.0, eye_ring_on);      // (only the iris is narrower: its pupil keeps the size read off the living fish)
+		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out, mix(1.0, eye_socket.a, eye_ring_on));      // (the iris is narrower, its pupil is not: both in one step. Squeezed first and turned after, a pupil that looked ahead was bent at its front end, 28 Dec)
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
 			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
@@ -911,6 +913,8 @@ void fragment() {
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * mix(1.0, 0.5 * eye_fold(ep.y, 0.35), eye_ring_on) * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		if (eye_lip > 0.0) { float l = length(ep), way = dot(ep / max(l, 1e-3), vec2(-0.75, 0.66)); vec3 pale = mix(vec3(dot(eye_socket.rgb, vec3(0.2126, 0.7152, 0.0722))), eye_socket.rgb, 0.85) * 1.35 + vec3(0.03, 0.05, 0.065);
+			ALBEDO = mix(ALBEDO, pale, eye_lip * (0.15 + 0.85 * smoothstep(-0.7, 0.9, way)) * smoothstep(0.84, 0.95, l) * (1.0 - smoothstep(0.96, 1.0, l)) * (1.0 - eye_mirror)); }
 		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
 		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + mix(dome_n.y, max(dome_n.y, 0.0), eye_ring_on) * eb));      // (and the iris never leans down: the clear dome bends the light from above on to its lower half. Lit by the green water from below, a batfish's amber iris was green up to its middle, 28 Dec)
 	}
