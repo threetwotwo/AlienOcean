@@ -118,8 +118,9 @@ void main() {
 			mix(imageLoad(prevMap, ivec2(p0.x, p1.y)).r, imageLoad(prevMap, p1).r, pf.x), pf.y);
 	}
 	float f = max(pr * exp(-dt / max(F.K.z * (1.0 + SK_T * F.A.z), 0.1)), fresh);
-	// v9: the break clock stays put (exact one-texel copy); a break after BRK_REFR s quiet restarts it
-	vec2 u0 = (X - F.Prev.xy) / F.Map.z + 0.5;
+	// v9: the break clock is an exact one-texel copy; a break after BRK_REFR s quiet restarts it. 28 Dec 2026: it rides with the foam, said outright (the grid drifts with the wind, so a clock that "stays put" rode along all the
+	// same, a texel every half second, and whoever read it at a fixed place read another clock each time: look/sea_spray)
+	vec2 u0 = up;
 	float ab = BRK_CAP;
 	ivec2 t0 = ivec2(floor(u0 * N));
 	if (all(greaterThan(u0, vec2(0.0))) && all(lessThan(u0, vec2(1.0)))) ab = imageLoad(prevMap, t0).b;

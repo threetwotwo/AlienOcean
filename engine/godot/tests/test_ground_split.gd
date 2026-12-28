@@ -6,6 +6,7 @@
 ##   GS5 the ground's pictures lie block compressed on the graphics card, but for the two that would lose too much (WorldTextures.KEEP)
 ##   GS6 a piece of plain sand with one steep mound is parted: at every level of detail the two parts hold its very triangles, and only those at the mound are drawn whole
 ##   GS7 the smaller programs are built when the sand is given over (all_kinds), one for all pieces: the first picture with them asks the driver for none
+##   GS8 the bake of a place of one great ground lies round her start and is 100 m a side at most (the Coral Trees' took 1.5 GB of the graphics card), and what is kept of bakes on disk stays small
 ##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault cold: not built ahead: GS7 must fail; --fault takes every piece for a far one: GS3 must fail; --fault mound draws the mound's part as plain sand too: GS3 must fail
 extends SceneTree
 
@@ -81,4 +82,11 @@ func _go() -> void:
 	_ok("GS3", worst <= 1.5 and dark > 0.05 and lit < 0.98, "from three places the furthest dot is %.1f of 255 away, %.4f of the dots over 1 (a dot of the sand: %.2f to %.2f)" % [worst, off, dark, lit])
 	_ok("GS7", more[0] + more[1] + more[2] == 0, "programs built when the pieces first change to their smaller ones: %s (the last number: beside the drawing, nothing waits for them)" % [more])
 	mat.set_shader_parameter("slope_k", 2.0); gs.same(); _ok("GS4", gs.kind_of(mat, "near").get_shader_parameter("slope_k") == 2.0 and gs.kind_of(mat, "far").get_shader_parameter("slope_k") == 2.0, "a later setting reaches both")
+	var great := Rect2(-414, -362, 822, 730); var one := GroundSplit.bake_rect(great, Vector2(77, 15)); var at_edge := GroundSplit.bake_rect(great, Vector2(400, 15)); var small := Rect2(0, 0, 72, 84)
+	var dir := "user://sand_bake_test"; DirAccess.make_dir_recursive_absolute(dir)
+	for i in 5: var f := FileAccess.open(dir.path_join("%d.res" % i), FileAccess.WRITE); f.store_buffer(PackedByteArray([1, 2, 3, 4])); f.resize(1048576); f.close()
+	SandBake.tidy(dir, 3.5); var left := DirAccess.get_files_at(dir).size()
+	for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
+	_ok("GS8", one.size == Vector2(100, 100) and one.has_point(Vector2(77, 15)) and great.encloses(at_edge) and at_edge.has_area() and not GroundSplit.bake_rect(great, Vector2.INF).has_area() and GroundSplit.bake_rect(small, Vector2.INF) == small and left == 3, "a great ground is baked over %s, at its edge %s; of 5 MB kept with room for 3.5, %d are left" % [one.size, at_edge.size, left])
 	print("GROUND_SPLIT ", "ALL GREEN" if bad == 0 else "FAILURES"); quit(1 if bad else 0)
