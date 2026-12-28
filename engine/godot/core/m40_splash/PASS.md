@@ -48,3 +48,15 @@ One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd
 - the body leaves the water dry
 - a slow hand and a leap that splash alike
 - it covers her (framing first)
+
+## Critique of 28 Dec (independent, on the first films) and what became of it
+| fault | root | mended in |
+|---|---|---|
+| near the lens cotton lumps and white pills | the size of a pixel came out negative: the picture's own matrix is upside down on Vulkan and Metal, so everything meant for "near" and "far" never happened | splash_drops: abs(PROJECTION_MATRIX[1][1]); near drops are clear with a rim and a spark, a clot is single drops |
+| flat scraps with crisp edges | a torn skin was drawn on as long as a fed one | splash_sheet: it tears sooner, its rest is beads |
+| spikes sink back as they rose | a clot held together all its flight | it comes apart after its top; twice as many drops mark the sea |
+| the late jet: loose lumps | five rows scattered about the hollow | one column, tip first, joined by a skin |
+| foam stamped on in one picture | the white was laid at once | _foam: it spreads over .45 s |
+| the bubble cloud a separate pale ball | born under her eyes, as bright deep down as at the top | born where the water was hollow; dimmer and bluer with depth |
+| no bow wave | rows .12 s apart are not joined | one skin, .055 s apart; foam strip along each side |
+| she rises almost dry | run-off counted for dolphins | more rows, a skirt that goes up with her |
