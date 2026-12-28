@@ -17,7 +17,7 @@
   "glow_beams": 2,
   "red": 0.85,
   "ev": -0.5,
-  "ev_top": -1.2, "ev_sand": 18,
+  "ev_top": -1.2, "ev_sand": 20,
   "warmth": 1.2,
   "bounce": 0.7,
   "whole_sky": 1.0,
