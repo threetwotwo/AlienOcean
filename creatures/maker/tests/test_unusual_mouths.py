@@ -79,6 +79,7 @@ def test_minute_teeth_are_a_band_not_needles(monkeypatch):
     row = dict(n=20, len=0.3, wid=0.1, lean=0, **{'from': 0.04, 'to': 0.85, 'in': 0.0}); seam = [[8.0 * t, -2.0 * t * t, 0.0] for t in np.linspace(0, 1, 8)]
     R = lambda **k: dict(mouth=dict(seam=seam), teeth=dict(jaws=dict(up=dict(rows=[dict(row, **k)], canines=[dict(at=0.05, len=1.2)]), lo=dict(rows=[dict(row, **k)]))))
     v = R(crown='villiform'); assert len(T.slots(v, True)) == 1 and T.slots(v, False) == [] and T.bands(v) == dict(up=[(0.04, 0.85)], lo=[(0.04, 0.85)])
+    n = len(T.slots(R(), False)); assert 17 < n < 20; monkeypatch.setattr(T, 'SHED', 0.0)      # (a tooth or two shed)
     assert len(T.slots(R(), False)) == 20 and T.bands(R()) == dict(up=[], lo=[])
 
 
