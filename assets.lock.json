@@ -24306,6 +24306,20 @@
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
+   "path": "engine/godot/assets/world/canyons/eaten_c.png",
+   "md5": "cc6b75e95702a00dc822951850225e9c",
+   "bytes": 6087484,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/eaten_n.png",
+   "md5": "c70e1ad4c8c859337b16277f4df83c65",
+   "bytes": 7342939,
+   "store": "project files assets/world/canyons_r16/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+  },
+  {
    "path": "engine/godot/assets/world/reef/lib_garden9/library.json",
    "md5": "f84f60f4c37795ce7c0cf542bb2a6361",
    "bytes": 523862,
