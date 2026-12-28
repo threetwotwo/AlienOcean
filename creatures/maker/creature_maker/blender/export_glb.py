@@ -732,7 +732,11 @@ near_m.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
 if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'], lip_in=[round(float(q), 4) for q in np.clip(np.array(C['mouth_paint']['mouth']) * interior.MOUTH_ROSE, 0, 1)])}      # (COLOR.r: cage/near_mouth.py lip_in, COLOR.g: near.py LIP_SHUT)
 from creature_maker.cage import sculpt as SCULPT
 NR['V'] = SCULPT.press(NR['V'], C.get('sculpt'), sorted({v_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER for v_ in f_}))      # (the finisher's own strokes, last of all)
-near_ob = mesh_obj('body_near', NR['V'], NR['faces'], NR['uv'], near_m); near_ob.data.materials.append(int_m)
+# ... and a lining of its own (interior.py near_lining): the mouth's strip drawn out, the tongue on it
+_li = ('interior_base.png', 'interior_orm.png'); _ln = ('interior_near_base.png', 'interior_near_orm.png'); _lb, _lo, _lu = interior.near_lining(*(_I.open(os.path.join(OUT, f_)).convert('RGB') for f_ in _li), NR, C['mouth_paint']['mouth'])
+for _g, _m in zip(_ln, (_lb, _lo)): _I.fromarray(_m).save(os.path.join(OUT, _g))
+_lt = {k_ for k_, t_ in enumerate(NR['tags']) if t_ in interior.INNER}
+near_ob = mesh_obj('body_near', NR['V'], NR['faces'], [_lu[k_] if k_ in _lt else u_ for k_, u_ in enumerate(NR['uv'])], near_m); near_ob.data.materials.append(int_m)
 for p_, t_ in zip(near_ob.data.polygons, NR['tags']): p_.material_index = 1 if t_ in interior.INNER else 0
 _ek = {}
 for p_ in near_ob.data.polygons:
@@ -793,6 +797,12 @@ if LK:
         for _nd in fin_m.node_tree.nodes:
             if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = _im
     if len(_swap) != len(FIN_FILES): raise SystemExit(f'near fins: {len(_swap)} of {len(FIN_FILES)} maps found in the fin material')
+# ... and the lining's own maps
+for _f, _g in zip(_li, _ln):
+    for _nd in int_m.node_tree.nodes:
+        if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = image(_g[:-4], _g, _g == _ln[1])
+for _t1 in _teeth:
+    for _l in _t1.data.uv_layers['UV0'].data: _l.uv = (_l.uv[0] / 2, _l.uv[1])
 _exp(_np, NEAR_OBS); finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True

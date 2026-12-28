@@ -26,7 +26,9 @@ CORNER = (0.72, 0.96)   # DEFAULT: from here to here along the jaw (0 tip, 1 cor
 THROAT_EVEN = 12        # DEFAULT: how often the lining behind the last fine row, and that row, are evened out before the tongue rises from them
 FLOOR = (1.0, 0.9, 0.45, 0.75)      # DEFAULT: the mouth's floor begins so far under the lower gum's crest (x the lip's radius) and has risen to where the cage has it after so much of the mouth's length; all of it to this share of the mouth's width, none from that
 TONGUE = (0.62, 0.27, 1.2, 0.34, (0.35, 0.85))      # DEFAULT: the tongue: its half width x the floor's, its height x the mouth's there, how far behind the gum its free tip lies (x the lip's radius), how far back it has reached its height (x the mouth's length), and where it goes down again into the throat (share of the way from its tip to the lining's end)
-TONGUE_SEEN = (0.42, 0.15, 0.80, 1.7, 2.8)      # DEFAULT: ... and as it is painted: its half width (share of the way from the floor's middle to the mouth's corner), and behind the gum, x the mouth's half width: where its tip begins, how long the tip takes to round off, from where to where it is lost in the throat
+TONGUE_EVEN = 12       # DEFAULT: ... and how often once it is raised
+TONGUE_ROWS = 3        # DEFAULT: so many of the cage's rings behind the lips' own are cut as fine as those: the tongue rises there, and in rows a third of the mouth apart its back was one straight edge against the throat (snapper, 28 Dec)
+TONGUE_SEEN = (0.0, 1.10, 0.80, 2.0, 5.5)      # DEFAULT: ... and as it is painted, along it x the length it takes to its full height: where its tip begins, how long the tip takes to round off; over how much of its half width it goes over into the floor; from where to where it is lost in the throat
 COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
 WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin each of its rows wears, from the innermost one out and on to the open skin (0 its edge, 1 the ring's far side; not the edge itself: the dark of the gap is painted right beside it)
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
@@ -218,22 +220,11 @@ def stand(face, T, of, H, gum, jaw_of):
     return T
 
 
-def tongue_place(rows, jr, V):
-    """where a point of the mouth's lining lies to the tongue. rows: the lining's rings of vertices (cage openings.cavity_rows), jr: the corner's column in the first; -> a vertex: (how far behind the gum it lies, x the mouth's half
-    width, / 4; how far round from the middle of the floor, / 2: 0.5 the corner, 1 the middle of the roof), and whether it is one"""
-    V = np.asarray(V, float); q = np.zeros((len(V), 2)); on = np.zeros(len(V), bool); n0 = len(rows[0]); c = np.array([V[np.asarray(r, int)].mean(0) for r in rows]); half = 0.5 * max(float(np.ptp(V[np.asarray(rows[0], int), 2])), 1e-9)
-    deep = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; deep = (deep - deep[min(2, len(rows) - 1)]) / half      # (the lining's second ring is the back of the gum)
-    for k, r in enumerate(rows):
-        n = len(r); j = jr * n / n0
-        for i, v in enumerate(r): m = min(i, n - i); q[v] = (np.clip(deep[k] / 4, 0, 1), 0.5 * ((n / 2 - m) / max(n / 2 - j, 1e-9) if m > j else 1 + (j - m) / max(j, 1e-9))); on[v] = True
-    return q, on
-
-
 def tongue_seen(q):
-    """-> how much of the tongue, and of the shade in the furrow round it, there is at the places q (tongue_place). A floor that wore one red from gum to gullet read as a flat sheet hung across the open mouth, whatever its form (blind
+    """-> how much of the tongue, and of the shade in the furrow round it, there is at the places q (tongue). A floor that wore one red from gum to gullet read as a flat sheet hung across the open mouth, whatever its form (blind
     judge, five fish, 28 Dec): a living tongue is paler than the floor it lies on, round at its tip, and dark beside it."""
-    q = np.asarray(q, float); wide, tip, round_, a, b = TONGUE_SEEN; d, l = 4 * q[..., 0], 2 * q[..., 1]; e = np.hypot(l / wide, np.maximum(tip + round_ - d, 0) / round_); far = 1 - _soft((d - a) / (b - a))
-    return _soft((1.08 - e) / 0.30) * far, np.exp(-((e - 1.22) / 0.20) ** 2) * far
+    q = np.asarray(q, float); tip, round_, soft, a, b = TONGUE_SEEN; e = np.hypot(q[..., 1], np.maximum(tip + round_ - q[..., 0], 0) / round_); far = 1 - _soft((q[..., 0] - a) / (b - a))
+    return _soft((1 - e) / soft) * far, np.exp(-((q[..., 1] - 1.1) / 0.25) ** 2) * _soft(q[..., 0] / 0.35) * far      # (beside it alone: before its tip lies the gum's foot, and that floor's points stand in a zigzag)
 
 
 def even_throat(V, faces, tags, grid, first=-1, times=THROAT_EVEN):
@@ -256,14 +247,15 @@ def _soft(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 
 def tongue(V, inside, gum, length):
     """the tongue on the mouth's floor: a pad with a free round tip behind the lower gum, flat-topped, round to the furrow on either side, that goes down again before
-    the throat: running on it filled the throat up to a ridge, and a steep tip was one flat facet of the lining's few rows (snapper wide open, 28 Dec). (The cage's own is a low swelling of its few columns.) inside: the mouth's lining vertices."""
-    V = V.copy(); I = np.asarray(inside, int); P = V[I]; mid = np.abs(P[:, 2]) < 1e-5; X = P[mid]
-    if mid.sum() < 6: return V
+    the throat: running on it filled the throat up to a ridge, and a steep tip was one flat facet of the lining's few rows (snapper wide open, 28 Dec). (The cage's own is a low swelling of its few columns.) inside: the mouth's lining vertices.
+    -> the points, and each one's place on it (nan off the lining): how far back from its tip, x the length it takes to its full height; how far out from its middle, x its half width (from the roof: past any of it)"""
+    V = V.copy(); Q = np.full((len(V), 2), np.nan); I = np.asarray(inside, int); P = V[I]; mid = np.abs(P[:, 2]) < 1e-5; X = P[mid]
+    if mid.sum() < 6: return V, Q
     m = np.where((gum['jaw'] < 0) & (gum['u'] < 0.08))[0]; x0 = float(gum['crest'][m][:, 0].mean()) + TONGUE[2] * float(gum['r'][m].mean());
     X = X[X[:, 0] > x0]; o = np.argsort(X[:, 0]); X = X[o]      # (from the gum back: the gum's own crest was taken for roof, and the tongue had a slit down its tip)
-    if len(X) < 6: return V
+    if len(X) < 6: return V, Q
     up = np.array([y > 0.5 * (q.min() + q.max()) for (px, y), q in ((v[:2], P[np.abs(P[:, 0] - v[0]) < 0.1 * np.ptp(X[:, 0]) + 1e-9, 1]) for v in X)])      # (the midline's roof and floor: over or under the middle of the mouth there)
-    if up.sum() < 3 or (~up).sum() < 3: return V
+    if up.sum() < 3 or (~up).sum() < 3: return V, Q
     roof, floor = (lambda x, A=X[up]: np.interp(x, A[:, 0], A[:, 1])), (lambda x, A=X[~up]: np.interp(x, A[:, 0], A[:, 1]))
     # the floor begins behind the gum's foot and rises to the throat from there: a steep head's stood higher than its gum, a red curtain right behind the teeth of an open mouth (bluefin trevally, 28 Dec)
     low0 = float(gum['crest'][m][:, 1].mean()) - FLOOR[0] * float(gum['r'][m].mean()); x1 = x0 + FLOOR[1] * length; base = floor; end_ = float(base(x1)); lim = lambda x: np.where(x < x1, low0 + (end_ - low0) * np.clip((x - x0) / (x1 - x0), 0, 1) ** 1.5, np.inf)
@@ -272,7 +264,8 @@ def tongue(V, inside, gum, length):
     P[:, 1] -= sink; V[I] = P; floor = lambda x: np.minimum(base(x), np.where(x > x0, lim(x), np.inf))
     half = TONGUE[0] * np.interp(x, 0.5 * (edges[1:] + edges[:-1]), wide); t = np.clip((x - x0) / (TONGUE[3] * length), 0, 1); back = np.clip(((x - x0) / max(x.max() - x0, 1e-9) - TONGUE[4][0]) / (TONGUE[4][1] - TONGUE[4][0]), 0, 1); tip = _soft(t) * (1 - _soft(back)); half = np.maximum(half * (0.35 + 0.65 * tip), 1e-6); room = roof(x) - floor(x)
     a = np.clip(np.abs(P[:, 2]) / half, 0, 1); top = floor(x) + TONGUE[1] * room * tip * _soft((1 - a) / 0.7); low = P[:, 1] < floor(x) + 0.5 * room; go = low & (x > x0) & (a < 1)
-    V[I[go], 1] = np.maximum(P[go, 1], top[go]); return V
+    V[I[go], 1] = np.maximum(P[go, 1], top[go])
+    Q[I] = np.c_[(x - x0) / (TONGUE[3] * length), np.abs(P[:, 2]) / np.maximum(TONGUE[0] * np.interp(x, 0.5 * (edges[1:] + edges[:-1]), wide), 1e-6) + 6 * np.clip((P[:, 1] - floor(x)) / np.maximum(room, 1e-9) - 0.3, 0, 1)]; return V, Q
 
 
 def _from_ends(V, G, on):

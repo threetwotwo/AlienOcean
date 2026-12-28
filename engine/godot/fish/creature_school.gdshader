@@ -341,6 +341,7 @@ const vec2 GILL_LIT = vec2(0.10, 0.65);              // DEFAULT: what of their c
 const vec3 TOOTH_SHUT = vec3(0.11, 0.075, 0.07);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 const vec2 MOUTH_FORM = vec2(0.42, 1.30);             // DEFAULT: what light a face in the mouth has that is turned away from the opening, and one turned to it
 uniform vec4 lip_rose = vec4(0.0);                    // the mouth's own tissue, which the skin inside the lips goes over into (COLOR.r: maker cage/near_mouth.py lip_in); a 0 = an export that does not say
+const vec3 LIP_ROSE_SUN = vec3(0.67, 1.59, 1.11);    // DEFAULT: ... and that tissue's own colour in the sun: 1 / what the maker paints it redder by for the water's green-blue light (blender/interior.py MOUTH_ROSE); without it a rim glowed red in the corner of a wide open mouth
 const float LIP_SUN = 0.12;                          // DEFAULT: what of the sun is left where the lip's inner side has gone over into the mouth's own tissue (COLOR.r)
 const float LIP_SHADE = 0.8;                         // DEFAULT: how much of the light two shut lips take from each other where they touch (COLOR.g: maker cage/near.py LIP_SHUT)
 const vec2 LIP_PARTED = vec2(0.02, 0.22);            // DEFAULT (share of the full gape): from here to here they come apart
@@ -1064,7 +1065,7 @@ void fragment() {
 	cl_dalb = ALBEDO;
 	ALBEDO *= cl_fill;
 	// The skin that turns in round a lip leaves the sun with the lining it goes over into, which takes none: lit to the last, an open mouth had a salmon patch in it that ended in a hard edge on the gum (blind judge, five fish, 28 Dec)
-	if (lip_rose.a > 0.0) { cl_dalb *= mix(LIP_SUN, 1.0, COLOR.r); cl_spec_here *= COLOR.r; }
+	if (lip_rose.a > 0.0) { float in_ = smoothstep(0.0, 1.0, 1.0 - COLOR.r); cl_dalb *= mix(vec3(1.0), LIP_ROSE_SUN * LIP_SUN, in_); cl_spec_here *= COLOR.r; }
 	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
 	EMISSION += w_box_reflection(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, ALBEDO, METALLIC, AO);
 	if (belly_lift > 0.0) {
@@ -1170,6 +1171,7 @@ void fragment() {
 	}
 	if (mucus * skin > 0.0 && !dome) {
 		float mu = mucus * skin * (1.0 - SOFT_MATT * soft_skin);      // (not on a fin's rays, thinner than a pixel a metre away: the film's glints ran along them as beads)
+		if (lip_rose.a > 0.0) mu *= COLOR.r * COLOR.r;      // (inside a lip the mouth's own wet shine takes over: the film seen edge on there was a turquoise thread along the sergeant major's open upper lip)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); vec3 fn = normalize((INV_VIEW_MATRIX * vec4(film_n, 0.0)).xyz); if (dot(fn, vw) < 0.0) fn = -fn;
 		float nv = clamp(dot(fn, vw), 0.0, 1.0); float z = max(water_y - cl_wpos.y, 0.0);
 		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI * creature_share(vec3(0.0, 1.0, 0.0), z) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));

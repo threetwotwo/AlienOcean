@@ -302,7 +302,7 @@ def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
     S = identity(len(V), format='csr'); up = np.arange(len(faces)); end = face.end + 0.03
-    O = C['openings']; front = {v for r in O.get('cavity_rows', [])[:O.get('mouth_lining_rows', 0)] for v in r}; front = {k for k, f in enumerate(faces) if tags[k] == 'cavity' and all(v in front for v in f)}      # (the mouth's front: as many columns as the lips have)
+    O = C['openings']; front = {v for r in O.get('cavity_rows', [])[:O.get('mouth_lining_rows', 0) + MOUTH.TONGUE_ROWS] for v in r}; front = {k for k, f in enumerate(faces) if tags[k] == 'cavity' and all(v in front for v in f)}      # (the mouth's front: as many columns as the lips have; and the tongue)
     for cut in (lambda k: True, lambda k: tags[k] in SKIN_TAGS and V[faces[k]][:, 0].min() < end or up[k] in front):
         W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
     V = round_rims(C, V0, V)
@@ -367,9 +367,9 @@ def build(C, V0, form, face):
         for _ in range(6):
             V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); s_ = face.sd(V[z], side[z]); P = V[z] - s_[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z]); on_ = face.sd(P, side[z])
             V[z] = np.where(((on_ * s_ < 0) & (np.abs(on_) > 0.25 * np.abs(s_)))[:, None], V[z], P)      # (a step that lands as far off on the other side crossed a jump of the field, and the skin is where it was: a dimple by beryx's great eye)
-    gum = None
+    gum, tq = None, np.full((len(V), 2), np.nan)
     if grid is not None and len(lip):
-        jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V = MOUTH.even_throat(V, faces, tags, grid['inside']); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max())); V = MOUTH.even_throat(V, faces, tags, grid['inside'], MOUTH.IN_ROWS, 4)
+        jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V = MOUTH.even_throat(V, faces, tags, grid['inside']); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V, tq = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max())); V = MOUTH.even_throat(V, faces, tags, grid['inside'], MOUTH.IN_ROWS, MOUTH.TONGUE_EVEN)
     core = np.full_like(V, np.nan); shaped = np.zeros(len(V), bool); edges = []      # skin that is given its own shape after the form's: a gill cover's rolled edge (core: the middle of its roll) and the lips' faces that lie on each other
     if grid is not None: shaped[np.ravel(grid['skin'][1:MOUTH.LIP_ROWS[0]])] = True
     if grid is not None and grid['covers']:
@@ -407,7 +407,7 @@ def build(C, V0, form, face):
     seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    R = dict(tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 

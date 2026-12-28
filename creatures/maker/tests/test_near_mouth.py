@@ -125,7 +125,7 @@ def test_the_coat_goes_with_a_rolled_gill_cover():
 def test_a_tongue_has_no_slit_and_leaves_the_throat_open():
     """a slit down its tip where the gum's crest was read as the mouth's roof, and a ridge up into the throat (snapper wide open)"""
     x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0; j = 36; V[[2 * 48 + j, 3 * 48 + j], 1] = 0.15      # (the gum's crest in the middle column)
-    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=[]); T = NM.tongue(V, np.arange(len(V)), gum, 1.0); y = T.reshape(41, 48, 3)[:, :, 1]; up = y - V.reshape(41, 48, 3)[:, :, 1]
+    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=[]); T, _ = NM.tongue(V, np.arange(len(V)), gum, 1.0); y = T.reshape(41, 48, 3)[:, :, 1]; up = y - V.reshape(41, 48, 3)[:, :, 1]
     assert up[:, j].max() > 0.05 and (np.abs(up[8:, j] - up[8:, j - 1]) < 0.03).all() and (up[:, :24] == 0).all() and up[36:].max() < 0.25 * up.max() and np.abs(np.diff(y[8:, j])).max() < 0.03
 
 
@@ -140,7 +140,7 @@ def test_the_inside_of_a_lip_takes_the_mouths_own_colour():
 def test_the_mouths_floor_begins_behind_the_gum():
     """a red curtain right behind the trevally's teeth: a steep head's floor stood higher than its lower gum"""
     x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 + 0.1 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0; j = 36; grid = lambda A: A.reshape(41, 48, 3)
-    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=np.arange(5 * 48, 6 * 48)); T = grid(NM.tongue(V, np.arange(len(V)), gum, 1.0)); D = T[:, :, 1] - grid(V)[:, :, 1]
+    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=np.arange(5 * 48, 6 * 48)); T = grid(NM.tongue(V, np.arange(len(V)), gum, 1.0)[0]); D = T[:, :, 1] - grid(V)[:, :, 1]
     assert T[7, j, 1] < 0 and D[6:20, j].max() < 0 and (np.diff(T[7:39, j, 1]) > -0.01).all()      # it starts under the gum's crest and rises to the throat
     assert (D[5] == 0).all() and (D[:, 12] == 0).all() and np.abs(D[:, [0, 24]]).max() == 0 and np.abs(D[39:, j]).max() < 0.02      # the gum, the roof, the sides and the throat stay
 
@@ -151,9 +151,27 @@ def test_the_snouts_tip_is_even_across_the_middle(head, monkeypatch):
     monkeypatch.setattr(form, 'sd_body', lambda Q: real(Q) + 3e-4 * (np.abs(Q[:, 2]) < 3e-4)); d = f.sd(P).reshape(3, 3); assert np.abs(d - d[:, 2:]).max() < 1e-6, d
 
 
+def tube():
+    """a mouth as a tube of 41 rings of 48 points, 0.25 half wide, its gum's crest at 0.05; -> (points, gum, the floor's middle column)"""
+    x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0
+    return V, dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=[]), 36
+
+
 def test_a_tongue_is_seen_on_the_floor():
-    """one red from gum to gullet read as a flat sheet across the open mouth: a paler tongue with a round tip lies on the floor, dark beside it, none of it on gum, roof or in the throat"""
-    n, jr = 40, 12; rows = [list(range(k * n, k * n + n)) for k in range(12)]; a = 2 * np.pi * np.arange(n) / n; V = np.array([[0.1 * k, 0.2 * np.cos(t), 0.5 * np.sin(t)] for k in range(12) for t in a])
-    q, on = NM.tongue_place(rows, jr, V); T, G = NM.tongue_seen(q); T, G = T.reshape(12, n), G.reshape(12, n); assert on.all() and T[:2].max() < 0.02 and T[:, :jr + 1].max() < 0.02 and T[6, n // 2] > 0.95
-    wide = (T > 0.5).sum(1); assert wide[3] < wide[4] <= wide[6] and 3 <= wide[6] < 0.6 * (n - 2 * jr)      # round at the tip, narrower than the floor
-    side = np.argmax(G[6, n // 2:]); assert G[6, n // 2] < 0.05 and G[6].max() > 0.6 and T[6, n // 2 + side] < 0.4      # the furrow beside it, not on it
+    """one red from gum to gullet read as a flat sheet across the open mouth: a paler tongue with a round tip lies on the floor, dark beside it, none of it on gum or roof"""
+    V, gum, j = tube(); _, q = NM.tongue(V, np.arange(len(V)), gum, 0.4); T, G = (w.reshape(41, 48) for w in NM.tongue_seen(q)); assert np.isfinite(q).all()
+    assert T[:4].max() < 0.02 and T[:, :25].max() < 0.02 and G[:, :25].max() < 0.02 and T[:, j].max() > 0.9 and T[-1].max() < 0.02      # (behind the gum; the floor's half; lost in the throat)
+    wide = (T > 0.4).sum(1); k = int(np.argmax(T[:, j])); i = int(np.argmax(wide > 0)); assert 0 < wide[i] < wide[k] < 24      # round at the tip, narrower than the floor
+    side = int(np.argmax(G[k, j:])); assert G[k, j] < 0.05 and G[k].max() > 0.6 and T[k, j + side] < 0.3      # the furrow beside it, not on it
+
+
+def test_the_near_mouth_has_a_map_fine_enough_for_a_tongue():
+    """60 texels from lip to gullet, 3 of them between the gum and the tongue's tip: whatever was painted there had a front like a torn brush (snapper wide open, 28 Dec)"""
+    from creature_maker.blender import interior
+    V, gum, j = tube(); V2, q = NM.tongue(V, np.arange(len(V)), gum, 0.4); n = 256; uv = lambda k, m: (0.04 + 0.11 * k / 40, 0.05 + 0.9 * m / 48); F, U, T = [], [], []
+    for k in range(40):
+        for m in range(48): F.append([k * 48 + m, k * 48 + (m + 1) % 48, (k + 1) * 48 + (m + 1) % 48, (k + 1) * 48 + m]); U.append([uv(k, m), uv(k, m + 1), uv(k + 1, m + 1), uv(k + 1, m)]); T.append('cavity')
+    F.append([0, 1, 2]); U.append([(0.6, 0.2), (0.8, 0.2), (0.7, 0.4)]); T.append('gill'); base = np.full((n, n, 3), (120, 60, 66), np.uint8); base[:, n // 2:] = (150, 30, 30); orm = np.full((n, n, 3), 90, np.uint8)
+    b, o, u = interior.near_lining(base, orm, dict(V=V2, VN=np.ones_like(V2), faces=F, uv=U, tags=T, tongue=q), (0.5, 0.35, 0.35)); assert b.shape == (n, 2 * n, 3) == o.shape and (b[:, :n] == base).all() and (o == 90).all()
+    assert np.allclose(u[-1], [(a / 2, c) for a, c in U[-1]]) and min(a for f in u[:-1] for a, _ in f) > 0.5 and max(a for f in u[:-1] for a, _ in f) < 1.0 and all(np.allclose(np.asarray(f)[:, 1], np.asarray(g)[:, 1]) for f, g in zip(u, U))
+    R = b[::-1, n:, 0].astype(float); mid = R[int(uv(0, j)[1] * n)]; assert mid.max() > 135 and np.abs(np.diff(mid)).max() < 12 and R.min() < 115 and abs(R[int(uv(0, 12)[1] * n)] - 120).max() <= 1      # paler on the floor, going over softly, shade beside it, the roof as it was
