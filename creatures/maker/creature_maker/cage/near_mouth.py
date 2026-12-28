@@ -18,7 +18,7 @@ INNER = 8               # DEFAULT: the lining's rings the lips' own columns run 
 IN_ROWS = 16            # DEFAULT: rows from the seam to the back of the gum; two more to where the cage's own lining goes on
 #                the seam,  they lie on   the gutter      up to     the gum's   behind it,   the palate
 #                           each other    begins   its top   the gum   crest                   or floor
-GUM_S = np.array([0.0,      0.45,         0.95,    1.55,     2.15,     2.85,      3.55,        4.6])      # DEFAULT: how far in along the lining, x the lip's radius
+GUM_S = np.array([0.0,      0.42,         0.85,    1.30,     1.75,     2.25,      2.90,        3.9])      # DEFAULT: how far in along the lining, x the lip's radius
 GUM_E = np.array([0.0,      0.0,          0.42,    0.85,     0.45,    -0.75,     -0.05,        0.40])      # DEFAULT: ... and how far into the flesh there (- out of it, toward the other jaw)
 GUM_ROOM = 5.4          # DEFAULT: the whole of it takes at most this part of the way in: 1 / this x that way = the most a lip's radius counts for
 GUM_MEET = 0.42         # DEFAULT: ... but a gum's crest comes out over at most this share of the room between the two jaws there: shut, they do not go through each other
@@ -26,6 +26,7 @@ CORNER = (0.72, 0.96)   # DEFAULT: from here to here along the jaw (0 tip, 1 cor
 THROAT_EVEN = 12        # DEFAULT: how often the lining behind the last fine row, and that row, are evened out before the tongue rises from them
 FLOOR = (1.0, 0.9, 0.45, 0.75)      # DEFAULT: the mouth's floor begins so far under the lower gum's crest (x the lip's radius) and has risen to where the cage has it after so much of the mouth's length; all of it to this share of the mouth's width, none from that
 TONGUE = (0.62, 0.27, 1.2, 0.34, (0.35, 0.85))      # DEFAULT: the tongue: its half width x the floor's, its height x the mouth's there, how far behind the gum its free tip lies (x the lip's radius), how far back it has reached its height (x the mouth's length), and where it goes down again into the throat (share of the way from its tip to the lining's end)
+TONGUE_SEEN = (0.42, 0.15, 0.80, 1.7, 2.8)      # DEFAULT: ... and as it is painted: its half width (share of the way from the floor's middle to the mouth's corner), and behind the gum, x the mouth's half width: where its tip begins, how long the tip takes to round off, from where to where it is lost in the throat
 COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
 WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin each of its rows wears, from the innermost one out and on to the open skin (0 its edge, 1 the ring's far side; not the edge itself: the dark of the gap is painted right beside it)
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
@@ -217,6 +218,24 @@ def stand(face, T, of, H, gum, jaw_of):
     return T
 
 
+def tongue_place(rows, jr, V):
+    """where a point of the mouth's lining lies to the tongue. rows: the lining's rings of vertices (cage openings.cavity_rows), jr: the corner's column in the first; -> a vertex: (how far behind the gum it lies, x the mouth's half
+    width, / 4; how far round from the middle of the floor, / 2: 0.5 the corner, 1 the middle of the roof), and whether it is one"""
+    V = np.asarray(V, float); q = np.zeros((len(V), 2)); on = np.zeros(len(V), bool); n0 = len(rows[0]); c = np.array([V[np.asarray(r, int)].mean(0) for r in rows]); half = 0.5 * max(float(np.ptp(V[np.asarray(rows[0], int), 2])), 1e-9)
+    deep = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; deep = (deep - deep[min(2, len(rows) - 1)]) / half      # (the lining's second ring is the back of the gum)
+    for k, r in enumerate(rows):
+        n = len(r); j = jr * n / n0
+        for i, v in enumerate(r): m = min(i, n - i); q[v] = (np.clip(deep[k] / 4, 0, 1), 0.5 * ((n / 2 - m) / max(n / 2 - j, 1e-9) if m > j else 1 + (j - m) / max(j, 1e-9))); on[v] = True
+    return q, on
+
+
+def tongue_seen(q):
+    """-> how much of the tongue, and of the shade in the furrow round it, there is at the places q (tongue_place). A floor that wore one red from gum to gullet read as a flat sheet hung across the open mouth, whatever its form (blind
+    judge, five fish, 28 Dec): a living tongue is paler than the floor it lies on, round at its tip, and dark beside it."""
+    q = np.asarray(q, float); wide, tip, round_, a, b = TONGUE_SEEN; d, l = 4 * q[..., 0], 2 * q[..., 1]; e = np.hypot(l / wide, np.maximum(tip + round_ - d, 0) / round_); far = 1 - _soft((d - a) / (b - a))
+    return _soft((1.08 - e) / 0.30) * far, np.exp(-((e - 1.22) / 0.20) ** 2) * far
+
+
 def even_throat(V, faces, tags, grid, first=-1, times=THROAT_EVEN):
     """the mouth's lining from its last fine row on, evened out. The first mesh's rings there run in and out by half their distance and its faces are five times as long as the fine ones: the tongue had a scalloped hem and
     long creases, all of them the mesh's own (snapper wide open, 28 Dec). What touches the gills or the skin, and the fine rows before `first`, stays."""
@@ -293,15 +312,40 @@ def roll_covers(V, VN, grids, under, skin):
 def close_ends(V, grids, under, sd, grad):
     """a gill slit ends where cover and body are one skin: within SLIT_END of there the two rims run together like a zip, on the form's own skin (sd: how far out a point stands, grad: its slope). The cage ends the slit square and sunk in, two or three
     points wide: a dent with a red thorn in it at the upper end of every shut gill. under: the body's rim. -> V"""
-    from scipy.spatial import cKDTree
     V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True
     for G in grids:
         G = np.asarray(G); m = G.shape[1]; on = ~hid[G[0]]
         if not on.any() or on.all(): continue
         t = _from_ends(V, G, on) / SLIT_END; near = 1 - np.clip(t, 0, 1); near = near * near * (3 - 2 * near); go = np.where(near > 0)[0]; ids, k = np.unique(G[:-1, go], return_index=True); w = np.tile(near[go], (len(G) - 1, 1)).ravel()[k]
         for _ in range(3): V[ids] -= (w * sd(V[ids]))[:, None] * grad(sd, V[ids])
-        a, b = go[on[go]], go[~on[go]]; P = np.concatenate([V[G[0, a]] + (V[G[0, (a + 1) % m]] - V[G[0, a]]) * q for q in np.linspace(0, 1, 9)]); P = P[np.concatenate([on[(a + 1) % m]] * 9)]
-        if len(b) and len(P): d, k = cKDTree(P).query(V[G[0, b]]); V[G[0, b]] += (P[k] - V[G[0, b]]) * near[b][:, None]
+        # each point of the body's rim to where the cover's is as far from the end as it. (To the nearest point of it, the first one went past the end itself and the faces there stood on their heads: bluefin trevally.) The end is the body's first point: the mesh's own corner, which the skin ahead of the slit hangs on
+        for j in range(m):
+            q = (j + 1) % m; e, d = (j, 1) if on[j] and not on[q] else (q, -1) if on[q] and not on[j] else (None, 0)
+            if e is None: continue
+            tip = (e + d) % m; side_ = lambda c, d, want: [tip] + [q for q in ((c + d * k) % m for k in range(m)) if on[q] == want and G[0, q] != G[0, tip]]; b, a = side_(e + d, d, False), side_(e, -d, True); L = lambda c: np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[G[0, c]], axis=0), axis=1))]
+            to = np.stack([np.interp(L(b), L(a), V[G[0, a], x]) for x in range(3)], -1); c, to = np.array(b[1:]), to[1:]; k = L(b)[1:] < 0.5 * L(b)[-1]; V[G[0, c[k]]] += (to[k] - V[G[0, c[k]]]) * near[c[k]][:, None]
+    return V
+
+
+def even_ends(V, grids, under, skin, sd, grad, times=24):
+    """the skin round a slit's two ends evened out once its rims have run together: the rows that had stood between them stood through each other there, a few folded faces the size of a scale's edge that threw the
+    light back as a white fleck (snapper, front end of the shut gill, 28 Dec). Both rims stay, the skin beside them eases, and the rows between share out the way that is left. skin: the skin's faces, sd, grad: as close_ends. -> V"""
+    from scipy.spatial import cKDTree
+    V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True; ends, rims = [], []
+    for G in grids:
+        G = np.asarray(G); on = ~hid[G[0]]
+        if on.any() and not on.all(): m = len(on); ends += [G[0][j if on[j] else (j + 1) % m] for j in range(m) if on[j] != on[(j + 1) % m]]; rims += G[0].tolist()
+    if not ends: return V
+    F = [f for f in skin if np.linalg.norm(V[f[0]] - V[ends], axis=1).min() < 3 * SLIT_END]; near = 1 - np.clip(cKDTree(V[ends]).query(V)[0] / (1.2 * SLIT_END), 0, 1); near = np.minimum(1, 2 * near); nb = {}
+    for f in F:
+        for a, b in zip(f, list(f[1:]) + [f[0]]): nb.setdefault(a, set()).add(b); nb.setdefault(b, set()).add(a)
+    mid = np.concatenate([np.asarray(G)[1:-1].ravel() for G in grids]); own = set(rims) | set(mid.tolist()) - set(np.concatenate([np.asarray(G)[-1] for G in grids]).tolist()); go = [v for v in nb if near[v] > 0 and v not in own]
+    if not go: return V
+    g = [(np.asarray(G), r, np.where((near[np.asarray(G)[r]] > 0) & ~np.isin(np.asarray(G)[r], np.asarray(G)[[0, -1]]))[0]) for G in grids for r in range(1, len(G) - 1)]
+    n = np.array([len(nb[v]) for v in go]); r = np.repeat(np.arange(len(go)), n); A = csr_matrix((1.0 / n[r], (r, [q for v in go for q in nb[v]])), shape=(len(go), len(V))); w = near[go][:, None]
+    for _ in range(times):
+        P = V[go] + 0.7 * w * (A @ V - V[go]); V[go] = P - w * sd(P)[:, None] * grad(sd, P)
+        for G, r, c in g: V[G[r, c]] += (V[G[0, c]] + (V[G[-1, c]] - V[G[0, c]]) * (r / (len(G) - 1)) - V[G[r, c]]) * near[G[r, c]][:, None]
     return V
 
 

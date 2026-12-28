@@ -16,6 +16,7 @@ Its maps come from the cage itself, not from paint:
 import os
 import numpy as np
 import bpy
+from creature_maker.cage.near_mouth import tongue_place, tongue_seen
 
 TOOTH_PX = 5                    # the ivory strip's width, texels (the island's border is 2 % of the map: 10 texels at 512)
 GUM_IN = 0.45                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a third of its height up
@@ -39,6 +40,8 @@ MOUTH_SKIN = (0.30, 0.55)        # DEFAULT: the lip's skin runs on in to here, i
 MOUTH_ROSE = (1.50, 0.63, 0.90) # DEFAULT, measured in the garden's light (28 Dec): what the tissue's colour is painted as, to look like it: in there the light is the water's, 0.42 : 0.53 : 0.34 (a pale rose painted as such was a grey-green gum, a redder one brown)
 TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same light (ivory was olive)
 MOUTH_LIGHT = 0.60              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
+TONGUE_PALE = (0.55, 0.62)     # DEFAULT, ESTIMATE from photos of living mouths: the tongue is so far from the floor's red toward its own pale tone, which is that red to this power
+TONGUE_LIGHT = (0.9, 0.55)      # DEFAULT: ... stands so much more in the light than the floor it lies on, and takes this much of it from the furrow beside it
 MOUTH_DARK = 0.012              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
@@ -243,13 +246,15 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
         scn.cycles.samples = samples
         bpy.ops.object.bake(type=kind, use_selected_to_active=False, margin=8, use_clear=True)
         return np.array(img.pixels[:], np.float32).reshape(H, W, 4)
-    base = bake('EMIT', 'interior_emit', 1)[..., :3]; ring = None
+    base = bake('EMIT', 'interior_emit', 1)[..., :3]; ring = tongue = None
     if V is not None and not plant and C['openings'].get('cavity_rows'):      # the mouth's wall, a texel at a time: skin, then its own tissue
         rho = np.zeros(len(col))
         for k, r in enumerate(C['openings']['cavity_rows']): rho[r] = k
         wall = (~lgill & inner_loop).astype(float); ca.data.foreach_set('color', np.c_[rho[lv], wall, np.zeros(len(lv)), np.ones(len(lv))].ravel()); q = bake('EMIT', 'interior_rings', 1); ring = np.where(q[..., 1] > 0.5, q[..., 0], np.nan)
         ca.data.foreach_set('color', np.c_[rcol[lv], np.ones(len(lv))].ravel()); q = bake('EMIT', 'interior_rim', 1)[..., :3]; w = np.clip((np.nan_to_num(ring) - MOUTH_SKIN[0]) / (MOUTH_SKIN[1] - MOUTH_SKIN[0]), 0, 1); w = (w * w * (3 - 2 * w))[..., None]
-        base = np.where(np.isfinite(ring)[..., None], w * np.clip(MUCOSA * MOUTH_ROSE, 0, 1) + (1 - w) * q, base)
+        tq, ton = tongue_place(C['openings']['cavity_rows'], C['openings']['jr'], V); ca.data.foreach_set('color', np.c_[np.where((wall * ton[lv])[:, None] > 0, tq[lv], [0.0, 1.0]), np.zeros(len(lv)), np.ones(len(lv))].ravel()); tongue = [np.where(np.isfinite(ring), x, 0) for x in tongue_seen(bake('EMIT', 'interior_tongue', 1)[..., :2])]
+        rose = np.clip(MUCOSA * MOUTH_ROSE, 0, 1); rose = rose + (TONGUE_PALE[0] * tongue[0])[..., None] * (rose ** TONGUE_PALE[1] - rose)
+        base = np.where(np.isfinite(ring)[..., None], w * rose + (1 - w) * q, base)
     ca.data.foreach_set('color', np.c_[rw, rw, rw, np.ones(len(rw))][lv].ravel()); own = bake('EMIT', 'interior_own', 1)[..., 0]
     if ring is not None: own = np.where(np.isfinite(ring), w[..., 0], own)
     # the gills hang in the passage: their arches and filaments are drawn a texel at a time, where the passage is gill tissue
@@ -303,7 +308,8 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
     if not at_rest and rows:      # the mouth's own lining: by its depth from the lips
         ml = mouth_light(C, np.asarray(V, float) if V is not None else co0.reshape(-1, 3)); wall = np.zeros(len(lv)); wall[~lgill & inner_loop] = 1.0
         ca.data.foreach_set('color', np.c_[ml[lv], wall, np.zeros(len(lv)), np.ones(len(lv))].ravel()); R3 = bake('EMIT', 'interior_depth', 1); on_ = (ao > 0) & (R3[..., 1] > 0.5)
-        ao = np.where(on_, np.maximum(R3[..., 0], MOUTH_DARK), ao); low = np.where(on_, MOUTH_DARK, low); wall_ = on_
+        there = R3[..., 0] if tongue is None else np.minimum(R3[..., 0] * (1 + TONGUE_LIGHT[0] * tongue[0]) * (1 - TONGUE_LIGHT[1] * tongue[1]), 1)
+        ao = np.where(on_, np.maximum(there, MOUTH_DARK), ao); low = np.where(on_, MOUTH_DARK, low); wall_ = on_
     ao = np.where(ao > 0, 1 - own * (1 - ao), ao)      # a rim is lit as the skin it is
     me.color_attributes.remove(me.color_attributes['tissue'])
     # Structure rule: inside the head the only light is what comes in by the mouth. An engine shades the lining with its lights as

@@ -341,6 +341,7 @@ const vec2 GILL_LIT = vec2(0.10, 0.65);              // DEFAULT: what of their c
 const vec3 TOOTH_SHUT = vec3(0.11, 0.075, 0.07);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 const vec2 MOUTH_FORM = vec2(0.42, 1.30);             // DEFAULT: what light a face in the mouth has that is turned away from the opening, and one turned to it
 uniform vec4 lip_rose = vec4(0.0);                    // the mouth's own tissue, which the skin inside the lips goes over into (COLOR.r: maker cage/near_mouth.py lip_in); a 0 = an export that does not say
+const float LIP_SUN = 0.12;                          // DEFAULT: what of the sun is left where the lip's inner side has gone over into the mouth's own tissue (COLOR.r)
 const float LIP_SHADE = 0.8;                         // DEFAULT: how much of the light two shut lips take from each other where they touch (COLOR.g: maker cage/near.py LIP_SHUT)
 const vec2 LIP_PARTED = vec2(0.02, 0.22);            // DEFAULT (share of the full gape): from here to here they come apart
 const vec4 MOUTH_WET = vec4(60.0, 0.5, 12.0, 0.04);  // DEFAULT: the bright water mirrored in wet teeth and gums: how narrow, how strong, and the soft sheen round it: how narrow, how strong
@@ -1062,6 +1063,8 @@ void fragment() {
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
 	cl_dalb = ALBEDO;
 	ALBEDO *= cl_fill;
+	// The skin that turns in round a lip leaves the sun with the lining it goes over into, which takes none: lit to the last, an open mouth had a salmon patch in it that ended in a hard edge on the gum (blind judge, five fish, 28 Dec)
+	if (lip_rose.a > 0.0) { cl_dalb *= mix(LIP_SUN, 1.0, COLOR.r); cl_spec_here *= COLOR.r; }
 	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
 	EMISSION += w_box_reflection(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, ALBEDO, METALLIC, AO);
 	if (belly_lift > 0.0) {

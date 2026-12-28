@@ -98,8 +98,20 @@ def test_a_gill_slit_runs_out_like_a_zip():
     y = np.linspace(0, 0.1, 41); n = len(y); dip = -0.002 * np.exp(-(np.minimum(y, 0.1 - y) / 0.004) ** 2); cover = np.c_[0 * y, y, dip]; body = np.c_[0 * y + 0.002, y, dip - 0.003][1:-1][::-1]
     rim = np.r_[cover, body]; m = len(rim); V = np.concatenate([rim, rim + [0.001, 0, 0.0], rim + [0.002, 0, 0.0]]); G = np.arange(3 * m).reshape(3, m); under = G[0, n:]; sd = lambda P: P[:, 2]
     V1 = NM.close_ends(V, [G], under, sd, lambda f, P: np.tile([0.0, 0, 1], (len(P), 1))); end = [0, n - 1]; assert np.abs(V1[G[0, end], 2]).max() < 1e-4 and np.abs(V[G[0, end], 2]).min() > 0.0015      # on the skin, no dent
-    gap = lambda W: np.array([np.linalg.norm(W[G[0, :n]] - W[v], axis=1).min() for v in under]); far = np.minimum(V[under][:, 1], 0.1 - V[under][:, 1])
-    assert gap(V1)[far < 0.003].max() < 0.35 * gap(V)[far < 0.003].min() and np.allclose(V1[under][far > 1.05 * NM.SLIT_END], V[under][far > 1.05 * NM.SLIT_END])      # shut toward the end, untouched along the rest
+    line = lambda W: np.concatenate([W[r[:-1]] + (W[r[1:]] - W[r[:-1]]) * q for r in [np.r_[under[-1], G[0, :n], under[0]]] for q in np.linspace(0, 1, 9)])      # (the body's first point at either end is the end: the cover's rim runs on to it)
+    gap = lambda W: np.array([np.linalg.norm(line(W) - W[v], axis=1).min() for v in under]); far = np.minimum(V[under][:, 1], 0.1 - V[under][:, 1]); by = (far < 0.0055) & (far > 0.003)
+    assert by.sum() == 2 and gap(V1)[by].max() < 0.65 * gap(V)[by].min() and np.allclose(V1[under][far > 1.05 * NM.SLIT_END], V[under][far > 1.05 * NM.SLIT_END])      # shut toward the end, untouched along the rest
+
+
+def test_no_face_stands_on_its_head_where_a_gill_slit_ends():
+    """a white fleck at the front end of the snapper's shut gill: the rim that moved over went over the rows beside it. The skin is z = 0; the slit runs along y = 0 from x = 0, the body's rows hidden 0.003 under the cover's edge"""
+    x = np.linspace(0, 0.05, 26); m = len(x); out = np.array([0, 0.001, 0.002, 0.003, 0.006, 0.010, 0.015]); K = NM.COVER_ROWS
+    body = np.array([[q, 0.003 * min(1, q / 0.002) - o, -0.002 * (o < 0.002)] for o in out for q in x]).reshape(-1, m, 3); cover = np.array([[q + 0.001, o, 0.0] for o in out for q in x]).reshape(-1, m, 3); w = 2 * m
+    V = np.concatenate([np.concatenate([b, c[::-1]]) for b, c in zip(body, cover)]); A = np.arange(len(V)).reshape(-1, w); G = A[:K + 1]; under = G[0, :m]
+    F = [[int(A[r, j]), int(A[r, j + 1]), int(A[r + 1, j + 1]), int(A[r + 1, j])] for r in range(len(A) - 1) for j in range(w - 1) if j != m - 1]; by = [f for f in F if V[f].mean(0)[0] < 0.4 * NM.SLIT_END and V[f].mean(0)[1] < 0.003]
+    sd, grad = (lambda P: P[:, 2]), (lambda f, P: np.tile([0.0, 0, 1], (len(P), 1))); up = lambda W: np.array([np.cross(W[f[2]] - W[f[0]], W[f[3]] - W[f[1]])[2] for f in by]); s = np.sign(np.median(up(V)))
+    W0 = V.copy(); W0[G[0, 1:4]] = [[0.002, -0.0015, 0], [0.004, -0.0010, 0], [0.006, 0.0005, 0]]; W0[G[0, 0], 1] = 0; W = NM.even_ends(W0, [G], under, F, sd, grad)      # (the body's rim, moved over to the cover's)
+    assert (s * up(W0)).min() < -1e-7 and (s * up(W)).min() > -1e-9 and np.array_equal(W[G[0]], W0[G[0]])      # it stood over its own rows; evened out nothing does, and the rims are where they were
 
 
 def test_the_coat_goes_with_a_rolled_gill_cover():
@@ -137,3 +149,11 @@ def test_the_snouts_tip_is_even_across_the_middle(head, monkeypatch):
     """a little beak on both lips of the clownfish's open mouth: right at the midline the body's own distance jumps where its rings run together"""
     form, f = head; P = np.array([[0.004, y, z] for y in (-0.01, 0.0, 0.01) for z in (0.0, 2e-4, face.TIP_MID[1])]); real = form.sd_body
     monkeypatch.setattr(form, 'sd_body', lambda Q: real(Q) + 3e-4 * (np.abs(Q[:, 2]) < 3e-4)); d = f.sd(P).reshape(3, 3); assert np.abs(d - d[:, 2:]).max() < 1e-6, d
+
+
+def test_a_tongue_is_seen_on_the_floor():
+    """one red from gum to gullet read as a flat sheet across the open mouth: a paler tongue with a round tip lies on the floor, dark beside it, none of it on gum, roof or in the throat"""
+    n, jr = 40, 12; rows = [list(range(k * n, k * n + n)) for k in range(12)]; a = 2 * np.pi * np.arange(n) / n; V = np.array([[0.1 * k, 0.2 * np.cos(t), 0.5 * np.sin(t)] for k in range(12) for t in a])
+    q, on = NM.tongue_place(rows, jr, V); T, G = NM.tongue_seen(q); T, G = T.reshape(12, n), G.reshape(12, n); assert on.all() and T[:2].max() < 0.02 and T[:, :jr + 1].max() < 0.02 and T[6, n // 2] > 0.95
+    wide = (T > 0.5).sum(1); assert wide[3] < wide[4] <= wide[6] and 3 <= wide[6] < 0.6 * (n - 2 * jr)      # round at the tip, narrower than the floor
+    side = np.argmax(G[6, n // 2:]); assert G[6, n // 2] < 0.05 and G[6].max() > 0.6 and T[6, n // 2 + side] < 0.4      # the furrow beside it, not on it

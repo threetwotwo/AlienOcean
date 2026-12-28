@@ -383,7 +383,7 @@ def build(C, V0, form, face):
             mine = ~body; mine[rolled] = False; Q = Q[mine[Q].all(1)]; q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]])
             for _ in range(3): D = _under(V, np.zeros_like(V), u_, edge_[0], edge_[1], q, m, edge_[2]); V = V + D + follow(V, D); k_ = cKDTree(edge_[0]).query(V[u_])[1]; went = np.linalg.norm(D[u_], axis=1) > 1e-5; behind = ((V[u_] - edge_[0][k_]) * edge_[1][k_]).sum(1) > 0; shaped[np.setdiff1d(u_[went & ~behind], under)] = True; under += u_[went & behind].tolist()
             for G in edges: shaped[np.ravel(G[:-1])] = True; core[np.ravel(G)] = np.tile(0.5 * (V[G[0]] + V[G[-1]]), (len(G), 1))
-            V1 = MOUTH.close_ends(V, grid['covers'], own_, face.sd, grad); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+            V1 = MOUTH.close_ends(V, grid['covers'], own_, face.sd, grad); V1 = MOUTH.even_ends(V1, grid['covers'], own_, [f for f, t in zip(faces, tags) if t in SKIN_TAGS], face.sd, grad); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):
