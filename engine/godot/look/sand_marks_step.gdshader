@@ -8,7 +8,7 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 #include "res://look/sand_marks_layout.gdshaderinc"
-#define MOST 24
+#define MOST 32
 uniform sampler2D was : filter_nearest, repeat_disable;
 uniform ivec2 corner;             // the tile's first texel in the atlas
 uniform ivec2 round_it[9];        // the first texels of the eight tiles round it and its own; -1: none there
@@ -28,7 +28,7 @@ vec4 at(ivec2 q) {                // past the tile's own cells its neighbour's a
 	return c.x >= 0 ? texelFetch(was, c + q - t * (SM_TILE - 2 * SM_GUTTER), 0) : texelFetch(was, corner + clamp(q, ivec2(0), ivec2(SM_TILE - 1)), 0);
 }
 float share(vec2 w) { return 0.055 + 0.07 * n2(w / 0.012); }      // of the sand inside a body, to each of the eight cells a stride away; the same number from both ends, so nothing is lost
-#define STRIDE 3
+#define STRIDE 5
 
 void fragment() {
 	ivec2 q = ivec2(FRAGCOORD.xy) - corner; vec4 s = at(q);
@@ -67,7 +67,7 @@ void fragment() {
 		}
 	}
 	if (s.r > lid - 0.2) s.g = 2.0 + max(s.r - lid, 0.0);
-	float soft = 0.25 * (at(q + ivec2(3, 0)).a + at(q - ivec2(3, 0)).a + at(q + ivec2(0, 3)).a + at(q - ivec2(0, 3)).a);
+	float soft = 0.25 * (at(q + ivec2(6, 0)).a + at(q - ivec2(6, 0)).a + at(q + ivec2(0, 6)).a + at(q - ivec2(0, 6)).a);
 	s.a = fresh_start > 0.5 ? 0.0 : mix(soft, min(s.r, lid), 0.06);
 	COLOR = s;
 }

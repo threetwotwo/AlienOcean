@@ -60,8 +60,8 @@ func _numbers() -> void:
 		var img := marks.read(key); if img == null: continue
 		for j in range(8, 248): for i in range(8, 248):
 			var c := img.get_pixel(i, j); sum += c.r; air += c.b; ab += absf(c.r); low = minf(low, c.r); high = maxf(high, c.r); steep = maxf(steep, maxf(absf(img.get_pixel(i + 1, j).r - c.r), absf(img.get_pixel(i, j + 1).r - c.r)))
-	var ml := CELL_ML; print("SAND t %.2f  tiles %d  low %.1f mm  high %.1f mm  steepest %.0f deg  moved %.0f ml  net %.1f ml (in the water %.1f)  touches %d  steps %d" % [t, marks.tiles.size(), low, high, rad_to_deg(atan(steep / 5.0)), ab * ml * 0.5, (sum + air) * ml, air * ml, marks.touches, marks.steps])
-const CELL_ML := 0.025      # a millimetre on one cell of 5 mm
+	var ml := CELL_ML; print("SAND t %.2f  tiles %d  low %.1f mm  high %.1f mm  steepest %.0f deg  moved %.0f ml  net %.1f ml (in the water %.1f)  touches %d  steps %d" % [t, marks.tiles.size(), low, high, rad_to_deg(atan(steep / (SandMarks.CELL * 1000.0))), ab * ml * 0.5, (sum + air) * ml, air * ml, marks.touches, marks.steps])
+const CELL_ML := SandMarks.CELL * SandMarks.CELL * 1000.0      # a millimetre on one cell
 
 func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; return false

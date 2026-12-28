@@ -1,23 +1,23 @@
 ## Sand marks 0.1.0 (28 Dec 2026, sand thread; Gary: "Good time to revisit unreal era plan of having good sand simulation"): sand that gives, heaps, runs out and heals where it is touched.
 ## The Unreal era's sand lab again (project files plans/better_sand/DESIGN.md, seabed/held/sand_lab_v31.py): one field for whoever touches the sand, which stores only the difference from the
 ## floor as it was grown. Two verbs so far, both of which give back what they take:
-##   press(id, from, to, r, sink, dt)   something round lies on the sand or is drawn through it: hand, foot, knee, a crab's toe, a hull
-##   blow(at, dir, r, pit, lift)        water digs a pit and lifts sand that comes down again: a jet, a feeding strike, a landing
-## The sand is worked out in tiles of 1.2 m that stand still in the world (look/sand_marks_step.gdshader); 16 at most, the oldest is smoothed away for a new one. What is drawn is
-## a fine piece of ground 0.6 m wide wherever something was touched (look/sand_marks.gdshaderinc says why the floor needs no hole). Untouched sand: nothing worked out, nothing drawn.
+##   press(who, p, r, sink, floor_y)   something round lies on the sand or is drawn through it: hand, foot, knee, a crab's toe, a hull
+##   blow(p, dir, r, pit, lifted)      water digs a pit and lifts sand that comes down again: a jet, a feeding strike, a landing
+## The sand is worked out in tiles of 0.6 m that stand still in the world (look/sand_marks_step.gdshader); 32 at most, the oldest is smoothed away for a new one. What is drawn is
+## a fine piece of ground 0.3 m wide wherever something was touched (look/sand_marks.gdshaderinc says why the floor needs no hole). Untouched sand: nothing worked out, nothing drawn.
 ## Off unless AO_SAND_MARKS=1. Use: join(floor mesh, its material) for each sand; prepare() while the place loads; tick(dt) once a tick.
 class_name SandMarks
 extends Node3D
 
 static var ON := OS.get_environment("AO_SAND_MARKS") == "1"
-const ATLAS := 1024; const TILE := 256; const GUTTER := 8; const CELL := 0.005; const REST := 32; const REST_M := 0.04      # look/sand_marks_layout.gdshaderinc
-const TILE_M := 1.2; const BLOCK := 0.6; const SLOTS := 16; const MOST := 24
+const ATLAS := Vector2i(2048, 1024); const COLS := 8; const ROWS := 4; const TILE := 256; const GUTTER := 8; const CELL := 0.0025; const REST := 32; const REST_M := 0.0375      # look/sand_marks_layout.gdshaderinc
+const TILE_M := 0.6; const BLOCK := 0.3; const SLOTS := 32; const MOST := 32
 const AWAKE_S := 2.5         # s after the last touch until the sand lies still
 const BEAT_S := 0.5          # s between two steps of healing
 const LIFE_S := 720.0        # s after the last touch: then nothing is left to see
 const GO_S := 3.0            # s a tile takes to be smoothed away
 const RAYS := 36             # floor samples a tick at most (about a quarter of a millisecond)
-const NEAR_M := 2.2          # m: nearer blocks are drawn at 1.25 cm, the others at 3.75
+const NEAR_M := 1.6          # m: nearer blocks are drawn at 6 mm, the others at 19
 const REACH := 0.07          # m round a touch that is drawn with it
 const FAR_M := 14.0          # m: not drawn beyond, nor touched
 
@@ -34,17 +34,17 @@ var _q := PhysicsRayQueryParameters3D.new(); var _laid := true; var _beats := 0;
 
 func _init() -> void:
 	name = "SandMarks"; top_level = true
-	_rest = Image.create_empty(REST * 4, REST * 4, false, Image.FORMAT_RGBAF); _paint = Image.create_empty(REST * 4, REST * 4, false, Image.FORMAT_RGBA8)
+	_rest = Image.create_empty(REST * COLS, REST * ROWS, false, Image.FORMAT_RGBAF); _paint = Image.create_empty(REST * COLS, REST * ROWS, false, Image.FORMAT_RGBA8)
 	_rest_tex = ImageTexture.create_from_image(_rest); _paint_tex = ImageTexture.create_from_image(_paint)
 	var rs := RenderingServer; var sh := load("res://look/sand_marks_step.gdshader") as Shader; _keep.append(sh)
 	for k in 2:
-		var vp := rs.viewport_create(); rs.viewport_set_size(vp, ATLAS, ATLAS); rs.viewport_set_disable_3d(vp, true); rs.viewport_set_use_hdr_2d(vp, true); rs.viewport_set_transparent_background(vp, true)
+		var vp := rs.viewport_create(); rs.viewport_set_size(vp, ATLAS.x, ATLAS.y); rs.viewport_set_disable_3d(vp, true); rs.viewport_set_use_hdr_2d(vp, true); rs.viewport_set_transparent_background(vp, true)
 		rs.viewport_set_clear_mode(vp, RenderingServer.VIEWPORT_CLEAR_NEVER); rs.viewport_set_update_mode(vp, RenderingServer.VIEWPORT_UPDATE_DISABLED); rs.viewport_set_active(vp, true)
 		_vp.append(vp)
 	for k in 2:
 		var canvas := rs.canvas_create(); rs.viewport_attach_canvas(_vp[k], canvas); _keep.append(canvas); var its := []; var ms := []
 		for s in SLOTS:
-			var it := rs.canvas_item_create(); var m := rs.material_create(); var c := Vector2i(s % 4, s / 4) * TILE
+			var it := rs.canvas_item_create(); var m := rs.material_create(); var c := Vector2i(s % COLS, s / COLS) * TILE
 			rs.canvas_item_set_parent(it, canvas); rs.material_set_shader(m, sh.get_rid()); rs.canvas_item_set_material(it, m); rs.canvas_item_add_rect(it, Rect2(c, Vector2(TILE, TILE)), Color.WHITE); rs.canvas_item_set_visible(it, false)
 			rs.material_set_param(m, "was", rs.viewport_get_texture(_vp[1 - k])); rs.material_set_param(m, "corner", c); its.append(it); ms.append(m)
 		_items.append(its); _mats.append(ms)
@@ -108,7 +108,7 @@ func _seat() -> void:
 		while left > 0 and not tl.seat.is_empty():
 			var i: Vector2i = tl.seat[-1]; tl.seat.pop_back()
 			if tl.done.has(i): continue
-			tl.done[i] = true; left -= 1; var o := Vector2i(tl.slot % 4, tl.slot / 4) * REST + i; var w: Vector2 = tl.at + Vector2(i) * REST_M
+			tl.done[i] = true; left -= 1; var o := Vector2i(tl.slot % COLS, tl.slot / COLS) * REST + i; var w: Vector2 = tl.at + Vector2(i) * REST_M
 			var f := floor_at(w.x, w.y, tl.y + 0.35)
 			if f.is_empty(): _rest.set_pixelv(o, Color(tl.y, 0, 0, 0))
 			else: _rest.set_pixelv(o, Color(f[0], f[1].x, f[1].z, 1.0)); _paint.set_pixelv(o, f[2])
@@ -133,7 +133,7 @@ func _open(p: Vector2, r: float, y: float, sharp := false) -> Array:
 				for b in 2:
 					var bl := Vector2i(a, b)
 					if tl.blocks.has(bl) or tl.wait.has(bl) or Rect2(Vector2(bl) * BLOCK, Vector2.ONE * BLOCK).grow(r).has_point(q) == false: continue
-					tl.wait[bl] = true; for m in range(b * 15, b * 15 + 16): for n in range(a * 15, a * 15 + 16): tl.seat.append(Vector2i(n, m))
+					tl.wait[bl] = true; for m in range(b * 8, b * 8 + 9): for n in range(a * 8, a * 8 + 9): tl.seat.append(Vector2i(n, m))
 	return out
 
 func _tile(key: Vector2i, y: float):
@@ -142,7 +142,7 @@ func _tile(key: Vector2i, y: float):
 		for k in tiles: if old == null or tiles[k].seen < tiles[old].seen: old = k
 		if tiles[old].going == 0.0: tiles[old].going = 1.0
 		return null
-	var s: int = _free.pop_back(); var o := Vector2i(s % 4, s / 4) * REST; _rest.fill_rect(Rect2i(o, Vector2i(REST, REST)), Color(y, 0, 0, 0))
+	var s: int = _free.pop_back(); var o := Vector2i(s % COLS, s / COLS) * REST; _rest.fill_rect(Rect2i(o, Vector2i(REST, REST)), Color(y, 0, 0, 0))
 	tiles[key] = {"slot": s, "at": Vector2(key) * TILE_M, "seen": _t, "stamps": {}, "beat": 0.0, "fresh": true, "amount": 1.0, "going": 0.0, "blocks": {}, "wait": {}, "seat": [], "done": {}, "y": y, "awake": _t + 0.1, "touched": false}
 	return tiles[key]
 
@@ -180,7 +180,7 @@ func lift(who) -> void:
 ## Water strikes the sand at p: a pit r wide and `pit` m deep with its heap round it, and `lifted` m more taken up, which comes down over a wider spot, further along dir
 func blow(p: Vector3, dir: Vector3, r: float, pit: float, lifted: float) -> void:
 	var wide := r * 2.2; var off := Vector2(dir.x, dir.z) * r * 1.6
-	_stamp(null, Vector2(p.x, p.z), r * 3.0 + off.length(), p.y, Vector4(p.x, p.z, p.x, p.z), Vector4(r, pit * 1000.0, lifted * 1000.0, 1.0), Vector4(wide, off.x, off.y, 0.0))
+	_stamp(null, Vector2(p.x, p.z), wide * 2.2 + off.length(), p.y, Vector4(p.x, p.z, p.x, p.z), Vector4(r, pit * 1000.0, lifted * 1000.0, 1.0), Vector4(wide, off.x, off.y, 0.0))
 
 # ---- each tick, and each picture ----
 func tick(dt: float) -> void:
@@ -202,7 +202,7 @@ func _step() -> void:
 		elif tl.amount < 1.0: tl.amount = minf(tl.amount + dt / GO_S, 1.0); _laid = false
 		tl.beat += dt; var on: bool = tl.fresh or _t < tl.awake or (tl.touched and tl.beat >= BEAT_S)
 		var round_it := PackedInt32Array()
-		if on: for j in range(-1, 2): for i in range(-1, 2): var nb = tiles.get(key + Vector2i(i, j)); round_it.append_array([-1, -1] if nb == null or nb.fresh and nb != tl else [nb.slot % 4 * TILE, nb.slot / 4 * TILE])
+		if on: for j in range(-1, 2): for i in range(-1, 2): var nb = tiles.get(key + Vector2i(i, j)); round_it.append_array([-1, -1] if nb == null or nb.fresh and nb != tl else [nb.slot % COLS * TILE, nb.slot / COLS * TILE])
 		for k in 2:
 			rs.canvas_item_set_visible(_items[k][s], on)
 			if not on: continue
@@ -228,7 +228,7 @@ func _process(_dt: float) -> void:
 			var o := Vector3(tl.at.x + b.x * BLOCK, 0.0, tl.at.y + b.y * BLOCK); var c := Vector3(o.x + BLOCK * 0.5, tl.y, o.z + BLOCK * 0.5); var d := c.distance_to(e)
 			if d > FAR_M: continue
 			var k := 0 if d < NEAR_M else 1; var mm := _mm[k].multimesh
-			mm.set_instance_transform(n[k], Transform3D(Basis.IDENTITY, o)); mm.set_instance_custom_data(n[k], Color(tl.slot % 4, tl.slot / 4, b.x * BLOCK, b.y * BLOCK)); mm.set_instance_color(n[k], Color(1, 1, 1, tl.amount)); n[k] += 1
+			mm.set_instance_transform(n[k], Transform3D(Basis.IDENTITY, o)); mm.set_instance_custom_data(n[k], Color(tl.slot % COLS, tl.slot / COLS, b.x * BLOCK, b.y * BLOCK)); mm.set_instance_color(n[k], Color(1, 1, 1, tl.amount)); n[k] += 1
 			lo = lo.min(c - Vector3(0.4, 0.6, 0.4)); hi = hi.max(c + Vector3(0.4, 0.6, 0.4))
 	for k in 2: _mm[k].multimesh.visible_instance_count = n[k]; _mm[k].visible = n[k] > 0; if n[k] > 0: _mm[k].custom_aabb = AABB(lo, hi - lo)
 
@@ -242,4 +242,4 @@ func prepare(at: Vector3, rest: Callable) -> void:
 func read(key: Vector2i) -> Image:
 	var tl = tiles.get(key)
 	if tl == null: return null
-	var img := RenderingServer.texture_2d_get(RenderingServer.viewport_get_texture(_vp[1])); return img.get_region(Rect2i(Vector2i(tl.slot % 4, tl.slot / 4) * TILE, Vector2i(TILE, TILE)))
+	var img := RenderingServer.texture_2d_get(RenderingServer.viewport_get_texture(_vp[1])); return img.get_region(Rect2i(Vector2i(tl.slot % COLS, tl.slot / COLS) * TILE, Vector2i(TILE, TILE)))

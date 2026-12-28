@@ -107,7 +107,7 @@ void vertex() {
 #ifdef SAND_MARKS
 	vec2 sm_cell = INSTANCE_CUSTOM.xy, sm_m = VERTEX.xz + INSTANCE_CUSTOM.zw; vec4 sm_r = sm_rest_at(sm_cell, sm_m); v_sm = vec3(sm_uv(sm_cell, sm_m), COLOR.a);
 	float sm_h = textureLod(sm_marks, v_sm.xy, 0.0).r * 0.001 * v_sm.z;
-	VERTEX.y = sm_r.x + sm_h; NORMAL = vec3(sm_r.y, sqrt(max(1.0 - dot(sm_r.yz, sm_r.yz), 0.0)), sm_r.z); COLOR = textureLod(sm_paint, (sm_cell * float(SM_REST) + sm_m / SM_REST_M + 0.5) / float(SM_REST * 4), 0.0);
+	VERTEX.y = sm_r.x + sm_h; NORMAL = vec3(sm_r.y, sqrt(max(1.0 - dot(sm_r.yz, sm_r.yz), 0.0)), sm_r.z); COLOR = textureLod(sm_paint, (sm_cell * float(SM_REST) + sm_m / SM_REST_M + 0.5) / (float(SM_REST) * vec2(8.0, 4.0)), 0.0);
 #endif
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -134,7 +134,7 @@ void vertex() {
 	// where the way to this spot goes through a plane a few mm over the floor: a pit's bottom lies there, and so nearer than the floor and farther than the sand round it
 	float sm_up = (0.0004 + 0.0014 * length(sm_to)) * mix(1.5, 1.0, clamp(sm_low / 0.004, 0.0, 1.0));
 	// and where nothing is turned the piece dives under the floor again: no border, no two sands at one depth
-	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 6.0 / float(SM_ATLAS), 0.0); sm_is = max(sm_is, max(abs(q.r), abs(q.a))); }
+	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 12.0 / SM_ATLAS, 0.0); sm_is = max(sm_is, max(abs(q.r), abs(q.a))); }
 	sm_up = mix(-0.0025, sm_up, smoothstep(0.02, 0.6, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth)
 	if (sm_high > 0.02) sm_to *= max(sm_high - sm_up, 0.01) / (sm_high + sm_low);
 	vec4 sm_p = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wpos, 1.0)), sm_d = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sm_eye + sm_to, 1.0));
@@ -144,8 +144,8 @@ void vertex() {
 void fragment() {
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
 #ifdef SAND_MARKS
-	vec4 sm = texture(sm_marks, v_sm.xy); vec2 sm_px = vec2(1.0 / float(SM_ATLAS), 0.0); float sm_k = v_sm.z;
-	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy).r - texture(sm_marks, v_sm.xy - sm_px.xy).r, texture(sm_marks, v_sm.xy + sm_px.yx).r - texture(sm_marks, v_sm.xy - sm_px.yx).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_CELL));
+	vec4 sm = texture(sm_marks, v_sm.xy); vec2 sm_px = vec2(1.0, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
+	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_CELL));
 	wnorm = normalize(vec3(v_sm_n.x / max(v_sm_n.y, 0.2) - sm_g.x, 1.0, v_sm_n.z / max(v_sm_n.y, 0.2) - sm_g.y));
 	float sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g, 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;
 #endif
@@ -239,7 +239,7 @@ void fragment() {
 #ifdef SAND_MARKS
 	v_seam *= sm_sun(v_sm.xy, sm.r * sm_k * 0.001, vec2(sw.x, sw.z) / max(sw.y, 0.2), sm_k);
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(wpos + vec3(0.0, max(-sm.r, 0.0) * 0.001 * sm_k + 0.0005, 0.0), 1.0)).xyz;      // the uncut floor over a pit would shade it: shadows are asked for at the floor, the rim's own is sm_sun
-	ALBEDO *= mix(1.0, 0.86, sm_deep); v_seam *= 1.0 - 0.28 * sm_deep; ao_f *= 1.0 - 0.34 * sm_deep; AO *= 1.0 - 0.34 * sm_deep;      // less light falls into a hollow, the sun's and the sky's alike or it turns orange. In its paint it would be a stain, not a form
+	ALBEDO *= mix(1.0, 0.94, sm_deep); v_seam *= 1.0 - 0.42 * sm_deep; ao_f *= 1.0 - 0.16 * sm_deep; AO *= 1.0 - 0.16 * sm_deep;      // less light falls into a hollow, more of the sun's is lost than of the sky's, so it cools as any shade here. In its paint it would be a stain, not a form
 #endif
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out

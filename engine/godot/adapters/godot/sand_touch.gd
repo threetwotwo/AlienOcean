@@ -7,18 +7,20 @@ class_name SandTouch
 extends RefCounted
 
 ## limb -> its points: [bone, toward bone, how far, radius m, how deep it sinks at rest m]. The first one finds the floor
-const HAND := [["hand", "middle_01", 0.62, 0.034, 0.020], ["hand", "pinky_01", 0.75, 0.026, 0.016], ["thumb_02", "thumb_03", 1.4, 0.012, 0.013], ["index_02", "index_03", 0.0, 0.011, 0.013], ["index_02", "index_03", 1.9, 0.011, 0.013], ["middle_02", "middle_03", 0.0, 0.011, 0.013], ["middle_02", "middle_03", 1.9, 0.011, 0.013],
-	["ring_02", "ring_03", 0.0, 0.011, 0.013], ["ring_02", "ring_03", 1.9, 0.011, 0.013], ["pinky_02", "pinky_03", 1.7, 0.011, 0.013]]
+const HAND := [["hand", "middle_01", 0.62, 0.034, 0.020], ["hand", "pinky_01", 0.75, 0.026, 0.016], ["thumb_02", "thumb_03", 1.4, 0.012, 0.018], ["index_02", "index_03", 0.0, 0.011, 0.022], ["index_02", "index_03", 0.95, 0.011, 0.022], ["index_02", "index_03", 1.9, 0.011, 0.018], ["middle_02", "middle_03", 0.0, 0.011, 0.022], ["middle_02", "middle_03", 0.95, 0.011, 0.022], ["middle_02", "middle_03", 1.9, 0.011, 0.018],
+	["ring_02", "ring_03", 0.0, 0.011, 0.022], ["ring_02", "ring_03", 0.95, 0.011, 0.022], ["ring_02", "ring_03", 1.9, 0.011, 0.018], ["pinky_02", "pinky_03", 0.3, 0.010, 0.022], ["pinky_02", "pinky_03", 1.7, 0.010, 0.018]]
 const FOOT := [["foot", "ball", 0.0, 0.055, 0.012], ["foot", "ball", 0.55, 0.045, 0.012], ["foot", "ball", 1.15, 0.042, 0.012]]
 const SHIN := [["calf", "foot", 0.0, 0.080, 0.018], ["calf", "foot", 0.45, 0.070, 0.012]]
-const TOE_R := 0.0075; const TOE_SINK := 0.0052      # m: a crab's toe pricks, a little larger than life: two or three cells of the sand's
+const TOE_R := 0.0055; const TOE_SINK := 0.0048      # m: a crab's toe pricks, a little larger than life
+const DOWN_M := 0.004        # m: nearer than this it truly lies on the sand
+const GRIP_M := 0.025        # m: skin holds the sand it lies on; it slides once it has gone this far, and then drags behind
 const SOFT := 0.10           # m/s
 const JET_M := 1.3           # m a jet is felt; the puffs' own reach is 1.1
 
 var marks: SandMarks
 var bubbles: Bubbles = null
 var _was := {}               # limb -> [where it was, how surely it lay there]
-var _dust := {}; var _jet := 0.0; var _rng := RandomNumberGenerator.new()
+var _held := {}; var _loose := {}; var _dust := {}; var _jet := 0.0; var _rng := RandomNumberGenerator.new()
 
 func _init(m: SandMarks, b: Bubbles = null) -> void: marks = m; bubbles = b
 
@@ -30,7 +32,7 @@ func girl(rig: ActorRig, dt: float, t: float) -> void:
 	if "pack" in g and g.pack != null and g.pack.jet > 0.15: _jets(g.pack.nozzles(), g.pack.jet, dt)
 
 func _limb(limb: String, points: Array, g, xf: Transform3D, s: String, dt: float, t: float) -> void:
-	var f := []; var most := 0.0; var where := Vector3.ZERO
+	var hand := points == HAND; var flat := false; var f := []; var most := 0.0; var where := Vector3.ZERO
 	for i in points.size():
 		var q: Array = points[i]; var a: Vector3 = (xf * g._pose(q[0] + s)).origin; var p := a.lerp((xf * g._pose(q[1] + s)).origin, q[2])
 		if i == 0:
@@ -38,14 +40,29 @@ func _limb(limb: String, points: Array, g, xf: Transform3D, s: String, dt: float
 			if not f.is_empty() and p.y - f[0] < 0.45: marks.near(p, f[0], 0.05)
 			if f.is_empty() or p.y - f[0] > 0.30: _off(limb, points.size()); return
 		var n: Vector3 = f[1]; var y: float = f[0] - ((p.x - where.x) * n.x + (p.z - where.z) * n.z) / maxf(n.y, 0.3)      # the floor's slope carries to its fingers
-		var k := smoothstep(0.014 if i < 2 or points != HAND else 0.024, 0.0, p.y - q[3] - y); most = maxf(most, k)
-		if k > 0.0: marks.press(limb + str(i), p, q[3], q[4] * k, y)
-		else: marks.lift(limb + str(i))
+		var who := limb + str(i); var gap: float = p.y - q[3] - y; var reach := 0.014; var sink: float = q[4]
+		if hand:      # it lands as one: its palm says whether it lies there, and then all its fingers lie there; a hand that hovers off lets go with all of them
+			if i == 0:
+				var on := gap < sink * smoothstep(reach, 0.0, gap); var h: Vector2 = _held.get(who, Vector2(p.x, p.z)); if gap > 0.034 or gap < -DOWN_M: _loose.erase(limb)
+				if on and gap > -DOWN_M and h.distance_to(Vector2(p.x, p.z)) > GRIP_M: _loose[limb] = true
+				flat = on and not _loose.has(limb)
+			if i > 1: reach = 0.034 if flat else 0.005; sink = q[4] if flat else 0.004      # only its tips graze the sand
+			elif not flat: _let(who); continue
+		var k := smoothstep(reach, 0.0, gap); most = maxf(most, k if flat or not hand else k * 0.15)
+		if gap >= sink * k: _let(who); continue
+		marks.press(who, _grip(who, p) if flat or not hand else p, q[3], sink * k, y)
 	where.y = f[0]; _puff(limb, where, most, 1.0 if limb.begins_with("hand") else 1.5, dt, t)
+
+## where the sand feels it: it stays put while the body over it sways a little
+func _grip(who: String, p: Vector3) -> Vector3:
+	var h: Vector2 = _held.get(who, Vector2(p.x, p.z)); var go := Vector2(p.x, p.z) - h; h += go.normalized() * maxf(go.length() - GRIP_M, 0.0); _held[who] = h
+	return Vector3(h.x, p.y, h.y)
+
+func _let(who: String) -> void: _held.erase(who); marks.lift(who)
 
 func _off(limb: String, n: int) -> void:
 	if not _was.has(limb): return
-	_was.erase(limb); for i in n: marks.lift(limb + str(i))
+	_was.erase(limb); for i in n: _let(limb + str(i))
 
 ## a touch that comes fast throws up a ring of sand, a limb drawn through it leaves a trail of it
 func _puff(limb: String, p: Vector3, k: float, big: float, dt: float, t: float) -> void:
