@@ -483,6 +483,7 @@ var ao_mode := "cortao"   # Gary picked CORTAO (Style choices, 28 Nov 08:42Z); "
 var _surface: SeaSurface          # make_surface's: its floor map is captured again when the light changes (apply)
 var under_mat: ShaderMaterial       # the underwater view quad's material (attach_camera)
 var mover_shade: MoverShade
+var kept_shade: KeptShade      # the sun shadows of what stands still, drawn once (AO_KEPT_SHADE)
 var sun_map: SunMap                 # where the sun lands: the level's places and what the long waves gather (adapters/godot/sun_map.gd)
 var caustics: CausticsMap           # the light net's map, drawn once a frame (adapters/godot/caustics_map.gd)
 var _dome_g := 0.0
@@ -557,6 +558,7 @@ func _init() -> void:
 	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
 	add_child(light)
 	if MoverShade.ON: mover_shade = MoverShade.new(light); add_child(mover_shade)   # lever AO_MOVER_SHADE=1: movers' shadows by caster height
+	kept_shade = KeptShade.new(light); add_child(kept_shade)
 	caustics = CausticsMap.new(); add_child(caustics)
 	sun_map = SunMap.new(); add_child(sun_map)
 	env = Environment.new()
@@ -816,6 +818,7 @@ func _sun_screen_step() -> void:
 		caustics.deep_step(maxf(maxf(LagoonWaterField.SURFACE_Y - floor_y, _eye_floor_d), water.level - c.global_position.y), _surface.fft if is_instance_valid(_surface) else null); sun_fx.caus_k = caustics.k_now; sun_fx.deep_tex = rs.texture_get_rd_texture(caustics.deep_vp.get_texture().get_rid()) if caustics.deep_vp else RID()
 		sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
 		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
+		sun_fx.kept = kept_shade
 		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
 	var s := sun_fx.size_now
 	var m := _surface.mirror.share_sun(sun_fx) if is_instance_valid(_surface) and _surface.mirror else Vector2i.ZERO; sun_fx.mirror_size = m; sun_fx.mirror_on = MIRROR_SUN
@@ -1375,6 +1378,7 @@ static func declare_globals() -> void:
 	SeaSurface.globals()            # sea_god: the frame count the averaged noises step with (look/seabed_surface: the sea fans' skin)
 	FftSea.declare_globals()        # sea_open_gain / sea_open_teal (the abyss, water_physics w_deep)
 	SeaFloorMap.declare_globals()   # the underwater view reads the floor map (is there a floor under this ray: lagoon or abyss)
+	KeptShade.declare_globals()
 	MoverShade.declare_globals()    # sun_under reads the movers' shade map (AO_MOVER_SHADE)
 	Bubbles.declare_globals()       # the rings bubbles leave on the sea (look/pop_rings)
 	SeaMirror.declare_globals()     # the underside reads the planar mirror (AO_MIRROR_PLANAR); the world shaders' clip reads water_mirror_on
