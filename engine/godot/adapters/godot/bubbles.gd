@@ -428,6 +428,11 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
 			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")
+		# what the splash leaves ON the water: a white patch that is pushed out from where she went in, tears into rafts and is gone in two or three seconds (salt water: a skin of foam does not last)
+		var turn := TAU * rng.randf()
+		for k in int(16.0 * hard) + 10:
+			var a := turn + k * 2.39996 + rng.randf_range(-0.5, 0.5); var out := Vector3(cos(a), 0, sin(a)); var far := sqrt(rng.randf()); var lace := rng.randf()      # (where each lands: even over the patch, not in rays)
+			froth(Vector3(p.x, wy - 0.03, p.z) + out * (0.06 + 0.30 * far) + _ball(0.05) * Vector3(1, 0, 1), out * (0.12 + 0.75 * far) * hard + _ball(0.12) * Vector3(1, 0, 1), rng.randf_range(0.05, 0.12), lerpf(1.5, 0.8, far), lerpf(1.2, 3.3, lace), t + 0.03 + rng.randf() * 0.22, "plunge_foam", 0.45, 2.0, lerpf(0.65, 0.25, lace), 0.02)
 		ring(Vector3(p.x, wy, p.z), 1.5, t)
 	else:         # surfacing: the water runs off her and takes a little air down
 		for k in 4: froth(Vector3(p.x, wy - 0.06, p.z) + _ball(0.12) * Vector3(1, 0, 1), Vector3(0, -0.25, 0), rng.randf_range(0.07, 0.12), rng.randf_range(0.4, 0.7), rng.randf_range(0.6, 1.2), t + rng.randf() * 0.2, "surfacing_froth")

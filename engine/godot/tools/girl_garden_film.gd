@@ -7,6 +7,7 @@
 ##   TOUR=1            not the whole visit: she starts before the garden, swims in, hangs a moment by the clownfish, and swims out past the corals (about 30 s)
 ##   TOUR=2            the pass test for her look and her motion, through the player's own camera (SIDE=game): hang, start, swim, a sharp right and a sharp left over the open sand, the garden, stop, start, boost (about 22 s)
 ##   TOUR=3            her jets (27 Dec 2026), the player's own camera (SIDE=game): strokes, jets past the corals, strokes, jets, let go (about 15 s); AO_GIRL_JETS=0 films the way before
+##   TOUR=4            up from under the surface over the corals, a leap out of the water, and back down (6 s), the player's own camera (SIDE=game)
 ##   AT=head           the camera goes round her head (face close up), e.g. AT=head SIDE="0:25/-0.05/0.85"
 ##   SPIN=1            to choose a camera: every saved picture turns 45 degrees round her
 extends "res://tests/test_calm_garden.gd"
@@ -30,16 +31,24 @@ func _calm() -> Array:
 		["go", w(1.6, 9.0, -7.0), 0.9, 1.5], ["go", w(5, 19, -5.6), 2.0, 1.5], ["go", w(11, 27, -5.0), 2.0, 1.5], ["mark", "end"], ["end"]]
 	if tour_ == "3": return [["mark", "start"], ["wait", func(): return step_t > 0.8, 2.0, func(): return w(-1.5, -7.0, -7.7)], ["go", w(-1.7, -7.6, -7.7), 1.0, 0.9], ["go", w(0.1, -3.2, -7.7), 2.0, 1.0], ["go", w(0.4, 3.1, -7.3), 2.0, 1.2], ["go", w(0.4, 9.0, -6.9), 2.0, 1.5],
 		["go", w(4.2, 20.0, -5.8), 1.0, 1.5], ["go", w(12, 28.0, -5.2), 2.0, 1.8], ["wait", func(): return step_t > 2.2, 3.0, func(): return w(21, 40, -5.0)], ["mark", "end"], ["end"]]
+	if tour_ == "4": return [["mark", "start"], ["wait", func(): return step_t > 6.0, 7.0, func(): return w(0.1, -3.2, -8.0)], ["mark", "end"], ["end"]]
 	if tour_ != "1": return super._calm()
 	return [["mark", "start"], ["go", w(0.1, -4.0, -8.0), 0.8, 0.9], ["mark", "clownfish"], ["go2", 1.25, 0.4, 0.8], ["wait", func(): return step_t > 4.0, 5.0, _look_at], ["mark", "out"],
 		["go", w(0.4, 3.1, -7.5), 0.8, 0.8], ["go", w(1.6, 9.0, -7.2), 1.0, 1.2], ["go", w(5, 17, -6.0), 1.0, 1.5], ["mark", "end"], ["end"]]
 
+const DOWN := 1.6
+var leap_yaw := 0.0
 var placed := false
 var tour_ := OS.get_environment("TOUR")
 func _pad(t: float):
-	if tour_ in ["1", "2", "3"] and not placed and m.kit != null and g.ready_done:
-		var b = g.girl.body; placed = true
-		b.global_position = w(-3.4, -13.0, -7.9); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # as TestLevel.teleport
+	if tour_ in ["1", "2", "3", "4"] and not placed and m.kit != null and g.ready_done:
+		var b = g.girl.body; placed = true; var way := w(0.4, 3.0, -8.0) - w(-0.6, -5.5, -8.0); leap_yaw = atan2(-way.x, -way.z)
+		b.global_position = w(-3.4, -13.0, -7.9) if tour_ != "4" else w(-0.6, -5.5, -2.6); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # as TestLevel.teleport
+	if tour_ == "4" and placed and not done and i < plan.size() and plan[i][0] == "wait":
+		step_t += 1.0 / 60.0; if step_t > 6.0: _next(); return Packet.new()
+		var k = Packet.new(); var down := step_t > DOWN; k.cam_yaw = leap_yaw; k.ascend = step_t > 0.3 and not down; k.thrust = 0.0 if down else 1.0
+		if down: k.cam_pitch = -0.7; k.move = Vector2(0, 1.0); k.descend_amount = 0.6
+		return k
 	return super._pad(t)
 
 func _process(d: float) -> bool:

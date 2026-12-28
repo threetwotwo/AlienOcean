@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): bubbles seen from over the water
+- What you will see: with the camera in the air, the bubbles under the surface are there (they vanished as soon as it left the water): the jets' trail, her breath, the air on her hair, Atlas and the ship. Where she dives in, white foam is pushed out over the water, tears into patches and is gone in about three seconds.
+- Root: `look/bubble.gdshader` drew nothing for a lens in the air, and the sea's surface would have covered it. 0.4.0 works each bubble out for an eye in the water on its bent ray (`sea_seen`, as all things under water) and lays it over the surface; what stands before it is looked up in the depth picture. From the air bubbles are silver and froth is white.
+- `Bubbles._splash_burst`: the foam a dive leaves ("plunge_foam"). `tests/test_bubbles_air.gd` (A1 to A4, two planted faults) in `tests/run_bubbles.sh`; `CAM=air` in `tools/bubble_girl.gd`; `TOUR=4` (a leap and a dive) in `tools/girl_garden_film.gd`.
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
 - What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
 - New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
