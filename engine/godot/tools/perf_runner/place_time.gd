@@ -245,6 +245,7 @@ func _ride(speed: float) -> void:
 ## The corals' program without one of its parts at a time: [what to find in the text the corals wear (after ProgramFit), what stands there instead]; "fragment" and "light" = the whole body of that function
 const PLAIN := "DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;"
 const PROGRAMS := {
+	"counted as moving, as before": [["PORT_VIEW(wpos);", "if (TIME < -1.0) VERTEX.x += 1.0; PORT_VIEW(wpos);"]],      # until 28 Dec 2026 (tests/test_still_programs.gd): saves less than nothing
 	"without its life": [["const float life_k = float(1.0);", "const float life_k = float(0.0);"]],
 	"without its grain": [["if (life_k > 0.0 && !cups) {", "if (false) {"]],
 	"without cups and grain": [["const float coral_macro_k = float(1.0);", "const float coral_macro_k = float(0.0);"], ["if (life_k > 0.0 && !cups) {", "if (false) {"]],
