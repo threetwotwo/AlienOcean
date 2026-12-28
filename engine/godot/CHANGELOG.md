@@ -1,5 +1,27 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
+- Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
+- Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
+- Root: the look's film (`look/agx_post.glsl` look_film) had a shoulder half a stop wide. With the stops and contrast the deep places ask of it (2.3 and 1.6) all that is brighter than middle grey ended at one white.
+- Now every stop from half white up to FILM_TOP (4.8 stops over middle grey) takes an equal step, worked out from each place's own stops and contrast (`adapters/godot/agx_effect.gd` film_softness), partly by the brightest layer alone, so cream stays cream. One place for all lights that wear the film; `AO_FILM_ROOM=0` = before.
+- Second root: the eye stayed set for the deep floor when she came up onto shallow, brighter sand (the Canyons' bowl, 9 m down, burnt 27 %). A level's light may now say how deep the sand lies its stops were set for (`"ev_sand"`, metres; Canyons 20, Coral Trees 21); over shallower ground the eye closes by what the sun gained (`world_root.gd` rise_stops). Left out = as before (lagoon, garden). Check LF10 in `tests/test_lagoon_finish.gd`.
+- `tests/test_film_room.gd` (new, 5 s, in the nightly run) puts the film itself to every light in `world_dress/light`, rooms included; the old shoulder fails it. `tools/blockout/level_stills.gd`: a look may name its "hour", and "as": "png".
+## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
+- What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
+- For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
+- `tests/test_place_speed.gd` PS10 asks only cells whose corals are in view: the moss on the way out is hidden from the garden's start.
+
+## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
+- `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.
+- `fish/creature_school.gdshader`: side fins that beat as wings, a wave along the soft back and belly fins, and the body bends behind the ribs in a turn for those that do. `fish/head_motion.gd`, `adapters/godot/school_node.gd`: ask the gait.
+- `core/m31_school/school_sim.gd`: a school closes ranks after a fright before each goes its own pace again; a fish past its home range turns home, round a rock along its face.
+- `tests/test_gaits.gd` (in run_school.sh): F1 to F5, planted fault. `tools/fish_gaits.gd`: one fish in a bare tank, in its coat or all on one grey body. `tools/stage.gd`: SCHOOLS= puts any fish into the lagoon's middle, the lagoon itself unchanged (test level).
+
+## 0.6.0-dev (28 Dec 2026, feeding thread and light thread): no white squares in the shade under her hand, small fish throw a shadow
+- Gary, 28 Dec: "I'm seeing squares artifacts in the film where the hand is". What you will see: a hand, a small fish or a shrimp a few centimetres over the sand has one soft, dark shade under it; before, a hand's was full of white squares and a small fish had none.
+- Root (`look/mover_shade.gdshaderinc`, found by the feeding thread): the search for what stands in the sun turned its ten looks once per centimetre of ground, so whole centimetres missed the hand together; it spread them evenly over 37 cm, and a margin of 7.5 cm skipped all that is close to the ground. Now a turn per millimetre, looks thickest in the middle, margin 1.2 cm. Still ten looks: no more work a pixel.
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): triggerfish and Moorish idol with new eyes and tails
 - What you will see: see the root CHANGELOG.md. Packs rhinecanthus_aculeatus_nemo r3_dec28, zanclus_cornutus_nemo r2_dec28; no fish code in the engine changed. `look/ship_ball.gdshader` reads the projection's height with abs() (check S32 was red in main): four soft samples of the glass lie the other way up, nothing else.
 
@@ -11,7 +33,8 @@
 - `look/ship_ball_within.gdshader`: her dashboard's line, mirrored in the glass, is seen from inside only; from behind the ship it drew an arc in the air over her head.
 - `vessel_rig.gd` WALL is the one number for the thickness; test_sub_model SM14 holds it to the builder's (fault bubble). SHOWN 0.5: half of it is drawn (Gary: "Yes, but thinner").
 - THE BALL BENDS THE PICTURE BEHIND IT (Gary: "Add slight optic refraction"): `look/ship_lens.gdshaderinc`, called by `look/underwater_view.gdshader`, the one place that lays the water over the finished scene, so she, her cabin and the sea bend together and the water between stays right. BEND -0.10: at the edge things are drawn a tenth further out than they are. The real ball (air under water) draws them further IN, but then the arch hides what one ought to see beside it, and things stood twice along its edge; this way round every pixel finds what it needs. What stands before the glass is not touched, and from inside nothing bends.
-- VERY SLIGHT IMPERFECTIONS: the same step makes the picture uneven by up to 3 mm (WAVE); `ship_ball.gdshader` hairlines(): fine arcs as a wiping hand leaves them, seen only where they lie across the light, so they come and go as one moves round. Both ride with the ball.
+- VERY SLIGHT IMPERFECTIONS, all from the making (Gary: "Imperfections should come from manufacturing.", "Not too much. Just enough ."): such balls are cast as two halves and joined with the same acrylic. `look/ship_cast.gdshaderinc`: the joint, a finger wide, not quite even and almost clear (on a finer, brighter one Gary said "You can make it thicker but clearer", "Until it’s barely noticeable"), round the ball's middle, 14 bubbles of 3 to 5 mm in it; seen from both sides of the glass (`made`). In the lens step the picture is uneven by up to 3 mm (WAVE) and lifts a little at the joint. The wiping marks of the first version are gone.
+- Over eye level nothing bends: the sea from below is drawn later and straight, and what stood before it was cut in two where the bent sand ends. `tools/ship_look.gd` view joint = an arm from the glass.
 - Cost on the M1: the water view 4,656 instructions a pixel (4,336), most of the new ones run only inside the ball; the glass 4,619 (3,948). None of it with no ship within 40 m.
 
 ## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture

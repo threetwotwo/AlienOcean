@@ -193,7 +193,8 @@ func _bake_dir(p: String) -> String:
 
 ## The colours a place gives a rock that may lie on any side (tools/rock_cast): crown, body, seam of the ruling kind, and which quiet kind goes with it. A step darker and quieter than cover.py's: these lie flat in the sun, where the garden's own shades read as bread crust and meat (both garden threads, 27 Dec).
 const COATS := {"sage": ["908e6d", "63604f", "313529", "olive"], "gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "umber": ["94877a", "6f6366", "564c52", "dusk"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
-	"olive": ["848c6a", "5c664c", "2a342a", "olive"], "mauve": ["96828e", "705e6e", "382e42", "mauve"], "dusk": ["867b80", "665c66", "504852", "dusk"]}
+	"olive": ["848c6a", "5c664c", "2a342a", "olive"], "mauve": ["96828e", "705e6e", "382e42", "mauve"], "dusk": ["867b80", "665c66", "504852", "dusk"],
+	"loam": ["968b77", "6e6558", "423d3a", "silt"], "silt": ["8d8374", "696056", "463f3c", "silt"]}      # loam: between the garden's earth and the Canyons' umber, both kinds brown (with an olive quiet kind the low rock before the cliff was yellow green beside it)
 func _coat_of_place(m: ShaderMaterial, coat: String) -> void:
 	var c: Array = COATS.get(coat, COATS["gold"]); var q: Array = COATS[c[3]]
 	for k in 3: m.set_shader_parameter(["life_crown", "life_body", "life_seam"][k], Color(c[k])); m.set_shader_parameter(["calm_crown", "calm_body", "calm_seam"][k], Color(q[k]))
