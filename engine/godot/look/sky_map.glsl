@@ -144,8 +144,8 @@ float field(vec3 q, Cloud c, bool fine) {
 	t.z = (clamp(t.z, 0.5 / 96.0, 1.0 - 0.5 / 96.0) + c.kind.x) / BODIES;
 	float f = (textureLod(cast_tex, t, 0.0).r * 255.0 - 128.0) / 127.0 * 0.14;
 	if (fine && f > -0.05 && f < 0.07) {                     // the skin: small heads on the swells where warm air still pushes up, wisps the wind has pulled loose low down and in the lee
-		vec3 w = q * 9.0 + c.at.w * 0.013; w += 0.35 * (vec3(n3(w * 0.9), n3(w * 0.9 + 9.0), n3(w * 0.9 + 23.0)) - 0.5); float up = smoothstep(0.02, 0.22, q.y);
-		float n = puffs(w) * 0.62 + puffs(w * 2.3 + 5.0) * 0.38, r = n3(w * 1.7 + 3.0) * 0.6 + n3(w * 4.1) * 0.4;
+		vec3 w = q * 6.0 + c.at.w * 0.013; w += 0.35 * (vec3(n3(w * 0.9), n3(w * 0.9 + 9.0), n3(w * 0.9 + 23.0)) - 0.5); float up = smoothstep(0.02, 0.22, q.y);
+		float n = puffs(w) * 0.80 + puffs(w * 2.3 + 5.0) * 0.20, r = n3(w * 1.7 + 3.0) * 0.6 + n3(w * 4.1) * 0.4;
 		f += mix((r - 0.62) * 1.1, (n - 0.80) * 1.0, up) * u.body.y;
 	}
 	return f;
@@ -211,7 +211,7 @@ float alto_d(vec2 p) {      // a thin sheet that the air's slow waves have broke
 	float big = fbm(p / (u.alto.z * 17.0) + u.alto.w, 4); float patch_ = smoothstep(0.62 - 0.45 * u.alto.y, 0.92 - 0.45 * u.alto.y, big);
 	if (patch_ <= 0.0) return 0.0;
 	vec2 q = rot(0.6) * p / u.alto.z; vec2 w = vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5; q += 1.1 * w; q *= vec2(1.0, 0.7);
-	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.75 * (fbm(q * 3.1 + 11.0, 5) - 0.5);
+	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.42 * (fbm(q * 2.4 + 11.0, 4) - 0.5);
 	return patch_ * smoothstep(0.86 - 0.46 * patch_, 1.26 - 0.26 * patch_, x);
 }
 vec4 high(vec3 d, float h, bool ci) {

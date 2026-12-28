@@ -47,13 +47,13 @@ def grow(kind, seed):
             y += r * g.uniform(.55, .8)
     # turrets: every swell throws smaller ones out of its upper, outer skin; those again
     level = [b for b in balls]
-    for gen, (num, lo, hi) in enumerate([(7, .42, .62), (5, .38, .56)]):
+    for gen, (num, lo, hi) in enumerate([(6, .50, .74), (3, .46, .66)]):
         nxt = []
         for (x, y, z, r, _) in level:
             for _i in range(num):
                 v = g.normal(size=3); v[1] = abs(v[1]) * .9 + .1; v /= np.linalg.norm(v)
                 rr = r * g.uniform(lo, hi); p = np.array([x, y, z]) + v * (r - .22 * rr)
-                if rr < .012: continue
+                if rr < .024: continue                                        # smaller than this it is grit, not a turret (STYLE.md: few big soft masses)
                 nxt.append((p[0], p[1], p[2], rr, gen + 1))
         balls += nxt; level = nxt
     return np.array(balls, np.float32)
@@ -67,7 +67,7 @@ def body(kind, seed):
     b[:, 0] = (b[:, 0] - mid[0]) * s; b[:, 2] = (b[:, 2] - mid[1]) * s; b[:, 1] = b[:, 1] * s + .05; b[:, 3] *= s
     X = (np.arange(N, dtype=np.float32) + .5) / N - .5; Y = (np.arange(NY, dtype=np.float32) + .5) / NY * hy
     # a soft union: exp sums over the balls, sharper where the balls are small, so big swells melt and small turrets stay round
-    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); acc = np.zeros(xx.shape, np.float32); K = 170.0
+    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); acc = np.zeros(xx.shape, np.float32); K = 105.0
     for x, y, z, r, gen in b:
         m = r + .10
         i0, i1 = np.searchsorted(X, [x - m, x + m]); k0, k1 = np.searchsorted(X, [z - m, z + m]); j0, j1 = np.searchsorted(Y, [y - m, y + m])
