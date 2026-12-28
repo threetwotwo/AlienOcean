@@ -1,11 +1,11 @@
 """What the body itself takes over, so that the outline moves and light finds real form: evened normals on suit and jacket, round soles that lie close to the boot, the big folds, sunk seams, knee pads and gaiter rolls.
 LOD0 and LOD1 share the sheets, so both get the same normals; the far version (LOD2, 13 m on) stays as it is."""
-import json, struct
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-from glb import G, C as TYPE, N as WIDE
 from sheet import *
+from bodyfile import Body
+from sheet import _f
 import legs as L
 NEAR, MID = "girl_suit_LOD0", "girl_suit_LOD1"
 
@@ -22,27 +22,6 @@ def even_normals():
                 if l > 1e-3: E[a] = v / l
         out[lod] = E.astype(np.float32)
     return out
-
-class Body:
-    def __init__(s, path):
-        s.g = G(path); s.j = s.g.j; s.names = [s.j["nodes"][q]["name"] for q in s.j["skins"][0]["joints"]]; s.data = {i: s.raw(i) for i in range(len(s.j["accessors"]))}
-    def raw(s, i):
-        a = s.j["accessors"][i]; v = s.j["bufferViews"][a["bufferView"]]; d = np.dtype(TYPE[a["componentType"]]); k = WIDE[a["type"]]
-        return np.ndarray((a["count"], k), d, s.g.b, v.get("byteOffset", 0) + a.get("byteOffset", 0), (v.get("byteStride", 0) or d.itemsize * k, d.itemsize)).copy()
-    def prim(s, name): nd = next(q for q in s.j["nodes"] if q.get("name") == name); return s.j["meshes"][nd["mesh"]]["primitives"][0]
-    def get(s, pr, k): return s.data[pr["attributes"][k]]
-    def put(s, pr, k, v):
-        i = pr["attributes"][k]; s.data[i] = v; a = s.j["accessors"][i]; a["count"] = len(v)
-        if k == "POSITION": a["min"], a["max"] = v.min(0).tolist(), v.max(0).tolist()
-    def tris(s, pr): return s.data[pr["indices"]].reshape(-1, 3).astype(int)
-    def write(s, path):
-        assert "images" not in s.j; buf = b""; views = []; use = {i: s.j["bufferViews"][a["bufferView"]].get("target") for i, a in enumerate(s.j["accessors"])}
-        for i, a in enumerate(s.j["accessors"]):
-            b = s.data[i].tobytes(); assert s.data[i].dtype.itemsize * s.data[i].shape[1] % 4 == 0 or use[i] != 34962; buf += b"\0" * (-len(buf) % 4); v = dict(buffer=0, byteOffset=len(buf), byteLength=len(b))
-            if use[i]: v["target"] = use[i]
-            views.append(v); a["bufferView"] = i; a.pop("byteOffset", None); buf += b
-        s.j["bufferViews"] = views; buf += b"\0" * (-len(buf) % 4); s.j["buffers"] = [dict(byteLength=len(buf))]; q = json.dumps(s.j, separators=(",", ":")).encode(); q += b" " * (-len(q) % 4)
-        open(path, "wb").write(struct.pack("<4sII", b"glTF", 2, 28 + len(q) + len(buf)) + struct.pack("<I4s", len(q), b"JSON") + q + struct.pack("<I4s", len(buf), b"BIN\0") + buf)
 
 def pieces(P, I):      # welded points, and what hangs together
     key = np.unique((P * 2e5).round().astype(int), axis=0, return_inverse=True)[1].ravel(); par = np.arange(key.max() + 1)
@@ -98,10 +77,20 @@ def stand_out(b, pr, forms, k):      # forms: legs.leg() of each side
         m = (P[:, 0] * sd > .05) & (P[:, 1] > .0835) & (P[:, 1] < .200) & (D == 0); D[m] = k * L.read(rolls, L.round_(P[m], sd, mid), P[m, 1])
     b.put(pr, "POSITION", (P + N * D[:, None] * 1e-3).astype("<f4"))
 
+def own_spot(b, pr, see=.05):      # some crumbs of cloth lie on the sheet under another part's paint and wore it as a speck: each of those takes the paint of the cloth nearest to it
+    P = b.get(pr, "POSITION").astype(float); T = b.tris(pr); uv = M["TEXCOORD_0"].astype(float); c = np.clip(np.round(uv[T].mean(1) * S - .5).astype(int), 0, S - 1); own = _f[c[:, 1], c[:, 0]]; mid = P[T].mean(1); far = np.nonzero((own < 0) | ((own != np.arange(len(T))) & (np.linalg.norm(mid[np.maximum(own, 0)] - mid, axis=1) > .003)))[0]
+    F = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); d, i = cKDTree(p).query(mid[far], k=24, workers=-1); good = (pid[i] == tri_piece[far][:, None]) & ((n[i] * F[far][:, None]).sum(2) > 0) & (_f[ok][i] != far[:, None]); j = i[np.arange(len(far)), good.argmax(1)]; row = np.full(ok.shape, -1); row[ok] = np.arange(len(p)); at_ = row[c[far, 1], c[far, 0]]
+    has = good.any(1) & (at_ >= 0); differ = np.abs(srgb(np.clip(col[at_], 0, 1)) - srgb(np.clip(col[j], 0, 1))).max(1) > see; turn = np.abs((n[at_] * n[j]).sum(1)) < .8; k = has & (differ | turn); yx = np.argwhere(ok)[j[k]]; hit = far[k]; base = len(P); v = T[hit].ravel()
+    for q in pr["attributes"]:
+        D = b.get(pr, q); x = D[v].copy()
+        if q == "TEXCOORD_0": x[:] = np.repeat((yx[:, ::-1] + .5) / S, 3, 0)
+        b.put(pr, q, np.concatenate([D, x]))
+    T[hit] = base + np.arange(len(v)).reshape(-1, 3); big = base + len(v) > 65535; b.data[pr["indices"]] = T.reshape(-1, 1).astype(np.uint32 if big else np.uint16); b.j["accessors"][pr["indices"]]["componentType"] = 5125 if big else 5123; print("specks taken out:", len(hit), "of", len(far))
+
 def build(path, out, forms, normals):
     b = Body(path)
     for lod in (NEAR, MID):
         pr = b.prim(lod); N = normals[lod].astype(float); t = b.get(pr, "TANGENT").astype(float); q = t[:, :3] - N * (t[:, :3] * N).sum(1)[:, None]; b.put(pr, "NORMAL", N.astype("<f4")); b.put(pr, "TANGENT", np.c_[q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None], t[:, 3]].astype("<f4"))
-    pr = b.prim(NEAR); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
+    pr = b.prim(NEAR); own_spot(b, pr); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
     for lod, k in ((NEAR, 1.), (MID, .7)): stand_out(b, b.prim(lod), forms, k)
     b.write(out); print("suit now", len(b.get(pr, "POSITION")), "points,", len(b.tris(pr)), "triangles")

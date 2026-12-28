@@ -1,5 +1,5 @@
 ## The words her finish is tried with (tools/girl_finish_bench.gd, tools/girl_finish_lab.gd; 28 Dec 2026): a file of lines, read when it appears (DO) and taken away; pictures go to OUT.
-##   size W H | settle N | cam ... (the host's) | set PARTS KEY JSON (PARTS: suit,skin,hands,hair,eye,pack or all) | tex PARTS KEY FILE.png | mesh FILE.glb | code NAME FILE (look/NAME.gdshader from FILE)
+##   size W H | settle N | still 1 or 0 | cam ... (the host's) | set PARTS KEY JSON (PARTS: suit,skin,hands,hair,eye,pack or all) | tex PARTS KEY FILE.png | mesh FILE.glb | code NAME FILE (look/NAME.gdshader from FILE)
 ##   back (every value as the game sets it) | shot NAME | hide NAME | show NAME | end, and the host's own
 extends RefCounted
 var tree: SceneTree; var mats: Callable; var cam: Callable; var own: Callable
@@ -24,6 +24,7 @@ func step() -> bool:
 		"size": var z := Vector2i(int(q[1]), int(q[2])); DisplayServer.window_set_size(z); tree.root.content_scale_size = z; tree.root.size = z
 		"settle": settle = int(q[1])
 		"cam": cam.call(q)
+		"still": Engine.time_scale = 0.0 if q[1] == "1" else 1.0      # the sun's net stands, so two pictures differ only by what was set
 		"set":
 			var v: Variant = JSON.parse_string(" ".join(q.slice(3))); if v is Array: v = Vector2(v[0], v[1]) if v.size() == 2 else (Vector3(v[0], v[1], v[2]) if v.size() == 3 else Vector4(v[0], v[1], v[2], v[3]))
 			for x: ShaderMaterial in _of(q[1]): _put(x, q[2], v)

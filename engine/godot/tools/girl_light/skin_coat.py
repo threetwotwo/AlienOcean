@@ -1,5 +1,6 @@
 # HER SKIN'S COAT (28 Dec 2026), in thin layers like a fish's: under the artist's paint lie blood (warm: cheeks, nose, ears, lids, finger ends, knuckles), a yellow layer (brow, neck: where the sun gets to),
 # and thin skin where little blood is near and it leans to a cool grey green (temples, round the mouth, under the eyes); every one of them in uneven clouds at three sizes, never a flat field.
+# On her neck, cheeks and jaw the clouds are only a breath (28 Dec 2026, Gary: "Shoulder armpit neck cheeks need to be cleaner"): in deep blue water a warm cloud beside a cool one read as a smear.
 # Then how moist it is from place to place, and how thin (ears, wings of the nose, fingers: the sun comes through).
 import numpy as np, numba as nb
 @nb.njit(cache=True)
@@ -22,8 +23,8 @@ def face(p,n):
     w=warp(q,.018,.0045,11); Dw=lambda x,y,z,k=(1,1,1):np.linalg.norm((w-[x,y,z])*k,axis=1)
     blood=.95*g(Dw(.058,1.392,-.150,(1.,1.12,.7)),.030)+.50*g(Dw(.030,1.388,-.175,(.8,1.2,.7)),.020)+.95*g(Dw(0,1.388,-.206),.0165)+.80*g(Dw(.018,1.380,-.180),.010)      # cheeks run into the nose, its tip and its wings
     blood+=1.05*g(np.maximum(.108-w[:,0],0),.010)*g(np.maximum(np.abs(w[:,1]-1.425)-.03,0),.02)+.28*g(Dw(0,1.284,-.165),.018)+.06*np.exp(-((D(.0545,1.445,-.160)-.027)/.007)**2)*(p[:,2]<-.12)+.10*g(Dw(0,1.355,-.196),.008)
-    yellow=.85*g(np.maximum(1.475-w[:,1],0),.022)*(w[:,2]<-.02)+.7*np.clip((1.262-w[:,1])/.03,0,1)
-    cool=.75*g(Dw(0,1.312,-.170,(1.,1.,1.)),.017)+.65*g(Dw(.030,1.335,-.160),.013)+.55*g(Dw(.050,1.412,-.158,(.6,1.8,1)),.018)+.7*g(Dw(.094,1.455,-.110),.026)+.6*g(np.maximum(np.abs(w[:,1]-1.268)-.006,0),.014)*(p[:,2]<-.02)+.35*g(Dw(0,1.442,-.186,(1.4,1,1)),.011)
+    yellow=.85*g(np.maximum(1.475-w[:,1],0),.022)*(w[:,2]<-.02)+.30*np.clip((1.285-p[:,1])/.07,0,1)
+    cool=.75*g(Dw(0,1.312,-.170,(1.,1.,1.)),.017)+.65*g(Dw(.030,1.335,-.160),.013)+.55*g(Dw(.050,1.412,-.158,(.6,1.8,1)),.018)+.7*g(Dw(.094,1.455,-.110),.026)+.35*g(Dw(0,1.442,-.186,(1.4,1,1)),.011)
     moist=.40+.32*g(D(0,1.40,-.200,(1.6,.45,1)),.014)+.30*g(D(0,1.52,-.17,(.7,1,1)),.030)+.22*g(D(0,1.29,-.17),.014)+.35*np.exp(-((D(.0545,1.445,-.160)-.026)/.006)**2)-.12*g(D(.062,1.385,-.145),.022)
     return blood,yellow,cool,moist
 def hand(p,n,tips,knuck,palm):

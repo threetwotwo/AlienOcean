@@ -37,6 +37,17 @@ def patch(cen, way, rad, need, depth, calm=None):      # its edge is read from t
     a = f(p[mm]); cc = col[mm]; v, s = hsv(cc); teal = cc[:, 2] > cc[:, 0] * 1.02; ins = a < 0; bad = np.where(ins, (s > .4) | (v < .6) | teal, (s < .6) | (v < .3) | teal) & (np.abs(a) < 11); cc = np.where(bad[:, None], np.where(ins[:, None], CRM, YEL), cc)
     cc = mix(cc * (1 - .16 * np.exp(-(np.maximum(np.abs(a) - 2., 0) / 3.) ** 2))[:, None], TEAL, aa(np.abs(a) - 2.)); q = xy(p[mm]); cc = mix(cc, TEAL * 1.6, .5 * thread(a + 6.8, np.arctan2(q[:, 1], q[:, 0]) * np.median(np.hypot(q[:, 0], q[:, 1])))); col[mm] = mix(col[mm], cc, k)
 
+KNIT = np.median(c0[np.isin(pid, (7, 8))], 0)
+def gusset(i, side, ribs=5, wide=.16, far=1.6):
+    """A knitted panel under the arm that opens like a bellows (Gary, 28 Dec 2026: "Perhaps the suit armpit area needs an extra thing like a buffer for deformations"). Its ribs run along the armhole, where shoulder.py
+    lets the cloth go over from the trunk (0) to the sleeve (1): reaching pulls them apart, letting go closes them. wide: its half breadth on that way; far: how far round the armhole it goes, from the lowest point, in radians"""
+    v = share(M, ARM, side); P = M["POSITION"].astype(float); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; N = np.cross(b - a, c - a); two = np.maximum((N * N).sum(1), 1e-18)[:, None]; T = (v[I[:, 0], None] * np.cross(N, c - b) + v[I[:, 1], None] * np.cross(N, a - c) + v[I[:, 2], None] * np.cross(N, b - a)) / two      # how fast it goes over, and which way
+    key = np.unique((P * 2e5).round().astype(int), axis=0, return_inverse=True)[1].ravel(); D = np.zeros((key.max() + 1, 3)); w = np.zeros(key.max() + 1); ar = np.sqrt(two); [(np.add.at(D, key[I[:, q]], T * ar), np.add.at(w, key[I[:, q]], ar[:, 0])) for q in range(3)]; D = at((D / np.maximum(w, 1e-12)[:, None])[key]).astype(float)
+    t = g[:, i]; ring = (pid == SUIT) & (np.abs(t - .5) < .06); low, top = np.percentile(p[ring][:, 1], [1, 99]); mid = np.median(p[ring & (p[:, 1] < low + .03)][:, 2]); m = (pid == SUIT) & (t > .02) & (t < .98); D = D[m] - n[m] * (D[m] * n[m]).sum(1)[:, None]; fast = np.maximum(np.linalg.norm(D, axis=1), 2.); t = t[m]
+    round_ = np.arctan2(p[m][:, 2] - mid, (low + top) / 2 - p[m][:, 1]); half = wide * np.sqrt(np.clip(1 - (round_ / far) ** 2, 0, 1)); out = (np.abs(t - .5) - half) / fast * 1000; out = np.where(half > 0, out, 99.); on = aa(out - .3); turn = (t - .5) / wide * np.pi * ribs / 1.; rib = np.cos(turn); lie = ss(0, -4, out)
+    G3[m] = G3[m] * (1 - on * ss(-0., -1., out))[:, None] + D * (-.0009 * np.sin(turn) * np.pi * ribs / wide * lie * on)[:, None] + D / fast[:, None] * (np.sign(t - .5) * 1.1 * out / 1.7 ** 2 * 2 * np.exp(-(out / 1.7) ** 2))[:, None]      # and the sewn furrow round it
+    keep[m] *= 1 - on; cc = col[m]; cc = mix(cc, KNIT * 1.12 * (1 - .22 * (1 - rib) / 2)[:, None], on); cc = cc * (1 - .20 * np.exp(-(out / 1.6) ** 2))[:, None]; col[m] = mix(cc, THREAD, .7 * thread(out - 3.2, round_ * 62.) * (half > .03))
+
 def all_():
     bend = lambda a, v: -.5 + np.exp(-((v - .055) / .03) ** 2) * np.clip(.2 + np.sin(a * 3 + 1.) * np.sin(a * 2), 0, 1.2) + np.exp(-((v - .145) / .03) ** 2) * np.clip(.2 + np.sin(a * 3 - 1.) * np.sin(a * 2 + .6), 0, 1.2)
     cloth(pid == JACKET, lambda Q: (trunk(Q), .92 - Q[:, 1]), 980, .195, (.015, .105, .185), 211, big=bend, amp=.95, gathers=(13, 9))
@@ -46,3 +57,4 @@ def all_():
     v, s = hsv(c0); white = (pid == SUIT) & (s < .5) & (v > .45)
     for sd in (-1, 1): k = white & (p[:, 0] * sd > .12) & (p[:, 0] * sd < .25) & (p[:, 1] > 1.09) & (p[:, 1] < 1.21); patch(p[k].mean(0), n[k].mean(0), .10, .2, .04)
     k = white & (np.abs(p[:, 0]) < .05) & (p[:, 1] > .94) & (p[:, 1] < 1.16) & (p[:, 2] < -.03); patch((0, (p[k][:, 1].min() + p[k][:, 1].max()) / 2, p[k][:, 2].mean()), (0, 0, -1), .17, .1, .08, calm=off_strap)
+    for i, side in enumerate(("_l", "_r")): gusset(i, side)
