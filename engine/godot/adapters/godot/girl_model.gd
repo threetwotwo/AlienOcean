@@ -115,7 +115,31 @@ func _load() -> bool:
 	if Pack.available():
 		pack = Pack.new(); add_child(pack)
 		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
+	if OS.get_environment("AO_GIRL_FINISH") != "0": put_finish(FINISH)
 	return not lods.is_empty() and eye_mi.size() == 2
+
+## HER FINISH (28 Dec 2026, Gary: "Girl lighting still looks flat", "Basically like a fish coat layer that address the plastic look"): a coat grown in thin layers on face and hands (blood near the skin in
+## cheeks, nose and joints, cool temples, uneven moist, light through ears), the water's light from a side, folds of cloth and hair deeper in their own colour, a grown iris. How the sheets are made:
+## tools/girl_light/README.md "Her finish". AO_GIRL_FINISH=0: the girl before it.
+const FINISH := {
+	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "form_shade": Vector3(0.78, 0.56, 0.65), "edge_k": 1.0, "plane_k": 0.9, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.9, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(0.76, 0.58, 0.65), "thin_k": 0.3, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.28, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.75, 0.77, 0.95), "plane_n": 3.0},
+	"hair": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
+	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
+	"eye_r": {"iris_turn": 0.37, "iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)}}
+var finished := false
+func put_finish(f: Dictionary) -> void:
+	finished = true
+	for p in f:
+		if not mats.has(p): continue
+		for k in f[p]: (mats[p] as ShaderMaterial).set_shader_parameter(k, _tex(f[p][k]) if f[p][k] is String else f[p][k])
+		if mats.has(p + "_far"):      # far off the same light, without the sheets
+			for k in f[p]: if String(k).begins_with("form_") or k in ["edge_k", "dye_k", "cloth_dark", "cloth_glow", "plane_k", "plane_n", "level_k", "bounce_k", "sun_pow", "net_gain"]: (mats[p + "_far"] as ShaderMaterial).set_shader_parameter(k, f[p][k])
+## the side her soft light may stand on: her right hand's, flat over the ground, as her chest is turned
+func _light_side() -> void:
+	var r: Vector3 = skel.global_transform.basis * (_pose("spine_03").basis * ((rest["spine_03"] as Transform3D).basis.inverse() * Vector3.RIGHT)); r.y = 0.0
+	for p in ["skin", "hands", "suit", "hair", "skin_far", "hands_far", "suit_far"]: if mats.has(p): (mats[p] as ShaderMaterial).set_shader_parameter("her_right", r)
 
 ## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
 ## round 4.5 m none of them was drawn and the suit was gone for a moment: they share one box.
@@ -158,6 +182,7 @@ func apply(bones: Dictionary) -> void:
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
+	if finished: _light_side()
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
 	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
