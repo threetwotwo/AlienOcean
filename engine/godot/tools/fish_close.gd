@@ -10,7 +10,7 @@
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body, eye and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
-##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down) and how far the lids are shut (/0 .. 1; below 0 wide open); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ##   Unsaid: a living fish, breathing, its eye on the camera, its lids at rest. "still" = as built, a mannequin: every close picture until 25 Dec showed that, and four blind judges found nobody at home
 ##   AO_CLOSE_FIT=1: each material with the smaller program it has in the game (look/program_fit.gd); without it the whole one, so that values can be laid over it.
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
@@ -204,6 +204,7 @@ func _next() -> bool:
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); var fold := Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))) if fu != "" else HeadMotion.FOLD_CRUISE
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
+		if hs.get_slice_count("/") > 7: lid = HeadMotion.lids_packed(Vector2(float(hs.get_slice("/", 7)), 0.0))
 		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
