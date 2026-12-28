@@ -146,7 +146,7 @@ vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec
 #ifdef CL_AMBIENT_ONLY
 void light() {}   // a surface inside the body (mouth lining, export extras alien_ocean.lighting direct false): ambient only
 #else
-void light() {
+void light() { float sun_att = SUN_ATT(cl_wpos);
 	vec3 k = vec3(1.0);
 	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y) {
 		vec4 seen = SUN_SCREEN(cl_wpos);
@@ -164,7 +164,7 @@ void light() {
 	// the spot cone, so mixing it toward 1 let a lamp light fish at any distance and from behind its cone (aquarium, 18 Dec: room spots
 	// aimed away from the tank turned the trevally blue; at night the dive light would reach fish outside its beam). Local lights
 	// take ATTENUATION whole; the sun is unchanged.
-	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, ATTENUATION, cl_shadow) : ATTENUATION;
+	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, sun_att, cl_shadow) : sun_att;
 	if (LIGHT_IS_DIRECTIONAL) k *= cl_pl4.w;
 	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
@@ -172,8 +172,8 @@ void light() {
 		// two bands: lit, or shade (turned away OR in shadow, the shadow itself one of the two values): the shade band never drops
 		// to the shadow's own value, so the soft filter's penumbra and self-shadow noise in a dense school can't speckle flat paint
 		// (sun only: a local light keeps its falloff / cone / shadow in li, as above)
-		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * (LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow) : 1.0);
-		li = (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
+		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * (LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.25, 0.75, dot(vec3(sun_att), vec3(0.3333))), cl_shadow) : 1.0);
+		li = (LIGHT_IS_DIRECTIONAL ? 1.0 : sun_att) * LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
 	}
 	if (cl_own_fill > 0.5) {
 #ifdef CL_WRAP      // flesh that light wanders in: past the edge of its lit side it still glows, longest in the pigment's own colour (shells: fish/shell.gdshader)

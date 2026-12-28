@@ -263,6 +263,100 @@ def inside_stenopus_hispidus(X, Z, s):
     px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .010 * px) for i in range(3)], -1), 0, 1), g(w, .012 * px)
 
 
+# ---- the clear cleaner shrimp: a body of glass that is seen by its marks alone. Every mark is where photograph 171934243 has it (side view, pixels, as the record's outline), laid on to the drawn shell and mirrored a little off;
+# its edge is grown: it wanders with the animal's noise and breaks up into single pigment cells. r = rust, w = a small white mirror, c = crimson; then half length, half width in pixels, slant in degrees
+RUST, EMBER, CARMINE, DARKRED, MIRROR, FROST = (lin(h) for h in ('#7a2c10', '#9c4214', '#6c0a12', '#340408', '#f1f3f5', '#b9c6d8'))
+GLASSMARKS = """r480,480,13,11,0 r532,524,16,13,20 r450,503,12,10,40 r457,558,12,10,0 r417,522,17,13,60 r502,500,11,9,0 r600,522,18,11,10 r546,570,20,11,-25 r516,610,16,13,0 r598,628,19,14,80 r464,618,11,9,0 r492,630,10,9,0 r414,576,11,9,0 r612,573,20,11,20
+ w538,497,10,9,0 w488,581,14,12,0 w561,612,14,15,0 w571,568,9,9,0 w516,449,10,12,0 w625,546,12,11,0 w430,490,9,8,0 w441,522,8,7,0 w563,472,9,6,20 w410,550,10,8,0 w600,541,8,7,0 w590,690,13,12,0 r560,662,13,10,0
+ r668,584,18,15,0 r718,551,22,12,-15 r718,601,15,12,-20 r801,545,19,16,40 r678,521,16,10,0 r822,594,10,9,0 r796,497,30,9,-18 r650,645,14,11,0 r738,519,14,9,0 r762,578,12,10,0
+ w768,533,15,12,0 w662,510,13,6,0 w757,494,13,6,-15 w729,517,9,8,0 w808,641,11,10,0 w765,614,12,13,0 w676,653,16,12,-20 w702,628,8,8,0
+ r648,676,20,17,0 r690,684,16,11,0 r738,691,18,13,20 r800,694,20,14,-20 r833,661,20,17,0 w675,705,12,8,0 w770,707,10,9,0 w716,662,9,8,0
+ c952,476,34,25,-42 w916,458,32,13,-32 c914,560,72,14,-62 c932,584,60,13,-60 r892,700,26,14,-55 w922,714,11,12,0 c955,745,24,17,20
+ c1022,626,21,18,40 c994,662,28,11,55 w996,771,27,23,20 c1066,744,25,20,50 c1052,836,45,17,58 w1140,917,26,21,20 c1186,915,30,24,80 c1160,952,26,16,40"""
+def _marks(s):
+    """the marks as places on the skin: (kind, middle, along, across, half length, half width), for both sides"""
+    if hasattr(s, 'marks'): return s.marks
+    u, b = np.meshgrid(np.linspace(0, 1, 60), np.linspace(0, 1, 90), indexing='ij'); S = np.concatenate([q(u, b).reshape(-1, 3) for q in s.plates]); g = np.random.default_rng(s.seed + 5); L = []
+    for w in GLASSMARKS.split():
+        x, y, a, c, t = map(float, w[1:].split(',')); p = s.at([x, y]); i = np.argmin(np.hypot(S[:, 0] - p[0], S[:, 2] - p[1])); e = s.at([x + np.cos(np.deg2rad(t)), y + np.sin(np.deg2rad(t))]) - p; e = unit(A([e[0], 0, e[1]]))
+        for sd in (1, -1):
+            j = i if sd * S[i, 1] >= 0 else i; q = S[j] * [1, sd * np.sign(S[j, 1] or 1), 1]; ridge = abs(q[1]) < .05
+            if ridge and sd < 0: continue
+            k = np.exp(g.normal(0, .30 if a < 25 else .06)) if w[0] == 'r' else 1. if sd > 0 else np.exp(g.normal(0, .16)); q = q + (0 if sd > 0 or a > 30 else g.normal(0, .018, 3)); L.append((w[0], q, e, a / s.k * k, c / s.k * k))
+    s.marks = L; return L
+def urocaridella_antonbruunii(part, P, u, v, o):
+    n = noise(P * 3.2, 101); m = noise(P * 9, 102); f = noise(P * 34, 103); b = across(v); q = np.abs(b); inner = v > .5; seed = o['seed']; g = o.get('glass'); clear_ = lambda: np.full(P.shape, float(g if g is not None else .55)); z = 0 * u
+    def glass(k=.04, c=FROST): return mix(clear_(), c, np.clip(k * (1 + .8 * n), 0, 1))
+    def mirror(): cell, own = mosaic(P, 46, seed + 60); return MIRROR * (1 - .10 * ss(cell, .35, .0) - .10 * own)[..., None]
+    def pigment(kind, d):      # d = how deep inside its mark: dark and dense in the middle, glowing where it thins out
+        cell, own = mosaic(P, 52, seed + 40); deep, mid, light = {'r': (lin('#5c1a08'), RUST, EMBER), 'c': (DARKRED, CARMINE, lin('#92201a'))}[kind]; C = mix(mid, deep, ss(d, .15, .75) * (.55 + .3 * n)); C = mix(C, light, .85 * ss(d, .30, .0)); return C * (1 - .16 * ss(cell, .3, .0))[..., None]
+    def wear(C, h, kind, d, soft=.045):
+        if kind == 'w': k = ss(d + .10 * m, -.02, .05); C = mix(C, mirror(), k); return C, h * (1 - k) + .006 * np.sqrt(np.clip(d, 0, 1)) * k
+        d = d + .20 * noise(P * 13, seed + 84) + .10 * noise(P * 34, seed + 85); loose = np.maximum(stars(P, 40, seed + 5, .42 * ss(d, -.55, .0)), stars(P, 72, seed + 6, .44 * ss(d, -.35, .0))) * .85; C = mix(C, EMBER if kind == 'r' else CARMINE, .26 * ss(d, -.40, .05)); cell, own = mosaic(P, 58, seed + 41); k = ss(d + .62 * (own - .5), -.04, .14) * lerp(.80, .97, ss(d, .0, .5)) * lerp(.72, 1., ss(cell + 1.6 * ss(d, .1, .6), .02, .30)); return mix(C, pigment(kind, np.clip(d + .25 * (own - .5), 0, 1)), np.clip(np.maximum(k, loose), 0, 1)), h      # (its edge is not cut: it frays into the single pigment cells it is made of, each of them wide open or shut)
+    if part in ('carapace', 'ring', 'core', 'brow'):
+        head = ss(P[..., 0], .15, .95) * (part != 'ring'); C = glass(.012 + .20 * head * ss(m, -.6, .7), mix(lin('#c4d2e8'), lin('#e2ac94'), .85 * head)); h = .0005 * f; C = mix(C, MIRROR, .95 * np.maximum(stars(P, 30, seed + 9, .13), stars(P, 13, seed + 10, .30 - .10 * (part == 'ring'))))
+        if part == 'core': return C, h
+        M = _marks(o['shrimp']); X = P.reshape(-1, 3); lo, hi = X.min(0), X.max(0)
+        for kind in 'rcw':
+            d = np.full(len(X), -9., np.float32)
+            for K, p, e, a, c in M:
+                if K != kind or (p + a + .1 < lo).any() or (p - a - .1 > hi).any(): continue
+                i = np.nonzero((np.abs(X - p) < a + .1).all(-1))[0]; D = X[i] - p; t = D @ e; d[i] = np.maximum(d[i], (1 - np.sqrt((t / a) ** 2 + (D ** 2).sum(-1) / c ** 2 - (t / c) ** 2 + 1e-9)) * min(a, c) / .055)
+            C, h = wear(C, h, kind, d.reshape(P.shape[:-1]))
+        hem = np.exp(-((1 - q) / .026) ** 2); C = mix(C, lin('#dfe8f2'), .55 * hem)
+        rim_ = np.exp(-((1 - u) / .013) ** 2); C = mix(C, lin('#dfe8f2'), np.clip(.90 * rim_ + .20 * np.exp(-((1 - u) / .06) ** 2), 0, 1) * (part in ('ring', 'carapace')))      # every plate ends in a bright lip over the next one
+        if part == 'ring': h = h + .0045 * rim_
+        return (C, h * ~inner) if part in ('carapace', 'ring') else (C, h)
+    if part == 'organ':
+        w = o['what']; pic = {'gut': (lin('#6e3010'), .98), 'liver': (lin('#d08a62'), .50), 'stomach': (lin('#5a2418'), .85), 'heart': (lin('#e8c4bc'), .60), 'muscle': (lin('#c9d3e4'), .13)}[w]; c = pic[0] * (1 + .25 * m)[..., None]
+        if w == 'liver': c = mix(c, lin('#a8662e'), .7 * ss(np.sin(P[..., 0] * 46 + 5 * n) * .5 + .5 * m, .1, .7) * ss(P[..., 2], 2.56, 2.44)); c = mix(c, lin('#c9b04a'), .4 * ss(n, .1, .6))
+        if w == 'gut': return mix(clear_(), mix(c, lin('#3a1808'), .6 * ss(np.sin(u * 95 + 4 * n) + m, .2, .9)), .60 + .38 * ss(np.sin(u * 95 + 4 * n) + 1.2 * m, -.3, .8)), z      # (what it ate lies in it in lumps)
+        if w == 'muscle':
+            seam = np.sin((P[..., 0] * .80 + .55 * (P[..., 2] - 2.4) + .03 * n) * 30);
+            J = A([s_[1] for s_ in (o['shrimp'].B['a%d' % i] for i in range(1, 7))] + [o['shrimp'].B['tail'][1]])[:, [0, 2]]; gap = 0 * u
+            for i in range(7): way = unit(J[min(i + 1, 6)] - J[max(i - 1, 0)]); gap = np.maximum(gap, np.exp(-((((P[..., [0, 2]] - J[i]) @ way) + .02 * n) / .028) ** 2) * (np.linalg.norm(P[..., [0, 2]] - J[i], axis=-1) < .5))
+            k = (.20 + .24 * ss(seam, .45, 1.) + .08 * ss(np.sin(P[..., 2] * 70 + 6 * m), .3, 1.)) * (1 - .85 * gap); return mix(clear_(), mix(c, lin('#e8bca8'), .6 * ss(n, -.2, .6)), k * (1 + .4 * m)), z      # one milky block a ring, a clear gap at each joint; slanting seams and long threads in it
+        return mix(clear_(), c, pic[1] * (1 + .2 * n)), z
+    def bands(t, W, R=None, kind='c', C=None, h=None, w=.10):      # rings along a limb: white mirrors W, red between them or only in R
+        C = glass(.10) if C is None else C; h = .0004 * f if h is None else h
+        if R is not None: C, h = wear(C, h, kind, _bands(t, R) / .018)
+        else:      # stained glass: the red lies in it like smoke in streaks, and leaves a clear breath beside every white mirror
+            far = -_bands(t + .006 * m, W) if W else .1 + 0 * t; long_ = noise(np.stack([t * 5, np.cos(v * 2 * np.pi) * .9, np.sin(v * 2 * np.pi) * .9 + seed], -1), seed + 31); C = mix(C, pigment(kind, np.clip(.60 + .5 * long_, 0, 1)), np.clip((.86 if kind == 'r' else .74) + .26 * long_ + .10 * n, .50, .98) * ss(far + .004 * m, .004, .020))
+        if not W: return C, h
+        ring = [np.minimum(t + .006 * m - a, e - t - .006 * m) / .020 - (1.3 * ss(np.cos(2 * np.pi * v + 2.1 * i), -.1, .6) if i % 2 and e - a < .06 else 0) for i, (a, e) in enumerate(W)]; return wear(C, h, 'w', np.max(np.stack(ring), 0))      # (every other small one is a dab on one side, not a ring: a barber's pole they are not)
+    if part == 'rostrum':      # a clear blade; along its middle a red rib with white mirrors, the tip white
+        d = 1 - np.abs(b + .10) / lerp(.30, .75, ss(u, .25, .65)); C, h = wear(glass(.10), z, 'c', d * 1.4 * ss(u, .02, .10) + .3 * ss(u, .5, .7)); return wear(C, h, 'w', np.minimum(_bands(u + .01 * m, [(.13, .17), (.23, .275), (.36, .42), (.53, .60), (.70, .78), (.89, 1.1)]) / .018, 1.6 * (.9 - np.abs(b + .05))))
+    if part in ('fan', 'telson'):
+        if o.get('root'): return wear(glass(.1), z, 'c', .8 + z)
+        ray = np.sin(b * 28 + 2 * n) * ss(u, .10, .35); C = mix(glass(.06), FROST, .16 * ss(ray, .2, 1.)); side_ = b * o.get('sd', 1); out = o.get('outer')
+        C, h = wear(C, z, 'c', np.maximum((.15 - u + .06 * n) / .06, (1 - np.hypot((u - .74) / .13, (side_ - (.35 if out else 0)) / (.50 if out else .42))) * 2.0)); C, h = wear(C, h, 'w', (1 - np.hypot((u - .46) / .15, (side_ - (.40 if out else 0)) / (.46 if out else .36))) * 2.2); hem = ss(np.maximum(u, .93 * q ** .5 * ss(u, .2, .4)), .94, .985); return mix(C, glass(.12), .7 * hem), h * .6 + .003 * ray
+    if part == 'eye':
+        q3 = unit(P - o['c']); ax = A(o['ax']); g_ = ss(u, o['edge'] - .012, o['edge'] + .012); C, h = wear(glass(.25), z, 'r', .16 - np.abs(u - .16) * 3); C, h = wear(C, h, 'w', (.055 - np.abs(u - .34)) / .03); return mix(C, facets(q3, ax, lin('#33220e'), lin('#94703a'), lin('#160e04'), lin('#d0be94')), g_), h * (1 - g_)
+    if part == 'whip': w = u * o['long']; r = np.sin(w * 60); C = mix(clear_(), lin('#8a3a22'), .80 - .25 * ss(u, .5, 1.)); C = mix(C, MIRROR, .92 * ss(np.sin(w * 26 + 2.2 * noise(np.stack([w * 3, 0 * w, 0 * w], -1), 104)), .62, .86)); return C, .0014 * r
+    if part == 'limb':
+        key, j = o['key'], o['j']; s = lerp(*o['span'], u); t = np.cos((v - .25) * 2 * np.pi)
+        W = {'pick': [(.03, .05), (.12, .17), (.235, .255), (.31, .35), (.455, .575), (.885, 1.2)], 'claw': [(.05, .08), (.17, .23), (.30, .325), (.42, .47), (.61, .69), (.90, 1.2)], 'jaw': [(.10, .20), (.36, .48), (.66, .80)], 'leg1': [(.05, .085), (.19, .215), (.34, .40), (.555, .58), (.64, .69)], 'leg2': [(.07, .11), (.26, .285), (.37, .42), (.60, .625)], 'leg3': [(.06, .085), (.17, .215), (.33, .35), (.48, .54), (.72, .74)]}.get(key, [(.3, .4)])
+        if j == -1: return bands(u, [(.70, .84)], R=[(.40, .58)], kind='r')      # (hips and shoulders are clear: a row of red beads they are not)
+        C, h = bands(s, W, kind='c' if key in ('pick', 'claw') and s.mean() > .55 else 'r')
+        if key[:3] == 'leg': thin_ = .42 * ss(s, .45, .75) + .10; C = mix(C, glass(.12), thin_ * ss(np.abs(_bands(s, W)), .0, .01) * .8); C = mix(C, MIRROR, .7 * stars(P, 36, seed + 14, .22) * ss(s, .55, .7))      # its lower half is dusted with fine mirrors
+        return mix(C, C * .7, .5 * ss(t, .1, -.9)), h
+    if part in ('feeler', 'horn'): return bands(u, [(.10, .24), (.62, .78)], kind='c' if part == 'feeler' else 'r')
+    if part == 'scale': C, h = wear(glass(.05), z, 'r', (.13 - np.abs(b * o.get('sd', 1) + .62)) / .06 * ss(u, .1, .2)); C, h = wear(C, h, 'w', 1.4 - 1.9 * np.hypot((u - .30) / .08, (b * o.get('sd', 1) + .60) / .22)); return mix(C, FROST, .20 * ss(q, .85, 1.)), h + .0016 * np.sin(b * 16)
+    if part == 'palp': return bands(u, [(.30, .48), (.74, .86)], kind='r')
+    if part == 'hair': return mix(clear_(), lin('#c8a89c'), .45), z
+    C, h = wear(glass(.07), z, 'r', (.20 - np.abs(b)) / .12 * ss(u, .02, .1) * ss(u, .62, .30) - .15); return C, h + .0014 * np.sin(b * 14)      # swimmerets
+def inside_urocaridella_antonbruunii(X, Z, s):
+    """little: a rosy haze where the stomach and the pale liver lie behind the eyes, the gut's fine line, muscle so clear that only its slanting seams show"""
+    from scipy.ndimage import gaussian_filter as g
+    P = np.stack([X, 0 * X, Z], -1); n = noise(P * 3, 111); m = noise(P * 8, 112); C = np.ones(X.shape + (3,)) * lin('#b8c0cc'); w = np.zeros(X.shape); tail = ss(X, .06, -.10)
+    def lay(c, k, width): nonlocal C, w; t = ss(k, .0, .35); C = mix(C, c, t); w = np.where(k > 0, np.maximum(w * (1 - t), width * np.sqrt(np.clip(1 - (1 - np.clip(k, 0, 1)) ** 2, 0, 1))), w)
+    ball = lambda a, c, r, q, tilt=0.: 1 - np.hypot((X - a + tilt * (Z - c)) / r, (Z - c) / q) + .16 * n + .10 * m
+    seam = ss(np.sin((X * .8 + .5 * (Z - 2.4) + .02 * n) * 40), .86, 1.); lay(lin('#cfd6e2'), (.35 * seam) * tail, .05)
+    lay(lin('#d8b8a4'), ball(.55, 2.62, .34, .26, -.3) * .9, .20); lay(lin('#a8783e'), ball(.36, 2.52, .20, .13, .2) * 1.3, .17); lay(lin('#3a1a14'), ball(.74, 2.78, .09, .09) * 1.4, .14); lay(lin('#e6cfc8'), ball(.12, 2.62, .10, .08) * 1.6, .10)
+    c = np.interp(X, [-1.9, -1.55, -1.30, -1.05, -.6, -.2, .15], [1.45, 1.95, 2.45, 2.72, 2.66, 2.58, 2.58]); lay(lin('#5a3222'), (1 - np.abs(Z - c + .010 * m) / .022) * tail * 1.3, .035)
+    px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .010 * px) for i in range(3)], -1), 0, 1), g(w, .012 * px)
+
+
 # ---- the porcelain crab of the anemones: white like china, cream in the hollows, with drops of deep red that begin as fine dots at every root and grow wide and few where the shell is broad
 CHINA, IVY, STRAW, BLOOD, CHERRY, ROSEWHITE = (lin(h) for h in ('#b6acaa', '#948aa0', '#cda874', '#5e0612', '#a31426', '#c09896'))
 def neopetrolisthes_maculatus(part, P, u, v, o):

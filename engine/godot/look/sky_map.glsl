@@ -1,0 +1,289 @@
+// Sky map 0.1.0 (sky thread, 28 Dec 2026): one picture of the whole sky, worked out slowly here and read once by all who show the sky (look/sky_map.gdshaderinc):
+// the sky itself, the sea's mirror, the window of sky seen from under water. The Unreal clouds cost 5.6 ms because every pixel of every frame marched them; here a few
+// thousand points a frame do, and the picture drifts with the wind between two whole ones (adapters/godot/sky_map.gd).
+//   MODE 0  the light that air scatters more than once (32 x 32), after Hillaire 2020 (A Scalable and Production Ready Sky and Atmosphere Rendering Technique)
+//   MODE 1  the clear air's light, by true single scattering plus MODE 0: Rayleigh, sea haze, ozone (which makes the blue hour blue), the planet's own shadow
+//   MODE 2  the clouds: rgb = their light, a = how much of the sky behind comes through
+// A map's x = the compass (Godot x, z), its y = the square root of the height over the horizon / 90 degrees: the horizon, where clouds are small, gets most of the rows.
+#version 450
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 0) uniform sampler3D cast_tex;        // the cloud bodies (tools/sky/grow_clouds.py)
+layout(set = 0, binding = 1) uniform sampler2D ms_tex;
+layout(set = 0, binding = 2) uniform sampler2D air_tex;
+layout(set = 0, binding = 3, rgba16f) uniform writeonly image2D out_img;
+layout(set = 0, binding = 4, std140) uniform U {
+	ivec4 area;          // x0, y0 of this piece, the whole map's size
+	ivec4 what;          // MODE, clouds, rain shafts, -
+	vec4 src[3];         // the sun and the two moons: toward it, lux over the air
+	vec4 src_col[3];     // its colour (white = the sun)
+	vec4 air;            // sea haze x clear, 1 / the map's unit (nits), its blue x, vividness
+	vec4 light;          // brightness of a cloud's sunny side x, of its shade x, silver rim x, how far shade keeps the sky's colour
+	vec4 body;           // softness of the skin, wisps, thickness, how far one sees (m)
+	vec4 cirrus;         // amount, stretch, size m, seed
+	vec4 alto;           // amount, cover, cell m, seed
+	vec4 deck;           // cover, thickness, lump m, relief
+	vec4 deck2;          // base m, light under it (nits, straight up), edge: from this compass (rad), how much of the compass (0 = all)
+	vec4 wind;           // m/s x, z (Godot), seconds the high clouds have drifted, seed
+	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, how far light wanders inside a cloud (1 = white all through, less = a dark body with a lit rim)
+	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true); how closed the sky is: what lights and veils the low clouds is then the grey deck, not blue air
+} u;
+struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
+layout(set = 0, binding = 5, std430) readonly buffer B { Cloud c[]; } clouds;
+struct Rain { vec4 at; vec4 kind; };                         // x, z, radius, base (m) | strength, slant, seed, -
+layout(set = 0, binding = 6, std430) readonly buffer R { Rain r[]; } rains;
+
+const float PI = 3.14159265;
+const float RG = 6360.0; const float RT = 6460.0;            // km
+const vec3 RAY = vec3(5.802, 13.558, 33.1) * 1e-3;           // per km
+const float MIE_S = 3.996e-3; const float MIE_E = 4.44e-3;
+const vec3 OZO = vec3(0.650, 1.881, 0.085) * 1e-3;
+const float BODIES = 8.0;
+const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+
+void medium(float h, out vec3 ray, out float mie, out vec3 ext) {
+	ray = RAY * exp(-h / 8.0); mie = MIE_S * u.air.x * exp(-h / 1.2);
+	ext = ray + vec3(mie * MIE_E / MIE_S) + OZO * u.air.z * max(0.0, 1.0 - abs(h - 25.0) / 15.0);
+}
+float hit(vec3 o, vec3 d, float r) {                         // the way out to a sphere round the planet's middle, -1 = never
+	float b = dot(o, d), c = dot(o, o) - r * r, q = b * b - c;
+	if (q < 0.0) return -1.0;
+	q = sqrt(q); return (-b - q > 0.0) ? -b - q : ((-b + q > 0.0) ? -b + q : -1.0);
+}
+// what is left of a light on its way in through the air to p; the planet's edge cuts it softly, as wide as the sun's disc
+vec3 through(vec3 p, vec3 d) {
+	float r = length(p), mu = dot(p, d) / r, edge = -sqrt(max(1.0 - RG * RG / (r * r), 0.0));
+	float see = smoothstep(edge - 0.0047, edge + 0.0047, mu);
+	if (see <= 0.0) return vec3(0.0);
+	float L = hit(p, d, RT); vec3 od = vec3(0.0); float t0 = 0.0;
+	for (int i = 0; i < 14; i++) {
+		float t1 = L * pow(float(i + 1) / 14.0, 2.0), t = 0.5 * (t0 + t1); vec3 ra, ex; float mi;
+		medium(max(length(p + d * t) - RG, 0.0), ra, mi, ex); od += ex * (t1 - t0); t0 = t1;
+	}
+	return exp(-od) * see;
+}
+float ph_ray(float c) { return 3.0 / (16.0 * PI) * (1.0 + c * c); }
+float hg(float c, float g) { return (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
+vec3 ms_at(float h, float mu) { return textureLod(ms_tex, vec2(mu * 0.5 + 0.5, h / 100.0) * (31.0 / 32.0) + 0.5 / 32.0, 0.0).rgb; }
+
+vec4 mode_ms(ivec2 px) {
+	float mu = float(px.x) / 31.0 * 2.0 - 1.0, h = max(float(px.y) / 31.0 * 100.0, 0.002);
+	vec3 p = vec3(0.0, RG + h, 0.0), s = vec3(sqrt(max(1.0 - mu * mu, 0.0)), mu, 0.0), L2 = vec3(0.0), F = vec3(0.0);
+	for (int i = 0; i < 64; i++) {
+		float z = 1.0 - (float(i) + 0.5) / 32.0, a = 2.399963 * float(i); vec3 d = vec3(sqrt(1.0 - z * z) * cos(a), z, sqrt(1.0 - z * z) * sin(a));
+		float g = hit(p, d, RG), t = g > 0.0 ? g : hit(p, d, RT), dt = t / 20.0; vec3 T = vec3(1.0);
+		for (int k = 0; k < 20; k++) {
+			vec3 q = p + d * dt * (float(k) + 0.3), ra, ex; float mi; medium(length(q) - RG, ra, mi, ex);
+			vec3 st = exp(-ex * dt), sc = ra + mi, w = T * sc * (1.0 - st) / max(ex, vec3(1e-9));
+			L2 += w * through(q, s) / (4.0 * PI) / 64.0; F += w / 64.0; T *= st;
+		}
+		if (g > 0.0) { vec3 q = p + d * g; L2 += T * through(normalize(q) * (RG + 0.001), s) * max(dot(normalize(q), s), 0.0) * 0.06 / PI / 64.0; }
+	}
+	return vec4(L2 / (1.0 - F), 1.0);
+}
+vec3 dir_of(vec2 uv) { float e = uv.y * uv.y * 0.5 * PI, a = (uv.x - 0.5) * 2.0 * PI; return vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); }
+vec4 mode_air(ivec2 px, vec2 size) {
+	vec3 d = dir_of(vec2((float(px.x) + 0.5) / size.x, float(px.y) / (size.y - 1.0))), p = vec3(0.0, RG + 0.02, 0.0), sum = vec3(0.0);
+	d.y = max(d.y, 0.0004);
+	float L = hit(p, d, RT);
+	for (int n = 0; n < 3; n++) {
+		if (u.src[n].w <= 0.0) continue;
+		vec3 s = u.src[n].xyz, T = vec3(1.0), got = vec3(0.0); float c = dot(d, s), pr = ph_ray(c), pm = hg(c, 0.78), t0 = 0.0;
+		for (int k = 0; k < 40; k++) {
+			float t1 = L * pow(float(k + 1) / 40.0, 2.2), dt = t1 - t0; vec3 q = p + d * (t0 + 0.4 * dt), ra, ex; float mi; t0 = t1;
+			float h = max(length(q) - RG, 0.0); medium(h, ra, mi, ex);
+			vec3 st = exp(-ex * dt), sun = through(q, s);
+			vec3 S = sun * (ra * pr + mi * pm) + ms_at(h, dot(normalize(q), s)) * (ra + mi);
+			got += T * S * (1.0 - st) / max(ex, vec3(1e-9)); T *= st;
+		}
+		sum += got * u.src[n].w * u.src_col[n].rgb;
+	}
+	float y = dot(sum, LUM); sum = max(mix(vec3(y), sum, u.air.w), 0.0);      // ART: how vivid the air's colours are drawn (1 = true)
+	// ART: the long way through ozone near a low sun leaves a green belt between gold and blue; painters and film leave it out
+	sum.g = mix(sum.g, min(sum.g, 0.5 * (sum.r + sum.b)), u.gain.y);
+	return vec4(sum * u.tint.rgb * u.air.y * u.gain.x, 1.0);
+}
+vec3 air_at(vec3 d) { return textureLod(air_tex, vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / (0.5 * PI)) * (1.0 - 1.0 / float(textureSize(air_tex, 0).y)) + 0.5 / float(textureSize(air_tex, 0).y)), 0.0).rgb; }
+
+// ---- noise
+float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 h22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+float fbm(vec2 p, int o) { float a = 0.5, s = 0.0; for (int i = 0; i < o; i++) { s += a * n2(p); p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3; a *= 0.5; } return s / (1.0 - pow(0.5, float(o))); }
+float puffs(vec3 p) {      // round heads side by side, as a cauliflower: 1 on a head, 0 in the folds between
+	vec3 i = floor(p), f = fract(p); float d = 1.0;
+	for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 c = vec3(x, y, z), q = i + c; vec3 e = c + 0.15 + 0.7 * vec3(h3(q), h3(q + 17.3), h3(q + 41.7)) - f; d = min(d, dot(e, e)); }
+	return 1.0 - d;
+}
+float bulge(vec2 p) {       // the same in a sheet: soft round bodies side by side
+	vec2 i = floor(p), f = fract(p); float d = 1.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(x, y), e = c + 0.12 + 0.76 * h22(i + c) - f; float q = dot(e, e); d = -log2(exp2(-9.0 * d) + exp2(-9.0 * q)) / 9.0; }
+	return 1.0 - smoothstep(0.02, 0.62, d);
+}
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+// ---- the light on clouds: up to three lights at a height, and what comes from the sky above and the sea and air below
+vec3 veil_at(vec3 d) { return mix(air_at(d), vec3(u.deck2.y) * vec3(0.80, 0.98, 1.10) * 0.95, u.tint.w); }      // the light of the air between us and a far cloud
+vec3 Lsun[3]; vec3 Ltop; vec3 Lbase;
+void lights(float h_km) { for (int n = 0; n < 3; n++) Lsun[n] = u.src[n].w > 0.0 ? through(vec3(0.0, RG + h_km, 0.0), u.src[n].xyz) * u.src[n].w * u.src_col[n].rgb * u.air.y * min(u.gain.x, 1.0) : vec3(0.0); }
+void ambient() {
+	vec3 up = air_at(vec3(0, 1, 0)), ring = vec3(0.0);
+	for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0; ring += air_at(normalize(vec3(cos(a), 0.35, sin(a)))) / 6.0; }
+	Ltop = mix(up, ring, 0.5); vec3 sea = 0.06 / PI * (Lsun[0] * max(u.src[0].y, 0.0) + Lsun[1] * max(u.src[1].y, 0.0) + Lsun[2] * max(u.src[2].y, 0.0)) + 0.05 * Ltop;
+	Lbase = 0.32 * ring + sea;
+	Ltop = mix(Ltop, vec3(u.deck2.y) * vec3(0.80, 0.98, 1.16), u.tint.w); Lbase = mix(Lbase, vec3(u.deck2.y) * 0.22, u.tint.w);
+	float a = dot(Ltop, LUM), b = dot(Lbase, LUM); Ltop = mix(vec3(a), Ltop, u.light.w); Lbase = mix(vec3(b), Lbase, u.light.w);
+}
+float front(vec2 p, vec2 q);
+// ---- one cloud body. q = place in its box (0..1 across, height in widths)
+float field(vec3 q, Cloud c, bool fine) {
+	vec3 t = vec3(q.x, q.y / c.kind.z, q.z);
+	if (any(lessThan(t, vec3(0.0))) || any(greaterThan(t, vec3(1.0)))) return -0.14;
+	t.z = (clamp(t.z, 0.5 / 96.0, 1.0 - 0.5 / 96.0) + c.kind.x) / BODIES;
+	float f = (textureLod(cast_tex, t, 0.0).r * 255.0 - 128.0) / 127.0 * 0.14;
+	if (fine && f > -0.05 && f < 0.07) {                     // the skin: small heads on the swells where warm air still pushes up, wisps the wind has pulled loose low down and in the lee
+		vec3 w = q * 9.0 + c.at.w * 0.013; w += 0.35 * (vec3(n3(w * 0.9), n3(w * 0.9 + 9.0), n3(w * 0.9 + 23.0)) - 0.5); float up = smoothstep(0.02, 0.22, q.y);
+		float n = puffs(w) * 0.62 + puffs(w * 2.3 + 5.0) * 0.38, r = n3(w * 1.7 + 3.0) * 0.6 + n3(w * 4.1) * 0.4;
+		f += mix((r - 0.62) * 1.1, (n - 0.80) * 1.0, up) * u.body.y;
+	}
+	return f;
+}
+float dens(float f) { return smoothstep(-u.body.x, u.body.x, f); }
+vec4 cumulus(vec3 d, Cloud c, float jit) {
+	vec3 cc = c.at.xyz; cc.y -= dot(cc.xz, cc.xz) / (2.0 * 6.36e6);      // the sea curves away under it
+	float W = c.at.w; mat2 R = rot(c.kind.y);
+	vec3 o = -cc / W; o.xz = R * o.xz; vec3 v = d; v.xz = R * v.xz; o.xz += 0.5;
+	vec3 hi = vec3(1.0, c.kind.z, 1.0), a = (vec3(0.0) - o) / v, b = (hi - o) / v, lo3 = min(a, b), hi3 = max(a, b);
+	float t0 = max(max(lo3.x, lo3.y), max(lo3.z, 0.0)), t1 = min(hi3.x, min(hi3.y, hi3.z));
+	if (t0 >= t1) return vec4(0.0, 0.0, 0.0, 1.0);
+	float sig = 46.0 * u.body.z * c.kind.w, T = 1.0, t = t0 + 0.012 * jit; vec3 got = vec3(0.0);
+	float lit = 1.0;      // what stands under a front stands in its shade
+	if (u.deck.x > 0.0 && u.deck2.w > 0.0) { vec2 g = cc.xz + u.src[0].xz / max(u.src[0].y, 0.2) * max(u.deck2.x - cc.y - 0.4 * W, 0.0); lit = 1.0 - 0.5 * u.deck.x * front(g, g - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0); }
+	vec3 s[3]; float cs[3];
+	for (int n = 0; n < 3; n++) { s[n] = u.src[n].xyz; cs[n] = dot(d, s[n]); s[n].xz = R * s[n].xz; }
+	for (int i = 0; i < 72 && t < t1 && T > 0.015; i++) {
+		vec3 q = o + v * t; float f = field(q, c, true);
+		if (f < -u.body.x) { t += max((-f - u.body.x) * 0.75, 0.008); continue; }
+		float dt = 0.012 + 0.02 * (1.0 - T), k = dens(f) * sig, st = exp(-k * dt), up = clamp(q.y / (c.kind.z * 0.8), 0.0, 1.0);
+		vec3 L = vec3(0.0);
+		for (int n = 0; n < 3; n++) {
+			if (u.src[n].w <= 0.0 || dot(Lsun[n], LUM) <= 1e-7) continue;
+			float od = 0.0, l = 0.0;
+			for (int m = 0; m < 6; m++) { float dl = 0.016 * pow(1.72, float(m)); od += dens(field(q + s[n] * (l + 0.5 * dl), c, m < 2)) * dl; l += dl; }
+			od *= sig;
+			// light that has bounced inside the cloud goes far deeper than the straight beam: three stages of it, each softer and rounder
+			float fw = hg(cs[n], 0.72) * 4.0 * PI;
+			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.16 * exp(-od * 0.05)) * u.gain.w;
+			L += Lsun[n] / PI * x * 0.86 * u.light.x * lit;
+		}
+		float deep = exp(-max(f, 0.0) * 9.0);
+		L += mix(Lbase, Ltop, smoothstep(0.0, 0.9, up)) * mix(0.55, 1.0, deep) * u.light.y;
+		got += T * (1.0 - st) * L; T *= st; t += dt;
+	}
+	float hz = exp(-length(cc) / u.body.w);                   // the air between us and it: the sky behind shows through instead
+	return vec4(got * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
+}
+vec4 over(vec4 front, vec4 back) { return vec4(front.rgb + front.a * back.rgb, front.a * back.a); }
+
+vec4 rain(vec3 d, Rain r) {      // a grey veil from a cloud's base down to the sea, slanted by the wind, in soft streaks
+	vec2 c = r.at.xy, v = normalize(d.xz); float along = dot(c, v), off = dot(c, vec2(-v.y, v.x));
+	if (along < 0.0) return vec4(0, 0, 0, 1);
+	float y = d.y / max(length(d.xz), 1e-4) * along + along * along / 12.72e6; float h = y / r.at.w;
+	off += r.kind.y * (1.0 - h) * r.at.w;
+	float x = off / r.at.z; if (abs(x) > 1.6 || h > 1.12) return vec4(0, 0, 0, 1);
+	float st = 0.55 + 0.45 * n2(vec2(x * 9.0 + r.kind.z, h * 0.7)) + 0.3 * (n2(vec2(x * 26.0 + r.kind.z, h * 1.3)) - 0.5);
+	float k = r.kind.x * exp(-x * x * 2.2) * st * (1.0 - smoothstep(0.86, 1.12, h)) * mix(0.72, 1.0, smoothstep(0.0, 0.9, h));
+	float T = exp(-k), hz = exp(-along / u.body.w); vec3 L = mix(Lbase, Ltop, 0.35) * 0.62 * u.light.y;
+	for (int n = 0; n < 3; n++) L += Lsun[n] / PI * 0.05 * (1.0 - u.tint.w) * (1.0 + hg(dot(d, u.src[n].xyz), 0.6) * 6.0);
+	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
+}
+vec2 plane(vec3 d, float h, out float dist) {                 // where a ray meets a height over the curved sea
+	float R = 6.36e6; float b = R * d.y; dist = -b + sqrt(b * b + 2.0 * R * h + h * h); return d.xz * dist; }
+float cirrus_d(vec2 p) {
+	float a = atan(u.wind.y, u.wind.x) + 0.35; p = rot(-a) * p / u.cirrus.z + u.cirrus.w;
+	vec2 w = vec2(fbm(p * 0.35, 3), fbm(p * 0.35 + 19.0, 3)) - 0.5; p += w * vec2(1.1, 0.9);
+	float fine = fbm(vec2(p.x * 0.55, p.y * u.cirrus.y) + w * 3.0, 5), wide = fbm(p * vec2(0.22, 0.5) + 3.0, 3);
+	return smoothstep(0.50, 0.80, wide) * smoothstep(0.30, 0.82, fine);
+}
+float alto_d(vec2 p) {      // a thin sheet that the air's slow waves have broken into rows, thick in the middle of a patch and torn toward its rim
+	float big = fbm(p / (u.alto.z * 17.0) + u.alto.w, 4); float patch_ = smoothstep(0.62 - 0.45 * u.alto.y, 0.92 - 0.45 * u.alto.y, big);
+	if (patch_ <= 0.0) return 0.0;
+	vec2 q = rot(0.6) * p / u.alto.z; vec2 w = vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5; q += 1.1 * w; q *= vec2(1.0, 0.7);
+	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.75 * (fbm(q * 3.1 + 11.0, 5) - 0.5);
+	return patch_ * smoothstep(0.86 - 0.46 * patch_, 1.26 - 0.26 * patch_, x);
+}
+vec4 high(vec3 d, float h, bool ci) {
+	float amt = ci ? u.cirrus.x : u.alto.x; if (amt <= 0.0 || d.y < 0.002) return vec4(0, 0, 0, 1);
+	float t; vec2 p = plane(d, h, t); vec2 q = p - u.wind.xy * u.wind.z * h / 800.0;      // (drifts at the same pace over the sky as the low clouds, so one shift serves the whole map)
+	float x = ci ? cirrus_d(q) : alto_d(q); if (x <= 0.0) return vec4(0, 0, 0, 1);
+	float tau = amt * x / max(d.y + 0.08, 0.2), T = exp(-tau), hz = exp(-t * exp(-h / 5000.0) / u.body.w * 0.6) * smoothstep(0.004, 0.05, d.y); vec3 L = Ltop * 0.75 * u.light.y;
+	for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0) {
+		float shade = 1.0; vec3 s = u.src[n].xyz;
+		if (!ci) { float b = alto_d(q + s.xz / max(length(s.xz), 0.05) * u.alto.z * 0.34); shade = mix(1.0, exp(-1.5 * b), 0.7) + 0.35 * max(x - b, 0.0); }
+		L += Lsun[n] / PI * u.light.x * shade * (0.55 + (ci ? 0.16 : 0.10) * u.light.z * hg(dot(d, s), 0.7) * 4.0 * PI);
+	}
+	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
+}
+float deck_h(vec2 p) {      // broad hanging bodies first, smaller ones on them, hardly any tatters: a few clear shapes read better than many
+	p /= u.deck.z; vec2 w = vec2(fbm(p * 0.5 + 3.0, 2), fbm(p * 0.5 + 41.0, 2)) - 0.5; p += 0.8 * w; p = rot(0.5) * p * vec2(1.0, 0.8);
+	return clamp(-0.10 + 0.52 * bulge(p * 0.8) + 0.24 * bulge(p * 1.9 + 7.0) + 0.42 * n2(p * 0.45 + 3.0) + 0.26 * (fbm(p * 3.0, 4) - 0.5) - 0.20 * (0.6 - abs(2.0 * fbm(p * 1.2 + 1.2 * w + 5.0, 3) - 1.0)), 0.0, 1.0);
+}
+// how much of a front stands over a place (1 = under it)
+float front(vec2 p, vec2 q) {
+	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
+	return smoothstep(-0.9, 2.0, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) + 0.7 * (bulge(q / u.deck.z * 2.9 + 5.0) - 0.6) + 1.3 * (fbm(q / u.deck.z * 3.2, 5) - 0.5));
+}
+vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
+	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
+	float t; vec2 p = plane(d, u.deck2.x, t); vec2 q = p - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0; float x = deck_h(q);
+	float far = smoothstep(4.0, 26.0, t / u.deck.z); x = mix(x, 0.5, 0.6 * far);
+	float cov = u.deck.x, shelf = 0.0;
+	if (u.deck2.w < 0.0) {      // a shelf: the sky is closed, and one darker, lower bank of it rolls in with a lit rim
+		vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (-u.deck2.w - 0.5) * 2.0 + 2.2 * (fbm(q / u.deck.z * 0.7 + 9.0, 4) - 0.5) + 0.9 * (x - 0.5);
+		shelf = smoothstep(-0.35, 0.5, s) - 0.45 * exp(-(s + 0.45) * (s + 0.45) * 5.0) - 0.35 * smoothstep(2.0, 14.0, s);
+	}
+	if (u.deck2.w > 0.0) {      // a front: a line over the sea, the deck behind it; how far over our heads it has come = deck2.w (.5 = right above)
+		cov *= front(p, q);
+	}
+	float edge = 1.0 - cov, body = smoothstep(edge * 0.95 - 0.10, edge * 0.95 + 0.22, x + 0.55 * edge * (1.0 - far) * (fbm(q / u.deck.z * 7.0 + 3.0, 5) - 0.5)); if (body <= 0.0) return vec4(0, 0, 0, 1);
+	float tau = u.deck.y * body * mix(0.35, 1.75, x) , T = exp(-tau * 1.2);
+	float thick = tau / max(u.deck.y, 1e-3); vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) * (1.0 + 2.0 * d.y) / 3.0;
+	L *= exp(-u.deck.w * 1.5 * max(thick - 0.9, -0.35) - 0.95 * shelf);                      // thick lumps dark, thin seams light
+	vec2 e = vec2(0.0); for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
+		vec3 s = u.src[n].xyz; float b = deck_h(q + s.xz / max(length(s.xz), 0.1) * u.deck.z * 0.14);
+		float rim = clamp((x - b) * 5.0, -0.6, 1.0), low = 1.0 - smoothstep(0.10, 0.45, s.y);
+		L += Lsun[n] / PI * u.light.x * ((0.10 * exp(-tau * 0.35) + 0.30 * low * exp(-0.10 * tau) * max(rim + 0.35, 0.0)) + 0.05 * u.light.z * hg(dot(d, s), 0.75) * 4.0 * PI * exp(-tau * 0.55));
+	}
+	L += Lbase * 0.12 * u.light.y;
+	L *= mix(vec3(1.0), vec3(0.80, 0.98, 1.16), u.tint.w);      // ART: a closed sky is slate, not newspaper grey
+	float hz = exp(-t / (u.body.w * 1.3));
+	return vec4(L * (1.0 - T) * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
+}
+vec4 mode_clouds(ivec2 px, vec2 size) {
+	vec3 d = dir_of((vec2(px) + 0.5) / size); vec4 sum = vec4(0, 0, 0, 1);
+	float jit = fract(52.9829189 * fract(dot(vec2(px), vec2(0.06711056, 0.00583715))));
+	lights(1.2); ambient(); int ri = 0;
+	for (int i = 0; i < u.what.y && sum.a > 0.01; i++) {      // near to far
+		Cloud c = clouds.c[i];
+		while (ri < u.what.z && length(rains.r[ri].at.xy) < length(c.at.xz)) { sum = over(sum, rain(d, rains.r[ri])); ri++; }
+		vec3 m = c.at.xyz + vec3(0.0, 0.5 * c.kind.z * c.at.w, 0.0); float rad = c.at.w * (0.72 + 0.5 * c.kind.z), al = dot(m, d);
+		if (al > -rad && dot(m, m) - al * al < rad * rad) sum = over(sum, cumulus(d, c, jit));
+	}
+	while (ri < u.what.z) { sum = over(sum, rain(d, rains.r[ri])); ri++; }
+	if (sum.a > 0.01) sum = over(sum, deck(d));
+	if (sum.a > 0.01) { lights(4.5); sum = over(sum, high(d, 4500.0, false)); }
+	if (sum.a > 0.01) { lights(9.0); sum = over(sum, high(d, 9000.0, true)); }
+	if (u.gain.z > 0.0) {      // the bow: sunlight turned back in the drops, 42 degrees round the point opposite the sun, only where there is a dark, wet sky behind it
+		float a = degrees(acos(clamp(dot(d, -u.src[0].xyz), -1.0, 1.0))), wet = smoothstep(0.95, 0.35, sum.a) * (0.45 + 0.55 * fbm(vec2(atan(d.z, d.x) * 5.0, d.y * 4.0), 3));
+		vec3 k = exp(-pow((vec3(a) - vec3(42.3, 41.5, 40.7)) / vec3(0.55, 0.5, 0.5), vec3(2.0))), k2 = exp(-pow((vec3(a) - vec3(50.6, 51.9, 53.1)) / vec3(0.9), vec3(2.0))) * 0.12;
+		lights(0.5); sum.rgb += u.gain.z * wet * (k + k2 + 0.10 * smoothstep(41.0, 39.0, a) * smoothstep(0.0, 40.0, a)) * dot(Lsun[0], LUM) / PI * mix(vec3(1.0), Lsun[0] / max(dot(Lsun[0], LUM), 1e-6), 0.4);
+	}
+	return sum;
+}
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy) + u.area.xy; if (any(greaterThanEqual(px, u.area.zw))) return;
+	vec4 r = u.what.x == 0 ? mode_ms(px) : u.what.x == 1 ? mode_air(px, vec2(u.area.zw)) : mode_clouds(px, vec2(u.area.zw));
+	imageStore(out_img, px, any(isnan(r)) ? vec4(0, 0, 0, 1) : min(r, vec4(6e4)));
+}

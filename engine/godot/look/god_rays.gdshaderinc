@@ -201,13 +201,11 @@ vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum, vec3 here) { float z0 = wa
 vec3 god_sum_auto(vec3 cam, vec3 dir, float L, vec2 frag) {
 	return (sea_prof & 16384) != 0 ? god_sum(cam, dir, L, 0.5) : god_half > 0.5 ? god_sum_half(frag, L) : vec3(0.0);      // (sea_prof: look/sea_waves.gdshaderinc)
 }
-// The same for whoever may be a small picture of its own (what Atlas sees, adapters/godot/atlas_lens.gd; `rows` = VIEWPORT_SIZE.y): the half size picture is her eye's, laid over his it showed the
-// ship's and the reef's shade from where she sits. A picture with far fewer rows than hers sums the shafts from its own place. That sum is long, so it is only in the programs worn while such an eye is open
-// (OWN_SHAFTS, adapters/godot/own_shafts.gd): carried at all times it made the haze 1.75 times as long.
+// The same for whoever may be a small picture of its own (what Atlas sees, adapters/godot/atlas_lens.gd; `rows` = VIEWPORT_SIZE.y). The half size picture is her eye's: laid over his it showed the ship's and
+// the reef's shade from where she sits. So a picture with far fewer rows than hers has no shafts, which nobody misses at 352 x 204. (From 26 to 28 Dec 2026 it summed them from its own place: that stood in
+// the program of her haze too and made it 1.75 times as long. Never sum here: tests/test_sea_programs.gd SP3.)
 vec3 god_sum_view(vec3 cam, vec3 dir, float L, vec2 frag, float rows) {
-#ifdef OWN_SHAFTS
-	if (god_half > 0.5 && rows < 1.2 * float(textureSize(god_tex, 0).y)) return god_sum(cam, dir, L, 0.5);
-#endif
+	if (rows < 1.2 * float(textureSize(god_tex, 0).y)) return vec3(0.0);
 	return god_sum_auto(cam, dir, L, frag);
 }
 vec3 god_rays_auto(vec3 cam, vec3 dir, float L, vec2 frag, vec3 here) { return god_light(cam, dir, L, god_sum_auto(cam, dir, L, frag), here); }
