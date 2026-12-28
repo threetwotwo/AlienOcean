@@ -9,6 +9,13 @@ day the milestone was reached.
 - WHY one could not: 14 of 15 fish breathed at one pace with one small movement.
 - HOW: a key `breath` for each of the fifteen in `core/m31_school/gaits.json`, played by `fish/head_motion.gd` breathes(). All its numbers are ESTIMATE: no paper found counts breaths of these species. Swimming with the mouth open instead of pumping is measured on striped bass and bluefish. `AO_BREATH=0` = as before.
 - Test: `tests/test_eats.gd` B1 (no two alike), B2 (covers stay under the dark gap), B3 (trevally). Film: `tools/fish_eats.gd`, `rest`.
+
+## Moss on the canyon wall (28 Dec, small sea life thread; Gary: "Looks good", "What if they were thicker?", "one or two more algae kind?", and on the new shape: "Looks good")
+- What you will see: the first canyon wall at the end of the garden's way out wears green moss in its folds and ledges, thicker toward the way through, with patches of rose crust. Fresh breaks and the porous pillar stay bare.
+- HOW: colour on the wall's own points (`tools/reef/kit/wall_moss.py`), no piece and no work per pixel; about 3,000 triangles more in a view. The level reads the grown parts from `"turf"` beside `"dir"` in `ledges`; `AO_WALL_TURF=0` shows the wall bare. When the wall's shape changes the moss must be grown again.
+- Also: the seagrass can say where its leaf tips are (`GrassField.grass_top`), for her hands. Tools: `raw_of.gd` reads a baked wall or giant back; `tree_moss.py` tries moss on a giant tree (not placed).
+- Still open: up close it looks painted, not fluffy. Gary finds some edges of the rock and the broken block at its foot too sharp: the rock thread softens them.
+
 ## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
 - What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
 - WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.

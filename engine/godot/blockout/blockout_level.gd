@@ -240,7 +240,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var grown := String(q.get("turf", "")).path_join(f + ".res"); if q.has("turf") and OS.get_environment("AO_WALL_TURF") != "0" and ResourceLoader.exists(grown): path = grown.trim_suffix(".res")      # "turf": a folder of the same walls with turf in their colours (tools/reef/kit/wall_moss.py); AO_WALL_TURF=0 shows them bare
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)
