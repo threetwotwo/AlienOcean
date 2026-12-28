@@ -49,10 +49,14 @@ func go() -> void:
 					var behind := 0.0; for e: Vector3 in eyed: var beyond: Vector3 = (m - e).normalized(); var wall: Dictionary = hit.call(m + beyond * 0.12, m + beyond * 3.0); behind += (minf(wall.position.distance_to(m), 1.5) if wall else 1.5) / eyed.size()      # open water or a wall well behind it, or it is lost among the corals
 					var ahead := 0.0; for e: Vector3 in eyed: ahead += (e - m).normalized().dot(f) / eyed.size()
 					if turn < 0.35 or ahead < -0.35: continue
-					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "from": eyed.map(func(e): return [snappedf(e.x, .1), snappedf(-e.z, .1), snappedf(e.y - y0, .1)]), "near": near, "turn": turn, "ahead": ahead, "behind": behind, "v": 0.12 * mini(eyed.size(), 10) + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 1.6 * near + 0.8 * behind - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
+					var e0: Vector3 = eyed[eyed.size() / 2]; var clear := 0.0; var dark := 0.0; var rt := (m - e0).cross(Vector3.UP).normalized()      # nothing before it or close about it, and shade behind: a red fish among lit corals is lost (her view, 28 Dec)
+					for u in 14:
+						var o := m + (rt * cos(TAU * u / 14.0) * 1.3 + Vector3.UP * sin(TAU * u / 14.0)) * 0.17; if not free.call(e0, o): continue
+						clear += 1.0 / 14.0; var bk: Dictionary = hit.call(o, o + (o - e0).normalized() * 6.0); if bk and not free.call(bk.position + bk.normal * 0.02, bk.position + bk.normal * 0.02 + sun * 8.0): dark += 1.0 / 14.0
+					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "from": eyed.map(func(e): return [snappedf(e.x, .1), snappedf(-e.z, .1), snappedf(e.y - y0, .1)]), "near": near, "turn": turn, "ahead": ahead, "behind": behind, "clear": clear, "dark": dark, "v": 0.12 * mini(eyed.size(), 10) + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 0.5 * near + 0.4 * behind + 1.6 * clear + 1.6 * dark - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
 	got.sort_custom(func(u, v): return u.v > v.v); print("level places %d, with room for a guest that she sees %d, eyes %d" % [level, got.size(), eyes.size()])
 	var top: Array = []
-	for g in got: if top.size() < 7 and top.all(func(o): return o.distance_to(g.m) > 0.25): top.append(g.m); print("  %.2f  guest at %s, seen from %d, nearest %.1f, flank %.2f face %.2f, behind it %.1f, ledge up %.2f" % [g.v, g.m, g.seen, g.near, g.turn, g.ahead, g.behind, g.up.y])
+	for g in got: if top.size() < 7 and top.all(func(o): return o.distance_to(g.m) > 0.25): top.append(g.m); print("  %.2f  guest at %s, seen from %d, nearest %.1f, flank %.2f face %.2f, behind it %.1f, ledge up %.2f, clear %.2f dark %.2f" % [g.v, g.m, g.seen, g.near, g.turn, g.ahead, g.behind, g.up.y, g.clear, g.dark])
 	for g in got:
 		for lift in [0.10, 0.2, 0.0]: for back in [0.30, 0.42]: for aside in [0.0, -0.15, 0.15]:
 			var b: Vector3 = g.m - g.f * back + Vector3.UP * lift + g.f.cross(Vector3.UP) * aside

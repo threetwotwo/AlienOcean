@@ -31,7 +31,7 @@ func day() -> void:
 
 func run(who: String) -> void:
 	var n := Dwell.new(); n.setup({"mind": "clean", "species": "squirrelfish", "count": 5, "seed": 1, "file": file}, 0.0); root.add_child(n); await process_frame
-	var sv := Services.new(); var her: Someone = sv.actors.p; var m = n.mind; var c = n.cleaner; var b: CleanerShrimp = c.body; var dt := 1.0 / 60.0; var cam: Vector3 = m.hold + Vector3(0, 0, 0)
+	var sv := Services.new(); var her: Someone = sv.actors.p; var m = n.mind; var c = n.cleaner; var b: ShellAnimal = c.body; var dt := 1.0 / 60.0; var cam: Vector3 = m.hold + Vector3(0, 0, 0)
 	c.body.eye_at = func() -> Vector3: return m.hold + Vector3(0, 0.3, 1.2)      # (posed as from near by, whoever is there)
 	var open_ := 0.0; var slip := []; var off := []; var jump := 0.0; var fast := 0.0; var drift := 0.0; var quick := 0.0; var stand := {}; var last := Vector3.INF; var lasts := -1; var was := Vector3.INF; var lp := Vector3.INF; var secs := 360.0 if who == "alone" else 120.0; var kinds := {}; var t := 0.0; var from := -1.0; var ended := false; var order := true; var let := -1.0; var back := -1.0; var turned := 0.0; var ld := Vector3.ZERO; var steep := 0.0
 	var S = m.Shrimp

@@ -36,7 +36,7 @@ func _ready() -> void:
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()
 	for f in mind.fish: _mid += f.pos / n
 	school = FishSchool.new(); school.species_id = String(rec.species); school.count = n; school.seed_ = seed_; school.home = _mid; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.2; school.process_mode = Node.PROCESS_MODE_DISABLED
-	add_child(school); if rec.mind == "clean": cleaner = Cleaner.new(); add_child(cleaner); cleaner.setup(mind, school, d, float(rec.get("shrimp", 0.62)))
+	add_child(school); if rec.mind == "clean": cleaner = Cleaner.new(); add_child(cleaner); cleaner.setup(mind, school, d, float(rec.get("shrimp", 0.62)), String(rec.get("cleaner", "cleaner_shrimp")))
 static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 

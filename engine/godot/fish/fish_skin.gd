@@ -70,7 +70,9 @@ func on(i: int, q: Vector2, wide := 0.02) -> Dictionary:
 	var r := maxf(Vector2(point(i, q).y - _axis(q.x), point(i, q).z).length(), 0.02); var da := wide / r; var x := (point(i, q + Vector2(wide, 0)) - point(i, q - Vector2(wide, 0))).normalized(); var a := (point(i, q + Vector2(0, da)) - point(i, q - Vector2(0, da))).normalized()
 	return {"p": point(i, q), "n": a.cross(x).normalized() * -1.0 if a.cross(x).dot(Vector3(0, cos(q.y), sin(q.y))) < 0.0 else a.cross(x).normalized(), "x": x, "a": a, "r": r}
 func _axis(x: float) -> float: var k := clampf((x - X0) / (X1 - X0) * (NX - 1), 0.0, NX - 1.001); return lerpf(_mid[int(k)], _mid[int(k) + 1], k - int(k))
-func find(i: int, p: Vector3) -> Vector2: p /= _build(i, p); return Vector2(clampf(p.x, X0, X1), atan2(p.z, p.y - _axis(p.x)))
+func find(i: int, p: Vector3) -> Vector2:
+	var q := _find(i, p); var d := q - _find(i, point(i, q)); d.y = wrapf(d.y, -PI, PI); return Vector2(clampf(q.x + d.x, X0, X1), q.y + d.y)      # (once more, for what an open cover and its own build have moved)
+func _find(i: int, p: Vector3) -> Vector2: p /= _build(i, p); return Vector2(clampf(p.x, X0, X1), atan2(p.z, p.y - _axis(p.x)))
 
 ## The slice of fish i at x, as it was last drawn: its axes are the fish's (ahead, up, its +z side), turned and moved with the body there.
 func frame(i: int, x: float) -> Transform3D:

@@ -140,6 +140,7 @@ var head = null                         # what each fish does with its mouth (fi
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
 var by_hand := {}                       # {i: {temper, build, coat}} what a level's record says of a fish by name (core/m36_individual); its number gives the rest
+const HELD_PX := 60.0                    # px long: from here on a held fish has its moving face
 var held := {}                          # {i: 0..1} how much of its own slow wander a fish keeps while it holds still for something (a guest at a cleaner); the picture alone wanders, its path never did
 var vary_look := true                   # each fish its own size, beat rate, amplitude and slowly wandering pose
 var _p_size := PackedFloat64Array()      # drawn size factor (on top of the sim's L), ~N(1, 0.10): ~11 % with L
@@ -491,6 +492,7 @@ func _pose(chunk: int) -> void:
 		var d2 := pos.distance_squared_to(_at_eye)
 		var px := r * _at_kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
 		var lod := pick_level(px, _lod[i], 0 if d2 < lx else (1 if d2 < ly else 2), has_near, lod_px, near_px)
+		if lod == 1 and px > HELD_PX and held.has(i): lod = 0
 		_lod[i] = lod; _near[i] = 1 if lod == 3 else 0; _sharp[i] = 2 if lod == 0 or lod == 3 else 1      # (further off a mouth is under a few pixels)
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
@@ -523,7 +525,9 @@ func _draw(alpha: float) -> void:
 	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
 	if head != null:
 		_watch(alpha)
-		if _near.size() == n: head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
+		if _near.size() == n:
+			head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
+			for i in held: if _sharp[i] == 2: head.close[i] = 1      # (one that holds still for something shows its face from farther off: its open mouth is what the scene is about)
 		else: head.close.resize(n)
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null

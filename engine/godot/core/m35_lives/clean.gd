@@ -10,8 +10,8 @@ extends "res://core/m35_lives/shade.gd"
 enum Shrimp {CALL, GO, HOP, WALK, PICK, HOME, LET_GO, HIDE}
 const SHRIMP_DOING := ["calling its guests", "looking its guest over", "hopping over to its guest", "walking over its guest", "picking its guest clean", "hopping home", "letting go", "keeping low on its ledge"]
 const CLEAN := {"itch_s": 520.0, "calls_s": [20.0, 60.0], "ends_m": 0.85, "walk": 0.030, "pick_s": [1.6, 6.0], "places": [3, 7], "hop_v": 0.11, "low_s": [6.0, 14.0]}
-## Its round about the eye of a fish: over the lip, snout, brow, nape, gill cover, cheek, each a neighbour of the next: x, degrees round, and what it picks at from there (the open mouth, the eye's rim, the cover's edge). None on the jaws: they move.
-const ROUND := [[0.385, 64.0, 0.47, 92.0], [0.365, 24.0, 0.45, 60.0], [0.290, 38.0, 0.345, 70.0], [0.205, 46.0, 0.17, 80.0], [0.165, 84.0, 0.23, 100.0], [0.265, 114.0, 0.335, 92.0]]
+## Its way round the eye of a fish and back: over the lip, snout, brow, nape, gill cover, cheek: x, degrees round, and what it picks at from there (the open mouth, the eye's rim, the cover's edge). None on the jaws, they move; none that lays the shrimp across the eye, which would hide the fish's face.
+const ROUND := [[0.420, 48.0, 0.480, 86.0], [0.360, 20.0, 0.450, 50.0], [0.265, 32.0, 0.345, 66.0], [0.205, 46.0, 0.17, 80.0], [0.165, 84.0, 0.23, 100.0], [0.255, 116.0, 0.325, 96.0]]
 
 var hold := Vector3.ZERO; var look := Vector3.RIGHT; var before := Vector3.ZERO; var side := 1.0      # where a guest's middle hangs, which way it looks, where it comes from; side: which of its flanks (its own right = +1) is toward the ledge
 var guest := -1; var over := false; var itch := PackedFloat32Array(); var next := 8.0; var stays: Array = []; var still := 0.0; var p2 := {}
@@ -99,7 +99,8 @@ func _shrimp(dt: float) -> void:
 				if left <= 0 or over: hop = 0.0; hop_s = 0.0; over = true; _turn(Shrimp.HOME)
 				else:
 					if _r2.randf() < 0.22: way_on = -way_on
-					at_ = posmod(at_ + way_on, ROUND.size()); goal = _place(at_); _turn(Shrimp.WALK)
+					if at_ + way_on < 0 or at_ + way_on >= ROUND.size(): way_on = -way_on      # (back the way it came, or it would walk over the eye)
+					at_ += way_on; goal = _place(at_); _turn(Shrimp.WALK)
 		Shrimp.WALK:
 			var d := (goal - q) * Vector2(1.0, 0.085) * float(p.len); var run := d.length(); var go := float(p2.walk) * smoothstep(0.0, 0.25, st) * clampf(run / 0.008, 0.25, 1.0) * (0.75 + 0.35 * sin(3.1 * t + q.x * 40.0)); var ang := atan2(d.y, d.x)
 			head += clampf(wrapf(ang - head, -PI, PI), -2.4 * dt, 2.4 * dt); q += (goal - q) * minf(go * dt * maxf(cos(wrapf(ang - head, -PI, PI)), 0.15) / maxf(run, 1e-5), 1.0)
