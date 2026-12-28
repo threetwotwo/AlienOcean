@@ -122,7 +122,7 @@ func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_draw
 ## the numbers of the mind on one body
 func pose(r: Rig, k := {}) -> void:
 	if k.is_empty(): _keep(); k = between(1.0)
-	for i in 2: var e: Vector3 = k.live[i]; var b: Vector2 = k.blade[i]; r.blade("l" if i == 0 else "r", maxf(b.x + e.x, -1.5), b.y + e.y, maxf(k.bend[i] + e.z, -34.0 if b.x > 14.0 else -2.0), k.tuck)      # (the tips only turn in once the wing is up, clear of his cheeks)
+	for i in 2: var e: Vector3 = k.live[i]; var b: Vector2 = k.blade[i]; r.blade("l" if i == 0 else "r", maxf(b.x + e.x, -1.5), b.y + e.y, maxf(k.bend[i] + e.z, lerpf(-2.0, -34.0, smoothstep(5.0, 20.0, b.x + e.x))), k.tuck)      # (the tips only turn in once the wing is up, clear of his cheeks)
 	r.lids(k.lids.x, k.lids.y); var glad: float = k.glad      # a new species: his hands can't rest
 	var l := {}; var h := {}
 	for q: String in Rig.READY:

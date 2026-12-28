@@ -37,8 +37,8 @@ func hang(hz: int, cur: Vector3, fault: String, docked := false) -> Dictionary:
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	var o := hang(60, Vector3.ZERO, fault); var c := hang(60, Vector3(0.35, 0.0, 0.15), fault)
-	ok("A1 in still water no half second without a move", o.least > 0.6, "the quietest: %.1f degrees; on average %.1f" % [o.least, o.wide])
-	ok("A2 calm all the same", o.fast < 95.0 and o.wide < 9.0, "%.0f degrees a second at most" % o.fast)
+	ok("A1 in still water no half second without a move, wide enough to be seen from where she swims", o.least > 1.5 and o.wide > 7.0, "the quietest: %.1f degrees; on average %.1f" % [o.least, o.wide])
+	ok("A2 calm all the same", o.fast < 125.0 and o.wide < 20.0, "%.0f degrees a second at most" % o.fast)
 	ok("A3 each ear its own way", absf(o.alike) < 0.6 and absf(c.alike) < 0.7, "alike %.2f, in a current %.2f (1 = the same)" % [o.alike, c.alike])
 	ok("A4 in a current they work harder", c.wide > o.wide * 1.35 and c.fast < 190.0, "%.1f degrees each half second, still water %.1f; %.0f a second at most" % [c.wide, o.wide, c.fast])
 	ok("A5 and he holds his place, never nailed to it", c.drift < 0.25 and o.drift < 0.10 and o.body > 0.004, "%.0f cm off at most in the current, %.0f in still water; %.0f mm each half second" % [c.drift * 100, o.drift * 100, o.body * 1000])

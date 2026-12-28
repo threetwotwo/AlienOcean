@@ -185,5 +185,7 @@ func _blades(dt: float, f, v: float) -> void:
 		var s := -1.0 if i == 0 else 1.0
 		# the water has its say: sinking lifts them, swimming ahead lays them back, a turn swings the outer one
 		var g: Vector2 = goal + ears.lean[i] + Vector2(0.0, clampf(f.yaw_v * s * 5.0, -7.0, 7.0) * (1.0 - laid))
+		g.x = lerpf(0.5 * (g.x + 1.0 + sqrt((g.x - 1.0) * (g.x - 1.0) + 12.0)), g.x, laid)      # hanging plumb they would touch him: he slows before it, never stops dead
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
 		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0)); ears.trail(dt, i, blade[i], free * (1.0 - laid))
+	f.lift = ears.lift if goal.x < 30.0 else 0.0; f.tip = ears.tip if goal.x < 30.0 else 0.0      # (raised to say something they do not swim)
