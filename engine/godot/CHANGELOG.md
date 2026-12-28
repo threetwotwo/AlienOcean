@@ -21,6 +21,8 @@
 - She goes in part by part (`Bubbles._goes_in`): each part of her that comes down out of the air whitens the water where it breaks it and tears air down along its own way for half a second. Until now one burst came when her eyes went under.
 - `tools/bubble_girl.gd`: its drawn sea stood 2.4 m over the one she swims in; both lie at 0 now.
 - `tests/test_bubbles_air.gd` (A1 to A3, two planted faults) in `tests/run_bubbles.sh`; `CAM=air` in `tools/bubble_girl.gd`; `TOUR=4` (a leap and a dive) in `tools/girl_garden_film.gd`.
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the squirrelfish with see-through fins
+- What you will see: clear side and belly fins with fine soft rays on the squirrelfish in the calm garden, instead of solid orange ones. Pack `sargocentron_spiniferum_nemo` r3_dec28. No code changed.
 ## 0.6.0-dev (28 Dec 2026, speed thread): the sea seen from below wears a shorter program where nothing of the deep is needed
 - What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, looking level and up).
 - `SeaSurface.under_program(from, open)`: each of the two undersides (the mirror camera's and the floor map's) also without the deep's unified water and without a place's light grid. `HazeProgram.open_water` says when: every eye that looks is over the depth where the unified water begins, and the place has no grid of its own (garden, lagoon). Counted for the M1: 8,350 to 7,739 instructions and 81 to 73 picture reads (mirror), 9,286 to 8,535 and 111 to 103 (map). Not timed on the Mac yet. AO_HAZE_PROGRAMS=0 = before.
