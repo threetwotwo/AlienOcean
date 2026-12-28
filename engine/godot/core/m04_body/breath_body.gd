@@ -11,19 +11,19 @@ extends RefCounted
 
 const BM := preload("res://core/m04_body/body_math.gd")
 const D := PI / 180.0
-const TIP := [-4.2, -0.7, 4.2, 9.0]                       # deg from breathed out to full, + the top leans back: hips, loins, waist, ribs
+const TIP := [-1.2, -0.3, 1.6, 6.2]                       # deg from breathed out to full, + the top leans back: hips, loins, waist, ribs
 const WHEN := [0.06, 0.05, 0.02, 0.0]                     # of a breath each is ahead of her ribs
 const HEAD := 2.0                                         # deg her head lifts: her look stays nearly where it was
 const HEAD_LATE := 0.07
-const RISE := 0.050                                       # m her shoulders rise (over what body_rig.gd BR_SHRUG gives them)
-const WIDE := 0.012                                       # m ... and come apart
-const OPEN := 9.0                                         # deg ... and go back
+const RISE := 0.022                                       # m her shoulders rise (over what body_rig.gd BR_SHRUG gives them)
+const WIDE := 0.007                                       # m ... and come apart
+const OPEN := 4.8                                         # deg ... and go back
 const SHOULDER_LATE := 0.04
-const ELBOW := 19.0                                       # deg her elbows open, about the line from shoulder to hand
+const ELBOW := 10.0                                       # deg her elbows open, about the line from shoulder to hand
 const ELBOW_LATE := 0.10
 const SIDES := 0.022                                      # of a breath her left side is ahead of her right, or behind: no one breathes like a mirror
 const MIDDLE := Vector2(0.42, 0.06)                       # of a full breath: there she is as the rest of her body asks; in the water, and on the ground: a child who stands up straight grows with a breath, she does not slump without one
-const DEEPER := 0.38                                      # how much of a deeper breath her bones show: depth to the power of this
+const DEEPER := 0.55                                      # how much of a deeper breath her bones show: depth to the power of this
 const TRAIL := Vector2(0.24, 0.055)                       # s her hands stay behind as she sinks or rises, m at most
 const WRIST := 1.5                                        # how much a hand that lies on the water turns with its forearm, over how much it goes along: else it hangs from its wrist as her elbow sinks
 const TRAIL_T := 0.16                                     # s half-life
