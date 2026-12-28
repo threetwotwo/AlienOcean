@@ -181,6 +181,7 @@ func _hold_back() -> bool:
 		if toward > most: sub.vel -= to / maxf(far, 0.01) * (toward - most); held = most < 0.6
 	return held
 
+var hull_no_floor := true      # (tests plant false)
 ## what the prompt offers (field_kit.gd)
 func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
@@ -199,7 +200,7 @@ func plug_tick(dt: float, _services) -> void:
 	_life(dt + _owed); _owed = 0.0; _each = 1; _wait = 0; _driven = false; _sway0 = _sway1; _sway1 = _stir(); _x0 = _x1; _x1 = frame(); _place()
 	for d in doors: d.shut = girl_aboard()
 	var on := girl_aboard(); var coming: bool = a.kind == "aboard" and a.aboard.vessel == self and a.phase != "leave"      # the view goes to the sub as she sets out for the door, so it never gets caught between her and the hull
-	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0)
+	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0); _exclude(_girl.body.wq, coming and hull_no_floor)      # (while she climbs in the hull is no sea floor to her: she levelled out over its tanks and engines as she does over sand, and could not get down beside it)
 	if a.kind == "aboard" and a.aboard.vessel == self and game.cam != null:      # the view belongs to the aim she really has
 		game.cam.yaw = _girl.body.motor.swimmer.target_yaw; game.cam.pitch = _girl.body.motor.swimmer.target_pitch
 	_turn_view(dt, coming and a.phase != "seated")

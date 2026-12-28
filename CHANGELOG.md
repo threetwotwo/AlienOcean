@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Into the ship sooner in shallow water (28 Dec, ships thread)
+- What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
+
 ## A bigger glass ball on the ship (28 Dec, ships thread; Gary: "Can you make the glass dome a bit bigger so it hugs the frame more closely")
 - What you will see: the glass ball fills the yellow arch. It is 11 cm wider, the 6 cm gap round it is closed to about 2 cm, and a thin rubber lip lies on the glass. The cabin is a little roomier, the ship around it is the same. Supersedes the ship models assets/vessel/r13 (now r14).
 - By day the ship's lamps only glow: they no longer burn the sand and corals round her to white. Dusk, night, the deep and caves are as before.

@@ -1,9 +1,10 @@
 ## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
 ## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
+##   slides: near the water's top it comes sideways all the same and gets in under her, and its hull is sea floor to her: too long, and round it twice.
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways]     exit 0 = all pass
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -29,7 +30,7 @@ func _initialize() -> void:
 	cases.append({"name": "scrape along the wall", "kind": "scrape"}); cases.append({"name": "come up to the surface at full speed", "kind": "surface"}); cases.append({"name": "run up a beach", "kind": "beach"})
 	cases.append({"name": "leave her on the sand: the sub makes room first", "kind": "low"})
 	cases.append({"name": "board from the edge of its reach, behind it: it turns to her while she comes", "kind": "board", "from": Vector3(-0.6, -0.2, 4.7)})
-	for from in [["behind", Vector3(1.4, -0.4, 4.0)], ["front", Vector3(0.5, 0.0, -3.4)]]: cases.append({"name": "board in 5 m of water from " + from[0], "kind": "board", "from": from[1], "shallow": true})
+	for from in [["behind", Vector3(1.4, -0.4, 4.0)], ["front", Vector3(0.5, 0.0, -3.4)], ["its left side", Vector3(-2.8, 0.4, 0.3)], ["before and above", Vector3(-1.6, 0.8, -2.6)]]: cases.append({"name": "board in 5 m of water from " + from[0], "kind": "board", "from": from[1], "shallow": true})
 	for q in 4: cases.append({"name": "board in 5 m of water in a heavy swell, %d" % q, "kind": "board", "from": Vector3(1.4, 0.9, 3.4), "shallow": true, "swell": 1.6, "seed": q})      # the water shoves her about on her way to the door
 	cases.append({"name": "hands: she works the console", "kind": "hands"})
 	cases.append({"name": "the screens tell the truth", "kind": "dials"})
@@ -153,6 +154,9 @@ func _after(_n: int) -> void:
 	var dt := 1.0 / 60.0; t += dt; var s = sw(); var a = act()
 	if c.kind == "wall" and t < 1.0 and v.sub.pos.z > -12.0: v.sub.vel = Vector3(0, 0, -c.speed)
 	if fault == "waits" and a.kind == "aboard": a.aboard.meets = false
+	if fault == "slides":
+		v.hull_no_floor = false
+		if a.kind == "aboard": a.aboard.follows = false
 	if fault == "jump" and a.kind == "aboard" and a.aboard.phase == "enter": a.aboard.phase_t = 99.0
 	if fault == "close" and not st.has("lent"): st.lent = g.cam.frame_filter; g.cam.frame_filter = func(f: Dictionary, q: float) -> Dictionary: var o: Dictionary = st.lent.call(f, q); o.erase("hers"); return o
 	if c.kind == "board" and v._cam_w >= 1.0 and g.cam.shot != "first_person": st.lens = minf(st.get("lens", 99.0), g.cam.global_position.distance_to(v.sub.pos))      # (the view is the ship's now)
@@ -219,7 +223,7 @@ func _judge() -> void:
 	if c.kind == "drive" and st.has("rolled"): ok(st.rolled > 1.0, n + ": the two wheels turn the ball (%.0f degrees of their own)" % rad_to_deg(st.rolled)); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
 	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
 	match c.kind:
-		"board": ok(st.get("lens", 9.0) > (3.0 if c.has("shallow") else 3.5), n + ": once the view is the ship's, the lens stays behind it (%.1f m, at least %.1f)" % [st.get("lens", 9.0), 3.0 if c.has("shallow") else 3.5]); var most := 12.0 if c.has("swell") else 7.0 if c.has("shallow") else 6.0; ok(st.sat > 0.0 and st.sat < most, n + ": seated within %.0f s (she asks at 0.5 s; it took up to 10 while the ship only waited)" % most); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
+		"board": ok(st.get("lens", 9.0) > (3.0 if c.has("shallow") else 3.5), n + ": once the view is the ship's, the lens stays behind it (%.1f m, at least %.1f)" % [st.get("lens", 9.0), 3.0 if c.has("shallow") else 3.5]); var most := 8.0 if c.has("swell") else 7.0 if c.has("shallow") else 6.0; ok(st.sat > 0.0 and st.sat < most, n + ": seated within %.0f s (she asks at 0.5 s; it took up to 10 while the ship only waited)" % most); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
 		"low": ok(st.out > 0.0, n + ": she is out"); ok(v.room_below() > 1.3, n + ": room under the door")
 		"drive":
 			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
