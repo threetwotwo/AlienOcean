@@ -59,3 +59,19 @@ Air under rock (adapters/godot/roof_air.gd, look/roof_air.gdshader): what Gary w
 
 In the First Cave (22,677 metre cubes of its water, 474 roof spots): 56 % of the air finds a way out, 44 % ends in a pool; of the 207 pools 95 are in clear view from four sides or more, the others lie in cracks between two rocks.
 See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_cave_film.gd (the First Cave, her own camera; LOOK=pool close by).
+
+## Air that goes down with her (28 Dec 2026, adapters/godot/held_air.gd)
+Gary, 28 Dec: "Dive bubbles can stick to her, but for not too long and should pop in a satisfying way/sequence", "Pop or disappear or rise up".
+On the timed run that followed (0.2.0): "Bubbles seem a bit big to me", "way to scripted".
+What Gary would notice first: beads that trail behind her when she turns; beads that leave in step or in a row; one staged big bubble; grit instead of bubbles; a pop that is a drawn circle, or several at once; air on parts that never left the water; beads still there long after.
+
+| Check | Number | Where |
+|---|---|---|
+| Never out of the water: nothing on her, nothing worked out | 0 | tests/test_held_air.gd H1 |
+| After a leap: hair and upper body, never her feet | over 14 in her hair, over 20 on her suit | H2 |
+| Each goes for its own reason: at most a quarter in the same tenth of a second, height does not say when (rank correlation under .6), half gone 0.5 to 2.5 s after her head is under, all within 5 s; pop, vanish and rise all there, some join; none drawn that is not there | see left | H3 (planted faults: glue, script) |
+| Sits on her in the drawn pose | under 60 mm from the stiff cloth | H4 (planted fault: lag) |
+| Treading water | under 15 bubbles a second | H5 |
+| Cost while she holds air | under 1.2 ms on the cloud machine | H6 |
+
+See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=game FROM=1.8 TO=4.6 EVERY=2 (two minutes).

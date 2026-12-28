@@ -357,6 +357,9 @@ for k, f in FINS_M.items():
 # coat, transmission, ior or iridescence extension.
 # The shells carry the normals their maps were drawn against (iris: the eye's wet facing, a low leaned cap: the lamps' own highlight
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
+# the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
+from creature_maker.eye_look import maps as EYE_MAPS
+if '--record' in sys.argv: C['eye'] = dict(C['eye'], look=adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']['look']); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
@@ -408,7 +411,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         return out
     RING = socket_ring()
     MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=[round(float(v), 4) for v in np.median(RING, 0)], socket_ring=RING,
-        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
+        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), hole=EYE_INFO.get('hole'), lip=EYE_INFO.get('lip'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -596,6 +599,14 @@ def tris_of(objs):
 def finish(path, lod):
     glbpatch.patch(path, node_extras={'rig': {'alien_ocean': dict(swim=SW['extras'], lod=lod, species=C['species'])}}, anim_extras=anim_x,
                    material_extras=MAT_X)
+# the eye's opening is no circle (eye_look/outline.py): one smooth field brings the skin, the clear ball and the far disc to the record's outline together, last of all, so nothing parts and nothing measured above moves
+from creature_maker.eye_look import outline as EYE_FORM
+OPENING = EYE_FORM.form(((_R0.get('skeleton') or {}).get('eye') or {}).get('outline'), EYE_FORM.OPENING)
+def open_eyes(obs):
+    for ob in obs:
+        P = np.empty(3 * len(ob.data.vertices)); ob.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3) / S; P = EYE_FORM.opened(np.stack([P[:, 0], P[:, 2], -P[:, 1]], -1), C['eyes'], OPENING)
+        ob.data.vertices.foreach_set('co', (np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1) * S).ravel()); ob.data.update()
+open_eyes([body] + eye_obs + dome_obs + eye_discs + organ_obs + organ_far)
 glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + organ_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
 # LOD chain: meshoptimizer on seam-split copies (blender/lods.py); eyes dropped at LOD2, collision only on LOD0
@@ -738,6 +749,7 @@ if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], {n_: NR['S'] @ np.asarray
 for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
+open_eyes([near_ob] + _organs)
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
 _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)

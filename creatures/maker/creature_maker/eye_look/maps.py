@@ -34,6 +34,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 from .. import ao_style
+from . import iris_marks, outline
 from ..record import EYE_PUPIL, hex_rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -144,17 +145,23 @@ def iris_maps(EY, uv, n, ST=None):
     for k in ('notch', 'oval'):
         if look.get(k) is not None: pup[k] = look[k]
     if round_pupil(pup): pup['pupil'] *= PUPIL_FIT
+    if look.get('hole'): look = dict(look, point=None)      # (an outline takes the point's place)
+    own = outline.form(look.get('hole'), outline.PUPIL) if round_pupil(pup) else (1.0, 0.0, 0.0, 2.0); far_out = outline.farthest(own)      # (a pupil the designer draws, a W or a U, has its own)
+    if ST and own[0] != 1.0: uv['pupil'] = min(uv['pupil'], 0.8 / far_out)      # (a long pupil leaves some iris at its ends)
+    pup['pupil'] = min(pup['pupil'], float(uv['pupil'] / uv['iris_edge']) * PUPIL_FIT) * outline.nearest(own) if round_pupil(pup) else pup['pupil']; form_ = outline.share(np.arctan2(y, x), own)
     planes, meta = designer(n, look, pup, span=1.0 / uv['iris_edge'])
     ball = _lin(EY.get('ball', [0.17, 0.16, 0.15])); d = s / uv['iris_edge']
     hole = _lin(EY['pupil_rgb'] if EY.get('pupil_rgb') is not None else hex_rgb(EYE_PUPIL))
     if planes is None:      # no node: a plain disc in the record's colours, named as such (check EY4 fails on it)
-        pupil = (s < uv['pupil']).astype(float); col = _lin(EY['iris'])[None, None] * (1 - 0.6 * _sst(0.84, 1.0, d))[..., None]
+        pupil = (s < uv['pupil'] * form_).astype(float); col = _lin(EY['iris'])[None, None] * (1 - 0.6 * _sst(0.84, 1.0, d))[..., None]
         mirror = np.zeros_like(s); info = dict(designer='SKIPPED: node not found', shine=None, look=look)
     else:
-        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil'], look.get('point')); mirror = planes[5]
+        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil'], look.get('point'), form_); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
+    info['hole'] = [round(float(v), 4) for v in own]
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
-    if ST: col = styled_iris(col, EY, uv, x, y, s, ST); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
+    if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
+    col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
@@ -172,7 +179,7 @@ def iris_maps(EY, uv, n, ST=None):
     rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
     # relief: the stroma's own structure (ridges pale, furrows dark) as heights; none in the pupil
-    iris_w = (1 - pupil) * (1 - out); info['pupil_out'] = round(float((s / pointed(x, y, look.get('point')))[pupil > 0.5].max()), 4) if (pupil > 0.5).any() else 0.0     # the drawn pupil's outermost radius on the map, its point aside
+    iris_w = (1 - pupil) * (1 - out); info['pupil_out'] = round(float((s / pointed(x, y, look.get('point')) / form_)[pupil > 0.5].max()), 4) if (pupil > 0.5).any() else 0.0     # the drawn pupil's outermost radius on the map, its point aside
     hgt = np.sqrt(np.clip(pig, 0, None)); hi = max(float(np.percentile(hgt[iris_w > 0.5], 99)) if (iris_w > 0.5).any() else 1.0, 1e-6)
     hgt = np.clip(hgt / hi, 0, 1)
     k = FIBRE_DEPTH * n / 2.0                                                # height in eye radii over texels of 2 / n eye radii (to 3 %)
@@ -210,7 +217,7 @@ def around(x, y):
     th = np.arctan2(y, x); return np.clip(0.55 * np.sin(2 * th + 0.7) + 0.4 * np.sin(3 * th + 2.1) + 0.3 * np.sin(5 * th + 4.0) + 0.2 * np.sin(9 * th + 1.3), -1, 1)
 
 
-def styled_iris(col, EY, uv, x, y, s, ST):
+def styled_iris(col, EY, uv, x, y, s, ST, form_=1.0):
     """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
     pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
     alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)
@@ -233,7 +240,7 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
     r_w *= float(look.get('line', 1.0))      # (how wide the bright line round the pupil is, x the style's: a hair on a jack, broad on a snapper)
     outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
-    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
+    k = np.clip((s - uv['pupil'] * form_) / np.maximum(uv['iris_edge'] - uv['pupil'] * form_, 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
     alive = ST.get('uneven', 0.0) * (0.0 if own and 'bright' in look else 1.0) * min(float(look.get('uneven', 1.0)), 1.0)      # (an iris the record draws whole, a clownfish's, is even: living ones are)
     r_k = r_w * (1 + alive * np.clip(0.45 * slow - 0.45 * up, -0.65, 0.9)); w = (1 - _sst(0.5 * r_k, 1.5 * r_k, k)) * (1 - alive * (1 - ST.get('ring_top', 1.0)) * _sst(-0.1, 0.9, up + 0.25 * slow))
     fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
@@ -259,7 +266,7 @@ def pointed(x, y, point):
     d = np.arctan2(y, x) - np.radians(point[1]); return 1 + point[0] * np.exp(-(np.arctan2(np.sin(d), np.cos(d)) / POINT_W) ** 2)
 
 
-def pupil_edge(pupil, x, y, pup, n, r0=None, point=None):
+def pupil_edge(pupil, x, y, pup, n, r0=None, point=None, form_=1.0):
     """the pupil's cover with the record's own outline. The designer lays a per-seed wobble on a round pupil's edge (value noise of
     1 to 3.5 %, a 2.5 % oval by seed): at 0.5 m its flat stretches read as "a faceted edge with a straight chord" (ceiling read 4 Dec),
     and the builder carries no jitter. A round pupil is drawn round at the record's own radius r0 (the designer is asked for one
@@ -270,7 +277,7 @@ def pupil_edge(pupil, x, y, pup, n, r0=None, point=None):
     if not m.any(): return pupil
     R = float(rho[m].max()); w = 1.5 * 2.0 / n
     if r0 is not None and q == 1.0: R = max(R, float(r0))
-    return 1 - _sst(R - w, R + w, rho / pointed(x, y, point))
+    return 1 - _sst(R - w, R + w, rho / (pointed(x, y, point) * form_))
 
 
 def round_pupil(pup): return pup.get('shape', 'round') == 'round' and pup.get('notch') is None
@@ -323,7 +330,7 @@ def bake(out, res, C=None, log=None):
     uv = dict(C['eyes'][0]['uv'], edge_in=min(e['uv'].get('edge_in', 1.0) for e in C['eyes']))        # one map for both eyes: the smaller shell's edge
     if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
     ST = (ao_style.from_cage(C) or {}).get('eye')      # the style's own values for the eye, None = the record's
-    base, nrm, orm, info = iris_maps(C['eye'], uv, n, ST)
+    base, nrm, orm, info = iris_maps(dict(C['eye'], species=C.get('species')), uv, n, ST)
     crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))

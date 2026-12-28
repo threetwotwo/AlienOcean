@@ -1,6 +1,6 @@
 ## Shells place 0.1.0 (27 Dec 2026): finds the drawn skin again under every animal of a "shells" file and writes its spot and relief into it (blockout/blockout_shells.gd).
 ## Needs of each: "at": [x, y, z] level metres near its spot, "look": the point of her way it faces, "patch": half width of the relief, m. Run again when the wood or the sand there changes:
-##   godot --headless --path . --script res://tools/blockout/shells_place.gd -- res://sandboxes/coral_trees/profile.json res://sandboxes/coral_trees/shells.json
+##   godot --headless --path . --script res://tools/blockout/shells_place.gd -- res://sandboxes/coral_trees/profile.json res://world_dress/coral_trees_shells.json
 extends SceneTree
 const Drawn := preload("res://blockout/drawn_skin.gd")
 func _initialize() -> void: go.call_deferred()

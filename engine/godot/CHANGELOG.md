@@ -1,5 +1,65 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ships thread): the ship's glass has a wall, bends what lies behind it and shows its years
+- What you will see: a clear ring of glass round the ball's edge that shows the far side bent and turned over (light sand over the top, blue under the belly), a line of light where it begins and where it ends. Through the middle, and from her seat, nothing changed.
+- Root: the picture was right, and that was the trouble. Under water, acrylic (1.49) blows the air in it up by 1.49 / 1.333; with a wall under 10.5 % of the radius the air then fills the ball to its edge and the wall cannot be seen from any side. `look/ship_ball.gdshader` now draws the air at its true width (`inner`) and past it the glass as a solid ball of 1.49 bends it. A choice for the eye, said there.
+- The ring looks at the sea with the mirror's own words (around()) and at the ship through the finished picture and its depth, which the underwater view has asked for already. Only half of the ship's part is shown (ship_k): with all of it the dark arch made a rubber ring of the glass.
+- One look round for each pixel, whichever part it lies in: two looks weighed twice as much (`tools/m1_weight`).
+- `look/ship_ball_within.gdshader`: her dashboard's line, mirrored in the glass, is seen from inside only; from behind the ship it drew an arc in the air over her head.
+- `vessel_rig.gd` WALL is the one number for the thickness; test_sub_model SM14 holds it to the builder's (fault bubble). SHOWN 0.5: half of it is drawn (Gary: "Yes, but thinner").
+- THE BALL BENDS THE PICTURE BEHIND IT (Gary: "Add slight optic refraction"): `look/ship_lens.gdshaderinc`, called by `look/underwater_view.gdshader`, the one place that lays the water over the finished scene, so she, her cabin and the sea bend together and the water between stays right. BEND -0.10: at the edge things are drawn a tenth further out than they are. The real ball (air under water) draws them further IN, but then the arch hides what one ought to see beside it, and things stood twice along its edge; this way round every pixel finds what it needs. What stands before the glass is not touched, and from inside nothing bends.
+- VERY SLIGHT IMPERFECTIONS: the same step makes the picture uneven by up to 3 mm (WAVE); `ship_ball.gdshader` hairlines(): fine arcs as a wiping hand leaves them, seen only where they lie across the light, so they come and go as one moves round. Both ride with the ball.
+- Cost on the M1: the water view 4,656 instructions a pixel (4,336), most of the new ones run only inside the ball; the glass 4,619 (3,948). None of it with no ship within 40 m.
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture
+- What you will see: nothing new. Less work for the processor in every picture where there are fish; not timed on the Mac.
+- Cause: since 24 Dec `world_root.gd` named the picture of the rocks' shade (`god_rock_tex`) again in every frame, though it is always the same one. Whoever names a global picture has Godot make every material that reads it ready anew: 75 fish skins a picture in the calm garden. Now it is named when it changes.
+- The fullest picture hands over 42 of the 64 KB a Mac holds, it was 53.
+- `tools/perf_runner/handover_count`: counts 44 pictures (it stopped at 26 and missed the fullest, number 29; found by the canyon wall's thread), says how many sets of each size a picture had, and HC4 = at rest hardly anything is handed over.
+- `place_time.gd` 0.5.1: rows for the haze without Atlas's shafts and for the anemones that stand still.
+
+## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
+- What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).
+- `creatures/shell/` 0.3: three kinds of surface (dense and glazed by point, clear, soft), see its README. `fish/shell_hair.gdshader` 0.3.0: hairs, fans and an anemone's fingers are truly see-through; the underwater view repaints the screen from a copy without such things, so they are drawn after it. Before, they broke into dots.
+- `fish/shell_contact.gdshader` 0.4.0: the shade under an animal takes the colour of a coral's shade beside it (it was a blue patch on warm stone) and asks the sun's own shadow first, so ground that is already in shade is not darkened twice.
+- Bodies: store round r2 of assets/creatures/shell. New tool `tools/shell_in_lagoon.gd`: the animals on the calm lagoon's ground in a minute and a half, for trials.
+- Tests: `tests/run_shells.sh`, now five animals; `tests/test_shells_place.gd` reads the places from world_dress (they lay in a sandbox, which the nightly check SB1 forbids).
+- Open: blue-lined snapper still clearly ahead (75 against 69 at most, twelve blind judges); the harlequin is still a little like china; not timed on the Mac. In the game: the three renewed ones (Gary's card, 28 Dec 2026); the two new kinds have no place yet.
+
+## 0.6.0-dev (28 Dec 2026, speed thread): haze, corals far off and anemones carry only the work they show
+- What you will see: nothing new, the picture is the same. The garden should run faster; not timed on the Mac yet.
+- THE HAZE covers the whole screen. Since 26 Dec its program, and the sea's seen from below, also held the light shafts as Atlas's small picture sums them from his own place, though his picture is seldom open. Now there are two programs, and the long one is worn only while he looks (adapters/godot/own_shafts.gd). On an M1: haze 7,616 to 4,299 instructions, sea from below 10,219 to 8,267 (tools/m1_weight). Test: test_sea_programs.gd SP3.
+- CORALS: cups, grain and swellings are gone from the picture past about 3.5 m on Quality, but every coral carried them. A batch whose nearest coral stands farther off wears a program without them: 14,388 to 9,314 instructions, five values fewer handed over at each corner (ReefCell.far_program). At the pink ledge 281 of 361 batches wear it. Not one pixel differs in three views (test_coral_far.gd). AO_REEF_FAR_PROGRAM=0 = as before; the Mac test asks it as "corals' short program far off".
+- ANEMONES AND FEATHER STARS were drawn twice in every picture, as the corals had been until this morning: the pulse of the one kind that pulses names TIME. Only that kind's program has it now (SoftLife.program, `#ifdef PULSES`). The garden has 58 such animals. Test: test_still_programs.gd ST3.
+- Still rough: a coral that Atlas looks at from close by while she is far away shows without its fine grain in his small picture. The first start after this builds a few programs more.
+- test_place_speed.gd asks every place for both (PS10). test_still_programs.gd reads #ifdef as the program does.
+- Budget for new work in the garden (an estimate until the Mac test): plans/perf/BUDGET_GARDEN.md.
+
+## 0.6.0-dev (28 Dec 2026, ships thread): into the ship sooner where the water is shallow
+- What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.7.
+- Root 1: the ship comes to meet her along the straight line between her and the next free place on her way (`core/m09_vessel/aboard.gd` _meet). Under the water's top it cannot rise, but it came sideways all the same, so it slid in under her. go_meet() now gives its speed from hers: it goes along with what a swell does to her, and sideways only as fast as she gets down.
+- Root 2: she took the hull for the sea floor. A swimmer levels out over the ground she sees (`swimmer_locomotion.gd` _floor_line), and her ray down met the tanks and engines. While she climbs in, the hull is left out of that ray (`vessel_rig.gd` hull_no_floor); she still cannot swim through it.
+- Root 3: from an upright hover her kick alone gets her down 0.5 m in 2 s. Where the way down is hers alone she dives as with the dive key, with an arms' pull: 1.3 m.
+- The curve through the ring takes her from 0.7 m (0.55): a swell had carried her past it.
+- One sees her climb in: from its place over the stern the lens lost her below the picture for up to 2 s and showed an empty ship. While she goes in or out through the floor it stands 1.75 m lower (`vessel_rig.gd` UNDER_Y), looks under the hull, and comes up again as she sits.
+- tests/test_sub_play.gd: two more starts in 5 m of water, the swell cases must be done within 8 s (12), she must stay in the picture, planted faults "slides" and "above". `tools/sub_film.gd` DEEP, START, SWELL, WAY for a before and after.
+
+## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
+- What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
+- New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
+## 0.6.0-dev (28 Dec 2026, ships thread): a bigger glass ball that hugs its frame
+- What you will see: the ball is 2.52 m across (it was 2.41) and fills the yellow arch; the dark gap round it is gone, a thin rubber lip lies on the glass along both rims. More room in it, the same ship around it.
+- Root: ball and frame are drawn from the same few numbers in `tools/small_sub/chassis.py`: R (ball), AIR (to the lips it turns in), NEAR (so much further the covers); 30 and 56 mm became 14 and 22. What had to follow: the ball's three wheels 68 mm (80), Atlas's dock 2 cm up and 2.5 back (`dish`), water tanks 2 cm out, gills 4 cm back (the shoulder had become too thin there), sofa and sill 4.5 % wider (`cabin.py` WIDE), glass 10 cm, so still 200 m.
+- What rides on the ball (door ring, hinge, bolts) is sunk flush now, it stood 15 mm out and would have caught in the closer frame; test_sub_model SM11 holds it to 10 mm.
+- The deeper sill hid the way ahead in the steepest dive (SM10): before her it now falls away towards the glass.
+- The lip is looked for on the ball (`chassis.py` lip()): from the middle of each opening outward to the covers' edge, so it follows whatever the forms do. The dark lining of the arch keeps inside the same edge.
+- The painter hung for ever on a splinter of a triangle that lies flat as a line (Blender packs such a sheet without end): splinters under a hundredth of a square millimetre are dropped before (`paint.py` bake()).
+- `vessel_rig.gd` WINDOW is the one number the game keeps for the ball. `tools/ship_look.gd` view rim = where the glass meets the arch. Models assets/vessel/r14.
+
+## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
+- What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
+- Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
 - Cause: Godot takes a material whose vertex() names TIME for a moving thing, whether that line ever runs or not. It works out each corner twice, now and a picture ago, in the depth pass and in a colour pass of its own ("Render Motion Pass"). The corals' and lagoon stones' program carried a sea fan's swaying behind a switch that was off. In a small check in the cloud (a grey ball, one line with TIME in it) both passes took 1.5 to 1.8 times as long.
@@ -60,7 +120,7 @@
 
 ## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
 - `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
-- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
+- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `world_dress/coral_trees_shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
 - Tests: `tests/run_shells.sh` (in run_all). Mended beside it: `tools/perf_runner/place_time.gd` gave a lambda to a GPU callback (the quit check was red).
 
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
@@ -409,7 +469,7 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): Quality is enlarged to 1440 lines, not to every line of the screen (Gary's pick)
 - Quality draws the same pixels as before (0.42 of each side of a Retina screen: 712 lines on Gary's Mac), but FSR 2, SMAA and the passes over the whole picture now work at 2296 x 1440 instead of 2704 x 1696, 72 % of the pixels; the window stretches it over
   the screen, as Performance does. Menu text is a touch softer. Graphics.QUALITY_LINES, picture_lines; a small window or a screen that is not Retina is as before. AO_QUALITY_LINES=0, or an AO_SCALE (which stays a share of the window's own pixels) = the old way;
-  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. The lagoon filmed at both sizes against the true picture: difference while swimming 5.0 before, 4.7 now; fine detail .65 and .62; flicker .54 and .48. About 2 ms a frame by estimate, not timed on the Mac.
+  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. The lagoon filmed at both sizes against the true picture: difference while swimming 5.0 before, 4.7 now; fine detail .65 and .62; flicker .54 and .48. About 2 ms a frame by estimate, not timed on the Mac. In the game: the three renewed ones (Gary's card, 28 Dec 2026); the two new kinds have no place yet.
 
 ## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
 - The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.

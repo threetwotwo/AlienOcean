@@ -15,6 +15,7 @@ global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+#include "res://look/ship_lens.gdshaderinc"
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 uniform float max_path = 400.0;
@@ -78,6 +79,14 @@ void fragment() {
 		float t_surf = d.y > 0.0 ? max(water_y - cam0.y, 0.0) / d.y : 1e5;     // the still level along the ray: level all the way for an eye under it (sea_waves)
 		bool covered = sea_god.w > 0.5 && v_eye.x > 0.5 && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
+		if (ship_lens.w > 0.0) {      // (ships thread, 28 Dec) through the ship's glass ball: what lies behind it, a little bent
+			vec2 to = ship_lens_uv(SCREEN_UV, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+			if (to != SCREEN_UV) {
+				vec4 four = textureGather(depth_tex, to); if (min(min(four.x, four.y), min(four.z, four.w)) <= 1e-7) to = (floor(to * VIEWPORT_SIZE) + 0.5) / VIEWPORT_SIZE;      // beside nothing at all (the sea from below comes later): one dot, not a blend with the white of the empty screen
+				float there = texture(depth_tex, to).r; vec4 bp = INV_PROJECTION_MATRIX * vec4(to * 2.0 - 1.0, there, 1.0); bp.xyz /= bp.w; vec3 bd = normalize((INV_VIEW_MATRIX * vec4(bp.xyz, 0.0)).xyz);
+				if (there > 1e-7 || bd.y < 0.015) { depth = there; vp = bp; d = bd; L = min(length(bp.xyz), max_path); scene = textureLod(screen_tex, to, 0.0).rgb; }      // (not on to the sea from below: that is drawn later, and unbent)
+			}
+		}
 		vec3 c = w_c_eye();
 		float z0 = water_y - cam.y;
 		WEye eye; eye.z0 = z0; eye.sun = v_sun; eye.sky = v_sky; eye.lobe = v_lobe; eye.deep_u = v_deep_u;
