@@ -59,18 +59,23 @@ static func _ring(around: int, along: int) -> ArrayMesh:
 
 ## The sea's materials have two programs each: the plain one, and one with SEA_TOUCH written in, worn only while something touches the water (a third of the sea's work). Both are built while the sea comes in (SeaSurface.WARM).
 static var worn := false
-static var _coats := []      # [WeakRef of the material, its program, the same with SEA_TOUCH]
+static var _coats := []      # WeakRefs of the materials
+static var _wet := {}        # a program -> the same with SEA_TOUCH
+static var _dry := {}        # and back
+## what a material of the sea wears now for this program: itself, or the same with the touched water in it
+static func coat(sh: Shader) -> Shader:
+	if not ON: return sh
+	if not _wet.has(sh):
+		var w := Shader.new(); w.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH"); w.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _wet[sh] = w; _dry[w] = sh
+	return _wet[sh] if worn else sh
 static func join(m: ShaderMaterial) -> void:
-	if not ON: return
-	var wet := Shader.new(); wet.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH"); wet.set_meta("made_from", m.shader.get_meta("made_from", m.shader.resource_path))
-	_coats = _coats.filter(func(q): return q[0].get_ref() != null); _coats.append([weakref(m), m.shader, wet])
-	if worn: m.shader = wet
+	_coats = _coats.filter(func(q): return q.get_ref() != null); _coats.append(weakref(m)); m.shader = coat(m.shader)
 static func wear(wet: bool) -> void:
 	if wet == worn or not ON: return
 	worn = wet
 	for q in _coats:
-		var m: ShaderMaterial = q[0].get_ref()
-		if m != null and m.shader == q[1 if wet else 2]: m.shader = q[2 if wet else 1]      # (one that a check has given a program of its own keeps it)
+		var m: ShaderMaterial = q.get_ref(); var sh: Shader = (_wet if wet else _dry).get(m.shader) if m != null else null
+		if sh != null: m.shader = sh      # (one that a check has given a program of its own keeps it)
 
 func _exit_tree() -> void: if now == self: now = null; wear(false)
 func _enter_tree() -> void: now = self
