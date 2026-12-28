@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Six fish in the film's hand, with eyes that sit in the face (28 Dec, fish maker thread; Gary: "Careful of straying too far from finding Nemo art style", "I think eyes need an upgrade, not just the look, but their surrounding tissue/base", then "Yes, all six" and, for the eyes, "Yes, all fish")
+- What you will see: the squirrelfish under the calm garden's roof are a deeper, cleaner red, with yellow side fins that grow from behind the gill cover. The convict surgeonfish and the freckled hawkfish are redrawn the same way. Three new fish are ready for places to cast: longfin batfish (`batfish`), threadfin butterflyfish (`butterflyfish`), foxface (`foxface`).
+- THE COAT: one deep colour owns each area, a scale is a shade of its own ground, the back is darker than the belly, the face is plain skin (`film_coat` in plans/handover/handlib.py, after `wear`).
+- THE EYES: the faces thread's method, see its entry. A fish packed before 28 Dec keeps its old eyes until it is packed again: the Moorish idol, the triggerfish and the five close fish follow, each shown first.
+- Packs: acanthurus_triostegus_nemo r3, sargocentron_spiniferum_nemo r2, paracirrhites_forsteri_nemo r2, platax_teira_nemo r1, chaetodon_auriga_nemo r1, siganus_vulpinus_nemo r1, all _dec28; the first three supersede r2_dec26, r1_dec26, r1_dec26.
+- Still rough: a small notch in the lower edge of the squirrelfish's gill cover; faint pastel clouds in the batfish's back fin; white bellies come out very bright in the garden. Not seen on the Mac.
+
 ## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
 - What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
 - How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.

@@ -495,7 +495,7 @@ func _run() -> void:
 			return null
 		var own := func(m: Mesh) -> bool:
 			var t = fins_of.call(m).get_shader_parameter("albedo_tex"); return t is Texture2D and "fish_near_fin_near" in t.resource_path
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var ms: Array = M40.load_species(sp).get("meshes", []); if ms.size() < 4: ok40 = false; continue
 			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
 			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
@@ -512,7 +512,7 @@ func _run() -> void:
 		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
 		var lit43 := func(m, near: bool, wet := 1.0) -> bool:      # (wet: the film on this species' own body, its record says how much: a living snapper's skin is half as wet as a wrasse's, 25 Dec)
 			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (wet > 0.0 and m.get_shader_parameter("mucus") == wet and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
 			var wet43 := 0.0
 			for k in ms[3].get_surface_count():
@@ -552,7 +552,7 @@ func _run() -> void:
 			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
 			if not is_equal_approx(float(says.call(f, "flesh_spec")), float(says.call(b, "cl_spec_own"))): out46.append("cl_spec_own")
 			return out46
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var ms: Array = M46.load_species(sp).get("meshes", []); if ms.size() < 4: ok46 = false; continue
 			var b: ShaderMaterial = null; var f: ShaderMaterial = null
 			for k in ms[3].get_surface_count():
@@ -576,7 +576,7 @@ func _run() -> void:
 				if v[k].x < at.y or v[k].x > at.z or absf(v[k].y - 0.5 * (pv[0].y + pv[1].y)) > 0.08 or absf(v[k].z) < 0.02: continue
 				d.append(uv[k].distance_to(Vector2(v[k].x * map.x + map.y, v[k].y * map.z + map.w + (0.5 if v[k].z > 0.0 else 0.0) + (other if v[k].z < 0.0 else -other))))
 			d.sort(); return d[int(0.95 * d.size())] if d.size() > 50 else 9.0
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var ms: Array = M49.load_species(sp).get("meshes", []); if ms.size() < 4: ok49 = false; continue
 			var skin49 := []; var web49 := []; var fins49: ShaderMaterial = null
 			for k in ms[3].get_surface_count():
@@ -613,7 +613,7 @@ func _run() -> void:
 		var M45 := preload("res://fish/creature_school_mesh.gd"); var ok45 := true; var seen45 := {}
 		var through45 := func(m: ShaderMaterial, a: float) -> float: return m.get_shader_parameter("fin_solid") + m.get_shader_parameter("membrane") * (1.0 - maxf(a, m.get_shader_parameter("fin_see_alpha_min")))
 		var fair45 := func(m: ShaderMaterial, solid: float, thin: float) -> bool: return m.get_shader_parameter("fin_solid") != null and through45.call(m, thin) > 3.0 * through45.call(m, solid)
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var ms: Array = M45.load_species(sp).get("meshes", []); if ms.size() < 4: ok45 = false; continue
 			for k in ms[3].get_surface_count():
 				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
@@ -791,7 +791,7 @@ func _run() -> void:
 		var off46 := 0.0; for l in [-0.6, -0.2, 0.0, 0.1, 0.55, 1.0]: for b in [-1.0, -0.3, 0.0, 0.7, 1.0]: off46 = maxf(off46, (unpack.call(HM4.lids_packed(Vector2(l, b))) - Vector2(l, b)).length())
 		var lost: float = (unpack.call(floorf(HM4.lids_packed(Vector2(0.1, 1.0)))) - Vector2(0.1, 1.0)).length()
 		var set46 := {}
-		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var sp: Dictionary = load("res://fish/creature_school_mesh.gd").load_species(id); var mesh46: ArrayMesh = sp.meshes[-1]; var e46 = null; var r46 := INF
 			for k in mesh46.get_surface_count(): var q46 = mesh46.surface_get_material(k).get_shader_parameter("lid_eye"); e46 = q46 if q46 != null else e46
 			if e46 != null: for v in mesh46.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: r46 = minf(r46, absf(v.distance_to(Vector3(e46.x, e46.y, e46.z)) - e46.w)) if v.z > 0.0 else r46
@@ -827,7 +827,7 @@ func _run() -> void:
 		var pack48 := 0.0; var same48 := true
 		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
 		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}; var long48 := {}
-		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo"]:
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo", "acanthurus_triostegus_nemo", "sargocentron_spiniferum_nemo", "paracirrhites_forsteri_nemo", "rhinecanthus_aculeatus_nemo", "zanclus_cornutus_nemo", "platax_teira_nemo", "chaetodon_auriga_nemo", "siganus_vulpinus_nemo"]:
 			var m48: ArrayMesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var body48 := 0
 			for k in m48.get_surface_count(): if m48.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m48.surface_get_arrays(body48)[Mesh.ARRAY_VERTEX].size() and m48.surface_get_material(k).get_shader_parameter("lid_eye") != null: body48 = k
 			var a48 := m48.surface_get_arrays(body48); var v48: PackedVector3Array = a48[Mesh.ARRAY_VERTEX]; var w48: PackedByteArray = a48[Mesh.ARRAY_CUSTOM1]
