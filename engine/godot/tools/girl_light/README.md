@@ -73,7 +73,7 @@ The first finger joints were bent from 15 degrees back to 60 closed: no triangle
 - `top.py`: gusset() = the knitted panel under each arm; its ribs are lines of that same slope, so reaching pulls them apart like a bellows. patch() = the white patches' edge, read from the paint and smoothed. cloth() = sewn lines and gathers. `legs.py` folds, knees, gaiters.
   `boots.py`. `body.py` normals, soles, sunk seams, and specks: crumbs that lie on the sheet under another part's paint take the paint of the cloth nearest to them. `sheet.py` = every texel's place on her body.
 - `pieces.png`, which part a texel is of: 0 suit, 1 jacket, 2 hem, 3 cord, 4 belt, 5 6 straps, 7 8 cuffs, 9 collar, 10 to 13 wrist rings and lines, 14 patch, 15 16 pocket and button, 17 18 soles, 19 to 41 headgear, 42 cord.
-- Her sheets are read with their smaller copies (girl_model.gd `_tex`): Godot reads a picture without them, and stitches glittered from two metres on.
+- Her sheets are read with their smaller copies (girl_model.gd `_tex`): Godot reads a picture without them, and stitches glittered from two metres on. The suit's two and all relief sheets are packed for the card: 33 MB for both at 4096, as much as at 2048 before.
 - Tried and left: laying the cloth again with more pull where it still doubles over. The crease only moves; under a hanging arm there is one in every jacket.
 - Clipping, millimetres of cut that show in a pose, before and after: swimming 1355 and 1255, jumping 1945 and 1804.
 
