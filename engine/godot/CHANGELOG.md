@@ -15,6 +15,14 @@
 - Stage: `tools/storm_lab.gd` (SEA, WIND, SPEED, CAM; YOUNG=0 = the table's sea; THING=buoy). `LIVE=folder`: the sea held still while its shaders are being written, a new picture in ten seconds instead of five minutes.
 - Pass checks: ST1 to ST13 in `core/m40_splash/PASS.md`, numbers in `tests/test_splash.gd` (ST1, ST4, ST6, ST9, ST13). Not measured: the speed on the Mac (ST5).
 
+## 0.6.0-dev (28 Dec 2026, speed thread): a short Mac session for the calm garden
+- Nothing in the game changes. `tools/perf_runner/mac_session.sh` steps garden_today (19 questions at three views: the big parts, each cut of the day, splash, a sky mood, what lives there) and garden_shade (the same garden with the sun's shadows kept, AO_KEPT_SHADE=1); with garden_fast about 15 minutes. `place_time.gd --questions today`.
+- `place_time.gd`: "sand" hides all of it. It had stopped at the node that splits the ground, so part of the sand stayed: earlier "sand" numbers are too small.
+
+## 0.6.0-dev (28 Dec 2026, coral trees thread): the giants' roots end round on the rock
+- What you will see: no zigzag edge and no polyps out of bare stone where the roots of the Grandmother and the two leaning trees end on the rock bed.
+- `tools/reef/kit/giants`: `grow.lip`, `finish.lighter`, `finish.polyps`; `check.py --stand=` G6 (teeth on the line: 458 before, 25 now). `assets/world/giants_r8`. Crab and cleaner stand 2 cm and 1 cm higher, on the new skin.
+- Tests: run_coral_trees and run_tree_shrimps all passed; test_shells_place P1 to P4 passed, P5 .423 ms (limit .4; main's own places take .414).
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
 - `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
 - `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
