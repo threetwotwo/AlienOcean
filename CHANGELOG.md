@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
+- What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
+- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. A few hairline wiping marks shine up only where the light catches them.
+- From her seat nothing bends. From behind, a thin pale arc over her head is gone.
+
 ## Sun rays in the world's own light, and gentler (28 Dec, god rays thread; Gary: "I think the color of the God rays should follow the world light", "Perhaps make the rays softer, less strength. But still sharp, no artifacts")
 - What you will see: the rays have the colour of the sunlight round them: pale at midday, warmer as the sun goes down, each place with its own tint. They are gentler in the garden, the Canyons and the First Cave, and their fine streaks stay.
 - Root: everything the sun lands on gets the sun's colour of the hour and the place's cream (`water_lit_tint`); the rays got a plain white sun at every hour. New `water_sun_hue` (`world_root.gd`), read in `look/god_rays.gdshaderinc` 1.8.0. GOD_RED 0.5: half of the red the eye gives back to things.
