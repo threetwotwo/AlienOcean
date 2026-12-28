@@ -37,6 +37,16 @@ var _belly := Vector3(0.018, 0.0, 0.035)      # m: half width, how far behind it
 var _walk := 0.0                      # 0 stands .. 1 walks at full speed
 var afloat := false                   # it swims a short way, from its ledge to a fish: the feet hang under it and look for no ground; when it is over they come down
 var _flew := false
+signal foot_landed(at: Vector3, up: Vector3, press: float, leg: int)      # a foot has come to stand (press 0 .. 1: how hard, by its speed), once for each step: sand marks, puffs, sound
+signal foot_left(at: Vector3, leg: int)
+var ways: ShellWays = null            # its movement record (fish/shell_ways.gd): set by move_as(); null = its own script's _act, as before 28 Dec 2026
+
+## From now on it moves as this kind does (fish/shell_ways.json). of_body: which of the maker's bodies it wears, by itself the folder's name. Its own mind: ShellMind.new(body).
+func move_as(kind: String, seed__ := 1, of_body := "") -> bool:
+	if skel == null or not ShellWays.on: return false
+	if of_body == "": of_body = dir.trim_suffix("/").get_file()
+	if not ShellWays.file().kinds.has(kind) or not ShellWays.file().bodies.has(of_body): return false
+	ways = ShellWays.new(self, kind, of_body, seed__); gait.merge(ways.body.get("step", {}), true); return true
 
 ## What it stands on has moved, turned, not grown (a fish, a boat): it goes along with all that it remembers in the world, so that its feet stay where they stand on it. Every frame the host is drawn at a new place, however seldom it is posed; then pose() with places on the host as it is now.
 func carry(by: Transform3D) -> void:
@@ -110,7 +120,7 @@ func _legs(tips: Dictionary) -> void:
 			var b := []; for x in ["a", "b", "c", "d"]: if id.has("leg%d%s%s" % [n, x, s]): b.append("leg%d%s%s" % [n, x, s])
 			if b.size() < 4: continue
 			var p := b.map(func(x): return rest[x]); var toe: Vector3 = tips[b[3]]; p.append(toe)
-			legs.append({"bones": b, "p": p, "home": Vector3(toe.x, 0, toe.z), "at": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "k": 1.0, "group": (n + int(s == "_r")) % 2, "n": n, "left": s == "_l"})
+			legs.append({"bones": b, "p": p, "home": Vector3(toe.x, 0, toe.z), "at": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "k": 1.0, "group": (n + int(s == "_r")) % 2, "n": n, "ix": legs.size(), "left": s == "_l"})
 
 func top_speed() -> float: return gait.reach * unit * size / gait.step_s * 0.8      # m/s
 func turn_rate() -> float: return 2.0                                                  # rad/s
@@ -142,8 +152,15 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 		if _flew: for l in legs: l.from = l.at; l.k = 0.0
 		_step(up, dt)
 	_flew = afloat
-	if far < STILL_M or t < 0.2: _act(dt)
-	for l in legs: _reach(l, up)
+	if far < STILL_M or t < 0.2:
+		if ways != null:
+			for l in legs: if l.has("lent"): l["was"] = l.bones.map(func(n): return skel.get_bone_pose_rotation(id[n]))
+			ways.act(dt)
+		else: _act(dt)
+	for l in legs:
+		if not l.get("lent", false): _reach(l, up)
+		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
+			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 16.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
 	if _beat % 2 == 1 and far < STILL_M: _contact(up)      # every other tick: a soft shade
 	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
@@ -194,17 +211,19 @@ func _hang(up: Vector3, dt: float) -> void:
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
 	var u := unit * size; var air := [0, 0]
-	for l in legs: if l.k < 1.0: air[l.group] += 1
+	for l in legs: if l.k < 1.0 and not l.get("lent", false): air[l.group] += 1
 	for l in legs:
+		if l.get("lent", false): l.at = global_transform * (skel.get_bone_global_pose(id[l.bones[3]]) * ((l.p[4] as Vector3) - l.p[3])); l.from = l.at; l.k = 0.0; l["back"] = true; continue      # (this one is a hand just now, fish/shell_ways.gd; given back, it steps down from where it is)
 		var home: Vector3 = global_transform * (l.home as Vector3)
 		if l.k >= 1.0:
 			var off: Vector3 = l.at - home; off -= up * off.dot(up)
-			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1
-			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0
+			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))
+			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0; foot_left.emit(l.at, int(l.ix))
 		if l.k < 1.0:
 			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel.limit_length(top_speed()).normalized() * float(gait.reach) * u * 0.55 * _walk ** 0.5, up)      # it lands ahead of its place, so that it stands as long before it as behind
 			var s: float = l.k * l.k * (3.0 - 2.0 * l.k); l.at = (l.from as Vector3).lerp(l.to, s) + up * sin(PI * minf(l.k * 1.05, 1.0)) * float(gait.lift) * u
 			var g := _floor(l.at, up); if (l.at - g).dot(up) < 0.0: l.at = g      # over a bump, not through it
+			if l.k >= 1.0: foot_landed.emit(l.at, up, clampf(0.35 + 0.65 * _walk, 0.0, 1.0), int(l.ix))
 
 ## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
 func _reach(l: Dictionary, _up: Vector3) -> void:

@@ -1,0 +1,97 @@
+{
+ "_": "How each crab and shrimp moves (Gary, 28 Dec 2026: 'Crustaceans need their own motion ... Match fish motion/personality'; 'Eye stalks. Emote. Cleaning. Swimming.'; 'Feeding'). kinds: `acts` = what it does second by second (fish/shell_mind.gd): w = how often, s = seconds, way = ahead | back | side | round | stand, v = share of its top walking speed (with air: body lengths a second), turn = degrees in all, air = swims so many body lengths high, pulse = seconds of a step-and-stop, flip = tail flips, then = what follows, alt = the other side each time, do = what its limbs do (fish/shell_ways.gd) and how much. `says` = how it answers her, a rival, food, a fright. `body` = how it carries itself; places and shifts in the body's own units. bodies: which bones are arm, hand and mouth limb on each of the maker's bodies, so that any kind can move in any body. Sources: fish/SHELL_WAYS.md; everything not named there is an ESTIMATE.",
+ "bodies": {
+  "cleaner_shrimp": {"arm": ["picka", "pickb", "pickc"], "hand": ["clawa", "clawb", "clawc"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "pickd", "hand": "clawd"}, "pinch": [["clawe", 0.35, 0, 0], ["picke", 0.35, 0, 0]], "mouth": [0, -0.32, -0.10], "bow": 0.95, "folds": 0.25},
+  "glass_shrimp": {"arm": ["picka", "pickb", "pickc"], "hand": ["clawa", "clawb", "clawc"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "pickd", "hand": "clawd"}, "pinch": [["clawe", 0.35, 0, 0], ["picke", 0.35, 0, 0]], "mouth": [0, -0.34, -0.08], "bow": 0.95, "folds": 0.25},
+  "banded_shrimp": {"arm": ["clawa", "clawb", "clawc"], "hand": ["leg1a", "leg1b", "leg1c", "leg1d"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "clawd"}, "pinch": [["clawe", 0, 0.40, 0]], "mouth": [0, -0.28, -0.10], "bow": 0.9, "folds": 0.25},
+  "harlequin_shrimp": {"arm": ["clawa", "clawb", "clawc"], "hand": ["picka", "pickb", "pickc"], "tip": {"arm": "clawd", "hand": "pickd"}, "pinch": [["pickd", 0.45, 0, 0], ["clawd", -0.25, 0, 0]], "mouth": [0, -0.36, -0.10], "bow": 0.55, "folds": 0.3},
+  "boxer_crab": {"arm": ["clawa", "clawb", "clawc"], "hand": ["leg1a", "leg1b", "leg1c", "leg1d"], "tip": {"arm": "polyp"}, "mouth": [0, 0.02, -0.12], "eye_up": [-0.3, 0.85, -0.4], "bow": 0.5, "folds": 0.9},
+  "porcelain_crab": {"arm": ["clawa", "clawb", "clawc"], "hand": ["leg1a", "leg1b", "leg1c", "leg1d"], "tip": {"arm": "clawe"}, "pinch": [["clawe", 0.10, -0.6, 0]], "mouth": [0, -0.05, -0.06], "eye_up": [-0.2, 0.85, -0.5], "bow": 0.5, "folds": 0.8}
+ },
+ "kinds": {
+  "cleaner_shrimp": {
+   "is": "the eager shopkeeper: sways and shakes its white forelegs to call, whips always sweeping, trots smoothly up to whoever comes and starts to clean",
+   "always": {"lash": 0.12},
+   "acts": {
+    "call": {"w": 5, "s": [4.0, 7.5], "do": {"rock": 1.0}},
+    "trot": {"w": 3, "s": [1.4, 2.8], "way": "ahead", "v": [0.6, 0.85], "turn": [20, 110]},
+    "graze": {"w": 2.4, "s": [3.0, 5.5], "do": {"pick": 1.0}},
+    "comb": {"w": 1.6, "s": [3.2, 3.5], "do": {"comb": 1.0}},
+    "brush": {"w": 1.0, "s": [3.5, 6.0], "do": {"brush": 1.0}},
+    "greet": {"w": 0, "s": [1.6, 2.6], "way": "ahead", "v": [0.5, 0.7], "do": {"curious": 0.8, "lash": 0.8}, "then": "offer"},
+    "offer": {"w": 0, "s": [3.0, 5.0], "do": {"rock": 1.0, "curious": 0.6, "lash": 0.7}},
+    "flee": {"w": 0, "s": [0.1, 0.1], "flip": [2, 3], "then": "low"},
+    "low": {"w": 0, "s": [2.0, 3.0], "do": {"cower": 1.0}, "hold": 1, "only": 1}},
+   "says": {"her": {"act": "greet", "faces": true, "near": 0.35, "sees": 1.6, "shy": 1.2, "rush": 1.6, "hides": 4.0}, "rival": {"act": "offer", "faces": true}, "food": {"act": "graze"}, "fright": {"act": "flee"}, "after": "comb"},
+   "body": {"step": {"step_s": 0.13, "lift": 0.20, "reach": 0.34}, "tread": 0.010, "brisk": {"arm": 20, "hand": 28, "jaw": 34}, "rock": {"hz": 0.52, "side": 0.14, "roll": 0.5, "shake": 1.0, "shake_hz": 3.2}, "whips": {"amp": 0.085, "hz": 0.24, "wide": 0.10}, "pick": {"s": 0.62, "ahead": 0.34, "wide": 0.20, "bow": 0.12}, "eyes": 0.35, "low": 0.20, "swim": {"hz": 4.6}}},
+  "glass_shrimp": {
+   "is": "the dancer in open water: hardly ever on its feet, hangs over its place and rocks from side to side, touches down for a moment on tiptoe, feels with one long claw, and is up again",
+   "acts": {
+    "dance": {"w": 6, "s": [4.5, 8.0], "air": [0.7, 1.3], "way": "side", "v": [0.05, 0.25], "alt": 1, "dance": 1, "bob": 1, "nose": 12, "do": {"sway": 1.0}},
+    "dart": {"w": 2, "s": [1.8, 2.6], "air": [0.6, 1.1], "way": "ahead", "v": [1.6, 2.6], "turn": [40, 130], "nose": 6},
+    "tiptoe": {"w": 2, "s": [2.4, 4.0], "do": {"probe": 1.0}},
+    "comb": {"w": 0.7, "s": [2.6, 3.4], "do": {"comb": 1.0}},
+    "come": {"w": 0, "s": [4.0, 7.0], "air": [1.0, 1.7], "way": "ahead", "v": [0.6, 0.9], "dance": 1, "bob": 1, "nose": 18, "do": {"sway": 1.0, "curious": 0.5}},
+    "flee": {"w": 0, "s": [0.1, 0.1], "flip": [3, 5], "push": 9, "then": "still"},
+    "still": {"w": 0, "s": [1.5, 2.5], "do": {"cower": 0.6}, "hold": 1}},
+   "says": {"her": {"act": "come", "faces": true, "near": 0.30, "sees": 1.6, "shy": 1.5, "rush": 1.3, "hides": 3.0}, "rival": {"act": "dance"}, "food": {"act": "tiptoe"}, "fright": {"act": "flee"}, "after": "dance"},
+   "body": {"stand": [-0.10, 0.0], "step": {"step_s": 0.12, "lift": 0.30, "reach": 0.28}, "tread": 0.008, "brisk": {"arm": 24, "hand": 30, "jaw": 34}, "sway": {"hz": 0.85, "side": 0.20, "roll": 0.32}, "probe": {"s": 2.0, "ahead": 1.05}, "whips": {"amp": 0.11, "hz": 0.30, "wide": 0.15}, "pick": {"s": 0.55, "ahead": 0.5, "wide": 0.2, "bow": 0.1}, "eyes": 0.35, "low": 0.15, "swim": {"hz": 5.6}, "idle_hz": 1.6, "idle_amp": 0.22}},
+  "banded_shrimp": {
+   "is": "the doorkeeper: arms spread wide and heavy, hardly leaves its door, long white whips searching in great slow arcs; stalks at you, tall, and will not give way",
+   "always": {"paddle": 0.0},
+   "acts": {
+    "loom": {"w": 6, "s": [5.0, 9.0], "do": {}},
+    "stalk": {"w": 3, "s": [2.2, 4.0], "way": "ahead", "v": [0.28, 0.42], "turn": [10, 60]},
+    "backs": {"w": 1.5, "s": [1.6, 2.6], "way": "back", "v": [0.25, 0.35], "turn": [0, 30]},
+    "warn": {"w": 1.6, "s": [1.8, 3.0], "do": {"defy": 0.8}},
+    "snatch": {"w": 1.8, "s": [4.0, 6.0], "do": {"pick": 1.0}},
+    "brush": {"w": 1.0, "s": [4.0, 6.0], "do": {"brush": 1.0}},
+    "square": {"w": 0, "s": [2.0, 3.2], "way": "ahead", "v": [0.3, 0.4], "do": {"defy": 1.0}, "then": "hold"},
+    "hold": {"w": 0, "s": [2.5, 4.0], "do": {"defy": 0.9}},
+    "flee": {"w": 0, "s": [0.1, 0.1], "flip": [1, 2], "push": 6, "then": "stand"},
+    "stand": {"w": 0, "s": [2.0, 3.0], "do": {"defy": 1.0}, "hold": 1}},
+   "says": {"her": {"act": "square", "faces": true, "near": 0.45, "sees": 1.5, "shy": 0.7, "rush": 1.9, "hides": 2.5}, "rival": {"act": "square", "faces": true}, "food": {"act": "snatch"}, "fright": {"act": "flee"}, "after": "warn"},
+   "body": {"arms": [0.35, 0.10, 0.05], "step": {"step_s": 0.24, "lift": 0.22, "reach": 0.34}, "tread": 0.018, "brisk": {"arm": 8, "hand": 16, "jaw": 30}, "defy": [0.45, 0.60, 0.05], "whips": {"amp": 0.15, "hz": 0.10, "wide": 0.45, "lag": 0.16}, "pick": {"s": 1.25, "ahead": 0.50, "wide": 0.25, "bow": 0.08}, "eyes": 0.3, "low": 0.12, "swim": {"hz": 3.6}}},
+  "harlequin_shrimp": {
+   "is": "the shy nobleman: one step and a stop, rocks before the next, lifts its painted shields by turns as if to music, feelers flicking; hides behind them and peeks",
+   "always": {"flick": 1.0},
+   "acts": {
+    "parade": {"w": 4, "s": [4.0, 7.0], "way": "ahead", "v": [0.55, 0.75], "pulse": 1.25, "turn": [10, 70], "do": {"paddle": 0.55}},
+    "salute": {"w": 4, "s": [4.0, 7.0], "do": {"paddle": 1.0}},
+    "feast": {"w": 2.4, "s": [5.0, 8.0], "do": {"tug": 1.0}},
+    "comb": {"w": 1.0, "s": [3.2, 3.5], "do": {"comb": 1.0}},
+    "shield": {"w": 0, "s": [2.0, 3.5], "do": {"cower": 0.65}, "then": "peek"},
+    "peek": {"w": 0, "s": [2.0, 3.5], "do": {"curious": 0.8, "paddle": 0.35}},
+    "flee": {"w": 0, "s": [1.2, 1.8], "way": "back", "v": [0.9, 1.0], "do": {"cower": 0.7}, "then": "hide"},
+    "hide": {"w": 0, "s": [2.5, 4.0], "do": {"cower": 1.0}, "hold": 1}},
+   "says": {"her": {"act": "shield", "faces": true, "near": 0.6, "sees": 1.7, "shy": 1.5, "rush": 1.4, "hides": 6.0}, "rival": {"act": "salute", "faces": true}, "food": {"act": "feast"}, "fright": {"act": "flee", "faces": true}, "after": "peek"},
+   "body": {"step": {"step_s": 0.20, "lift": 0.34, "reach": 0.27}, "tread": 0.020, "brisk": {"arm": 11, "hand": 20, "jaw": 24}, "paddle": {"hz": 0.34, "up": 0.34}, "whips": {"amp": 0.06, "hz": 0.16}, "eyes": 0.45, "low": 0.24, "swim": {"hz": 3.2}}},
+  "boxer_crab": {
+   "is": "the brave little boxer: dashes sideways, stops dead, waves its pom-poms, twitches, dashes back; the nearer you come the taller it stands, and it hits first",
+   "acts": {
+    "dash": {"w": 4, "s": [0.45, 1.0], "way": "side", "v": [0.8, 1.0], "alt": 1, "up": 0.05, "turn": [0, 40], "then": "freeze"},
+    "freeze": {"w": 0, "s": [0.7, 1.5], "do": {}},
+    "wave": {"w": 4, "s": [4.0, 7.0], "do": {"wave": 1.0}},
+    "twitch": {"w": 2.6, "s": [4.0, 6.5], "do": {"twitch": 1.0}},
+    "mop": {"w": 2.2, "s": [5.6, 5.8], "do": {"mop": 1.0}},
+    "wipe": {"w": 1.4, "s": [4.7, 4.9], "do": {"wipe": 1.0}},
+    "box": {"w": 0, "s": [3.0, 4.5], "do": {"defy": 0.7, "punch": 1.0}},
+    "duel": {"w": 0, "s": [0.5, 0.9], "way": "side", "v": [0.7, 0.9], "alt": 1, "up": 0.05, "do": {"defy": 0.6}, "then": "box"},
+    "flee": {"w": 0, "s": [0.7, 1.1], "way": "side", "v": [1.0, 1.0], "up": 0.04, "do": {"cower": 0.4}, "then": "crouch"},
+    "crouch": {"w": 0, "s": [1.8, 3.0], "do": {"cower": 1.0}, "hold": 1}},
+   "says": {"her": {"act": "duel", "faces": true, "near": 0.5, "sees": 1.4, "shy": 0.9, "rush": 1.8, "hides": 3.0}, "rival": {"act": "duel", "faces": true}, "food": {"act": "mop"}, "fright": {"act": "flee"}, "after": "twitch"},
+   "body": {"step": {"step_s": 0.075, "lift": 0.15, "reach": 0.18}, "tread": 0.012, "brisk": {"arm": 26, "hand": 24}, "defy": [0.20, 0.32, -0.10], "whips": {"amp": 0.14, "hz": 0.5}, "eyes": 0.7, "low": 0.22}},
+  "porcelain_crab": {
+   "is": "the homebody at its nets: sits flat for minutes and fishes the water with two fans, hand over hand; shuffles a finger's width, sits again; when you come its eyes sink first, then it slips round to the far side",
+   "acts": {
+    "fish": {"w": 6, "s": [7.0, 12.0], "do": {"fan": 1.0}},
+    "shuffle": {"w": 1.6, "s": [0.7, 1.3], "way": "side", "v": [0.25, 0.4], "turn": [5, 40], "do": {"fan": 0.0}},
+    "gape": {"w": 1.0, "s": [2.5, 4.0], "do": {"gape": 1.0, "fan": 0.0}},
+    "wipe": {"w": 1.0, "s": [2.3, 2.5], "do": {"wipe": 1.0}},
+    "watch": {"w": 0, "s": [2.0, 3.5], "do": {"curious": 0.4}},
+    "slip": {"w": 0, "s": [0.8, 1.3], "way": "round", "v": [0.7, 0.9], "up": 0.06, "do": {"cower": 0.5}, "then": "flat"},
+    "flat": {"w": 0, "s": [2.5, 4.5], "do": {"cower": 1.0}, "hold": 1, "then": "watch"}},
+   "says": {"her": {"act": "slip", "faces": true, "sees": 1.0, "shy": 1.4, "rush": 1.2, "hides": 6.0}, "rival": {"act": "gape", "faces": true}, "food": {"act": "fish"}, "fright": {"act": "slip"}, "after": "fish"},
+   "body": {"step": {"step_s": 0.10, "lift": 0.09, "reach": 0.16}, "tread": 0.006, "brisk": {"arm": 14, "hand": 20}, "defy": [0.15, 0.22, -0.05], "fan_hz": 0.95, "fan_turns": true, "whips": {"amp": 0.10, "hz": 0.25}, "eyes": 0.6, "low": 0.10}}
+ }
+}
