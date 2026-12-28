@@ -34429,9 +34429,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "9f155038263a34cc95c3aab0a3e8a977",
-   "bytes": 12122272,
-   "store": "project files assets/girl/light_r19.tar",
+   "md5": "58b9df116f5028441e8cb20cc63adc1f",
+   "bytes": 12992544,
+   "store": "project files assets/girl/light_r20.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
@@ -34464,10 +34464,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "6feef215cf00d15f776c641355b8e619",
-   "bytes": 1603266,
-   "store": "project files assets/girl/light_r13.tar",
-   "built_by": "engine/godot/tools/girl_light (README.md)"
+   "md5": "a9b43aad680f8f6c0a657ae8e9b33b53",
+   "bytes": 1603207,
+   "store": "project files assets/girl/light_r20.tar",
+   "built_by": "engine/godot/tools/girl_light, then suit_fine/folds.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
