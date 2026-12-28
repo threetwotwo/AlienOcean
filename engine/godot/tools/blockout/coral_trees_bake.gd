@@ -18,7 +18,12 @@ func _initialize() -> void:
 			for k in ni: fs[k] = v[arr[Mesh.ARRAY_INDEX][k]]
 			var c := ConcavePolygonShape3D.new(); c.backface_collision = true; c.set_faces(fs); ResourceSaver.save(c, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
 		else:
-			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own); im.generate_lods(25.0, 60.0, [])
+			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own); var plain := from.path_join(name_ + ".stone"); var painted: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			if FileAccess.file_exists(plain): arr[Mesh.ARRAY_COLOR] = FileAccess.get_file_as_bytes(plain).to_color_array(); im.clear(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own)      # a tinted wall (tools/reef/kit/wall_moss.py): its coarser levels are chosen by the stone's own colours, else the paint held them back and a far wall cost more
+			im.generate_lods(120.0 if name_.begins_with("solid") else 25.0, 60.0, [])      # (a broken edge has a point for each side: kept apart they stopped the coarser levels early)
+			if FileAccess.file_exists(plain):
+				var far := {}; for q in im.get_surface_lod_count(0): far[im.get_surface_lod_size(0, q)] = im.get_surface_lod_indices(0, q)
+				arr[Mesh.ARRAY_COLOR] = painted; im.clear(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], far, null, "tree", own)
 			var m := im.get_mesh(); var l := []
 			for q in im.get_surface_lod_count(0): l.append(im.get_surface_lod_indices(0, q).size() / 3)
 			print("BAKED ", name_, " ", ni / 3, " levels ", l)

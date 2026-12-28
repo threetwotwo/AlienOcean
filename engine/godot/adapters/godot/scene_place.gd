@@ -50,6 +50,7 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part and d.has("reef") and OS.get_environment("AO_BESIDE_REEF") != "0": var own_ := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own_      # what grows on this part's own rocks (kit/moss.py); AO_BESIDE_REEF=0 leaves it out, to time it
+	KeptShade.take.call_deferred(self)
 	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
@@ -142,7 +143,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
-	if wide > ISLAND and at_side_of == null:      # (the big rocks beside the calm garden wait for Gary's yes on PR 809, which shows them so)
+	if wide > ISLAND:
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
 		skin.set_shader_parameter("wide_pits", stone_pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, stone_pits))
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))

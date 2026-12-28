@@ -52,6 +52,7 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
   if [ $st = 0 ]; then lines+=("PASS $name ($((SECONDS - t0)) s)"); else lines+=("FAIL $name ($((SECONDS - t0)) s): $(grep -E "FAIL|NOT CAUGHT" "$OUT/$name.txt" | head -3 | tr '\n' ' ' | cut -c1-300)"); rc=1; fi
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
+suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
@@ -64,6 +65,7 @@ suite sun_width env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering
 suite sun_width_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL W1"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_width.gd -- --fault
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
+suite kept_shade env GODOT="$G" bash tests/run_kept_shade.sh
 suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
 suite ground_split_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL GS7"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd -- --fault cold
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd
@@ -112,6 +114,7 @@ suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"
 # a close fish wears the maps made for it, not the school's under the same name (28 Dec: the inside of an open mouth came out black)
 suite near_maps "$G" --headless --path . --script res://tests/test_near_maps.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
+suite film_room $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_film_room.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
 suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh
 suite reef_cast $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_cast.gd
@@ -143,13 +146,16 @@ suite aquarium env OUT="$OUT" bash tests/run_aquarium.sh 1800
 suite lagoon_reef env GODOT="$G" bash tests/run_lagoon_reef.sh
 suite made_vs_drawn env OUT="$OUT" bash tests/run_made_vs_drawn.sh
 suite sandboxes python3 sandboxes/sandbox_check.py
+# every wall and stone tile a place's record names is in the lock (28 Dec: a merge dropped the First Cave's stone), and the check sees it when one is not
+suite place_files python3 tests/place_files.py
+suite place_files_fault bash -c "! python3 tests/place_files.py --fault"
 # No silent asset fallbacks (test thread, 20 Dec; girl thread PR 388 found the drawn run judging the stand-in body when
 # girl_body.glb was missing). A suite can pass while drawing a stand-in, so the night fails when (a) fetch_assets could not
 # supply every locked file, or (b) any suite's log shows a referenced asset failing to load or the game's own "missing"
 # warnings (TestLevel folder, body_model, SeaSpray, creature_school_mesh, world_textures). 20 Dec night: reef cells named 3
 # meshes the lock never had; fetch_assets said 0 missing, only the logs showed it. Planted faults and stand-in tests don't
 # print these lines (checked on the 20 Dec logs).
-ASSET_RE='Failed loading resource: res://assets/|TestLevel: asset folder missing|body_model: .* missing|SeaSpray: .* missing|creature_school_mesh: .* which is missing|WARNING: missing '
+ASSET_RE='Failed loading resource: res://assets/|Error opening file .res://assets/[^ ]*[.](png|jpg)|TestLevel: asset folder missing|body_model: .* missing|SeaSpray: .* missing|creature_school_mesh: .* which is missing|WARNING: missing '
 miss=$(grep -rhoE "($ASSET_RE)[^ ;)]*" "$OUT" --include='*.txt' --include='*.log' 2>/dev/null | sed -E 's/_l[0-9]+\.res/_l*.res/' | sort | uniq -c | sort -rn)
 if [ "$ASSETS_OK" = 0 ] || [ -n "$miss" ]; then
   rc=1; lines+=("FAIL assets_used: $([ "$ASSETS_OK" = 0 ] && echo "fetch_assets: $(tail -1 "$OUT/assets.txt") ")$(echo "$miss" | head -3 | sed -E 's/^ *([0-9]+) /\1x /' | tr '\n' ' ' | cut -c1-300)")

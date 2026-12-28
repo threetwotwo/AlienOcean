@@ -81,7 +81,7 @@ void fragment() {
 	BACKLIGHT = c * col_through * through_k * mix(0.7, 1.0, smoothstep(0.45, 1.0, h01));   // the thin end lets the light through, the thick foot less
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_sun_at(z);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
@@ -90,7 +90,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
+	vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on
 	float w = clamp((abs(nl) + 0.36) / 1.36, 0.0, 1.0);
 	DIFFUSE_LIGHT += lit_ * w * same;
