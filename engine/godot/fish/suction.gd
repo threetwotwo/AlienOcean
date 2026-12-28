@@ -36,6 +36,7 @@ func _bite_node(k: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new(); rng.seed = 4021 + k
 	for i in SPECKS: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), (i + 0.5) / SPECKS))
 	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.top_level = true
+	n.layers = SeaFloorMap.EYE_ONLY      # grains are the eye's: held at a pixel's width at least, they were metre wide discs in the map of movers' shadows, 40 m up and 3 cm a pixel, and each bite put the ground in the shade
 	var m := ShaderMaterial.new(); m.shader = SHADER; n.material_override = m; n.visible = false; add_child(n)
 	return {"node": n, "mat": m, "fish": -1, "seen": 0.0, "since_out": -1.0, "v": Vector3.ZERO, "sink": Vector3.ZERO, "took": 0.0, "far": 1.0, "id": -1, "dusty": false}
 

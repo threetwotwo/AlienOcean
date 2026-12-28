@@ -103,4 +103,7 @@ func _judge() -> void:
 	ok("E6", not bumps.is_empty() and bumps.values().all(func(q): return q[0] >= 3 and q[1] <= 500.0 and q[2] <= 4.0) and bumped <= 500.0, "over corals: at least 3 bites in a minute, its head inside a coral for at most 4 %% of the time, and it never turns faster than 500 degrees a second, not even when it bumps into a slope (%.0f): %s" % [bumped, bumps])
 	var j := 0.0; for n in jump: j = maxf(j, jump[n])
 	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
+	var su = load("res://fish/suction.gd").new(); var cl = su.Cloud.new(); su._bite_node(0); su.add_child(cl); SeaFloorMap.mark_mover(su); var stray := 0
+	for q: Node in su.get_children(): stray |= (q as GeometryInstance3D).layers & ~SeaFloorMap.EYE_ONLY
+	ok("E7", stray == 0, "grains and dust are drawn for the eye alone, not into the maps of shade and of the floor (else each bite puts the ground in the shade); other layers: %d" % stray); su.free()
 	quit(0 if bad == 0 else 1)

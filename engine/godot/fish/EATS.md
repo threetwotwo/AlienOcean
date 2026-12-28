@@ -20,10 +20,15 @@ Off: `AO_EATS=0`. A species without a record bites as before. Stories that move 
 | E4 | no mouth jumps | 9 BL/s (ESTIMATE) |
 | E5 | before a rock face over deep water it bites the face and does not sink past it | 3 bites a minute, 3 BL |
 | E6 | over corals it still finds its bites and nothing it bumps into turns it about at once | 3 bites a minute, 500 degrees/s, head inside a coral 4 % of the time (before: up to 6.5) |
+| E7 | grains and dust are drawn for the eye alone, never into the maps of shade and floor | no other layer |
 | F1, F2 | movement still names every species (`tests/test_gaits.gd`) | as in GAIT.md |
 | blind | a fresh eye tells from the films which fish does what | all |
 
 Planted: `--fault same` (all bite as the snapper), `--fault air` (nobody swims down to its food).
+
+## Films
+
+`tools/fish_eats.gd` (its head says how; DRY=1 = a run without pictures that says how often the head is hidden, seen from the side, what is bitten). Places in the calm lagoon, `STAGE=key R=8 REEF=1`: sand `-0.6,1.2,0.9~0.6` (snapper, SEED 1), old rock `w24.4,1.2,13.0~0.3` (wrasse SEED 3, two surgeonfish SEED 2), open water by the reef `w19.45,1.95,18.4~0.3` (four sergeant majors, SEED 3 whole, 4 face).
 
 ## What Gary would notice first
 
