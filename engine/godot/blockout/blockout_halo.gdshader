@@ -1,5 +1,6 @@
 // Blockout halo 0.1.0 (ecosystem thread, 28 Dec 2026): the glow that the water itself takes on round a small living light: a soft disc that always faces the eye,
 // as bright as INSTANCE_CUSTOM.r says (0 dark .. 1), in the camera's units: the same by day and in the dark.
+// It is drawn after the underwater view (render_priority 2) and so takes the water's dimming here.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_add, depth_draw_never, cull_disabled;
 #include "res://look/water_physics.gdshaderinc"
@@ -13,5 +14,5 @@ void vertex() {
 	PORT_VIEW(wp);
 }
 void fragment() {
-	float d = length(UV - 0.5) * 2.0; float f = max(0.0, 1.0 - d); ALBEDO = cool * k * strength * 0.5 * f * f;      // (the light itself is the fish's own, creature_school organ_glow; an unshaded colour is in the camera's units already)
+	float d = length(UV - 0.5) * 2.0; float f = max(0.0, 1.0 - d); float len = length(VERTEX); ALBEDO = cool * k * strength * 0.5 * f * f * exp(-w_c_eye() * len);      // (the light itself is the fish's own, creature_school organ_glow; an unshaded colour is in the camera's units already)
 }

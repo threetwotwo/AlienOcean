@@ -39,9 +39,9 @@ func _ready() -> void:
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
 
-## The water round each light glows a little.
+## The water round each light glows a little. Drawn after the underwater view, which repaints the whole screen: before 28 Dec the glow was gone whenever the eye stood outside the room's box.
 func _glow() -> void:
-	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_halo.gdshader"); var q := QuadMesh.new(); q.size = Vector2.ONE; _halo = _many(q, m, lamps.n * 2, true)
+	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_halo.gdshader"); m.render_priority = 2; var q := QuadMesh.new(); q.size = Vector2.ONE; _halo = _many(q, m, lamps.n * 2, true)
 func _halos() -> void:
 	if _organ == Vector3.ZERO:
 		for mm: MeshInstance3D in school.find_children("*", "MeshInstance3D", true, false): mm.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
