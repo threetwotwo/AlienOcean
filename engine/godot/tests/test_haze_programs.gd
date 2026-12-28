@@ -81,7 +81,7 @@ func _ball() -> bool:
 		if step == 8: seen.append(root.get_texture().get_image().get_data()); RenderingServer.global_shader_parameter_set("ship_lens", Vector4.ZERO)
 		if step < 12: return false
 		seen.append(root.get_texture().get_image().get_data()); _free(); var most := 0; var bent := 0
-		for b in seen[0].size(): most = maxi(most, absi(seen[0][b] - seen[1][b])); bent += int(absi(seen[1][b] - seen[2][b]) > 8)
+		for b in seen[0].size(): most = maxi(most, absi(seen[0][b] - seen[1][b])); bent += int(absi(seen[1][b] - seen[2][b]) > 2)      # (time stands still: without a ball not one value differs. At 8 the count hung on how strong the light is: softer rays took it from over 500 to 288)
 		if most > 1 or p.z < 0.0 and bent < 500: wrong.append("%s: the two differ by up to %d, %d values bent" % [p, most, bent])
 		said.append("%d" % bent)
 	step = 0; i += 1

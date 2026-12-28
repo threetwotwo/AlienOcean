@@ -1,4 +1,4 @@
-## Splash and wake, the game's side (core/m40_splash/PASS.md SP4 to SP8, SP10): godot --headless --path . --script res://tests/test_splash.gd [-- --fault late|bell|soft]
+## Splash and wake, the game's side (core/m40_splash/PASS.md SP4 to SP8, SP10): godot --headless --path . --script res://tests/test_splash.gd [-- --fault late|bell|soft|steep]
 ## The water's own waves: tests/test_touch_pool.gd. The picture: tools/splash_lab.gd, tools/bubble_girl.gd CAM=air.
 extends SceneTree
 var bad := 0; var fault := ""; var spent := Vector2.ZERO      # us of the last _go: all its ticks, the dearest one
@@ -54,7 +54,7 @@ func _rim(s: SeaTouch) -> PackedFloat32Array:
 	return o
 
 func _initialize() -> void:
-	for a in OS.get_cmdline_user_args(): if a in ["late", "bell", "soft"]: fault = a
+	for a in OS.get_cmdline_user_args(): if a in ["late", "bell", "soft", "steep"]: fault = a
 	_run.call_deferred()
 func _run() -> void:
 	# SP4: every row leaves from a part that is in the surface then, within 3 cm of its edge
@@ -94,6 +94,22 @@ func _run() -> void:
 	# ST4: a big ship in a storm never takes back a row whose water still flies
 	s = _hull(); var lost := 0; for m in range(SeaTouch.ROWS, s.log.size()): if s.log[m].t - s.log[m - SeaTouch.ROWS].t < SplashFlight.life(s.log[m - SeaTouch.ROWS].u) * 0.8: lost += 1
 	_say("ST4", s.log.size() > 60 and lost < 0.02 * s.log.size(), "a hull of 62 m in waves of 10 m throws %d rows in 20 s, %d of them taken back in the air" % [s.log.size(), lost]); s.free()
+	# ST6, ST9: the storm's waves are as steep as real ones get and no steeper, and break about as often as the grown sea of the same wind; every other sea keeps the law it had
+	var st := SeaSpectrum.derive(SeaSpectrum.young_storm(11, 40.0)); var hs_: float = SeaSpectrum.moments(st).hs; var far_ := 1.5613 * pow(st.p1.x, 2.0) if "p1" in st and st.p1 is Vector4 else 1.5613 * pow(float(SeaSpectrum.young_storm(11, 40.0).swell_tp), 2.0); var fc := SeaSpectrum.foam_consts(st); var plain := SeaSpectrum.foam_consts(SeaSpectrum.derive(SeaSpectrum.beaufort(11)))
+	if fault == "steep": hs_ *= 1.4
+	_say("ST6", hs_ > 11.0 and hs_ < 12.5 and hs_ / far_ < 0.0675 and hs_ / far_ > 0.055, "force 11: %.1f m high, %.0f m from crest to crest, 1 in %.0f" % [hs_, far_, far_ / hs_]); _say("ST9", fc.jt < plain.jt - 0.02, "the steeper sea's bar for breaking is %.2f, the grown one's %.2f" % [fc.jt, plain.jt])
+	# ST13: what floats in a moving sea is washed and leaves foam, in still water it leaves none
+	var fed := []
+	for high: float in [0.0, 0.8]:
+		s = _touch(4); var sum_ := 0.0; var tt := [0.0]
+		var w := func(x: float, _z: float) -> float: return high * sin(TAU * (tt[0] / 6.0 - x / 56.0))
+		for k in 720:
+			tt[0] = k / 60.0; s.move("b", PackedVector3Array([Vector3(0, w.call(0.0, 0.0), 0)]), PackedFloat32Array([1.3]), PackedFloat32Array([4.0]), 1.0 / 60.0, tt[0], w)
+			for q in s._whites: sum_ += q[2]
+			s._whites.clear()
+			s.tick(1.0 / 60.0, tt[0])
+		fed.append(sum_); s.free()
+	_say("ST13", fed[0] == 0.0 and fed[1] > 3.0, "a buoy in still water makes %.1f of foam in 12 s, in waves of 1.6 m %.1f" % fed)
 	# SP16: her leap with her jets full (up at 5 m/s, 15.5 m/s2 as her motor has it), the most she can do: every row lives until it is down, and it throws more than a leap from a plain swim
 	var tall := []; lost = 0
 	for up: float in [3.4, 5.0]:
