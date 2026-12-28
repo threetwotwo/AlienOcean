@@ -28,7 +28,7 @@ def curve(pts):
 
 class Surface:
     """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name or an array of names, weight), ...]; paint(P, u, v) -> (colour, relief height);
-    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; soft = what one looks through (near by it is drawn with the hairs): True, flesh; 'glass', a clear wall with something in it; 'stem', a clear limb; 'cloud', a body that thins out toward its rim; ball = (middle, way it looks) of an eye"""
+    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; soft = what one looks through (near by it is drawn with the hairs): True, flesh; 'glass', a clear wall with something in it; 'stem', a clear limb; 'cloud', a body that thins out toward its rim; 'flesh', one that stays whole up to its rim; ball = (middle, way it looks) of an eye"""
     def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False, ball=None, soft=False):
         s.soft = soft; s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear, s.ball = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear, ball      # clear: a window into the body (the shader looks inside it)
         P = f(*np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 49), indexing='ij')); s.high = np.linalg.norm(np.diff(P, axis=0), axis=-1).sum(0).max(); s.wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).sum(1).max() * .5 / (1 - inner)
@@ -218,8 +218,8 @@ def build(surfs, bones, R, W, H, k, far=False):
         if s.eye is not None:
             c[:, 2] = s.eye(U_, V_).ravel()
             if s.ball: p2 = np.stack([s.ball[2](p) if len(s.ball) > 2 else unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
-        see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
-        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
+        see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud', 'flesh'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
+        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'flesh': .90, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
         if isinstance(s.bone, tuple):      # (names, knots): a soft skin over a chain of joints, bending over a short stretch at each knot (u)
             nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])
