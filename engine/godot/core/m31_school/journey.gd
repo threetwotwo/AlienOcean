@@ -17,10 +17,10 @@ static func record(asset: String) -> Dictionary:
 class Act:
 	extends RefCounted
 	var name := ""; var w := 1.0; var s := Vector2.ONE; var v := Vector2.ZERO; var turn := Vector2.ZERO; var pitch := Vector2.ZERO; var roll := Vector2.ZERO; var lift := Vector2.ZERO
-	var way := 0; var then := -1; var near := 0.0; var alt := false; var sits := false; var fade := 0.0; var up := -1.0; var nip := 0; var reach := false
+	var way := 0; var then := -1; var near := 0.0; var alt := false; var sits := false; var fade := 0.0; var up := -1.0; var nip := 0; var reach := false; var spines := false
 	func _init(n: String, d: Dictionary, names: Array) -> void:
 		name = n; w = float(d.w); s = _v(d.s); v = _v(d.v); turn = _v(d.get("turn", [0, 0])) * (PI / 180.0); pitch = _v(d.get("pitch", [0, 0])) * (PI / 180.0); roll = _v(d.get("roll", [0, 0])) * (PI / 180.0); lift = _v(d.get("lift", [0, 0]))
-		way = ["", "bob", "arc"].find(d.get("way", "")); then = names.find(d.get("then", "")); near = float(d.get("near", 0.0)); alt = d.has("alt"); sits = d.has("sits"); fade = float(d.get("fade", 0.0)); up = float(d.get("up", -1.0)); nip = int(d.get("nip", 0)); reach = d.has("reach")
+		way = ["", "bob", "arc"].find(d.get("way", "")); then = names.find(d.get("then", "")); near = float(d.get("near", 0.0)); alt = d.has("alt"); sits = d.has("sits"); fade = float(d.get("fade", 0.0)); up = float(d.get("up", -1.0)); nip = int(d.get("nip", 0)); reach = d.has("reach"); spines = d.has("spines")
 	static func _v(q: Array) -> Vector2: return Vector2(q[0], q[1])
 
 const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
@@ -79,6 +79,9 @@ func _next(i: int, near: float, pull: float) -> void:
 	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; reach[i] = 1 if a.reach else 0; sit[i] = 1 if a.sits else 0
 	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
 	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
+
+## Its back fin stands up (a foxface that takes a look round).
+func spines(i: int) -> bool: return acts[act[i]].spines
 
 ## Fish i, `dt` further on. now_v: how fast it goes; near: how far floor or rock is (BL); pull: how hard its home, its school and the rocks would turn it, + to its left. How much it turns is
 ## its own; which way, they say: a wrasse that swerves near the end of its home swerves back, and a turn that would part a fish from its school is not swum out.

@@ -23,6 +23,8 @@ var _s_hz := Vector3.ZERO; var _s_deg := 0.0; var _s_rest := 0.0; var _s_until :
 var _r_hz := Vector3.ZERO; var _r_deg := 0.0; var _r_until := Vector2(1e3, 2e3)
 var _heave := 0.0; var _nod := 0.0; var _waddle := 0.0; var _wobble := 0.0; var _rock := Vector2.ZERO; var _peck := Vector2.ZERO
 var _lift_deg := 10.0; var _f_rec := 2.0; var _c := 1.0; var _u_rec := 1.2; var _u_min := 1.45
+var up := PackedFloat64Array()      # 0 .. 1: its back fin stands up; `raise` = it is to (school_node.gd, from its journey)
+var raise := PackedByteArray()
 var _need := PackedFloat64Array(); var _tail := PackedFloat64Array(); var _power := PackedFloat64Array(); var _oar := PackedFloat64Array(); var _on := PackedFloat64Array(); var _stop := PackedFloat64Array()
 var _ray := PackedFloat64Array(); var _ray_p := PackedFloat64Array(); var _own := PackedFloat64Array(); var _nose := PackedFloat64Array(); var _t := PackedFloat64Array()
 
@@ -38,14 +40,15 @@ func _init(b: Dictionary, swim: Dictionary, n: int, seed_ := 1) -> void:
 	if b.has("peck"): _peck = Vector2(deg_to_rad(b.peck[0]), b.peck[1])
 	var st = swim.get("head_motion", {}).get("fan_strokes", swim.get("fan_strokes", {})); if st is Dictionary: _lift_deg = maxf(float(st.get("pectoral", {}).get("lift_deg", 10.0)), 1.0)
 	var law: Dictionary = swim.get("beat_law", {}); _f_rec = float(law.get("f_rec_Hz", 2.0)); _c = float(law.get("c_BLps", 1.0)); _u_rec = float(law.get("U_rec_BLps", 1.2)); _u_min = float(swim.get("steady", {}).get("U_min_BLps", 1.0))
-	for a in [_need, _tail, _power, _oar, _on, _stop, _ray, _ray_p, _own, _nose, _t]: a.resize(n)
+	for a in [_need, _tail, _power, _oar, _on, _stop, _ray, _ray_p, _own, _nose, _t, up]: a.resize(n)
+	raise.resize(n)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0); _ray[i] = TAU * fposmod(i * 0.382 + 0.1, 1.0); _own[i] = TAU * fposmod(i * 0.754877, 1.0); _t[i] = fposmod(i * 0.569, 1.0) * 10.0
 
 ## Fish i for dt seconds: v = its speed, gain = how fast that grows (BL/s2), rate = its own pace (about 1), st = how frightened, nose = how far its journey has it tipped (rad).
 ## Returns how far its tail's beat goes on (rad), the speed its wave is drawn for, how wide it swings (x the export's own).
 func move(i: int, dt: float, v: float, gain: float, rate: float, st: float, nose: float) -> Vector3:
 	var push := gain + DRAG * v * absf(v); if v < 0.0: push = -push
-	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * (1.0 - exp(-dt * 14.0)); var need := _need[i]; _t[i] += dt; _nose[i] = nose
+	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * (1.0 - exp(-dt * 14.0)); var need := _need[i]; _t[i] += dt; _nose[i] = nose; up[i] += (raise[i] - up[i]) * (1.0 - exp(-dt * 9.0))
 	var u := absf(v); var q := smoothstep(_at.x, _at.y, maxf(v, 0.0)); var share := lerpf(lerpf(_share.x, _share.y, q), 1.0, clampf(2.0 * st, 0.0, 1.0)); if v < -0.05: share = 0.0
 	var a := clampf(need * share * _amp * (1.0 + 0.5 * st), _rest, _most); _tail[i] += (a - _tail[i]) * (1.0 - exp(-dt * 12.0))
 	var on := (1.0 - smoothstep(_s_until.x, _s_until.y, v)) * (0.0 if _held else 1.0); _on[i] += (on - _on[i]) * (1.0 - exp(-dt * 7.0))
@@ -89,14 +92,15 @@ func tips(i: int) -> Vector2:
 ## How high a wing stands (rad, + = up).
 func wings(i: int) -> float: return deg_to_rad(0.5 * _s_deg) * _on[i] * _power[i] * cos(_turned(_oar[i])) if wing else 0.0
 ## How far it stands on its side fins when it sits (strokes of the maker's clip).
-var prop: float: get: return _prop / _lift_deg
+func props() -> float: return _prop / _lift_deg
 var _prop := 42.0         # ESTIMATE (deg)
 ## The wave on the soft back fin and the belly's: how far a ray leans (rad), where the wave stands (rad).
 func rays(i: int) -> Vector2: return Vector2(deg_to_rad(_r_deg) * _ray_p[i], _ray[i]) if waves > 0.0 else Vector2.ZERO
 ## How a stroke rolls it (rad): it goes over to the side whose fin pushes.
 func wobble(i: int) -> float: return _wobble * _on[i] * minf(_power[i], 1.0) * sin(TAU * _oar[i] + 0.8)
 ## The back (spiny, soft), belly and tail fins as this species carries them; w = as any fish would; sit = how far it is seated: the belly fin lies down under it.
-func carried(w: Color, sit := 0.0) -> Color:
+func carried(w: Color, sit := 0.0, raised := 0.0) -> Color:
+	if raised > 0.01: w.r = lerpf(w.r, -0.5, raised); w.g = lerpf(w.g, -0.15, raised); w.b = lerpf(w.b, -0.1, raised)
 	if sit > 0.0: w.b = lerpf(w.b, 0.75, sit); w.a = lerpf(w.a, 0.45, sit)
 	if fold.is_empty(): return w
 	return Color(w.r, fold.get("soft", w.g), fold.get("belly", w.b), fold.get("tail", w.a))

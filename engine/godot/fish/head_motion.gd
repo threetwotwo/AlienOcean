@@ -280,7 +280,7 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 	if mood.feels(i) != "":      # held out or clapped to the body, and rowing harder or hardly
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
 	var sit := sits[i] if i < sits.size() else 0.0
-	if sit > 0.0: var prop: float = SIT_SIDE if gait == null else gait.prop; l = lerpf(l, prop, sit); r = lerpf(r, prop, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
+	if sit > 0.0: var prop: float = SIT_SIDE if gait == null else gait.props(); l = lerpf(l, prop, sit); r = lerpf(r, prop, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
 	var c := 1.0 - _clap[i]; return Color(l * c, r * c, lerpf(flick, 0.8, slow) * c, lerpf(flick, 1.0, slow) * c)
 
 ## wings: how high the two stand when they beat as wings (rad, + = up; fish/gait.gd): it rides with the pelvics' number.
@@ -304,7 +304,7 @@ func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	if data.is_empty(): return Color(0, 0, 0, 0)
 	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
 	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn
-	if gait != null: w = gait.carried(w, sits[i] if i < sits.size() else 0.0)
+	if gait != null: w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i])
 	_rest[i] = w; return _fold[i]
 
 func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)

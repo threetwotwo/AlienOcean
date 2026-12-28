@@ -6,7 +6,7 @@ extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
 const Journey := preload("res://core/m31_school/journey.gd")
-const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper"]
+const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface"]
 const BODY := "acanthurus_triostegus_nemo"
 static var AO_OFF := OS.get_environment("AO_GAIT") == "0"
 const DT := 1.0 / 48.0; const CLIP := 12.0; const CLIPS := 5
@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 func _build() -> void:
 	var s = School.new(); s.species_id = only[at]; s.wears = BODY; s.count = 1; s.seed_ = 11 + 7 * seed_ + 31 * at; s.threaded = false; s.home_radius_m = 0.0; s.process_mode = Node.PROCESS_MODE_DISABLED; tank = Node3D.new(); root.add_child(tank); root.add_child(s); school = s
-	var bl: float = s.sim.bl; s.sim.p.R_home = 3.0; s.sim.p.depth_lo = 0.45; s.sim.p.depth_hi = 1.9; s.sim.x[0] *= 0.3; s.sim.x_prev = s.sim.x.duplicate()
+	var bl: float = s.sim.bl; s.sim.p.R_home = 6.0; s.sim.p.depth_lo = 0.45; s.sim.p.depth_hi = 1.9; s.sim.x[0] *= 0.3; s.sim.x_prev = s.sim.x.duplicate()
 	var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, -1.45 * bl, 0); g.add_child(c); tank.add_child(g); from = Engine.get_physics_frames()
 
 func _process(_d: float) -> bool:

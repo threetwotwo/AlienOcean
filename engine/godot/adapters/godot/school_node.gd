@@ -377,7 +377,7 @@ func _collect() -> void:
 
 var _d_nose := PackedFloat32Array()     # how far each fish's journey has it tipped (rad, + = nose up)
 func _take_snapshot() -> void:
-	if _d_nose.size() == sim.N: for i in sim.N: _d_nose[i] = sim.go.pitch[i]; rolls[i] = sim.go.roll[i]; sits[i] = sim.go.seated[i]
+	if _d_nose.size() == sim.N: for i in sim.N: _d_nose[i] = sim.go.pitch[i]; rolls[i] = sim.go.roll[i]; sits[i] = sim.go.seated[i]; gait.raise[i] = int(sim.go.spines(i))
 	_prev = _cur; _eprev = _ecur; _ph_prev = _ph_cur
 	_cur = _snapshot_x(); _ecur = sim.e.duplicate(); _ph_cur = sim.phase.duplicate()
 	_d_v = sim.v.duplicate(); _d_s = sim.s.duplicate(); _d_yaw = sim.yaw_rate.duplicate()
