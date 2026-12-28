@@ -139,6 +139,7 @@ func drive(dt: float, input: Dictionary) -> void:
 	sub.pos += drift * dt
 	var free := thrift and _roomy(); sub.update(dt, input, {} if free else _env)      # with no rock in reach there is nothing to push it out of
 	if free: _last = sub.pos
+	if scars_on: _scar(dt)
 	_balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift; _hold_level(dt)
 
 ## She calls it from outside (hold the companion button) and it comes by itself (core/m09_vessel/ship_comes.gd). Atlas, its eyes, passes her call on; without him it hears her itself. Again while it comes: it listens anew.
@@ -217,7 +218,9 @@ func _alone(dt: float, inp) -> void:
 	if far < NEAR: _life(n); _loose(n); _grip(false, n)
 	elif not sleeps or _naps % 8 == 0: _life(n, false)      # asleep nothing on it moves but its breath
 	_sway0 = _sway1; _sway1 = _stir(); _x0 = _x1; _naps += 1
-	if _rests() and _naps % 8 != 0: sub.vel = Vector3.ZERO; velocity = Vector3.ZERO; cradle.rests(); return      # now and then it looks if the ground is still as far away
+	if _rests() and _naps % 8 != 0:
+		if scars.fresh.size() + _limed > 0: _scar(n, false)      # the lime washes off while it lies there
+		sub.vel = Vector3.ZERO; velocity = Vector3.ZERO; cradle.rests(); return      # now and then it looks if the ground is still as far away
 	drive(n, {}); _driven = false; _x1 = frame(); global_transform = _x1; _move_hull(0.0005 if far < 8.0 else 0.08)
 func _rests() -> bool: return absf(mind.turn) < 0.004 and absf(sub.yaw_rate) < 0.002 and absf(sub.pitch_rate) < 0.002 and absf(sub.aim_yaw - sub.yaw) < 0.004 and absf(sub.aim_pitch) + absf(sub.pitch) < 0.004 and absf(sub.roll) < 0.002 and sub.vel.length_squared() < 1.6e-5 and cradle.still()
 var _hull_at := Transform3D(Basis(), Vector3.INF)
@@ -460,7 +463,9 @@ func _resolve(p: Vector3, v: Vector3, r: float) -> Dictionary:
 		var n: Vector3 = h.normal; var pen := r - (p - (h.point as Vector3)).dot(n)
 		if n.length_squared() < 0.25 or pen < 1e-4: break
 		p += n * pen; var vn := v.dot(n); out.contact = true
-		if vn < 0.0: out.impact = maxf(out.impact, -vn); v -= n * vn
+		if vn < 0.0:
+			if -vn >= out.impact: out.point = h.point; out.normal = n
+			out.impact = maxf(out.impact, -vn); v -= n * vn
 	if out.contact: out.slide_speed = v.length()
 	out.pos = p; out.vel = v
 	if r == float(sub.config.radius): _last = p
@@ -472,6 +477,54 @@ static func _scene(lod: int) -> Node3D:
 	if not FileAccess.file_exists(DIR % lod): return null
 	var d := GLTFDocument.new(); var st := GLTFState.new()
 	return d.generate_scene(st) if d.append_from_file(DIR % lod, st) == OK else null
+
+## Its scars: where it was knocked, bare metal stays (core/m09_vessel/ship_scars.gd). It is one ship, so they go with it from place to place; a saved game can keep `_lived` as it is.
+const Scars = preload("res://core/m09_vessel/ship_scars.gd"); static var scars_on := OS.get_environment("AO_SHIP_SCARS") != "0"; static var _lived := {}
+var scars = Scars.new(); var _box: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
+func _scar(dt: float, felt := true) -> void:
+	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
+	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
+		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
+		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3)): _lived[rec.id] = scars.told()
+	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
+
+## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
+func on_skin(p: Vector3, n: Vector3) -> Vector3:
+	if _skin_at.is_empty(): return p
+	for i in 2:
+		var hub := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0)
+		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.2: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
+	var best := 0.32; var at := Vector3.INF; var c := Vector3i((p / 0.25).floor())
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
+		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
+			var r := (q[0] as Vector3) - p; var gap := r.dot(n); var d := absf(gap) + 0.4 * (r - n * gap).length() + 0.12 * maxf(0.0, 0.3 + n.dot(q[1]))      # what stands out farthest towards the rock is what it touches
+			if d < best: best = d; at = q[0]
+	return at
+
+func _touchable(mi: MeshInstance3D) -> void:
+	for k in mi.mesh.get_surface_count():
+		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel"): continue
+		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i]])
+
+func _show_scars() -> void:
+	_drawn = 0.0; var hulls := [mats.get("hull"), mats.get("hull1"), mats.get("hull2")]
+	if hulls[0] == null: return
+	if scars.changed:
+		scars.changed = false
+		if _box == null:
+			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets)
+			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
+		else: _box.update(scars.sheets)
+	var at := []; var way := []; _limed = scars.fresh.size()
+	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
+	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
+static var _grained: ImageTexture = null
+static func _grain() -> ImageTexture:      # the lacquer's own grain: large and small flaws in one, without a seam
+	if _grained == null:
+		var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.seed = 11; fn.frequency = 0.024; fn.fractal_octaves = 3; fn.fractal_gain = 0.38
+		var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
+	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
 const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
@@ -513,6 +566,7 @@ func _draw_model() -> bool:
 			for k in mi.mesh.get_surface_count():
 				var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, mats[nm + str(lod)] if nm == "hull" and lod > 0 else mats[nm])
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
+			if lod == 2: _touchable(mi)
 			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
 			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
@@ -525,6 +579,8 @@ func _draw_model() -> bool:
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 			if lod == 0 and String(mi.name) == "lever" and rec.controls.lamps.has("knob"): var knob := Node3D.new(); mi.get_parent().add_child(knob); _part["knob"] = knob      # the finger goes with the knob and does not turn with the lever, or her wrist bends as it is thrown
+	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
+	if scars.changed: _show_scars()
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

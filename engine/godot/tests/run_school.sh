@@ -5,6 +5,7 @@ set -u
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}
+mkdir -p "$OUT"   # the checks write their result there last; without the folder they never ended
 rc=0
 echo "== M31 port check (numpy school.py golden trace)"
 "$G" --headless --path . --script res://tests/test_golden_school.gd 2>&1 | grep -E "PASS|FAIL" ; "$G" --headless --path . --script res://tests/test_golden_school.gd >/dev/null 2>&1 || rc=1
