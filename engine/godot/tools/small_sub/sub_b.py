@@ -8,7 +8,7 @@ P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea
     # inside the ball, three things (Gary, 28 Dec 2026: "I prefer the black from the previous cockpit. Now it's too noisy with too many material"): soft black for all that is built (graph), pale cloth where a body rests (linen), the mission's yellow where a hand goes (ochre). bed: what lies behind a display
     bed='#070a0d',shellpink='#e9b7a4',shellpale='#f4e6d2',shellred='#dc9c84')
 def pal():
-    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),satin=mat('m_satin',q['graph'],.33,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.54,.2),bed=mat('m_bed',q['bed'],1.,0),shellpink=mat('m_pink',q['shellpink'],.45,.3),shellpale=mat('m_pale',q['shellpale'],.45,.3),shellred=mat('m_red',q['shellred'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
+    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),satin=mat('m_satin',q['graph'],.33,0),hide=mat('m_hide',q['graph'],.62,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.54,.2),bed=mat('m_bed',q['bed'],1.,0),shellpink=mat('m_pink',q['shellpink'],.45,.3),shellpale=mat('m_pale',q['shellpale'],.45,.3),shellred=mat('m_red',q['shellred'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
 def near(e):      # what she sees from half a metre is drawn to e metres; in the models for further off to what is asked there
     def wrap(f):
         def g(*a,**k):
@@ -60,12 +60,16 @@ def bezel(p,s):
     def ring(u,h): return [M@Vector((.0075,y,z)) if h is None else M@(Vector((-float(cb.lid(z)),y,z))+n_*h) for y,z in corners(W,H,.052,u)]
     for q in (((-.0010,None),(0,-.0036)),((0,-.0036),(.0016,-.0004),(.0044,.0018)),((.0044,.0018),(.0080,.0021),(.0116,.0018)),((.0116,.0018),(.0140,.0004),(.0152,-.0024)),((.0152,-.0024),(.0154,-.0090))):      # each face on its own: true edges between them
         R=[ring(*a) for a in q]; n=len(R[0]); mesh('bezel',[v for r in R for v in r],[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)],p['satin'])
-def plate(p,s):
-    """one satin black plate for a display's two keys, bent as the padded roll it lies on, so that they read as one thing"""
-    b0=sum(cb.KEYS[k][0] for k in cb.KEYS if cb.KEYS[k][1]==s)/2; w=.0340+PLATE_H; R=[]
-    for u,h in ((.0014,-.0034),(-.0030,.0024),(-.0031,.0024),(-.0100,.0024),(-.0200,.0024),(-PLATE_H+.0004,.0024)):
-        L=corners(w,PLATE_H,PLATE_H-.0002,u,n=13); R.append([Vector(P)+Vector(N)*h for P,N in (cb.face(b0+y,s,cb.ROW+z) for y,z in L)])
-    n=len(R[0]); V=[v for r in R for v in r]; F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)]; F.append(tuple((len(R)-1)*n+j for j in range(n))); mesh('plate',V,F,p['satin'])
+# HER FOUR CONTROLS (Gary, 28 Dec 2026: "Buttons are way too similar. Need better design. In real life one would keep pressing the wrong one"). They were four equal yellow buttons with a small sign each. Now a hand knows each by its form before the eye reads it, as an aircraft's
+# wheel lever ends in a wheel and its flap lever in a flap (US rule 14 CFR 25.781), and no two of them move the same way:
+#   lamps  a lever that is thrown up and down, a small lamp at its end: up and lit = the lamps are on        call   the largest, pale as Atlas, dished, with his face: pressed, stays in while he is called
+#   sonar  a yellow dome that stands out of the board, two rings cut in it: a deep push, comes up slowly      watch  a flat black bar, the sun going under on it: it rocks, stays down, and its horizon glows
+CALL_R=.0245; SONAR_R=.0225; BAR=(.0390,.0170); THROW=(.0400,.42)      # radius; radius; half as long, half as high; how far out the lever's lamp stands, how far it goes up and down (rad)
+def collar(p,k,w,h,rim=.0072,deep=.0060):
+    """what a control sits in: a rim of satin black let into the leather, bent as the padded roll it lies on, and a black well inside it. w, h: half the opening"""
+    b0,s=cb.KEYS[k]; r=min(w,h)-.0002; ring=lambda u,q: [Vector(P)+Vector(N)*q for P,N in (cb.face(b0+y,s,cb.ROW+z) for y,z in corners(w,h,r,u,n=13))]
+    for n_,L,m in (('plate',((rim+.0014,-.0034),(rim-.0010,.0026)),'satin'),('plate',((rim-.0010,.0026),(rim-.0024,.0032),(.0012,.0032)),'satin'),('plate',((.0012,.0032),(0,.0020)),'satin'),('key_well',((0,.0020),(0,-deep)),'bed')):
+        R=[ring(*q) for q in L]; n=len(R[0]); F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)]; mesh(n_,[v for r_ in R for v in r_],F+([tuple((len(R)-1)*n+j for j in range(n))] if m=='bed' else []),p[m])
 @near(.0004)
 def rail(p):
     """the line of light: it lies in a slim satin black rail on the padding, and both its ends sink into it"""
@@ -73,24 +77,32 @@ def rail(p):
     for n,q,m in (('rail',((-.0085,-.0030),(-.0058,.0040),(-.0040,.0026),(.0040,.0026),(.0058,.0040),(.0085,-.0030)),'satin'),('lightline',((-.0041,.0027),(-.0020,.0036),(0,.0039),(.0020,.0036),(.0041,.0027)),'stat')): V,F=grid(strip(q),False); mesh(n,V,F,p[m])
     if kit.ERR<.03: V,F=grid(A([a+b*.0045 for a,b in (cb.thread(46,over=h) for h in (-.052,-.034,-.020,-.008,.004,.016,.030))]),False); mesh('halo',V,F,p['stat'])      # the light it throws on the padding (look/sub_halo.gdshader)
 UP=Rt('Y',-90)      # a turned part stands upright
-KEY_R=.0218; TRAVEL=.0045; PLATE_H=.0310      # half as high as the plate they sit in
 def key_at(k):      # where a key lies in the roll: x out of it, z up the slope
     P,N=cb.face(*cb.KEYS[k]); x=Vector(N).normalized(); z=(Vector((0,0,1))-x*x.z).normalized(); M=Matrix((x,z.cross(x),z)).transposed().to_4x4(); M.translation=Vector(P); return M
-KEY={k:key_at(k) for k in cb.KEYS}; TOP=.0040      # how far a key stands over the skin at its dish's edge, less the dish
+KEY={k:key_at(k) for k in cb.KEYS}
 @near(.00020)
 def key(p,k):
-    """one key for everything: round, a middle finger wide, dished so that a fingertip finds its middle; black in the yellow what it does, bold enough to read at a glance"""
-    M=KEY[k]; r=KEY_R; dish=[(.0040,.0000),(.0041,.0030),(.0045,.0080),(.0053,.0130),(.0063,.0165),(.0068,.0182),(.0067,.0197),(.0058,.0211),(.0040,r)]; top=lambda q: float(np.interp(q,[a[1] for a in dish],[a[0] for a in dish])); lathe('key',[(-.012,r)]+[(x+TOP,max(q,.0005)) for x,q in dish[::-1]],p['ochre'],M,n=64,k=60)
-    f=lambda x,y: M@Vector((top(math.hypot(x,y))+TOP+.0009,x,y)); line=lambda P,w=.00200: tube('key_sign',[f(*q) for q in P],w,p['graph'],n=6,k=max(5,2*len(P)),flat=.35); ring=lambda x,y,q,a,b,n=11: [(x+q*math.cos(t),y+q*math.sin(t)) for t in np.radians(np.linspace(a,b,n))]
-    def disc(x,y,a,b,lo=-90):      # a filled round, or what of it stands over its middle (lo=0)
-        t=np.radians(np.linspace(lo,180-lo,17)); R=[[f(x+a*q*math.cos(i),y+b*q*math.sin(i))+(M.to_3x3()@Vector((.0004,0,0))) for i in t] for q in (1.,.55,.02)]; V,F=grid(A(R),False); mesh('key_sign',V,F,p['graph'])
-    if k=='call': disc(0,-.0010,.0066,.0056); [line([(s*.0050,.0080),(s*.0100,.0102),(s*.0143,.0052),(s*.0134,-.0066)],.0021) for s in (-1,1)]      # Atlas: his head, and the two arms that rise from it and hang down
-    if k=='lamps': disc(-.0072,0,.0058,.0058); [line([(-.0072+q*math.cos(t),q*math.sin(t)) for q in (.0102,.0142,.0188)]) for t in (-.60,0,.60)]      # a lamp and its rays
-    if k=='sonar': disc(0,-.0084,.0036,.0036); [line(ring(0,-.0084,q,42,138)) for q in (.0096,.0176)]      # rings that go out
-    if k=='watch': line([(-.0140,-.0062),(0,-.0062),(.0140,-.0062)]); disc(0,-.0036,.0070,.0070,0); [line([(q*math.cos(t),-.0036+q*math.sin(t)) for q in (.0112,.0138,.0162)],.0018) for t in (.55,1.571,2.592)]      # the quiet watch: the sun half under the edge of the sea
+    """the part of a control that moves, drawn as it stands at rest (the lever: in the middle of its way)"""
+    M=KEY[k]
+    if k=='lamps': tube('key_arm',[M@Vector((x,0,0)) for x in (-.0050,.008,.020,.0325)],[.0062,.0056,.0050,.0062],p['ochre'],n=28,k=24); lathe('key_cup',[(.0280,.0040),(.0285,.0078),(.0310,.0098),(.0350,.0104),(.0358,.0098),(.0358,.0080)],p['ochre'],M,n=44,k=30); return
+    if k=='watch':
+        w,h=BAR; ring=lambda u,x: [M@Vector((x,y,z)) for y,z in corners(w,h,h-.0002,u,n=15)]
+        for L in (((0,-.0060),(0,.0064)),((0,.0064),(-.0007,.0076),(-.0020,.0082)),((-.0020,.0082),(-.0070,.0080),(-.0125,.0079))):
+            R=[ring(*q) for q in L]; n=len(R[0]); mesh('key_bar',[v for r in R for v in r],[(a*n+b,a*n+(b+1)%n,(a+1)*n+(b+1)%n,(a+1)*n+b) for a in range(len(R)-1) for b in range(n)]+([tuple((len(R)-1)*n+b for b in range(n))] if L[-1][0]<-.012 else []),p['satin'])
+        t=np.radians(np.linspace(0,180,21)); V,F=grid(A([[M@Vector((.0087,q*.0118*math.cos(i),-.0040+q*.0118*math.sin(i))) for i in t] for q in (1.,.5,.02)]),False); mesh('key_sun',V,F,p['ochre']); return      # half a sun over the horizon, which is the line of light under it
+    r,dish=(CALL_R,[(.0056,0),(.0058,.0040),(.0066,.0100),(.0080,.0160),(.0090,.0200),(.0092,.0216),(.0088,.0232),(.0076,.0243),(.0056,CALL_R)]) if k=='call' else (SONAR_R,[(.0196,0),(.0193,.0035),(.0183,.0075),(.0165,.0115),(.0137,.0155),(.0098,.0190),(.0052,.0214),(.0010,SONAR_R)])      # his: a dish a fingertip lies in; the sonar's: a dome
+    top=lambda q: float(np.interp(q,[a[1] for a in dish],[a[0] for a in dish])); lathe('key',[(-.012,r)]+[(x,max(q,.0005)) for x,q in dish[::-1]],p['under' if k=='call' else 'ochre'],M,n=72,k=70)
+    f=lambda x,y: M@Vector((top(math.hypot(x,y))+.0007,x,y)); line=lambda P,w=.0021: tube('key_sign',[f(*q) for q in P],w,p['graph'],n=6,k=max(5,3*len(P)),flat=.35)
+    if k=='call':      # Atlas: his head, and the two arms that rise from it and hang down
+        t=np.radians(np.linspace(-90,270,33)); V,F=grid(A([[f(q*.0076*math.cos(i),-.0014+q*.0064*math.sin(i))+(M.to_3x3()@Vector((.0004,0,0))) for i in t] for q in (1.,.55,.02)]),False); mesh('key_sign',V,F,p['graph']); [line([(s*.0056,.0090),(s*.0112,.0116),(s*.0163,.0058),(s*.0152,-.0078)],.0024) for s in (-1,1)]
+    else:
+        for q in (.0075,.0150): torus('key_ring',q,.0011,p['graph'],M@T(top(q)+.0001,0,0),k=8,n=60)      # rings that go out, one within the other
 @near(.00030)
-def key_seat(p,k):      # the well it goes down in: a ring of the plate's metal, and sunk in it the thread of light that says "on"
-    r=KEY_R; lathe('key_seat',[(-.010,r+.0070),(.0022,r+.0070),(.0044,r+.0054),(.0024,r+.0036)],p['satin'],KEY[k],n=64,k=4,smooth=False); lathe('key_well',[(.0025,r+.0038),(-.0020,r+.0034),(-.0040,r-.002)],p['bed'],KEY[k],n=48,k=4,smooth=False); node('on_'+k,lambda: torus('on_'+k,r+.0020,.0016,p['stat'],KEY[k]@T(.0018,0,0),k=8,n=64))
+def key_seat(p,k):      # what stays: its collar, and what shines when it is on
+    w,h={'call':(CALL_R+.0050,)*2,'sonar':(SONAR_R+.0050,)*2,'watch':(BAR[0]+.0014,BAR[1]+.0014),'lamps':(.0088,.0250)}[k]; collar(p,k,w,h); M=KEY[k]
+    if k in ('call','sonar'): node('on_'+k,lambda: torus('on_'+k,(CALL_R if k=='call' else SONAR_R)+.0026,.0017,p['stat'],M@T(.0006,0,0),k=8,n=72))
+    if k=='lamps': node('on_'+k,lambda: ball('on_'+k,(.0088,.0088,.0088),p['stat'],M@T(THROW[0]-.0035,0,0),n=30))      # goes with the lever (vessel_rig.gd)
+    if k=='watch': node('on_'+k,lambda: tube('on_'+k,[M@Vector((.0084,y,-.0064)) for y in (-.0290,0,.0290)],.0014,p['stat'],n=8,k=6))      # goes with the bar
 _h=cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)[0]; HOOK=tuple(_h+np.array([-.035,-.070,.030]))      # where the keepsake hangs: before the upper inner corner of the left display, as it always did; nothing in reach of its swing
 def charm(p):
     """the thread and its bead, on a thin arm that grows out of the display's case: what she finds hangs here. The shell is a part of its own, so that another can take its place (Gary, 28 Dec 2026: "can be replaced with newer shells she picks up along the way")"""
@@ -139,11 +151,12 @@ def cabin(p):
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
     k_=len(OUT); fl=ball('floor',(.86,.86,.03),p['graph'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     for n in ('pilot','sofa'): form(n,p['linen'])
-    for n in ('pilot_shell','pilot_foot','mat_','sofa_base','sofa_shell','dash'): form(n,p['graph'])
+    for n in ('pilot_shell','pilot_foot','mat_','sofa_base','sofa_shell'): form(n,p['graph'])
+    form('dash',p['hide'])      # black leather over padding: its grain and seams are drawn by look/cabin_finish.gdshaderinc, which knows it by its roughness
     for k in (0,1): node('rest_'+'lr'[k],lambda: rest(p,k))
     node('flap',lambda: form('sofa_flap',p['linen'])); node('charm',lambda: charm(p)); node('keepsake',lambda: keepsake(p)); crook(p); boot(p); screen(p)
     for k in KEY: node('key_'+k,lambda: key(p,k)); key_seat(p,k)
-    node('line',lambda: rail(p)); [bezel(p,k) for k in (1,-1)]; [plate(p,k) for k in (1,-1)]      # one rail with a line of light under the base's edge: it glows warm on the side where rock is near, so that she need not look at a display for it
+    node('line',lambda: rail(p)); [bezel(p,k) for k in (1,-1)]      # one rail with a line of light under the base's edge: it glows warm on the side where rock is near, so that she need not look at a display for it
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):
         node('stick_l' if s>0 else 'stick_r',lambda: thrust(p) if s>0 else stick(p))

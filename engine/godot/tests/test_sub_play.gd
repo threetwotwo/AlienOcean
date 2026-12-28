@@ -74,13 +74,14 @@ func _touch() -> void:
 	var her = v._her(); if her == null: return
 	for k in v._busy:
 		if v._busy[k].done < 0.0: continue
-		var what: String = v._busy[k].what; var on: Node3D = v._part.get(v.rec.controls[what].node); var sk: Skeleton3D = her.skel; var sd: String = "_" + k.to_lower(); if on == null: continue
+		var what: String = v._busy[k].what; var on: Node3D = v._part.get(v.rec.controls[what].get("hold", v.rec.controls[what].node)); var sk: Skeleton3D = her.skel; var sd: String = "_" + k.to_lower(); if on == null: continue
 		var at := func(b: String) -> Transform3D: return on.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b + sd))
 		var arm: Vector3 = (at.call("hand").origin - at.call("lowerarm").origin).normalized(); var bend: Dictionary = st.get_or_add("her_wrist", {}); bend[what] = maxf(bend.get(what, 0.0), rad_to_deg(arm.angle_to(at.call("hand").basis.y)))
 		var tip: Transform3D = at.call("index_03"); var J: Dictionary = her.hands.grip.J.index; var y := tip.basis.y.normalized(); var long: float = her.hands.grip.lens("index")[2]; var face := -1.0; var low := 1.0
 		var w_: Array = v.rec.controls[what].way; var out := Vector3(w_[0], w_[1], w_[2]).normalized()      # out of the key's face
 		for mi: MeshInstance3D in ([on] if on is MeshInstance3D else []) + on.find_children("*", "MeshInstance3D", true, false):
 			for p: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: face = maxf(face, (on.global_transform.affine_inverse() * mi.global_transform * p).dot(out))
+		if v.rec.controls[what].has("hold"): face = v.rec.controls[what].end      # the ball at a lever's end
 		for i in 5: var th: float = lerpf(J.palm[2], J.palm[3], i / 4.0); var q: Vector3 = tip.origin + y * ((long - J.palm[3]) * i / 4.0); if (q - out * q.dot(out)).length() < 0.02: low = minf(low, q.dot(out) - th * (1.0 if i == 4 else sqrt(1.0 - y.dot(out) * y.dot(out))))
 		var deep_: Dictionary = st.get_or_add("her_tip", {}); deep_[what] = maxf(deep_.get(what, -1.0), face - low); st.get_or_add("aim", {})[what] = [at.call("hand").basis.y, tip.origin + y * long, arm]
 func _touched(n: String) -> void:
@@ -280,7 +281,10 @@ func _judge() -> void:
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
-			ok(k.sea._deep.text == "%d m" % roundi(k.depth), n + ": the right display says %s" % k.sea._deep.text); var least_: float = minf(k._least(), minf(k.over, k.under)); ok(absf(k.sea.near.m - least_) < 0.02 and (not k.sea._says.visible or absf(k.sea._says.text.to_float() - least_) < 0.12), n + ": and how near the nearest rock is: %s for %.2f m" % [k.sea._says.text, least_])
+			ok(k.sea._deep.text == "%d m" % roundi(k.depth), n + ": the right display says %s" % k.sea._deep.text); var off_ := 0.0; for d_ in k.DIRS: off_ = maxf(off_, absf(k.sea.gap[d_] - k.ring[d_]))
+			ok(off_ < 0.1 and absf(k.sea.roof - k.over) < 0.1, n + ": its bands stand where rock was felt, all round and overhead (%.2f m off at most)" % off_)
+			var words := []; for l_: Label3D in k.sea.find_children("*", "Label3D", true, false): words.append(l_.text)
+			ok(words.filter(func(w_): return w_.is_valid_float()).is_empty(), n + ": and no number says how near it is, %s" % [words])
 			ok(absf(at.call(-15.0, -10.0) + 10.0) < 0.05 and absf(at.call(15.0, -10.0) + 20.0) < 0.05, n + ": the block is on the map at her left, not at her right (%.1f, %.1f)" % [at.call(-15.0, -10.0), at.call(15.0, -10.0)])
 			ok(absf(at.call(0.0, 15.0)) < 0.05, n + ": a pillar higher than the hull is no hole in the map (%.1f)" % at.call(0.0, 15.0))
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)

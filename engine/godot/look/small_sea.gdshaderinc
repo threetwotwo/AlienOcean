@@ -11,12 +11,11 @@ uniform float range = 14.0;      // m from the ship to where the ground ends
 uniform float wide = 0.24;      // m from the small ship to where the ground ends
 uniform float cells = 96.0;
 #include "res://look/small_sea_lens.gdshaderinc"
-uniform vec4 say = vec4(0.12, 0.07, 0.07, 0.03); uniform float said = 0.0;      // where the metres stand on the stage (middle, half its size) and whether they do: the ground leaves them free
 uniform float sonar = -1.0;      // m its ring has gone
 uniform float glow = 0.0; uniform float open = 1.0;
 varying vec3 small_; varying vec3 up_; varying vec3 w_; varying vec3 tone;
-// how much of the light stands here: all of it behind the glass, nothing toward its frame, nothing where the metres stand
-float on_stage(vec3 w, vec3 eye) { vec2 p = on_pane(w, eye); float free = 1.0 - said * (1.0 - smoothstep(0.0, 0.030, length(max(abs(p - say.xy) - say.zw, vec2(0.0))))); return free * smoothstep(-0.002, -0.034, pane_edge(p, 0.052)) * smoothstep(-0.001, -0.010, (pane * vec4(w, 1.0)).z); }
+// how much of the light stands here: all of it behind the glass, nothing toward its frame
+float on_stage(vec3 w, vec3 eye) { return smoothstep(-0.002, -0.034, pane_edge(on_pane(w, eye), 0.052)) * smoothstep(-0.001, -0.010, (pane * vec4(w, 1.0)).z); }
 float felt(vec2 p) {      // the highest of the four cells round p: only where all of them lie low is there room under a roof
 	vec2 u = p / span * 64.0 - 0.5; ivec2 i = ivec2(floor(u)); float h = -1000.0;
 	for (int k = 0; k < 4; k++) h = max(h, texelFetch(heights, ivec2(mod(vec2(i + ivec2(k & 1, k >> 1)), 64.0)), 0).r); return h;

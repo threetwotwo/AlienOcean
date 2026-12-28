@@ -40,6 +40,7 @@ func _physics_process(dt: float) -> bool:
 	while i + 1 < ACTS.size() and t >= ACTS[i + 1][1]: i += 1; asked = false
 	var act: Array = ACTS[i]; var till: float = ACTS[i + 1][1] if i + 1 < ACTS.size() else END
 	if act[6] != "":
+		if not asked: asked = v.reach(act[6]) if act[6] != "call" or is_instance_valid(v.atlas) else true; if not asked and till - t < 0.5: push_error("she never reached for " + act[6])
 		for h in v._busy: if v._busy[h].done >= 0.0 and v._busy[h].what == act[6]: v._busy[h].done = v._busy[h].t      # the hand stays on it
 	if till - t < 1.5 * dt and not said.has(act[0]): said[act[0]] = true; _write(act[0])
 	if t > END: quit()

@@ -87,10 +87,10 @@ def side(X,Y,Z):      # what carries a display: it swells out of the base like a
     s=smin(smin(smin(s,foot,.06),roll,.035),flank(X,y,Z),.10); return smax(s,-np.maximum(bed(b,c),a-np.where(Y<0,DEEP,.012)),.010)      # left a pane of glass, right a dark stage for the light
 def dash(X,Y,Z): return smin(sill(X,Y,Z),smax(side(X,Y,Z),np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02),.090)
 def stage(P): a,b,c=_ax(P[:,0],np.abs(P[:,1]),P[:,2],SCREEN); return (bed(b,c)<.004)&(a>-.004)&(a<DEEP+.02)      # which points lie in a display's bed: they are black, whatever light falls in
-ROW=-SCR[1]-.072      # how far under a display's middle its keys lie
+ROW=-SCR[1]-.050      # how far under a display's middle its controls lie: close under it, so that a hand on lever or stick covers none of them
 def face(b,s=1,c=ROW):      # the dashboard's skin where she sees it at b, c of a display (s: 1 left, -1 right): the place and the way out of it
     x,y,z=facing(SCREEN,EYE); E=np.array(EYE); d=np.array(SCREEN)+b*y+c*z-E; d/=np.linalg.norm(d); t=np.arange(.3,1.2,.0005); k=int(np.argmax(dash(*(E[:,None]+d[:,None]*t))<0)); p=E+d*t[k]; g=np.array([float(dash(*(p+e))-dash(*(p-e))) for e in np.eye(3)*.002]); m=np.array([1,s,1]); return p*m,g/np.linalg.norm(g)*m
-KEYS=dict(call=(-.070,1),lamps=(-.138,1),sonar=(-.070,-1),watch=(-.138,-1))      # her four keys, in the roll under the displays, the inner ends nearest to her hands: Atlas and the lamps for the left one, the sonar and the quiet watch for the right one
+KEYS=dict(call=(-.066,1),lamps=(-.150,1),sonar=(-.058,-1),watch=(-.146,-1))      # her four controls, in the roll under the displays, a hand's width apart: Atlas and the lamps for the left hand, the sonar and the quiet watch for the right one
 def out(p):      # the way out of the dashboard's skin at p
     g=np.array([float(dash(*(p+e))-dash(*(p-e))) for e in np.eye(3)*.003]); return g/np.linalg.norm(g)
 def thread(n=90,lim=41,over=0.):      # where the line of light runs: on the base's inner side, a hand under its edge, from one display to the other; places on the skin and the way out of it; over: so far over it

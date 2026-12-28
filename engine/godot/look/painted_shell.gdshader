@@ -70,7 +70,10 @@ void fragment() {
 	gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); gloss = max(gloss, metal * 0.9); v_metal = metal;
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	if (finish > 0.5) cabin_finish(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * nw), open, base, sur);
+	if (finish > 0.5) {
+		vec3 lean = vec3(0.0), own = normalize(transpose(mat3(MODEL_MATRIX)) * nw); cabin_finish(v_at + part_at, own, open, base, sur, lean);
+		if (dot(lean, lean) > 0.0) { nw = normalize(mat3(MODEL_MATRIX) * (own + lean - own * dot(own, lean))); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); }
+	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
