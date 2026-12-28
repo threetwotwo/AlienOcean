@@ -1,6 +1,6 @@
 ## How each fish eats, filmed (feeding thread, 28 Dec 2026): fish of the game's own school code on the small stage (tools/stage.gd: the game's water, light and sand), from the moment one goes to its food.
 ## Nothing is drawn until then, so a film costs only its own pictures. All stage.gd settings hold (STAGE=key R=13 REEF=1 for the lagoon's corner; STAGE=sand = bare rolling sand, up in a minute).
-##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds | begin when its middle is so many lengths over its food (else: as it sets out). Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
+##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds | begin when its middle is so many lengths over its food (else: as it sets out); 0 = just as it bites. Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
 ##   DRY=1        no pictures (runs --headless): says of each one how the fish stands, how high, how fast, what it bites
 ##   MARK=1       a red dot where the food is
 ##                (@w1,2,3 = the engine's own metres instead of the layout's)
@@ -27,20 +27,24 @@ func _film(k: int, q: PackedStringArray) -> void:
 	if s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02
 	var see := func(aim: Vector3, off: Vector3) -> void: cam.look_at_from_position(aim + off, aim, Vector3.UP); wr.cam_attr.frustum_near = 0.02; wr.set_fov(fov); wr.apply(cam.global_position.y)
-	see.call(s.home, Vector3(0, 0.2, 1) * far); s.advance(DT); var hero := 0; var act := -1
+	see.call(s.home, Vector3(0, 0.2, 1) * far); s.advance(DT); var hero := 0; var act := -1; var off := Vector3(0, 0.2, 1) * far
 	for f in 24 * 240:      # on, unseen, until one goes to eat
 		s.advance(DT); see.call(s.sim.origin + s.sim.x[0] * bl, Vector3(0, 0.2, 1) * far)
 		if s.eats == null and f > 24: break
 		if s.eats != null and f > 36:
-			for i in s.sim.N: if s.sim.go.nip[i] > 0 and s.sim.go._t[i] <= 0.15 and s.sim.s[i] < 0.1 and (q.size() < 4 or s.sim.go.looked[i] == 1 and s.sim.go._on_way[i] >= 0.0 and s.sim.x[i].y - s.sim._floor_y[i] < float(q[3])): act = s.sim.go.act[i]; hero = i
-			if act >= 0: break
+			for i in s.sim.N: if s.sim.go.nip[i] > 0 and s.sim.go._t[i] <= 0.15 and s.sim.s[i] < 0.1 and (q.size() < 4 or s.sim.go.looked[i] == 1 and s.sim.go._on_way[i] >= 0.0 and s.sim.x[i].y - s.sim._floor_y[i] < float(q[3])) and (q.size() < 4 or float(q[3]) > 0.0): act = s.sim.go.act[i]; hero = i
+			if q.size() > 3 and float(q[3]) == 0.0: for i in s.sim.N: if s.eats.busy(i) and s.eats._t[i] < 0.0: act = s.sim.go.act[i]; hero = i
+			if act >= 0:      # nothing may stand between it and the lens, now or where it goes; from either side, else a little higher, else more from ahead. No free place: the next time it eats
+				var x: Transform3D = s._xf[hero]; var fwd := x.basis.x.normalized(); fwd.y = 0.0; fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var v: Vector3 = c[1]; var free := false
+				for w_: Vector3 in [v, v * Vector3(1, 1, -1), v + Vector3(0, 0.3, 0), (v + Vector3(0, 0.3, 0)) * Vector3(1, 1, -1), v + Vector3(0.6, 0.15, 0), (v + Vector3(0.6, 0.15, 0)) * Vector3(1, 1, -1)]:
+					off = (fwd * w_.x + Vector3.UP * w_.y + side * w_.z).normalized() * far; free = true
+					for to: Vector3 in [Vector3.ZERO, x.basis.x * 0.45, -x.basis.x * 0.4 * float(q[1] != "face"), (fwd * 0.6 - Vector3.UP * 0.5) * bl * float(q.size() < 4 or float(q[3]) > 0.0)]:
+						if s.segment_hit(x.origin + to + off, x.origin + to + off * 0.1): free = false
+					if free: break
+				if free: break
+				act = -1
 	print("EATS %s: %s goes to eat at %.0f s" % [w, "nobody" if act < 0 else "fish %d" % hero, Time.get_ticks_msec() / 1000.0])
-	var x: Transform3D = s._xf[hero]; var fwd := x.basis.x.normalized(); fwd.y = 0.0; fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var v: Vector3 = c[1]; var off := (fwd * v.x + Vector3.UP * v.y + side * v.z).normalized() * far
-	var free := func(o: Vector3) -> bool:      # (nothing stands between it and the lens, now or where it goes down to)
-		for y in [0.0, -0.5, -1.2]: if s.segment_hit(x.origin + o * 0.15, x.origin + o + Vector3(0, y * bl, 0)): return false
-		return true
-	var other := (fwd * v.x + Vector3.UP * v.y - side * v.z).normalized() * far
-	if not free.call(off) and free.call(other): off = other
+	var x: Transform3D = s._xf[hero]
 	var aim := x.origin; var name_ := "%d_%s_%s" % [k, s.species_id, q[1]]; var dir := _env("FRAMES").path_join(name_); DirAccess.make_dir_recursive_absolute(dir); RenderingServer.render_loop_enabled = _env("DRY") != "1"
 	var mark: MeshInstance3D = null
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
