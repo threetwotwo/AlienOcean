@@ -208,7 +208,7 @@ class Shrimp:
             return P + nrm * o[..., None]
         info = dict(d=d, hi=hi_dir, sd=sd, deep=deep, at=lambda P: ((P - w0) @ d / L, (P - w0) @ hi_dir), hem=(lo, hi)); s.add('clawc' + q, sheet(palm, lambda u, b, k_=g.get('thick', .040): k_ * (1 - .42 * b ** 2 + .22 * np.exp(-((np.abs(b) - .93) / .05) ** 2)) * (1 - .25 * u), 24, 7, face=nrm), 120, 40, 'clawc' + q, 'shield', thin=lambda u, v, P: ss(u, .10, .30) * (.12 + .5 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .55, 1.)) * (1 - .9 * ss(u, .56, .62) * (np.where(v > .5, 3 - 4 * v, 4 * v - 1) < -.6)), dens=1.2, least=(13, 10), inner=.4, info=info)      # (no light through the edge that lies over the finger)
         fg = g['finger']; pt = lambda t, h, o: w0 + d * t * L + hi_dir * h + nrm * o; h0 = pt(*fg['line'][0], .03); s.bone('clawd' + q, 'clawc' + q, h0); fi = curve([pt(*x, o) for x, o in zip(fg['line'], fg['off'])])
-        s.add('clawd' + q, sheet(leaf(fi, hi_dir, fg['lo'], fg['hi']), lambda u, b, k_=g.get('thick', .040): 1.05 * k_ * (1 - .45 * b ** 2) * (1 - .35 * u), 8, 8, face=nrm), 22, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=dict(info, finger=True))
+        s.add('clawd' + q, sheet(leaf(fi, hi_dir, fg['lo'], fg['hi']), lambda u, b, k_=g.get('thick', .040): k_ * (1 - .42 * b ** 2) * (1 - .30 * u), 8, 8, face=nrm), 22, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=dict(info, finger=True))
     BOX = (-1.75, .70, 1.20, 2.05)      # x0, z0, x1, z1 of the picture of the inside
     def inside(s, W=640, H=320):
         """what lies in the clear body, seen from the side: upper half the organs' colour, lower half how far the skin (r) and the organs (g) reach to either side of the middle"""
