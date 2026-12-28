@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
 from ..form import grad
+from . import eye
 from .finish import snap
 
 OFF_FAR = 0.003     # DEFAULT (SL): a point of the near skin further off the form than this is a fault, however few they are (an angelfish's nape, 23 Dec: 30 points, 2 % SL)
@@ -41,6 +42,7 @@ ORBIT_CREST, ORBIT_OUT = (1.05, 1.17), (1.30, 1.85)      # DEFAULT (eye radii fr
 ORBIT_FOLD = (0.0, 0.035, 1.45, 0.13)      # DEFAULT (eye radii): the fold between that skin and the forehead: its depth under and over the eye, where it lies, its half width
 ORBIT_NOTCH = (0.045, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low (never past the clear eye's own foot: there one looked in behind it, clownfish, 27 Dec), and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
 ORBIT_SEAT = 0.02         # DEFAULT (eye radii): the skin's edge lies this far over the clear eye
+BALL_FALL = 4.0           # DEFAULT: past the clear eye's foot the skin over it comes down no steeper than this (height per radius)
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
 
 
@@ -257,6 +259,15 @@ def _dome(e, rise):
     R = (1 + rise * rise) / (2 * rise); return np.sqrt(np.maximum(R * R - np.minimum(e, 1) ** 2, 0)) - (R - rise)
 
 
+def _over_ball(P, e):
+    """how high over the eye's plane the clear ball stands under the points P; past its foot the line it falls away on (BALL_FALL)"""
+    c, n = np.asarray(e['c'], float), np.asarray(e['n'], float); e1, e2, _ = eye.frame(n); m = e['shells']['dome']['rings']; D = np.asarray(e['shells']['dome']['V'], float)[:sum(m)].reshape(len(m), m[0], 3) - c
+    d = P - c; q, R = np.arctan2(d @ e2, d @ e1), np.hypot(d @ e1, d @ e2); ring = lambda k: tuple(np.interp(q, np.arctan2(D[k] @ e2, D[k] @ e1)[w], v[w], period=2 * np.pi) for w in [np.argsort(np.arctan2(D[k] @ e2, D[k] @ e1))] for v in (np.hypot(D[k] @ e1, D[k] @ e2), D[k] @ n))
+    r0, z = ring(0); z = z - BALL_FALL * np.maximum(R - r0, 0)      # ring 0 is its foot, the last one the nearest to its top
+    for k in range(1, len(m)): r1, z1 = ring(k); in_ = (R < r0); z = np.where(in_, z1 + ((np.clip((R - r1) / np.maximum(r0 - r1, 1e-9), 0, 1)) * (z - z1)), z); r0 = r1
+    return z
+
+
 def orbit_skin(C, V, on_skin, much=1.0):
     """the soft skin round the eye: a lip that thickens toward the ball, turns over its edge and lies ON it, more above than below, and a shallow groove where it runs out over the orbit's bone. Without it the skin
     ended flat at a round hole and the ball stood in it like a glass in a drilled plate (Gary 27 Dec: "not just the look, but their surrounding tissue/base"). Living ones (snappers, butterflyfish, batfish, clownfish):
@@ -272,6 +283,7 @@ def orbit_skin(C, V, on_skin, much=1.0):
         lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
         out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((rho[k] - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
         V[k] += r * (out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way); made[k] = True
+        if ball: o = k[rho[k] > 1.0]; V[o] += np.maximum(_over_ball(V[o], e) + ORBIT_SEAT * r - (V[o] - c) @ n, 0)[:, None] * n      # (where the skin falls away behind the eye the ball stood through its own lid: a cowfish's, whose eye is higher than the roof of its box)
     return V, made
 
 

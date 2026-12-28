@@ -56,3 +56,9 @@ def test_a_horn_wears_its_own_colour():
     from creature_maker import horns
     H = horns.read(dict(horns=dict(brow=dict(line=[[.3, .2, .1], [.2, .5, .15]], r=[.02, .008], blend=.02)))); t, own = horns.along(np.array([[.3, .2, .1], [.2, .5, .15], [.2, .5, -.15], [.25, .35, .125], [.5, 0, .2]]), H)
     assert np.allclose(own[:4], 1) and own[4] == 0 and np.allclose(t[[0, 1, 2]], [0, 1, 1], atol=.02) and .4 < t[3] < .6
+
+
+def test_no_spot_is_cut_by_a_slit():
+    """a spot stands whole on shell or not at all: at a boxfish's gill slit and at its nostril lay halves of spots with torn edges"""
+    g = np.linspace(0, 1, 101); P = np.stack(np.meshgrid(g, g), -1).reshape(-1, 2); P = np.c_[P, 0 * P[:, 0]]; hard = (np.abs(P[:, 0] - 0.5) > 0.02).astype(float); Q = np.array([[0.2, 0.5, 0], [0.45, 0.5, 0], [0.58, 0.5, 0], [0.8, 0.5, 0]])
+    assert plates.roomy(P, Q, dict(size=0.2), hard).tolist() == [1, 0, 0, 1] and plates.roomy(P, Q, dict(size=0.2, room=0.2), hard).tolist() == [1, 0, 1, 1]

@@ -6,14 +6,15 @@ could lie on the flat roof or under the belly; these are read in space.
 
 Record: a grown layer of paint.marks with the word `plates`:
   size   [[x, SL], ...]  how wide a plate is along the body          zone  {x: [from, to]}, where the case begins and ends          seed  one seed and one size = one lattice, shared by every layer that names it
-  draw   'seam': the lines between plates, `wide` (SL), and `more` [[x, h, reach along, reach in height, how much], ...]: where the dark runs on from the seams into the plates (1 = to their middle)
+  draw   'seam': the lines between plates, `wide` (SL), and `more` [[x, h, reach along, reach in height, how much], ...]: where the dark runs on from the seams into the plates (1 = to their middle), its edge as soft as `melt` (plate widths)
          'spot': a spot in the middle of plates, `r` [[x, low, high], ...] its radius (SL) at the lower and at the upper edge of the body; `apart` the same way: how far apart plates with a spot lie (unset: every plate)
          'middle': each plate from its seam (0) to its middle (1)
          Without `apart` a plate is in every layer the same plate: seams, middles and spots are read off one lattice, so a spot sits in the middle of its own plate.
   much   how strong the layer is, one number or [[x, low, high], ...] along the body (a cowfish's plates show on its flank and hardly on its face)
   vary   how much one spot's size, or one plate's strength, strays from the next (share)          soft  an edge's width (SL)          eye  no spot nearer to the eye's middle than this (eye radii)
+  room   no spot nearer than this to skin that is not shell (plate widths; layers that must carry the same spots, a spot and its rim, need the same room)
 
-The shell ends where the skin is soft: at the lips, round the eye, at the side fins' feet (`hard`, from the maker) and at both ends of `zone` (the tail's stalk).
+The shell ends where the skin is soft or open: at the lips, round the eye, at the side fins' feet, the gill slit and the nostrils (`hard`, from the maker) and at both ends of `zone` (the tail's stalk).
 Not coat/skin.head_places, which strews a head's scales in space too: that is one size for all, never settled, so its cells have three to nine sides and lie as they fell. Bone plates grow until they meet."""
 import numpy as np
 from scipy.spatial import cKDTree
@@ -24,6 +25,7 @@ GRAINS = 60          # NUM: points of skin a plate is settled on
 STREW = 0.77         # NUM: strewn this close (plate widths) they are as many as plates of that width fill the skin
 SPARE = 0.866        # a six sided plate's area over its width squared
 SEED, VARY, SOFT, EYE = 1, 0.12, 0.002, 1.35      # DEFAULTS: of the words above
+ROOM, MELT = 0.5, 0.12      # DEFAULTS: of the words `room` and `melt`
 EYE_BARE = 1.12, 1.4  # ESTIMATE from the same photos: from the ring of soft skin round the eye (eye radii) to where the seams are whole
 
 
@@ -64,14 +66,21 @@ def spotted(Q, form, w, eye=None, hard=None):
     on = np.zeros(len(Q), bool); on[kept] = True; return on
 
 
+def roomy(P, Q, w, hard):
+    """1 for each plate whose spot lies whole on shell: half a spot at a slit, a lip or a nostril is a smudge, so the next plate along gets it"""
+    soft = P[hard < 0.5]; return np.ones(len(Q)) if not len(soft) else (cKDTree(soft).query(Q)[0] > w.get('room', ROOM) * _along(w['size'], Q[:, 0])).astype(float)
+
+
 def read(P, Q, w, form, eye=None, hard=None):
     """a layer at the points P: 0 where it is not, 1 where it is whole. hard: at each point, how much shell lies under it (1 all)"""
     n = len(Q); toss = np.random.default_rng(int(w.get('seed', SEED)) + 13).normal(size=n).clip(-2, 2); vary, soft, draw = float(w.get('vary', VARY)), float(w.get('soft', SOFT)), w.get('draw', 'seam'); out = np.zeros(len(P)); x0, x1 = (w.get('zone') or {}).get('x', (0.0, form.XEND))
     near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & (np.abs(height(form, P)) < 1.06))[0]
     if draw == 'spot':
-        on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else hard[cKDTree(P).query(Q)[1]]))[0]; r = _along(w['r'], Q[on, 0], height(form, Q[on])) * (1 + vary * toss[on]); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
+        on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else roomy(P, Q, w, hard)))[0]; r = _along(w['r'], Q[on, 0], height(form, Q[on])) * (1 + vary * toss[on]); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
         d, i = cKDTree(Q[on]).query(T, k=min(3, len(on))); d, i = d.reshape(len(T), -1), i.reshape(len(T), -1); v = np.zeros(len(T))
-        for j in range(d.shape[1]): R = np.maximum(r[i[:, j]], 1e-6); e = np.linalg.norm(T - Q[on][i[:, j]] + bend * R[:, None], axis=1); v = np.maximum(v, 1 - smooth(R - soft / 2, R + soft / 2, e))
+        for j in range(d.shape[1]):
+            R = np.maximum(r[i[:, j]], 1e-6); e = np.linalg.norm(T - Q[on][i[:, j]] + bend * R[:, None], axis=1); u = 1 - smooth(R - soft / 2, R + soft / 2, e)
+            v = np.maximum(v, u)
         out[near] = v; return out
     T = P[near]; d, i = cKDTree(Q).query(T, k=min(4, n)); size = _along(w['size'], T[:, 0]); e = np.full(len(T), np.inf)
     for j in range(1, d.shape[1]): gap = np.linalg.norm(Q[i[:, j]] - Q[i[:, 0]], axis=1); e = np.minimum(e, (d[:, j] ** 2 - d[:, 0] ** 2) / np.maximum(2 * gap, 1e-9))      # how far the seam is
@@ -82,7 +91,7 @@ def read(P, Q, w, form, eye=None, hard=None):
     h = height(form, T); more = np.zeros(len(T))
     for x, y, rx, ry, much in w.get('more') or []: more = np.maximum(more, much * np.exp(-2 * (((T[:, 0] - x) / rx) ** 2 + ((h - y) / ry) ** 2)))
     if (more > 0).any(): more = more * np.clip(1 + 0.5 * field(T, 75, 0.05) + vary * toss[i[:, 0]], 0, 2)
-    wide = w.get('wide', 0.004) / 2 * (1 + 0.35 * field(T, 74, 0.04)) + more * size * 0.55; s = soft / 2 + 0.12 * size * np.clip(more, 0, 1)
+    wide = w.get('wide', 0.004) / 2 * (1 + 0.35 * field(T, 74, 0.04)) + more * size * 0.55; s = soft / 2 + float(w.get('melt', MELT)) * size * np.clip(more, 0, 1)
     out[near] = (1 - smooth(wide - s, wide + s, e)) * ends; return out
 
 

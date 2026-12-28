@@ -738,7 +738,8 @@ def bake_body(B, uvr, res, out, fins=None):
         for L, g in zip(PA['grown'], G):
             if L.get('flecks'): g['core'][:nb] = skin.flecks(P, x, arc, off * skin.in_zones(L.get('zone'), x, hs), L['flecks'], float(np.sqrt(np.median(TA[TOK]))), int(L.get('seed', 0)))
         if any(L.get('plates') for L in PA['grown']):      # (a boxfish's bony plates, read in space so they run on over its ridges: coat/plates.py)
-            hard_ = Face(form).off_lips(P) * (1 - np.clip(soft_, 0, 1)); case_ = {}      # (no shell under the lips and the side fins' fleshy feet)
+            hard_ = Face(form).off_lips(P) * (1 - np.clip(soft_, 0, 1)) * (1 - np.clip(rim_, 0, 1)); case_ = {}      # (no shell under the lips, the side fins' fleshy feet and the gill slit's edges)
+            for n_ in rec.get('nostrils') or []: hard_ = hard_ * skin.smooth(1.2 * n_['r'], 2.0 * n_['r'], np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y']))      # (nor at a nostril)
             for L, g in zip(PA['grown'], G):
                 if L.get('plates'): g['core'][:nb] = plates.layer(P, L['plates'], shut, np.array(T3), form, rec['eye'], hard_, case_)
         if any(L.get('horn') for L in PA['grown']):      # (a horn's own colour, from where to where along it: a cowfish's are white from their feet up)
