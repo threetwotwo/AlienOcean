@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fan_crust.py 0.2.1 (big corals thread, 27 Dec 2026): the last step of a layout with sea fans near her way: the crust each one holds on with, grown on the real stone of its own seat. A fan's own
+"""fan_crust.py 0.2.0 (big corals thread, 27 Dec 2026): the last step of a layout with sea fans near her way: the crust each one holds on with, grown on the real stone of its own seat. A fan's own
 foot (kit/fan_foot.py) is slim, because one ready form can't lie on every stone: it hung in the air over the first steep one. This crust starts at the stem and creeps over the stone in a few uneven
 lobes; every point lies on the stone's own face, it stops before a drop and before sand. Its lobes end round and thick, as wax that ran and stopped (sharp thin ends read as a torn petal laid on the stone,
 garden picture thread), and its outer third takes the colour of the stone.

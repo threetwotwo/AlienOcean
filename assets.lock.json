@@ -30894,10 +30894,10 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "6603489a25196c692521828294245d61",
-   "bytes": 2302156,
-   "store": "project files assets/world/calm_garden_r15/",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py 0.8.4"
+   "md5": "d190fa3c84a072c48803d369c09a3492",
+   "bytes": 2310360,
+   "store": "project files assets/world/calm_garden_r14/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m1_x0_y0.glb",
@@ -31041,10 +31041,10 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
-   "md5": "d874ac0efdd3d1627485696819c0cbe3",
+   "md5": "247fe8dfc1b3aa3d3344efe40a3e5c59",
    "bytes": 9923036,
-   "store": "project files assets/world/calm_garden_r15/",
-   "built_by": "engine/godot/tools/blockout/calm_garden_level.py; engine/godot/tools/rock_cast/grit_gone.py 0.1.0"
+   "store": "project files assets/world/calm_garden_r12/calm_garden_ground.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
@@ -38635,76 +38635,6 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282.glb",
-   "md5": "61fa3ea40e42c5f5881b761f592dcb9f",
-   "bytes": 3229080,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l1.glb",
-   "md5": "cc4e3c2983300bfbaa452ae46857920c",
-   "bytes": 1476596,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l2.glb",
-   "md5": "8e67155a48d63fa0b62d8bfb1e214827",
-   "bytes": 196824,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l3.glb",
-   "md5": "71dc248bdee07afd915d57dd008dae95",
-   "bytes": 57072,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l4.glb",
-   "md5": "7975b6ac4190f3903a944adbcac33fd8",
-   "bytes": 10184,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282.glb",
-   "md5": "06003fab717a4decd7875be34cb34ab5",
-   "bytes": 3564588,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l1.glb",
-   "md5": "7769eea22f6dcd34f3f51b277f3c8bd8",
-   "bytes": 1618448,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l2.glb",
-   "md5": "a16f3437ba1a142961ae9cf977205d78",
-   "bytes": 196820,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l3.glb",
-   "md5": "5e29369aab1949abd0b193a42249c6eb",
-   "bytes": 56976,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l4.glb",
-   "md5": "ab1a03c9c8aa1c11956f4f57ef478ee9",
-   "bytes": 10152,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v279.glb",
    "md5": "04e89ad722e9b893f7bbc947ff3a3229",
    "bytes": 701688,
@@ -39375,90 +39305,6 @@
    "bytes": 17920,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
    "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
-   "md5": "839bd55506477b45e8116359e3240659",
-   "bytes": 7263112,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
-   "built_by": "creatures/shell/crab.py lybia_tessellata"
-  },
-  {
-   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
-   "md5": "a23ffd5d251f47442bc59a07c749af7b",
-   "bytes": 721144,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
-   "built_by": "creatures/shell/crab.py lybia_tessellata"
-  },
-  {
-   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
-   "md5": "460ecea8582d522e9ef58f8ef0557c55",
-   "bytes": 391816,
-   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
-   "built_by": "creatures/shell/crab.py lybia_tessellata"
-  },
-  {
-   "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
-   "md5": "94e27a7acb63808925a09bd16530fc91",
-   "bytes": 5608652,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
-  },
-  {
-   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
-   "md5": "9a7ead6d49622b749bb91386e71cbe8a",
-   "bytes": 564480,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
-  },
-  {
-   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
-   "md5": "67ad49197c6deb45c4f0308656602e44",
-   "bytes": 312168,
-   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
-  },
-  {
-   "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
-   "md5": "4f0704d15d5408dc8b05a787282547d4",
-   "bytes": 5969000,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
-  },
-  {
-   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD1.glb",
-   "md5": "58ad3f123965f0f53e5cd90e7eb52163",
-   "bytes": 551728,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
-  },
-  {
-   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD2.glb",
-   "md5": "e3dde252fee22689fbbcf35f25ab8f22",
-   "bytes": 301624,
-   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
-   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sea_star/body.glb",
-   "md5": "1ff7edca5b63500a6d8785503a0b2b39",
-   "bytes": 5009728,
-   "store": "project files assets/creatures/shell/r1/sea_star.tar",
-   "built_by": "creatures/shell/star.py fromia_monilis"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sea_star/body_LOD1.glb",
-   "md5": "9de65858c5ed21324119e12962518e17",
-   "bytes": 563200,
-   "store": "project files assets/creatures/shell/r1/sea_star.tar",
-   "built_by": "creatures/shell/star.py fromia_monilis"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sea_star/body_LOD2.glb",
-   "md5": "48dcb8119c25fa3e0cbeca37ed53bb72",
-   "bytes": 395848,
-   "store": "project files assets/creatures/shell/r1/sea_star.tar",
-   "built_by": "creatures/shell/star.py fromia_monilis"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_b_peach_v277.glb",
@@ -44501,39 +44347,193 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden8_own_green_b.glb",
-   "md5": "1e2eeebdcf6530efa0825f847b588db5",
-   "bytes": 1139544,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278.glb",
+   "md5": "b7f0585f0249bceb5adc86d608ab7948",
+   "bytes": 1496588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden8_own_green_b.glb",
-   "md5": "1e2eeebdcf6530efa0825f847b588db5",
-   "bytes": 1139544,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l1.glb",
+   "md5": "c06ba27da3b2ab2adc0f31bda34e7f9a",
+   "bytes": 433464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_ledge_a2_b.glb",
-   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
-   "bytes": 1451304,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l2.glb",
+   "md5": "2bcf267ccf2b135d302f3452a6e1a4e1",
+   "bytes": 123956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_ledge_a2_b.glb",
-   "md5": "7ec3ee0e2e2fff04320473c6bb53eaa3",
-   "bytes": 1451304,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/rock_cast/part_under.py 0.1.0 garden_parts.json"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l3.glb",
+   "md5": "092f51012565e422ae282d8bb4c1a5f5",
+   "bytes": 58520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
   },
   {
-   "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden8_own_green_b_x7_y-252.glb",
-   "md5": "dcde280dd294e8919a0519a52bd4ba8c",
-   "bytes": 2609076,
-   "store": "project files assets/world/calm_garden_parts_r1/",
-   "built_by": "engine/godot/tools/reef_rock/near_stones.py 0.1.0 --most 40"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l4.glb",
+   "md5": "5c319151850ac239eafc7a4cdd6b7b94",
+   "bytes": 21916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278.glb",
+   "md5": "6e8e72f7ea0770a048445359ab23cc03",
+   "bytes": 1498320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l1.glb",
+   "md5": "20632784f96eb1dff5d446a4bb45a129",
+   "bytes": 433220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l2.glb",
+   "md5": "5d236adbac522c6dad7dfde4f218ca75",
+   "bytes": 123760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l3.glb",
+   "md5": "6a739b594b697accf70ea11018724f24",
+   "bytes": 49876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l4.glb",
+   "md5": "db837fe9f8ebed0b48a86730b8f4839e",
+   "bytes": 17472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278.glb",
+   "md5": "5830a2e1b66a3aeb9d781bfe293b5aec",
+   "bytes": 1501356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l1.glb",
+   "md5": "1a66bd89d55e441f50dc3e2650d01392",
+   "bytes": 433372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l2.glb",
+   "md5": "9a0c573b368a23cffcd1edc5645c25b2",
+   "bytes": 123816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l3.glb",
+   "md5": "baa2ee33691798ec168a0be87d1b1dec",
+   "bytes": 44120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l4.glb",
+   "md5": "7a2649d54acd24cdc79424230ba75234",
+   "bytes": 17920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
+   "md5": "839bd55506477b45e8116359e3240659",
+   "bytes": 7263112,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
+   "md5": "a23ffd5d251f47442bc59a07c749af7b",
+   "bytes": 721144,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
+   "md5": "460ecea8582d522e9ef58f8ef0557c55",
+   "bytes": 391816,
+   "store": "project files assets/creatures/shell/r1/boxer_crab.tar",
+   "built_by": "creatures/shell/crab.py lybia_tessellata"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
+   "md5": "94e27a7acb63808925a09bd16530fc91",
+   "bytes": 5608652,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
+   "md5": "9a7ead6d49622b749bb91386e71cbe8a",
+   "bytes": 564480,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
+   "md5": "67ad49197c6deb45c4f0308656602e44",
+   "bytes": 312168,
+   "store": "project files assets/creatures/shell/r1/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
+   "md5": "4f0704d15d5408dc8b05a787282547d4",
+   "bytes": 5969000,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD1.glb",
+   "md5": "58ad3f123965f0f53e5cd90e7eb52163",
+   "bytes": 551728,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/harlequin_shrimp/body_LOD2.glb",
+   "md5": "e3dde252fee22689fbbcf35f25ab8f22",
+   "bytes": 301624,
+   "store": "project files assets/creatures/shell/r1/harlequin_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py hymenocera_picta"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body.glb",
+   "md5": "1ff7edca5b63500a6d8785503a0b2b39",
+   "bytes": 5009728,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body_LOD1.glb",
+   "md5": "9de65858c5ed21324119e12962518e17",
+   "bytes": 563200,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sea_star/body_LOD2.glb",
+   "md5": "48dcb8119c25fa3e0cbeca37ed53bb72",
+   "bytes": 395848,
+   "store": "project files assets/creatures/shell/r1/sea_star.tar",
+   "built_by": "creatures/shell/star.py fromia_monilis"
   }
  ]
 }
