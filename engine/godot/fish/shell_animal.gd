@@ -55,7 +55,7 @@ func wear(folder: String) -> bool:
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
 			for k in ["pupil", "follow"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.set_surface_override_material(0, skin); mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
-		if mi.mesh.get_surface_count() > 1: mi.set_surface_override_material(1, _hair())
+		if mi.mesh.get_surface_count() > 1: mi.set_surface_override_material(1, _hair() if i == 0 or hair == null else hair)      # one for all its levels
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
 		if i == 0 and src.has_meta("extras"): _touch((src.get_meta("extras") as Dictionary).alien_ocean.get("solids", []))
