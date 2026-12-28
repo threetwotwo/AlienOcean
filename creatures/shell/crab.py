@@ -11,6 +11,10 @@ import numpy as np
 from kit import A, curve, leaf, lerp, noise, outward, sheet, ss, tube, unit, _fn
 from shrimp import Shrimp, THORNS, main, side
 
+def curve_all(H, t):
+    """many hairs at once, each read at the places t along it"""
+    z = np.asarray(t) * (H.shape[1] - 1); i = np.clip(z.astype(int), 0, H.shape[1] - 2); k = (z - i)[None, :, None]; return H[:, i] * (1 - k) + H[:, i + 1] * k
+
 class Crab(Shrimp):
     @property
     def SOLIDS(s): return {'thorax': ['thorax'], **({'polyp' + q: ['polyp' + q] + ['polyp%d%s' % (i, q) for i in range(1, 7)] for q in ('_l', '_r')} if 'polyp' in s.r else {'clawc' + q: ['clawc' + q, 'clawe' + q] for q in ('_l', '_r')} if s.r['limbs']['claw'].get('flat') else {})}
@@ -146,7 +150,16 @@ class Crab(Shrimp):
             straight = way * np.cos(an)[:, None] + up * np.sin(an)[:, None]; an = an - sign * away * np.deg2rad(fan.get('comb', 20)); hair = way * np.cos(an)[:, None] + up * np.sin(an)[:, None]; turn = (up * np.cos(an)[:, None] - way * np.sin(an)[:, None]) * sign[:, None]; ax = c.d(t); off = unit(straight - ax * (straight * ax).sum(-1, keepdims=True)); long = fan['long'] * np.interp(k, np.linspace(0, 1, len(fan['reach'])), fan['reach']) * np.exp(g.normal(0, .035, m)); cup = fan.get('hollow', w.get('hollow', .3))
             lean = turn * (fan.get('bow', .5) * (.12 + .88 * away))[:, None] + hollow * cup; much = np.linalg.norm(lean, axis=1)[:, None, None]; ph = np.deg2rad(fan.get('curl', 95)) * np.clip(much / .6, 0, 1.25) * (zm ** 1.35)[None, :, None] - .16 * (cup > 0); D = hair[:, None] * np.cos(ph) + (lean[:, None] / (much + 1e-9)) * np.sin(ph)
             H.append(c(t)[:, None] + off[:, None] * (r(t) * .72)[:, None, None] + np.concatenate([np.zeros((m, 1, 3)), np.cumsum(D, 1) / (K - 1)], 1) * long[:, None, None]); B += ['net%d%s' % (fan['piece'], q)] * m
-        s.hairs_at('netfan' + q, np.concatenate(H), w.get('hair_r', .0032), B)
+        H = np.concatenate(H)
+        if 'sight' in w:      # no hair grows across what the eyes look at: sight = how wide the free way is at the eye, how fast it widens
+            eye = A(s.r['eye']['at']); fine = np.linspace(0, 1, 60); Q = curve_all(H, fine); hit = np.zeros(Q.shape[:2], bool)
+            def turned(X, about, deg): c_, s_ = np.cos(np.deg2rad(deg)), np.sin(np.deg2rad(deg)); y, z_ = (X[..., 1] - about[1]) * sd, X[..., 2] - about[2]; return np.stack([X[..., 0], (y * c_ - z_ * s_) * sd + about[1], z_ * c_ + y * s_ + about[2]], -1)
+            outer = np.array([b[3] in '45' for b in B])[:, None, None]
+            for down, fold in w.get('swing', [[0, 0]]):      # (and none does while it feeds: the arm swings out and down, its hand folds in; degrees)
+                T = turned(np.where(outer, turned(Q, P[3], fold), Q), P[0], -down)
+                for e in (1, -1): v = T - eye * [1, e, 1]; x = v[..., 0]; hit |= (x > -.03) & (np.hypot(v[..., 1] - e * .22 * x, v[..., 2] - .12 * x) < w['sight'][0] + w['sight'][1] * np.clip(x, 0, 2))
+            end = np.where(hit.any(1), fine[np.argmax(hit, 1)] * .97, 1.); keep = end > .22; H = np.stack([curve_all(h[None], z * k)[0] for h, k in zip(H[keep], end[keep])]); B = [b for b, k in zip(B, keep) if k]
+        s.hairs_at('netfan' + q, H, w.get('hair_r', .0032), B)
     def polyp(s, a, sd, q, sh):
         """the small anemone a boxer crab holds in each claw: a plump clear column that the claw pinches at its foot, a disc, and thick blunt fingers in rings round the disc's rim that lean out and curl up a little at their ends"""
         o, ax = side(a['at'], sd), unit(side(a['way'], sd)); l = s.r['limbs']['claw']; g_ = l.get('gape', 0.)
