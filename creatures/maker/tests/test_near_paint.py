@@ -33,3 +33,8 @@ def test_what_is_seated_by_hand_and_a_seam_keep_their_places():
         for w, p, q in zip(f, a, b):
             if w in at: assert np.allclose(p, q)
     assert any(not np.allclose(a, b) for a, b in zip(uv, U))
+
+
+def test_near_a_slit_a_point_goes_only_part_of_the_way():      # (over a gill slit lies the map of the other shore: a triggerfish's slit took its paint from there and had a ragged edge, 28 Dec 2026)
+    C, V0, V, F, U, up = close_up(); tags = ['body'] * len(F); whole, _ = near.paint_stays(C, V0, V, F, U, tags, up, np.ones(len(V))); half, said = near.paint_stays(C, V0, V, F, U, tags, up, np.full(len(V), 0.5))
+    a, b, c = (np.array(q, float) for q in (U, half, whole)); assert np.allclose(b, (a + c) / 2) and np.abs(c - a).max() > 0.01 and said['short'] == said['of']
