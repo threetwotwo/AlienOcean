@@ -16,20 +16,22 @@ import numpy as np
 
 ROUND = (1.0, 0.0, 0.0, 2.0)
 PUPIL = OPENING = ROUND      # DEFAULT: a record that says nothing keeps its circle. (The measured middle: pupil 1.15 long, egg 0.1; opening 1.06 long. Look at the living fish and say it.)
+HAND = 0.5             # DEFAULT: how much of a living eye's way off the circle the film's hand keeps. Records say what is measured; at 1.0 the eyes were true and lopsided (Gary 28 Dec 2026:
+                       # "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance"). One number for every fish: nobody bends a record for it.
 WORDS = ('long', 'turn', 'egg', 'square')
 REACH = 2.0            # DEFAULT (x eye radius): the skin that goes with the opening runs out here
 DEEP = 1.2             # DEFAULT (x eye radius): ... and as deep under the rim's plane as this
 
 
-def form(said, default):
-    """the four numbers of a record's outline block (or list); None = the default."""
+def form(said, default, hand=None):
+    """the four numbers to draw, from a record's measured outline block (or list), brought back toward the circle by HAND; None = the default."""
     if said is None: return tuple(default)
     if isinstance(said, (list, tuple)): said = dict(zip(WORDS, said))
     bad = set(said) - set(WORDS) - {k for k in said if k.startswith('_')}
     if bad: raise ValueError(f'eye outline: unknown words {sorted(bad)}, known are {WORDS}')
     f = tuple(float(said.get(k, d)) for k, d in zip(WORDS, default))
     if not (0.1 <= f[0] <= 6 and -0.6 <= f[2] <= 0.6 and 1.5 <= f[3] <= 8): raise ValueError(f'eye outline out of range: {dict(zip(WORDS, f))}')
-    return f
+    hand = HAND if hand is None else hand; return (f[0] ** hand, f[1] * hand, f[2] * hand, 2 + (f[3] - 2) * hand)
 
 
 def share(th, f):
@@ -68,16 +70,3 @@ def redraw(im, r0, point, f, undo=False):
     at = [((-y * q) + 1) * n / 2 - 0.5, ((x * q) + 1) * n / 2 - 0.5]; one = im.ndim == 2; im = im[..., None] if one else im
     out = np.stack([map_coordinates(im[..., c].astype(float), at, order=1, mode='nearest') for c in range(im.shape[2])], -1); return out[..., 0] if one else out
 
-
-def clouded(col, r0, f, k):
-    """pigment clouds in the iris (record paint.eye.look.cloud = k, 0 .. 1): a living iris is no even ring (Gary's moray close-ups, 28 Dec 2026): bright by the pupil, and darker patches that gather
-    outward and over the pupil, brown above and olive below. The bright rim round the pupil stays whole. col: (H, W, 3) linear; r0, f: the pupil's mean radius and outline. The clouds follow from the eye's own numbers."""
-    from scipy.ndimage import gaussian_filter, map_coordinates
-    from .maps import grid
-    if not k: return col
-    x, y, s, th = grid(col.shape[0]); edge = np.minimum(r0 * share(th, f), 0.95 * IRIS_EDGE); q = (s - edge) / np.maximum(IRIS_EDGE - edge, 1e-3); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
-    rng = np.random.default_rng(int(1e4 * (r0 + f[0] + abs(f[1]) + f[2]))); nt, nq = 720, 64; at = [th / (2 * np.pi) % 1.0 * nt, np.clip(q, 0, 1) * (nq - 1)]
-    def field(st, sq): a = gaussian_filter(rng.standard_normal((nt, nq)), (st, sq), mode=('wrap', 'nearest')); a = (a - a.mean()) / a.std(); return map_coordinates(np.vstack([a, a[:8]]), at, order=1)
-    up = np.sin(th); dark = step(-0.3, 1.3, 0.55 * field(26, 16) + 0.75 * field(11, 8) + 0.35 * field(4, 3) + 0.75 * up + 1.2 * (q - 0.45)); lit = step(0.2, 1.6, field(12, 8) - 0.8 * (q - 0.3))
-    tone = np.array([0.34, 0.50, 0.30]) + step(-0.5, 0.5, up)[..., None] * (np.array([0.30, 0.20, 0.24]) - np.array([0.34, 0.50, 0.30]))
-    w = (k * step(0.08, 0.30, q) * (1 - step(0.9, 1.08, q)))[..., None]; return col * (1 + w * (dark[..., None] * (tone - 1) + 0.45 * (lit * (1 - dark))[..., None]))

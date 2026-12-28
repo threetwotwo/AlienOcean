@@ -374,6 +374,7 @@ const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in th
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
 const float EYE_LOW = 0.6;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
+const vec3 EYE_OWN = vec3(0.22, 0.022, 0.14);      // DEFAULT: how far each fish's iris is its own: turned (radians), borders bent (eye radii), lighter or darker (share)
 const float EYE_ROLL = 0.8;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
 const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
@@ -636,7 +637,8 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw);
+			if (who_on > 0.5) { float me = texelFetch(who_tex, ivec2(int(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y + 0.5), 1), 0).w; if (me != 0.0) cl_gaze.zw = vec2(fract(me * 5.13 + (VERTEX.z > 0.0 ? 0.0 : 0.37)), fract(me * 2.71) + 0.001); } }      // (this eye's own number, this fish's own number)
 		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
 		if (seat_eye.w > 0.0) {
 			float seat = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
@@ -805,6 +807,7 @@ void fragment() {
 	cl_spec_here = mix(cl_spec_own, flesh_spec, foot);
 	// (the skin round an eye is soft and matt)
 	float soft_skin = seat_eye.w > 0.0 ? smoothstep(SOFT_REACH + 0.05, SOFT_REACH - 0.25, distance(vec3(cl_pn.w, cl_wn.w, abs(cl_side.w)), seat_eye.xyz) / seat_eye.w) : 0.0; cl_spec_here *= 1.0 - SOFT_MATT * soft_skin;
+	vec3 iris_own = vec3(1.0);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(rest * WHO_RUN + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
 	// a fin's map has no one run along the fish and up it: which way it runs under this pixel, the surface says (its steps from pixel to pixel, on the fish at rest and on the map)
 	vec3 lx = vec3(0.0), ly = vec3(0.0); vec2 ux = vec2(0.0), uy = vec2(0.0); mat2 lay = mat2(0.0);
@@ -846,7 +849,13 @@ void fragment() {
 		float hole_out = min(eye_foil_in * eye_edge_far(), 0.92);
 		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0 / eye_socket.a, 1.0, eye_ring_on);      // (only the iris is narrower: its pupil keeps the size read off the living fish)
 		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out, mix(1.0, eye_socket.a, eye_ring_on));      // (the iris is narrower, its pupil is not: both in one step. Squeezed first and turned after, a pupil that looked ahead was bent at its front end, 28 Dec)
-		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
+		vec2 ix = ip;
+		if (cl_gaze.w > 0.0) {      // no two irises of a species are alike, nor a fish's own two: the marks lie a little further round and their borders run another way; the pupil stays (28 Dec, Gary: "As long as they don't look copy pasted")
+			float r = length(ip), k = smoothstep(0.02, 0.22, r - eye_foil_in * eye_edge(atan(ip.y, ip.x))) * smoothstep(1.0, 0.9, r), a = EYE_OWN.x * (2.0 * cl_gaze.z - 1.0) * k; vec2 z = 6.2832 * vec2(cl_gaze.z, cl_gaze.w);
+			ix = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * ip + EYE_OWN.y * k * vec2(sin(5.0 * ip.y + z.x) + 0.6 * sin(11.0 * ip.x + z.y), sin(6.0 * ip.x + z.y) + 0.6 * sin(10.0 * ip.y + z.x));
+			iris_own = mix(vec3(1.0), vec3(1.0 + EYE_OWN.z * (2.0 * cl_gaze.w - 1.0)) * mix(vec3(0.95, 1.0, 1.05), vec3(1.05, 1.0, 0.92), fract(3.0 * cl_gaze.w)), k);
+		}
+		uv = vec2(0.5 + ix.x * eye_dome.z, 0.5 - ix.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
 			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
 			float ang = at + 0.25 * sin(5.0 * r + 2.0 * ip.x), run = sin(7.0 * ang + 3.0 * r + 1.1) + 0.5 * sin(16.0 * ang - 5.0 * r + 0.4) + 0.2 * sin(37.0 * ang + 4.0 * r + 2.6), lap = sin(14.0 * r + 2.0 * sin(3.0 * ang)) + 0.5 * sin(23.0 * q.x - 19.0 * q.y);
@@ -864,6 +873,7 @@ void fragment() {
 		vec2 sz = vec2(textureSize(albedo_tex, 0)), gx = dFdx(uv) * sz, gy = dFdy(uv) * sz; float across = length(vec2(gx.x, gy.x)), up_ = length(vec2(gx.y, gy.y)), most = max(across, up_);
 		col *= textureLod(albedo_tex, uv, max(log2(max(max(min(across, up_), most / mix(fin_grain, 1.0, cl_small)), 1e-4)), 0.0) + soft_by);
 	} else if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, soft_by);
+	col.rgb *= iris_own;
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);

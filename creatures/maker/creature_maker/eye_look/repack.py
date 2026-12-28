@@ -8,7 +8,7 @@ engine's numbers go into the eye's extras. A pack that already carries an outlin
 import io, json, os, shutil, struct, sys
 import numpy as np
 from PIL import Image
-from . import outline
+from . import iris_marks, outline
 from .. import glbpatch
 
 def eyes_of(js, blob):
@@ -29,7 +29,7 @@ def _points(js, blob, i):
 
 def pack(src, dst, record):
     R = record.get('record', record); opening = outline.form((R['skeleton']['eye'] or {}).get('outline'), outline.OPENING); hole = outline.form(((R.get('paint') or {}).get('eye') or {}).get('look', {}).get('hole'), outline.PUPIL)
-    look = ((R.get('paint') or {}).get('eye') or {}).get('look', {}); share, cloud, lip = look.get('share'), float(look.get('cloud') or 0.0), float(look.get('lip') or 0.0)      # (how far out the iris goes: only a number to the engine)
+    look = ((R.get('paint') or {}).get('eye') or {}).get('look', {}); share, marks, lip = look.get('share'), look.get('marks'), float(look.get('lip') or 0.0)      # (how far out the iris goes: only a number to the engine)
     if os.path.abspath(src) != os.path.abspath(dst): shutil.copytree(src, dst, dirs_exist_ok=True)
     js, rest = glbpatch.read(os.path.join(src, 'fish_near.glb')); eyes = eyes_of(js, rest[8:]); dome = next(m for m in js['materials'] if m['name'] == 'eye')['extras']['alien_ocean']['eye']['dome']
     if tuple(dome.get('hole') or outline.ROUND) != outline.ROUND: raise ValueError(f'{src}: this pack has an outline already')
@@ -49,7 +49,7 @@ def pack(src, dst, record):
             if im.get('name') not in ('eye_base', 'eye_normal', 'eye_orm') or 'bufferView' not in im: continue
             v = js['bufferViews'][im['bufferView']]; a = v.get('byteOffset', 0); pic = np.asarray(Image.open(io.BytesIO(bytes(blob[a:a + v['byteLength']]))).convert('RGB')); b = io.BytesIO()
             drawn = outline.redraw(pic, r0, dome.get('point'), hole) if hole != outline.ROUND else pic.astype(float)
-            if im['name'] == 'eye_base' and cloud: c = drawn / 255; c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4); c = np.clip(outline.clouded(c, r0, hole, cloud), 0, 1); drawn = 255 * np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+            if im['name'] == 'eye_base' and marks: c = drawn / 255; c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4); c = np.clip(iris_marks.grown(c, r0, hole, marks, '_'.join(os.path.basename(os.path.normpath(src)).split('_')[:2])), 0, 1); drawn = 255 * np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
             Image.fromarray((drawn + 0.5).clip(0, 255).astype(np.uint8)).save(b, 'PNG'); new[im['bufferView']] = b.getvalue()
         for m in js['materials']:
             e = ((m.get('extras') or {}).get('alien_ocean') or {}).get('eye') or {}
