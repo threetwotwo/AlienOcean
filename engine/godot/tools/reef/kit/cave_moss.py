@@ -3,7 +3,7 @@
 In real caves the light decides: green turf only where sun falls in, a thin rose and dark red crust in the half dark, bare rock behind (23 photos and two studies, reference/real_caves_dec28/SOURCES.md).
 One reusable rock stands in many places, so the growth is not on its mesh but in a map of that one place: one channel, A = .5 bare, above it turf and below it crust, the farther the thicker (so neither has a rim of the other). The rock's shader mixes it in from a map it reads already.
 usage (in engine/godot): cave_moss.py <rocks.json> <folder with vol.f16 + vol.json> <out> [rows, e.g. 0,21; "none" for the small stones alone]
-writes moss_<row>.png (2048, grey), prints how much of each rock wears what, and rocks_moss.json: the same level with its "rubble" rows parted by light, "moss" .22 crust or .90 turf (small stones lie any side up, so their shader lets it grow on whatever faces up)
+writes moss_<row>.png (2048, grey), the rock's own layered map T_<piece>_RC5_<map>.png with the moss in its fourth channel (tools/rock_cast/stone_skin.py makes the other three), prints how much of each rock wears what, and rocks_moss.json: the same level with its "rubble" rows parted by light, "moss" .22 crust or .90 turf (small stones lie any side up, so their shader lets it grow on whatever faces up)
 The light: the place's own grid (tools/blockout/place_light.py) for what comes from all sides, and rays to the sun over its day for where its patches fall. Run it again when rocks or light change."""
 import json, os, struct, sys, time
 import numpy as np
@@ -68,7 +68,9 @@ if __name__ == "__main__":
         for j, m in enumerate((0, .22, .90)):
             k = np.nonzero(kind == j)[0]; count[j] += len(k)
             if len(k): parted.append({**{q: v for q, v in r.items() if q != "moss"}, "at": [r["at"][x] for x in k], **({"moss": m} if m else {})})
-    D["rubble"] = parted; json.dump(D, open(os.path.join(out, "rocks_moss.json"), "w"), separators=(",", ":")); print("small stones: %d bare, %d crust, %d turf" % tuple(count))
+    D["rubble"] = parted
+    for i in big: D["stones"][i]["moss"] = 1.0
+    json.dump(D, open(os.path.join(out, "rocks_moss.json"), "w"), separators=(",", ":")); print("small stones: %d bare, %d crust, %d turf" % tuple(count))
     for i in rows if rows is not None else big:
         s = S[i]; V, N, uv, F = H[s["piece"]]; R = M[i][:, :3]; k = np.linalg.norm(R[:, 0]); f, has = spread(uv, F, np.c_[V @ R.T + M[i][:, 3], N @ R.T / k], WIDE); p, nn = f[has][:, :3].astype("f8"), f[has][:, 3:].astype("f8"); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
         sun = np.zeros(len(p))
@@ -78,6 +80,8 @@ if __name__ == "__main__":
         a = grow(p, nn, sun, sky); A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
         rc = np.asarray(Image.open(os.path.join(BAKED, "T_%s_RC4.png" % s["piece"])).convert("RGB").resize((SIDE, SIDE), Image.BOX)).astype("f4") / 255; A = np.array(Image.fromarray(A).resize((SIDE, SIDE), Image.BICUBIC))
         thick = np.abs(A); live = thick > .01; q = spots(p, has, j_)[live]; g = np.random.default_rng(9); tuft = np.zeros_like(A); tuft[live] = .55 * noise(g, .17)(q) + .45 * noise(g, .07)(q)
-        thick = np.clip(thick + (.42 * tuft + .55 * (rc[..., 1] - .5) + .35 * (.45 - rc[..., 0])) * np.clip(5 * thick * (1.25 - thick), 0, 1), 0, 1); A = .5 + .5 * np.sign(A) * thick      # it thins out in tufts that follow the stone's own pits and seams: one closed skin with a sharp rim looked cut out and laid on (the caves thread, 28 Dec)
-        Image.fromarray((A * 255).astype("u1")).save(os.path.join(out, "moss_%d.png" % i)); print("   crust %.0f %%, turf %.0f %%" % (100 * (a < -.2).mean(), 100 * (a > .3).mean()))
+        thick = np.clip(thick + (.42 * tuft + .55 * (rc[..., 1] - .5) + .35 * (.45 - rc[..., 0])) * np.clip(5 * thick * (1.25 - thick), 0, 1), 0, 1); fine = np.zeros_like(A); fine[live] = .4 * noise(g, .13)(q) + .35 * noise(g, .06)(q) + .35 * noise(g, .035)(q); thick *= np.clip(.80 + .17 * fine, .45, 1); A = .5 + .5 * np.sign(A) * thick      # it thins out in tufts that follow the stone's own pits and seams: one closed skin with a sharp rim looked cut out and laid on (the caves thread, 28 Dec). Its thickness goes up and down inside too, which the shader draws as light and dark: on smooth layered stone an even mat looked like paint
+        Image.fromarray((A * 255).astype("u1")).save(os.path.join(out, "moss_%d.png" % i)); own = "T_%s_RC5_%s.png" % (s["piece"], s.get("map", i))
+        if os.path.exists(os.path.join(BAKED, own)): m = Image.open(os.path.join(BAKED, own)).convert("RGB"); m.putalpha(Image.fromarray((A * 255).astype("u1")).resize(m.size, Image.BOX)); m.save(os.path.join(out, own), compress_level=6)
+        print("   crust %.0f %%, turf %.0f %%" % (100 * (a < -.2).mean(), 100 * (a > .3).mean()))
         print("%2d %-16s sun reaches %4.1f %%  soft light (powers of ten) %s  %.0f s" % (i, s["piece"], 100 * (sun > .1).mean(), np.percentile(sky, [5, 25, 50, 75, 95]).round(2), time.time() - t0), flush=True)
