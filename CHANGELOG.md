@@ -28,7 +28,7 @@ day the milestone was reached.
 
 ## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
 - What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
-- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. A few hairline wiping marks shine up only where the light catches them.
+- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. What the casting left is there too: a wide, almost clear joint where the ball's two halves meet, with a few air bubbles as big as a pinhead (Gary: "Imperfections should come from manufacturing.", "Not too much. Just enough .", "Until it’s barely noticeable").
 - From her seat nothing bends. From behind, a thin pale arc over her head is gone.
 
 ## Sun rays in the world's own light, and gentler (28 Dec, god rays thread; Gary: "I think the color of the God rays should follow the world light", "Perhaps make the rays softer, less strength. But still sharp, no artifacts")
