@@ -4,6 +4,8 @@
 ##   COURSE=swim  hang, swim, turn left, turn right, climb, dive, sprint, stop, hang (24 s)   |   land  stand, walk, turn left, turn right, stop, run, stop (14 s)
 ##   COURSE=ways  the stick to one side, to the other, back, forward to one side, stop, back to the other (14 s): she turns to where she goes
 ##   COURSE=jumps  sprint, two leaps, stop, two jumps from a stand, jog and leap (13 s)
+##   COURSE=flail  no game behind it: she hangs upright and her arms go through all a pair of arms can do (28 Dec 2026, Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing"),
+##         FLAIL below, a second in each, then both arms turn like a windmill (26 s). Her body's own rules for calm limbs and for room between arm and trunk work on it as in the game
 ##   OUT=file.bin  EVERY=4 (every n-th step of 1/60 s)
 ## Run: AO_GIRL_BODY=girl COURSE=swim OUT=/tmp/c.bin godot --headless --path . --fixed-fps 60 -s res://tools/girl_clip_dump.gd
 extends SceneTree
@@ -18,6 +20,7 @@ var rig: ActorRig; var water = Water.new(); var yaw := 0.0; var t := 0.0; var st
 
 func _initialize() -> void:
 	land = _env("COURSE", "swim") in ["land", "ways", "jumps"]; to_ = float(_env("TO", "14" if land else "24")); Engine.physics_ticks_per_second = 60
+	if _env("COURSE", "") == "flail": to_ = float(_env("TO", "26"))
 	if land:
 		var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, BASE - 0.5, 0); root.add_child(b)
 	rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, BASE + 0.05, 8) if land else Vector3(0, -6, 0), not land)
@@ -62,8 +65,36 @@ static func _pack(g) -> PackedFloat32Array:
 func _put(x: Transform3D) -> void:
 	for c in [x.basis.x, x.basis.y, x.basis.z, x.origin]: f.store_float(c.x); f.store_float(c.y); f.store_float(c.z)
 
+## where the upper arm points, where the forearm points: out to its side, up, forward
+const FLAIL := [["down", [0.2, -1, 0.05], [0.1, -1, 0.2]], ["out", [1, 0, 0], [1, 0, 0.15]], ["up", [0.55, 0.85, 0.05], [0.2, 1, 0.15]], ["on her head", [0.9, 0.5, 0.15], [-0.75, 0.65, 0]], ["muscles", [1, 0, 0], [0, 1, 0.1]], ["scarecrow", [1, 0.05, 0], [0, -1, 0.1]],
+	["ahead", [0.1, 0, 1], [0.05, 0.05, 1]], ["hug", [0.2, -0.2, 1], [-1, 0.1, 0.3]], ["elbow shut", [0.4, -0.9, 0.1], [0.1, 0.95, 0.5]], ["elbows back", [0.35, -0.55, -0.75], [0.1, -0.1, 1]], ["behind", [0.35, -0.85, -0.4], [-0.75, -0.35, -0.35]], ["on her hips", [0.75, -0.65, -0.15], [-0.65, -0.55, 0.3]], ["down", [0.2, -1, 0.05], [0.1, -1, 0.2]]]
+const EACH := 1.6; const FAR_ROUND := 1.7
+static func _way(a: Array, sd: float) -> Vector3: return Vector3(a[0] * sd, a[1], -a[2]).normalized()
+static func _frame(u: Vector3, v: Vector3) -> Basis: var h := u.cross(v).normalized(); return Basis(u, h, u.cross(h))
+static func _flail(g, s: float) -> Dictionary:
+	var p := {}; for b in g.BONES: p[b] = Transform3D(Basis(), Vector3(0, -6, 0)) * (g.rest[b] as Transform3D)
+	for q: String in ["l", "r"]:
+		var sd := -1.0 if q == "l" else 1.0; var i := mini(int(s / EACH), FLAIL.size() - 2); var k := smoothstep(0.62, 1.0, s / EACH - i); var u := _way(FLAIL[i][1], sd).slerp(_way(FLAIL[i + 1][1], sd), k); var v := _way(FLAIL[i][2], sd).slerp(_way(FLAIL[i + 1][2], sd), k)
+		var mill := s - EACH * (FLAIL.size() - 1)
+		if mill > 0.0: var a := mill * TAU / 1.6 + (0.0 if q == "l" else PI * smoothstep(0.0, 1.0, mill)); var r := Vector3(0.35 * sd, -cos(a), -sin(a)); u = u.slerp(r.normalized(), smoothstep(0.0, 0.5, mill)); v = v.slerp((r + 0.75 * Vector3(0, sin(a), -cos(a))).normalized(), smoothstep(0.0, 0.5, mill))
+		var o := func(b: String) -> Vector3: return (g.rest[b + "_" + String(q)] as Transform3D).origin
+		var u0: Vector3 = (o.call("lowerarm") - o.call("upperarm")).normalized(); var v0: Vector3 = (o.call("hand") - o.call("lowerarm")).normalized(); if absf(u.dot(v)) > 0.9995: v = (v + 0.03 * _way([0, 0, 1], sd)).normalized()
+		var arm := _frame(u, v) * _frame(u0, v0).inverse(); var swing := Quaternion(u0, u); var own := swing.inverse() * arm.get_rotation_quaternion(); var round_ := wrapf(2.0 * atan2(Vector3(own.x, own.y, own.z).dot(u0), own.w), -PI, PI)      # an upper arm turns about itself by a right angle each way, no more: the elbow keeps its bend and points where it can
+		if absf(round_) > FAR_ROUND: var less := Basis(u, clampf(round_, -FAR_ROUND, FAR_ROUND) - round_); arm = less * arm; v = less * v
+		var up := clampf(rad_to_deg(asin(u.y)) + 10.0, 0.0, 90.0) / 90.0; var c: String = "clavicle_" + q; var cb := Basis(Vector3(0, 0, 1), sd * 0.42 * up) * Basis(Vector3.UP, sd * 0.25 * clampf(-u.z, -0.6, 1.0))      # the shoulder blade goes along when an arm goes high or far ahead
+		var turn := {c: cb, "upperarm_" + q: arm, "lowerarm_" + q: _frame(v, u.cross(v).cross(v)) * _frame(v0, u0.cross(v0).cross(v0)).inverse()}
+		var at := {c: (p[c] as Transform3D).origin}; at["upperarm_" + q] = at[c] + cb * (o.call("upperarm") - o.call("clavicle")); at["lowerarm_" + q] = at["upperarm_" + q] + turn["upperarm_" + q] * (o.call("lowerarm") - o.call("upperarm")); var w: Vector3 = at["lowerarm_" + q]
+		for b in p:
+			if not String(b).ends_with("_" + q): continue
+			if turn.has(b): p[b] = Transform3D(turn[b] * (g.rest[b] as Transform3D).basis, at[b])
+			elif b.begins_with("hand") or b.begins_with("index") or b.begins_with("middle") or b.begins_with("ring") or b.begins_with("pinky") or b.begins_with("thumb") or b.begins_with("lowerarm"): p[b] = Transform3D(turn["lowerarm_" + q] * (g.rest[b] as Transform3D).basis, w + turn["lowerarm_" + q] * ((g.rest[b] as Transform3D).origin - o.call("lowerarm")))
+	return p
+
 func _physics_process(dt: float) -> bool:
-	rig.tick(dt, _stick(t), water, t); rig.draw(1.0); t += dt; step += 1
+	var own := _env("COURSE", "") == "flail" and step > 2
+	if own: rig.mq.skin_body.apply(_flail(rig.mq.skin_body, t))
+	else: rig.tick(dt, _stick(t), water, t); rig.draw(1.0)
+	t += dt; step += 1
 	var g = rig.mq.skin_body
 	if g == null or g.hair == null: print("CLIP no light girl: AO_GIRL_BODY=girl?"); return true
 	var sk: Skeleton3D = g.skel; var hs: Skeleton3D = g.hair.skel

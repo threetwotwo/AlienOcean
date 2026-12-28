@@ -128,6 +128,7 @@ var _side := PackedFloat32Array()     # which side the target is on (+1 the fish
 var _lit := PackedFloat32Array()      # how far each lamp is turned out
 var _on := PackedByteArray()
 var _turn := PackedFloat32Array()     # seconds to the next turn
+var told := PackedByteArray()        # who moves this school may work the lamps itself: 1 = open, for each fish; empty = each blinks by itself
 var _shy := PackedFloat32Array()      # at what hush this fish shuts its lamp
 var _glance := PackedVector2Array()   # seconds to the next idle glance (each eye's own; eyes that turn together go by the first)
 var _next := PackedFloat32Array()     # seconds to its next act of its own accord
@@ -294,6 +295,7 @@ func skin(i: int) -> Color: return _skin[i] if not data.is_empty() else Color(0,
 func gaze(i: int) -> Color: return _gaze[i] if not data.is_empty() else Color(0, 0, 0, 0)
 
 func light_step(i: int, dt: float, startled: bool) -> void:
+	if i < told.size(): _on[i] = told[i]; _lit[i] = move_toward(_lit[i], float(told[i]), dt / TURN_S); return
 	_turn[i] -= dt
 	if startled: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(1.5, 5.0))
 	elif hush >= _shy[i]: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(0.2, 1.5))      # (they come back one by one too)

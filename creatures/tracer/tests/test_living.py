@@ -140,7 +140,7 @@ def test_the_gill_opening_ends_where_the_throat_holds_it():
 
 def test_a_long_mouth_keeps_its_joint_and_a_light_organ_goes_with_the_eye():
     # (28 Dec, glassy sweeper: its mouth ends behind the jaw's joint. Moved forward, the bones of the joint shrank with it and hung in the air before it; flashlight fish: its lamp stayed where the old eye had been)
-    P = json.load(open(os.path.join(os.path.dirname(__file__), '../../maker/records/parapriacanthus_ransonneti.json'))); L = json.load(open(os.path.join(LIV, 'sweeper.json')))
+    P = json.load(open(os.path.join(os.path.dirname(__file__), 'base/parapriacanthus_ransonneti.json'))); L = json.load(open(os.path.join(LIV, 'sweeper.json')))
     R0, R = P['record'], living.apply(P, L)['record']; J = R['skeleton']['jawJoint'][0]; assert J < R0['mouth']['seam'][-1][0]
     assert abs(R['jaw']['articular'][-1][0] - J) < 0.02 and abs(R['mouth']['seam'][-1][0] / R['outline']['end'] - L['mouth']['corner'][0]) < 1e-3
     e = R['skeleton']['eye']; s = np.array(R['mouth']['seam']); assert np.hypot(s[:, 0] - e['u'], s[:, 1] - e['y']).min() > e['R']      # the lips do not run into the eye
