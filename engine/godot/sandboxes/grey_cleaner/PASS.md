@@ -24,3 +24,7 @@ She near and calm: it goes on, nearer than a body length and a half it ends in g
 | K9 | fish against rock while it is cleaned | nothing of it nearer than 1 cm |
 | K10 | cost | under 0.25 ms a tick over the shade alone |
 | K11 | she sees it from her way | the guest at least 120 px of 1920, nothing before head or ledge |
+
+## State, 28 Dec 07:40Z
+K2 to K9, K11 pass (tests/run_grey_cleaner.sh; the guest up to 275 px of 1920). K1 is judged by close pictures only, not measured point by point. K10 is not met on the cloud machine (.3 to .4 ms with other work beside it) and not timed on the Mac.
+The shrimp is the clear one (glass_shrimp, size .8, 5 to 6 cm; Gary's card 05:40Z "Yes, let it clean fish"). A blind critic on the film before this one: story 5, fish 5, shrimp 2 (it melted into the cheek; no answer from the fish; no ending). Since then: its spots and rim are plainer, it leaps in an arc and gathers itself first, the fish's eye follows it and the fish leans in, and each visit ends with the leap home.
