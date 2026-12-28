@@ -25,6 +25,7 @@ const SIDES := 0.022                                      # of a breath her left
 const MIDDLE := Vector2(0.42, 0.06)                       # of a full breath: there she is as the rest of her body asks; in the water, and on the ground: a child who stands up straight grows with a breath, she does not slump without one
 const DEEPER := 0.38                                      # how much of a deeper breath her bones show: depth to the power of this
 const TRAIL := Vector2(0.24, 0.055)                       # s her hands stay behind as she sinks or rises, m at most
+const WRIST := 1.5                                        # how much a hand that lies on the water turns with its forearm, over how much it goes along: else it hangs from its wrist as her elbow sinks
 const TRAIL_T := 0.16                                     # s half-life
 const GOES_OVER := 0.16                                   # s half-life: how much of it is seen, how far a hand stays, change so softly from one way of hers to the next
 
@@ -75,5 +76,5 @@ func step(skel: Dictionary, phase: float, depth: float, on: float, arms: Diction
 		p = Basis(n, ELBOW * D * size * _b(own, ELBOW_LATE) * away * opens) * p
 		var x := (l1 * l1 - l2 * l2 + dl * dl) / (2.0 * dl); var E := S + n * x + p * sqrt(maxf(l1 * l1 - x * x, 0.0))
 		var r1 := Basis(Quaternion(e0.normalized(), (E - S).normalized())); var r2 := Basis(Quaternion((ha.origin - lo.origin).normalized(), (H - E).normalized()))
-		skel["upperarm_" + s] = Transform3D(r1 * up.basis, S); skel["lowerarm_" + s] = Transform3D(r2 * lo.basis, E); skel["hand_" + s] = Transform3D(Basis(Quaternion.IDENTITY.slerp(r2.get_rotation_quaternion(), 1.0 - stay)) * ha.basis, H)
+		skel["upperarm_" + s] = Transform3D(r1 * up.basis, S); skel["lowerarm_" + s] = Transform3D(r2 * lo.basis, E); skel["hand_" + s] = Transform3D(Basis(Quaternion.IDENTITY.slerp(r2.get_rotation_quaternion(), minf(WRIST * (1.0 - stay), 1.0))) * ha.basis, H)
 	dbg = {"size": size, "ribs": size * _b(phase, 0.0)}
