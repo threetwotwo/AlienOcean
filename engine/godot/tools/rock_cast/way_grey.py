@@ -18,6 +18,7 @@ from rock_way import Sand, Way
 from way_clay import WATER, body, ground, normals
 NECK, HOLE = 1.8, (0.35, 2.6)      # m: a neck narrower than this carries a head; a hole of this size is an eye, a mouth, a window
 NEAR = 62.0      # m: beyond it the water hides everything
+FOV = 104      # degrees across, as wide as her own eye in the game's stills: at 70, as until 28 Dec 2026, a rock stood twice as large in the grey picture as she sees it, and formations were chosen too small
 GREY, FLOOR = [0.55] * 3, [0.80] * 3
 W = {}
 
@@ -77,7 +78,7 @@ def one(v):
         if q[0] == 'wall': c = P[F[:, 0]] - e; F = F[(np.linalg.norm(c, axis=1) < NEAR) & (c @ f > -1)]
         if len(F): m.append((P, N, O, F)); I.append((len(m) - 1, A, p)); name.append(q)
     c = e + 0.45 * NEAR * f; g = ground(W['sand'], c, NEAR, 0.35); up = np.array([c[0], c[1], g[0][:, 2].min() - 0.5]); g[0][:, 2] -= up[2]; o = [(k, A, p - up) for k, A, p in I]
-    im, ids, Z = yard.draw(m + [g], o + [(len(m), np.eye(3), np.zeros(3))], e - up, to - up, 70, w, h, cols=[GREY] * len(o) + [FLOOR], haze=WATER, sky=(0.42,) * 3, ids='depth')
+    im, ids, Z = yard.draw(m + [g], o + [(len(m), np.eye(3), np.zeros(3))], e - up, to - up, FOV, w, h, cols=[GREY] * len(o) + [FLOOR], haze=WATER, sky=(0.42,) * 3, ids='depth')
     im = np.repeat(im.mean(2, keepdims=True).astype(np.uint8), 3, 2); seen = {}
     for i in np.unique(ids[ids >= 0]):
         if i < len(name) and (ids == i).mean() > 0.002: q = seen.setdefault(' '.join(name[i]), [0, 999]); q[0] = round(q[0] + float((ids == i).mean()), 4); q[1] = round(min(q[1], float(np.linalg.norm(I[i][2] - e))), 1)

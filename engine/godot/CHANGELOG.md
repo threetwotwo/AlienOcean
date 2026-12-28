@@ -1,8 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (28 Dec 2026, rock thread): the arch stands clear over open sand; the whole way seen in grey
-- `sandboxes/calm_garden/way_out.json`: tower and arch are `v8_head_isle_s3` (s2 without the low ledge that lay in the sand like seals), sand `calm_garden_way_r4`, the 292 fallen stones as they were.
-- tools/rock_cast: way_grey.py 0.1.0 (new: every outline she passes, there and back); isle_off.py 0.3.0 ("mend": closes a small hole); yard.py 0.2.0 (`ids='depth'`).
+## 0.6.0-dev (28 Dec 2026, rock thread): three broken formations on the way to the Canyons; the whole way seen in grey
+- `sandboxes/calm_garden/way_broken.json` (new, named by the profile's "beside"): three rocks (s2 once, p2 twice), 10 blocks, their sand; store `calm_garden_way_broken_r1`. `way_out.json` is untouched.
+- blockout_level.gd: `AO_PARTS_OFF=way_broken,way_out` leaves parts of a level out. scene_place.gd: a row of fallen stones may say "true_to" (m): its large ones are drawn from a lighter form that true to the piece, with coarser levels.
+- tools/rock_cast: bare_part.py 0.1.0 (new: a buried rock drawn only as far as it stands out of the sand).
+- tools/rock_cast: way_grey.py 0.1.0 (new: every view on the way, there and back); rock_fall.py 0.6.0 (`--add`: more heaps, the old stones stay; `--few`: few large clean blocks, flat and side by side); sand_bank.py 0.8.8 (`--beside`: sand for new rocks only; `--apart`: into a file of its own); isle_off.py 0.3.0 ("mend"); yard.py 0.2.0 (`ids='depth'`). tests/test_way_out.py counts the rocks, stones and sand of every part the profile names.
 
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
 - `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
