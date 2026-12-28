@@ -278,7 +278,7 @@ func _set_motes() -> void:   # the level's own motes: the near ones' light, and 
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0: _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	if _lw == 0 or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
 	light_neutral_z = of_level("neutral", light_neutral_z)      # (floor_y has just put its own back)

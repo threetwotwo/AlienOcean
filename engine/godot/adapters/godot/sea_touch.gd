@@ -305,9 +305,12 @@ func level_at(x: float, z: float) -> float: return LagoonWaterField.SURFACE_Y if
 ## her, as fourteen beads: head, chest (with the pack on it), belly, hips, and along each arm and leg. Together .052 m3
 const HER_R := [0.105, 0.15, 0.125, 0.135, 0.075, 0.055, 0.045, 0.075, 0.055, 0.045, 0.040, 0.040, 0.040, 0.040]
 const HER_V := [0.0048, 0.0135, 0.0078, 0.0085, 0.0042, 0.0020, 0.0010, 0.0042, 0.0020, 0.0010, 0.0008, 0.0006, 0.0008, 0.0006]
+const HER_DEEP := 4.2      # m her hips are down: her highest hand is a metre and a quarter over them, the water makes room for her down to eight times her size (1.9 m, _load), and a metre for the waves. There, and while the water sleeps, she is not followed
 func her(o: Dictionary, dt: float, t: float, water_y: Callable) -> void:
 	if not (o.has("legL") and o.has("armL") and o.has("pelvisMat") and o.has("chestMat")): return
-	var hip: Vector3 = o.pelvisMat.origin; var chest: Vector3 = o.chestMat.origin; var p := PackedVector3Array([o.headMat.origin + o.headMat.basis.y * 0.06, chest + o.chestMat.basis.z * 0.03, hip.lerp(chest, 0.5), hip])
+	var hip: Vector3 = o.pelvisMat.origin
+	if not awake and hip.y < water_y.call(hip.x, hip.z) - HER_DEEP: gone("girl"); t_ = t; return
+	var chest: Vector3 = o.chestMat.origin; var p := PackedVector3Array([o.headMat.origin + o.headMat.basis.y * 0.06, chest + o.chestMat.basis.z * 0.03, hip.lerp(chest, 0.5), hip])
 	for k in ["legL", "legR"]: var ik: Dictionary = o[k].ik; p.append(hip.lerp(ik.mid, 0.62)); p.append((ik.mid as Vector3).lerp(ik.eff, 0.35)); p.append(ik.eff)
 	for k in ["armL", "armR"]: var ik: Dictionary = o[k]; p.append(ik.mid); p.append(ik.eff)
 	move("girl", p, PackedFloat32Array(HER_R), PackedFloat32Array(HER_V), dt, t, water_y)

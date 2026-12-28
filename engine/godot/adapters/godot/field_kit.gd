@@ -86,8 +86,8 @@ func plug_tick(dt: float, services) -> void:
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
 	if cam != null:
 		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend; cam.carried_by = holding.half_size() if holding != null else 0.0
-		if game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
-			game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
+		if cam_core.blend != _faded and game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
+			_faded = cam_core.blend; game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
 		if want_up: cam.shot = "observe"
 		elif taking: cam.shot = "first_person"; _own_eyes = true
 		elif cam.shot == "observe" or _own_eyes: cam.shot = "swim"; _own_eyes = false
@@ -95,7 +95,7 @@ func plug_tick(dt: float, services) -> void:
 		holding.carrying = false; holding = null; events.append([services.clock.t, "let_go", ""])
 
 const NoCut := preload("res://core/m03_camera/nocut_camera.gd")
-var _own_eyes := false
+var _own_eyes := false; var _faded := -1.0
 
 func _clear(services, eye: Vector3, s: Dictionary) -> bool:
 	var to: Vector3 = s.pos

@@ -11,7 +11,9 @@ var _inv := Transform3D.IDENTITY
 var slow := 1                         # an animal that hardly moves (a sea star) is posed so many times less often from farther off
 var seen_from := 0.0                  # m from the eye
 const STILL_M := 5.0                  # m from the eye: farther off its small movements stop, it only stands or walks
-const EVERY := [[2.5, 1], [5.0, 2], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
+const EVERY := [[1.2, 1], [2.5, 2], [5.0, 3], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
+const BUSY_M := 2.5                   # m: so near it is posed at every tick all the same while it walks, leaps or starts
+const UNSEEN := 8                     # ... and where the camera does not look (look_at_it): every how many ticks. The moment it comes into the picture it is posed
 var _wait := 0
 var _owed := 0.0
 var dir := ""
@@ -137,11 +139,21 @@ func _floor(p: Vector3, up: Vector3) -> Vector3:
 	if not is_inside_tree(): return p
 	var h := 1.6 * unit * size; var q := PhysicsRayQueryParameters3D.create(p + up * h, p - up * h, 1); var r := get_world_3d().direct_space_state.intersect_ray(q); return r.position if r else p
 
+## It keeps the pose it has at this tick
+func _holds(far: float) -> bool: return _set and _wait > 0 and (far >= (BUSY_M if afloat or _walk > 0.15 or reason == "fright" else EVERY[0][0]) or _blind)
+## The same asked beforehand, by one whose place takes work to find: true = this tick is over for it, nobody would see what is found
+func rests(pos: Vector3, dt: float) -> bool:
+	if not _set or _wait < 2 or _in_picture(pos) == _blind: return false
+	if not _holds(pos.distance_to(eye_at.call())): return false
+	_wait -= 1; _owed += dt; return true
+
 func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if skel == null: return
-	var far := pos.distance_to(eye_at.call()); seen_from = far; _wait -= 1; _owed += dt
-	if _set and _wait > 0 and far >= EVERY[0][0]: return
-	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] * slow if _set else 1 + get_instance_id() / 256 % int(e[1]); break      # (the first wait is each animal's own, so that a pair never falls due on one tick)
+	var far := pos.distance_to(eye_at.call()); seen_from = far; _wait -= 1; _owed += dt; var seen := _in_picture(pos); if seen and _blind: _wait = 0
+	_blind = not seen
+	if _holds(far): return
+	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] * slow if _set else 1 + get_instance_id() / 256 % int(e[1]); break
+	if _blind and _set: _wait = maxi(_wait, UNSEEN)      # (the first wait is each animal's own, so that a pair never falls due on one tick)
 	dt = _owed; _owed = 0.0
 	t += dt; up = up.normalized(); var fw := (face - up * face.dot(up)).normalized(); var want := Basis(fw.cross(up), up, -fw).orthonormalized()
 	if not _set: global_transform = Transform3D(want.scaled(Vector3.ONE * size), pos)
@@ -169,6 +181,12 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	_beat += 1
 	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
 	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+
+## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes
+var _blind := false
+func _in_picture(pos: Vector3) -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return true
+	var d := pos - c.global_position; return d.length_squared() < 0.36 or -c.global_basis.z.dot(d) > 0.34 * d.length()
 
 ## The shade under it: a net of 11 x 11 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
 const NET := 11

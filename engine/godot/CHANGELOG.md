@@ -5,6 +5,17 @@
 - Root (blue hour): the night eye's lost colour (`night_desat`, half of it) was taken at dusk as in the full dark, so the glow came out grey however strong. A mood's `"under"` now may name `dull` (the share of that loss it keeps), `glow` (x the water's own light), `dim` (x the level's `ev_dim`) and `side` (rgb: how much more of the sky's light comes from the sun's side of the sky; `w_sky_side` in look/water_physics.gdshaderinc, mean 1 over all directions, so what lights the ground stays; 0 = as before). `WorldRoot._under(k, own)` reads them all.
 - Root (sand): the crowns' lamps shone in the tips' own blue-green, and warm sand gives back twice as much green as blue. The lamps are bluer (coral_forest.gd); what they wake in corals and wood (.4 green + .6 blue) is the same strength.
 - Tests: `tests/test_mood_under.gd` U5; `tests/test_sky_map.gd` SK6 makes its own draft, as no mood is one now.
+## 0.6.0-dev (28 Dec 2026, speed thread): the calm garden's own work a tick is back under its limit
+- Nothing to see. G10 (tests/calm_garden_check.py), main and this one after the other on the same machine: 1.10 to 0.82 ms a tick; joined with the crabs' and shrimps' new movement 0.83 (limit .90). The game of 27 Dec reads .64 there. Not timed on the Mac.
+- What had grown, by a clock on each part, 27 Dec beside today: bubbles most (new trails), then the cleaner shrimp, the marks in the sand, the idol pair, the touched surface.
+- Bubbles: her jets ask for the roof over them only when a bubble is born, and for nothing while the fans rest; her entry into the water is not looked for once she is 2.5 m down and has shed its air; what rises is kept in its order, so nobody goes through hundreds each time one opens; a pool of air under rock is drawn anew only when its outline changes.
+- `jet_wash.gd` shapes a stream once a picture (`shape()`), not at every tick.
+- `sea_touch.gd`: a sleeping surface does not follow her while she is over 4.2 m down. `sand_touch.gd`: a limb well over the sand looks again a few ticks later.
+- `fish/shell_animal.gd` `rests()`: the cleaner's place on its guest is not worked out on a tick at which its body keeps its pose anyway; an animal outside the picture is posed every 8th tick, and at once when it comes in.
+- `school_node.gd`: a small group with a mind of its own thinks half as often, in steps twice as long, while the camera looks away from all of it (`also` = other places that count). `meeting.gd`: over 14 m off the snappers take turns every .4 s. `far_life.gd`: a far group looks round 15 times a second.
+- `actor_rig.gd` `parts()`: her limbs are worked out once a tick for all who ask. `field_kit.gd`: her camera costs nothing while it is put away.
+- `world_root.gd`: a level's own water failed to be taken over in a world that had just been warmed up (an error line at the start of some visits); mended.
+
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp maker thread): the boxer crab with a stronger outline and finer legs
 - What you will see (Gary's card, 28 Dec: "Yes, put it in"): the boxer crab at the two leaning trees carries its whole shell above its legs, anemones held forward and clear of its face; legs a third thinner that fan out from under the chin and go quiet toward the feet; arms cream like the face.
 - `fish/shell_animal.gd`: a broad body's shade is five rods side by side, a claw's shade runs out to a point, and the net under an animal lies 0.2 mm over the ground, so that each toe stands in its own shade.
