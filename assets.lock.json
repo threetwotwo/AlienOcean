@@ -808,10 +808,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "9e563152df47585da7c5e116ffb044f0",
-   "bytes": 644400,
-   "store": "project files plans/look_refs/school_above_123ac345/",
-   "built_by": "LC1 render of 123ac345, 27 Dec (22 of 480 blocks past the limit, worst 6.7): the school is bluefin trevally r18 (Gary's yes, 27 Dec), a deeper blue green back than r17; nothing outside the school changed. The one before it: school_above_d6d8092a"
+   "md5": "1f80356fb55ca3119d7e1b6e4ba74d9e",
+   "bytes": 662875,
+   "store": "project files plans/look_refs/fish_motion_856/",
+   "built_by": "LC1 render of PR 856, 28 Dec: each fish its own movement (Gary's \"Yes, once the last checks pass\", 28 Dec). The trevallies no longer keep even rows and heights; the camera follows the school's middle, so the whole view stands a little differently. With AO_GAIT=0 it is the picture before. The one before it: school_above_123ac345"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
