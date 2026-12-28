@@ -54,6 +54,7 @@ var hz := 2.6
 var sph := 0.0               # rounds of the scull
 var work := 0.0              # how much of her feet's work is on (tests)
 var push := 0.0              # 0..1 the small kicks' push now
+var mix := [0.0, 0.0, 0.0, 0.0, 0.0]      # how much she swims ahead, back, aside, hangs still, turns from rest now (hip_lead.gd)
 var _t := 0.0
 var _free := 0.0
 var _off := 0.0              # rounds her feet are ahead of her hands, still to be given back
@@ -107,7 +108,7 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: float, hands: f
 		f *= smoothstep(LOW.x, LOW.y, over) if is_finite(over) else 1.0
 	var v: float = float(swim.get("v", 0.0)); var u: float = float(swim.get("u", 0.0))
 	var t: float = float(scull.w) if scull.on else 0.0; var y: float = (float(ways.w) if ways != null and ways.on else 0.0) * (1.0 - t); var yb: float = y * (float(ways.back) if y > 0.0 else 0.0); var ys := y - yb
-	var c: float = clampf(float(swim.get("w", 0.0)), 0.0, 1.0) * (1.0 - t) * (1.0 - y); var h := clampf(hold, 0.0, 1.0) * (1.0 - t - y - c); var rest := maxf(0.0, 1.0 - t - y - c - h)
+	var c: float = clampf(float(swim.get("w", 0.0)), 0.0, 1.0) * (1.0 - t) * (1.0 - y); var h := clampf(hold, 0.0, 1.0) * (1.0 - t - y - c); var rest := maxf(0.0, 1.0 - t - y - c - h); mix = [c, yb, ys, h, t]
 	# ---- how much of the small kicks now
 	if u < _u - 0.5: _n += 1
 	_u = u
