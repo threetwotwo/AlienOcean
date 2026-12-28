@@ -19,8 +19,10 @@ import bpy
 from creature_maker.cage.near_mouth import tongue_seen
 
 TOOTH_PX = 5                    # the ivory strip's width, texels (the island's border is 2 % of the map: 10 texels at 512)
-GUM_IN = 0.45                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a third of its height up
-TOOTH_ROOT = 0.72               # DEFAULT: ... and of the tip's light it has this much
+NEAR_TOOTH = (0.078, 0.40, 0.10)     # DEFAULT: the near level's own tooth patch: its width (share of a half of the near map), the v of a tooth's foot, and how much v a tooth is high. A picture's dots are averaged over as much of
+                                # the map as a dot covers, the same both ways: drawn up all 490 texels of a strip 5 wide, a tooth 15 dots high took in 30 texels each way, and was gum pink with a pale tip (snapper, 28 Dec)
+GUM_IN = 0.35                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a fifth of its height up (a third: its foot was lost in the gum and what was left stood there as a needle)
+TOOTH_ROOT = 0.80               # DEFAULT: ... and of the tip's light it has this much
 ROUGH_WET = 0.35                # DEFAULT: wet mucosa, rougher than the eye, smoother than skin
 GILL_FOOT = (0.065, 0.11)      # DEFAULT (SL from the gill slit's low end): the fold is skin up to here, gill from there
 INNER = ('cavity', 'gill')
@@ -87,14 +89,22 @@ def mouth_light(C, V):
     return q
 
 
+def near_tooth(h):
+    """where a point h (0 the gum .. 1 the tip) of a near tooth lies on the near lining's map (across: in the patch's middle, and left of 0.0185, where the game's shader tells a tooth from the lining on either map)"""
+    return 0.218 * NEAR_TOOTH[0], NEAR_TOOTH[1] + NEAR_TOOTH[2] * min(max(float(h), 0.0), 1.0)
+
+
 def near_lining(base, orm, NR, mouth):
     """the lining's maps (as their files hold them) for the near level -> (colour, occlusion/roughness, the near mesh's texture places). The plain level gives the mouth, lip to gullet, 60 texels of a map it shares with the gill
-    passages: 3 between the gum and the tongue's tip, so whatever is painted there has a front like a torn brush (snapper wide open, 28 Dec). Here the map is twice as wide: the plain one on the left, as it is, and on the right the
+    passages: 3 between the gum and the tongue's tip, so whatever is painted there has a front like a torn brush (snapper wide open, 28 Dec). Here the map is twice as wide: the plain one on the left, moved aside for the teeth's patch at the very edge, and on the right the
     mouth's strip alone, drawn out over the whole half. On it lies the tongue (cage/near_mouth.py tongue: the near level alone has it as a form), by where the points of this level's own lining lie to it: paler than the floor
     (mouth: the record's colour of it), more in the light, shade in the furrow beside it."""
     from creature_maker.maps import raster, dilate
-    base, orm = np.asarray(base, float)[..., :3], np.asarray(orm, float)[..., :3]; n, w = base.shape[:2]; mine = [k for k, t in enumerate(NR['tags']) if t == 'cavity']; half = [[(u / 2, v) for u, v in f] for f in NR['uv']]
-    if not mine: return np.concatenate([base, base], 1).astype(np.uint8), np.concatenate([orm, orm], 1).astype(np.uint8), half
+    base, orm = np.asarray(base, float)[..., :3], np.asarray(orm, float)[..., :3]; n, w = base.shape[:2]; mine = [k for k, t in enumerate(NR['tags']) if t == 'cavity']; m = int(round(NEAR_TOOTH[0] * w)); half = [[((m / w + u * (1 - m / w)) / 2, v) for u, v in f] for f in NR['uv']]
+    x = np.clip((np.arange(w - m) + 0.5) / (w - m) * w - 0.5, 0, w - 1); i = np.minimum(np.floor(x).astype(int), w - 2); t = (x - i)[None, :, None]; aside = lambda A: A[:, i] * (1 - t) + A[:, i + 1] * t
+    h = np.clip((1 - (np.arange(n) + 0.5) / n - NEAR_TOOTH[1]) / NEAR_TOOTH[2], 0, 1); y = np.clip(((1 - h) * n - 0.5).round().astype(int), 0, n - 1)      # (the plain map's strip, foot to tip, set into the patch)
+    left = lambda A: np.concatenate([np.repeat(A[y, TOOTH_PX // 2][:, None], m, 1), aside(A)], 1); plain, plain_o = left(base), left(orm)
+    if not mine: return np.concatenate([plain, base], 1).round().astype(np.uint8), np.concatenate([plain_o, orm], 1).round().astype(np.uint8), half
     U = np.concatenate([np.asarray(NR['uv'][k], float)[:, 0] for k in mine]); u0, u1 = float(U.min()) - 0.5 / w, float(U.max()) + 0.5 / w; own = {k: np.c_[(np.asarray(NR['uv'][k], float)[:, 0] - u0) / (u1 - u0), np.asarray(NR['uv'][k], float)[:, 1]] for k in mine}
     x = (u0 + (np.arange(w) + 0.5) / w * (u1 - u0)) * w - 0.5; i = np.clip(np.floor(x).astype(int), 0, w - 2); t = np.clip(x - i, 0, 1)[None, :, None]; wide = lambda A: A[:, i] * (1 - t) + A[:, i + 1] * t
     c, o = (wide(base) / 255.0) ** 2.2, wide(orm); q = NR['tongue']; tri, tuv = [], []
@@ -108,7 +118,7 @@ def near_lining(base, orm, NR, mouth):
         c = c * (1 + (TONGUE_PALE[0] * T)[..., None] * (rose ** (TONGUE_PALE[1] - 1) - 1)) * ((1 + TONGUE_LIGHT[0] * T) * (1 - TONGUE_LIGHT[1] * G) * dark ** (-TONGUE_LIGHT[2] * T))[..., None]
     for k in mine: half[k] = [(0.5 + 0.5 * a, b) for a, b in own[k]]
     byte = lambda A: np.clip(A + 0.5, 0, 255).astype(np.uint8)
-    return np.concatenate([byte(base), byte(np.clip(c, 0, 1) ** (1 / 2.2) * 255)], 1), np.concatenate([byte(orm), byte(o)], 1), half
+    return np.concatenate([byte(plain), byte(np.clip(c, 0, 1) ** (1 / 2.2) * 255)], 1), np.concatenate([byte(plain_o), byte(o)], 1), half
 
 
 def bounced(ao, albedo):
@@ -345,7 +355,7 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
     if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'passage_lit_by_any_light':     # tests only: the old colour, to show EX12 catches it
         base = np.where((ao > 0)[..., None], base * bounced(np.clip(ao, low, 1), base) / lit[..., None], base)
     # the teeth's strip: ivory, going over to the lining at the gum; v runs up the tooth. They stand at the lips, in the mouth's light
-    h_ = np.clip((np.arange(H) + 0.5) / H, 0, 1); g_ = GUM_IN * np.clip(1 - 3 * h_, 0, 1)[:, None]
+    h_ = np.clip((np.arange(H) + 0.5) / H, 0, 1); g_ = GUM_IN * np.clip(1 - 5 * h_, 0, 1)[:, None]
     glass = (TOOTH_ROOT + (1 - TOOTH_ROOT) * np.clip(h_ / 0.7, 0, 1))[:, None] ** np.array([1.0, 1.15, 1.5])      # (warm and denser at the gum, clear and white to the tip: one ivory from end to end was a paper tooth)
     base[:, :TOOTH_PX] = np.clip((1 - g_) * IVORY * TOOTH_WARM * glass + g_ * MUCOSA * MOUTH_ROSE, 0, 1)[:, None]; lit[:, :TOOTH_PX] = 1.0
     from PIL import Image

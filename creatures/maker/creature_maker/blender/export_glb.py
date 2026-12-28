@@ -427,6 +427,7 @@ rigging.bind_groups(body, rig, W_body)
 tooth_obs = []; TEETH = C.get('teeth') or {}
 if TEETH.get('F'):
     _tw = (interior.TOOTH_PX / 2) / _PI.open(os.path.join(OUT, 'interior_base.png')).size[0]
+    # (one ivory, half way up the strip: from a distance a tooth is a few dots, and drawn up the whole of a strip 5 texels wide they took in the gum's pink beside it)
     _t = mesh_obj('teeth', TEETH['V'], TEETH['F'], [[(_tw, 0.45 + 0.01 * TEETH['H'][i]) for i in q] for q in TEETH['F']], int_m); tooth_obs.append(_t)
     colour0(_t, np.ones(len(TEETH['V']))); _of = np.asarray(TEETH['of'])
     rigging.bind_groups(_t, rig, {n: np.array([sum(s * w[v] for v, s in r) for r in TEETH['root']])[_of] for n, w in W_body.items()})
@@ -740,10 +741,16 @@ for p_ in near_ob.data.polygons:
 for _e in near_ob.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
 colour0(near_ob, 1 - NR['lip_in'], sway=NR['lip_shut']); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
 _bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces=[f_ for f_ in _bm.faces if len(f_.verts) > 4]); _bm.to_mesh(near_ob.data); _bm.free()     # (the faces that took in a finer neighbour's points: tangents need triangles)
-_teeth = []
-for _t0 in tooth_obs:
-    _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
-    for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+_teeth = []; _g = NR['grown']
+if _g and _g['F']:      # its teeth are grown on its own gum (cage/near_teeth.py): a crown wears the ivory patch from the gum up, the cuff round its neck the gum it grows from; both ride with that gum
+    _at = {v_: u_ for k_, f_ in enumerate(NR['faces']) if NR['tags'][k_] == 'cavity' for v_, u_ in zip(f_, _lu[k_])}; _uv = [interior.near_tooth(h_) if h_ >= 0 else _at[max(_g['root'][t_], key=lambda q_: q_[1])[0]] for h_, t_ in zip(_g['H'], _g['of'])]
+    _t1 = mesh_obj('teeth_near', _g['V'], _g['F'], [[_uv[i] for i in q] for q in _g['F']], int_m, normals=_g['N']); _teeth.append(_t1); colour0(_t1, np.ones(len(_g['V'])))
+    _rt = {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}; rigging.bind_groups(_t1, rig, {n_: np.array([sum(s_ * w_[v_] for v_, s_ in r_) for r_ in _g['root']])[_g['of']] for n_, w_ in _rt.items()})
+elif NR['teeth'] is not None and len(NR['teeth']):
+    for _t0 in tooth_obs:
+        _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
+        for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+        for _l in _t1.data.uv_layers['UV0'].data: _l.uv = interior.near_tooth((_l.uv[1] - 0.45) / 0.01)
 _organs = []      # (its light organ sits on its own, finer skin: seated on the plain level's, that skin came through its rim, 25 Dec)
 if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}, 'near', _organs)
 for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
@@ -797,8 +804,6 @@ if LK:
 for _f, _g in zip(_li, _ln):
     for _nd in int_m.node_tree.nodes:
         if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = image(_g[:-4], _g, _g == _ln[1])
-for _t1 in _teeth:
-    for _l in _t1.data.uv_layers['UV0'].data: _l.uv = (_l.uv[0] / 2, _l.uv[1])
 _exp(_np, NEAR_OBS); finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True

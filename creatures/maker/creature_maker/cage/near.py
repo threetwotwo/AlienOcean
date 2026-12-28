@@ -15,6 +15,7 @@ from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
 from ..form import grad
 from . import near_mouth as MOUTH
+from . import near_teeth as TEETH
 from .finish import snap
 
 OFF_FAR = 0.003     # DEFAULT (SL): a point of the near skin further off the form than this is a fault, however few they are (an angelfish's nape, 23 Dec: 30 points, 2 % SL)
@@ -418,15 +419,15 @@ def build(C, V0, form, face):
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
     for G in edges: fold[G[:-1]] = fold[G[-1]]      # (once more: the lines drawn on a head by where a point lies ran over the turned rows in full black, single dots of it along the shut gill like stitches, clownfish and bluefin trevally from very near, 28 Dec)
     shut = np.zeros(len(V)); shut[m] = fold[m] * w * np.exp(-(d / (LIP_SHUT * face.rm)) ** 2); fold = fold - shut      # (the two lips' shade on each other goes as they part: the engine lays it on, COLOR.g)
-    T = C.get('teeth') or {}; teeth = np.zeros((0, 3))
+    T = C.get('teeth') or {}; teeth, grown = np.zeros((0, 3)), None
     if T.get('F'):
-        rows_ = O['cavity_rows'][1]; n_ = len(rows_); jr = O['jr']; upper = {v for r in O['cavity_rows'][:3] for j, v in enumerate(r) if len(r) == n_ and (j < jr or j > n_ - jr)}
-        teeth = seat_teeth(face, T['V'], T['of']) if gum is None else MOUTH.stand(face, T['V'], np.asarray(T['of']), np.asarray(T['H'], float), gum, [1 if sum(w for v, w in r if v in upper) >= 0.5 * sum(w for _, w in r) else -1 for r in T['root']])
+        if gum is None: teeth = seat_teeth(face, T['V'], T['of'])
+        else: grown = TEETH.grow(V, face.form.rec['dentition'], gum, face.form.rec['dentition']['f'], lambda P: _tooth_depth(face, P)[0]); teeth = grown['V'][grown['H'] >= 0]
     seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
-    if grid is not None and grid['covers']: faces, uv, tags = off_the_rim(faces, uv, tags, set(rim_.tolist()))
-    R = dict(tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    if grid is not None and grid['covers']: faces, uv, tags, k_ = off_the_rim(faces, uv, tags, set(rim_.tolist())); up = up[k_]
+    R = dict(gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 
@@ -444,13 +445,13 @@ def fold_map(R, skip, n):
 
 def off_the_rim(faces, uv, tags, rim):
     """a lining's many-cornered face, where the fine rim of a gill slit meets the coarse throat, cut into triangles that all reach a point inside: cut across three points of the rim one of them lies in the rim
-    itself, and where that bends inward it filled the bend, sunlit rose in front of the skin (moon wrasse's shut gill, 28 Dec). -> faces, uv, tags"""
-    out = ([], [], [])
-    for f, u, t in zip(faces, uv, tags):
+    itself, and where that bends inward it filled the bend, sunlit rose in front of the skin (moon wrasse's shut gill, 28 Dec). -> faces, uv, tags, the face each comes from"""
+    out = ([], [], [], [])
+    for i, (f, u, t) in enumerate(zip(faces, uv, tags)):
         inner = [k for k, v in enumerate(f) if v not in rim]; n = len(f)
         if t != 'gill' or n < 5 or not inner or n - len(inner) < 3: cut = [range(n)]
         else: c = max(inner, key=lambda k: min(min((k - j) % n, (j - k) % n) for j in range(n) if f[j] in rim)) if len(inner) > 2 else inner[len(inner) // 2]; cut = [(c, (c + k) % n, (c + k + 1) % n) for k in range(1, n - 1)]
-        for q in cut: out[0].append([f[k] for k in q]); out[1].append([u[k] for k in q]); out[2].append(t)
+        for q in cut: out[0].append([f[k] for k in q]); out[1].append([u[k] for k in q]); out[2].append(t); out[3].append(i)
     return out
 
 

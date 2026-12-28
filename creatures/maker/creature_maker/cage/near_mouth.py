@@ -18,7 +18,7 @@ INNER = 8               # DEFAULT: the lining's rings the lips' own columns run 
 IN_ROWS = 16            # DEFAULT: rows from the seam to the back of the gum; two more to where the cage's own lining goes on
 #                the seam,  they lie on   the gutter      up to     the gum's   behind it,   the palate
 #                           each other    begins   its top   the gum   crest                   or floor
-GUM_S = np.array([0.0,      0.42,         0.85,    1.30,     1.75,     2.25,      2.90,        3.9])      # DEFAULT: how far in along the lining, x the lip's radius
+GUM_S = np.array([0.0,      0.40,         0.72,    1.05,     1.38,     1.78,      2.40,        3.4])      # DEFAULT: how far in along the lining, x the lip's radius
 GUM_E = np.array([0.0,      0.0,          0.42,    0.85,     0.45,    -0.75,     -0.05,        0.40])      # DEFAULT: ... and how far into the flesh there (- out of it, toward the other jaw)
 GUM_ROOM = 5.4          # DEFAULT: the whole of it takes at most this part of the way in: 1 / this x that way = the most a lip's radius counts for
 GUM_MEET = 0.42         # DEFAULT: ... but a gum's crest comes out over at most this share of the room between the two jaws there: shut, they do not go through each other
@@ -39,7 +39,6 @@ SLIT_LAP = 0.0006       # DEFAULT (SL): ... and there the body's rim lies so far
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
 TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, one from here on (share of the way back to the mouth's corner; none: shut lips overlap there by a hair, and the lining's own first row showed under that edge as a black dash, bluestripe snapper 28 Dec)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
-TOOTH_SINK = 0.50       # DEFAULT: a tooth stands so much of its length in the gum
 
 
 def _loop(E):
@@ -205,21 +204,7 @@ def lay(face, V, grid, jaw):
         else: t = (k - IN_ROWS) / (len(grid) - 1 - IN_ROWS); s = GUM_S[-1] * r * (1 - t) + L * t; h = GUM_E[-1] * r * (1 - t) ** 2
         P = A + D * s[:, None] + n * h[:, None]; V[grid[k]] = old[k] + (P - old[k]) * w[:, None]
     g = int(np.argmin(np.abs(S - GUM_S[int(np.argmin(GUM_E))])))
-    return V, dict(crest=V[grid[g]], way=-n, u=u, jaw=jaw, r=r, rim=A, rows=np.unique(np.asarray(grid)[:IN_ROWS + 1]))
-
-
-def stand(face, T, of, H, gum, jaw_of):
-    """the teeth stood on the gum: each tooth, whole, goes to the crest on its own jaw as far along it as it stood along the lips. The gum's arch is smaller than the lips', so a tooth is narrower by as much:
-    set on it as wide as before they stood in each other. H: how high up the tooth each of its vertices stands, 0 root .. 1 tip."""
-    T = np.array(T, float); C, side = gum['crest'], np.sign(gum['rim'][:, 2])
-    for t in range(int(of.max()) + 1):
-        m = of == t; h = H[m]; lo = h <= h.min() + 0.25 * np.ptp(h); root = T[m][lo].mean(0); long = np.linalg.norm(T[m][np.argmax(h)] - root)
-        c = np.where((gum['jaw'] == jaw_of[t]) & ((side == np.sign(root[2])) | (side == 0) | (root[2] == 0)))[0]
-        if len(c) < 3: continue
-        c = c[np.argsort(gum['u'][c])]; uc = gum['u'][c]; u = float(frame(face, root[None])[0][0]); at = lambda A, u: np.array([np.interp(u, uc, A[c, k]) for k in range(A.shape[1])]); e = 0.03
-        a, b = at(C, min(u + e, uc[-1])) - at(C, max(u - e, 0)), at(gum['rim'], min(u + e, uc[-1])) - at(gum['rim'], max(u - e, 0)); k = min(np.linalg.norm(a) / max(np.linalg.norm(b), 1e-9), 1.0); a = a / max(np.linalg.norm(a), 1e-9)
-        d = T[m] - root; d = d + (k - 1) * (d @ a)[:, None] * a; w = at(gum['way'], u); T[m] = at(C, u) - w / max(np.linalg.norm(w), 1e-9) * TOOTH_SINK * long + d
-    return T
+    return V, dict(crest=V[grid[g]], at=np.asarray(grid)[g], over=np.asarray(grid)[max(g - 4, 1):g + 5], way=-n, u=u, jaw=jaw, r=r, rim=A, rows=np.unique(np.asarray(grid)[:IN_ROWS + 1]))
 
 
 def tongue_seen(q):

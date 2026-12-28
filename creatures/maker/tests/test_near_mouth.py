@@ -172,9 +172,21 @@ def test_the_near_mouth_has_a_map_fine_enough_for_a_tongue():
     for k in range(40):
         for m in range(48): F.append([k * 48 + m, k * 48 + (m + 1) % 48, (k + 1) * 48 + (m + 1) % 48, (k + 1) * 48 + m]); U.append([uv(k, m), uv(k, m + 1), uv(k + 1, m + 1), uv(k + 1, m)]); T.append('cavity')
     F.append([0, 1, 2]); U.append([(0.6, 0.2), (0.8, 0.2), (0.7, 0.4)]); T.append('gill'); base = np.full((n, n, 3), (120, 60, 66), np.uint8); base[:, n // 2:] = (150, 30, 30); orm = np.full((n, n, 3), 90, np.uint8)
-    b, o, u = interior.near_lining(base, orm, dict(V=V2, VN=np.ones_like(V2), faces=F, uv=U, tags=T, tongue=q), (0.5, 0.35, 0.35)); assert b.shape == (n, 2 * n, 3) == o.shape and (b[:, :n] == base).all() and (o == 90).all()
-    assert np.allclose(u[-1], [(a / 2, c) for a, c in U[-1]]) and min(a for f in u[:-1] for a, _ in f) > 0.5 and max(a for f in u[:-1] for a, _ in f) < 1.0 and all(np.allclose(np.asarray(f)[:, 1], np.asarray(g)[:, 1]) for f, g in zip(u, U))
+    b, o, u = interior.near_lining(base, orm, dict(V=V2, VN=np.ones_like(V2), faces=F, uv=U, tags=T, tongue=q), (0.5, 0.35, 0.35)); assert b.shape == (n, 2 * n, 3) == o.shape and (o == 90).all(); m = round(interior.NEAR_TOOTH[0] * n)
+    assert np.allclose(u[-1], [((m / n + a * (1 - m / n)) / 2, c) for a, c in U[-1]]) and all(np.abs(b[int((1 - c) * n), int(a * 2 * n)].astype(int) - base[int((1 - q[1]) * n), int(q[0] * n)]).max() <= 1 for (a, c), q in zip(u[-1], U[-1])) and min(a for f in u[:-1] for a, _ in f) > 0.5 and max(a for f in u[:-1] for a, _ in f) < 1.0 and all(np.allclose(np.asarray(f)[:, 1], np.asarray(g)[:, 1]) for f, g in zip(u, U))
     R = b[::-1, n:, 0].astype(float); mid = R[int(uv(0, j)[1] * n)]; assert mid.max() > 135 and np.abs(np.diff(mid)).max() < 12 and R.min() < 115 and abs(R[int(uv(0, 12)[1] * n)] - 120).max() <= 1      # paler on the floor, going over softly, shade beside it, the roof as it was
+
+
+def test_a_near_tooth_keeps_its_ivory_at_any_size_on_the_screen():
+    """the snapper's small teeth came out as thin pink thorns (28 Dec): their colour ran up a strip 5 texels wide and 490 high, so a tooth a few dots high was averaged over 30 texels each way, most of them gum"""
+    from creature_maker.blender import interior
+    n = 512; gum, ivory = np.array((150, 60, 66.0)), np.array((214, 200, 180.0)); base = np.tile(gum, (n, n, 1)); base[:, :interior.TOOTH_PX] = ivory * np.linspace(1, 0.7, n)[:, None, None]; F = [[0, 1, 2]]
+    b, _, _ = interior.near_lining(base, base, dict(V=np.zeros((3, 3)), VN=np.ones((3, 3)), faces=F, uv=[[(0.6, 0.2), (0.8, 0.2), (0.7, 0.4)]], tags=['gill'], tongue=np.full((3, 2), np.nan)), (0.5, 0.35, 0.35)); f = b.astype(float)
+    def dot(u, v, high, dots, f=f):      # the map as a tooth `dots` high on the screen sees it: averaged over as many texels as a dot covers, both ways
+        q = max(high * n / dots, 1); x, y = u * f.shape[1] - 0.5, (1 - v) * n - 0.5; at = lambda c, m: np.unique(np.clip(np.arange(np.floor(c - q / 2), np.ceil(c + q / 2) + 1).astype(int), 0, m - 1)); return f[np.ix_(at(y, n), at(x, f.shape[1]))].mean((0, 1))
+    tooth = lambda dots: [dot(*interior.near_tooth(h), interior.NEAR_TOOTH[2], dots) for h in (0.1, 0.5, 0.9)]; off = lambda c: np.abs(c / c[0] - ivory / ivory[0]).max()
+    assert all(off(c) < 0.03 for d in (3, 6, 15, 40) for c in tooth(d)) and tooth(15)[2][0] > 1.2 * tooth(15)[0][0] and max(interior.near_tooth(h)[0] for h in (0, 1)) < 0.0185      # ivory at any size, denser at the gum, and told from the lining
+    assert off(dot(0.5 * 2.5 / n, 0.5, 0.96, 15, np.concatenate([base, base], 1))) > 0.3      # planted: up the whole strip
 
 
 def test_a_folds_shade_stays_on_its_own_faces():
@@ -184,3 +196,9 @@ def test_a_folds_shade_stays_on_its_own_faces():
     R = dict(V=V, VN=np.tile([0.0, 0, 1], (8, 1)), faces=F, uv=uv, tags=['body', 'body', 'plain'], fold=np.array([1.0, 1, 1, 1, 0, 0, 0, 0])); D, was = near.fold_map(R, ('gill',), 64)[32], near.fold_map(R, ('gill', 'plain'), 64)[32]
     assert D[8:21].min() > 0.9 and D[24:52].max() < 1e-6 and D[2:6].min() > 0.9      # its own dark side; the plain face beside it bright up to its border; and a margin outside the map
     assert was[24:27].min() > 0.3      # planted: the plain face left out
+
+
+def test_a_cut_face_knows_where_it_comes_from():
+    """the export asks every face of the near level for the cage's face it came from; the faces cut at a gill slit's rim were added without one and stopped it (28 Dec)"""
+    from creature_maker.cage import near
+    F = [[0, 1, 2, 3], [0, 1, 2, 3, 4, 5], [4, 5, 6]]; f, u, t, k = near.off_the_rim(F, [[(v, 0) for v in q] for q in F], ['body', 'gill', 'gill'], {0, 1, 2}); assert len(f) == len(u) == len(t) == len(k) == 6 and k == [0, 1, 1, 1, 1, 2] and all(set(a) <= set(F[b]) for a, b in zip(f, k))

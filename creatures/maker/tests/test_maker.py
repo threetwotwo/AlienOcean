@@ -404,6 +404,7 @@ def test_the_mouth_grows_the_records_teeth_and_a_tongue(tmp_path, monkeypatch):
     side = dict(rows=[dict(n=12, len=0.4, wid=0.4, lean=0, **{'from': 0.1, 'to': 0.85, 'in': 0.0})], canines=[dict(at=0.05, len=0.9, wid=0.4, curve=10)])
     R['teeth'] = dict(jaws=dict(up=side, lo=side))
     C, V, rec, form, B = _cage(d, tmp_path, 'teeth'); grow = lambda dn: teeth.grow(V, C['openings'], dn, form, dn['f'])
+    monkeypatch.setattr(teeth, 'SHED', 0.0)
     T = grow(rec['dentition']); r = teeth_check(dict(C, teeth=T), V, form, rec); assert r['TH1_pass'] and r['TH1_record'] == 52, r
     assert T['stats']['tris'] == sum(len(f) - 2 for f in T['F']) and abs(sum(s for _, s in T['root'][0]) - 1) < 1e-9
     P = np.array(T['V']); of = np.array(T['of']); tr = [t for f in T['F'] for t in ([f] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]      # wound outward: a positive volume
