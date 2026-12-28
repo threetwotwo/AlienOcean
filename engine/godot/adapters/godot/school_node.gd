@@ -338,12 +338,12 @@ func _floor_below(x: float, y: float, z: float) -> float:
 	var h: Dictionary = wq.ray_down(x, z, y, 80.0)
 	return h.position.y if not h.is_empty() else -INF
 
-## The swept guard's ray (world metres): {point, normal} of the first face from a to b, or {}.
+## The swept guard's ray (world metres): {point, normal, on = whose it is} of the first face from a to b, or {}.
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
 	if _seg == null: _seg = PhysicsRayQueryParameters3D.new()
 	_seg.collision_mask = collision_mask; _seg.from = a; _seg.to = b
 	var h := get_world_3d().direct_space_state.intersect_ray(_seg)
-	return {} if h.is_empty() else {"point": h.position, "normal": h.normal}
+	return {} if h.is_empty() else {"point": h.position, "normal": h.normal, "on": h.collider}
 
 func _snapshot_x() -> PackedVector3Array:
 	var out := PackedVector3Array(); out.resize(sim.N)
