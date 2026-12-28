@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
+- What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
+- WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.
+- Every coral stands where it stood; shapes and corners are the same.
+- Checked: the garden test; speed counted, not timed on the Mac: as many triangles as before, the corals' program .4 % heavier, the place's own work the same as main's beside it. Two blind judges gave the new corals 46 of 60 against 40 and 41.
+
 ## Skies with clouds and weather: fair day and rain coming (28 Dec, sky thread; Gary: "Good time for 10/10 skies?", "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: nothing by itself yet. A key frame or a story moment can now ask for a sky: a fair day with small clouds, or a front that brings rain. The sea mirrors it and it shows through the surface from below. The calm garden keeps its sunny look.
 - HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.

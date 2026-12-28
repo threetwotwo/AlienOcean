@@ -85,6 +85,7 @@ varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 void vertex() {
 	v_tone = reef_tier >= 0 ? INSTANCE_CUSTOM.zw : vec2(0.0);
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
+	if (life_k > 0.0 && sheet_k <= 0.0 && v_tone.x > 9.5 && v_tone.x < 10.5) v_sheet = 1.0 - COLOR.a;      // how thin a coral is here (its file says it: tools/reef/kit/thin_paint.py; 1 in the file = thick)
 	if (reef_tier >= 0) {
 		if (own_k > 0.0) coral_own(VERTEX, NORMAL, MODEL_MATRIX, INSTANCE_CUSTOM.x);
 		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
@@ -207,7 +208,7 @@ void light() { float sun_att = SUN_ATT(wpos);
 	if (LIGHT_IS_DIRECTIONAL && reef_gap_dark > 0.0) sun_k *= sun_in(v_skin.z, vec2(0.25, 0.9), reef_gap_dark, ALBEDO / fr, 1.0);      // "gap_dark": what a closed-in spot leaves of the sun (look/reef_light sun_in)
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * sun_att * LIGHT_COLOR / PI * sun_k / fr;
-	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, sun_att) : sun_att) * LIGHT_COLOR / PI * sun_k / fr;
+	if (life_k > 0.0) DIFFUSE_LIGHT += (coral_life_thin(ndl_r, ALBEDO / fr) + coral_through(ndl_r, v_sheet * (1.0 - step(0.001, sheet_k)))) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, sun_att) : sun_att) * LIGHT_COLOR / PI * sun_k / fr;
 #ifndef CORAL_FAR      // (a brain coral never wears that program)
 	if (life_k > 0.0 && LIGHT_IS_DIRECTIONAL && UV.x > 0.0 && UV.y > 4.5 && UV.y < 6.5) DIFFUSE_LIGHT += coral_groove(NORMAL, LIGHT, normalize(mat3(VIEW_MATRIX) * (cm_m * (cm_p + vec3(0.0, 0.10, 0.0))))) * LIGHT_COLOR / PI * sun_k / fr;
 #endif
