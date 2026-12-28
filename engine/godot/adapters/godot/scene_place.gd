@@ -48,7 +48,7 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
+	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
@@ -81,8 +81,17 @@ func _ground(files: Array, stamp_: Dictionary) -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp_.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
 			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: drifted = true; rise = f.get_basename() + ".sand"; mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
-			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
+			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi); sands.append(mi)
 		i += 1
+
+## What the lagoon's floor has had since November, and no place built from a record had until 28 Dec 2026: the sand's fixed noise read from a picture baked once (SandBake), and plain sand drawn without the
+## rock, turf and rubble its one program can also draw (GroundSplit). The garden's sand cost 5 to 8 of 40 ms on the Mac without them. The picture is the same. The bake lies over the sand she swims
+## close to (GroundSplit.lay). AO_PLACE_SAND=0 = as before.
+static var cheap := OS.get_environment("AO_PLACE_SAND") != "0"
+var sands: Array[MeshInstance3D] = []; var sand_split: GroundSplit = null; var sand_bake: SandBake = null
+func _cheap_sand() -> void:
+	if not cheap or sands.is_empty() or not is_inside_tree(): return
+	sand_split = GroundSplit.lay(self, sands); sand_bake = sand_split.bake
 
 func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)

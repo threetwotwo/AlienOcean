@@ -56,7 +56,7 @@ programs() { AO_TIMEOUT=2700 AO_PRESET=quality OUT="$D" PERF_SCRIPT=res://tools/
 garden_level() {      # card: on Vulkan, what each drawing pass takes on the card; plain: Quality without the corals' own life (tones, relief, velvet, polyps); grey: with the grey stand-in, so the difference is what the girl costs
   local p ok=0; for p in ${GARDEN_RUNS:-quality performance card plain}; do local e=(AO_UNCAPPED=1 AO_PRESET=quality) f=() q=(--questions none)
     case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);;
-      now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
+      now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; programs) q=(--questions programs --only ${PROGRAM_VIEWS:-arrival,ledge,way_in} --ride 1.5);; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
       net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);; bare) q=(--questions none --ride 1.5); e+=(AO_SUIT_CLOTH=0 AO_GIRL_PACK=0 AO_FISH_SHADE=0);;
       old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_REEF_GLASS_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
     mkdir -p "$D/$p"; AO_LAST="PLACE done" AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
@@ -67,6 +67,7 @@ garden_now() { GARDEN_RUNS=now garden_level; }
 garden_fast() { GARDEN_RUNS=fast garden_level; }
 garden_parts() { GARDEN_RUNS=parts PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }
 garden_old() { GARDEN_RUNS=old garden_level; }
+garden_programs() { GARDEN_RUNS=programs PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the corals' and the sand's own programs, piece by piece
 garden_net() { GARDEN_RUNS=net garden_level; }
 garden_card() { GARDEN_RUNS=card garden_level; }
 garden_bare() { GARDEN_RUNS=bare garden_level; }      # without her loose suit, her backpack and the shade that the fish seek
