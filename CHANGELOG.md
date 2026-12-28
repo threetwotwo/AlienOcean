@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave glows again, its sand lies in a calm line and its rock has real holes; the Canyons' water is clear (28 Dec, caves and Canyons thread)
+- What you will see in the First Cave: the pool of sun on the sleeping sharks is warm and bright again. The sand meets the flat rock on the right in one soft line instead of a torn paper edge. The pits in the rock are holes you look down into, no longer grey spots.
+- What you will see in the Canyons: the water behind the manta is a third of a stop lighter and the sun's rays spread softly; one of them had stood hard and green at the upper right of the key frame.
+- WHY: (1) this afternoon's film (PR 866) ends at white where open sunlit sand is. The sun in the cave is weaker, so its brightest sand ended at grey. A place may now say its own ("film_top", First Cave .5), and the eye opens a little more ("ev" .74, "glow_beams" 15). (2) The Canyons' eye was told its stops belong to sand 20 m down; the sand under its key frame lies at 18 m ("ev_sand" 18). (3) Sand and a nearly level slab crossed wherever the stone's small bumps said so. (4) Every pit was one flat dark tone.
+- Measured: the cave's pool of sun L* 83 (76 this afternoon, 87 on 26 Dec, Blender 85), nothing burnt white. The sand rises by 26 cm at most, runs out as flat as loose sand lies, and never sinks; the sleeping sharks pass all their tests on it (`tests/run_cave_noon.sh`).
+- NOT CHECKED: what the holes cost on the Mac (eight more looks at the stone's map within 5 m of the eye, in the First Cave alone).
 ## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
 - What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
 - WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.

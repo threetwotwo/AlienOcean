@@ -1,8 +1,8 @@
 ## Room above middle grey 1.0.0 (28 Dec 2026, Gary: "In some scenes/conditions the light is blown out"): the look's film (look/agx_post.glsl look_film, run here as it stands) must keep a step
 ## between bright and brighter in every place that wears it, whatever stops and contrast its light asks for.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_film_room.gd      (5 s; AO_FILM_ROOM=0 = the planted fault: the shoulder of 23 Dec)
-##   F1 up to middle tones nothing has changed        F2 grey light from middle grey to FILM_TOP rises all the way, by 2 of 255 or more each half stop
-##   F3 sunlit cream sand keeps its warmth, and is not white      F4 bright turquoise still pales      F5 the film never turns back
+##   F1 up to middle tones nothing has changed        F2 grey light from middle grey to FILM_TOP (a room's own "film_top") rises all the way, by 2 of 255 or more each half stop
+##   F3 sunlit cream sand keeps its warmth, and is not white (where a place names its own top: sand as bright as its sun makes it, .8 of that top)      F4 bright turquoise still pales      F5 the film never turns back
 extends SceneTree
 const BARE := """#version 450
 layout(local_size_x = 1) in;
@@ -40,8 +40,8 @@ func _initialize() -> void:
 		for r: Dictionary in rec.get("rooms", []): waters.append([" in " + String(r.what).left(14), (rec.water as Dictionary).merged(r.water, true)])
 		for q: Array in waters:
 			var w: Dictionary = q[1]; if float(w.get("film", 0.0)) <= 0.0: continue
-			seen += 1; var ev := float(w.get("film_ev", WorldRoot.LOOK_FILM_EV)); var con := float(w.get("film_contrast", WorldRoot.LOOK_FILM_CON)); var sat := float(w.get("film_strength", WorldRoot.LOOK_FILM_SAT))
-			fx.film = 1.0; fx.film_ev = ev; fx.film_con = con; var room: Array = fx._film_room(); var who: String = f.get_basename() + q[0]
+			seen += 1; var ev := float(w.get("film_ev", WorldRoot.LOOK_FILM_EV)); var con := float(w.get("film_contrast", WorldRoot.LOOK_FILM_CON)); var sat := float(w.get("film_strength", WorldRoot.LOOK_FILM_SAT)); var top := float(w.get("film_top", AgxEffect.FILM_TOP))
+			fx.film = 1.0; fx.film_ev = ev; fx.film_con = con; fx.film_top = top; var room: Array = fx._film_room(); var who: String = f.get_basename() + q[0]
 			var ramp := []; for i in 33: ramp.append(Vector3.ONE * 0.005 * pow(2.0, i * 0.3))
 			var now := film(ramp, ev, con, sat, room); var was := film(ramp, ev, con, sat, [0.0, 0.0, 0.0, 0.0]); var off := 0.0; var back := 0.0
 			for i in ramp.size():
@@ -49,11 +49,11 @@ func _initialize() -> void:
 				if i > 0: back = maxf(back, now[i - 1].y - now[i].y)
 			say(off < 0.6, "F1 %s: shade and middle tones moved by %.2f of 255 at most" % [who, off])
 			var up := []; var x := 0.18
-			while x <= AgxEffect.FILM_TOP: up.append(Vector3.ONE * x); x *= sqrt(2.0)
+			while x <= top: up.append(Vector3.ONE * x); x *= sqrt(2.0)
 			var lit := film(up, ev, con, sat, room); var least := 1e9
 			for i in range(1, up.size()): least = minf(least, lit[i].y - lit[i - 1].y)
 			say(least >= 2.0, "F2 %s: half a stop more light shows as %.1f of 255 or more" % [who, least])
-			var sand := film([Vector3(1.0, 0.83, 0.62) * 1.6], ev, con, sat, room)[0] as Vector3
+			var sand := film([Vector3(1.0, 0.83, 0.62) * minf(1.6, top * 0.8)], ev, con, sat, room)[0] as Vector3
 			say(sand.z < 246.0 and sand.x - sand.z > 6.0, "F3 %s: sunlit sand comes out %d %d %d" % [who, sand.x, sand.y, sand.z])
 			var sky := film([Vector3(0.15, 1.0, 1.4) * 0.6, Vector3(0.15, 1.0, 1.4) * 2.4], ev, con, sat, room)
 			say(sky[1].x > sky[0].x + 10.0, "F4 %s: bright turquoise pales, red %d to %d" % [who, sky[0].x, sky[1].x])
