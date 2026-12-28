@@ -13,6 +13,7 @@ var omega := 22.0                     # 1/s: how briskly it follows. 12 = heavy,
 var leg = null                        # a walking leg lent as a hand: its entry in ShellAnimal.legs
 var aim := Vector3.ZERO               # the last place it was sent to with full weight, and whether it should be there by now (tests)
 var there := false
+var rough := false                    # seen from farther off: half a millimetre is near enough
 var _sum := Vector3.ZERO; var _w := 0.0
 
 func _init(skel_: Skeleton3D, bones: Array, at: Array, tip_: Vector3) -> void:
@@ -28,6 +29,7 @@ func to(target: Vector3, k: float, arrived := false) -> void:
 func by(shift: Vector3, k := 1.0) -> void: _sum += shift * k; _shift = true
 var _shift := false
 func busy() -> float: return minf(_w, 1.0)
+func forget() -> void: _sum = Vector3.ZERO; _w = 0.0; _shift = false
 func snap() -> void: x = tip; v = Vector3.ZERO
 
 func solve(dt: float) -> void:
@@ -49,7 +51,7 @@ func _bend(goal: Vector3, dt: float) -> void:
 	elif far < long * 0.22: goal = root + (off + 0.02 * (tip - root)).normalized() * long * 0.22      # (nor does it fold flat)
 	var home := Basis(Quaternion((tip - root).normalized(), (goal - root).normalized())) if (tip - root).normalized().dot((goal - root).normalized()) > -0.95 else Basis.IDENTITY
 	for k in range(1, n): _q[k] = _q[k].lerp(root + home * (p[k] - root), 0.12)
-	for it in 5:
+	for it in (2 if rough else 5):
 		_q[n] = goal
 		for k in range(n - 1, -1, -1): _q[k] = _q[k + 1] + (_q[k] - _q[k + 1]).normalized() * lens[k]
 		_q[0] = root

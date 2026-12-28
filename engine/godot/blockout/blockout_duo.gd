@@ -45,6 +45,7 @@ func plug_tick(dt: float, services) -> void:
 	tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
 
 ## What each does with its limbs, by its own movement record (fish/shell_ways.gd)
+const IDLE := [{"paddle": 0.55}, {"paddle": 0.8, "rock": 0.6}, {"comb": 1.0}, {"paddle": 0.4, "flick": 1.0}]
 func _hands(f, w: ShellWays) -> void:
 	var turn := int(w.t / 5.0) % 4; w.works_on = Vector3.INF
 	match f.state:
@@ -55,7 +56,7 @@ func _hands(f, w: ShellWays) -> void:
 		Duo.State.GREET: w.todo = {"curious": 0.7, "rock": 0.6, "paddle": 0.8}
 		Duo.State.WARD: w.todo = {"defy": 1.0}
 		Duo.State.BACK: w.todo = {"cower": 1.0}
-		_: w.todo = [{"paddle": 0.55}, {"paddle": 0.8, "rock": 0.6}, {"comb": 1.0}, {"paddle": 0.4, "flick": 1.0}][turn]
+		_: w.todo = IDLE[turn]
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if not _live or _mid.distance_to(eye) > 4.0: return {}

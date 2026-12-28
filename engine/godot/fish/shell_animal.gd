@@ -7,6 +7,9 @@ class_name ShellAnimal
 extends Node3D
 
 const FILES := ["body.glb", "body_LOD1.glb", "body_LOD2.glb"]
+var _inv := Transform3D.IDENTITY
+var slow := 1                         # an animal that hardly moves (a sea star) is posed so many times less often from farther off
+var seen_from := 0.0                  # m from the eye
 const STILL_M := 5.0                  # m from the eye: farther off its small movements stop, it only stands or walks
 const EVERY := [[2.5, 1], [5.0, 2], [12.0, 4], [INF, 8]]      # m from the eye, and every how many ticks it is posed there: between two poses it holds quite still, so no foot slides. A step of it at half speed is under a millimetre by then
 var _wait := 0
@@ -136,9 +139,9 @@ func _floor(p: Vector3, up: Vector3) -> Vector3:
 
 func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if skel == null: return
-	var far := pos.distance_to(eye_at.call()); _wait -= 1; _owed += dt
+	var far := pos.distance_to(eye_at.call()); seen_from = far; _wait -= 1; _owed += dt
 	if _set and _wait > 0 and far >= EVERY[0][0]: return
-	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] if _set else 1 + get_instance_id() / 256 % int(e[1]); break      # (the first wait is each animal's own, so that a pair never falls due on one tick)
+	for e in EVERY: if far < e[0] or e[0] == INF: _wait = e[1] * slow if _set else 1 + get_instance_id() / 256 % int(e[1]); break      # (the first wait is each animal's own, so that a pair never falls due on one tick)
 	dt = _owed; _owed = 0.0
 	t += dt; up = up.normalized(); var fw := (face - up * face.dot(up)).normalized(); var want := Basis(fw.cross(up), up, -fw).orthonormalized()
 	if not _set: global_transform = Transform3D(want.scaled(Vector3.ONE * size), pos)
@@ -158,13 +161,14 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 			for l in legs: if l.has("lent"): l["was"] = l.bones.map(func(n): return skel.get_bone_pose_rotation(id[n]))
 			ways.act(dt)
 		else: _act(dt)
+	_inv = global_transform.affine_inverse()
 	for l in legs:
 		if not l.get("lent", false): _reach(l, up)
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
 			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
-	if _beat % 2 == 1 and far < STILL_M: _contact(up)      # every other tick: a soft shade
-	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
+	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## The shade under it: a net of 11 x 11 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
 const NET := 11
@@ -184,7 +188,7 @@ func _contact(up: Vector3) -> void:
 	if afloat: return
 	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
-	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
+	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
 	_net_marks()
@@ -228,19 +232,20 @@ func _step(up: Vector3, dt: float) -> void:
 
 ## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
 func _reach(l: Dictionary, _up: Vector3) -> void:
-	var p: Array = l.p; var par := skel.get_bone_parent(id[l.bones[0]]); var body := skel.get_bone_global_pose(par); var hip: Vector3 = body * (p[0] - rest[skel.get_bone_name(par)]); var toe: Vector3 = global_transform.affine_inverse() * (l.at as Vector3)
-	var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var out: Vector3 = (Vector3(toe.x - hip.x, 0, toe.z - hip.z) + out0 * 0.15 * ((p[1] as Vector3).distance_to(p[0]) + (p[3] as Vector3).distance_to(p[1]))).normalized()      # (its own side weighs in: a foot that passes under its hip does not spin the leg round)
+	var p: Array = l.p; if not l.has("ids"): l["ids"] = l.bones.map(func(n): return id[n]); l["par"] = skel.get_bone_parent(l.ids[0]); l["hip"] = p[0] - rest[skel.get_bone_name(l.par)]; l["la"] = p[0].distance_to(p[1]); l["lb"] = p[1].distance_to(p[3]); l["f0"] = _frame(p[1] - p[0], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse(); l["f1"] = _frame(p[3] - p[1], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse(); l["f2"] = _frame(p[4] - p[3], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse()
+	var body := skel.get_bone_global_pose(l.par); var hip: Vector3 = body * (l.hip as Vector3); var toe: Vector3 = _inv * (l.at as Vector3)
+	var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var out: Vector3 = (Vector3(toe.x - hip.x, 0, toe.z - hip.z) + out0 * 0.15 * float(l.la + l.lb)).normalized()      # (its own side weighs in: a foot that passes under its hip does not spin the leg round)
 	var yaw := Basis(Quaternion(out0, out)) if out0.dot(out) > -0.95 else Basis.IDENTITY
-	var wrist: Vector3 = toe + yaw * (p[3] - p[4]); var la: float = p[0].distance_to(p[1]); var lb: float = p[1].distance_to(p[3]); var d := wrist - hip; var len := clampf(d.length(), absf(la - lb) * 1.02, (la + lb) * 0.998); d = d.normalized()
+	var wrist: Vector3 = toe + yaw * (p[3] - p[4]); var la: float = l.la; var lb: float = l.lb; var d := wrist - hip; var len := clampf(d.length(), absf(la - lb) * 1.02, (la + lb) * 0.998); d = d.normalized()
 	var side := d.cross(Vector3.UP).normalized(); if side.dot(out.cross(Vector3.UP)) < 0.0: side = -side
 	var high := side.cross(d).rotated(d, l.get("splay", 0.0) * (1.0 if (out0.z > 0.0) == l.left else -1.0))      # (splay: the knee swings out from the belly, the foot stays)
 	var ca := clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0)
 	var bend := acos(clampf((la * la + lb * lb - len * len) / (2.0 * la * lb), -1.0, 1.0))      # (a leg pulled straight folds with a snap when its foot lifts: in the air its knee folds no faster than 29 degrees a picture)
 	if float(l.k) < 1.0 and l.has("bend") and absf(bend - float(l.bend)) > 0.5: bend = l.bend + signf(bend - float(l.bend)) * 0.5; len = sqrt(la * la + lb * lb - 2.0 * la * lb * cos(bend)); ca = clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0)
 	l["bend"] = bend; var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
-	var n0 := (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized(); var n1 := (knee - hip).cross(wrist - hip).normalized()
-	var qa := _frame(knee - hip, n1) * _frame(p[1] - p[0], n0).inverse(); var qb := _frame(wrist - knee, n1) * _frame(p[3] - p[1], n0).inverse(); var qd := _frame(toe - wrist, n1) * _frame(p[4] - p[3], n0).inverse()
-	skel.set_bone_pose_rotation(id[l.bones[0]], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[1]], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[3]], (qb.inverse() * qd).get_rotation_quaternion())
+	var n1 := (knee - hip).cross(wrist - hip).normalized()
+	var qa := _frame(knee - hip, n1) * (l.f0 as Basis); var qb := _frame(wrist - knee, n1) * (l.f1 as Basis); var qd := _frame(toe - wrist, n1) * (l.f2 as Basis)
+	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[3], (qb.inverse() * qd).get_rotation_quaternion())
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:

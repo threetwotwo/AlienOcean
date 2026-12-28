@@ -7,7 +7,7 @@ extends RefCounted
 
 const PATH := "res://fish/shell_ways.json"
 static var on := OS.get_environment("AO_SHELL_WAYS") != "0"
-static var in_levels := OS.get_environment("AO_SHELL_WAYS") == "1"      # the levels' own crabs and shrimps move by it: not before Gary has seen it and said yes
+static var in_levels := on      # the levels' own crabs and shrimps move by it (Gary's card, 28 Dec 10:57Z: "Yes, put it in"); AO_SHELL_WAYS=0 = as before
 static var _file := {}
 static func file() -> Dictionary:
 	if _file.is_empty(): _file = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -74,7 +74,8 @@ func act(dt: float) -> void:
 	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
 	for L in limb.values(): L.there = false
 	_carriage(dt)
-	if keep_apart: _apart(dt)
+	_owe += dt; _beat += 1; var every := 1 if b.seen_from < 1.2 else (2 if b.seen_from < 1.8 else 4)      # (from 2 m its limbs may cut 2 mm into each other within one dot of the picture)
+	if keep_apart and _beat % every == 0: _apart(_owe); _owe = 0.0
 	for w in k_of: call("_do_" + w, k_of[w], since[w], dt)
 	_put(dt)
 
@@ -89,7 +90,10 @@ func _carriage(_dt: float) -> void:
 	churn = maxf(churn, 0.12 + 0.12 * maxf(drift(7, 0.2), 0.0))
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j
-		for role in ["arm", "hand", "jaw"]: if limb.has(role + s) and limb[role + s].leg == null: limb[role + s].by(Vector3(0.03 * drift(20 + 3 * j + role.length(), 0.16), 0.035 * drift(21 + 5 * j + role.length(), 0.13), 0.03 * drift(23 + 7 * j + role.length(), 0.15)) * u * life)
+		for role: String in ["arm", "hand", "jaw"]:
+			var w: String = role + s; if not limb.has(w) or limb[w].leg != null: continue
+			if b.seen_from < 1.2 or _beat % 4 == 0 or not _sway.has(w): var q_ := role.length(); _sway[w] = Vector3(0.03 * drift(20 + 3 * j + q_, 0.16), 0.035 * drift(21 + 5 * j + q_, 0.13), 0.03 * drift(23 + 7 * j + q_, 0.15)) * u
+			limb[w].by((_sway[w] as Vector3) * life)
 		if limb.has("arm" + s) and body.has("arms"): var a: Array = body.arms; limb["arm" + s].by(Vector3(-m * float(a[0]), float(a[1]), float(a[2])) * u)
 
 # ---------------------------------------------------------------- moods
@@ -242,10 +246,20 @@ func _put(dt: float) -> void:
 	if curl_now > 0.0: tilt.x -= 0.45 * curl_now; for j in 2: feel_[j].x -= 0.4 * curl_now; _arm(j, Vector3((1.0 - 2.0 * j) * 0.15, -0.10, -0.25) * curl_now)      # (in a tail flip everything is swept forward)
 	_thorax = Basis.from_euler(tilt); b.turn("thorax", tilt); _thorax = Basis(b.skel.get_bone_pose_rotation(b.id.thorax)); b.skel.set_bone_pose_position(b.id.thorax, b.rest.thorax - b.rest.root + shift * u); _stood = shift
 	if keep_apart: for w in _push: _was_busy[w] = limb[w].busy(); limb[w].by(_push[w] * (1.0 - smoothstep(0.0, 0.15, float(_was_busy[w]))))
-	for L in limb.values(): if L.leg == null or L.leg.get("lent", false): L.solve(dt)
+	var near := b.seen_from < 1.2 or curl_now > 0.0
+	for w: String in limb:
+		var L: ShellLimb = limb[w]; if L.leg != null and not L.leg.get("lent", false): continue
+		L.rough = not near
+		if near or not w.begins_with("jaw"): L.solve(dt)
+		elif _beat % 2 == 1: L.solve(2.0 * dt)      # (the small limbs under its mouth: every other time from farther off)
+		else: L.forget()
 	for role in ["hand", "jaw"]:
 		if has(role) and limb[role + "_l"].leg != null and not ["comb", "wipe", "brush", "pick"].any(func(w): return k_of.has(w)): _lend(role, 0.0)
-	_eyes(dt); _feelers(dt); _tail(dt); _mouth()
+	_owe_tail += dt; _owe_eyes += dt
+	if near or _beat % 2 == 0: _eyes(_owe_eyes); _owe_eyes = 0.0
+	var turns := 2 if b.seen_from < 2.5 else 4
+	if near or _beat % turns == 1: _feelers(dt); _mouth()      # (from farther off threads and mouth take turns with the tail)
+	if near or _beat % turns == 0: _tail(_owe_tail); _owe_tail = 0.0
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j
 		for e: Array in roles.get("pinch", []): if b.id.has(e[0] + s): var a: float = pinch.get(j, 0.0); b.turn(e[0] + s, Vector3(float(e[1]), m * float(e[2]), m * float(e[3])) * a)
@@ -256,7 +270,7 @@ func _put(dt: float) -> void:
 ## Each part's own skin says how thick it is, so a new body needs nothing. Looked at as it was last drawn, one side a tick.
 var _belly := []                      # [bone id, half width, half height, middle y, z from, z to] of the abdomen's rings
 var _feel := {}                       # limb -> [[bone id, point, how thick], ...]
-var _ride := 0.0; var _lift := 0.0; var _rear := []; var _aside := [0.0, 0.0]; var _was_busy := {}; var _push := {}; var _apart_ready := false; var _turn_of := 0
+var _owe := 0.0; var _sway := {}; var _owe_tail := 0.0; var _owe_eyes := 0.0; var _beat := 0; var _part := {}; var _ride := 0.0; var _lift := 0.0; var _rear := []; var _aside := [0.0, 0.0]; var _was_busy := {}; var _push := {}; var _apart_ready := false; var _turn_of := 0
 const FORE := 0.07                    # units kept free
 func _sizes() -> void:
 	_apart_ready = true
@@ -264,7 +278,7 @@ func _sizes() -> void:
 		if not _pts.has(n): continue
 		var q := AABB(_pts[n][0], Vector3.ZERO)
 		for p: Vector3 in _pts[n]: q = q.expand(p)
-		_belly.append([b.id[n], q.size.x * 0.5, q.size.y * 0.5, q.get_center().y, q.position.z, q.end.z])
+		_belly.append([b.id[n], q.size.x * 0.5, q.size.y * 0.5, q.get_center().y, q.position.z, q.end.z, q.get_center().length() + q.size.length() * 0.5 + 0.13 * u])
 	for n in ["tail", "faninner_l", "faninner_r", "fanouter_l", "fanouter_r"]:
 		if not _pts.has(n): continue
 		var far: Vector3 = _pts[n][0]; for p: Vector3 in _pts[n]: if p.length_squared() > far.length_squared(): far = p
@@ -291,7 +305,13 @@ func _sizes() -> void:
 					for q in got: if q != g: near = minf(near, g.distance_to(q))
 					gap = maxf(gap, near)
 				for g in got: o_.append([L.ids[i], g, 0.05 * u, 0.5 * gap])
-		_feel[key] = o_
+		_feel[key] = o_; _part[key] = []      # (piece by piece: [bone, first, past the last, middle, how far it reaches])
+		for i in o_.size():
+			if i == 0 or o_[i][0] != o_[i - 1][0]: _part[key].append([o_[i][0], i, i, Vector3.ZERO, 0.0])
+			_part[key][-1][2] = i + 1; _part[key][-1][3] += o_[i][1]
+		for q: Array in _part[key]:
+			q[3] /= float(q[2] - q[1])
+			for i in range(q[1], q[2]): q[4] = maxf(q[4], (o_[i][1] as Vector3).distance_to(q[3]) + maxf(o_[i][2], o_[i][-1]))
 
 func _apart(dt: float) -> void:
 	if not _apart_ready: _sizes()
@@ -306,50 +326,64 @@ func _apart(dt: float) -> void:
 				l["splay"] = lerpf(float(l.get("splay", 0.0)), next, 1.0 - exp(-dt2 * 5.0)); continue
 			var A := b.skel.get_bone_global_pose(b.id[l.bones[0]]).origin; var B := b.skel.get_bone_global_pose(b.id[l.bones[1]]).origin; var C := b.skel.get_bone_global_pose(b.id[l.bones[2]]).origin; var deep := 0.0
 			for r: Array in _belly:
-				var inv := b.skel.get_bone_global_pose(r[0]).affine_inverse()
+				var ring := b.skel.get_bone_global_pose(r[0]); if ring.origin.distance_to(B) > A.distance_to(B) * 0.5 + B.distance_to(C) * 0.5 + r[6]: continue
+				var inv := ring.affine_inverse()
 				for p: Vector3 in [A.lerp(B, 0.55), B, B.lerp(C, 0.5)]:
 					var q := inv * p; if q.z < r[4] - 0.05 * u or q.z > r[5] + 0.05 * u: continue
 					deep = maxf(deep, 1.0 - Vector2(q.x / (r[1] + 0.13 * u), (q.y - r[3]) / (r[2] + 0.13 * u)).length())
 			l["splay"] = clampf(float(l.get("splay", 0.0)) * exp(-dt2 * 1.5) + minf(150.0 * deep, 7.0) * dt2, 0.0, 1.6); if curl_now > 0.0: l["splay"] = maxf(l.splay, minf(float(l.splay) + 40.0 * dt2, 1.3 * curl_now))      # (a tail flip comes too fast to feel: the knees open with it)
+	# where the points of its claws and hands are now, limb by limb, with a ball round them: most pairs are far apart and are done with at once
+	var at_ := {}; var ball := {}
+	for role in ["arm", "hand", "jaw"]:
+		var w: String = role + s; if not limb.has(w) or limb[w].leg != null: continue
+		var P := PackedVector3Array(); var mids := PackedVector3Array(); var F: Array = _feel[w]
+		for q: Array in _part[w]:
+			var X := back * b.skel.get_bone_global_pose(q[0]); mids.append(X * (q[3] as Vector3))
+			for i in range(q[1], q[2]): P.append(X * (F[i][1] as Vector3))
+		if not P.is_empty(): at_[w] = P; ball[w] = mids
 	# 2 claws, legs and the middle
 	var key := "arm" + s
-	if limb.has(key) and limb[key].leg == null:
-		var to := Vector3.ZERO; var rods := []
+	if at_.has(key):
+		var to := Vector3.ZERO; var P: PackedVector3Array = at_[key]; var F: Array = _feel[key]; var B: PackedVector3Array = ball[key]; var gives := float(_was_busy.get(key, 0.0)) > 0.5 or k("mop") > 0.0
+		for i in P.size(): to.x = maxf(to.x, float(F[i][2]) + FORE * u - P[i].x * -m)
 		for l in b.legs:
 			if l.left != (_turn_of == 0) or l.n > 3 or l.get("lent", false): continue
-			var J := [l]; for n in l.bones.slice(0, 4): J.append(back * b.skel.get_bone_global_pose(b.id[n]).origin)
-			for i in 3: rods.append([J[i + 1], J[i + 2], l])
-		for f: Array in _feel[key]:
-			var p := back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3)); var wide: float = f[2] + FORE * u
-			if p.x * -m < wide: to.x = maxf(to.x, wide - p.x * -m)
-			for r: Array in rods:
-				var g := Geometry3D.get_closest_point_to_segment(p, r[0], r[1]); var d := p.distance_to(g); if d >= wide + 0.06 * u: continue
-				to.z = maxf(to.z, wide + 0.06 * u - d)
-				if _was_busy.get(key, 0.0) > 0.5 or k("mop") > 0.0: r[2]["splay"] = clampf(float(r[2].get("splay", 0.0)) + 4.0 * dt2, 0.0, 1.2)      # (a claw at work goes where it must: the leg makes room)
+			var from := Vector3.INF
+			for n in l.bones.slice(0, 4):
+				var J := back * b.skel.get_bone_global_pose(b.id[n]).origin; var J0 := from; from = J
+				if J0 == Vector3.INF: continue
+				for h in B.size():
+					var q: Array = _part[key][h]; if B[h].distance_to(Geometry3D.get_closest_point_to_segment(B[h], J0, J)) > float(q[4]) + (FORE + 0.06) * u: continue
+					for i in range(q[1], q[2]):
+						var gap: float = float(F[i][2]) + (FORE + 0.06) * u - P[i].distance_to(Geometry3D.get_closest_point_to_segment(P[i], J0, J)); if gap <= 0.0: continue
+						to.z = maxf(to.z, gap)
+						if gives: l["splay"] = clampf(float(l.get("splay", 0.0)) + 4.0 * dt2, 0.0, 1.2)      # (a claw at work goes where it must: the leg makes room)
 		_shove(key, Vector3(-m * to.x, 0, -to.z), dt2)
 	# 3 small hands over claws
-	key = "hand" + s
-	if limb.has(key) and limb[key].leg == null and has("arm"):
-		var deep := 0.0; var P := []
-		for f: Array in _feel["arm" + s]: P.append(back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3)))
-		for f: Array in _feel[key]:
-			var p := back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3))
-			if _was_busy.get(key, 0.0) < 0.3 and p.x * -m < 0.11 * u: _shove(key, Vector3(-m, 0, 0) * (0.11 * u - p.x * -m), 0.0, dt2)      # (each on its own side)
-			for i in P.size(): deep = maxf(deep, float(f[2]) + _feel["arm" + s][i][-1] + FORE * u - p.distance_to(P[i]))
-		_shove(key, Vector3(0, 1.6, 0) * deep, dt2); _shove("arm" + s, Vector3(-m * 3.0, -0.6, 0) * deep, 0.0, dt2)
-	_ground(back, s, dt, dt2)
+	var hand := "hand" + s
+	if at_.has(hand) and has("arm"):
+		var deep := 0.0; var P: PackedVector3Array = at_[hand]; var F: Array = _feel[hand]
+		if float(_was_busy.get(hand, 0.0)) < 0.3:
+			for p in P: if p.x * -m < 0.11 * u: _shove(hand, Vector3(-m, 0, 0) * (0.11 * u - p.x * -m), 0.0, dt2)      # (each on its own side)
+		if at_.has(key):
+			var A: PackedVector3Array = at_[key]; var FA: Array = _feel[key]; var B: PackedVector3Array = ball[key]
+			for i in P.size():
+				for g in B.size():
+					var q: Array = _part[key][g]; if P[i].distance_to(B[g]) > float(q[4]) + float(F[i][2]) + FORE * u: continue
+					for h in range(q[1], q[2]): deep = maxf(deep, float(F[i][2]) + float(FA[h][-1]) + FORE * u - P[i].distance_to(A[h]))
+		_shove(hand, Vector3(0, 1.6, 0) * deep, dt2); _shove(key, Vector3(-m * 3.0, -0.6, 0) * deep, 0.0, dt2)
+	_ground(back, at_, dt, dt2)
 ## 4 The ground under it, as a plane through its standing feet: claws and hands that hang are held off it, and a tail that would dip into it curls less
-func _ground(back: Transform3D, s: String, dt: float, dt2: float) -> void:
+func _ground(back: Transform3D, at_: Dictionary, dt: float, dt2: float) -> void:
 	_ride = maxf(_ride - dt, 0.0); var P := Vector3.ZERO; var n := 0
 	for l in b.legs: if not l.get("lent", false): P += l.at; n += 1
 	if b.afloat or _ride > 0.0 or n == 0: _lift *= exp(-dt * 2.0); return
 	var up := (_here().basis.inverse() * b.global_basis.y).normalized(); P = to_body(P / n) + up * 0.03 * u; var deep := 0.0
 	for f: Array in _rear: deep = maxf(deep, (P - back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3))).dot(up) / u)
 	_lift = clampf(_lift * exp(-dt * 0.8) + minf(40.0 * deep, 8.0) * dt, 0.0, 3.0) * (1.0 if curl_now < 0.05 else exp(-dt * 4.0))
-	for role in ["arm", "hand", "jaw"]:
-		var key: String = role + s; if not limb.has(key) or limb[key].leg != null: continue
-		deep = 0.0
-		for f: Array in _feel[key]: deep = maxf(deep, (P - back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3))).dot(up) + (0.0 if f.size() > 3 else float(f[2])))
+	for key: String in at_:
+		deep = 0.0; var F: Array = _feel[key]; var h := P.dot(up); var i := 0
+		for p: Vector3 in at_[key]: deep = maxf(deep, h - p.dot(up) + (0.0 if F[i].size() > 3 else float(F[i][2]))); i += 1
 		if deep > 0.0: _shove(key, up * (deep + 0.02 * u) * 2.5, 0.0, dt2)
 func _shove(key: String, d: Vector3, fade: float, dt := -1.0) -> void: _push[key] = (_push[key] as Vector3 * exp(-fade * float(body.get("linger", 1.5))) + d * 30.0 * (dt if dt >= 0.0 else fade)).limit_length(0.9 * u)
 
@@ -375,7 +409,11 @@ func _feelers(_dt: float) -> void:
 		for q: Array in [["whipa", 1.0, 1.0], ["whipb", 0.85, 0.5], ["whipd", 1.05, 1.0], ["whipc", 1.2, 0.5]]:
 			var chain: Array = _w[q[0]]; var n := chain.size(); if n == 0: continue
 			var f: float = hz * float(q[1]); var a: float = amp * 6.0 / n
-			for h in n: var lag := h * float(g.get("lag", 0.10)); var w: float = TAU * f * (t - lag * 2.0) + ph + q[1] * 9.0; var lw: float = TAU * 1.7 * (t - h * 0.035) + ph + q[1] * 5.0; b.turn(chain[h] + s, Vector3(a * (sin(w) + 0.4 * drift(ph + q[1] * 4.0 - lag, f * 1.7)) * calm + 0.15 * lash * sin(lw) * (h + 1.0) / n + lift * 0.10, a * 0.9 * sin(w * 0.77 + 1.3) * calm + 0.13 * lash * cos(lw * 0.9) * (h + 1.0) / n + m * float(q[2]) * (wide / n * (1.0 - fr) + 0.14 * fr), 0))
+			var each: float = g.get("lag", 0.10); var away := m * float(q[2]) * (wide / n * (1.0 - fr) + 0.14 * fr); var up := lift * 0.10; var c := a * calm; var q9: float = q[1] * 9.0; var q5: float = q[1] * 5.0; var q4: float = ph + q[1] * 4.0
+			for h in n:
+				var lag := h * each; var w := TAU * f * (t - lag * 2.0) + ph + q9; var x := c * (sin(w) + 0.4 * drift(q4 - lag, f * 1.7)) + up; var y := 0.9 * c * sin(w * 0.77 + 1.3) + away
+				if lash > 0.01: var lw := TAU * 1.7 * (t - h * 0.035) + ph + q5; var k_ := lash * (h + 1.0) / n; x += 0.15 * k_ * sin(lw); y += 0.13 * k_ * cos(lw * 0.9)
+				b.turn(chain[h] + s, Vector3(x, y, 0))
 		if b.id.has("horn_l"): b.turn("horn" + s, Vector3(0.05 * drift(ph + 18, 0.13), 0.08 * m * drift(ph + 19, 0.11), 0))
 		if b.id.has("scale_l"): b.turn("scale" + s, Vector3(0.05 * drift(ph + 10, 0.13), 0, 0.04 * m * drift(ph + 11, 0.1) + 0.45 * m * float(_aside[j]))); _aside[j] = 0.0
 

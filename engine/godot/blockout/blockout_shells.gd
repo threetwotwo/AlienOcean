@@ -27,6 +27,7 @@ class One:
 		mind.start(home, u)
 	func live(dt: float, eye: Vector3, speed: float) -> void:
 		mind.her = eye; mind.her_v = speed; mind.step(dt); mind.pose(dt); pos = mind.pos; state = "back" if mind._why == "fright" else "walk" if mind.vel.length() > 0.01 else "rest"
+		at = Vector2((pos - home).dot(u), (pos - home).dot(w)); face = atan2(mind.face.dot(w), mind.face.dot(u)); body.feel("fright" if mind._why == "fright" else "her" if mind._why == "her" else "calm", 1.0, eye)
 	func way(a: float) -> Vector3: return u * cos(a) + w * sin(a)
 	## One tick of its mind: eye = hers, speed = how fast she goes
 	func think(dt: float, eye: Vector3, speed: float) -> void:
