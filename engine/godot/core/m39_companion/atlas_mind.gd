@@ -23,6 +23,9 @@ const SEES := 5.0               # m: a find he turns his eye to
 const SEES_SHIP := 14.0         # m: the same from a ship, before it or on its lid: he is its eyes, and his lens zooms
 const HOLDS := 2.4; const HOLDS_SHIP := 4.0      # s he stays on a find; with a ship long enough for her to look at her screen
 
+const BACKS := 0.35; const BACKS_ON := 0.15; const BACKS_OFF := 1.0      # m/s the ship goes backwards, s until he turns round on its lid and looks where it goes, s until he lets it be again (Thalassa: docked he was its mirror to the rear)
+const REAR := Vector2(10.0, 2.5)      # m behind him, m down: the horizon near the upper edge of his picture, the stern under the lower one
+
 const CALLED := 3.5             # s he stays on a thing that called him
 
 var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
@@ -38,6 +41,7 @@ var gripped := false            # the dock's arms are on him (atlas_perch.gd): h
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
 var spin := 0.0                 # rad/s of his props
+var back_t := 0.0; var fore_t := 9.0      # s the ship has gone backwards; s since it last did
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
 static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
@@ -103,11 +107,17 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 					for q in finds:
 						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
-		_called(f, her, finds)
+				elif ship and turns % 8 != 1: gaze = "ahead"; gaze_t = 1.2; turns += 1      # beside a ship he keeps watch: his picture stands still while he looks at her
+		var backs: bool = perch == "sits" and Vector2(her.vel.x, her.vel.z).dot(Vector2(her.look.x, her.look.z).normalized()) < -BACKS
+		back_t = back_t + dt if backs else 0.0; fore_t = 0.0 if back_t > BACKS_ON else fore_t + dt
+		if perch == "sits" and fore_t < BACKS_OFF: gaze = "behind"
+		elif gaze == "behind": gaze = "ahead"; gaze_t = 0.6
+		if gaze != "behind": _called(f, her, finds)
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
 			if not _over_edge(at, f): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
+		elif gaze == "behind": at = f.pos - Vector3(her.look.x, 0, her.look.z).normalized() * REAR.x + Vector3.DOWN * REAR.y
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
 	if pass_t < PASS_S:      # he passes a call on: nothing else matters for that moment
 		pass_t += dt; at = pass_at
@@ -142,7 +152,7 @@ func _called(f, her: Dictionary, finds: Array) -> void:
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
 var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
 func _face(dt: float) -> void:
-	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" or pass_t < PASS_S else "ease")
+	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze in ["find", "behind"] or pass_t < PASS_S else "ease")
 	var g: Vector2 = LIDS[feels]; lid = Vector2(_soft(lid.x, g.x, 0.12, dt), _soft(lid.y, g.y, 0.12, dt))
 	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
 	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
