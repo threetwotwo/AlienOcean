@@ -2389,6 +2389,7 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     assert st(R)['NL1_pass'], st(R)
     S = R['S']; assert S.shape == (len(R['V']), len(V)) and np.allclose(np.asarray(S.sum(1)).ravel(), 1)           # every near vertex is a weighted mean of the cage's own
     assert np.allclose(R['V'][S.getnnz(1) == 0], 0) and sum(t in ('cavity', 'gill') for t in R['tags']) > 0
+    assert len({v for f in R['faces'] for v in f}) == len(R['V'])           # no point hangs loose (1,300 of the old mouth's rings did, 28 Dec)
     skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
     B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
     B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over

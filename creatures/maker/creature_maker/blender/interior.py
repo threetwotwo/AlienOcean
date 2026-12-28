@@ -35,9 +35,9 @@ SLIT_RINGS = (1.0, 1.0, 1.0, 0.5)  # DEFAULT: the mouth's first rings (lips inwa
 RIM_SKIN = 0.006                # DEFAULT (SL): the slit's first passage row lies 0.47-0.52 % SL in from the flap edge and the lip (cage/gill.py):
                                 # what can be seen through the closed lens. A lip's roll is one lip thickness (0.3 % SL)
 MOUTH_SKIN = (0.30, 0.55)        # DEFAULT: the lip's skin runs on in to here, in rings of the mouth's lining (the near level lays its gutter at 0.5 and its gum at 1: cage/near_mouth.py), and is the mouth's own tissue from there
-MOUTH_ROSE = (1.08, 0.70, 0.62) # DEFAULT, ESTIMATE from the film's fish: ... painted so much redder than it is to look: the lining has only the water's green-blue light, and a pale rose painted as such was a grey-green gum (28 Dec)
-TOOTH_WARM = (1.12, 1.0, 0.86)  # DEFAULT, ESTIMATE: ... and the teeth for the same reason (ivory was olive)
-MOUTH_LIGHT = 0.65              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
+MOUTH_ROSE = (1.50, 0.63, 0.90) # DEFAULT, measured in the garden's light (28 Dec): what the tissue's colour is painted as, to look like it: in there the light is the water's, 0.42 : 0.53 : 0.34 (a pale rose painted as such was a grey-green gum, a redder one brown)
+TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same light (ivory was olive)
+MOUTH_LIGHT = 0.90              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
 MOUTH_DARK = 0.012              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
@@ -129,7 +129,7 @@ def gills(q, red):
 VILLI_WIDE = 0.8               # DEFAULT, ESTIMATE: a villiform band (record teeth row, crown 'villiform') is this many lining rows wide (one: about 0.5 % SL): the strip
                                # of sandpaper along the gum of a sweeper, a soldierfish, a flashlight fish
 BAND_RAGGED = 0.35             # DEFAULT, ESTIMATE: a villiform band's edges wander by up to this share of a lining row
-BAND_IVORY = 0.65              # DEFAULT, ESTIMATE: ... its ivory over the lining: minute teeth with the gum's flesh between them
+BAND_IVORY = 0.40              # DEFAULT, ESTIMATE: ... its ivory over the lining: minute teeth with the gum's flesh between them
 BAND_FROM = 0.85               # DEFAULT: ... and it starts here, in lining rows from the lips (row 1 is the gum's edge, where single teeth stand)
 
 
@@ -260,7 +260,7 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
         bq, bon = band_place(C, len(me.vertices)); lon = np.zeros(len(lv), bool)
         for p in me.polygons: lon[p.loop_start:p.loop_start + p.loop_total] = C['ftag'][p.index] == 'cavity' and all(bon[v] for v in p.vertices)
         ca.data.foreach_set('color', np.c_[np.where(lon[:, None], bq[lv], 0.0), np.ones(len(lv))].ravel()); band = tooth_band(bake('EMIT', 'interior_band', 1)[..., :3], spans)
-        base = base + band[..., None] * (IVORY - base)
+        base = base + band[..., None] * (np.clip(IVORY * TOOTH_WARM, 0, 1) - base)
     base = np.clip(base, 0, 1)
     # Structure rule: a lining is lit as it is seen, and the mouth's lining is only seen with the mouth open. Baked with the
     # lips closed the whole cavity is a sealed tube: every texel at the floor but the few a ray reaches through the lips'
@@ -298,11 +298,11 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
         ca.data.foreach_set('color', np.c_[va[lv], wv[lv], np.zeros(len(lv)), np.ones(len(lv))].ravel())
         R2 = bake('EMIT', 'interior_ring', 1); w_ = R2[..., 1]
         ao = np.where((ao > 0) & (w_ > 0), w_ * np.maximum(R2[..., 0], 1e-4) + (1 - w_) * ao, ao)
-    low = np.full_like(ao, AO_FLOOR)
+    low = np.full_like(ao, AO_FLOOR); wall_ = None
     if not at_rest and rows:      # the mouth's own lining: by its depth from the lips
         ml = mouth_light(C, np.asarray(V, float) if V is not None else co0.reshape(-1, 3)); wall = np.zeros(len(lv)); wall[~lgill & inner_loop] = 1.0
         ca.data.foreach_set('color', np.c_[ml[lv], wall, np.zeros(len(lv)), np.ones(len(lv))].ravel()); R3 = bake('EMIT', 'interior_depth', 1); on_ = (ao > 0) & (R3[..., 1] > 0.5)
-        ao = np.where(on_, np.maximum(R3[..., 0], MOUTH_DARK), ao); low = np.where(on_, MOUTH_DARK, low)
+        ao = np.where(on_, np.maximum(R3[..., 0], MOUTH_DARK), ao); low = np.where(on_, MOUTH_DARK, low); wall_ = on_
     ao = np.where(ao > 0, 1 - own * (1 - ao), ao)      # a rim is lit as the skin it is
     me.color_attributes.remove(me.color_attributes['tissue'])
     # Structure rule: inside the head the only light is what comes in by the mouth. An engine shades the lining with its lights as
@@ -311,9 +311,10 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
     # the closed lips' gap showed pink and dark specks (export r9, r10, Godot creature_check fill light). The open mouth's own
     # visibility (the occlusion baked above, 1 at the rims) is therefore carried in the lining's colour as well: the passages and
     # the deep throat read as shade under any light, the rims keep their skin colour (EX9), the tissue's hue is kept (EX10)
-    if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'passage_lit_by_any_light':     # tests only: the old colour, to show EX12 catches it
-        base = np.where((ao > 0)[..., None], base * bounced(np.clip(ao, low, 1), base) / np.sqrt(np.clip(ao, low, 1))[..., None], base)
     lit = np.where(ao > 0, np.sqrt(np.clip(ao, low, 1)), np.sqrt(AO_FLOOR))
+    if wall_ is not None: lit = np.where(wall_, 1.0, lit)      # ... and the mouth's own lining carries all of it in its colour: with half of it left to the occlusion map, which no sun and no lamp heeds, the throat stood open as one flat brown (snapper, 28 Dec)
+    if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'passage_lit_by_any_light':     # tests only: the old colour, to show EX12 catches it
+        base = np.where((ao > 0)[..., None], base * bounced(np.clip(ao, low, 1), base) / lit[..., None], base)
     # the teeth's strip: ivory, going over to the lining at the gum; v runs up the tooth. They stand at the lips, in the mouth's light
     h_ = np.clip((np.arange(H) + 0.5) / H, 0, 1); g_ = GUM_IN * np.clip(1 - 3 * h_, 0, 1)[:, None]
     base[:, :TOOTH_PX] = np.clip((1 - g_) * IVORY * TOOTH_WARM + g_ * MUCOSA * MOUTH_ROSE, 0, 1)[:, None]; lit[:, :TOOTH_PX] = 1.0

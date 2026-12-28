@@ -337,7 +337,7 @@ float thread_sway(float root, float far, float ph, float U) { return (1.0 + THRE
 // and CUSTOM1 (lip membrane at the corner, gill cover, the cover's lower fan), each turned as the maker's rig turns it (rig.py, pose_head.py,
 // head_clip.py), so an open mouth in a school is the mouth the maker's stress test passed. Which fish does what comes a texel a fish.
 uniform float enclosed = 0.0;
-const vec2 GILL_LIT = vec2(0.10, 0.45);              // DEFAULT: what of their colour the gills show behind a cover lifted a crack, and one lifted all the way
+const vec2 GILL_LIT = vec2(0.10, 0.65);              // DEFAULT: what of their colour the gills show behind a cover lifted a crack, and one lifted all the way
 const vec3 TOOTH_SHUT = vec3(0.11, 0.075, 0.07);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1

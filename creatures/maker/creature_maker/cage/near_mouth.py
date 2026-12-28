@@ -27,8 +27,9 @@ TONGUE = (0.55, 0.42, 1.2, 0.30)      # DEFAULT: the tongue: its half width x th
 COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
+TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, none from here on (share of the way back to the mouth's corner)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
-TOOTH_SINK = 0.30       # DEFAULT: a tooth stands so much of its length in the gum
+TOOTH_SINK = 0.50       # DEFAULT: a tooth stands so much of its length in the gum
 
 
 def _loop(E):
@@ -152,8 +153,10 @@ def rows(faces, uv, tags, nv):
     for (K, far), k in zip(lips, LIP_ROWS): turn += cut([line, far], [K], [i / k for i in range(k + 1)])[bool(turn):]; line = far
     grid = cut([rim] + [far for _, far in inn], [K for K, _ in inn], [len(inn) * i / (IN_ROWS + 2) for i in range(IN_ROWS + 3)])
     covers = [g for g in (fringe(L) for L in slits) if g is not None]
-    keep = [k for k in range(len(faces)) if k not in gone]
-    return csr_matrix((val, (row, col)), shape=(n, nv)), [faces[k] for k in keep] + F2, [uv[k] for k in keep] + U2, [tags[k] for k in keep] + T2, np.array(keep + up), dict(skin=np.array(turn), inside=np.array(grid), covers=covers)
+    keep = [k for k in range(len(faces)) if k not in gone]; F = [faces[k] for k in keep] + F2
+    # the points of the old rings that no face stands on any more go too (left in, 1,300 of them hung loose inside the head and the check read a skin half a percent off its form, 28 Dec)
+    on = np.zeros(n, bool); on[:nv] = True; on[[v for k in gone for v in faces[k]]] = False; on[[v for f in F for v in f]] = True; to = np.cumsum(on) - 1; num = lambda G: to[np.asarray(G)]
+    return csr_matrix((val, (row, col)), shape=(n, nv))[np.where(on)[0]], [[int(to[v]) for v in f] for f in F], [uv[k] for k in keep] + U2, [tags[k] for k in keep] + T2, np.array(keep + up), dict(skin=num(turn), inside=num(grid), covers=[num(g) for g in covers])
 
 
 def frame(face, P):
@@ -225,9 +228,9 @@ def tongue(V, inside, gum, length):
 
 def roll_covers(V, VN, grids, under, skin):
     """a gill cover ends in a soft edge that lies on the body, not in a blade: seen along the throat its lining stood in the gap as a red or grey slit (28 Dec). Each of its edge's columns turns down onto the body and
-    in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices. -> V, the edge's points and which way is in from each."""
+    in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices. -> V, (the edge's points, which way is in from each, how much of an edge it is there: 0 at the slit's ends)."""
     from scipy.spatial import cKDTree
-    V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True; edge, way = [], []
+    V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True; edge, way, much = [], [], []
     for G in grids:
         on = ~hid[G[0]]; n_ = len(on)
         if not on.any() or on.all(): continue
@@ -238,20 +241,22 @@ def roll_covers(V, VN, grids, under, skin):
         for _ in range(6): T = 0.5 * T + 0.25 * (np.roll(T, 1) + np.roll(T, -1))
         turn = np.minimum(COVER_TURN, 0.8 * long)
         for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn)[:, None] - n * (h * T)[:, None]; V[G[r]] += (P - V[G[r]]) * w[:, None]
-        edge.append(V[G[1]][on]); way.append(g[on])
-    return V, (np.concatenate(edge), np.concatenate(way)) if edge else None
+        edge.append(V[G[-2]][on]); way.append(g[on]); much.append(w[on])
+    return V, (np.concatenate(edge), np.concatenate(way), np.concatenate(much)) if edge else None
 
 
-def turn_in(faces, uv, tags, grid):
+def turn_in(V, faces, uv, tags, grid):
     """a lip's skin runs on round it into the mouth, as far as the gutter (tag 'lip': skin to an engine, not to what measures the skin's form). It ended on the seam: open, the lower lip had a hard white band, sunlit skin beside a
-    lining that takes no sun (snapper, 28 Dec). In there it wears the lip's outer face over again, as in a mirror at the seam, so the coat runs on without a seam of its own. -> uv, tags"""
+    lining that takes no sun (snapper, 28 Dec). In there it wears the lip's outer face over again, as in a mirror at the seam, so the coat runs on without a seam of its own. Toward the corner fewer rows of it (V: where the vertices are): there the two lips go over into
+    each other by the mouth's own soft skin, and four bright rows crowded to a white thorn. -> uv, tags"""
     at = lambda G, n: {(r, j): v for r in range(n + 1) for j, v in enumerate(G[r])}
     S, I = np.asarray(grid['skin']), np.asarray(grid['inside']); n = min(TURN_IN, len(S) - 1); out, own = {v: k for k, v in at(S, n).items()}, {v: k for k, v in at(I, n).items()}; coat = {}
     for f, u, t in zip(faces, uv, tags):
         if t in SKIN_TAGS and len(f) == 4 and all(v in out for v in f): c = [out[v] for v in f]; coat[min(r for r, _ in c), frozenset(j for _, j in c)] = dict(zip(c, np.asarray(u, float)))
+    x = np.asarray(V)[I[0]][:, 0]; back = (x - x.min()) / max(np.ptp(x), 1e-9); room = np.round(n * (1 - np.clip((back - TURN_LESS[0]) / (TURN_LESS[1] - TURN_LESS[0]), 0, 1)))
     uv, tags = list(uv), list(tags)
     for i, (f, t) in enumerate(zip(faces, tags)):
         if t == 'cavity' and len(f) == 4 and all(v in own for v in f):
             c = [own[v] for v in f]; q = coat.get((min(r for r, _ in c), frozenset(j for _, j in c)))
-            if q is not None: uv[i] = np.array([q[k] for k in c]); tags[i] = 'lip'
+            if q is not None and min(r for r, _ in c) < room[c[0][1]]: uv[i] = np.array([q[k] for k in c]); tags[i] = 'lip'
     return uv, tags

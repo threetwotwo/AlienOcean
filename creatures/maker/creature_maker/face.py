@@ -43,6 +43,8 @@ UNDER_EYE = (0.0004, 0.0009, 0.0030, 0.014)      # DEFAULT: the blade's upper ed
 CHIN_GROOVE = (0.0014, 0.0038)    # DEFAULT: under the lower lip the skin turns in before the chin: depth, half width
 JAW = (0.18, 1.1, (2.0, 0.80), 0.3)      # DEFAULT: the lower jaw's bone under the skin: how far it stands out and its half width x the lower roll's radius (a small mouth has a small jaw), and where it runs: how far behind the mouth's front (x that radius) it is the chin, how far out it ends (x the head's half width at the jaw joint), how much of it is there on the midline (all of it was a boss under the snapper's chin, 28 Dec)
 FURROW = (0.34, 0.7, (4.4, 0.55), 0.35)      # DEFAULT: ... and the furrow inside it, where the throat's skin hangs between the two jaw bones, likewise, and how much of it is there on the midline
+RICTUS = (0.30, 0.55, 0.22, (1.0, 2.8))      # DEFAULT, from living mouths (28 Dec): at the mouth's corner the lips' skin folds: a short crease runs on from the lips' line and down, this deep and its half width x the lower roll's radius, a soft pad behind it stands out so much, and it goes so far back and down (x that radius)
+PLEATS = (0.0008, 0.0085, 3)      # DEFAULT, ESTIMATE: the thin bones in the gill cover's membrane show under the throat as shallow pleats beside its free edge: how deep, how far apart (SL), how many
 MEMBRANE = (0.0026, 0.0055, 0.0009)     # DEFAULT: the free edge of the gill cover's membrane runs on forward under the throat, till the two sides nearly meet: how far it stands off, how wide its slope is, and the soft furrow behind it
 SINK = 0.3         # DEFAULT: how deep the lips' rolls sink toward the corner where the skin is thick, x their radius
 SOFT = (0.16, 0.9, 0.8, 0.45)      # DEFAULT: ... soft lips: how much further they stand out in the middle, how deep they sink toward the corner (x their radius), how much of the line's and the folds' shade goes there,
@@ -165,6 +167,12 @@ class Face:
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
         fine = lambda R: np.interp(np.linspace(0, len(M) - 1, ARCH_FINE), np.arange(len(M)), R); self.Cu, self.Cl = _arch(self.Cu), _arch(self.Cl)
         self._front = None; self._fine = dict(M=_arch(M, ARCH_FINE, 0), Cu=_arch(self.Cu, ARCH_FINE, 0), Cl=_arch(self.Cl, ARCH_FINE, 0), ru=fine(up), rl=fine(lo), N=np.stack([fine(N[:, c]) for c in range(3)], -1), U=np.stack([fine(U[:, c]) for c in range(3)], -1), no=np.zeros(ARCH_FINE))
+        # where the upper jaw's blade hangs over the lower jaw the two meet along the blade's lower edge, not on the mouth's own line above it: rims that met on the line cut the blade off flat, a dark step at a jack's corner (28 Dec)
+        self.drop = np.zeros(ARCH_FINE)
+        if pl:
+            m_ = self._fine['M']; low_ = np.interp(m_[:, 0], self.blade[:, 0], self.blade[:, 1] - self.bladeR - PLATE_W); t_ = np.linspace(0, 1, ARCH_FINE); d_ = np.clip(m_[:, 1] - low_, 0, 2 * self.rm) * (m_[:, 0] > self.blade[0, 0]) * sstep((t_ - PLATE_FROM) / 0.12) * pl
+            for _ in range(60): d_[1:-1] = 0.25 * d_[:-2] + 0.5 * d_[1:-1] + 0.25 * d_[2:]
+            self.drop = d_
         self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
         self.shows = r['cover'].get('show', (1.0, 1.0))      # how plainly the gill cover's and the preopercle's edges stand under this species' skin (record skeleton.gills.show)
         self.cheek_c, self.cheek_r = cheek(self.pre, F.ex, F.eyy, F.er)
@@ -194,7 +202,7 @@ class Face:
     def seam(self, P, up):
         """where the lips meet: for points of the mouth's rim, (their place on the seam, how far they are from it, their share in it: it runs out toward the corner, where the cage's own fold is right). The rolls touch along
         the mouth line; the seam lies a little behind it, between them, each jaw's rim on its own side (up: +1 upper, -1 lower)."""
-        P = np.asarray(P, float); q = P * [1, 1, 0] + np.abs(P[:, 2:]) * [0, 0, 1]; best = np.full(len(q), 1e9); T = np.zeros_like(q); u = np.zeros(len(q)); L = self._fine; in_ = SEAM_IN * np.minimum(L['ru'], L['rl'])[:, None]; C = L['M'] - L['N'] * in_ + L['U'] * (PRESS[3] * in_)
+        P = np.asarray(P, float); q = P * [1, 1, 0] + np.abs(P[:, 2:]) * [0, 0, 1]; best = np.full(len(q), 1e9); T = np.zeros_like(q); u = np.zeros(len(q)); L = self._fine; in_ = SEAM_IN * np.minimum(L['ru'], L['rl'])[:, None]; C = L['M'] - L['N'] * in_ + L['U'] * (PRESS[3] * in_ - self.drop[:, None])
         for i in range(len(C) - 1):
             e = C[i + 1] - C[i]; t = np.clip(((q - C[i]) @ e) / (e @ e + 1e-15), 0, 1); X = C[i] + t[:, None] * e; d = np.linalg.norm(q - X, axis=1); m = d < best
             best = np.where(m, d, best); T[m] = X[m]; u = np.where(m, (i + t) / (len(C) - 1), u)
@@ -256,10 +264,15 @@ class Face:
         if self.chin:
             for C, h, w, mid in ((self.jawline, JAW[0], JAW[1], JAW[3]), (self.furrow, -FURROW[0], FURROW[1], FURROW[3])):
                 d, u = tube(q, C, np.zeros(len(C))); R += self.chin * h * self.jr * np.exp(-(d / (w * self.jr)) ** 2) * (mid + (1 - mid) * sstep(u / 0.35)) * (1 - sstep((u - 0.6) / 0.4))
+            r = self.jr; at = self._fine['M']; back = at[-1] - at[int(0.85 * len(at))]; back = back * [1, 0, 0] / max(np.linalg.norm(back * [1, 0, 0]), 1e-9); w = np.linspace(0, 1, 9)[:, None]
+            C = at[int(0.90 * len(at))] * (1 - w) ** 2 + (at[-1] + back * RICTUS[3][0] * r) * 2 * w * (1 - w) + (at[-1] + back * RICTUS[3][0] * r - [0, RICTUS[3][1] * r, 0]) * w ** 2; e = q * [1, 1, 0]; C2 = C * [1, 1, 0]      # (seen from the side: the cheek there is flat)
+            side = sstep((q[:, 2] / np.maximum(at[-1, 2], 1e-6) - 0.45) / 0.35)
+            for K, h, w_ in ((C2, -RICTUS[0], RICTUS[1]), (C2 + back * 1.3 * r, RICTUS[2], 1.0)): d, u = tube(e, K, np.zeros(len(K))); R += self.chin * h * r * np.exp(-(d / (w_ * r)) ** 2) * sstep(u / 0.25) * (1 - sstep((u - 0.55) / 0.45)) * side
         if self.vee is not None:
             C = self.vee; d, u = tube(q, C, np.zeros(len(C))); t = np.stack([np.interp(u, np.linspace(0, 1, len(C)), g) for g in np.gradient(C, axis=0).T], -1); i = u * (len(C) - 1); p = np.stack([np.interp(i, np.arange(len(C)), C[:, c]) for c in range(3)], -1)
             a = np.cross(t, np.stack([np.zeros(len(q)), -np.ones(len(q)), np.zeros(len(q))], -1)); a = np.sign(((q - p) * a).sum(1)) * d      # (+ on the cover's own side, out from the midline)
             R += self.shows[0] * (MEMBRANE[0] * sstep(0.5 + a / MEMBRANE[1]) * np.exp(-(np.maximum(a, 0) / 0.022) ** 2) - MEMBRANE[2] * np.exp(-((a + 0.004) / 0.004) ** 2)) * sstep(u / 0.35) * (1 - 0.8 * sstep((u - 0.7) / 0.3))
+            k = a / PLEATS[1]; R -= self.shows[0] * PLEATS[0] * 0.5 * (1 - np.cos(2 * np.pi * k)) * sstep((k - 0.2) / 0.8) * (1 - sstep((k - PLEATS[2] + 0.6) / 0.6)) * sstep((u - 0.1) / 0.3) * (1 - sstep((u - 0.75) / 0.25))
         return R
 
     def bar(self, q):
