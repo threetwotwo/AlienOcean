@@ -15,7 +15,7 @@ const LUMENS := 2900.0            # at 1 m, over the sea's exposure; a fish in t
 const FILLS := 0.72               # the share of the lamp's picture that the animal fills, nose to tail
 const FRAMES := 40; const PIC := 160
 const LAP_AT := 0.85; const LAP_S := 2.8      # s after the fish is formed until it swims its lap, and how long that takes
-const HOME_AT := 4.3; const HOME_S := 1.1     # then it streams back into his eye: he remembers it now
+const HOME_AT := 4.0; const HOME_S := 1.9     # then it streams back into his eye: he remembers it now
 const STOP_S := 0.35
 const POINT := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
 uniform vec3 c : source_color; uniform float k = .6; uniform float size = 2.; uniform float front = 0.; uniform float fly = 1.; uniform float beat = 0.; uniform float clock = 0.; uniform vec3 eye = vec3(0.); varying float w;
