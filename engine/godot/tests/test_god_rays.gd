@@ -3,6 +3,7 @@
 ##   G2 the streaks are as strong as an exact sum has them, within 20 %: 48 narrow reads a step instead of 3 swing .0822 x the water's own light toward the sun and .0199 from the side (27 Dec). Until then
 ##      this said "from the side under 1.2 %", a limit found on a picture whose reads were too wide: it held half of the true streaks toward the sun and two fifths from the side. (The spotlights of
 ##      24 Dec were metres broad at 1.3 %; the true ones are a hand or two wide.)
+##      Those numbers are of a white sun and read in green: times the green share of the sun's colour the rays carry (28 Dec, 1.8.0)
 ##   G3 no grain and no crawl: with the sea's clock stopped two frames differ by less than .15 of 255, per pixel, anti-aliasing off
 ##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it, with steep edges: the mean of four moments of the sea, as in any one a
 ##      streak may cross an edge (a single moment gave .0185 for one edge, the next .0238; the limit is .02)
@@ -16,6 +17,7 @@
 ##      true strength (it burned white patches onto the trunk that stands before the sun, 27 Dec)
 ##   G11 the same in a place with its own light grid: what the sun brings over the grid is that beam too, so it does not grow with "glow" either (a gap between the Coral Trees' branches stood as a white
 ##      cone 7.5 x too bright, and no streak showed in it, 27 Dec)
+##   G12 the rays' light turns with the sun's, as the light on things does (light_color): red over blue at half past five is at least 1.3 x what it is at three, and its luminance stays 1
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -79,12 +81,16 @@ func _edges(row: Array) -> Array:
 
 func _next() -> void: step += 1; n = 10
 
+## the colour of the sun in the rays (look/god_rays): the hour's x the place's
+func _hue() -> Vector3:
+	var h: Vector3 = wr.sun_hue * wr.lit_tint(); return h / h.dot(Vector3(0.2126, 0.7152, 0.0722))
+
 func _process(_d: float) -> bool:
 	n += 1
 	if step == 0:
 		if n == 2: wr.apply(wr.water.level - 7.0); _plain(); wr.set_fov(60.0)
 		if n < 24: return false
-		_eye(true); Engine.time_scale = 0.0; _next(); return false      # every pair below is of one moment
+		_eye(true); Engine.time_scale = 0.0; got.hue = _hue(); _next(); return false      # every pair below is of one moment
 	if n < 22: return false
 	match step:
 		1: keep = _grab(); _next()
@@ -122,7 +128,7 @@ func _process(_d: float) -> bool:
 			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
 			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
 			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
-			_ok("G2", "the streaks are as strong as the exact sum's, toward the sun and from the side", absf(got.ahead.x / 0.0822 - 1.0) < 0.2 and absf(got.side.x / 0.0199 - 1.0) < 0.2, {"ahead": got.ahead.x, "side": got.side.x})
+			_ok("G2", "the streaks are as strong as the exact sum's, toward the sun and from the side", absf(got.ahead.x / (0.0822 * got.hue.y) - 1.0) < 0.2 and absf(got.side.x / (0.0199 * got.hue.y) - 1.0) < 0.2, {"ahead": got.ahead.x, "side": got.side.x, "green of the sun": got.hue.y})
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
 			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(four[0], four[1]) > 0.02, {"x_m": m, "edges": [four[0], four[1]], "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
@@ -175,6 +181,8 @@ func _process(_d: float) -> bool:
 		25:
 			got.gap7 = _more(keep, _grab()); PlaceLight.off()
 			_ok("G11", "nor does it make the light in a place's gaps brighter than its beams", got.gap1 > 0.002 and got.gap7 > 0.85 * got.gap1 and got.gap7 < 1.15 * got.gap1, {"glow 1": got.gap1, "glow 7.5": got.gap7})
+			wr.hours = 17.5; wr.apply(wr.water.level - 7.0); var low := _hue(); var day: Vector3 = got.hue; var lum := Vector3(0.2126, 0.7152, 0.0722)
+			_ok("G12", "the rays' colour follows the sun's", low.x / low.z > 1.3 * day.x / day.z and absf(low.dot(lum) - 1.0) < 0.01 and absf(day.dot(lum) - 1.0) < 0.01, {"at three": day, "half past five": low})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
 

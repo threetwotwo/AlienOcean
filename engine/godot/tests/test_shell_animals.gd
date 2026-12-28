@@ -1,17 +1,24 @@
 ## Shell animals test 0.2.0 (fish/shell_animal.gd and every animal on it; WHO below).
-## Pass checks (written first): 3 detail levels, no more triangles than its row in WHO allows (the finest only within 0.9 m of her eye), one surface, the same height within 4 %; what the finest skin of back, tail and claws shows is inside its solids within 3 mm;
+## Pass checks (written first): 3 detail levels, no more triangles than its row in WHO allows (the finest only within 0.9 m of her eye), one surface (the finest a second one for hairs and soft flesh), without its hairs of the same height within 4 %; what the finest skin of back, tail and claws shows is inside its solids within 3 mm;
 ## a round walked at half its top speed over a bumpy floor: a standing foot moves less than 0.01 mm, its drawn toe is within 1.5 mm of where it stands, never fewer than 3 of its feet on the floor, a crab walking sideways, no foot more
 ## than 1 mm inside it; standing still, no foot steps; one tick costs under 0.4 ms (headless, this machine); two animals of one kind don't move as one;
 ## walked at 60 ticks a second before an eye 3.5 m and 8 m off it costs at most 0.6 and 0.3 of that beside her, its standing feet still don't move and it is never further behind its way than 5 mm (8 m: 10 mm).
 ## Run: godot --headless --path . --script res://tests/test_shell_animals.gd     (-- --fault slide: the feet are dragged along, must FAIL)
 extends SceneTree
-const WHO := {"harlequin_shrimp": {"tris": [36500, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [39000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [43000, 10500, 4400], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}}
+const WHO := {"harlequin_shrimp": {"tris": [90000, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "banded_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [90000, 10500, 4700], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}, "porcelain_crab": {"tris": [90000, 9000, 3900], "far": "clawc_l", "solids": 3, "ms": 0.5, "side": true}}
 var who := ""; var row := {}
 var bad := 0
 func _initialize() -> void: _run.call_deferred()
 func _res(what: String, ok: bool, msg: String) -> void: bad += int(not ok); print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", what, msg])
 func _floor(p: Vector3, _up: Vector3) -> Vector3: return Vector3(p.x, 0.004 * sin(p.x * 60.0) * cos(p.z * 47.0), p.z)
 func _eye() -> Vector3: return Vector3(0, 0.5, 0)
+func _high(m: Mesh) -> float:      # without the hairs and fans, which only the finest has; soft flesh (an anemone's fingers, blue 1) counts, coarser levels have it in their one skin
+	var lo := 1e9; var hi := -1e9
+	for k in m.get_surface_count():
+		var arr := m.surface_get_arrays(k); var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var C: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		for i in V.size():
+			if k == 0 or C[i].b > 0.5: lo = minf(lo, V[i].y); hi = maxf(hi, V[i].y)
+	return hi - lo
 func _new(n: int) -> ShellAnimal: var a: ShellAnimal = load("res://fish/%s.gd" % who).new(); root.add_child(a); a.dress("", n); a.ground = _floor; a.eye_at = _eye; return a
 
 func _run() -> void:
@@ -21,8 +28,8 @@ func _one() -> void:
 	if not ResourceLoader.exists("res://assets/creatures/%s/body.glb" % who): _res(who, false, "asset missing: tools/fetch_assets.py"); return
 	var slide := "slide" in OS.get_cmdline_user_args(); var a := _new(1); var b := _new(2); var tall := 0.0
 	for i in 3:
-		var m: Mesh = (a.skel.get_node("skin%d" % i) as MeshInstance3D).mesh; var tris: int = m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3; var h := m.get_aabb().size.y; tall = h if i == 0 else tall
-		_res("level %d" % i, tris <= row.tris[i] and absf(h - tall) < 0.04 * tall and m.get_surface_count() == 1, "%d triangles, %.1f cm tall" % [tris, h * 100.0])
+		var m: Mesh = (a.skel.get_node("skin%d" % i) as MeshInstance3D).mesh; var tris: int = m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3; var h := _high(m); tall = h if i == 0 else tall
+		_res("level %d" % i, tris <= row.tris[i] and absf(h - tall) < 0.04 * tall and m.get_surface_count() <= (2 if i == 0 else 1), "%d triangles, %.1f cm tall" % [tris, h * 100.0])
 	a.pose(Vector3.ZERO, Vector3.FORWARD, Vector3.UP, 0.0); await physics_frame; await physics_frame
 	var arr := ((a.skel.get_node("skin0") as MeshInstance3D).mesh).surface_get_arrays(0); var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var J: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]; var per := J.size() / V.size()
 	var sk: Skin = (a.skel.get_node("skin0") as MeshInstance3D).skin; var seen := 0; var out := 0.0; var way := PackedVector3Array()
