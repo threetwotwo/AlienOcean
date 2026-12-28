@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Rounder eyelids close up, bony plates, and a gentler front check (28 Dec, boxfish and fish maker threads)
+- Nothing in the game changes until a fish is built again. Then, from very near: the skin over an eye closes in one round rim. Where a head falls away in front of or behind a big eye the clear eye stood out through its own lid (squirrelfish, cowfish, flashlight fish), `cage/near.py` orbit_skin.
+- New words for a record, off unless asked for: `plates` (a boxfish's bony plates, their seams and spots, `coat/plates.py`), `horn` (a horn's own colour), `fins_wedge`; a horn's foot grows on the true distance to the body.
+- The front check follows Gary's rule ("doesnt have to match photo 100% as long as front view looks pleasing and can be identified correctly as the species"): the picture decides; the number only stops a head plainly off (25 %, was 12), and bodies as wide as a box are measured whole.
+- Reading marks: `as_drawn` keeps a mark's outline as it was drawn. Evened out, a stripe on a flat forehead moved sideways by more than its own width.
+
 ## The fallen arch before the tower (28 Dec, rock thread; Gary: "Terrain like broken formation are getting low scores ... Any root fixes?", "Take your breath away. Visual storytelling"; his card: "Yes, put it in")
 - What you will see: on the way out of the calm garden, before the tower, a great layered arch once spanned her way. Its middle broke out; the pieces lie below it, and the same layers run on through all of them. She swims through the gap. Broken layered blocks lie at its feet, in warm rose and violet stone. It takes the place of two brown rocks that said nothing.
 - WHY: single rocks laid side by side share no layer and no break, so nobody sees what happened. `tools/rock_cast/event_grow.py` grows one form, breaks it and lets the pieces fall; records in `events.json`. Two blind judges: about 67 of 100 from near, 57 from far (the two rocks before: about 30 and 20).
