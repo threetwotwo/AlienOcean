@@ -38,23 +38,13 @@ def patch(cen, way, rad, need, depth, calm=None):      # its edge is read from t
     cc = mix(cc * (1 - .16 * np.exp(-(np.maximum(np.abs(a) - 2., 0) / 3.) ** 2))[:, None], TEAL, aa(np.abs(a) - 2.)); q = xy(p[mm]); cc = mix(cc, TEAL * 1.6, .5 * thread(a + 6.8, np.arctan2(q[:, 1], q[:, 0]) * np.median(np.hypot(q[:, 0], q[:, 1])))); col[mm] = mix(col[mm], cc, k)
 
 KNIT = np.median(c0[np.isin(pid, (7, 8))], 0)
-def evened(P, N, f, reach=.010, grid=.0025):      # a value the body holds at its few corners, without the kinks where its triangles meet: a plane laid through it round every point of the cloth. Gives the value and which way it rises
-    pick = lambda q: np.unique(np.floor(P / q).astype(int), axis=0, return_index=True)[1]; a, k = pick(grid / 2), pick(grid); tree = cKDTree(P[a]); C = np.zeros((len(k), 4))
-    for j, near in enumerate(tree.query_ball_point(P[k], 2.4 * reach, workers=-1)):
-        q = a[near]; q = q[N[q] @ N[k[j]] > .2]; d = P[q] - P[k[j]]; w = np.exp(-(d * d).sum(1) / (2 * reach ** 2)); X = np.c_[np.ones(len(q)), d]; C[j] = np.linalg.solve((X * w[:, None]).T @ X + np.diag([1e-9, *[1e-7] * 3]), (X * w[:, None]).T @ f[q])
-    d, i = cKDTree(P[k]).query(P, k=8, workers=-1); w = np.exp(-(d / grid) ** 2 / 1.5) * (np.einsum("nij,nj->ni", N[k][i], N) > .2) + 1e-12; w /= w.sum(1)[:, None]; c = C[i]; return (w * (c[:, :, 0] + np.einsum("nij,nij->ni", c[:, :, 1:], P[:, None] - P[k][i]))).sum(1), (w[:, :, None] * c[:, :, 1:]).sum(1)
-
 def gusset(i, side, ribs=5):
-    """A knitted ring round her armhole that opens and closes like a bellows (Gary, 28 Dec 2026: "Perhaps the suit armpit area needs an extra thing like a buffer for deformations", "Shoulder area too"). Its ribs run along
-    the armhole, where shoulder.py lets the cloth go over from the trunk (0) to the sleeve (1): reaching pulls them apart, letting go closes them. Under the arm it is broad and lies on the seam; over the shoulder it is
-    narrower and lies nearer to the neck, between the strap and the white patch. w: across it, -1 .. 1"""
-    t = g[:, i]; ring = (pid == SUIT) & (np.abs(t - .5) < .06); low, top = np.percentile(p[ring][:, 1], [1, 99]); mid = np.median(p[ring & (p[:, 1] < low + .03)][:, 2]); m = (pid == SUIT) & (t > .001) & (t < .995); t, D = evened(p[m], n[m], t[m]); y, z = (low + top) / 2 - p[m][:, 1], p[m][:, 2] - mid
-    round_ = np.arctan2(z, y); r2 = np.maximum(y * y + z * z, 1e-4); far = np.abs(round_); R = np.stack([0 * y, z / r2, y / r2], 1) * np.sign(round_)[:, None]; mean = lambda f: RING[0][0] + (RING[1][0] - RING[0][0]) * ss(*RING[2], f); half = lambda f: RING[0][1] + (RING[1][1] - RING[0][1]) * ss(*RING[2], f); h = 1e-3
-    w = (t - mean(far)) / half(far); D = D / half(far)[:, None] - R * ((mean(far + h) - mean(far - h)) / (2 * h) / half(far) + w * (half(far + h) - half(far - h)) / (2 * h) / half(far))[:, None]; D -= n[m] * (D * n[m]).sum(1)[:, None]; fast = np.maximum(np.linalg.norm(D, axis=1), 12.)
-    out = (np.abs(w) - 1) / fast * 1000; on = aa(out - .3); turn = w * np.pi * ribs; rib = np.cos(turn); lie = ss(0, -4, out)
-    G3[m] = G3[m] * (1 - on * ss(-0., -1., out))[:, None] + D * (-.0009 * np.sin(turn) * np.pi * ribs * lie * on)[:, None] + D / fast[:, None] * (np.sign(w) * 1.1 * out / 1.7 ** 2 * 2 * np.exp(-(out / 1.7) ** 2))[:, None]      # and the sewn furrow round it
-    keep[m] *= 1 - on; cc = col[m]; cc = mix(cc, KNIT * 1.12 * (1 - .22 * (1 - rib) / 2)[:, None], on); cc = cc * (1 - .20 * np.exp(-(out / 1.6) ** 2))[:, None]; col[m] = mix(cc, THREAD, .7 * thread(out - 3.2, round_ * 62.))
-RING = (.5, .16), (.185, .098), (.9, 2.1)      # where on that way its middle lies and its half breadth: under the arm, over the shoulder; and from where to where, in radians from the lowest point, the one becomes the other
+    """A knitted panel under the arm that opens and closes like a bellows (Gary, 28 Dec 2026: "Perhaps the suit armpit area needs an extra thing like a buffer for deformations"; of a ring all round the armhole: "Yes, but without the ring").
+    Its ribs run along the armhole, where shoulder.py lets the cloth go over from the trunk to the sleeve: reaching pulls them apart, letting go closes them. It is a piece of cloth of its own (panel.py), an almond with the seam as its long axis. w: across it, -1 .. 1; r: along it, 0 at the lowest point"""
+    K = at(M["KNIT%d" % i].astype(float)); m = (pid == SUIT) & (np.abs(K[:, 0]) < 1.9) & (np.abs(K[:, 1]) < panel.FAR * 1.1); w, r, fast, slow = K[m].T; fast = np.maximum(fast, 12.); run = at(M["RUN%d" % i].astype(float))[m].astype(float); run -= n[m] * (run * n[m]).sum(1)[:, None]; run /= np.maximum(np.linalg.norm(run, axis=1), 1e-6)[:, None]; D = np.cross(n[m], run) * fast[:, None]
+    e = np.sqrt(w * w + (r / panel.FAR) ** 2); E = (D * w[:, None] + run * (slow * r / panel.FAR ** 2)[:, None]) / np.maximum(e, 1e-3)[:, None]; steep = np.maximum(np.linalg.norm(E, axis=1), 6.); E /= steep[:, None]; out = (e - 1) / steep * 1000; on = aa(out - .3); turn = w * np.pi * ribs; rib = np.cos(turn); lie = ss(0, -4, out)
+    G3[m] = G3[m] * (1 - on * ss(-0., -1., out))[:, None] + D * (-.0009 * np.sin(turn) * np.pi * ribs * lie * on)[:, None] + E * (1.1 * out / 1.7 ** 2 * 2 * np.exp(-(out / 1.7) ** 2))[:, None]      # and the sewn furrow round it
+    keep[m] *= 1 - on; cc = col[m]; cc = mix(cc, KNIT * 1.12 * (1 - .22 * (1 - rib) / 2)[:, None], on); cc = cc * (1 - .20 * np.exp(-(out / 1.6) ** 2))[:, None]; col[m] = mix(cc, THREAD, .7 * thread(out - 3.2, np.arctan2(w, r / panel.FAR) * 90.))
 
 def all_():
     bend = lambda a, v: -.5 + np.exp(-((v - .055) / .03) ** 2) * np.clip(.2 + np.sin(a * 3 + 1.) * np.sin(a * 2), 0, 1.2) + np.exp(-((v - .145) / .03) ** 2) * np.clip(.2 + np.sin(a * 3 - 1.) * np.sin(a * 2 + .6), 0, 1.2)
