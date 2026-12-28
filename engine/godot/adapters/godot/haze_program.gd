@@ -17,9 +17,10 @@ const BALL_ROOM := 0.5       # m round the ball: it may still move before the pi
 static var ON := OS.get_environment("AO_HAZE_PROGRAMS") != "0"
 static var WARM := true      # each is drawn once as the place loads
 static var ball := Vector4.ZERO      # what the shaders know as ship_lens (VesselRig)
+static var wave := 0.0               # m the wave at the eye stands over the still level (WorldRoot.set_eye_wave)
 static var _programs := {}
 var now := WHOLE
-var held := -1             # a test's: this one and no other
+static var held := -1      # a test's: this one and no other
 var _mat: ShaderMaterial; var _drawn := 0
 
 static func program(which: int) -> Shader:
@@ -46,9 +47,17 @@ func _wanted(world: WorldRoot, eye: Camera3D) -> int:
 	var under := world.water.level - eye.global_position.y; var ease := EASE if now == WHOLE else 0.0
 	if under < 2.0 * WaterlineEffect.hs + 1.0 + ease or _ball_seen(eye): return WHOLE
 	if float(_mat.get_shader_parameter("god_k")) > 1.5: return WHOLE      # (a check that shows the shafts' sum)
-	var deep := under + maxf(world.eye_wave(), 0.0) + (EASE if now < SHALLOW else 0.0)
-	if WorldRoot.WATER_UNIFIED > 0.0 and (deep >= WorldRoot.light_neutral_z or WorldRoot.WATER_UNIFIED > 1.5): return BELOW
+	if not over_the_deep(under, now >= SHALLOW): return BELOW
 	return SHALLOW if PlaceLight.on else OPEN
+
+## is this eye, so many m under the still level, over the depth where the unified water begins? was: what was said before
+static func over_the_deep(under: float, was: bool) -> bool:
+	return WorldRoot.WATER_UNIFIED == 0.0 or WorldRoot.WATER_UNIFIED <= 1.5 and under + maxf(wave, 0.0) + (0.0 if was else EASE) < WorldRoot.light_neutral_z
+
+## the same two questions for the sea seen from below (SeaSurface): over the deep, in a place without a light grid, for every eye that looks
+static func open_water(level: float, eye: Camera3D, was: bool) -> bool:
+	if held >= 0: return held == OPEN
+	return ON and not PlaceLight.on and [eye, AtlasLens.looks].all(func(e) -> bool: return e == null or over_the_deep(level - e.global_position.y, was))
 
 ## the ball bends the picture only for an eye outside it, and only where it stands
 static func _ball_seen(eye: Camera3D) -> bool:
