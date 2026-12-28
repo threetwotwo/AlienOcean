@@ -45,11 +45,11 @@ func _process(_d: float) -> bool:
 				e.append(m); top = maxf(top, m)
 			for j in range(e.size() - 1, 0, -1): if e[j] > 0.5 * top: sx += back * back; sy += back * (j + 0.5) * dx; break
 		var ang := rad_to_deg(atan(sy / sx)); _say("SP3", ang > 19.0 and ang < 26.5, "the V behind a body of %.1f m/s falls to half at %.1f deg" % [U, ang])
-	# SP12: the white a dive leaves: thick at once, gone in four seconds, never thicker than whole
+	# SP12: the white a dive leaves: thick at once, gone in seven seconds, never thicker than whole
 	pool.fresh = true; pool.step(0.0); for i in 3: pool.whiten(Vector3(0.1 * i, 0, 0), 0.2, 0.3)
 	pool.step(1.0 / 60.0); var w0 := pool.read("white", 0)[0]; for i in 30: pool.step(1.0 / 60.0)
-	var w1 := pool.read("white", 0)[0]; for i in 0 if fault == "stamp" else 210: pool.step(1.0 / 60.0)
-	var w4 := pool.read("white", 0)[0]; _say("SP12", w0 > 0.5 and w0 < 1.16 and w1 > 0.25 and w4 < 0.03, "a dive's white: %.2f at once, %.2f after half a second, %.3f after four" % [w0, w1, w4])
+	var w1 := pool.read("white", 0)[0]; for i in 0 if fault == "stamp" else 390: pool.step(1.0 / 60.0)
+	var w4 := pool.read("white", 0)[0]; _say("SP12", w0 > 0.5 and w0 < 1.16 and w1 > 0.25 and w4 < 0.03, "a dive's white: %.2f at once, %.2f after half a second, %.3f after seven" % [w0, w1, w4])
 	# SP13: a square that jumps along with a fast body brings nothing with it from its other side
 	pool.fresh = true; pool.step(0.0); pool.add(Vector3(-2.0, 0, 0), 0.2, 0.01); pool.whiten(Vector3(-2.0, 0, 0), 0.2, 0.8); pool.step(1.0 / 60.0); pool.middle[0] = Vector2(1.0, 0.0); pool.step(1.0 / 60.0)
 	var g := pool.read("white", 0); var x3 := floori(3.0 / 5.0 * 256.0); var ghost := g[x3 * 4]; pool.middle[0] = Vector2.ZERO; _say("SP13", ghost < 1e-3, "a square moved on by 1 m: %.4f of the white behind it shows up before it" % ghost)

@@ -26,7 +26,7 @@ float sp_wave(float a, float n, uint who) {      // a smooth uneven line round t
 float sp_finger(float a0, Row q) {
 	float a = a0; uint w = uint(q.who); a += q.kind > 2.5 && q.kind < 3.5 ? 0.45 * sin(q.t0 * 2.3 + float(w)) + 0.2 * sin(q.t0 * 5.9) : 0.0;      // (a bow wave stands, but never still)
 	float big = sp_wave(a, 4.0, w), mid = sp_wave(a + 0.7, 9.0, w + 77u), fine = sp_wave(a, 23.0, w + 191u);
-	float f = 0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine;
+	float f = 0.28 + 0.98 * big * big * big + 0.42 * mid * mid + 0.24 * fine * fine;      // (one or two tongues lead)
 	if (q.kind > 2.5 && q.kind < 3.5) f = mix(f, 0.75, 0.55);      // a bow parts the water evenly
 	f *= 1.0 + q.bias * cos(a - q.lean); return 1.8 * tanh(f / 1.8);      // (no scrap flies off alone)
 }

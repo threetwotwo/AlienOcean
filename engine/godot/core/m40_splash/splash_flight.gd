@@ -17,7 +17,7 @@ static func wave(a: float, n: int, who: int) -> float:
 	return lerpf(rnd(who, i), rnd(who, (i + 1) % n), f)
 static func finger(a0: float, q: Dictionary) -> float:
 	var w := int(q.who); var a := a0 + (0.45 * sin(q.clock * 2.3 + w) + 0.2 * sin(q.clock * 5.9) if q.kind == 3 else 0.0); var big := wave(a, 4, w); var mid := wave(a + 0.7, 9, w + 77); var fine := wave(a, 23, w + 191)
-	var f := 0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine; if q.kind == 3: f = lerpf(f, 0.75, 0.55)
+	var f := 0.28 + 0.98 * big * big * big + 0.42 * mid * mid + 0.24 * fine * fine; if q.kind == 3: f = lerpf(f, 0.75, 0.55)
 	return 1.8 * tanh(f * (1.0 + float(q.bias) * cos(a0 - float(q.lean))) / 1.8)
 static func gather(a: float, q: Dictionary, by: float) -> float: return a + clampf((finger(a + 0.16, q) - finger(a - 0.16, q)) * by, -0.30, 0.30)
 static func fly(p: Vector3, v: Vector3, k: float, t: float, air := Vector3.ZERO) -> Vector3: var e := (1.0 - exp(-k * t)) / k; var w := Vector3(0, -9.81 / k, 0) + air; return p + (v - w) * e + w * t
@@ -27,7 +27,7 @@ static func drop(q: Dictionary, j: int) -> Dictionary:
 	var s := int(q.who * 16.0 + 0.5) * 131; var h1 := rnd(s, j); var h2 := rnd(s, j + 64); var h3 := rnd(s, j + 128); var h4 := rnd(s, j + 192); var h5 := rnd(s, j + 256)
 	var off: bool = q.kind == 2; var clot: bool = j % 3 == 0 and not (off and q.r < 0.09); var a := TAU * (j + h1) / EACH; if not off: a = gather(a, q, 0.55 if clot else 0.35)
 	var f := finger(a, q)
-	var rise: float = q.rise + (h3 - 0.5) * 0.5; var sp: float = q.u * f * (0.55 + 0.45 * h2 if clot else 0.70 + 0.62 * h2 * h2); var d := Vector3(cos(a), 0, sin(a))
+	var rise: float = q.rise + (h3 - 0.5) * 0.5; var sp: float = q.u * f * (0.72 + 0.45 * h2 if clot else 0.70 + 0.62 * h2 * h2); var d := Vector3(cos(a), 0, sin(a))
 	var v: Vector3 = q.v * (0.80 + 0.25 * h2 if off else 0.40) + sp * (cos(rise) * d + Vector3(0, sin(rise), 0))
 	var low := 0.10 + 1.35 * h5; var p: Vector3 = q.at + (Vector3(d.x * cos(low), -sin(low), d.z * cos(low)) if off else d) * float(q.r)      # (what runs off a body leaves from its under side)
 	var r: float = q.drop * exp((h4 - 0.62) + 0.6 * (h5 - 0.5)); var k := 0.9 if clot else clampf(1.6 - 150.0 * r, 0.75, 1.6)

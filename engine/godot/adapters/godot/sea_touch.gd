@@ -13,7 +13,7 @@ static var now: SeaTouch = null
 const ROWS := 384           # (her hardest leap throws about 250 in two seconds, a ship in a storm 50 a second)
 const EACH := SplashFlight.EACH
 const MIST := 5               # puffs of fine spray a row
-const STAY := 6.0            # s: the last long rings and threads of foam are gone by then
+const STAY := 8.0            # s: the last long rings and threads of foam are gone by then
 const REACH := 32.0          # m from the eye: farther off nothing is worked out
 const STEPS := 5            # rows a part leaves on its way through
 const FAST := 0.7            # m/s: slower than this a part slips in without a sound
@@ -118,7 +118,7 @@ func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 
 ## GARY, 28 Dec 2026: "Right idea, make it bigger" and "Splash size should act accordingly to how much force one uses when breaching the surface". The laws below are a clean laboratory's; what is
 ## art is this one number, x the speed the water leaves with. A gentle entry stays what it was; the harder the blow, the further it goes past life: at 3.6 m/s (her dive) 1.5 times as fast = over twice as high
-const WILD := 0.55
+const WILD := 0.75
 static func wild(U: float, R := 0.0) -> float: return 1.0 + WILD * smoothstep(1.0, 4.0, U) - 0.10 * smoothstep(0.6, 2.4, R)
 
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
@@ -135,7 +135,7 @@ func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: flo
 		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(c, a), u, rise, 0, lean, bias)      # (it goes on with the body, not down with it)
 		var deep := clampf((U / sqrt(9.81 * R) - 1.0) * 0.8, 0.0, 2.5); var hole := minf(PI * a * a * 2.0 * R / STEPS * deep, maxf(2.0 * pow(maxf(b.hole_r, R), 3.0) - b.hole, 0.0)); if hole > 0.0: _hollows.append([at, 0.85 * maxf(b.hole_r, R), hole])      # water pushed aside and not yet back: one dive opens one hollow, no deeper than its widest part is wide
 		b.last_at = at; b.hole += hole; b.hole_at = (b.hole_at as Vector3).lerp(at, hole / maxf(b.hole, 1e-9)); b.hole_t = t; b.hole_r = maxf(b.hole_r, R); b.hole_u = maxf(b.hole_u, U)
-		_whites.append([at, 1.4 * R, clampf((U - 1.2) * 0.07, 0.0, 0.3) / STEPS * 2.0]); if U > 1.5: went_in.emit(b.id, at, v, R, fit)
+		_whites.append([at, 3.0 * R, clampf((U - 1.2) * 0.20, 0.0, 0.8) / STEPS * 2.0]); if U > 1.5: went_in.emit(b.id, at, v, R, fit)
 	b.in_at = Vector3(was.x, wy, was.z); b.in_t = t; b.in_r = maxf(R, b.in_r if b.in_i != i else 0.0); b.in_i = i
 
 ## which way is out of a wide body, seen from one of its parts: water does not fly through a ship's side
@@ -156,8 +156,8 @@ func _comes_out(b: Dictionary, i: int, was: Vector3, v: Vector3, up: float, s0: 
 	for k in range(STEPS - 1, -1, -1):
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h >= R - s0 or h < R - s1: continue
 		var f := (R - s0 - h) / (s1 - s0); var s := R - h; var at := was.lerp(was + v * dt, f); at.y = wy
-		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(sqrt(maxf(R * R - s * s, 0.0)), 0.3 * R), 1.25 * (up - FAST * 0.5) * R / (R + 0.035) * wild(up, R) * lerpf(1.0, 0.7, smoothstep(0.6, 2.4, R)), 1.18, 1, atan2(v.z, v.x), clampf(0.3 * Vector2(v.x, v.z).length() / up, 0.0, 0.5))
-		_whites.append([at, 1.3 * R, clampf((up - 0.8) * 0.03, 0.0, 0.12)])
+		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(sqrt(maxf(R * R - s * s, 0.0)), 0.3 * R), 1.25 * (up - FAST * 0.5) * R / (R + 0.035) * wild(up, R) * lerpf(1.25, 0.7, smoothstep(0.6, 2.4, R)), 1.38 if k % 2 == 0 else 1.10, 1, atan2(v.z, v.x), clampf(0.3 * Vector2(v.x, v.z).length() / up, 0.0, 0.5))
+		_whites.append([at, 2.4 * R, clampf((up - 0.8) * 0.07, 0.0, 0.30)])
 
 ## a wet part in the air: water runs off it, much at first, then in drops
 const RUNS := 0.45           # s: a third is left after that
@@ -208,12 +208,12 @@ func _put(q: Dictionary, y := INF) -> int:
 var _marks: Array = []
 func _mark(m: Array) -> void:
 	var q: Dictionary = m[0]; var level: float = m[1]; var j: int = rng.randi() % 8 * 3 + (0 if q.kind == 3 or (rng.randf() < 0.5 and q.kind != 2) else 1); var d := SplashFlight.drop(q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
-	var w := SplashFlight.fly(d.p, d.v, d.k, s, d.air); w.y = level; _land.append([q.t + s, w, (0.05 + 1.3 * d.r) * (1.7 if q.kind == 3 else 1.0) if d.clot else 0.042, clampf(6.0 * d.r, 0.05, 0.5) * (0.25 if q.kind == 2 else 0.55 if q.kind == 3 else 1.0) if d.clot else 0.0, clampf(1.4 * d.r, 0.005, 0.02)])
+	var w := SplashFlight.fly(d.p, d.v, d.k, s, d.air); w.y = level; _land.append([q.t + s, w, (0.09 + 1.3 * d.r) * (1.7 if q.kind == 3 else 1.0) if d.clot else 0.042, clampf(9.0 * d.r, 0.08, 0.8) * (0.25 if q.kind == 2 else 0.55 if q.kind == 3 else 1.0) if d.clot else 0.0, clampf(1.4 * d.r, 0.005, 0.02)])
 
 ## after every body has moved: once a tick
 func tick(dt: float, t: float) -> void:
 	var us := Time.get_ticks_usec(); t_ = t; _dt += dt
-	for k in mini(_marks.size(), 4): var m: Array = _marks.pop_front(); for j in (4 if m[0].kind == 3 else 2): _mark(m)      # (what a bow throws off lands in one strip along each side)
+	for k in mini(_marks.size(), 4): var m: Array = _marks.pop_front(); for j in (4 if m[0].kind == 3 else 3 if m[0].r < 0.6 else 2): _mark(m)      # (what a bow throws off lands in one strip along each side)
 	var k0 := 0
 	while k0 < _later.size():      # (in their order)
 		var q: Dictionary = _later[k0]; if q.t > t: k0 += 1; continue

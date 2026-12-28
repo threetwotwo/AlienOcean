@@ -71,11 +71,11 @@ func _run() -> void:
 	s.free()
 	# SP5: size follows speed
 	s = _ball(0.3, 0.14, 60.0); _say("SP5", s.log.is_empty(), "a ball lowered at .3 m/s throws %d rows" % s.log.size()); s.free()
-	s = _her(3.6, 60.0); var h1 := _highest(s) * (0.3 if fault == "soft" else 1.0); _say("SP5", h1 > 0.9 and h1 < 2.6, "her dive (3.6 m/s) throws water %.2f m high" % h1); s.free()
+	s = _her(3.6, 60.0); var h1 := _highest(s) * (0.3 if fault == "soft" else 1.0); _say("SP5", h1 > 0.9 and h1 < 3.8, "her dive (3.6 m/s) throws water %.2f m high" % h1); s.free()
 	# (Gary, 28 Dec: "Splash size should act accordingly to how much force one uses when breaching the surface": each step of force is one you see)
 	var hs := []; for v: float in [1.2, 2.0, 3.0, 4.5]: s = _her(v, 60.0); hs.append(_highest(s)); s.free()
 	_say("SP5", hs[0] < 0.25 and hs[1] > 1.5 * hs[0] and hs[2] > 1.5 * hs[1] and hs[3] > 1.4 * hs[2], "going in at 1.2, 2, 3 and 4.5 m/s she throws %.2f, %.2f, %.2f, %.2f m high" % hs)
-	s = _dolphin(7.0, 60.0); var h2 := _highest(s); _say("SP5", h2 > 2.5 and h2 < 8.0, "the dolphin's leap (2.6 m, 7 m/s) throws water %.2f m high, %d rows" % [h2, s.log.size()]); s.free()
+	s = _dolphin(7.0, 60.0); var h2 := _highest(s); _say("SP5", h2 > 2.5 and h2 < 10.0, "the dolphin's leap (2.6 m, 7 m/s) throws water %.2f m high, %d rows" % [h2, s.log.size()]); s.free()
 	# SP6: torn, and never the same twice
 	var a := _ball(3.5, 0.2, 60.0, 3); var b := _ball(3.5, 0.2, 60.0, 8); var ra := _rim(a); var rb := _rim(b); if fault == "bell": ra.fill(1.0)
 	var lo := 1e9; var hi := 0.0; var other := 0.0; for k in 12: lo = minf(lo, ra[k]); hi = maxf(hi, ra[k]); other += absf(ra[k] - rb[k]) / maxf(maxf(ra[k], rb[k]), 0.01) / 12.0
@@ -94,13 +94,13 @@ func _run() -> void:
 	# ST4: a big ship in a storm never takes back a row whose water still flies
 	s = _hull(); var lost := 0; for m in range(SeaTouch.ROWS, s.log.size()): if s.log[m].t - s.log[m - SeaTouch.ROWS].t < SplashFlight.life(s.log[m - SeaTouch.ROWS].u) * 0.8: lost += 1
 	_say("ST4", s.log.size() > 60 and lost < 0.02 * s.log.size(), "a hull of 62 m in waves of 10 m throws %d rows in 20 s, %d of them taken back in the air" % [s.log.size(), lost]); s.free()
-	# SP11: her leap with her jets full (up at 5 m/s, 15.5 m/s2 as her motor has it), the most she can do: every row lives until it is down, and it throws more than a leap from a plain swim
+	# SP16: her leap with her jets full (up at 5 m/s, 15.5 m/s2 as her motor has it), the most she can do: every row lives until it is down, and it throws more than a leap from a plain swim
 	var tall := []; lost = 0
 	for up: float in [3.4, 5.0]:
 		s = _go(SeaTouch.HER_R, SeaTouch.HER_V, HER.map(func(q): return Vector3(q[0], q[1], 0)), 60.0, 2, 2.6, func(t: float) -> Vector3: var y := -1.6 + up * t; var fall := maxf(t - 1.6 / up, 0.0); return Vector3(0.4 * t, maxf(y - 7.75 * fall * fall, -1.6), 0)); tall.append(_highest(s, [1])); tall.append(s.log.size())
 		for m in range(SeaTouch.ROWS, s.log.size()): if s.log[m].t - s.log[m - SeaTouch.ROWS].t < SplashFlight.life(s.log[m - SeaTouch.ROWS].u) * 0.8: lost += 1
 		s.free()
-	_say("SP11", lost == 0 and tall[2] > 1.25 * tall[0], "on her way out she lifts water %.2f m high from a swim (%d rows in the whole leap), %.2f m with full jets (%d rows), %d rows taken back in the air" % (tall + [lost]))
+	_say("SP16", lost == 0 and tall[2] > 1.25 * tall[0], "on her way out she lifts water %.2f m high from a swim (%d rows in the whole leap), %.2f m with full jets (%d rows), %d rows taken back in the air" % (tall + [lost]))
 	# SP8: rest
 	s = _her(3.6, 60.0); _say("SP8", s.until - 1.6 < SeaTouch.STAY + 0.05 and s.until > 1.6, "asleep %.1f s after the last touch at the latest" % (s.until - 1.6)); s.free()
 	# SP10: thinking, without the building of the system (once, while the place loads)

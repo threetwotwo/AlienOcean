@@ -467,9 +467,9 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		# the froth goes down in a few torn fingers of uneven length, wide under the surface and thin at their tips (a dive on film is a ragged plume, never a ball)
 		var tips: Array = []
 		for k in rng.randi_range(4, 6): var a := TAU * rng.randf(); tips.append(Vector3(cos(a) * rng.randf_range(0.05, 0.55), -rng.randf_range(0.7, 2.6), sin(a) * rng.randf_range(0.05, 0.55)) * hard)
-		for k in int(44.0 * hard) + 12:
+		for k in int(68.0 * hard) + 12:
 			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
-			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
+			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12 + 0.12 * hard) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")
 	else:         # surfacing: the water runs off her and takes a little air down
 		for k in 4: froth(Vector3(p.x, wy - 0.06, p.z) + _ball(0.12) * Vector3(1, 0, 1), Vector3(0, -0.25, 0), rng.randf_range(0.07, 0.12), rng.randf_range(0.4, 0.7), rng.randf_range(0.6, 1.2), t + rng.randf() * 0.2, "surfacing_froth")
