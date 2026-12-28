@@ -39,6 +39,8 @@ func _ready() -> void:
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
 
+var _held := 0.0      # s since it last thought
+
 ## The water round each light glows a little. Drawn after the underwater view, which repaints the whole screen: before 28 Dec the glow was gone whenever the eye stood outside the room's box.
 func _glow() -> void:
 	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_halo.gdshader"); m.render_priority = 2; var q := QuadMesh.new(); q.size = Vector2.ONE; _halo = _many(q, m, lamps.n * 2, true)
@@ -68,6 +70,9 @@ func _many(mesh: Mesh, mat: Material, count: int, custom: bool) -> MultiMesh:
 
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); awake = a == null or a.pos.distance_to(_mid) < _wide + FAR
+	if awake and school != null and school.sim != null:      # it thinks at the beat of what draws it, no oftener (as blockout_hang.gd)
+		_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
+		dt = _held; _held = 0.0
 	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	if school != null and school.sim != null and awake: _tell(); school.advance(dt, false)
 	if school != null: school.visible = awake
@@ -84,7 +89,7 @@ func _tell() -> void:
 func _process(dt: float) -> void: if awake: _draw_all(1.0 - exp(-7.0 * dt)); _light(dt)
 
 func _draw_all(k: float) -> void:
-	if school != null and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, get_process_delta_time()); _halos()
+	if school != null and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(_held + Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, get_process_delta_time()); _halos()
 	if school != null: return
 	for i in lamps.n:
 		var v: Vector3 = lamps.vel[i]; var flat := Vector2(v.x, v.z).length()

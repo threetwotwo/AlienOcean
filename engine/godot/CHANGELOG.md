@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, caves thread): the First Cave, built anew from the game's reusable rocks
+- What you will see: a hall of layered rock with one torn opening, the sun's rays falling on a heap of fallen stone with red tufts, orange cup corals and olive moss, three sharks asleep round it, a cloud of silver fish under the roof, and a far opening that glows. Judged blind beside the old Blender picture by four judges: 7.1 against 6.7.
+- `sandboxes/canyons/cave_rocks.json` (71 rocks, 624 small stones, tufts) stands "beside" the level; its ground is `ground_cave.b64`. No shells, no patches: every rock is closed, and the light is the world's own sun of 14:36 through the opening. The old cave's walls (`cave*`) and its sheet of sand are no longer in the record; their files stay in the store.
+- `beam_edge` (a level's "water" or one of its rooms): how soft the rim of a ray is, x what the sun's disc makes. A rim never grows wider than the hole (`GOD_RIM_M`), or a pale copy of the hole stands beside each ray.
+- The walls at the cave's door wear the cave's close-up skin (`ledges.other`: "crust").
+- Animals (ecosystem thread): beds, noon walk and way home by night fit the new rock. `blockout_hang.gd` and `blockout_lamps.gd` think at the beat of the school that draws them; they ran twice as often as any picture showed.
+- Tests: the visitors of `test_canyons.gd` swim the new way; C7 counts the growth on the cave's own rocks; C9 and C10 of `test_chimney.gd` count rocks that stand beside a level; `test_place_sand.gd --canyons` looks at the cave's floor (there is no extra sheet any more).
+- How it was made: project files plans/open_world_map/audit_dec28/ (rock table, rubble, dripstones, tufts, skin, slim.py, pack.py).
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): the garden loads in half the time and half the memory where the picture has no motion (cloud)
 - Since 28 Dec evening the pictures drawn while a place loads (`FirstPicture.rest`) asked for every program's kind with motion too. The game needs them: it is drawn small and enlarged by FSR 2, and without them they were built in mid-swim. A plain picture (the cloud's test and film tools at full size) never does, and there each program takes about 40 MB. `FirstPicture.moves()` now asks how the eye will draw: on a fine screen, with AO_SCALE or with TAA on they are built as before, otherwise not.
 - Calm garden in the cloud, plain picture, up to the second picture: 803 to 635 programs, 406 to 230 seconds, 32 to 17.5 GB. On the Mac nothing changes (803 programs, FSR 2). Found by the ships thread.

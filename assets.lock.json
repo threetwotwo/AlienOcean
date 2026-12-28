@@ -47089,6 +47089,1245 @@
    "bytes": 975118,
    "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
    "built_by": "engine/godot/tools/rock_cast/stone_tile.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_column_b.glb",
+   "md5": "b661b35d8a51c300a6d48fb2272baeee",
+   "bytes": 3051084,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_column_b.sdf",
+   "md5": "4614dfe57c77f19c711a294efdaefd35",
+   "bytes": 25616,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_column_b.glb",
+   "md5": "b661b35d8a51c300a6d48fb2272baeee",
+   "bytes": 3051084,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_column_b.sdf",
+   "md5": "4614dfe57c77f19c711a294efdaefd35",
+   "bytes": 25616,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_b_N5.png",
+   "md5": "b8d0ccc3ff3e3ff6e60cef0ba951d1b2",
+   "bytes": 4827840,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_b_ORM5.png",
+   "md5": "6c0906340c79660c102a785df20a0c90",
+   "bytes": 2114896,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_b_RC5.png",
+   "md5": "9262677419d0d415a91c60fdff57f4e4",
+   "bytes": 2162666,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_hang_a.glb",
+   "md5": "d0086f2d82eecfd6d1b925007dfca1f4",
+   "bytes": 281232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_hang_a.sdf",
+   "md5": "5e080f0be19dbf0add83d15e07135579",
+   "bytes": 12212,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_hang_a.glb",
+   "md5": "d0086f2d82eecfd6d1b925007dfca1f4",
+   "bytes": 281232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_hang_a.sdf",
+   "md5": "5e080f0be19dbf0add83d15e07135579",
+   "bytes": 12212,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_a_N5.png",
+   "md5": "7ca50174cc777d2d291b895e1f09b3bd",
+   "bytes": 1070804,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_a_ORM5.png",
+   "md5": "b41ab47871e59b604cd3cfdd3bec9b93",
+   "bytes": 99982,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_a_RC5.png",
+   "md5": "f42fb34a1b8db48f9ec9609add780ccb",
+   "bytes": 727260,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_hang_b.glb",
+   "md5": "3506f9224adb0aa1ba3eb02d6ba4119f",
+   "bytes": 191592,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_hang_b.sdf",
+   "md5": "0d33adbe46e8b1ba9c5f215410913617",
+   "bytes": 9632,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_hang_b.glb",
+   "md5": "3506f9224adb0aa1ba3eb02d6ba4119f",
+   "bytes": 191592,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_hang_b.sdf",
+   "md5": "0d33adbe46e8b1ba9c5f215410913617",
+   "bytes": 9632,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_b_N5.png",
+   "md5": "0d821b206a1c55a577ba5de5729cdaad",
+   "bytes": 950966,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_b_ORM5.png",
+   "md5": "7ba8038919fc89671dc88e938ccb4a9d",
+   "bytes": 89031,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_hang_b_RC5.png",
+   "md5": "f07dbb87753dd514170ab027e7002d14",
+   "bytes": 639399,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_row_a.glb",
+   "md5": "c684810b69af815bc0c20475d7f4e946",
+   "bytes": 583044,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_row_a.sdf",
+   "md5": "ca23fca18569fe0497d6f09635d4db49",
+   "bytes": 12705,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_row_a.glb",
+   "md5": "c684810b69af815bc0c20475d7f4e946",
+   "bytes": 583044,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_row_a.sdf",
+   "md5": "ca23fca18569fe0497d6f09635d4db49",
+   "bytes": 12705,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_row_a_N5.png",
+   "md5": "18995e8b6659a2ca182985ad44abeda8",
+   "bytes": 1536030,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_row_a_ORM5.png",
+   "md5": "c8f2439967cf52271df53e928901919a",
+   "bytes": 378793,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_row_a_RC5.png",
+   "md5": "80965cdcf5731dcb5c7af6fa9f1cbade",
+   "bytes": 1093455,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_stand_a.glb",
+   "md5": "5b2049e68fa86500fc9d48dc631e37aa",
+   "bytes": 276888,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_stand_a.sdf",
+   "md5": "0790e50a4a86f7e2b2e8f9badfe613cb",
+   "bytes": 12616,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_stand_a.glb",
+   "md5": "5b2049e68fa86500fc9d48dc631e37aa",
+   "bytes": 276888,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_stand_a.sdf",
+   "md5": "0790e50a4a86f7e2b2e8f9badfe613cb",
+   "bytes": 12616,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_a_N5.png",
+   "md5": "cd9a1f8fb8c30785d474cdad4f910d95",
+   "bytes": 1554608,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_a_ORM5.png",
+   "md5": "6e803870de712044365758f6629e0a57",
+   "bytes": 125169,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_a_RC5.png",
+   "md5": "ccd235c6b4c0f2dc0499f22d285d9bf5",
+   "bytes": 1103799,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_stand_b.glb",
+   "md5": "4dccd0fc544959f40933ffb58ec5fd66",
+   "bytes": 194612,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_stand_b.sdf",
+   "md5": "7dd56e8a08b93c151a54312fc513ead9",
+   "bytes": 9272,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_stand_b.glb",
+   "md5": "4dccd0fc544959f40933ffb58ec5fd66",
+   "bytes": 194612,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_stand_b.sdf",
+   "md5": "7dd56e8a08b93c151a54312fc513ead9",
+   "bytes": 9272,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_b_N5.png",
+   "md5": "82e4fac7a689eeb525a6d509cd02ac79",
+   "bytes": 1385934,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_b_ORM5.png",
+   "md5": "8dabbab58a67ec849cbd92bb4b868e83",
+   "bytes": 108730,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_stand_b_RC5.png",
+   "md5": "89491784110655eeb9bb0da242f7148a",
+   "bytes": 1041859,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_a.glb",
+   "md5": "9d7ec128a9f209338932e6ae54bf66bb",
+   "bytes": 1991592,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_a.sdf",
+   "md5": "5f40e726bfced680faaf5039ae0610c4",
+   "bytes": 101302,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_a.glb",
+   "md5": "9d7ec128a9f209338932e6ae54bf66bb",
+   "bytes": 1991592,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_a.sdf",
+   "md5": "5f40e726bfced680faaf5039ae0610c4",
+   "bytes": 101302,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_N5.png",
+   "md5": "ae5c03100f1cba201fafd1734f240825",
+   "bytes": 2799675,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_ORM5.png",
+   "md5": "af0c605b3a128cc1d3351e539f82f456",
+   "bytes": 266307,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_RC5.png",
+   "md5": "1db79234c21587c6495459e96c4061ea",
+   "bytes": 2200067,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_RC5_12.png",
+   "md5": "a944173e85526c7b1b4aab872d1c616c",
+   "bytes": 4582869,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_a_c20.glb",
+   "md5": "bdc0f0975a6e9d877ba7ec7a9290917c",
+   "bytes": 4428480,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_a_c20.sdf",
+   "md5": "02d6c1a379e5b9d46f97de3af8086228",
+   "bytes": 102368,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_a_c20.glb",
+   "md5": "bdc0f0975a6e9d877ba7ec7a9290917c",
+   "bytes": 4428480,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_a_c20.sdf",
+   "md5": "02d6c1a379e5b9d46f97de3af8086228",
+   "bytes": 102368,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_c20_N5.png",
+   "md5": "7a238de3914d1eaeaa8b341a3a02a3b9",
+   "bytes": 6746854,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_c20_ORM5.png",
+   "md5": "84f4ea72c34ff110f6d33b99ba0c3bb6",
+   "bytes": 2213955,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_c20_RC5.png",
+   "md5": "0a21eec421e75f730599ad74e55c0dd5",
+   "bytes": 3821847,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_c20_RC5_20.png",
+   "md5": "3633475dd1eb6132898bc62f448612b9",
+   "bytes": 6324258,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_b2_c1.glb",
+   "md5": "4fd4135b73cf7a3748cdaaf38142223b",
+   "bytes": 4241140,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_b2_c1.sdf",
+   "md5": "9a80274e7423b35f3c655e37f22f5ec3",
+   "bytes": 109232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_b2_c1.glb",
+   "md5": "4fd4135b73cf7a3748cdaaf38142223b",
+   "bytes": 4241140,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_foot_b2_c1.sdf",
+   "md5": "9a80274e7423b35f3c655e37f22f5ec3",
+   "bytes": 109232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_b2_c1_N5.png",
+   "md5": "9ac9a8b3bc574f866f507aea810b40de",
+   "bytes": 6766574,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_b2_c1_ORM5.png",
+   "md5": "e5ad18eae37d0a1d25bde571db9c938b",
+   "bytes": 2274743,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_b2_c1_RC5.png",
+   "md5": "7b62e538b5c1cae24cf3d436da4ade24",
+   "bytes": 3723209,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_b2_c1_RC5_1.png",
+   "md5": "f5e99e9483dcf9cc9c1be6d85b93454d",
+   "bytes": 4867395,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_N5.png",
+   "md5": "9c866e95ed5bda24358c287dba1bdef1",
+   "bytes": 5090491,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_ORM5.png",
+   "md5": "91abe2bc353322c08acddf5220e1f419",
+   "bytes": 440091,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5.png",
+   "md5": "7e401e7b31aacd1b3f27c499c5595440",
+   "bytes": 4117487,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_11.png",
+   "md5": "55e9044726b2f17d3a88022a45b183fe",
+   "bytes": 6132477,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_13.png",
+   "md5": "ed65aaf469878b780768a7ecf14aff42",
+   "bytes": 6411836,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_15.png",
+   "md5": "4992f0e02e0d1e80ae0270b8dadd6d65",
+   "bytes": 5920502,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_9.png",
+   "md5": "01f5ae2fceb9d211156bcb5d1a5cbf71",
+   "bytes": 6501327,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c16.glb",
+   "md5": "e1f7cf3150c743483c99cedd082b7694",
+   "bytes": 7348236,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c16.sdf",
+   "md5": "ab29f71d7b8acb99f0e7735af8a72e11",
+   "bytes": 2103152,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2_c16.glb",
+   "md5": "e1f7cf3150c743483c99cedd082b7694",
+   "bytes": 7348236,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2_c16.sdf",
+   "md5": "ab29f71d7b8acb99f0e7735af8a72e11",
+   "bytes": 2103152,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c16_N5.png",
+   "md5": "f1edf95498ad3f02d41b39ab06664be8",
+   "bytes": 6586521,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c16_ORM5.png",
+   "md5": "3a83dbbe438c77d46323c39f66e0334f",
+   "bytes": 3035801,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c16_RC5.png",
+   "md5": "b89e272cd70a796d1ece3d0bb341cd5c",
+   "bytes": 5018661,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c16_RC5_16.png",
+   "md5": "e6519dc25fc4830ec5800ac345b7b801",
+   "bytes": 7428431,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c3.glb",
+   "md5": "270936777cfb8736d06f1f47f35cf13d",
+   "bytes": 7343384,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c3.sdf",
+   "md5": "32e722a757b5ed1f29d852fb36d28757",
+   "bytes": 2290712,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2_c3.glb",
+   "md5": "270936777cfb8736d06f1f47f35cf13d",
+   "bytes": 7343384,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_p2_c3.sdf",
+   "md5": "32e722a757b5ed1f29d852fb36d28757",
+   "bytes": 2290712,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c3_N5.png",
+   "md5": "538eb3221d9fcc8edc37276b59983575",
+   "bytes": 6391727,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c3_ORM5.png",
+   "md5": "599a341617de7e357aa8c03bc25c71d5",
+   "bytes": 2916675,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c3_RC5.png",
+   "md5": "7cfa584c2c2a251e723a428fa40ad085",
+   "bytes": 4890863,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c3_RC5_3.png",
+   "md5": "7259e6694ebb923e9029d94e6b5972b0",
+   "bytes": 7617285,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_N5.png",
+   "md5": "3a4bea7c7e885c7f941348be5d0eeae8",
+   "bytes": 4691749,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_ORM5.png",
+   "md5": "7d22d5ec7ccfa83096fec5d77befaac2",
+   "bytes": 590885,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_RC5.png",
+   "md5": "dd669a5eba8347f916649627c2bd98d6",
+   "bytes": 3913129,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_RC5_10.png",
+   "md5": "4c31a53f1dcc22c8b862fc0d1425b3ff",
+   "bytes": 6162163,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c5.glb",
+   "md5": "e14824eca53f9bc52c271c74bf4a95d7",
+   "bytes": 7527108,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c5.sdf",
+   "md5": "6c6da3a3025e5f77fb287a5dea9c51c6",
+   "bytes": 746888,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2_c5.glb",
+   "md5": "e14824eca53f9bc52c271c74bf4a95d7",
+   "bytes": 7527108,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2_c5.sdf",
+   "md5": "6c6da3a3025e5f77fb287a5dea9c51c6",
+   "bytes": 746888,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c5_N5.png",
+   "md5": "ce1e510a734658ba8aa1364653b2a66f",
+   "bytes": 6230982,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c5_ORM5.png",
+   "md5": "6eb05245ac83c288c07b4ffffcf8ecd5",
+   "bytes": 2734734,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c5_RC5.png",
+   "md5": "abfe81da6e986cfc6a1ceca838783021",
+   "bytes": 4476811,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c5_RC5_5.png",
+   "md5": "a2d7fd76bfe481a12adedc9ffc3cd68c",
+   "bytes": 6507609,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c8.glb",
+   "md5": "4494cbe2e8b5ece974b8a8bb4be156cb",
+   "bytes": 7626400,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c8.sdf",
+   "md5": "ea2c4b4f41c1d91870df564b84596281",
+   "bytes": 767450,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2_c8.glb",
+   "md5": "4494cbe2e8b5ece974b8a8bb4be156cb",
+   "bytes": 7626400,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_r2_c8.sdf",
+   "md5": "ea2c4b4f41c1d91870df564b84596281",
+   "bytes": 767450,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c8_N5.png",
+   "md5": "986495fe6f3750f317e5904a8db0a7d9",
+   "bytes": 6285271,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c8_ORM5.png",
+   "md5": "83c9bcc3964b0c11699b886dbc4ddb5c",
+   "bytes": 2814364,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c8_RC5.png",
+   "md5": "96539d136f9786dd5471d01dc7af152c",
+   "bytes": 4592523,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c8_RC5_8.png",
+   "md5": "921f8d48d1bb1061496e5413ce1841dd",
+   "bytes": 6319091,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_N5.png",
+   "md5": "35518c0e8946a26d6897bb0176699af8",
+   "bytes": 4671114,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_ORM5.png",
+   "md5": "5d7d4401f8b9b2ce30d4e1cf5a47b0aa",
+   "bytes": 607580,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5.png",
+   "md5": "380e0b6bc9fb14b3b0ed0042cc9ab052",
+   "bytes": 3905204,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_7.png",
+   "md5": "e9c08df702980f7f4bd878f03cf30732",
+   "bytes": 6063166,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_18.png",
+   "md5": "c84a179eb48f3f09bf0b0a46cfc84eb4",
+   "bytes": 5491638,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_6.png",
+   "md5": "6077b8b97b7bc8552853633ce54d9458",
+   "bytes": 6445711,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_17.png",
+   "md5": "cd91a317ecb786b7e17411024a59eb9b",
+   "bytes": 6355944,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_19.png",
+   "md5": "71db715bee735fa349af21c3295cc393",
+   "bytes": 7184341,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_4.png",
+   "md5": "ebd0d6ce63bd96e064b8ac000bbadc81",
+   "bytes": 5695747,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c14.glb",
+   "md5": "f85f9b0dd35a9ab6bdcfc6165b5aac26",
+   "bytes": 7418472,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c14.sdf",
+   "md5": "f2bdcebead9a0ae0782d5e7d57b51994",
+   "bytes": 1354973,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2_c14.glb",
+   "md5": "f85f9b0dd35a9ab6bdcfc6165b5aac26",
+   "bytes": 7418472,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2_c14.sdf",
+   "md5": "f2bdcebead9a0ae0782d5e7d57b51994",
+   "bytes": 1354973,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c14_N5.png",
+   "md5": "e7d6976083d7c34b7cda0e0305db86d9",
+   "bytes": 6834709,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c14_ORM5.png",
+   "md5": "bfd18ba94ab30ab11d45d6d9267649d6",
+   "bytes": 2949670,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c14_RC5.png",
+   "md5": "bdcb3093f34bad54e4209814bf7c87e9",
+   "bytes": 4875988,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c14_RC5_14.png",
+   "md5": "3c57795bd1aba2522ad288fda3637c74",
+   "bytes": 7237261,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c2.glb",
+   "md5": "adc99fcec96790946afc412c6c668fbb",
+   "bytes": 7411440,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c2.sdf",
+   "md5": "6982b234cc0ff7fc150d7fb5eb417e06",
+   "bytes": 1488407,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2_c2.glb",
+   "md5": "adc99fcec96790946afc412c6c668fbb",
+   "bytes": 7411440,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_isle_s2_c2.sdf",
+   "md5": "6982b234cc0ff7fc150d7fb5eb417e06",
+   "bytes": 1488407,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c2_N5.png",
+   "md5": "cb3678f632d88704fb1c79a9e171c842",
+   "bytes": 6086048,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c2_ORM5.png",
+   "md5": "b3434d64a1c3e2829f88228d75eb7fb9",
+   "bytes": 2822761,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c2_RC5.png",
+   "md5": "1dc3466d1943f1ca507966298dcb0548",
+   "bytes": 4638301,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c2_RC5_2.png",
+   "md5": "31920769d09daac6d103a4bf860fb039",
+   "bytes": 7398441,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_roof_b.glb",
+   "md5": "d9596bdfd37405644c119773285a4332",
+   "bytes": 3299332,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_roof_b.sdf",
+   "md5": "59978a2c605e9524208a837871f192fb",
+   "bytes": 294064,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_roof_b.glb",
+   "md5": "d9596bdfd37405644c119773285a4332",
+   "bytes": 3299332,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_roof_b.sdf",
+   "md5": "59978a2c605e9524208a837871f192fb",
+   "bytes": 294064,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_N5.png",
+   "md5": "1bb97efd573a244e911ae34e6de627d0",
+   "bytes": 3630781,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_ORM5.png",
+   "md5": "59f32b87e209d84e2cb1d9e745e9c1dc",
+   "bytes": 334381,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_RC5.png",
+   "md5": "148733041ccb45a4a22f422fbf28cf6a",
+   "bytes": 2808530,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_RC5_0.png",
+   "md5": "4ea47b1242930de52c69d7ac365091c6",
+   "bytes": 5650970,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_RC5_21.png",
+   "md5": "d3a35c180dd065c5d72ff8f541cde652",
+   "bytes": 4619856,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_a.glb",
+   "md5": "f8c7de8f96494047852ad0688d671eb9",
+   "bytes": 279232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_a.sdf",
+   "md5": "a61502a30312499a567fdaceff0c4d3b",
+   "bytes": 11552,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_a.glb",
+   "md5": "f8c7de8f96494047852ad0688d671eb9",
+   "bytes": 279232,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_a.sdf",
+   "md5": "a61502a30312499a567fdaceff0c4d3b",
+   "bytes": 11552,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_a_N5.png",
+   "md5": "75e7d35f8cd8f5bacb8c67f65c5dc53d",
+   "bytes": 1269919,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_a_ORM5.png",
+   "md5": "787bd1a181d13204a75d10fb62e3780a",
+   "bytes": 303494,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_a_RC5.png",
+   "md5": "59164d0fa580c6d6551fe6c98dfb515c",
+   "bytes": 550433,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_b.glb",
+   "md5": "1eee16e8b0a50fd1e8a8ca771c160667",
+   "bytes": 258784,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_b.sdf",
+   "md5": "cbee30508f3b211bc5048283b200fc5f",
+   "bytes": 8852,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_b.glb",
+   "md5": "1eee16e8b0a50fd1e8a8ca771c160667",
+   "bytes": 258784,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_b.sdf",
+   "md5": "cbee30508f3b211bc5048283b200fc5f",
+   "bytes": 8852,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_b_N5.png",
+   "md5": "869d68981954c12ad5ce15bd994b8001",
+   "bytes": 1193022,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_b_ORM5.png",
+   "md5": "e53ac0286dcfbfb04a228f5bff15f3c5",
+   "bytes": 250120,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_b_RC5.png",
+   "md5": "e1fb58e57c3fd6728616476380e76cc0",
+   "bytes": 450390,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_c.glb",
+   "md5": "8685d5e49d457ad017e47b59a9f3df79",
+   "bytes": 264392,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_c.sdf",
+   "md5": "563e0708cf519c0a370417ea1e57be8d",
+   "bytes": 11072,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_c.glb",
+   "md5": "8685d5e49d457ad017e47b59a9f3df79",
+   "bytes": 264392,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_c.sdf",
+   "md5": "563e0708cf519c0a370417ea1e57be8d",
+   "bytes": 11072,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_c_N5.png",
+   "md5": "5decc17b92046db3c92655ce1c8a228e",
+   "bytes": 1154512,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_c_ORM5.png",
+   "md5": "ba0c86c86afeb4b058b16af4451b682f",
+   "bytes": 265207,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_c_RC5.png",
+   "md5": "6f198ae0896953536eaa41acbf9dca06",
+   "bytes": 480138,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_d.glb",
+   "md5": "4eb795ea7ccc38cef41667daff743aa9",
+   "bytes": 259604,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_d.sdf",
+   "md5": "ef961a844cee81de96e3ef1e0d6f022e",
+   "bytes": 10612,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_d.glb",
+   "md5": "4eb795ea7ccc38cef41667daff743aa9",
+   "bytes": 259604,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_d.sdf",
+   "md5": "ef961a844cee81de96e3ef1e0d6f022e",
+   "bytes": 10612,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_d_N5.png",
+   "md5": "635607d69e2a2c37222a1d7cac0161a3",
+   "bytes": 1107358,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_d_ORM5.png",
+   "md5": "db0bb55da082fbdb4c63daae385c82cd",
+   "bytes": 254489,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_d_RC5.png",
+   "md5": "e220c386e16798b4710d0772321d31ce",
+   "bytes": 466204,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/crust_c.png",
+   "md5": "68944526ca730323066cc10d077955c0",
+   "bytes": 1773234,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "plans/open_world_map/audit_dec28/crust_tile"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/crust_n.png",
+   "md5": "6f56354ef52a83ca914c829cc93f6a1c",
+   "bytes": 2047176,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "plans/open_world_map/audit_dec28/crust_tile"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/light_cave.res",
+   "md5": "117815dc764dc3a70ce767ce60446efd",
+   "bytes": 18999703,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "engine/godot/tools/blockout/place_light_in.gd"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/cups_roof.tufts",
+   "md5": "89460ea618034a7bf1e11de913827270",
+   "bytes": 6111856,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "plans/open_world_map/audit_dec28 (tufts.py)"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/cups_slab.tufts",
+   "md5": "5fa1fbc5f27d456a4f9c2a666e926b89",
+   "bytes": 1486432,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "plans/open_world_map/audit_dec28 (tufts.py)"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/slab.tufts",
+   "md5": "22131c7d48354db84b6fd57ddb455fd8",
+   "bytes": 8424064,
+   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
+   "built_by": "plans/open_world_map/audit_dec28 (tufts.py)"
   }
  ]
 }

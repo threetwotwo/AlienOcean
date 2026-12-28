@@ -1,1 +1,1 @@
-{"rec": "res://sandboxes/cave_noon/profile.json", "light": "res://world_dress/light/canyons.json", "spot": [28.3, -21.6, -17.7], "rush": [[36.0, -22.8, -16.0], [25.5, -20.6, -18.4]], "hours": [12.6, 14.6]}
+{"rec": "res://sandboxes/cave_noon/profile.json", "light": "res://world_dress/light/canyons.json", "hour": 14.6, "spot": [21.5, -18.9, -16.8], "rush": [[33, -20, -16], [20.6, -19.0, -17.6]], "hours": [14.6]}

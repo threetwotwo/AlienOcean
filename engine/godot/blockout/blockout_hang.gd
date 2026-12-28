@@ -5,6 +5,7 @@ extends Node3D
 const Hang := preload("res://core/m35_lives/hang.gd")
 const Told := preload("res://blockout/told_sim.gd")
 const SEEN := 45.0                       # m from its edge: farther off a cloud of finger-long fish is not drawn at all
+var _held := 0.0                         # s since it last thought: the school takes a new pose from it at its own beat only and glides between two (school_node.gd _beat_s), so it thinks no oftener
 var mind = Hang.new(); var sim = mind; var species := ""; var rec := {}; var school: FishSchool; var awake := true; var tick_ms := 0.0; var ticks := 0
 
 func setup(rec_: Dictionary, surface_y: float) -> void:
@@ -16,11 +17,13 @@ func _ready() -> void:
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); awake = a == null or a.pos.distance_to(mind.mid) - maxf(mind.wide.x, mind.wide.z) < SEEN; school.visible = awake
 	if not awake or school.sim == null: return
+	_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
+	dt = _held; _held = 0.0
 	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	var s = school.sim
 	if s.pos.is_empty(): for i in mind.n: s.L[i] = float(rec.get("long", 0.08)) * (1.0 + float(rec.get("mixed", 0.3)) * (fmod(i * 0.618, 1.0) - 0.5)) / (s.bl * school._p_size[i])
 	s.hangs = 0.4; s.pos = mind.pos; s.vel = mind.vel; s.faces = mind.faces; s.flees = mind.flees; school.advance(dt, false); tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
-func _process(d: float) -> void: if awake and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
+func _process(d: float) -> void: if awake and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(_held + Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(mind.mid) > maxf(mind.wide.x, mind.wide.z) + 20.0: return {}
