@@ -87,7 +87,7 @@ func _physics_process(dt: float) -> bool:
 	if wait > 0: return false
 	var k = _input_at(t); rig.tick(dt, k, water, t); t += dt
 	var hd: Dictionary = rig.brig.head_dbg
-	if int(hd.get("blink_n", 0)) != blinks: blinks = hd.blink_n; print("GIRL blink at ", snappedf(t, 0.01), " ", hd.blink_kind, " ", rig.brig._hd.blink.kind)
+	if int(hd.get("blink_n", 0)) != blinks: blinks = hd.blink_n; print("GIRL blink at ", snappedf(t, 0.01), " ", hd.blink_kind, " ", rig.brig._hd.blink.told())
 	if gcam != null: gcam.lie = rig.lie_share(); gcam.lie_line = rig.lie_line(); gcam.stand = rig.stand_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
 	return false
 

@@ -1,11 +1,13 @@
 ## One blink (core/m04_body/blink.gd; 28 Dec 2026, Gary: "More natural, more weight, less robotic"), 400 of them, drawn at 60 pictures a second.
-##   B1 a common one: down in 50 to 110 ms, open again (95 %) 230 to 480 ms after the start; lifting takes at least twice as long as falling
+##   B1 a common one: down in 40 to 170 ms (with its lag), open again (95 %) 170 to 680 ms after the start; lifting takes at least twice as long as falling
 ##   B2 it never hops: open at the start and at the end, and as it opens each picture's step is smaller than a third of the way
 ##   B3 the last stretch is soft: over the last tenth of the way up the lid moves at less than a third of its best speed upwards
-##   B4 no two alike: length spreads by a tenth or more; pairs, slow ones and short ones all come; the lids are 4 to 12 ms apart
-##   B5 a short one still closes two thirds of the eye; nine in ten close nearly all of it
+##   B4 no two alike: the slowest of nine common ones takes at least 1.4 times as long as the quickest; pairs, slow ones and short ones all come
+##   B5 a short one still closes two thirds of the eye; three in four close nearly all of it
 ##   B6 between two blinks 1.4 to 9 s, most 2 to 5, 11 to 20 a minute; her brows sink after the lid, not with it
-## Run: godot --headless --path . -s res://tests/test_blink.gd      planted fault: AO_BLINK=0 (the blink before: 50 ms down, 10 shut, 90 up) B1, B3 and B4 must fail
+##   B7 one lid behind: in 20 to 40 of 100 blinks by 18 to 60 ms, enough to see (the two eyes a fifth or more apart for a moment); in the rest by 12 ms at most
+##   B8 alert or out of breath she blinks quicker than at ease, by a tenth or more
+## Run: godot --headless --path . -s res://tests/test_blink.gd      planted fault: AO_BLINK=0 (the blink before: 50 ms down, 10 shut, 90 up) B1, B3, B4 and B7 must fail
 extends SceneTree
 const Blink := preload("res://core/m04_body/blink.gd")
 var bad := 0
@@ -28,11 +30,21 @@ func _initialize() -> void:
 		if b.kind == "": falls.append(down); opens.append(up)
 		var l: float = maxf(b._late.x, b._late.y); apart = [minf(apart[0], l), maxf(apart[1], l)]
 	falls.sort(); opens.sort(); var k: int = falls.size() - 1; var q: float = opens[k * 9 / 10] - opens[k / 10]
-	_say(falls[0] > 0.050 and falls[k] < 0.110 and opens[0] > 0.23 and opens[k] < 0.48 and (opens[k / 2] - falls[k / 2]) > 2.0 * falls[k / 2], "B1 down in %.0f to %.0f ms, open after %.0f to %.0f" % [falls[0] * 1000, falls[k] * 1000, opens[0] * 1000, opens[k] * 1000])
+	_say(falls[0] > 0.040 and falls[k] < 0.170 and opens[0] > 0.17 and opens[k] < 0.68 and (opens[k / 2] - falls[k / 2]) > 2.0 * falls[k / 2], "B1 down in %.0f to %.0f ms, open after %.0f to %.0f" % [falls[0] * 1000, falls[k] * 1000, opens[0] * 1000, opens[k] * 1000])
 	_say(ends < 0.001 and hop < 0.34, "B2 open at both ends, the biggest step up is %.2f of the way in one picture" % hop)
 	_say(soft < 0.334, "B3 over the last tenth the lid moves at %.2f of its best speed" % soft)
-	_say(q > 0.1 * opens[k / 2] and kinds.size() == 3 and apart[0] >= 0.004 and apart[1] <= 0.012, "B4 lengths spread by %.0f ms, kinds %s, lids %.0f to %.0f ms apart" % [q * 1000, kinds, apart[0] * 1000, apart[1] * 1000])
-	_say(least > 0.66 and whole > 320, "B5 the shortest closes %.2f of the eye, %d of 400 nearly all" % [least, whole])
+	_say(opens[k * 9 / 10] > 1.4 * opens[k / 10] and kinds.size() == 3 and apart[0] >= 0.004, "B4 lengths spread by %.0f ms, kinds %s" % [q * 1000, kinds])
+	_say(least > 0.66 and whole > 300, "B5 the shortest closes %.2f of the eye, %d of 400 nearly all" % [least, whole])
+	var late := 0; var seen := INF; var gap_ := [9.0, 0.0, 0.0]; var quick := [0.0, 0.0, 0.0]
+	for n in 600:
+		var b = Blink.new(rng, "spont", 0.0); var l: float = maxf(b._late.x, b._late.y); var most := 0.0; var t := 0.0
+		if b.lags:
+			while t < b.ends: var y := _at(b, t); most = maxf(most, absf(y.x - y.y)); t += 0.004
+			late += 1; seen = minf(seen, most); gap_[0] = minf(gap_[0], l); gap_[1] = maxf(gap_[1], l)
+		else: gap_[2] = maxf(gap_[2], l)
+		for i in 3: var c = Blink.new(rng, "shift", 0.6 if i == 2 else 0.0, 1.0 if i == 1 else 0.0); quick[i] += (0.05 if c._b.is_empty() else c._b[0][1]) / 600.0
+	_say(late > 120 and late < 240 and gap_[0] > 0.018 and gap_[1] < 0.060 and seen > 0.2 and gap_[2] <= 0.012, "B7 one lid behind in %d of 600, by %.0f to %.0f ms, the eyes at least %.2f apart; in the rest %.0f ms at most" % [late, gap_[0] * 1000, gap_[1] * 1000, seen, gap_[2] * 1000])
+	_say(quick[1] < 0.9 * quick[0] and quick[2] < 0.9 * quick[0], "B8 down in %.0f ms at ease, %.0f alert, %.0f out of breath" % [quick[0] * 1000, quick[1] * 1000, quick[2] * 1000])
 	var g := []; var sum := 0.0; for i in 4000: g.append(Blink.gap(rng)); sum += g[-1]
 	g.sort(); var mid := g.filter(func(x): return x > 2.0 and x < 5.0).size(); var x := Vector2.ZERO; var peak := 0.0; var when := 0.0; var t := 0.0
 	while t < 0.6: x = Blink.drag(x, 1.0 if t > 0.08 and t < 0.12 else 0.0, 0.005); when = t if x.x > peak else when; peak = maxf(peak, x.x); t += 0.005

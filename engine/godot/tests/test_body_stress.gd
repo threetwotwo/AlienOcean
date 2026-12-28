@@ -4531,7 +4531,7 @@ func _posture_end() -> String:
 const HD_EYE_PAD := 0.01
 const HD_LEAD_MIN := 0.15
 const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
-const HD_BLINK_DUR := Vector2(0.20, 0.85)      # (28 Dec 2026: blink.gd; people's take 572 +- 25 ms whole, was 0.08..0.22)
+const HD_BLINK_DUR := Vector2(0.16, 1.15)      # (28 Dec 2026: blink.gd, from a flick to a slow heavy one; people's take 572 +- 25 ms whole, was 0.08..0.22)
 const HD_BLINK_GAP := Vector2(0.55, 9.3)
 const HD_LID_OPEN_MIN := -0.40
 const HD_JAW_RATE := 1.2

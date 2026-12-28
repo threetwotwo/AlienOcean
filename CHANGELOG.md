@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## She blinks like a person (28 Dec, girl's look thread; Gary: "Can blinking be improved also. More natural,  more weight, less robotic")
-- What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike.
+- What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike. Their speed goes from a quick flick to a slow, heavy one, quicker when she is alert or out of breath; in about one of four, one lid comes a little behind the other (Gary: "can one eye lid lag slightly behind sometimes?", "and vary the blink speed?").
 - WHY it looked like a robot: every blink was the same 50 ms down and 90 ms up, both lids in step, nothing else moving. Filmed eyes take about 80 ms down and 300 ms up (sources in `core/m04_body/blink.gd`, which now holds one blink).
 - Blinks come after 1.4 to 9 s (was 2 to 6), about 16 a minute as before, faster when she works hard; still with big turns of her eyes and at the start of a breath out.
 - Switch: AO_BLINK=0 (the blink before). New `tests/test_blink.gd`; J42 in `tests/test_body_stress.gd` has the new lengths and asks each lid by itself. Film: `CAM=headnear` in `tools/girl_film.gd`.

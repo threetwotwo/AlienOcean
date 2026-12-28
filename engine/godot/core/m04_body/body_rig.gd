@@ -2227,7 +2227,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 			H.blink_t = 0.0; H.since_blink = 0.0; H.blink_n += 1; H.blink_kind = blink_now
 			H.blink_scale = lerpf(1.0, 0.5, ex)     # (exertion shortens the next interval; tests read it, J42)
 			H.blink_due = Blink.gap(rng) * H.blink_scale
-			H.blink = Blink.new(rng, blink_now, ex)
+			H.blink = Blink.new(rng, blink_now, ex, {"alert": 1.0, "wonder": 0.4, "curious": 0.4}.get(String(o.get("mood", "serene")), 0.0), H.blink.kind if H.blink != null else "")
 	var shut := Vector2.ZERO      # how far each lid is down, 0..1
 	if H.blink_t >= 0.0:
 		H.blink_t += dt; shut = (H.blink as Blink).at(H.blink_t)
