@@ -10,6 +10,7 @@ extends RefCounted
 const LOD_FILES := ["fish.glb", "fish_LOD1.glb", "fish_LOD2.glb"]
 ## The near level (maker cage/near.py): the head's form as geometry, for a fish within an arm's length of the lens. It comes after the
 ## three others (meshes[3]) and only from an export that has it.
+const EyeWays := preload("res://fish/eye_ways.gd")
 const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
@@ -211,7 +212,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			var rig := sc.get_node_or_null("rig")
 			if rig and rig.has_meta("extras"):
 				var ex = rig.get_meta("extras")
-				if ex is Dictionary and ex.has("alien_ocean"): out.swim = ex.alien_ocean.get("swim", {})
+				if ex is Dictionary and ex.has("alien_ocean"): out.swim = ex.alien_ocean.get("swim", {}); out.swim.eye_ways = EyeWays.of(species)
 		# (the points are put together once and kept on disk: a snapper's took 2 s at every start. What it wears is asked anew each time)
 		var got: Dictionary = Kept.thing("fish %s" % path, [path, dir_of(species) + LOD_FILES[0], "res://fish/creature_school_mesh.gd"], _gather.bind(sc, out.swim)); var bl: float = got.bl; var groups: Dictionary = got.groups
 		for nd in _all(sc).filter(func(q): return q is MeshInstance3D):
@@ -222,7 +223,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_soft := 0.0; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var seat := []; var soft := 0.0; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0) / bl), Vector3(0.5, 0, 0)) * g.v       # 180 deg about y, one body length, centred
@@ -258,22 +259,24 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0); mats[mk].set_shader_parameter("tail_flex", tail_give(v2, g.c3))
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
-			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv); lid_soft = float(_dome(g.src).has("socket_ring"))
+			if key == "eye" and li == 3: seat = _seat(g.src, v2, g.uv); soft = float(_dome(g.src).has("socket_ring"))
 			if key == "body_near":
 				flank = [v2, g.uv]; var end := 0.5
 				for p in v2: end = minf(end, p.x)
 				mats[mk].set_shader_parameter("cl_sheen_end", end)
-		if lid_eye.size() == 4 and mats.has("body_near") and out.swim.has("head_motion"):
-			for q in 4: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise", "lid_oval"][q], lid_eye[q])
-			mats["body_near"].set_shader_parameter("lid_soft", lid_soft)
+		if seat.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
+			for mk: String in ["body_near", "eye"]:      # (the ball and the skin round it by one field)
+				for q in 3: mats[mk].set_shader_parameter(["seat_eye", "seat_axis", "seat_oval"][q], seat[q])
+				mats[mk].set_shader_parameter("seat_soft", soft)
+				mats[mk].set_shader_parameter("seat_free", 1.0 + EyeWays.FREER * float(out.swim.eye_ways.apart))
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
 	return out
 
-## Where the lids sit (creature_school.gdshader lid_pose): the z-side eye's middle and rim radius, its axis, how far the dome stands out; [] = an eye without a dome.
-static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Array) -> Array:
+## Where the eye sits (creature_school.gdshader seat_pose): the z-side eye's middle and rim radius, its axis, how far its rim is from a circle; [] = an eye without a dome.
+static func _seat(src: Material, v: PackedVector3Array, uv: PackedVector2Array) -> Array:
 	var d := _dome(src); if d.is_empty(): return []
 	var far := 0.0; var mid := Vector3.ZERO; var r := 0.0
 	for k in v.size(): if v[k].z > 0.0: far = maxf(far, uv[k].distance_to(Vector2(0.5, 0.5)))
@@ -285,14 +288,14 @@ static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Arra
 	var ax := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(); var h := float(d.rise); var rs := (1.0 + h * h) / (2.0 * h); var ft := 1.0 / float(d.rim_uv)
 	ax = _across(rim, mid, ax)
 	r /= ft; var top := 0.0
-	for p in rim: top = maxf(top, (p - mid).dot(ax))      # (... and on its highest point, as a lid does)
+	for p in rim: top = maxf(top, (p - mid).dot(ax))      # (... and on its highest point)
 	mid += ax * top + ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
 	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); fw *= -1.0 if fw.x < 0.0 else 1.0; var oval := Vector2.ZERO
 	for p in rim: var q := Vector2((p - mid).dot(fw), (p - mid).dot(up)); oval += 2.0 * (q.length() / (r * ft) - 1.0) * Vector2(cos(2.0 * q.angle()), sin(2.0 * q.angle())) / rim.size()
-	return [Vector4(mid.x, mid.y, mid.z, r), ax, h, oval]
+	return [Vector4(mid.x, mid.y, mid.z, r), ax, oval]
 
-## The way out of the plane that lies best through a ring of points round `mid`, near `ax`: the lids lie on the eye's rim as built. The eye's own aim is not that way on a head
-## that swells fast behind the eye (a sergeant major's rim stands 5 % of the eye's radius over the aim's plane there, and the eye came through the shut lid).
+## The way out of the plane that lies best through a ring of points round `mid`, near `ax`: the eye's frame lies on its rim as built. The eye's own aim is not that way on a head
+## that swells fast behind the eye (a sergeant major's rim stands 5 % of the eye's radius over the aim's plane there).
 static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vector3:
 	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); var s := Vector3.ZERO; var z := Vector2.ZERO
 	for p in ring: var d := p - mid; var x := d.dot(fw); var y := d.dot(up); s += Vector3(x * x, x * y, y * y); z += Vector2(x, y) * d.dot(ax)
@@ -302,7 +305,8 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 ## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
-	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))      # (packed since 25 Dec)
+	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))
+	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3]))      # (packed since 28 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 
