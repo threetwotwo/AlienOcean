@@ -21,10 +21,13 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 
 | id | what | pass |
 |---|---|---|
-| F1 | all species on ONE grey body: a 12 s clip is named from movement alone | 95 % or more of 150 clips (15 species, 10 clips each) |
+| F1 | all species on ONE grey body: a 12 s clip is named from movement alone | 95 % or more of all clips (17 species, 10 clips each) |
 | F2 | every two species differ, in every clip, in things an eye can see | 2 or more |
 | F3 | nobody gains speed with all its fins at rest | 0 frames |
 | F4 | no jump in what is drawn | 60 BL/s2 at most (ESTIMATE) |
+| box | a fish in a hard shell (`box` in its record; `tools/fish_box_check.gd`): tail beating and steering as far as it goes, mouth open | no point of the shell, its horns or the fins on it moved by 0.002 BL; planted: the same fish without its box bends |
+| spin | the boxfish turns on the spot | 80 to 250 degrees, on average 76 to 147 degrees a second, 107 to 218 at its fastest (Walker 2000, a fish of 12 cm; ours is 3 cm and may be a little quicker) |
+| nose | how far its strokes swing a boxfish's nose | 0.7 to 3.8 % of its length (Hove 2001) |
 | F5 | who sits, sits on its belly, neither over the floor nor in it | 0.05 BL |
 | blind | a fresh eye that never saw the code names species from anonymous grey films | 13 of 15 or more. As it was before 28 Dec: 3 of 12. This way: 9 of 12, then 11 of 15, then (new films, new judge) 15 of 15 |
 | cost | main thread, 420 fish, against AO_GAIT=0 | aim: 0.5 ms more at most with all in sight (speed thread). Cloud, one core, 1920 x 1080: 0.8 ms more with all 420 in sight, 0.5 with 150 in sight and close, 0.6 less with none in sight. Not measured on the Mac |
@@ -36,11 +39,19 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 
 `--fault` gives the wrasse the surgeonfish's record: F1 and F2 must fail.
 
+## A fish in a hard shell
+
+The plates of a boxfish or a cowfish are grown into one shell from the lips to the stalk of the tail. Its record says so: `"box": {"ends": where the shell ends (0 snout .. 1 tail root), "flick": half the angle its tail beats through,
+"rudder": [degrees for each degree a second it turns, most]}`. Then the swim is no wave but the stalk and the tail turning on the shell's rear edge; a turn bends nothing but that joint; nothing swells, the skull does not lift
+off the neck and the gill cover opens only a crack. What is shell and what is stalk is told by how far a point lies off the stalk's own line, so the horns of a cowfish, which reach back past the stalk, stay with the shell.
+It works on any export; a species needs only the word. The back and belly fins beat as whole blades to the same side at the same time (`rays`, `waves` 0.35), and `back` says from what speed the back fin joins in.
+
 ## What Gary would notice first
 
 1. A fish slides forward while nothing on it works. 2. Beats like a metronome. 3. A whole school starts and stops as one where the animal does not. 4. A snap from one act to the next.
 5. It pecks at empty water. 6. A fin goes through the body. 7. The fin wave runs the wrong way for the way it swims. 8. A sitting fish floats, or sinks into the rock. 9. The bob of a stroke looks like a shaking camera.
 10. It turns like a toy on a stand, without its body bending; or a stiff fish bends like an eel. 11. A side fin torn, jagged or pinched at its foot. 12. A pose held to the frame for seconds: nothing alive is that still.
+13. A boxfish whose body gives, in a turn, a tail beat or a bite. 14. Its spread tail wagging as it putters: a living one keeps it furled. 15. A cowfish's horns that swing with its tail. 16. Sand that flies before the jet can have reached it.
 
 ## What real ones do, and where it is written
 
@@ -55,4 +66,6 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 | surgeonfish | flaps ("blue tangs flap", the same study); tips down to graze | rates scaled from the wrasse: ESTIMATE |
 | damsel, sergeant major | rows both side fins together, 0.35 to 0.40 of a length a stroke | surfperch: Drucker and Jensen [1996](https://cob.silverchair.com/jeb/article-pdf/199/10/2235/3391476/jexbio_199_10_2235.pdf). Dash and stop: ESTIMATE |
 | butterflyfish, foxface | which fins: the first row of this table | rates, how far it turns, how long it stands with its spines up: ESTIMATE |
+| yellow boxfish | side fins and belly fin alone up to about 1 length a second, then the back fin too, in step with the belly fin, 4 to 5 beats a second at speed; the tail furled except for a few quick beats above 5 lengths a second; spins on the spot; the tail lies over as a rudder, up to a right angle, shut in a turn and open to hold a course | spotted boxfish, 10 to 15 cm: Hove 2001, [J Exp Biol](https://cob.silverchair.com/jeb/article-pdf/3143878/jexbio_204_8_1459.pdf); Walker 2000, [J Exp Biol](https://cob.silverchair.com/jeb/article/203/22/3391/8566/Does-a-rigid-body-limit-maneuverability); the yellow boxfish itself: Boute 2020, [paper](https://edepot.wur.nl/520703). A 3 cm fish beats faster, here 5 to 8 a second: ESTIMATE. What it does second by second (buzz, stop, spin, straight up and down): ESTIMATE from life on film |
+| longhorn cowfish | slow, seems to hang in the water, blows jets into the sand and eats what lies bare | [Wikipedia](https://en.wikipedia.org/wiki/Longhorn_cowfish). No beat rates found for it (Blake 1977 has them, behind a paywall): which fins as the boxfish, 2 to 4 beats a second, how often it kicks with its tail: ESTIMATE |
 | Moorish idol, trevally, snapper, squirrelfish, glassy sweeper, longfin batfish | no measured numbers found | ESTIMATE from life on film |

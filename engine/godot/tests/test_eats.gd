@@ -48,7 +48,9 @@ func _watch() -> void:
 		if b.is_empty() or not e.busy(0): continue
 		b.gape = maxf(b.gape, d.r * gape); b.open += DT if d.r > 0.3 else 0.0; b.throat = maxf(b.throat, d.g); b.gills = maxf(b.gills, d.b); b.lunge = maxf(b.lunge, absf((x * e._lips - x0 * e._lips).length()) / bl)
 		var q := x0.basis.orthonormalized().inverse() * x.basis.orthonormalized(); b.nose = maxf(b.nose, absf(rad_to_deg(asin(clampf(q.x.y, -1, 1))))); b.yaw = maxf(b.yaw, absf(rad_to_deg(atan2(q.x.z, q.x.x))))
-		if e.solid: b.off = minf(b.off, absf(p.y / bl - FLOOR)); deep[n] = maxf(deep[n], FLOOR - p.y / bl)
+		if e.rec.has("blows") and e.at.has(0): b.off = minf(b.off, maxf(_beside(e.at[0].p, p, x.basis.x.normalized()), p.distance_to(e.at[0].p) - e.reach * bl) / bl)      # (it blows: its jet goes the way its mouth points and strikes the ground within reach)
+		elif e.solid: b.off = minf(b.off, absf(p.y / bl - FLOOR))
+		if e.solid: deep[n] = maxf(deep[n], FLOOR - p.y / bl)
 		elif d.r > 0.5 and e.at.has(0): b.off = minf(b.off, p.distance_to(e.at[0].p) / bl)      # (a speck: how near the open mouth comes to it)
 	if e.takes == "rock": walls.append(n)
 	hits[n] = all.map(func(q): return q.off)
@@ -57,6 +59,8 @@ func _watch() -> void:
 	var mid := func(key: String) -> float: var v := all.map(func(q): return q[key]); v.sort(); return v[v.size() / 2]
 	gaps.sort(); rows[n] = [mid.call("gape"), mid.call("open"), mid.call("throat"), mid.call("gills"), mid.call("lunge"), mid.call("nose"), mid.call("yaw"), 1.0 / gaps[gaps.size() / 2] if not gaps.is_empty() else 0.0, mid.call("down")]
 	print("%-14s bites %3d  " % [n, all.size()], "  ".join(range(NAMES.size()).map(func(k): return "%s %.2f" % [NAMES[k], rows[n][k]])))
+
+static func _beside(q: Vector3, from_: Vector3, way: Vector3) -> float: var d := q - from_; return (d - way * d.dot(way)).length()
 
 ## Before a rock face, no floor in reach: what eats off rock swims up to it and bites it.
 func _face() -> void:
@@ -75,7 +79,7 @@ func _corals(g: StaticBody3D, bl: float) -> void:
 
 ## Over corals: it still finds its bites, and nothing it meets turns it about faster than a calm fish turns.
 func _knobs() -> void:
-	var was := Vector3.INF; var most := 0.0; var bl: float = s.sim.bl; var inside := 0; s.head.hold_acts()
+	var was := Vector3.INF; var most := 0.0; var bl: float = s.sim.bl; var inside := 0; s.head.hold_acts(); s._spawn_outside_rock()      # (the corals can be felt only now)
 	for f in int(SECS / DT):
 		s.advance(DT); var fwd: Vector3 = s._xf[0].basis.x.normalized()
 		if was != Vector3.INF: most = maxf(most, rad_to_deg(was.angle_to(fwd)) / DT)
@@ -133,6 +137,6 @@ func _breaths() -> void:
 		if a >= b: continue
 		var k := int(absf(got[a][0] / got[b][0] - 1.0) > FELT[0]); for q in range(1, 5): k += int(absf(got[a][q] - got[b][q]) > FELT[q])
 		if k < least: least = k; pair = "%s and %s" % [a, b]
-	ok("B1", got.size() == 15 and least >= 1, "%d fish breathe, no two alike to the eye; the nearest pair, %s, differ in %d things" % [got.size(), pair, least])
+	ok("B1", got.size() == Journey._all.size() and least >= 1, "%d fish breathe, no two alike to the eye; the nearest pair, %s, differ in %d things" % [got.size(), pair, least])
 	ok("B2", wide < 0.5 and shut > 0.03, "gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5): %.2f; no mouth is shut tight: %.2f" % [wide, shut])
 	ok("B3", ram.size() == 1 and ram[0][1] - ram[0][0] < 0.02 and ram[0][0] > 0.3, "at speed the trevally holds its mouth open and pumps no more: %s" % [ram])

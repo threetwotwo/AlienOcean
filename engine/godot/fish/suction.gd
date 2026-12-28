@@ -76,8 +76,8 @@ func follow(head, i: int, xf: Transform3D, v: Vector3, food := {}) -> void:
 	if not food.is_empty(): free.home = food.p
 	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("morsel", not food.is_empty() and not food.get("solid", false)); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
 	var on_it: bool = food.get("solid", false); free.mat.set_shader_parameter("ground", food.p if on_it else Vector3(free.home.x, floor_y, free.home.z)); free.mat.set_shader_parameter("ground_n", food.n if on_it else Vector3.UP); free.mat.set_shader_parameter("sand_colour", TAKES.get(food.get("takes", "sand"), TAKES.sand))
-	free.dusty = on_it; free.bed = 1.0 if food.get("takes", "sand") == "sand" else CRUMBS; free.food_n = food.get("n", Vector3.UP); free.struck = false; free.smoke = 0.0
-	if free.dusty and cloud == null: cloud = Cloud.new(); add_child(cloud); cloud.of(1.0 if free.bed == 1.0 else 0.0)
+	free.dusty = on_it; free.bed = (1.0 if food.get("takes", "sand") == "sand" else CRUMBS) * float(food.get("much", 1.0)); free.blown = float(food.get("much", 1.0)) > 1.0; free.food_n = food.get("n", Vector3.UP); free.struck = false; free.smoke = 0.0
+	if free.dusty and cloud == null: cloud = Cloud.new(); add_child(cloud); cloud.of(1.0 if food.get("takes", "sand") == "sand" else 0.0)
 	if on_it: free.mat.set_shader_parameter("sand", 0.85)
 	else: free.mat.set_shader_parameter("sand", clampf(1.0 - (free.home.y - floor_y - m[1]) / (1.5 * m[1]), 0.0, 1.0) if floor_y > -INF else 0.0)
 
@@ -106,7 +106,7 @@ func step(head, dt: float) -> void:
 ## A mouthful of sand: a puff where the mouth hits the bottom, then smoke from both gills whenever the covers stand open.
 func _dust(head, b: Dictionary, w: Vector3, dt: float) -> void:
 	if not b.struck and w.x > 0.7: b.struck = true; cloud.strike(b.home, b.food_n, b.gape, b.bed)      # (as the mouth shuts: what it opens on goes in, not up)
-	if b.since_out < 0.0 or b.bed < 1.0: return      # (bits of turf are swallowed)
+	if b.since_out < 0.0 or b.bed < 1.0 or b.blown: return      # (bits of turf are swallowed)
 	var open: float = head.now(b.fish).b; b.smoke -= dt
 	if b.smoke > 0.0 or open < 0.12: return
 	b.smoke = SMOKE_S; var x: Transform3D = b.xf; var d := x.basis.orthonormalized(); var left := exp(-1.1 * b.since_out)      # (its mouthful runs out)
