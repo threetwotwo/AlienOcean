@@ -104,7 +104,7 @@ func wear(m: Dictionary) -> void:
 		var big := pow(rng.randf(), 2.2); var wide := lerpf(float(f.get("small_m", 500.0)), float(f.get("large_m", 1600.0)), big)
 		var p := along * v + side * u
 		if p.length() < near + wide * .6: continue
-		if .5 + .5 * sin(v / 2600.0 + row * 1.7) * cos(u / 7100.0 + v / 9000.0) < rng.randf() * .95: continue      # they gather where the air rises, and leave clear sky between
+		if .5 + .5 * sin(v / 2600.0 + row * 1.7) * cos(u / 7100.0 + v / 9000.0) < .25 + rng.randf() * .75: continue      # they gather where the air rises, and leave clear sky between
 		var ok := true
 		for o in _field: if Vector2(o.x, o.z).distance_to(p) < .55 * (o.w + wide): ok = false; break
 		if not ok: continue
@@ -192,7 +192,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([al.get("amount", 0.0), al.get("cover", .5), al.get("cell_m", 420.0), al.get("seed", 1.0)])
 	f.append_array([d.get("cover", 0.0), d.get("thick", 4.0), d.get("lump_m", 2600.0), d.get("relief", .6)])
 	f.append_array([d.get("base_m", 900.0), _deck_nits / _unit, _sun_turn() + deg_to_rad(float(d.get("from_sun", 0.0))), float(d.get("spread", 0.0))])
-	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), 0]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, c.get("closed", 0.0)])
+	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), lit.get("inside", 1.0)]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, c.get("closed", 0.0)])
 	return i.to_byte_array() + f.to_byte_array()
 static func _at(p: PackedByteArray, at: Vector2i) -> PackedByteArray: var q := p.duplicate(); q.encode_s32(0, at.x); q.encode_s32(4, at.y); return q
 

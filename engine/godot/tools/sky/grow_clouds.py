@@ -30,13 +30,13 @@ def grow(kind, seed):
     lean_a = g.uniform(0, 2 * np.pi); lean = np.array([np.cos(lean_a), np.sin(lean_a)]) * k["lean"]
     stretch = g.uniform(.5, .8); turn = g.uniform(0, np.pi)
     # the strongest thermal stands off the middle, the others gather round it: one head, no row of equals
-    head = g.uniform(-.09, .09, 2)
+    head = g.uniform(-.17, .17, 2)
     for i in range(k["n"]):
         w = (i / (k["n"] - 1)) ** .8 if i else 0.0                       # 0 the strongest, 1 the weakest and farthest out
-        a = g.uniform(0, 2 * np.pi); d = k["spread"] * w * g.uniform(.75, 1.05)
+        a = g.uniform(0, 2 * np.pi); d = k["spread"] * (w if i != 1 else g.uniform(.4, .6)) * g.uniform(.75, 1.05)      # (the second one stands well aside: two heads, never a cone)
         p = np.array([np.cos(a) * d, np.sin(a) * d * stretch]); c, s = np.cos(turn), np.sin(turn)
         foot = head + np.array([p[0] * c - p[1] * s, p[0] * s + p[1] * c])
-        r0 = k["r"][1] + (k["r"][0] - k["r"][1]) * w; top = (k["top"][1] + (k["top"][0] - k["top"][1]) * w ** 1.05) * (g.uniform(.5, 1.12) if i else 1.0)
+        r0 = k["r"][1] + (k["r"][0] - k["r"][1]) * w; top = (k["top"][1] + (k["top"][0] - k["top"][1]) * w ** 1.05) * (g.uniform(.5, 1.12) if i > 1 else (1.0, g.uniform(.72, .95))[i])
         y = 0.0
         while True:                                                       # the thermal climbs, one swell on the other
             q = min(y / max(k["top"][1], 1e-3), 1.0)

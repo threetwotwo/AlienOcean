@@ -24,7 +24,7 @@ layout(set = 0, binding = 4, std140) uniform U {
 	vec4 deck;           // cover, thickness, lump m, relief
 	vec4 deck2;          // base m, light under it (nits, straight up), edge: from this compass (rad), how much of the compass (0 = all)
 	vec4 wind;           // m/s x, z (Godot), seconds the high clouds have drifted, seed
-	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, -
+	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, how far light wanders inside a cloud (1 = white all through, less = a dark body with a lit rim)
 	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true); how closed the sky is: what lights and veils the low clouds is then the grey deck, not blue air
 } u;
 struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
@@ -117,6 +117,11 @@ float puffs(vec3 p) {      // round heads side by side, as a cauliflower: 1 on a
 	for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 c = vec3(x, y, z), q = i + c; vec3 e = c + 0.15 + 0.7 * vec3(h3(q), h3(q + 17.3), h3(q + 41.7)) - f; d = min(d, dot(e, e)); }
 	return 1.0 - d;
 }
+float bulge(vec2 p) {       // the same in a sheet: soft round bodies side by side
+	vec2 i = floor(p), f = fract(p); float d = 1.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(x, y), e = c + 0.12 + 0.76 * h22(i + c) - f; float q = dot(e, e); d = -log2(exp2(-9.0 * d) + exp2(-9.0 * q)) / 9.0; }
+	return 1.0 - smoothstep(0.02, 0.62, d);
+}
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 // ---- the light on clouds: up to three lights at a height, and what comes from the sky above and the sea and air below
@@ -131,6 +136,7 @@ void ambient() {
 	Ltop = mix(Ltop, vec3(u.deck2.y) * vec3(0.80, 0.98, 1.16), u.tint.w); Lbase = mix(Lbase, vec3(u.deck2.y) * 0.22, u.tint.w);
 	float a = dot(Ltop, LUM), b = dot(Lbase, LUM); Ltop = mix(vec3(a), Ltop, u.light.w); Lbase = mix(vec3(b), Lbase, u.light.w);
 }
+float front(vec2 p, vec2 q);
 // ---- one cloud body. q = place in its box (0..1 across, height in widths)
 float field(vec3 q, Cloud c, bool fine) {
 	vec3 t = vec3(q.x, q.y / c.kind.z, q.z);
@@ -153,6 +159,8 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 	float t0 = max(max(lo3.x, lo3.y), max(lo3.z, 0.0)), t1 = min(hi3.x, min(hi3.y, hi3.z));
 	if (t0 >= t1) return vec4(0.0, 0.0, 0.0, 1.0);
 	float sig = 46.0 * u.body.z * c.kind.w, T = 1.0, t = t0 + 0.012 * jit; vec3 got = vec3(0.0);
+	float lit = 1.0;      // what stands under a front stands in its shade
+	if (u.deck.x > 0.0 && u.deck2.w > 0.0) { vec2 g = cc.xz + u.src[0].xz / max(u.src[0].y, 0.2) * max(u.deck2.x - cc.y - 0.4 * W, 0.0); lit = 1.0 - 0.5 * u.deck.x * front(g, g - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0); }
 	vec3 s[3]; float cs[3];
 	for (int n = 0; n < 3; n++) { s[n] = u.src[n].xyz; cs[n] = dot(d, s[n]); s[n].xz = R * s[n].xz; }
 	for (int i = 0; i < 72 && t < t1 && T > 0.015; i++) {
@@ -167,8 +175,8 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 			od *= sig;
 			// light that has bounced inside the cloud goes far deeper than the straight beam: three stages of it, each softer and rounder
 			float fw = hg(cs[n], 0.72) * 4.0 * PI;
-			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.16 * exp(-od * 0.05);
-			L += Lsun[n] / PI * x * 0.86 * u.light.x;
+			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.16 * exp(-od * 0.05)) * u.gain.w;
+			L += Lsun[n] / PI * x * 0.86 * u.light.x * lit;
 		}
 		float deep = exp(-max(f, 0.0) * 9.0);
 		L += mix(Lbase, Ltop, smoothstep(0.0, 0.9, up)) * mix(0.55, 1.0, deep) * u.light.y;
@@ -202,10 +210,9 @@ float cirrus_d(vec2 p) {
 float alto_d(vec2 p) {      // a thin sheet that the air's slow waves have broken into rows, thick in the middle of a patch and torn toward its rim
 	float big = fbm(p / (u.alto.z * 17.0) + u.alto.w, 4); float patch_ = smoothstep(0.62 - 0.45 * u.alto.y, 0.92 - 0.45 * u.alto.y, big);
 	if (patch_ <= 0.0) return 0.0;
-	vec2 q = rot(0.6) * p / u.alto.z; vec2 w = vec2(fbm(q * 0.28 + 4.0, 3), fbm(q * 0.28 + 31.0, 3)) - 0.5; q += 2.4 * w;
-	float row = 0.5 + 0.5 * sin(q.x * 6.2832 * 0.62), cell = n2(vec2(q.x * 0.62 + 0.3, q.y * 0.85)), fine = fbm(q * 2.6 + 7.0, 3);
-	float x = 0.42 * row + 0.42 * cell + 0.42 * fine;
-	return patch_ * smoothstep(0.86 - 0.62 * patch_, 1.12 - 0.42 * patch_, x);
+	vec2 q = rot(0.6) * p / u.alto.z; vec2 w = vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5; q += 1.1 * w; q *= vec2(1.0, 0.7);
+	float x = 0.74 * bulge(q) + 0.30 * bulge(q * 2.3 + 5.0) + 0.16 * (n2(q * 4.5) - 0.5);
+	return patch_ * smoothstep(0.86 - 0.42 * patch_, 1.12 - 0.32 * patch_, x);
 }
 vec4 high(vec3 d, float h, bool ci) {
 	float amt = ci ? u.cirrus.x : u.alto.x; if (amt <= 0.0 || d.y < 0.002) return vec4(0, 0, 0, 1);
@@ -219,10 +226,14 @@ vec4 high(vec3 d, float h, bool ci) {
 	}
 	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
 }
-float deck_h(vec2 p) {      // rolls and hanging lumps: broad swells first, folds between them, fine tatters last
-	p /= u.deck.z; vec2 w = vec2(fbm(p * 0.5 + 3.0, 3), fbm(p * 0.5 + 41.0, 3)) - 0.5; p += 0.7 * w; p = rot(0.5) * p * vec2(1.0, 0.8);
-	float big = n2(p * 0.8) * 0.6 + n2(p * 1.9 + 11.0) * 0.4, fold = 1.0 - abs(2.0 * fbm(p * 1.3 + 0.8 * w + 5.0, 4) - 1.0), fine = fbm(p * 5.0 + 3.0 * w, 4);
-	return clamp(0.5 + 1.25 * (0.55 * big + 0.27 * (1.0 - fold) + 0.18 * fine - 0.42), 0.0, 1.0);
+float deck_h(vec2 p) {      // broad hanging bodies first, smaller ones on them, hardly any tatters: a few clear shapes read better than many
+	p /= u.deck.z; vec2 w = vec2(fbm(p * 0.5 + 3.0, 2), fbm(p * 0.5 + 41.0, 2)) - 0.5; p += 0.8 * w; p = rot(0.5) * p * vec2(1.0, 0.8);
+	return clamp(-0.10 + 0.52 * bulge(p * 0.8) + 0.24 * bulge(p * 1.9 + 7.0) + 0.42 * n2(p * 0.45 + 3.0) + 0.26 * (fbm(p * 3.0, 4) - 0.5) - 0.20 * (0.6 - abs(2.0 * fbm(p * 1.2 + 1.2 * w + 5.0, 3) - 1.0)), 0.0, 1.0);
+}
+// how much of a front stands over a place (1 = under it)
+float front(vec2 p, vec2 q) {
+	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
+	return smoothstep(-0.55, 0.95, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) + 0.7 * (bulge(q / u.deck.z * 2.9 + 5.0) - 0.6) + 0.5 * (fbm(q / u.deck.z * 4.0, 3) - 0.5));
 }
 vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
 	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
@@ -234,13 +245,12 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 		shelf = smoothstep(-0.35, 0.5, s) - 0.45 * exp(-(s + 0.45) * (s + 0.45) * 5.0) - 0.35 * smoothstep(2.0, 14.0, s);
 	}
 	if (u.deck2.w > 0.0) {      // a front: a line over the sea, the deck behind it; how far over our heads it has come = deck2.w (.5 = right above)
-		vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
-		cov *= smoothstep(-1.3, 1.3, s + 2.6 * (fbm(q / u.deck.z * 0.55 + 9.0, 4) - 0.5));
+		cov *= front(p, q);
 	}
 	float edge = 1.0 - cov, body = smoothstep(edge * 0.95 - 0.10, edge * 0.95 + 0.22, x); if (body <= 0.0) return vec4(0, 0, 0, 1);
 	float tau = u.deck.y * body * mix(0.35, 1.75, x) , T = exp(-tau * 1.2);
 	float thick = tau / max(u.deck.y, 1e-3); vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) * (1.0 + 2.0 * d.y) / 3.0;
-	L *= exp(-u.deck.w * 1.5 * (thick - 0.9) - 1.25 * shelf);                      // thick lumps dark, thin seams light
+	L *= exp(-u.deck.w * 1.5 * (thick - 0.9) - 0.95 * shelf);                      // thick lumps dark, thin seams light
 	vec2 e = vec2(0.0); for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
 		vec3 s = u.src[n].xyz; float b = deck_h(q + s.xz / max(length(s.xz), 0.1) * u.deck.z * 0.14);
 		float rim = clamp((x - b) * 5.0, -0.6, 1.0), low = 1.0 - smoothstep(0.10, 0.45, s.y);
