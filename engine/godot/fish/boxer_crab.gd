@@ -11,9 +11,9 @@ var _look := Vector3(0, 0, -1)
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "body.glb")
 func dress(which := "", n := 1, k := 1.0) -> bool:
-	_belly = Vector3(0.026, 0.0, 0.024); seed_ = n; size = k; unit = 0.034; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.15; gait.reach = 0.21; gait.step_s = 0.10
+	_belly = Vector3(0.026, 0.0, 0.024); seed_ = n; size = k; unit = 0.034; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.15; gait.reach = 0.17; gait.step_s = 0.09
 	if not wear(DIR + which): return false
-	skin.set_shader_parameter("roughness", 0.27); skin.set_shader_parameter("cl_spec_rough_min", 0.24); return true      # a satin shell: only its eyes and the anemones are wet
+	skin.set_shader_parameter("roughness", 0.34); skin.set_shader_parameter("cl_spec_rough_min", 0.28); return true      # a satin shell: only its eyes and the anemones are wet
 func claws() -> PackedVector3Array: return PackedVector3Array([where("polyp_l"), where("polyp_r")])
 
 func _act(dt: float) -> void:
@@ -28,7 +28,7 @@ func _act(dt: float) -> void:
 		turn("eye" + s, Vector3(0.12 * drift(ph + 3, 0.17) + 0.4 * pit - 0.5 * fr, 0.14 * drift(ph + 4, 0.13) + 0.4 * yaw, 0.08 * m * drift(ph + 5, 0.09)))
 		# the dance: each arm swings up and out in turn; a jab is quick out and slow back
 		var up := (0.5 + 0.5 * sin(w + j * PI)) * calls; var beat := fposmod(t / 0.9 + j * 0.5 + k, 1.0); var jab := (smoothstep(0.0, 0.10, beat) - smoothstep(0.12, 0.7, beat)) * riv; var dab := maxf(sin(t * TAU / 1.8 + j * PI), 0.0) * food
-		turn("clawa" + s, Vector3(0.10 + 0.45 * up + 0.35 * riv + 0.25 * jab - 0.20 * dab, m * (-0.05 - 0.22 * up - 0.10 * riv + 0.35 * fr), m * -0.10 * up))
+		turn("clawa" + s, Vector3(0.10 + 0.45 * up + 0.35 * riv + 0.25 * jab - 0.20 * dab, m * (0.04 + 0.24 * up + 0.06 * riv - 0.40 * fr), m * -0.10 * up))
 		turn("clawb" + s, Vector3(0.25 * up + 0.45 * jab, m * (0.12 * sin(w * 0.5 + ph) * calls - 0.25 * jab + 0.25 * fr), 0)); turn("clawc" + s, Vector3(0.20 * sin(w + j * PI - 0.7) * calls + 0.3 * jab, m * 0.15 * sin(w - 0.5) * calls, 0))
 		turn("clawe" + s, Vector3.ZERO)
 		turn("polyp" + s, Vector3(0.22 * sin(w + j * PI - 1.1) * calls, 0.18 * sin(w - 1.3 + ph) * calls, 0.12 * drift(ph + 8, 0.2)))
