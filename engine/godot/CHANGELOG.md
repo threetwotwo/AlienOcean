@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the trails are mist and bubbles, not smoke
+- What you will see: behind her jets, the sub and Atlas a soft, thin mist stays in the water and fades, and clear silver bubbles of all sizes rise out of it (Gary, 28 Dec: "Only the trails").
+- How: the white fizz lives only at the fans (a fifth to half a second), behind it a thin mist of the finest air stays in the water for a second and a half, and in it are clear, silver bubbles of mixed sizes (`Bubbles.trail_mm`), each with five smaller ones that part from it as they fly (`crowd_mesh`, drawn, not counted), tumbling, rising through the water they lift. The sub's tanks blow off in gulps, without the column of fine air that hung there as smoke.
+- A bubble that brushes past the lens melts away instead of standing there as a white pebble (`look/bubble.gdshader` 0.5.0).
+- Pass checks: T1 to T3 in `core/m34_bubbles/PASS.md` (`tests/test_craft_air.gd`, the mist counted too). The splash and the wake wait on their own branch.
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
 - What you will see in the First Cave: they start when you have come near, not before; a sleeper twitches or yawns, about every two minutes one rises, swims a round, short or long, and lies down again, and now and then the whole heap moves to its other beds. It goes on for as long as you stay.
 - `core/m35_lives/heap.gd` 0.3.0: `fidget_s`, `moves`, `more_laps`, `waits_m`; the night is as it was. `sandboxes/cave_noon`: the hour is held at 12:36. Why: Gary's rule that the world's clock moves only with the story or her sleep. Checks: tests/run_cave_noon.sh, now thirteen (an hour of play in N13).
