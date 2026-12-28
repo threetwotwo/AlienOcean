@@ -18,6 +18,8 @@ TURF, DEEP = (.105, .138, .048), (.048, .064, .026)      # linear: the felt in t
 MOST = .95      # so much of the rock's own colour it hides at the thickest: stone shows through a felt
 SUN = np.array([.10, -.62, .78])      # where the light stands over the garden: on the side turned from it turf came out black, like mould (28 Dec)
 SEED = 11
+FULL = float(os.environ.get('FULL', 0))      # how much farther it has spread and how much thicker it lies: 0 = the first, thin one (Gary, 28 Dec: "Looks good", then "What if they were thicker? Can we see some variation")
+CRUST, ROSE = float(os.environ.get('CRUST', 0)), (.30, .085, .16)
 BEDS = [(95.6, 26.9, -7.3, 1.20), (92.2, 24.1, -10.0, 1.05), (98.7, 29.3, -4.9, .70)]      # garden axes and reach in metres: the hollow over the broken corner; the top of the one fallen block that kept its old skin; the saddle under the summit
 
 
@@ -43,10 +45,10 @@ def hollow(V, N, F, r):      # how far the rock round a point stands over it, as
 def life(V, N, C, F, floor, seed=SEED):      # 0 bare to 1 thick
     g = np.random.default_rng(seed); wide, mid, small = (noise(g, w)(V) for w in (5.5, 1.7, .55)); near, far = hollow(V, N, F, .45), hollow(V, N, F, 1.5); high = V[:, 2] - floor(V); gap = np.exp(-(np.linalg.norm(V[:, :2] - GAP[:2], axis=1) / 9.) ** 2)
     lit = step(.16, .48, C[:, 3]) * step(-.35, .25, N[:, 2]) * (.12 + .88 * step(-.05, .45, N @ SUN)); top = step(.30, .85, N[:, 2]); nook = np.clip(4.5 * near, -1, 1) * .55 + np.clip(5. * far, -1, 1) * .45
-    want = .60 * top + .95 * nook + .52 * wide + .24 * mid + .10 * small + .50 * gap - .10      # a broad field decides, the hollow draws it in, the small one only frays its edge
+    want = .60 * top + .95 * nook + .52 * wide + .24 * mid + .10 * small + .50 * gap - .10 + .22 * FULL      # a broad field decides, the hollow draws it in, the small one only frays its edge
     t = step(-.12, .55, want) * lit * step(.25, 1.1, high + .3 * mid + .12 * small)
     q = np.array(BEDS); d = np.linalg.norm(V[:, None] - q[None, :, :3], axis=2) / q[:, 3]; bed = np.exp(-(d * (1 + .28 * np.clip(mid, -1.5, 1.5) + .22 * np.clip(small, -1.5, 1.5))[:, None]) ** 4).max(1) * step(-.65, -.05, N[:, 2]) * step(-.45, .05, N @ SUN) * (.80 + .20 * np.clip(small, -1, 1))
-    return np.maximum(t, bed) * C[:, 4]
+    return np.maximum(t ** (1 - .35 * FULL), np.clip(bed * (1 + .3 * FULL), 0, 1)) * C[:, 4]
 
 
 def finer(v, m, c, f, near, h=.24):      # a wall's large calm faces have points a metre apart: where moss stands they are split until the turf round it has points to be painted on. Every edge is asked by its own two ends, so both sides of a seam split alike
@@ -67,11 +69,47 @@ def turf(src, out, name):
     files, V, N, C, F, n = read(src, name)
     t = life(V, N, C, F, floor)
     g = np.random.default_rng(SEED + 1)
-    tone = np.clip(.62 + .30 * np.clip(-4 * hollow(V, N, F, .45), -1, 1) + .16 * noise(g, .9)(V) + .10 * noise(g, .3)(V), 0, 1)[:, None]; felt = np.array(DEEP) + tone * (np.array(TURF) - DEEP); own = C[:, :3].mean(1, keepdims=True); felt = felt * (.55 + .45 * np.clip(own / own.mean(), .4, 1.6))      # the stone's own light and dark goes on under it
-    K = C[:, :4].copy(); K[:, :3] += MOST * t[:, None] * (felt - C[:, :3])
-    for f, a, b in zip(files, n[:-1], n[1:]): v, m, _, q = FC.read(f); g = os.path.join(out, os.path.basename(f)); CL.raw(g, v, m, K[a:b], q); C[a:b, :4].astype('<f4').tofile(g[:-4] + '.stone')      # (.stone: coral_trees_bake.gd chooses the coarser levels by it)
+    tone = np.clip(.62 + .16 * FULL * noise(g, .5)(V) + .30 * np.clip(-4 * hollow(V, N, F, .45), -1, 1) + .16 * noise(g, .9)(V) + .10 * noise(g, .3)(V), 0, 1)[:, None]; felt = np.array(DEEP) + tone * (np.array(TURF) - DEEP); brown = step(.2, 1.4, noise(g, 1.3)(V))[:, None] * FULL; felt = felt * (1 + brown * (np.array([1.35, .98, .80]) - 1)); own = C[:, :3].mean(1, keepdims=True); felt = felt * (.55 + .45 * np.clip(own / own.mean(), .4, 1.6))      # the stone's own light and dark goes on under it
+    K = C[:, :4].copy(); K[:, :3] += min(MOST + .04 * FULL, 1) * t[:, None] * (felt - C[:, :3])
+    if CRUST > 0:      # the third kind, a rose crust (coralline algae): thin as paint, on lips and lower edges the full sun misses, never in the turf
+        g = np.random.default_rng(SEED + 7); lip = np.clip(-5 * hollow(V, N, F, .45), 0, 1); r = step(.35, 1.0, .55 * lip + .5 * noise(g, 1.6)(V) + .28 * noise(g, .4)(V) + .35 * step(.55, -.1, N @ SUN)) * step(.15, .9, V[:, 2] - floor(V)) * (1 - np.clip(1.6 * t, 0, 1)) * C[:, 4]; K[:, :3] += CRUST * r[:, None] * (np.array(ROSE) * (.55 + .45 * np.clip(own / own.mean(), .4, 1.6)) - K[:, :3])
+    for f, a, b in zip(files, n[:-1], n[1:]): v, m, _, q = FC.read(f); g = os.path.join(out, os.path.basename(f)); CL.raw(g, v, m, K[a:b], q); C[a:b, :4].astype('<f4').tofile(g[:-4] + '.stone'); t[a:b].astype('<f4').tofile(g[:-4] + '.felt')      # (.stone: coral_trees_bake.gd chooses the coarser levels by it)
     shutil.rmtree(src)
     A = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1); see = V[F].mean(1)[:, 2] > floor(V[F].mean(1)); s = t[F].mean(1); print(name, len(files), "parts; of what stands over the sand", "%.0f %% thick, %.0f %% thin, %.0f %% bare" % tuple(100 * (A * see * m).sum() / (A * see).sum() for m in (s > .6, (s > .15) & (s <= .6), s <= .15)))
+
+
+START = [0, 4, 8, 14, 24]      # from how many metres each coarser drawing of a group of fans is taken
+FANS = [((95.45, 26.6, -7.75), .60, 12), ((92.5, 23.9, -9.9), .50, 8)]      # where a group stands (garden axes; it drops onto the skin), its reach in metres, its rosettes
+
+
+def fans(src, out, ver, name="solid"):
+    """Peacock's tail (Padina), the second kind: thin tan fans with cream bands, a hand high at most, rolled at the rim, a few to a rosette, a few rosettes to a group: the large ones in the middle, the small ones out. On the lip of a ledge under the turf, where light and moving water reach."""
+    import coral_kit as KIT, kit_export as X
+    os.makedirs(out, exist_ok=True); files, V, N, C, F, n = read(src, name); m = V[F].mean(1); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); w = np.linalg.norm(fn, axis=1); fn /= w[:, None] + 1e-12; rows = []
+    tan, dark, cream = (KIT.srgb(c) for c in ("#7d6a45", "#4b3f28", "#d6caa6"))
+    for b, (at, reach, many) in enumerate(FANS):
+        g = np.random.default_rng(140 + b); near = np.linalg.norm(m - at, axis=1) < reach * 1.6; ok = near & (fn[:, 2] > -.15) & (fn @ SUN > -.1) & (C[F][:, :, 4].mean(1) > .5); f = F[ok]; d = np.linalg.norm(m[ok] - at, axis=1); p = w[ok] * np.exp(-(d / (.45 * reach)) ** 2) * (d < reach)
+        k = g.choice(len(f), 4000, p=p / p.sum()); u = g.dirichlet([1, 1, 1], 4000)[:, :, None]; P = (V[f[k]] * u).sum(1); M = fn[ok][k]; far = np.linalg.norm(P - at, axis=1) / reach; size = np.clip(.34 * (1 - .62 * np.clip(far, 0, 1)) * np.exp(.18 * g.normal(size=4000)), .08, .38); seat = []
+        for q in range(4000):
+            if len(seat) == many: break
+            if all(np.linalg.norm(P[q] - P[o]) > .30 * (size[q] + size[o]) for o in seat): seat.append(q)
+        leaves = []
+        for q in seat:      # a rosette: fans round one foot, each turned a little out of the last
+            count = 2 + int(size[q] > .12) + int(g.random() < .5)
+            for a in np.linspace(-.9, .9, count) + g.normal(0, .25, count):      # they stand up toward the light with their faces to open water, fanned out like cards
+                face = M[q] * [1, 1, 0] * .8 + SUN * [1, 1, 0] + .001; yaw = np.arctan2(face[1], face[0]) + a; face = np.array([np.cos(yaw), np.sin(yaw), 0]); up = .85 * np.array([0, 0, 1]) + .45 * M[q] - g.uniform(.0, .45) * face; up /= np.linalg.norm(up); side = np.cross(up, face); side /= np.linalg.norm(side); up = np.cross(side, np.cross(up, side)); up /= np.linalg.norm(up)
+                leaves.append((P[q] - .010 * M[q] + side * np.sin(a) * .22 * size[q] + face * g.uniform(-.1, .2) * size[q], up, side, np.cross(side, up), size[q] * g.uniform(.6, 1.05), g.uniform(.62, .95), g.uniform(0, 1), 0.))
+        mid = P[seat].mean(0).round(3); nm = "kf_kit_creeper_padina%d_%s" % (b, ver); size_ = []
+        for lv, (nr, na) in enumerate(((7, 10), (4, 6), (3, 4), (2, 3), (1, 2))):
+            vs, cs, ns, fs, o = [], [], [], [], 0; r = np.linspace(0, 1, nr + 1) ** .85; th = np.linspace(-1, 1, na + 1); T, A = np.meshgrid(r, th, indexing="ij"); idx = np.arange((nr + 1) * (na + 1)).reshape(nr + 1, na + 1); a_, b_, c_, d_ = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel(), idx[:-1, 1:].ravel(); q = np.r_[np.c_[a_, b_, c_], np.c_[a_, c_, d_]]
+            for foot, up, side, back, s, half, ph, tw in leaves:
+                R = T * s * (1 + .07 * np.sin(5 * A * half + 6 * ph) * T); an = A * half; cup = .16 * s * (A ** 2) * T * .8 + .05 * s * np.sin(4 * an + 6 * ph) * T ** 2 - .09 * s * np.clip(T - .78, 0, 1) / .22 * T      # a shallow funnel, waved, its rim rolled in
+                v = foot + (R * np.cos(an))[..., None] * up + (R * np.sin(an))[..., None] * side - cup[..., None] * back; v = v.reshape(-1, 3); band = .5 + .5 * np.cos(2 * np.pi * (T * 3.4 + .06 * np.sin(3 * an + 6 * ph))); band = step(.62, .95, band) * step(.25, .5, T); rim = step(.90, .99, T); c = dark + (tan - dark) * step(.0, .55, T)[..., None]; c = c + (cream - c) * np.maximum(.75 * band, .9 * rim)[..., None]; c = (c * (.88 + .24 * ph)).reshape(-1, 3)
+                t_ = v[q]; k_ = np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]); nn = np.zeros_like(v); [np.add.at(nn, q[:, j], k_) for j in range(3)]; nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12; soft = up * .35
+                for sg, qq in ((1, q), (-1, q[:, ::-1])): x = nn * sg * .8 + soft; vs.append(v + nn * sg * .0008); ns.append(x / np.linalg.norm(x, axis=1)[:, None]); cs.append(c); fs.append(qq + o); o += len(v)
+            v, c, nn, i = map(np.concatenate, (vs, cs, ns, fs)); v = v - mid; v = np.c_[v[:, 0], v[:, 2], -v[:, 1]]; nn = np.c_[nn[:, 0], nn[:, 2], -nn[:, 1]]; uv, close = X.cups("polyps", np.zeros(len(v))); uv[:, 1] = 1.; X.glb(os.path.join(out, nm + ("_l%d" % lv if lv else "") + ".glb"), nm, v, i, nn, c, None, *((uv, close) if lv < 3 else (None, None))); size_.append(len(i))
+        print(nm, len(seat), "rosettes,", len(leaves), "fans, triangles", size_, "middle", mid.tolist()); rows.append({"file": "assets/world/lagoon_keyframe/style_nemo/%s.glb" % nm, "start": START, "solid": False, "to": 0, "at": [np.c_[np.eye(3), mid].ravel().tolist()], "light": [1.0]})
+    json.dump(rows, open(os.path.join(out, "row.json"), "w"))
 
 
 if __name__ == "__main__": globals()[sys.argv[1]](*sys.argv[2:])
