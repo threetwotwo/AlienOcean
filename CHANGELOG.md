@@ -10,6 +10,9 @@ day the milestone was reached.
 - HOW: one record a species (`core/m31_school/gaits.json`: what it does second by second, which fins drive it, how it turns and leans), read by `core/m31_school/journey.gd` and `fish/gait.gd`. Fins work when the fish needs push and rest when it glides. Numbers from papers on living fish where there are any, the rest is marked ESTIMATE: `engine/godot/fish/GAIT.md`.
 - Fish that a story moves keep their path; they get their own fins and tail beat. `AO_GAIT=0` = as before.
 - Test: `engine/godot/tests/test_gaits.gd` puts all fifteen on one grey body and must name each from its movement.
+## Into the ship sooner in shallow water (28 Dec, ships thread)
+- What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
+- The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.
 
 ## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
 - What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.

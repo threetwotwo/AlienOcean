@@ -1,4 +1,4 @@
-## Shell animal 0.1.0: a creature in a jointed shell (creatures/shell/): shrimps now, crabs next. A mind owns the way, this body follows:
+## Shell animal 0.2.0: a creature in a jointed shell (creatures/shell/): shrimps now, crabs next. A mind owns the way, this body follows:
 ##   pose(pos, face, up, dt)          every tick: the point on the ground under its middle, the way it looks, the ground's up. The feet plant and step by themselves to keep up
 ##   feel(reason, strength, toward)   as fish/acting.gd: "her", "rival" (threat), "food", "fright", "calm"
 ## Each foot stands still in the world until its place under the body has moved too far off, then it lifts, swings and is set down where the ground is; never two neighbours at once.
@@ -47,17 +47,31 @@ func wear(folder: String) -> bool:
 			skel = src.get_node(src.skeleton) as Skeleton3D; skel.owner = null; skel.get_parent().remove_child(skel); add_child(skel)
 			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
-			var box: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("inside", []) if src.has_meta("extras") else []
-			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3])); var fl: Array = (src.get_meta("extras") as Dictionary).alien_ocean.get("flesh", [0.93, 0.56, 0.17]); skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
-		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); skel.add_child(mi); mi.skeleton = NodePath("..")
+			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
+			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
+			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
+			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
+			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
+			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
+			for k in ["pupil", "follow"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
+		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.set_surface_override_material(0, skin); mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
+		if mi.mesh.get_surface_count() > 1: mi.set_surface_override_material(1, _hair())
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
 		if i == 0 and src.has_meta("extras"): _touch((src.get_meta("extras") as Dictionary).alien_ocean.get("solids", []))
 		if i == 0 and src.get_parent() == null: src.free()
 		scene.free()
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
-	# The movers' soft shade map has a point every 3 cm: too coarse for an animal of 9 cm, it stood on nothing. So its own mesh throws the sun's shadow, and only the eye sees it (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(_tips()); return true
+	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
+	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
+	_legs(_tips()); _rod_list(); return true
+
+## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
+var hair: ShaderMaterial
+func _hair() -> ShaderMaterial:
+	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
+	for k in ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_backlight"]: hair.set_shader_parameter(k, skin.get_shader_parameter(k))
+	return hair
 
 ## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
 var solid: AnimatableBody3D
@@ -71,14 +85,12 @@ func _touch(list: Array) -> void:
 ## One entry a leg: its bones from hip to toe and where the toe stands at rest. An animal names them leg<n><a..d>_<l|r>.
 ## Where every bone's own skin comes lowest at rest: read from the coarsest mesh, whose tips are the finest one's. (A crab's last joint is bent: along the bone's straight line its foothold lay 7 mm beside the toe one sees.)
 func _tips() -> Dictionary:
-	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
-	for i in v.size():
-		var b := bones[i * n]; var most := w[i * n]
-		for k in range(1, n): if w[i * n + k] > most: most = w[i * n + k]; b = bones[i * n + k]
-		if not o.has(b) or v[i].y < o[b].y: o[b] = v[i]
-	var named := {}
-	for b in o: var j := mi.skin.get_bind_bone(b); named[skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(b))] = o[b]
-	return named
+	var pts := _skin_of(); var o := {}
+	for b: String in pts:
+		var low := Vector3(0, INF, 0)
+		for p: Vector3 in pts[b]: low = p if p.y < low.y else low
+		o[b] = low + (rest[b] as Vector3)
+	return o
 
 func _legs(tips: Dictionary) -> void:
 	legs.clear()
@@ -120,8 +132,8 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if _beat % 2 == 1 and far < STILL_M: _contact(up)      # every other tick: a soft shade
 	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
-## The shade under it: a net of 9 x 9 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
-const NET := 9
+## The shade under it: a net of 11 x 11 points on the ground, dark under the belly and at each foot. The ground is looked for again only when it has moved on by a centimetre or has turned
+const NET := 11
 var _beat := 0
 var _net: MeshInstance3D
 var _net_at := Vector3.INF
@@ -135,13 +147,17 @@ func _contact(up: Vector3) -> void:
 		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
 		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
 	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
-	far = far * size * 1.25; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
+	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
 	var u := unit * size; var mat := _net.material_override as ShaderMaterial; var feet_: Array = legs.map(func(l): return Vector4(l.at.x, l.at.y, l.at.z, 1.0 - smoothstep(0.0, 0.25 * u, ((l.at as Vector3) - (l.to as Vector3)).dot(up)) if l.k < 1.0 else 1.0))      # (a lifted foot takes its shade away)
 	while feet_.size() < 10: feet_.append(Vector4.ZERO)
 	mat.set_shader_parameter("feet", feet_); mat.set_shader_parameter("unit", u); mat.set_shader_parameter("mid", global_transform * Vector3(0, 0, _belly.y)); mat.set_shader_parameter("side", sd / (_belly.x * size)); mat.set_shader_parameter("ahead", fw / (_belly.z * size))
+	var from := PackedVector4Array(); var to := PackedVector4Array(); var at_ := skel.global_transform
+	for q in _rods:
+		var g := at_ * skel.get_bone_global_pose(q[0]); var p0: Vector3 = g * (q[1] as Vector3); var p1: Vector3 = g * (q[2] as Vector3); from.append(Vector4(p0.x, p0.y, p0.z, q[3] * size)); to.append(Vector4(p1.x, p1.y, p1.z, q[4]))
+	mat.set_shader_parameter("rods", from.size()); mat.set_shader_parameter("from", from); mat.set_shader_parameter("to", to)
 	if _net_at == _net_drawn and fw == _net_seen: return
 	_net_drawn = _net_at; _net_seen = fw
 	var c := PackedColorArray(); for p in _net_p: c.append(Color(smoothstep(1.0, 0.7, maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far), 0, 0))
@@ -172,6 +188,34 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	var n0 := (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized(); var n1 := (knee - hip).cross(wrist - hip).normalized()
 	var qa := _frame(knee - hip, n1) * _frame(p[1] - p[0], n0).inverse(); var qb := _frame(wrist - knee, n1) * _frame(p[3] - p[1], n0).inverse(); var qd := _frame(toe - wrist, n1) * _frame(p[4] - p[3], n0).inverse()
 	skel.set_bone_pose_rotation(id[l.bones[0]], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[1]], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[3]], (qb.inverse() * qd).get_rotation_quaternion())
+## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
+var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
+func _rod_list() -> void:
+	_rods.clear()
+	var pts := _skin_of(); var limb := RegEx.create_from_string("^((leg\\d+|claw|pick|jaw)[a-e]|fan(inner|outer))_[lr]$")
+	for b: String in id:      # (hands and feelers are too thin to matter)
+		if limb.search(b) == null or not pts.has(b): continue
+		var own: PackedVector3Array = pts[b]; var end := Vector3.ZERO
+		for p in own: if p.length_squared() > end.length_squared(): end = p      # its skin's farthest point is where it ends
+		if end.length() < 0.002: continue
+		var ax := end.normalized(); var wide := 0.0
+		for p in own: wide += (p - ax * p.dot(ax)).length()
+		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
+	for h in _solids:
+		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
+		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
+		for p in hull: box = box.expand(p)
+		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.44 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad, 0.55 if skel.get_bone_name(h[1]).begins_with("polyp") else 1.0])
+	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
+## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
+func _skin_of() -> Dictionary:
+	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
+	for i in v.size():
+		var b := 0; for k in n: if w[i * n + k] > w[i * n + b]: b = k
+		var j := mi.skin.get_bind_bone(bones[i * n + b]); var name_ := skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(bones[i * n + b]))
+		if not o.has(name_): o[name_] = PackedVector3Array()
+		o[name_].append(v[i] - (rest[name_] as Vector3))
+	return o
 static func _frame(d: Vector3, n: Vector3) -> Basis: d = d.normalized(); var m := (n - d * n.dot(d)).normalized(); return Basis(d, m, d.cross(m))
 
 ## What the rest of it does: an animal of its own fills this. turn() = a bone by an axis times an angle, in the body's axes
