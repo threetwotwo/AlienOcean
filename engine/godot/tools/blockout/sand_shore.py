@@ -8,7 +8,7 @@ Run: python3 tools/blockout/sand_shore.py <folder with cavesand.raw and the ston
 The raw files are first_cave_light.py's; stones already in the game: tools/blockout/mesh_to_raw.gd."""
 import glob, os, sys
 import numpy as np
-from scipy.ndimage import gaussian_filter, label, map_coordinates, maximum_filter, median_filter
+from scipy.ndimage import gaussian_filter, grey_dilation, label, map_coordinates, maximum_filter, median_filter
 from scipy.spatial import Delaunay
 
 FINE = 3      # cells of the line in one cell of the sheet
@@ -16,7 +16,8 @@ WIDE = .12      # m: bumps of the stone narrower than about this no longer show 
 FLAT = (.08, .16)      # m: how far above or below the line the sand is still bent
 STEEP = (.9, 1.8)      # rise of the stone out of the sand from which it is left alone
 MOST = .20      # m the sand may rise
-LEAST = .02      # ... and sink: the level's own coarse ground lies 5 cm under the sheet, and laid bare it was a black gap along the stone (28 Dec)
+LEAST = .02      # ... and sink: the level's own coarse ground lies only 5 cm under the sheet
+REST = .38      # the steepest the raised sand lies (tangent; loose sand slides from about .65). Steeper, and the ground's own program takes it for bare rock and paints it dark: a black seam (28 Dec)
 BANK = .06      # m the sand lies up on the stone, so that the line comes from more sand, hardly ever from less
 CHIP = .05      # m2: a stone or a hole smaller than this goes
 
@@ -42,12 +43,18 @@ def stone(files, x0, y0, c, H):      # the stones' upper skin over the sheet, as
         p = Q[i, 0] + (Q[i, 1] - Q[i, 0]) * a[:, None] + (Q[i, 2] - Q[i, 0]) * b[:, None]; g = np.round((p[:, :2] - [x0, y0]) / c).astype(int); ok = ((g >= 0) & (g < H.shape)).all(1); g, p = g[ok], p[ok]; ok = p[:, 2] - H[tuple(g.T)] < .35; np.maximum.at(top, tuple(g[ok].T), p[ok, 2])
     return median_filter(top, 3)
 
+def chips(Z, top, c):      # small chips of stone go under, small holes in the sand's cover go away
+    for through in (True, False):
+        E = top - Z; L, _ = label((E > 0) == through); size = np.bincount(L.ravel()) * c * c; E = np.clip(np.where((L > 0) & (size[L] < CHIP), E + (.02 if through else -.02), 0), -LEAST, .12); Z = Z + gaussian_filter(maximum_filter(E, 3) if through else -maximum_filter(-E, 3), 1.2) * 1.2
+    return Z
+
 def bend(H, top, c):
     D = top - H; S = gaussian_filter(np.clip(D, -.2, .2), WIDE / c); w = gaussian_filter((1 - ease(*FLAT, abs(S - BANK))) * (1 - ease(*STEEP, np.hypot(*np.gradient(S, c)))), .03 / c)
     Z = H + gaussian_filter(np.where(D > -.45, np.clip(np.clip(D, -.45, .45) - S + BANK, -LEAST, MOST), 0) * w, .02 / c)
-    for through in (True, False):      # small chips of stone go under, small holes in the sand's cover go away
-        E = top - Z; L, _ = label((E > 0) == through); size = np.bincount(L.ravel()) * c * c; E = np.clip(np.where((L > 0) & (size[L] < CHIP), E + (.02 if through else -.02), 0), -LEAST, .12); Z = Z + gaussian_filter(maximum_filter(E, 3) if through else -maximum_filter(-E, 3), 1.2) * 1.2
-    return np.maximum(Z, H - LEAST)
+    Z = chips(np.maximum(Z, H - LEAST), top, c); k = int(.3 / c); a, b = np.mgrid[-k:k + 1, -k:k + 1]; cone = -np.hypot(a, b) * c * REST
+    wild = np.hypot(*np.gradient(gaussian_filter(H, .1 / c), c)) > .3      # the hill outside the cave's walls: its foot is not to run in over the floor
+    for _ in range(3): Z = np.maximum(Z, grey_dilation(np.where((Z - H > .004) & ~wild, Z, -99.), structure=cone))      # what was raised runs out in a toe as flat as sand lies
+    return np.maximum(chips(gaussian_filter(Z, .02 / c), top, c), H - LEAST)
 
 def line(H, top, c): e = (top - H) > 0; return ((e[1:] != e[:-1]).sum() + (e[:, 1:] != e[:, :-1]).sum()) * c
 

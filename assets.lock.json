@@ -34527,15 +34527,15 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "3d60744df35ea98cf9eeee6633749844",
-   "bytes": 2320349,
+   "md5": "420fa6face68af37343a0eca3c8bbd2d",
+   "bytes": 2355449,
    "store": "project files assets/world/canyons_r25/canyons.tar",
    "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "ddb96e669bc984ff702a8db0a184f649",
-   "bytes": 152353,
+   "md5": "5173f27b5b8e3458537041c215adc04b",
+   "bytes": 151892,
    "store": "project files assets/world/canyons_r25/canyons.tar",
    "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
