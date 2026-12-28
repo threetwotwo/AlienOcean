@@ -1,5 +1,6 @@
 ## Does the cockpit fit her body? (thread "Design and build the ships", 28 Dec 2026, Gary: "everything that can interact or be touch with her feels safe, ergonomic"): she sits in it, moves lever and stick over their whole way and reaches for every switch,
 ## and at each moment her skin and clothes are written out where they are, in the cabin's own frame. tools/small_sub/fit.py measures them against the forms the cabin is built from: where she touches, where she would bump, how her forearms lie.
+## BOARD=1: her way in instead, from the ring to the seat, every sixth tick (in00, in01, ...): does her pack find its window in the chair's back?
 ## OUT=dir   godot --headless --path . --fixed-fps 60 -s res://tools/ship_fit.gd      (AO_GIRL_BODY=girl)
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -7,7 +8,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 const ACTS := [["rest", 1.0, 0.0, 0.0, 0.0, 0.0, ""], ["ahead", 1.6, 1.0, 0.0, 0.0, 0.0, ""], ["back", 3.4, -1.0, 0.0, 0.0, 0.0, ""], ["left", 5.2, 0.5, -1.0, 0.0, 0.0, ""], ["right", 6.4, 0.5, 1.0, 0.0, 0.0, ""], ["climb", 7.6, 1.0, 0.0, -1.0, 1.0, ""],
 	["dive", 9.4, 1.0, 0.0, 1.0, -1.0, ""], ["lamps", 11.2, 0.0, 0.0, 0.0, 0.0, "lamps"], ["sonar", 13.2, 0.0, 0.0, 0.0, 0.0, "sonar"], ["call", 15.2, 0.0, 0.0, 0.0, 0.0, "call"]]
 const END := 17.2
-var g: GameRoot; var v: VesselRig; var t := 0.0; var on := false; var out := "/tmp/fit"; var i := 0; var asked := false; var said := {}
+var g: GameRoot; var v: VesselRig; var t := 0.0; var on := false; var out := "/tmp/fit"; var i := 0; var asked := false; var said := {}; var way := OS.get_environment("BOARD") != ""; var n := 0; var ticks := 0; var still := 0
 
 func _initialize() -> void:
 	if OS.get_environment("OUT") != "": out = OS.get_environment("OUT")
@@ -15,6 +16,7 @@ func _initialize() -> void:
 
 func _inp(_t: float):
 	var k = Packet.new()
+	if way: k.board_pressed = on and absf(t - 0.5) < 0.009; return k
 	if on and i < ACTS.size(): var a: Array = ACTS[i]; k.move = Vector2(0, a[2]); k.look = Vector2(a[3], a[4]); k.ascend = a[5] > 0.0; k.descend = a[5] < 0.0; k.descend_amount = maxf(-a[5], 0.0)
 	return k
 
@@ -22,8 +24,19 @@ func _physics_process(dt: float) -> bool:
 	if not g.ready_done: return false
 	if not on:
 		on = true; g.lagoon.find_child("StandInFloor", true, false).position.y = -60.0; g.world_root.floor_y = -60.0; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), Vector3(110, -20, 110)); g.add_child(v); g.register_plug(v)
+		if OS.get_environment("VIA") != "": v.rec.seats[0].via = JSON.parse_string(OS.get_environment("VIA"))      # another way round the chair, to try
+		if way: var at: Vector3 = v.frame() * Vector3(1.4, -0.4, 4.0); g.girl.body.motor.swimmer.set_pose(at, v.sub.yaw, 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0); return false
 		var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw
 	t += dt
+	if way:
+		var b = g.girl.body.motor.act
+		if b.kind == "aboard" and b.aboard.phase in ["enter", "seated"]:
+			if ticks % 6 == 0: _write("in%02d" % n); n += 1
+			ticks += 1
+			still += int(b.aboard.phase == "seated")
+			if still > 36: quit()
+		if t > 25.0: print("SHE NEVER SAT DOWN"); quit()
+		return false
 	while i + 1 < ACTS.size() and t >= ACTS[i + 1][1]: i += 1; asked = false
 	var act: Array = ACTS[i]; var till: float = ACTS[i + 1][1] if i + 1 < ACTS.size() else END
 	if act[6] != "":
