@@ -1,4 +1,4 @@
-// God rays 1.6.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.7.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -147,11 +147,11 @@ vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, ve
 	// near the sun's own direction water sends far more on (the forward peak, W_G). The glow leaves that light out, so a beam shows it on top, but a gap can only
 	// take its own share (x plain sun) of the glow that is there: with the peak on both sides a gap 10 % thin stood as a black hole near the sun
 	vec3 ahead = max(water_b * (1.0 - W_G * W_G) / (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * ct, 1e-4), 1.5)), side);
-	float share = god_beam_k.z, lift = 1.0, shade = sum.y - share * sum.z;
+	float share = god_beam_k.z, lift = 1.0, dim = 1.0, open = 0.0, shade = sum.y - share * sum.z;
 	if (reef_light_k.w >= 0.0) {      // the grid already holds the shade and the light thrown about, so only what the sun brings over it is a beam, and a gap between two beams goes no
 		// darker than the grid (it took the light thrown about in the First Cave as well: black bands beside the beams); the eye opens for both alike (place_lift)
 		float s = clamp(dot(here, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 1.0), k = min(reef_light_k.w * PLACE_WATER, 0.9);
-		lift = pow(s, -k / (1.0 - k)); shade = max(sum.y + min(sum.x, 0.0) - s / lift * sum.z, 0.0); sum.x = max(sum.x, 0.0);
+		lift = pow(s, -k / (1.0 - k)); dim = s / lift; open = k; shade = max(sum.y + min(sum.x, 0.0) - dim * sum.z, 0.0); sum.x = max(sum.x, 0.0);
 		// that light is the beam itself, straight from the sun, and the streaks in it are the waves' share of the same light: both have one strength. With the level's whole glow on the one and true
 		// strength on the other, a gap between the Coral Trees' branches stood as a smooth white cone 7.5 times too bright and no streak showed in it (27 Dec)
 		shade *= min(god_soft.w, 1.0);
@@ -160,7 +160,14 @@ vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, ve
 	// each edge read as a strip pasted on. A beam may keep less of it, and the gaps between two beams no more than the beams; a rock's shade takes from the glow that is drawn, so it keeps it all
 	// A level that names no share ("glow_beams" left out) gets beams of water's true strength: "glow" makes up for light scattered many times, which has lost its way, and a beam is light scattered
 	// once. With the gain on both, the beams under the Coral Trees (7.5) burned white patches onto the trunk that stands before the sun (27 Dec)
-	vec3 c = lift * sun * ((sum.x > 0.0 ? ahead * god_soft.w : side * min(god_soft.w, 1.0)) * sum.x + side * shade);
+	vec3 beam = (sum.x > 0.0 ? ahead * god_soft.w : side * min(god_soft.w, 1.0)) * sum.x + side * shade;
+	// The eye opens for the dark it sees, and where a beam stands it is not dark: it opens for the grid's light and the beam's together. Until 1.7.0 it opened as if the beam were not there: in the dark of
+	// the First Cave a strong beam got up to three times its light, all of it over the film's white, so it stood as an even tube with no streak in it. A faint ray over bright water keeps what it had
+	if (reef_light_k.w >= 0.0) {
+		float kw = max(god_loss.x - god_loss.y * dir.y, 0.04), way = (1.0 - exp(-kw * L)) / kw;      // the open water's own light on this way, whole: "clear" thins what is drawn of it, not what is there
+		lift = pow(min(dim + dot(beam, vec3(0.2126, 0.7152, 0.0722)) / max(dot(side, vec3(0.2126, 0.7152, 0.0722)) * way, 1e-9), 1.0), -open);
+	}
+	vec3 c = lift * sun * beam;
 	c += sun * max(water_b - water_silt.x, vec3(0.0)) * GOD_HAZE_SR * god_haze * sum.y * (1.0 - smoothstep(8.0, 20.0, water_eye_floor));
 	// the sums were weighed in green: the other colours by their own loss over the mean way
 	vec3 kt = w_c_obj() - w_kd_at(z0) * dir.y; if (dir.y > 1e-3) L = min(L, z0 / dir.y);

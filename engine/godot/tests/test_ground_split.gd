@@ -5,7 +5,8 @@
 ##   GS4 what is set on the material later reaches its smaller programs
 ##   GS5 the ground's pictures lie block compressed on the graphics card, but for the two that would lose too much (WorldTextures.KEEP)
 ##   GS6 a piece of plain sand with one steep mound is parted: at every level of detail the two parts hold its very triangles, and only those at the mound are drawn whole
-##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault takes every piece for a far one: GS3 must fail; --fault mound draws the mound's part as plain sand too: GS3 must fail
+##   GS7 the smaller programs are built when the sand is given over (all_kinds), one for all pieces: the first picture with them asks the driver for none
+##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault cold: not built ahead: GS7 must fail; --fault takes every piece for a far one: GS3 must fail; --fault mound draws the mound's part as plain sand too: GS3 must fail
 extends SceneTree
 
 var n := 0; var bad := 0; var wr: WorldRoot; var cam: Camera3D; var gs: GroundSplit; var mat: ShaderMaterial; var eyes := []; var at := 0; var whole: Image; var y := 0.0; var worst := 0.0; var off := 0.0; var lit := 0.0; var dark := 1.0
@@ -29,6 +30,9 @@ func _initialize() -> void:
 	root.size = Vector2i(960, 540); wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false; cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; wr.attach_camera(cam); cam.current = true; y = wr.water.level - 2.4
 	_go.call_deferred()
 
+var more := [0, 0, 0, 0]      # by a mesh coming in, a surface coming in, a thing drawn before its program was there, and beside the drawing
+static func _built() -> Array: return SlowNotes.KINDS.map(func(k): return RenderingServer.get_rendering_info(k))
+
 func _shot() -> Image:
 	for i in 6: await process_frame
 	if wr.under_quad: wr.under_quad.visible = false; wr.under_quad.layers = 0
@@ -51,6 +55,7 @@ func _go() -> void:
 	var b := SandBake.new(); await b.bake(root, Rect2(-16, -12, 32, 40))
 	for m in SandBake.grounds(lagoon, ground.shader): b.apply(m)
 	gs = GroundSplit.new(); gs.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(gs); gs.take(lagoon, ground.shader, b.box)
+	if not "cold" in OS.get_cmdline_user_args(): gs.all_kinds(FirstPicture.rest.bind(self))
 	_ok("GS1", gs.pieces.size() == 18, "%d of 20 pieces are plain sand (18 are; one is steep, one half rock)" % gs.pieces.size())
 	var now: Array = hill.mesh.get("_surfaces"); var same := now.size() == 2 and gs.parted == 1; var said := []
 	if same:
@@ -63,10 +68,10 @@ func _go() -> void:
 	Engine.time_scale = 0.0; wr.cortao_fx.enabled = false      # the water's light stands still, so two pictures can be laid on each other
 	for e in [[Vector3(0, 0.35, 2.0), Vector3(0.2, -0.75, -1)], [Vector3(-1, 1.3, 1.0), Vector3(0.1, -0.3, -1)], [Vector3(1, 0.6, -5), Vector3(-0.2, -0.5, -1)]]:
 		cam.look_at_from_position(Vector3(0, y, 0) + e[0], Vector3(0, y, 0) + e[0] + e[1])
-		hill.set_surface_override_material(1, mat); GroundSplit.ON = false; gs.pick(); whole = await _shot(); GroundSplit.ON = true; gs.pick()
+		hill.set_surface_override_material(1, mat); GroundSplit.ON = false; gs.pick(); whole = await _shot(); GroundSplit.ON = true; var built := _built(); gs.pick()
 		if "mound" in OS.get_cmdline_user_args(): hill.set_surface_override_material(1, gs.kind_of(mat, "near"))
-		if "--fault" in OS.get_cmdline_user_args() and not "mound" in OS.get_cmdline_user_args(): for p in gs.pieces: p[0].set_surface_override_material(p[1], gs.kind_of(p[3], "far"))
-		kinds.append(gs.stats()); var im := await _shot(); var o := 0
+		if "--fault" in OS.get_cmdline_user_args() and not "mound" in OS.get_cmdline_user_args() and not "cold" in OS.get_cmdline_user_args(): for p in gs.pieces: p[0].set_surface_override_material(p[1], gs.kind_of(p[3], "far"))
+		kinds.append(gs.stats()); var im := await _shot(); var o := 0; var after := _built(); for k in 4: more[k] += after[k] - built[k]
 		for yy in range(0, im.get_height(), 2): for x in range(0, im.get_width(), 2):
 			var p := im.get_pixel(x, yy); var q := whole.get_pixel(x, yy); var d := maxf(absf(p.r - q.r), maxf(absf(p.g - q.g), absf(p.b - q.b))) * 255.0; worst = maxf(worst, d); o += int(d > 1.5)
 		off = maxf(off, o * 4.0 / (im.get_width() * im.get_height()))
@@ -74,5 +79,6 @@ func _go() -> void:
 		at += 1
 	_ok("GS2", kinds.all(func(k): return k.whole == 0 and k.near > 0 and k.far > 0) and kinds[0].far != kinds[2].far, "drawn as %s" % [kinds])
 	_ok("GS3", worst <= 1.5 and dark > 0.05 and lit < 0.98, "from three places the furthest dot is %.1f of 255 away, %.4f of the dots over 1 (a dot of the sand: %.2f to %.2f)" % [worst, off, dark, lit])
+	_ok("GS7", more[0] + more[1] + more[2] == 0, "programs built when the pieces first change to their smaller ones: %s (the last number: beside the drawing, nothing waits for them)" % [more])
 	mat.set_shader_parameter("slope_k", 2.0); gs.same(); _ok("GS4", gs.kind_of(mat, "near").get_shader_parameter("slope_k") == 2.0 and gs.kind_of(mat, "far").get_shader_parameter("slope_k") == 2.0, "a later setting reaches both")
 	print("GROUND_SPLIT ", "ALL GREEN" if bad == 0 else "FAILURES"); quit(1 if bad else 0)
