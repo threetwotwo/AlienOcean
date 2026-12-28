@@ -8,16 +8,16 @@ from creature_maker import ao_style
 REC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'records', 'beryx_splendens.json')
 
 
-def paint(tmp_path, fin, style=None, web=0.5, marks=None):
-    """a tail painted as the record's `fin` says -> (its atlas picture's reader at(place in rays, up the ray), rays, the build's fin)"""
+def paint(tmp_path, fin, style=None, web=0.5, marks=None, key='caudal'):
+    """a tail (or another fin, key) painted as the record's `fin` says -> (its atlas picture's reader at(place in rays, up the ray), rays, the build's fin)"""
     from creature_maker.record import adapt
     from creature_maker.fins import build_fins
     from creature_maker.form import Form
     raw = json.load(open(REC)); raw['record'].setdefault('skin', {})['type'] = 'cycloid'
-    raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(dict(lab=[70, 10, 65], translucent=False, web=web), **fin)
+    raw['record']['paint'].setdefault('fins', {})[key.split('_')[0]] = dict(dict(lab=[70, 10, 65], translucent=False, web=web), **fin)
     if marks is not None: raw['record']['paint']['marks'] = marks
     p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); LK = copy.deepcopy(ao_style.profile('nemo')); LK['fin'].update(style or {}); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); LK['fin'].update(style or {}); rec['_look'] = LK
-    f = build_fins(Form(rec), rec, str(tmp_path), tris_left=0)['caudal']; A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGBA'), float)[::-1] / 255; n = len(A)
+    f = build_fins(Form(rec), rec, str(tmp_path), tris_left=0)[key]; A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGBA'), float)[::-1] / 255; n = len(A)
     uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); nr = f['rays']
     return (lambda s, t: A[int((v0 + t * (v1 - v0)) * n), (np.atleast_1d(u0 + np.asarray(s) / (nr - 1) * (u1 - u0)) * n).astype(int)]), nr, f
 

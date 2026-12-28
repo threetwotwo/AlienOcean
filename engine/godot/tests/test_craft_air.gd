@@ -30,7 +30,7 @@ func _physics_process(dt: float) -> bool:
 		var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated"); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw; g.bubbles.log_on = true
 	t += dt; var b: Bubbles = g.bubbles; var part := ""
 	for p in PARTS: if t > PARTS[p][0] and t < PARTS[p][1]: part = p
-	for k in ["atlas_froth", "atlas_bubbles", "ship_froth", "ship_bubbles", "tank"]:
+	for k in ["atlas_froth", "atlas_mist", "atlas_bubbles", "ship_froth", "ship_mist", "ship_bubbles", "tank"]:
 		var n: int = b.births.get(k, 0) - last.get(k, 0); last[k] = b.births.get(k, 0); var w: String = part + " " + k.get_slice("_", 0)
 		if part != "": sum[w] = sum.get(w, 0) + n
 	var mate_ = get_nodes_in_group("jets").filter(func(n: Node) -> bool: return n != v)[0]
