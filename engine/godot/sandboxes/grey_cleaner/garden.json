@@ -1,4 +1,0 @@
-{"_about": "A test copy of the calm garden: its five squirrelfish have a cleaner shrimp on a ledge in their shade (PASS.md). Not in the game before Gary's yes.",
-"base": "res://sandboxes/calm_garden/profile.json",
-"dwell": [{"mind": "clean", "species": "squirrelfish", "label": "Sabre squirrelfish", "count": 5, "seed": 1, "file": "res://sandboxes/grey_cleaner/garden_cleaner.json"},
- {"mind": "couple", "species": "moorish_idol", "label": "Moorish idol", "count": 2, "seed": 2, "file": "res://world_dress/calm_garden_idols.json"}]}

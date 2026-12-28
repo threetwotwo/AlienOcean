@@ -1,5 +1,5 @@
 # The cleaner at work (28 Dec 2026, ecosystem thread)
-Gary's find, 28 Dec 03:41Z: two morays in one hole, a tiny shrimp on their teeth and brow. "We may take some inspiration." Morays wait (03:45Z). First step: a squirrelfish of the calm garden's shade and a cleaner shrimp. A test copy of the garden; not in the game before Gary's yes.
+Gary's find, 28 Dec 03:41Z: two morays in one hole, a tiny shrimp on their teeth and brow. "We may take some inspiration." Morays wait (03:45Z). First step: a squirrelfish of the calm garden's shade and a cleaner shrimp. Tried in a test copy of the garden first; its place is now `world_dress/calm_garden_cleaner.json` (ledge, guest's place, and the shade's own places), in the garden's record under "dwell".
 
 Prior work: shade.gd (the squirrelfish), shell_animal.gd + cleaner_shrimp.gd (QxF5's), acting.gd "clean" (pose), drawn_skin.gd (the skin one sees). New: a shell animal that rides on a host (carry), the drawn skin of a swimming fish on the CPU (fish/fish_skin.gd), the act (core/m35_lives/clean.gd).
 
@@ -25,6 +25,6 @@ She near and calm: it goes on, nearer than a body length and a half it ends in g
 | K10 | cost | under 0.25 ms a tick over the shade alone |
 | K11 | she sees it from her way | the guest at least 120 px of 1920, nothing before head or ledge |
 
-## State, 28 Dec 07:40Z
-K2 to K9, K11 pass (tests/run_grey_cleaner.sh; the guest up to 275 px of 1920). K1 is judged by close pictures only, not measured point by point. K10 is not met on the cloud machine (.3 to .4 ms with other work beside it) and not timed on the Mac.
+## State, 28 Dec 08:20Z: in the calm garden (Gary's card, 08:06Z: "Yes, put it in")
+K2 to K9, K11 pass (tests/run_grey_cleaner.sh; the guest up to 275 px of 1920). K1 is judged by close pictures only, not measured point by point. K10: near her the fish and the shrimp take about .3 ms on the cloud machine, over the limit; farther off than 11 m the shrimp takes .003 (it works from 9 m on). Not timed on the Mac; AO_CLEANER=0 leaves the shrimp out for a comparison.
 The shrimp is the clear one (glass_shrimp, size .8, 5 to 6 cm; Gary's card 05:40Z "Yes, let it clean fish"). A blind critic on the film before this one: story 5, fish 5, shrimp 2 (it melted into the cheek; no answer from the fish; no ending). Since then: its spots and rim are plainer, it leaps in an arc and gathers itself first, the fish's eye follows it and the fish leans in, and each visit ends with the leap home.

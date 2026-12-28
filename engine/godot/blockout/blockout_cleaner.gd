@@ -5,7 +5,9 @@ extends Node3D
 const Drawn := preload("res://blockout/drawn_skin.gd")
 var mind; var school: FishSchool; var body: ShellAnimal; var skin: FishSkin; var relief: Drawn.Relief; var ledge := Vector3.ZERO; var up := Vector3.UP; var face := Vector3.RIGHT; var eye := Vector3(0, 1e6, 0); var her_v := 0.0
 var held := Transform3D(); var host := -1; var hx := 0.3; var pos := Vector3.ZERO; var n := Vector3.UP; var dir := Vector3.RIGHT; var _from := {}; var _was := -1; var slip := 0.0; var tick_ms := 0.0
-const NEAR := 9.0                         # m from her eye: under ten pixels: not drawn
+const NEAR := 9.0; const LET := 11.0                         # m from her eye: under ten pixels: not drawn, and its body does not work (once near it goes on out to LET, so that it does not flicker at the edge)
+var always := false                       # for tests: its body works whoever is near
+var off := OS.get_environment("AO_CLEANER") == "0"      # a speed test's switch: no shrimp, the fish go on
 
 func setup(mind_, school_: FishSchool, d: Dictionary, size := 0.68, kind := "glass_shrimp") -> void:
 	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
@@ -25,8 +27,11 @@ func _spot(i: int, q: Vector2, head: float) -> Dictionary:
 
 func tick(dt: float) -> void:
 	if body.skel == null or skin == null: return
-	var t0 := Time.get_ticks_usec(); body.visible = eye.distance_to(ledge) < NEAR
+	var t0 := Time.get_ticks_usec(); body.visible = not off and eye.distance_to(ledge) < (LET if body.visible else NEAR)
 	var S = mind.Shrimp; var s: int = mind.s; var g: int = mind.guest; school.held.clear(); if g >= 0: school.held[g] = 0.12 if mind.fish[g].state == mind.State.POSE else 0.5
+	if not body.visible and not always:      # the story goes on, its hop takes the time a hop takes; body and feet are found again where the story has them when she comes
+		if mind.hop_s <= 0.0: mind.hop_s = 1.2
+		_from = {"p": ledge, "n": up, "dir": face}; _was = s; host = -1; pos = ledge; n = up; dir = face; body.afloat = false; _stands.clear(); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; return
 	if s in [S.HOP, S.WALK, S.PICK] and g >= 0:
 		host = g; hx = mind.q.x; held = skin.frame(host, hx)
 	if s != _was and s in [S.HOP, S.HOME, S.LET_GO]: _from = {"p": pos, "n": n, "dir": dir}; if s != S.HOP: host = -1
