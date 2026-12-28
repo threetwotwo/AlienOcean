@@ -194,9 +194,9 @@ class Shrimp:
         s.add('clawa' + q, tube([a, lerp(a, b, .55) + [-.03, 0, .02], b], g['arm_r']), 10, 12, 'clawa' + q, 'limb', share=sh('clawa'), dens=.7, info=dict(key='great', j=0, span=(0., .46)))
         d = unit(w1 - w0); nrm = unit(side(g['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); hi_dir = np.cross(nrm, d) * sd; hi_dir = hi_dir if hi_dir[2] > 0 else -hi_dir; hi, lo = _fn(g['hi']), _fn(g['lo'])
         s.add('clawb' + q, tube([b - side([0, .04, 0], sd), m, w0 + d * .10], [.078, .095, .110, .100, .070], [.080, .115, .135, .120, .080], (0, 0, 1), 2.2, (.22, .25)), 14, 16, 'clawb' + q, 'limb', thin=.2, share=sh('clawb'), dens=.7, info=dict(key='great', j=1, span=(.16, .62)))
-        fields = marks([[(x * L, y) for x, y in p] for p in g['fields']], (-.3, -1., L + .3, 1.2)); r_ = np.random.default_rng(s.seed + (5 if sd > 0 else 9)); off = r_.normal(0, .012, 2); grow = r_.normal(0, .004) + g.get('grow', 0.)
+        fields = marks([[(x * L, y) for x, y in p] for p in g['fields']], (-.3, -1., L + .3, 1.2), soft=g.get('soft', .022)); r_ = np.random.default_rng(s.seed + (5 if sd > 0 else 9)); off = r_.normal(0, .012, 2); grow = r_.normal(0, .004) + g.get('grow', 0.)
         def deep(P):      # how deep inside a field of colour: the lines wander, on either side in their own way
-            wv = np.stack([noise(P * 2.6, s.seed + 31 + sd), noise(P * 2.6, s.seed + 41 + sd)], -1) * .045; x, y = (P - w0) @ d, (P - w0) @ hi_dir; return fields(x + off[0] + wv[..., 0], y + off[1] + wv[..., 1]) + grow
+            wv = np.stack([noise(P * 2.6, s.seed + 31 + sd), noise(P * 2.6, s.seed + 41 + sd)], -1) * g.get('wander', .045); x, y = (P - w0) @ d, (P - w0) @ hi_dir; return fields(x + off[0] + wv[..., 0], y + off[1] + wv[..., 1]) + grow
         run = lambda u: u + .05 * np.sin(2 * np.pi * u) * -1      # rows gather at the wrist and at the tip
         def flat(u, b, out=True):
             t = run(u); H, B = hi(t), -lo(t); k = np.sqrt(np.clip(1 - np.abs(2 * t - 1) ** 26, 0, 1)); y = lerp(B, H, (b + 1) / 2) * k
