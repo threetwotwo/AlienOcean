@@ -68,7 +68,7 @@ def spotted(Q, form, w, eye=None, hard=None):
 
 def roomy(P, Q, w, hard):
     """1 for each plate whose spot lies whole on shell: half a spot at a slit, a lip or a nostril is a smudge, so the next plate along gets it"""
-    soft = P[hard < 0.5]; return np.ones(len(Q)) if not len(soft) else (cKDTree(soft).query(Q)[0] > w.get('room', ROOM) * _along(w['size'], Q[:, 0])).astype(float)
+    soft = P[hard < 0.9]; return np.ones(len(Q)) if not len(soft) else (cKDTree(soft).query(Q)[0] > w.get('room', ROOM) * _along(w['size'], Q[:, 0])).astype(float)
 
 
 def read(P, Q, w, form, eye=None, hard=None):
