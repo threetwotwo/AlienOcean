@@ -4,6 +4,7 @@
 - What you will see: on the side towards the garden one tall calm face where a corner broke off, in place of small level blocks like brickwork; three large clean blocks at its foot; sand drifted against wall and blocks in place of a hard line.
 - `tools/blockout/wall_solid.py`: SCAR and BLOCKS on the garden's map, cut into and added to the wall's one field before it is skinned, so nothing is sewn on (open edges 0 and 0). It writes `<part>_fresh.f32`, for each point 0 = old rock ... 1 = fresh break, for the moss. `WALL_FIELD=<npz>` keeps the field, to try a story on it in seconds.
 - `tools/rock_cast/sand_bank.py` 0.8.9: `--wall <folder of raw parts>`: a wall gets its drift too. `sandboxes/calm_garden/canyon_foot.json` (new, named by the profile's "beside") holds it; 18 fallen stones there were lifted onto it.
+- `tools/rock_cast/rubble_gather.py` 0.1.0 (new): loose stones become heaps. No stone is taken away: the largest three of a heap grow into blocks, the small ones gather against them on the rock's side, all sit deeper in the sand. Used on the 150 stones between the first tall rock and the arch (`way_out.json`).
 - `AO_PARTS_OFF=ledges` leaves the Canyons' first walls out, `canyon_foot` their sand. `tests/test_way_out.py` counts every part's sand.
 
 ## 0.6.0-dev (28 Dec 2026, rock thread): three broken formations on the way to the Canyons; the whole way seen in grey

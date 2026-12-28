@@ -162,25 +162,28 @@ def fallen(F, lo, neck=.6, hold=.45, most=10., times=3):
 # The bare side's story (Gary, 28 Dec: "Kind of look too barren now. Needs some thing. Complexity. Visual cues. Stories."), on the garden's map: a corner came down. One calm pale face where it broke off, two or three large clean blocks at its foot, trailing round the corner to the
 # gap. "The old one was cleaner and have less artifacts": no slivers, no crumbs.
 SCAR = [((90.6, 28.8), (-.72, -.69), 1.9, .16, -11.2, 3.6), ((97.6, 25.2), (-.04, -1.0), 1.2, .10, -8.9, 3.4)]      # the break's two faces, each one joint of the rock, open to the side and to the top: where the old skin stood; which way it looks; m deep; how far it leans back; the bed it stands on; half as wide, m
-BLOCKS = [((91.8, 24.1), (3.5, 2.5, 1.9), 150, 24), ((89.2, 25.4), (2.1, 1.7, 1.3), 75, -31), ((95.0, 22.3), (1.7, 1.4, 1.0), 38, 27)]      # where; long, wide, high; turned; tipped
+BLOCKS = [((91.8, 24.1), (3.5, 2.5, 1.9), 150, 24), ((88.7, 25.3), (2.2, 1.5, 1.3), 112, -38), ((95.0, 22.3), (1.7, 1.4, 1.0), 38, 27)]      # where; long, wide, high; turned; tipped
+SHUT = [((97.9, 27.5), -5.15, .85)]      # a hollow that is closed: over the long dark one it was the eye to its mouth, and the wall's low end an animal's head; the long one stays, for fish. Where; m high; half as wide, m
 FRESH = np.array([.47, .375, .325])      # the inside of this rock: its own hue, lighter
 
 def blunt(q, r=.10): q = np.sort(np.asarray(q), 0); a, b = q[0], q[1]; h = np.clip(.5 + .5 * (b - a) / r, 0, 1); return a * h + b * (1 - h) - r * h * (1 - h)      # inside all of these faces, m; where two meet the edge is worn by a hand's width, not a knife
 
 def onto(g): at = sand(); O = [at(np.array([[0., 0, 0], [1, 0, 0]]), k) for k in (0, 1)]; c, s = O[0][1] - O[0][0], O[1][1] - O[1][0]; return np.array([c * (g[0] - O[0][0]) + s * (g[1] - O[1][0]), -s * (g[0] - O[0][0]) + c * (g[1] - O[1][0])])      # a place on the garden's map, on the wall's own axes
 
-def blocks(): return [(np.r_[onto(g), sand()(np.r_[onto(g), 0.][None])[0] + .28 * b[2]], .6 * b[0]) for g, b, _, _ in BLOCKS]      # they lie free of the wall: as small loose parts they would be swept out
+def blocks(): return [(np.r_[onto(g), sand()(np.r_[onto(g), 0.][None])[0] + .16 * b[2]], .6 * b[0]) for g, b, _, _ in BLOCKS]      # they lie free of the wall: as small loose parts they would be swept out
 
 def story(F, lo):
     """-> the field with it, and which points are a fresh break: 0 old skin ... 1 broken"""
     at = sand(); n = np.array(F.shape); back = onto; F = F.copy(); young = np.zeros(F.shape, 'f4')
     def near(g, z, R): m = np.r_[back(g), z]; a = np.clip(((m - R - lo) / FINE).astype(int), 0, n - 1); b = np.clip(((m + R - lo) / FINE).astype(int) + 1, 1, n); x = np.stack(np.meshgrid(*[lo[k] + FINE * np.arange(a[k], b[k]) for k in range(3)], indexing='ij'), -1).reshape(-1, 3); return tuple(slice(i, j) for i, j in zip(a, b)), np.c_[at(x, 0), at(x, 1), x[:, 2]]
     wavy = lambda g, w, k: np.array([vnoise(a / w, b / w, d / w, k) for a, b, d in g], 'f4')
+    for g0, z0, r in SHUT:
+        w, g = near(g0, z0, 2.5 * r); n1 = 2 * int(round(r / FINE)) + 1; full = gaussian_filter(minimum_filter(maximum_filter(F[w], n1), n1), 1.5); k = np.clip(2 - np.linalg.norm(g - np.r_[g0, z0], axis=1) / r, 0, 1).reshape(full.shape); F[w] += k * np.maximum(full - F[w], 0)
     for g0, look, deep, lean, low, half in SCAR:
         look = np.array(look) / np.hypot(*look); w, g = near(g0, low + 3., 7.); e = g[:, :2] - g0; out, along, z = e @ look, e @ [-look[1], look[0]], g[:, 2]
-        up = z - low; step = .5 * np.clip((along - .55 * up + .9) / .2, 0, 1); q = blunt([out + deep - step - lean * up, up + .16 * along - .08 * out, half + .30 * up - along, half - .42 * up + along], .14) + .05 * wavy(g, 1.1, 71); young[w] = np.maximum(young[w], np.clip(1.5 - np.abs(q) / .2, 0, 1).reshape(young[w].shape) * (F[w] > -.2)); F[w] = np.minimum(F[w].ravel(), -q).reshape(F[w].shape)      # its two sides lean the same way, as this rock's joints do, and one more joint steps the face (upright sides and one flat face made a garage door of it); it stands on a bed and is open above: a roof over it made a window of it
+        up = z - low; step = .5 * np.clip((along - .55 * up + .9) / .2, 0, 1); q = blunt([out + deep - step - lean * up, up + .16 * along - .08 * out, half + .30 * up - along + .5 * out, half - .42 * up + along + .9 * out], .22) + .05 * wavy(g, 1.1, 71); young[w] = np.maximum(young[w], np.clip(1.5 - np.abs(q) / .2, 0, 1).reshape(young[w].shape) * (F[w] > -.2)); F[w] = np.minimum(F[w].ravel(), -q).reshape(F[w].shape)      # its two sides lean the same way, as this rock's joints do, and one more joint steps the face (upright sides and one flat face made a garage door of it); the sides flare open (a side square to the face was a black slit with a jagged edge); it stands on a bed and is open above: a roof over it made a window of it
     for k, (g0, size, turn, tip) in enumerate(BLOCKS):
-        size = np.array(size); z = at(np.r_[back(g0), 0.][None])[0] + .28 * size[2]; w, g = near(g0, z, .9 * size[0]); a, b = np.radians(turn), np.radians(tip); e = g - np.r_[g0, z]; u = np.c_[np.cos(a) * e[:, 0] + np.sin(a) * e[:, 1], -np.sin(a) * e[:, 0] + np.cos(a) * e[:, 1], e[:, 2]]; u = np.c_[np.cos(b) * u[:, 0] + np.sin(b) * u[:, 2], u[:, 1], -np.sin(b) * u[:, 0] + np.cos(b) * u[:, 2]]; rng = np.random.default_rng(410 + k); f = []
+        size = np.array(size); z = at(np.r_[back(g0), 0.][None])[0] + .16 * size[2]; w, g = near(g0, z, .9 * size[0]); a, b = np.radians(turn), np.radians(tip); e = g - np.r_[g0, z]; u = np.c_[np.cos(a) * e[:, 0] + np.sin(a) * e[:, 1], -np.sin(a) * e[:, 0] + np.cos(a) * e[:, 1], e[:, 2]]; u = np.c_[np.cos(b) * u[:, 0] + np.sin(b) * u[:, 2], u[:, 1], -np.sin(b) * u[:, 0] + np.cos(b) * u[:, 2]]; rng = np.random.default_rng(410 + k); f = []
         for j in range(3):
             for sign in (1, -1): m = np.eye(3)[j] * sign + rng.normal(size=3) * .17; m /= np.linalg.norm(m); f.append(size[j] / 2 - u @ m)      # six faces, none square to another
         for _ in range(3): m = rng.normal(size=3); m[2] = abs(m[2]); m /= np.linalg.norm(m); f.append((np.abs(m) * size).sum() / 2 * rng.uniform(.52, .68) - u @ m)      # three corners broken off flat
