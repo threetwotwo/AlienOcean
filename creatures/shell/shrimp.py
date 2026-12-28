@@ -16,6 +16,9 @@ def rim(n, a=.40, sides=(-1, 1)):
     m = max(n // 5, 3); u = np.linspace(a, .975, (n - m) // max(len(sides), 1)); return np.concatenate([u] * len(sides) + [np.full(m, .985)]), np.concatenate([np.full(len(u), float(q)) for q in sides] + [np.linspace(-.85, .85, m)])
 THORNS = lambda t, at: sum(a * (.5 + .5 * np.cos(np.pi * np.clip((t - c) / w, -1, 1))) for c, w, a in at)
 def side(p, sd): return A(p, float) * [1, sd, 1]
+def lean(P, by, back=False):
+    """the whole body turned nose up over standing feet: by = (degrees, x, z of the point it turns about); back = from the world into the body's own frame"""
+    a = np.deg2rad(by[0]) * (-1 if back else 1); o = A([by[1], 0, by[2]], float); P = A(P, float) - o; return np.stack([P[..., 0] * np.cos(a) - P[..., 2] * np.sin(a), P[..., 1], P[..., 0] * np.sin(a) + P[..., 2] * np.cos(a)], -1) + o
 
 GLASS = lambda u, v, P: .10 + .55 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .38, .62)      # the flanks let light through, the painted back does not
 
@@ -67,6 +70,18 @@ class Shrimp:
             return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (.055 if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
         return mid
 
+    def mass(s, w):
+        """the soft body as one skin that fills the shell from a closed face to the tail: every cross section is the shell's own, a little smaller; in front it ends along the slope of the shell's front edge. -> f(u, v), where each tail plate begins (u)"""
+        k = w['fill']; a = np.deg2rad(s.r['carapace']['round']); wid = s.r['carapace'].get('widest', .52); st = []
+        for x, z, wide, roof in w['front']: t = float(s.T(min(x, 1.04))) - roof; st.append(((x, t), (x, z), wide if wide else float(s.W(x)) * k, 0))
+        for x in (.50, .34, .18, .04): t, h = float(s.T(x)), float(s.H(x)); st.append(((x, t - (t - h) * (1 - k) * .6), (x, h + (t - h) * (1 - k) * w.get('low', .6)), float(s.W(x)) * k, 0))
+        for i in w.get('tail', (.35, 1, 1.6, 2.2, 3, 4, 5, 5.7)): t, h = s.tT(i), s.tB(i); st.append((tuple(t + (h - t) * (1 - k) * .6), tuple(h + (t - h) * (1 - k) * w.get('low', .6) * (1 + .5 * (i > 4))), float(s.tW(i)) * k, i))
+        T, B, W = (A([q[j] for q in st], float) for j in range(3)); g = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff((T + B) / 2, axis=0), axis=1), .06))]); g /= g[-1]; fT, fB, fW = PchipInterpolator(g, T), PchipInterpolator(g, B), PchipInterpolator(g, W)
+        def f(u, v):
+            e = 2 / lerp(w.get('blunt', 2.9), 2.15, ss(u, .10, .34)); q = v * 2 * np.pi; c, n = np.cos(q), np.sin(q); c, n = np.sign(c) * np.abs(c) ** e, np.sign(n) * np.abs(n) ** e; end = np.sqrt(np.clip(1 - (1 - np.clip(u / .05, 0, 1)) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (1 - np.clip((1 - u) / .06, 0, 1)) ** 2, 0, 1)); T, B = fT(u), fB(u); C = lerp(T, B, .5)
+            P = C + np.where((n >= 0)[..., None], (T - C) * n[..., None], (C - B) * n[..., None]) * end[..., None]; return np.stack([P[..., 0], fW(u) * c * end, P[..., 1]], -1)
+        return f, [0.] + [float(np.interp(i, [q[3] for q in st if q[3]] , [g[j] for j, q in enumerate(st) if q[3]])) for i in range(6)]
+
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
     def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, plain=False, form=None, **k):
         q = '_l' if sd > 0 else '_r'; pts = [side(p, sd) for p in pts]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); n_ = len(radii)
@@ -90,6 +105,12 @@ class Shrimp:
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
         kn = [(j / n) ** 1.25 for j in range(n)]; s.add(name + q, tube(c, lambda t: r * (.13 + .87 * (1 - t) ** s.r.get('thread', 1.0)) * (1 + .35 * np.exp(-(t / .012) ** 2)), None, (0, .3, 1), 2., (.004, .01)), rows, 6, (['%s%d%s' % (name, j + 1, q) for j in range(n)], kn), part, thin=.35, share=share, dens=.22, least=(10, 3), clear='rod', info=dict(long=c.length))
 
+    def stalk(s, names, sd, pts, radii, part, first, joints, rows=30, share=None, **k):
+        """a feeler's thick root as ONE skin over its joints (pieces pushed into one another show as a row of cups when one looks along them); a shallow groove at every joint"""
+        q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in pts]); g = np.linspace(0, 1, 400); at = [float(g[np.argmin(np.linalg.norm(c(g) - side(p, sd), axis=1))]) for p in joints]
+        for j, n in enumerate(names): s.bone(n + q, first if j == 0 else names[j - 1] + q, side(joints[j], sd))
+        s.add(names[0] + q, tube(c, radii, None, (0, 0, 1), 2., (.10, .06), lambda u, a: 1 - sum(.10 * np.exp(-((u - x) / .014) ** 2) - .05 * np.exp(-((u - x + .035) / .022) ** 2) for x in at[1:])), rows, 16, ([n + q for n in names], [0.] + at[1:]), part, share=share, thin=.25, clear='rod', info=dict(joints=at[1:], span=A([0., 1.])), **k)
+
     def make(s):
         r = s.r; hairy = r.get('hairy', 1.); add, bone = s.add, s.bone; bone('root', None, (0, 0, 0)); chest = r.get('chest', [.35, 1.30]); bone('thorax', 'root', (chest[0], 0, chest[1])); car = s.carapace(); rings = [s.ring(i) for i in range(6)]; P3 = lambda q: A([q[0], 0, q[1]]); clear = r.get('clear', True); s.plates = [car] + rings
         for i in range(6): p = lerp(s.tT(i), s.tC(i), .75); bone('a%d' % (i + 1), 'a%d' % i if i else 'thorax', P3(p))
@@ -98,6 +119,7 @@ class Shrimp:
         stat = [(x, float(lerp(s.T(x), s.H(x), .52)), float(s.W(x) * face(x)) * .84, float((s.T(x) - s.H(x)) * face(x)) * (.45 if x > .3 else .39) * fat) for x in hx] + [(*s.tC(i), float(s.tW(i)) * .80, float(np.linalg.norm(s.tT(i) - s.tB(i))) * (.44 if i > 2 else .39) * fat) for i in range(1, 7)]; stat = A(stat); cc = curve(np.stack([stat[:, 0], 0 * stat[:, 0], stat[:, 1]], -1)); tt = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stat[:, :2], axis=0), axis=1))]); tt /= tt[-1]
         names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3, dens=.45, clear=clear) if not gl else None
         for w in r.get('organs', []):      # what one sees through a body of glass: true bodies in it, so that they shift behind the shell as one goes round
+            if 'fill' in w: f_, kn_ = s.mass(w); add('organ' + w['name'], f_, int(w.get('rows', 60)), 30, (names, kn_), 'organ', thin=.8, clear='rod', soft='cloud', dens=.75, info=dict(what=w['name'])); continue
             c = curve(w['line']); lo = w.get('bone', 'thorax'); add('organ' + w['name'], tube(c, w['r'], w.get('tall') or [q_ * w.get('high', 1.) for q_ in w['r']], (0, 0, 1), 2., (.2, .2)), int(w.get('rows', 16)), 14, (names, [0.] + [float(np.clip((A(s.B[n][1])[0] - w['line'][0][0]) / (w['line'][-1][0] - w['line'][0][0] + 1e-9), 0, 1)) for n in names[1:]]) if w.get('long') else lo, 'organ', thin=.8, clear='rod', soft='cloud', dens=.6, info=dict(what=w['name']))
         add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(chest[0] + .05, 0, chest[1])), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12 if not gl else .3, clear=clear, soft=gl)
         for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14 if not gl else .3, clear=clear, soft=gl, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > (1 if r['tail'].get('second_over', True) else 0) else .115 if i == 0 else -1., .845 if i == 0 and r['tail'].get('second_over', True) else 2.)))
@@ -122,14 +144,17 @@ class Shrimp:
             stalk = lambda t, rr=rr, h=h: rr * lerp(*r['eye'].get('stalk', (.40, .66)), ss(t, .3 * h, h + .1)); add('eye' + q, tube([e0, lerp(e0, e1, .5), e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, 'eye' + q, 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), ball=(e1, d), info=dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full))
             # first feelers: three pieces, two whips and a short third
             f = r['antennule']; rad = f['r']; nm = ['feeler', 'feelerb', 'feelerc']
-            for j, n, fn, span, L, _ in s.limb('feeler', sd, nm, f['line'], [(rad[j], rad[j + 1]) for j in range(3)], 'feeler', knot=f.get('knot', 1.20)): add(n, fn, (14, 8, 8)[j], 14, n, 'feeler', share=sh(nm[j]), thin=.25, clear='rod', info=dict(span=A(span) / L))
+            if f.get('smooth'): s.stalk(nm, sd, f['line'], rad, 'feeler', 'thorax', f['line'][:3], share=sh('feeler'))
+            for j, n, fn, span, L, _ in () if f.get('smooth') else s.limb('feeler', sd, nm, f['line'], [(rad[j], rad[j + 1]) for j in range(3)], 'feeler', knot=f.get('knot', 1.20)): add(n, fn, (14, 8, 8)[j], 14, n, 'feeler', share=sh(nm[j]), thin=.25, clear='rod', info=dict(span=A(span) / L))
             for j, w in enumerate(f['whips']): s.whip('whip%s' % 'abc'[j], sd, w['line'], w['r'], 'whip', 'feelerc' + q, 5 if j < 2 else 2, sh('whip%s' % 'abc'[j]), 48 if j < 2 else 12)
             if 'flap' in f:      # the outer whip of some is a painted flag
                 w = f['flap']; bone('flap' + q, 'feelerc' + q, side(w['line'][0], sd)); add('flap' + q, sheet(leaf([side(p, sd) for p in w['line']], side(w['across'], sd), w['lo'], w['hi'], camber=[0, .01, .05, .06, .02], curl=lambda t, sd=sd, w=w: sd * lerp(*w['curl'], t)), lambda u, b: lerp(.022, .009, ss(u, .2, .5)), 12, 8), 28, 20, 'flap' + q, 'flap', thin=lambda u, v, P: .3 + .5 * ss(u, .3, .6), share=sh('flap'), dens=1.1, least=(7, 6))
             # second feelers: foot, broad scale with its thorn, stem, the longest whip
-            f = r['antenna']; a, b = (side(p, sd) for p in f['foot']); bone('horn' + q, 'thorax', a); add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], A(f.get('foot_r', [f.get('thick', 1.) * q_ for q_ in (.055, .064, .062, .054)])), ends=(.3, .3)), *((16, 28) if 'foot_r' in f else (12, 20)), 'horn' + q, 'horn', share=sh('hornfoot'), dens=1.5 if 'foot_r' in f else .8, clear='rod')
+            f = r['antenna']; a, b = (side(p, sd) for p in f['foot'][::len(f['foot']) - 1]); bone('horn' + q, 'thorax', a)
+            if f.get('smooth'): s.stalk(['horn', 'hornb', 'hornc'], sd, f['foot'] + f['stem'][1:], f['foot_r'], 'horn', 'thorax', [f['foot'][0], *f['stem'][:2]], share=sh('horn'), dens=1.4)
+            else: add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], A(f.get('foot_r', [f.get('thick', 1.) * q_ for q_ in (.055, .064, .062, .054)])), ends=(.3, .3)), *((16, 28) if 'foot_r' in f else (12, 20)), 'horn' + q, 'horn', share=sh('hornfoot'), dens=1.5 if 'foot_r' in f else .8, clear='rod')
             c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); bl = leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02); s.fringe('hairscale' + q, 'scale' + q, bl, *rim(int(44 * hairy), .30, (-sd,)), .048, lean=bl.curve.d(.8)); add('scale' + q, sheet(bl, lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5), clear='plate', soft=gl, info=dict(sd=sd))
-            for j, n, fn, span, L, _ in s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [tuple(f.get('thick', 1.) * q_ for q_ in p_) for p_ in ((.044, .043), (.040, .030))], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8, clear='rod')
+            for j, n, fn, span, L, _ in () if f.get('smooth') else s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [tuple(f.get('thick', 1.) * q_ for q_ in p_) for p_ in ((.044, .043), (.040, .030))], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8, clear='rod')
             s.whip('whipd', sd, f['whip']['line'], f['whip']['r'], 'whip', 'hornc' + q, 6, sh('whipd'), 64)
             # mouth: folded palps
             for j, w in enumerate(r['mouth']):
@@ -141,6 +166,7 @@ class Shrimp:
             # limbs: walking pairs carry their names for the gait; pincers get a second finger
             for key, l in r['limbs'].items():
                 nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]
+                if 'lean' in r and key[:3] == 'leg': pts = pts[:1] + [lean(p, r['lean'], True) for p in pts[1:]]      # (written where they stand in the world)
                 if key[:3] == 'leg': j_ = s.rng.normal(0, .045, 2); pts[3] = pts[3] + [*j_, 0]; pts[4] = pts[4] + [*j_, 0]
                 for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key, stout=bool(l.get('stout')), bend=l.get('bend', .045), knot=l.get('knot', 1.20), square=l.get('square', 2.)):
                     own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.5, .6, .65, .75)[j], dens=.8, least=(3, 4), clear='rod', info=dict(key=key, j=j, span=A(span) / L, beads=beads))
@@ -184,11 +210,12 @@ def main(kind=None):
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
     if not a.shape and rec.get('clear', True): png(a.out + '/inside.png', s.inside(), True); pics.append(a.out + '/inside.png')
+    tilt = (lambda P: lean(P, rec['lean'])) if 'lean' in rec else (lambda P: P); s.B = {n: (par, tuple(tilt(A(at)) if par is not None else A(at))) for n, (par, at) in s.B.items()}
     sizes = []; size = rec['unit_m']; down = A([0, 0, rec.get('ground', 0.)]); s.B = {n: (par, tuple(A(at) - down * (par is not None))) for n, (par, at) in s.B.items()}      # (ground: how high the photograph's animal has the ground under it here: a body that sits lower on its legs)
     for l, k in enumerate(rec.get('levels', (1.25, 2.6, 5.))):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F[~m[9][F[:, 0]]] if rec.get('glass') else F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        m = (V - down, *m[1:]); ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'flesh_k', 'stain', 'clearness', 'rough', 'dense', 'coat') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        m = (tilt(V) - down, *m[1:4], tilt(No) - tilt(0 * No), *m[5:]); ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'flesh_k', 'stain', 'clearness', 'rough', 'dense', 'coat') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()

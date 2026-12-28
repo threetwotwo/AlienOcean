@@ -295,6 +295,10 @@ func _rod_list() -> void:
 		for p in own:
 			var off := (p - ax * p.dot(ax)).length(); wide += off
 			if p.dot(ax) > 0.6 * end.length(): tip += off; n_tip += 1
+		if b.begins_with("fan"):      # a blade is broad: two rods side by side that part toward its tip (as one, the tail's shade was a fork)
+			var sd := Vector3.ZERO; for p in own: var off := p - ax * p.dot(ax); if off.length_squared() > sd.length_squared(): sd = off
+			var half := sd.length(); sd = sd.normalized(); for k in [-1.0, 1.0]: _rods.append([id[b], sd * half * 0.12 * k + ax * half * 0.4, ax * (end.length() - half * 0.55) + sd * half * 0.46 * k, half * 0.50, 1.0])
+			continue
 		wide /= own.size(); _rods.append([id[b], Vector3.ZERO, end, lerpf(wide, minf(wide, tip / maxi(n_tip, 1)), 0.6) * 0.9, 1.0])      # (a claw runs out to a point: as thick as its root its shadow was a hard dash beside the toe)
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
@@ -315,14 +319,16 @@ func _slices(bone: int, own: PackedVector3Array) -> bool:
 		var half := (hi - lo) * 0.5; var broad := a if half.x > half.y else b; var rad := minf(half.x, half.y); var c := Vector3.ZERO; c[k] = clampf(mid, at + rad, at + long - rad); c[a] = (lo.x + hi.x) * 0.5; c[b] = (lo.y + hi.y) * 0.5
 		var way := Vector3.ZERO; way[broad] = maxf(half.x, half.y) - rad; found.append([bone, c - way, c + way, rad, 1.0])
 	_rods.append_array(found); return true
-## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
+## every bone's own skin at rest, in that bone's frame, from the coarsest mesh: all it has there, a clear shell and the soft body in it too (they are a surface of their own: left out, the body threw a row of stripes for a shadow)
 func _skin_of() -> Dictionary:
-	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
-	for i in v.size():
-		var b := 0; for k in n: if w[i * n + k] > w[i * n + b]: b = k
-		var j := mi.skin.get_bind_bone(bones[i * n + b]); var name_ := skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(bones[i * n + b]))
-		if not o.has(name_): o[name_] = PackedVector3Array()
-		o[name_].append(v[i] - (rest[name_] as Vector3))
+	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var o := {}
+	for srf in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(srf); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size()
+		for i in v.size():
+			var b := 0; for k in n: if w[i * n + k] > w[i * n + b]: b = k
+			var j := mi.skin.get_bind_bone(bones[i * n + b]); var name_ := skel.get_bone_name(j) if j >= 0 else String(mi.skin.get_bind_name(bones[i * n + b]))
+			if not o.has(name_): o[name_] = PackedVector3Array()
+			o[name_].append(v[i] - (rest[name_] as Vector3))
 	return o
 static func _frame(d: Vector3, n: Vector3) -> Basis: d = d.normalized(); var m := (n - d * n.dot(d)).normalized(); return Basis(d, m, d.cross(m))
 
