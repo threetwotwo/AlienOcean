@@ -42,11 +42,24 @@ func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
 	k = feed.lit; _since += dt
 	if _vp.size != SHAPE: _vp.size = SHAPE
 	if not feed.live or not in_view:
+		at = Vector3.INF; for e in _reefs: e.shut()
 		if _sun.visible and _since > 0.1: _off()
 		return
-	if _since < 1.0 / RATE - 0.001 or Engine.get_frames_drawn() - _frame < 2: return
-	_since = 0.0; _frame = Engine.get_frames_drawn(); _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide, SHAPE); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
+	if _since < 1.0 / RATE - 0.001 or Engine.get_process_frames() - _frame < 2: return
+	_since = 0.0; _frame = Engine.get_process_frames(); _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide, SHAPE); _reef(feed.wide); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
+## What stands round him is chosen for him: the reef's corals for his place, the sand in pieces (SandTiles reads `at`), no spray.
+static var at := Vector3.INF
+var _reefs: Array[ReefSecondEye] = []; var _looked := 0.0
+func _reef(wide: float) -> void:
+	at = _cam.global_position; _cam.cull_mask &= ~(1 << (SeaFloorMap.HERS_LAYER - 1)); _vp.mesh_lod_threshold = LOD
+	if _looked == 0.0 or Time.get_ticks_msec() - _looked > 5000.0:      # (cells come and go with the places)
+		_looked = Time.get_ticks_msec(); _reefs = _reefs.filter(func(e): return is_instance_valid(e.cell)); var had := _reefs.map(func(e): return e.cell)
+		for c: ReefCell in get_tree().root.find_children("*", "ReefCell", true, false): if not c in had: _reefs.append(ReefSecondEye.new(c))
+	var h := tan(deg_to_rad(wide) * 0.5); for e in _reefs: e.look(_cam.global_transform, h * SHAPE.y / SHAPE.x, h, SHAPE.y)
+static var LOD := 5.0           # pixels a mesh with levels of its own may be off (28 Dec, the garden drawn at 1.5, 3 and 5: no difference to be seen, 438, 379 and 289 thousand triangles)
+
+func _exit_tree() -> void: at = Vector3.INF; for e in _reefs: e.shut()
 func _off() -> void:
 	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_fov = WIDE; _open = 0.0
