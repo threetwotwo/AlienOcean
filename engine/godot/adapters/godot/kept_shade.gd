@@ -69,7 +69,13 @@ func _init(l: DirectionalLight3D = null) -> void:
 ## A place that is built: what under it throws a shadow and stands still is kept from now on
 static func take(root: Node) -> void:
 	if not root.is_inside_tree(): return
-	for k in root.get_tree().get_nodes_in_group(&"kept_shade"): k._roots.append(root); k._dirty = true
+	for k in root.get_tree().get_nodes_in_group(&"kept_shade"):
+		k._roots.append(root); k._dirty = true
+		if not root.get_tree().node_added.is_connected(k._came): root.get_tree().node_added.connect(k._came)
+
+var _known := {}; var _new := []      # what is kept already (instance ids); what came into the tree since
+func _came(n: Node) -> void:
+	if ON and n is GeometryInstance3D: _new.append(weakref(n))
 
 func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
 func _exit_tree() -> void: _drop(); _off()
@@ -96,7 +102,7 @@ func _camera(px: int) -> Array:
 
 func _drop() -> void:
 	for r in _rids: RenderingServer.free_rid(r)
-	_rids.clear(); _mms.clear(); _things.clear(); casters = 0; sways = 0
+	_rids.clear(); _mms.clear(); _things.clear(); _known.clear(); casters = 0; sways = 0
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
@@ -107,11 +113,11 @@ func _notification(what: int) -> void:
 # ---- what throws
 
 func _gather() -> void:
-	_drop(); _dirty = false
+	_drop(); _dirty = false; _new.clear()
 	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
 	for r: Node in _roots:
 		for n in r.find_children("*", "GeometryInstance3D", true, false): _node(n)
-		for c in r.find_children("*", "ReefCell", true, false): _corals(c)
+		for c in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; _corals(c)
 	print("KEPT SHADE: %d throw their shade and stand still, %d sway" % [casters, sways])
 
 func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
@@ -121,7 +127,7 @@ func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
 
 const ALL := 15
 func _node(g: GeometryInstance3D) -> void:
-	if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
+	if _known.has(g.get_instance_id()) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
 	var base_ := RID(); var mesh: Mesh = null
 	if g is MeshInstance3D and g.mesh != null: base_ = g.mesh.get_rid(); mesh = g.mesh
 	elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null: base_ = g.multimesh.get_rid(); mesh = g.multimesh.mesh
@@ -133,7 +139,7 @@ func _node(g: GeometryInstance3D) -> void:
 	if g is MeshInstance3D and g.skin == null and own != null and moves: for p in RenderingServer.instance_geometry_get_shader_parameter_list(g.get_instance()): RenderingServer.instance_geometry_set_shader_parameter(q, p.name, RenderingServer.instance_geometry_get_shader_parameter(g.get_instance(), p.name))
 	if moves: sways += 1
 	else: casters += 1
-	_things.append([g, q, g.global_transform, g.global_transform * g.get_aabb(), true])
+	_known[g.get_instance_id()] = true; _things.append([g, q, g.global_transform, g.global_transform * g.get_aabb(), true])
 
 static var _two: Array = []
 static func _plain(both: bool) -> ShaderMaterial:
@@ -263,14 +269,20 @@ func _tell() -> void:
 	now = [Vector4(u.x, u.y, u.z, base), Vector4(v.x, v.y, v.z, 1.0 if on else 0.0), Vector4(t.x, t.y, t.z, tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)), box(0), box(1), box(2), box(3), Vector4(_sway_at.x, _sway_at.y, _sway_at.z, light.shadow_opacity)]
 	for i in now.size(): RenderingServer.global_shader_parameter_set(["kept_u", "kept_v", "kept_t", "kept_a", "kept_b", "kept_c", "kept_d", "kept_s"][i], now[i])
 
-## A stone that was moved, shown or hidden: its tiles, where it was and where it is, are drawn again
+## A stone that was moved, shown, hidden or taken away, and one that came: its tiles, where it was and where it is, are drawn again
 func _moved() -> void:
-	for q in _things:
-		if not is_instance_valid(q[0]): _dirty = true; return
+	for i in range(_things.size() - 1, -1, -1):
+		var q: Array = _things[i]
+		if not is_instance_valid(q[0]): _again(q[3]); RenderingServer.free_rid(q[1]); _rids.erase(q[1]); _things.remove_at(i); continue
 		var g: GeometryInstance3D = q[0]; var seen := g.is_visible_in_tree()
-		if g.global_transform == q[2] and seen == q[4]: continue
-		RenderingServer.instance_set_visible(q[1], seen); q[4] = seen
-		var to := g.global_transform * g.get_aabb(); RenderingServer.instance_set_transform(q[1], g.global_transform); _again(q[3]); _again(to); q[2] = g.global_transform; q[3] = to
+		if not seen and not q[4]: continue
+		if seen and q[4] and g.global_transform == q[2]: continue
+		RenderingServer.instance_set_visible(q[1], seen); q[4] = seen; _again(q[3])
+		if seen: var to := g.global_transform * g.get_aabb(); RenderingServer.instance_set_transform(q[1], g.global_transform); _again(to); q[2] = g.global_transform; q[3] = to
+	for w: WeakRef in _new:
+		var g = w.get_ref(); if g == null or not g.is_inside_tree() or not _roots.any(func(r): return is_instance_valid(r) and r.is_ancestor_of(g)): continue
+		var n := _things.size(); _node(g); if _things.size() > n: _again(_things[n][3])
+	_new.clear()
 
 func _again(b: AABB) -> void:
 	var lo := Vector2(1e9, 1e9); var hi := -lo

@@ -3,6 +3,7 @@
 ##   KS2 while she stands still nothing is drawn, and Godot's shadow map is off
 ##   KS3 she swims 5 m/s at 30 pictures a second: no picture draws more than WORKERS tiles, the finest ring never ends nearer than 1 m from her, the next one never nearer than 6 m
 ##   KS4 a stone that is moved takes its shadow along within 2 seconds, and only the tiles it touches are drawn again
+##   KS7 a stone that comes later throws its shade as well, one that goes takes it away
 ##   KS5 the sun turns: until the new shade is ready Godot's own serves, afterwards the kept one again, and it is the new one
 ##   KS6 the switch: off = Godot's shadow map, and what the materials are told is "nothing kept"
 ## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail)
@@ -63,6 +64,9 @@ func _go() -> void:
 	cam.look_at_from_position(eyes[0][0], eyes[0][1]); await _frames(2); await _ready_now(); if fault == "still": ks._things.clear()
 	d0 = ks.drawn; stone.position += Vector3(2.2, 0.0, 0.9); await _frames(60); var tiles := ks.drawn - d0; var now := await _shot("ks4_kept"); await _godot(); var was := await _shot("ks4_godot"); var dif := _apart(was, now)
 	_ok("KS4", dif.x < 2.0 and dif.y < 1.5 and tiles > 0 and tiles < 120, "a stone moved 2.4 m: %d tiles drawn again, mean %.2f, %.2f %% over 40" % [tiles, dif.x, dif.y])
+	# KS7
+	KeptShade.ON = true; await _frames(2); await _ready_now(); stone.free(); _stone(Vector3(1.2, 0.8, 0.6), Vector3(-1.6, y + 0.7, -2.6), place, mat); await _frames(40); now = await _shot("ks7_kept"); await _godot(); was = await _shot("ks7_godot"); dif = _apart(was, now)
+	_ok("KS7", dif.x < 2.0 and dif.y < 1.5, "one stone gone, one come: mean %.2f, %.2f %% over 40" % [dif.x, dif.y])
 	# KS5
 	KeptShade.ON = true; await _frames(2); await _ready_now(); if fault == "turn": ks.set_process(false)
 	wr.hours = 16.0; wr.apply(cam.position.y); await _frames(2); var between := wr.light.shadow_enabled; var k := await _ready_now(); now = await _shot("ks5_kept"); ks.set_process(true); await _godot(); was = await _shot("ks5_godot"); dif = _apart(was, now)
