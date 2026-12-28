@@ -38313,6 +38313,321 @@
    "built_by": "tools/reef/kit/hero_shelf.py 0.3.0, hero_plate.py + hero_export.py 0.5.0 + hero_far.py (big corals, 27 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v297.glb",
+   "md5": "6e74534f49637b5e3a15b3ae07f610e0",
+   "bytes": 700908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v297_l1.glb",
+   "md5": "cc6958984043c2692b7010bb10afafcf",
+   "bytes": 273184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v297_l2.glb",
+   "md5": "34142ff373d44ae50d58646ddc5a2676",
+   "bytes": 171808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v297_l3.glb",
+   "md5": "f9ce8bbb19d34504b2449f82d05984ed",
+   "bytes": 43452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a1_pink_v297_l4.glb",
+   "md5": "c969c7850571946f8422543fb4223bce",
+   "bytes": 23568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v297.glb",
+   "md5": "e70616b0e744431bb8272c4f84d716a8",
+   "bytes": 674952,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v297_l1.glb",
+   "md5": "060583399d8a7d6eb3158505e6d9df17",
+   "bytes": 200032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v297_l2.glb",
+   "md5": "391f8afbbe9863d110dc0278ef728ffb",
+   "bytes": 127312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v297_l3.glb",
+   "md5": "e8ba8b25408cdec84b944323d15b1e7f",
+   "bytes": 34844,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a2_pink_v297_l4.glb",
+   "md5": "3bc394dfa69d891a9b9aa27c4016186f",
+   "bytes": 20024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v297.glb",
+   "md5": "db34e045b64eaed68e466ee1efbec5e3",
+   "bytes": 680544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v297_l1.glb",
+   "md5": "31f982804facdcf499d8c0488d6af4f3",
+   "bytes": 216736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v297_l2.glb",
+   "md5": "1a6871172af7966a65f7feeca39a5268",
+   "bytes": 137032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v297_l3.glb",
+   "md5": "7a3839415cf02a242ec5d5d8000e9487",
+   "bytes": 35700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a3_pink_v297_l4.glb",
+   "md5": "31fca20ea4d5fff3c06efea206b47084",
+   "bytes": 19812,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v297.glb",
+   "md5": "f0fc1d0eb1252f064f5c5cf8d1d559bd",
+   "bytes": 710256,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v297_l1.glb",
+   "md5": "8f8e8b9d7d8af3840ceea7367f865c51",
+   "bytes": 267136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v297_l2.glb",
+   "md5": "ca42f73558befb369b5d8e006550862c",
+   "bytes": 169072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v297_l3.glb",
+   "md5": "ed27aba0cb4868a9bdf36afc8db9f307",
+   "bytes": 41904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a4_pink_v297_l4.glb",
+   "md5": "c4618998277c93d4698a83da45971f16",
+   "bytes": 20696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v297.glb",
+   "md5": "824ca91c3c382d6077164ca5f1987535",
+   "bytes": 691024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v297_l1.glb",
+   "md5": "fe89763f5470d2b042eddc1b44816a51",
+   "bytes": 274048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v297_l2.glb",
+   "md5": "d55f3447c69e2b543e8ce1d75c45ab98",
+   "bytes": 171864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v297_l3.glb",
+   "md5": "9aa2ad76489693823292acde1235245b",
+   "bytes": 43920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_pink_v297_l4.glb",
+   "md5": "c4b160763f884b0dae05e3dbc87396eb",
+   "bytes": 23132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v297.glb",
+   "md5": "eecb1b8f6fab72fae50af2f0f2e7daad",
+   "bytes": 2405628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v297_l1.glb",
+   "md5": "66bbc610cd48f97751877fed7a0f76c9",
+   "bytes": 1067220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v297_l2.glb",
+   "md5": "5a8a262cec54b0e04fb11133b828fe31",
+   "bytes": 670016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v297_l3.glb",
+   "md5": "82427b5b5267bb32eb243ce96915beea",
+   "bytes": 163744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall1_pink_v297_l4.glb",
+   "md5": "7e57e00adde844bff0fc09b4eb73c8b5",
+   "bytes": 72492,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v297.glb",
+   "md5": "ec8fd04f3c0ad011a33f0123bfb4c3d3",
+   "bytes": 2401288,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v297_l1.glb",
+   "md5": "acd8e2e4aca4ba4976df19b79cd5b875",
+   "bytes": 1038132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v297_l2.glb",
+   "md5": "eb5e80651885029fca5bc851dcb72564",
+   "bytes": 649156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v297_l3.glb",
+   "md5": "6b7b9e51e7eb33feaf25913d7e230838",
+   "bytes": 158696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall2_pink_v297_l4.glb",
+   "md5": "f03e3362cc59892aa054ed568c7c2b78",
+   "bytes": 73836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v297.glb",
+   "md5": "d27219c8f3a84e2ba213d5f309f7711a",
+   "bytes": 2362500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v297_l1.glb",
+   "md5": "248d24a86f740bcd08e8811af7b2e65f",
+   "bytes": 1278320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v297_l2.glb",
+   "md5": "bb22935747268e6a3b48a1707ad76d77",
+   "bytes": 801344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v297_l3.glb",
+   "md5": "c1d3dd842cc902fc6b2d828c91ac6571",
+   "bytes": 192244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_tall_pink_v297_l4.glb",
+   "md5": "b07feeed193d4fe4930b544d3494f001",
+   "bytes": 84472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_t_softrose_v294.glb",
+   "md5": "f9a62f1fb83c65e1be2fb718e75c3de6",
+   "bytes": 2161696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_t_softrose_v294_l1.glb",
+   "md5": "a598d07d9d969d1a9c6751299ac7b28a",
+   "bytes": 633192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_t_softrose_v294_l2.glb",
+   "md5": "60e3384b44ba4efd21c44eb67fe66a20",
+   "bytes": 149996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_t_softrose_v294_l3.glb",
+   "md5": "02d197f8e3566d53c65f4c349f6b304a",
+   "bytes": 40744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_t_softrose_v294_l4.glb",
+   "md5": "c55e0a53d10d99146bda249106908043",
+   "bytes": 28912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
+   "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
    "md5": "eb176ebae11bd2377f8a3647430b97b6",
    "bytes": 2474568,
