@@ -66,6 +66,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, pipeline)
 	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, us), 0)
-	rd.compute_list_set_push_constant(cl, PackedFloat32Array([sz.x, sz.y, 2.0 if fsr2 else 1.0, FSR2_SHARE]).to_byte_array(), 16)
+	var rsd := render_data.get_render_scene_data(); var b := (rsd.get_view_projection(0) * Projection(rsd.get_cam_transform().affine_inverse())).inverse()
+	rd.compute_list_set_push_constant(cl, PackedFloat32Array([sz.x, sz.y, 2.0 if fsr2 else 1.0, FSR2_SHARE, b.x.y, b.y.y, b.z.y, b.w.y, b.x.w, b.y.w, b.z.w, b.w.w, SeaSurface.level if is_finite(SeaSurface.level) else 0.0, SeaSurface.SIDE_HS * WaterlineEffect.hs + SeaSurface.SIDE_PAD if is_finite(SeaSurface.level) else 1e9, 0.0, 0.0]).to_byte_array(), 64)
 	rd.compute_list_dispatch(cl, (sz.x + 7) / 8, (sz.y + 7) / 8, 1)
 	rd.compute_list_end()
