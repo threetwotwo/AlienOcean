@@ -156,6 +156,5 @@ func _cuts(kind: String, loose := false) -> void:
 				if low < 0.0: d[l[0] + " in the ground"] = -low / a.unit
 			for k in d: var e: float = d[k] - maxf(rest.get(k, 0.0), 0.0); if e > 0.07: often[k] = often.get(k, 0) + 1; most = maxf(most, e); if e > worst.get(k, 0.0): worst[k] = snappedf(e, 0.01); in_[k] = w
 			if most > 0.07: bad_ += 1
-	# (the boxer crab: 5 in 100 for now. The root of its front leg stands where its forearm must pass to wipe an eye; its body is being built anew, and then this goes back to 2)
 	var top := often.keys(); top.sort_custom(func(x, y): return often[x] > often[y]); var deepest := 0.0; for k in worst: deepest = maxf(deepest, worst[k])
-	_res("W7 nothing cuts " + kind, bad_ <= (0.05 if kind == "boxer_crab" else 0.02) * n and deepest <= 0.20, "%d of %d looks, deepest %.2f; %s" % [bad_, n, deepest, "; ".join(top.slice(0, 14).map(func(k): return "%s %dx %.2f %s" % [k, often[k], worst[k], in_[k]]))]); a.free()
+	_res("W7 nothing cuts " + kind, bad_ <= 0.02 * n and deepest <= 0.20, "%d of %d looks, deepest %.2f; %s" % [bad_, n, deepest, "; ".join(top.slice(0, 14).map(func(k): return "%s %dx %.2f %s" % [k, often[k], worst[k], in_[k]]))]); a.free()

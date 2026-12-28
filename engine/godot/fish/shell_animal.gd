@@ -229,11 +229,15 @@ func _step(up: Vector3, dt: float) -> void:
 ## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
 func _reach(l: Dictionary, _up: Vector3) -> void:
 	var p: Array = l.p; var par := skel.get_bone_parent(id[l.bones[0]]); var body := skel.get_bone_global_pose(par); var hip: Vector3 = body * (p[0] - rest[skel.get_bone_name(par)]); var toe: Vector3 = global_transform.affine_inverse() * (l.at as Vector3)
-	var out := Vector3(toe.x - hip.x, 0, toe.z - hip.z).normalized(); var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var yaw := Basis(Quaternion(out0, out)) if out0.dot(out) > -0.95 else Basis.IDENTITY
+	var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var out: Vector3 = (Vector3(toe.x - hip.x, 0, toe.z - hip.z) + out0 * 0.15 * ((p[1] as Vector3).distance_to(p[0]) + (p[3] as Vector3).distance_to(p[1]))).normalized()      # (its own side weighs in: a foot that passes under its hip does not spin the leg round)
+	var yaw := Basis(Quaternion(out0, out)) if out0.dot(out) > -0.95 else Basis.IDENTITY
 	var wrist: Vector3 = toe + yaw * (p[3] - p[4]); var la: float = p[0].distance_to(p[1]); var lb: float = p[1].distance_to(p[3]); var d := wrist - hip; var len := clampf(d.length(), absf(la - lb) * 1.02, (la + lb) * 0.998); d = d.normalized()
 	var side := d.cross(Vector3.UP).normalized(); if side.dot(out.cross(Vector3.UP)) < 0.0: side = -side
 	var high := side.cross(d).rotated(d, l.get("splay", 0.0) * (1.0 if (out0.z > 0.0) == l.left else -1.0))      # (splay: the knee swings out from the belly, the foot stays)
-	var ca := clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0); var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
+	var ca := clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0)
+	var bend := acos(clampf((la * la + lb * lb - len * len) / (2.0 * la * lb), -1.0, 1.0))      # (a leg pulled straight folds with a snap when its foot lifts: in the air its knee folds no faster than 29 degrees a picture)
+	if float(l.k) < 1.0 and l.has("bend") and absf(bend - float(l.bend)) > 0.5: bend = l.bend + signf(bend - float(l.bend)) * 0.5; len = sqrt(la * la + lb * lb - 2.0 * la * lb * cos(bend)); ca = clampf((la * la + len * len - lb * lb) / (2.0 * la * len), -1.0, 1.0)
+	l["bend"] = bend; var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
 	var n0 := (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized(); var n1 := (knee - hip).cross(wrist - hip).normalized()
 	var qa := _frame(knee - hip, n1) * _frame(p[1] - p[0], n0).inverse(); var qb := _frame(wrist - knee, n1) * _frame(p[3] - p[1], n0).inverse(); var qd := _frame(toe - wrist, n1) * _frame(p[4] - p[3], n0).inverse()
 	skel.set_bone_pose_rotation(id[l.bones[0]], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[1]], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[3]], (qb.inverse() * qd).get_rotation_quaternion())

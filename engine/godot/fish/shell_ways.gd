@@ -169,7 +169,6 @@ func _do_comb(q: float, s: float, _dt: float) -> void:
 func _do_wipe(q: float, s: float, _dt: float) -> void:
 	var role := _hands_for("jaw"); _lend(role, q); var side := int(s / 2.4) % 2; var f := fposmod(s, 2.4); var down := smoothstep(0.0, 0.35, f) * (1.0 - smoothstep(1.95, 2.35, f)); var s_: String = ["_l", "_r"][side]; var m := 1.0 - 2.0 * side; if L_leg(role): _arm(side, Vector3(-m * 0.10, -0.45, -0.10) * q)      # (a front leg comes up between: the claw makes room)
 	stalk[side] += Vector3(-0.75, 0.35 * -m, 0.15 * m) * down * q; tilt.z += 0.05 * m * down * q
-	if L_leg(role): limb[role + s_].swing = 0.6 * m * down * q
 	var L: ShellLimb = limb[role + s_]; var ball := _bone("eye" + s_) + (_eye_way(side) * 0.13 * u); var c := fposmod(maxf(f - 0.35, 0.0), 0.8) / 0.8; L.to(ball + Vector3(0, lerpf(0.05, -0.13, c), lerpf(-0.03, -0.10, c)) * u, down * q, down * q > 0.98 and c > 0.3 and c < 0.7)
 ## Brushing its belly: tail curled under, hands scrub along it, long and thoroughly
 func _do_brush(q: float, s: float, _dt: float) -> void:
@@ -326,7 +325,7 @@ func _apart(dt: float) -> void:
 			for r: Array in rods:
 				var g := Geometry3D.get_closest_point_to_segment(p, r[0], r[1]); var d := p.distance_to(g); if d >= wide + 0.06 * u: continue
 				to.z = maxf(to.z, wide + 0.06 * u - d)
-				if _was_busy.get(key, 0.0) > 0.5 or k("mop") > 0.0: r[2]["splay"] = clampf(float(r[2].get("splay", 0.0)) + 9.0 * dt2, 0.0, 1.2)      # (a claw at work goes where it must: the leg makes room)
+				if _was_busy.get(key, 0.0) > 0.5 or k("mop") > 0.0: r[2]["splay"] = clampf(float(r[2].get("splay", 0.0)) + 4.0 * dt2, 0.0, 1.2)      # (a claw at work goes where it must: the leg makes room)
 		_shove(key, Vector3(-m * to.x, 0, -to.z), dt2)
 	# 3 small hands over claws
 	key = "hand" + s

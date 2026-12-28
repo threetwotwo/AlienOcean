@@ -13,7 +13,6 @@ var omega := 22.0                     # 1/s: how briskly it follows. 12 = heavy,
 var leg = null                        # a walking leg lent as a hand: its entry in ShellAnimal.legs
 var aim := Vector3.ZERO               # the last place it was sent to with full weight, and whether it should be there by now (tests)
 var there := false
-var swing := 0.0                      # rad: how far its elbows are carried round the line from shoulder to hand, to pass something that stands in their way
 var _sum := Vector3.ZERO; var _w := 0.0
 
 func _init(skel_: Skeleton3D, bones: Array, at: Array, tip_: Vector3) -> void:
@@ -49,7 +48,6 @@ func _bend(goal: Vector3, dt: float) -> void:
 	if far > long * 0.995: goal = root + off * (long * 0.995 / far)
 	elif far < long * 0.22: goal = root + (off + 0.02 * (tip - root)).normalized() * long * 0.22      # (nor does it fold flat)
 	var home := Basis(Quaternion((tip - root).normalized(), (goal - root).normalized())) if (tip - root).normalized().dot((goal - root).normalized()) > -0.95 else Basis.IDENTITY
-	if absf(swing) > 0.01 and off.length_squared() > 1e-8: home = Basis((goal - root).normalized(), swing) * home      # (the elbow is carried round the line from shoulder to hand)
 	for k in range(1, n): _q[k] = _q[k].lerp(root + home * (p[k] - root), 0.12)
 	for it in 5:
 		_q[n] = goal
