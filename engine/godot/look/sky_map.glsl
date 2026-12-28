@@ -25,7 +25,7 @@ layout(set = 0, binding = 4, std140) uniform U {
 	vec4 deck2;          // base m, light under it (nits, straight up), edge: from this compass (rad), how much of the compass (0 = all)
 	vec4 wind;           // m/s x, z (Godot), seconds the high clouds have drifted, seed
 	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, -
-	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true)
+	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true); how closed the sky is: what lights and veils the low clouds is then the grey deck, not blue air
 } u;
 struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
 layout(set = 0, binding = 5, std430) readonly buffer B { Cloud c[]; } clouds;
@@ -120,6 +120,7 @@ float puffs(vec3 p) {      // round heads side by side, as a cauliflower: 1 on a
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 // ---- the light on clouds: up to three lights at a height, and what comes from the sky above and the sea and air below
+vec3 veil_at(vec3 d) { return mix(air_at(d), vec3(u.deck2.y) * vec3(0.80, 0.98, 1.10) * 0.95, u.tint.w); }      // the light of the air between us and a far cloud
 vec3 Lsun[3]; vec3 Ltop; vec3 Lbase;
 void lights(float h_km) { for (int n = 0; n < 3; n++) Lsun[n] = u.src[n].w > 0.0 ? through(vec3(0.0, RG + h_km, 0.0), u.src[n].xyz) * u.src[n].w * u.src_col[n].rgb * u.air.y * min(u.gain.x, 1.0) : vec3(0.0); }
 void ambient() {
@@ -127,6 +128,7 @@ void ambient() {
 	for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0; ring += air_at(normalize(vec3(cos(a), 0.35, sin(a)))) / 6.0; }
 	Ltop = mix(up, ring, 0.5); vec3 sea = 0.06 / PI * (Lsun[0] * max(u.src[0].y, 0.0) + Lsun[1] * max(u.src[1].y, 0.0) + Lsun[2] * max(u.src[2].y, 0.0)) + 0.05 * Ltop;
 	Lbase = 0.32 * ring + sea;
+	Ltop = mix(Ltop, vec3(u.deck2.y) * vec3(0.80, 0.98, 1.16), u.tint.w); Lbase = mix(Lbase, vec3(u.deck2.y) * 0.22, u.tint.w);
 	float a = dot(Ltop, LUM), b = dot(Lbase, LUM); Ltop = mix(vec3(a), Ltop, u.light.w); Lbase = mix(vec3(b), Lbase, u.light.w);
 }
 // ---- one cloud body. q = place in its box (0..1 across, height in widths)
@@ -173,7 +175,7 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 		got += T * (1.0 - st) * L; T *= st; t += dt;
 	}
 	float hz = exp(-length(cc) / u.body.w);                   // the air between us and it: the sky behind shows through instead
-	return vec4(got * hz + air_at(d) * (1.0 - T) * (1.0 - hz), T);
+	return vec4(got * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
 }
 vec4 over(vec4 front, vec4 back) { return vec4(front.rgb + front.a * back.rgb, front.a * back.a); }
 
@@ -186,7 +188,7 @@ vec4 rain(vec3 d, Rain r) {      // a grey veil from a cloud's base down to the 
 	float st = 0.55 + 0.45 * n2(vec2(x * 9.0 + r.kind.z, h * 0.7)) + 0.3 * (n2(vec2(x * 26.0 + r.kind.z, h * 1.3)) - 0.5);
 	float k = r.kind.x * exp(-x * x * 2.2) * st * (1.0 - smoothstep(0.86, 1.12, h)) * mix(0.72, 1.0, smoothstep(0.0, 0.9, h));
 	float T = exp(-k), hz = exp(-along / u.body.w); vec3 L = mix(Lbase, Ltop, 0.35) * 0.62 * u.light.y;
-	for (int n = 0; n < 3; n++) L += Lsun[n] / PI * 0.05 * (1.0 + hg(dot(d, u.src[n].xyz), 0.6) * 6.0);
+	for (int n = 0; n < 3; n++) L += Lsun[n] / PI * 0.05 * (1.0 - u.tint.w) * (1.0 + hg(dot(d, u.src[n].xyz), 0.6) * 6.0);
 	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
 }
 vec2 plane(vec3 d, float h, out float dist) {                 // where a ray meets a height over the curved sea
@@ -218,7 +220,7 @@ vec4 high(vec3 d, float h, bool ci) {
 	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
 }
 float deck_h(vec2 p) {      // rolls and hanging lumps: broad swells first, folds between them, fine tatters last
-	p /= u.deck.z; vec2 w = vec2(fbm(p * 0.5 + 3.0, 3), fbm(p * 0.5 + 41.0, 3)) - 0.5; p += 0.7 * w; p = rot(0.5) * p * vec2(1.0, 0.62);
+	p /= u.deck.z; vec2 w = vec2(fbm(p * 0.5 + 3.0, 3), fbm(p * 0.5 + 41.0, 3)) - 0.5; p += 0.7 * w; p = rot(0.5) * p * vec2(1.0, 0.8);
 	float big = n2(p * 0.8) * 0.6 + n2(p * 1.9 + 11.0) * 0.4, fold = 1.0 - abs(2.0 * fbm(p * 1.3 + 0.8 * w + 5.0, 4) - 1.0), fine = fbm(p * 5.0 + 3.0 * w, 4);
 	return clamp(0.5 + 1.25 * (0.55 * big + 0.27 * (1.0 - fold) + 0.18 * fine - 0.42), 0.0, 1.0);
 }
@@ -226,20 +228,28 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
 	float t; vec2 p = plane(d, u.deck2.x, t); vec2 q = p - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0; float x = deck_h(q);
 	float far = smoothstep(4.0, 26.0, t / u.deck.z); x = mix(x, 0.5, 0.6 * far);
-	float cov = u.deck.x;
-	if (u.deck2.w > 0.0) { float a = atan(d.z, d.x) - u.deck2.z; a = abs(atan(sin(a), cos(a))) / PI; float o = length(p) / 9000.0; cov *= 1.0 - smoothstep(u.deck2.w - 0.16, u.deck2.w + 0.12, a + 0.22 * (fbm(q / u.deck.z * 0.4, 3) - 0.5) + 0.12 * exp(-o) * step(u.deck2.w, 0.75)); }
+	float cov = u.deck.x, shelf = 0.0;
+	if (u.deck2.w < 0.0) {      // a shelf: the sky is closed, and one darker, lower bank of it rolls in with a lit rim
+		vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (-u.deck2.w - 0.5) * 2.0 + 2.2 * (fbm(q / u.deck.z * 0.7 + 9.0, 4) - 0.5) + 0.9 * (x - 0.5);
+		shelf = smoothstep(-0.35, 0.5, s) - 0.45 * exp(-(s + 0.45) * (s + 0.45) * 5.0) - 0.35 * smoothstep(2.0, 14.0, s);
+	}
+	if (u.deck2.w > 0.0) {      // a front: a line over the sea, the deck behind it; how far over our heads it has come = deck2.w (.5 = right above)
+		vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
+		cov *= smoothstep(-1.3, 1.3, s + 2.6 * (fbm(q / u.deck.z * 0.55 + 9.0, 4) - 0.5));
+	}
 	float edge = 1.0 - cov, body = smoothstep(edge * 0.95 - 0.10, edge * 0.95 + 0.22, x); if (body <= 0.0) return vec4(0, 0, 0, 1);
 	float tau = u.deck.y * body * mix(0.35, 1.75, x) , T = exp(-tau * 1.2);
 	float thick = tau / max(u.deck.y, 1e-3); vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) * (1.0 + 2.0 * d.y) / 3.0;
-	L *= exp(-u.deck.w * 1.5 * (thick - 0.9));                      // thick lumps dark, thin seams light
+	L *= exp(-u.deck.w * 1.5 * (thick - 0.9) - 1.25 * shelf);                      // thick lumps dark, thin seams light
 	vec2 e = vec2(0.0); for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
 		vec3 s = u.src[n].xyz; float b = deck_h(q + s.xz / max(length(s.xz), 0.1) * u.deck.z * 0.14);
 		float rim = clamp((x - b) * 5.0, -0.6, 1.0), low = 1.0 - smoothstep(0.10, 0.45, s.y);
 		L += Lsun[n] / PI * u.light.x * ((0.10 * exp(-tau * 0.35) + 0.30 * low * exp(-0.10 * tau) * max(rim + 0.35, 0.0)) + 0.05 * u.light.z * hg(dot(d, s), 0.75) * 4.0 * PI * exp(-tau * 0.55));
 	}
 	L += Lbase * 0.12 * u.light.y;
+	L *= mix(vec3(1.0), vec3(0.80, 0.98, 1.16), u.tint.w);      // ART: a closed sky is slate, not newspaper grey
 	float hz = exp(-t / (u.body.w * 1.3));
-	return vec4(L * (1.0 - T) * hz + air_at(d) * (1.0 - T) * (1.0 - hz), T);
+	return vec4(L * (1.0 - T) * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
 }
 vec4 mode_clouds(ivec2 px, vec2 size) {
 	vec3 d = dir_of((vec2(px) + 0.5) / size); vec4 sum = vec4(0, 0, 0, 1);

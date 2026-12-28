@@ -45,19 +45,22 @@ var _layers := []
 
 static func declare() -> void:
 	var rs := RenderingServer
+	rs.global_shader_parameter_add("sky_mood_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0); ShaderNumbers.start({"sky_mood_on": 0.0}, NUMBER)
 	rs.global_shader_parameter_add("sky_map_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
 	rs.global_shader_parameter_add("sky_air_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
 	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, OFF_K)
 	rs.global_shader_parameter_add("sky_map_drift", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, OFF_UNIT)
 
+const NUMBER := "res://look/sky_mood_number.gdshaderinc"
 static func moods() -> Dictionary:
 	if _moods.is_empty(): _moods = JSON.parse_string(FileAccess.get_file_as_string(MOODS))
 	return _moods
 static func named(n: String) -> Dictionary:
 	var m: Dictionary = moods().get(n, {}).duplicate(true); return m
 
-func setup() -> void: RenderingServer.call_on_render_thread(_init_rd)
+## Turning moods on or off builds the sky's and the sea's programs anew: do it while a place loads or she sleeps, not in mid-swim. From one mood to the next nothing is built.
+func setup() -> void: ShaderNumbers.put("sky_mood_on", 1.0); RenderingServer.call_on_render_thread(_init_rd)
 func _fmt(w: int, h: int, layers := 1) -> RDTextureFormat:
 	var f := RDTextureFormat.new(); f.width = w; f.height = h; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; f.array_layers = layers
 	f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY if layers > 1 else RenderingDevice.TEXTURE_TYPE_2D
@@ -157,7 +160,7 @@ func _push() -> void:
 	var rs := RenderingServer; var w := _wind() / PLANE; var a: Vector2 = w * (time_s - _born[_show.x]); var b: Vector2 = w * (time_s - _born[_show.y])
 	rs.global_shader_parameter_set("sky_map_k", Vector4(1.0 if has_clouds() else 0.0, _show.x, _show.y, smoothstep(0.0, 1.0, _k)))
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
-func off() -> void: RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
+func off() -> void: ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
 func _sun_turn() -> float: var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
 func _clouds() -> PackedFloat32Array:
@@ -189,7 +192,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([al.get("amount", 0.0), al.get("cover", .5), al.get("cell_m", 420.0), al.get("seed", 1.0)])
 	f.append_array([d.get("cover", 0.0), d.get("thick", 4.0), d.get("lump_m", 2600.0), d.get("relief", .6)])
 	f.append_array([d.get("base_m", 900.0), _deck_nits / _unit, _sun_turn() + deg_to_rad(float(d.get("from_sun", 0.0))), float(d.get("spread", 0.0))])
-	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), 0]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, 0])
+	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), 0]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, c.get("closed", 0.0)])
 	return i.to_byte_array() + f.to_byte_array()
 static func _at(p: PackedByteArray, at: Vector2i) -> PackedByteArray: var q := p.duplicate(); q.encode_s32(0, at.x); q.encode_s32(4, at.y); return q
 

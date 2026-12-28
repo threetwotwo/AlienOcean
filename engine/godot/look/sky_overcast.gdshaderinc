@@ -13,7 +13,7 @@ global uniform float sky_oc_zenith;
 // 0.2.0 (sky thread, 28 Dec 2026): where a sky mood is on, the true air and its grown clouds stand here instead of the dome and the flat deck.
 vec3 sky_overcast_air(vec3 clear_air, vec3 v) {
 	clear_air = sky_air_true(clear_air, v);
-	if (sky_map_k.x > 0.0) { vec4 c = sky_clouds(v); return clear_air * c.a + c.rgb; }
+	if (sky_mood_on > 0.0 && sky_map_k.x > 0.0) { vec4 c = sky_clouds(v); return clear_air * c.a + c.rgb; }
 	float n = clamp(sky_overcast, 0.0, 1.0);
 	if (n <= 0.0) return clear_air;
 	float deck = sky_oc_zenith * (1.0 + 2.0 * max(v.y, 0.0)) / 3.0;
