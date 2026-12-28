@@ -23,7 +23,7 @@ const LET_GO := 0.18                   # s: the stick let go, her arms leave it 
 ## where the wrist is, from its shoulder: [when (of the scull), out, toward her head, toward her belly] in arm lengths
 ## (lying along her way; hanging upright the same two sweeps run level round her, before her chest)
 const OUTER := [[0.14, 0.44, 0.78, 0.10], [0.38, 0.78, 0.26, 0.14], [0.56, 0.62, -0.34, 0.16], [0.76, 0.52, -0.70, 0.04]]
-const OUTER_UP := [[0.16, 0.26, 0.06, 0.80], [0.36, 0.68, -0.16, 0.42], [0.56, 0.78, -0.30, -0.04], [0.78, 0.54, -0.68, -0.02]]
+const OUTER_UP := [[0.16, 0.26, 0.06, 0.80], [0.36, 0.68, -0.16, 0.42], [0.56, 0.84, -0.32, -0.05], [0.78, 0.54, -0.68, -0.02]]
 const INNER := [[0.14, 0.22, 0.80, 0.24], [0.40, -0.26, 0.50, 0.44], [0.60, -0.12, -0.08, 0.52], [0.80, 0.34, -0.60, 0.24]]
 const INNER_UP := [[0.17, 0.62, -0.06, 0.44], [0.36, 0.40, -0.04, 0.62], [0.56, -0.10, 0.00, 0.64], [0.80, 0.34, -0.62, 0.26]]
 const INNER_LOW := [[0.18, 0.38, 0.74, 0.28], [0.44, 0.02, 0.78, 0.24], [0.60, 0.20, 0.78, 0.20], [0.76, 0.58, 0.62, 0.14]]      # low over the sand it comes in before her chin and goes out again the way it came: under her there is no room for it
@@ -92,23 +92,36 @@ func _way(outer: bool, from: Vector3, x: float, up: float) -> Vector3:
 ## this arm is the scull's yet, her first stroke waits
 func holds(sg: float) -> bool: return on and u < (HAND_ON_LOW if _low > 0.5 and sg != side else HAND_ON)
 
+## what makes it the scull that turns her; water_ways.gd goes other ways with the same arms
+func _begin(own: Dictionary, cb: Basis, up: float, ln: float) -> void:
+	if not _from.is_empty(): return
+	for s: String in ["L", "R"]:
+		var sg := -1.0 if s == "L" else 1.0; var d0: Vector3 = ((own["arm" + s] as Dictionary).eff as Vector3) - (own["shoulder" + s] as Vector3); _from[s] = Vector3(d0.dot(cb.x) * sg, d0.dot(cb.y), -d0.dot(cb.z)) / ln
+		var at := _way(sg == side, _from[s], KEY, up); _u0 = minf(_u0, KEY - (at - (_from[s] as Vector3)).length() * ln / REACH_V / _t)
+	if _low < 0.5: u += _u0; w = smoothstep(_u0, _u0 + 0.14, u)
+	else: _u0 = 0.0
+func _path(s: String, outer: bool, up: float) -> Vector3: return _way(outer, _from[s], u, up)
+func _share(outer: bool) -> float: return w * lerpf(0.55, 1.0, size) * (1.0 if outer else 1.0 - _low * smoothstep(HAND_ON_LOW + 0.02, HAND_ON_LOW + 0.26, u))
+func _pole(_s: String, outer: bool, up: float) -> Vector3: return Vector3(0.75, 0.15, -0.55).lerp(Vector3(0.70, 0.60, -0.35), up) if outer else Vector3(0.90, 0.10, -0.35)
+func _press(_s: String) -> float: return smoothstep(SWEEP.x - 0.06, SWEEP.x + 0.10, u) * (1.0 - smoothstep(SWEEP.y - 0.06, SWEEP.y + 0.08, u))
+## which way the palm turns, and how surely
+func _face(_s: String, v: Vector3, _cb: Basis, _sg: float, _press_now: float) -> Vector3: return v
+func _hard(press_now: float, _k: float) -> float: return press_now
+func _free() -> float: return smoothstep(0.86, 1.0, u)      # its own hand again
+func _opens(_s: String) -> float: return smoothstep(0.02, 0.12, u) * (1.0 - smoothstep(SWEEP.x, SWEEP.x + 0.12, u))
+
 ## her arms at this moment of the scull laid over the pose she has
 func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 	swept = 0.0
 	if not on or w <= 0.0: fingers = {}; return own
 	var out := own.duplicate(); var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var ln: float = rig.upper_arm_len + rig.forearm_len
 	var up := smoothstep(0.35, 0.85, cb.y.y)
-	if _from.is_empty():
-		for s: String in ["L", "R"]:
-			var sg := -1.0 if s == "L" else 1.0; var d0: Vector3 = ((own["arm" + s] as Dictionary).eff as Vector3) - (own["shoulder" + s] as Vector3); _from[s] = Vector3(d0.dot(cb.x) * sg, d0.dot(cb.y), -d0.dot(cb.z)) / ln
-			var at := _way(sg == side, _from[s], KEY, up); _u0 = minf(_u0, KEY - (at - (_from[s] as Vector3)).length() * ln / REACH_V / _t)
-		if _low < 0.5: u += _u0; w = smoothstep(_u0, _u0 + 0.14, u)
-		else: _u0 = 0.0
+	_begin(own, cb, up, ln)
 	for s: String in ["L", "R"]:
 		var sg := -1.0 if s == "L" else 1.0; var sh: Vector3 = own["shoulder" + s]; var arm: Dictionary = own["arm" + s]; var f := Basis(cb.x * sg, cb.y, -cb.z)      # out, toward her head, toward her belly
 		var mine := ((arm.eff as Vector3) - sh); var now := Vector3(mine.dot(f.x), mine.dot(f.y), mine.dot(f.z)) / ln
-		var outer := sg == side; var p := _way(outer, _from[s], u, up)
-		var k := w * lerpf(0.55, 1.0, size) * (1.0 if outer else 1.0 - _low * smoothstep(HAND_ON_LOW + 0.02, HAND_ON_LOW + 0.26, u)); p = p.limit_length(0.97)
+		var outer := sg == side; var p := _path(s, outer, up)
+		var k := _share(outer); p = p.limit_length(0.97)
 		# from her own arm to the scull and back round the shoulder, not through it
 		var a := now.length(); var b := p.length(); var d := now.normalized().slerp(p.normalized(), k) if now.normalized().dot(p.normalized()) > -0.98 else p.normalized()
 		var at := sh + f * (d * lerpf(a, b, k) * ln)
@@ -116,26 +129,26 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 			var fy: float = get_floor.call(at.x, at.z)
 			if is_finite(fy): var h := at.y - (fy + HAND_OVER); at.y += (0.5 * (h + sqrt(h * h + 0.0009)) - h) * smoothstep(0.0, 0.3, k)
 		# the elbow high: out and toward her back, leading
-		var pole := f * (Vector3(0.75, 0.15, -0.55).lerp(Vector3(0.70, 0.60, -0.35), up) if outer else Vector3(0.90, 0.10, -0.35)); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = mid.normalized().slerp(pole.normalized(), k) if mid.normalized().dot(pole.normalized()) > -0.98 else pole
+		var pole := f * _pole(s, outer, up); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = mid.normalized().slerp(pole.normalized(), k) if mid.normalized().dot(pole.normalized()) > -0.98 else pole
 		var ik := BM.two_bone(sh, at, BM.anat_pole(sh, at, sh + pole, cb.x * sg, cb.y, -cb.z), rig.upper_arm_len, rig.forearm_len, 0.992, 0.01, 142.0); var na := arm.duplicate(); na.merge(ik, true); out["arm" + s] = na
 		# the palm square to its way as she feels it, against her own chest: the better the hand holds the water, the less it moves through it and the more she turns about it
 		var rel: Vector3 = cb.inverse() * ((ik.eff as Vector3) - (own.chestPos as Vector3)); var v: Vector3 = cb * (rel - (_was[s] as Vector3)) / maxf(dt, 1e-4) if _was.has(s) else Vector3.ZERO; _was[s] = rel
 		var fd: Vector3 = ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized(); var hb: Basis = (own["hand" + s + "Mat"] as Transform3D).basis.orthonormalized(); var fd0: Vector3 = ((arm.eff as Vector3) - (arm.mid as Vector3)).normalized()
 		hb = Basis(Quaternion(fd0, fd)) * hb if fd0.dot(fd) > -0.98 else hb
-		var press := smoothstep(SWEEP.x - 0.06, SWEEP.x + 0.10, u) * (1.0 - smoothstep(SWEEP.y - 0.06, SWEEP.y + 0.08, u)) * k; var c := v - fd * v.dot(fd); swept += maxf(0.0, -v.dot(cb.y)) * dt * press
+		var press := _press(s) * k; var c := _face(s, v, cb, sg, press); c -= fd * c.dot(fd); swept += maxf(0.0, -v.dot(cb.y)) * dt * press
 		# by the forearm's own roll, inside what a person's forearm can do, never the short way round through the forbidden side
 		var hinge := _hinge(sh, ik, sg)
 		if hinge.length() > 0.5:
 			var bent := (hinge.cross(fd) * -sg).normalized(); if bent.dot(((ik.mid as Vector3) - sh).normalized()) > 0.0: bent = -bent
 			var r0: Vector3 = hb.x * -sg; var f0 := _roll(r0 - fd * r0.dot(fd), hinge, bent); var rest: Basis = _hand(f0, hinge, bent, fd, sg).inverse() * hb
-			var to := f0; var hard := press * PALM * smoothstep(0.05, 0.40, c.length())
+			var to := f0; var hard := _hard(press, k) * PALM * smoothstep(0.05, 0.40, c.length())
 			if hard > 1e-3: to = lerpf(f0, _roll(fd.cross(c.normalized()) * sg, hinge, bent), hard)
 			if not _phi.has(s): _phi[s] = f0
 			_phi[s] = float(_phi[s]) + clampf((to - float(_phi[s])) * (1.0 - exp(-dt / 0.035)), -ROLL * dt, ROLL * dt)
-			var free := smoothstep(0.86, 1.0, u)      # its own hand again
-			hb = _hand(lerpf(_phi[s], f0, free), hinge, bent, fd, sg) * Basis(Quaternion().slerp(rest.orthonormalized().get_rotation_quaternion(), 1.0 - 0.8 * press) * Quaternion(Vector3.RIGHT, (0.0 if leads else LAG) * _flick() * press))
+			var free := _free()
+			hb = _hand(lerpf(_phi[s], f0, free), hinge, bent, fd, sg) * Basis(Quaternion().slerp(rest.orthonormalized().get_rotation_quaternion(), 1.0 - 0.8 * _hard(press, k)) * Quaternion(Vector3.RIGHT, (0.0 if leads else LAG) * _flick() * press))
 		out["hand" + s + "Mat"] = Transform3D(hb, ik.eff)
-		fingers[s] = Vector2(press, smoothstep(0.02, 0.12, u) * (1.0 - smoothstep(SWEEP.x, SWEEP.x + 0.12, u)) * k)
+		fingers[s] = Vector2(press, _opens(s) * k)
 	return out
 
 ## the elbow's hinge, pointing out from her side; zero for a straight arm

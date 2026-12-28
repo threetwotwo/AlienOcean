@@ -106,11 +106,11 @@ var trail := {}
 var knuckle := {}
 
 ## each joint's own curl for one finger (place 0 the index finger .. 3 the little finger, the thumb opens first and closes last)
-func _trail(key: String, c: float, place: float, dt: float, more := 0.0) -> Vector3:
+func _trail(key: String, c: float, place: float, dt: float, more := 0.0, slow := 1.0) -> Vector3:
 	var q: Vector3 = trail.get(key, Vector3.ONE * c)
-	var k := 1.0 - exp(-dt / (TRAIL.x + TRAIL.y * (3.0 - place if c > q.x else maxf(place, 0.0))))
+	var k := 1.0 - exp(-dt / (TRAIL.x + TRAIL.y * (3.0 - place if c > q.x else maxf(place, 0.0)) * slow))
 	q.x = lerpf(q.x, c, k); knuckle[key] = lerpf(float(knuckle.get(key, 0.0)), more, k)      # (more: deg at the knuckle alone, in step with it)
-	q.y = lerpf(q.y, q.x, 1.0 - exp(-dt / TRAIL_JOINT)); q.z = lerpf(q.z, q.y, 1.0 - exp(-dt / TRAIL_JOINT))
+	q.y = lerpf(q.y, q.x, 1.0 - exp(-dt / TRAIL_JOINT / sqrt(slow))); q.z = lerpf(q.z, q.y, 1.0 - exp(-dt / TRAIL_JOINT / sqrt(slow)))
 	trail[key] = q
 	return q
 
@@ -152,8 +152,27 @@ var seek_v := {"L": 0.0, "R": 0.0}
 var stroke_w := {"L": 0.0, "R": 0.0}     # the stroke weight, eased (a stroke is a phase of the whole arm, not each jink of the hand)
 var stroke_wv := {"L": 0.0, "R": 0.0}
 var cup := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # deg at the knuckles: all fingers, and more toward the little finger (hand_water.gd)
+var each := {}      # (hand_water.gd) each finger's own curl beside the row's, how much of it, and how slowly the row follows
+var each_w := {}
+var each_slow := {}
 var cup_v := {"L": Vector2.ZERO, "R": Vector2.ZERO}
 var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for or lay on a surface
+## (28 Dec, Gary: "almost as of they have a mind of their own") her own hands only: little gestures in the water, and fingers that find what is near (finger_mind.gd; AO_GIRL_MIND=0 = without)
+const FingerMind := preload("res://core/m04_body/finger_mind.gd")
+var mind = FingerMind.new() if OS.get_environment("AO_GIRL_MIND") != "0" else null
+var _felt := {}                 # per hand: what its last question to the world found
+var _asks := 0
+var _own := {}
+
+## what lies nearest to this palm, asked every other tick for each hand
+func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
+	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, 0.07, 0)
+	if ask == null: return {}
+	if (_asks % 2 == 0) == (k == "L") or not _felt.has(k): _felt[k] = ask.call(c, FingerMind.REACH.y + 0.02, null)
+	var hit: Dictionary = _felt[k]
+	if hit.is_empty() or not hit.has("normal"): return {}
+	return {"point": hit.point, "normal": hit.normal, "dist": maxf(0.0, (c - (hit.point as Vector3)).dot((hit.normal as Vector3).normalized()))}
+
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0
 
@@ -297,7 +316,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 	var chest: Vector3 = (skel["spine_03"] as Transform3D).origin
 	var cvel := Vector3.ZERO
 	if last_c != Vector3.INF and dt > 1e-5: cvel = (chest - last_c) / dt
-	last_c = chest
+	last_c = chest; _asks += 1
 	cvel_s = cvel_s.lerp(cvel, 1.0 - exp(-dt * 0.6931 / DRAG_HL))
 	var rout: Dictionary = rig.reflex_out if rig._reflex_on() else {}
 	for k in ["L", "R"]:
@@ -313,6 +332,11 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			plane = last_plane[k][0]
 		elif not plane.is_empty() and str(ro.get("kind", "")) in SURF:
 			last_plane[k] = [plane, t]
+		var calm := 0.0      # how far these fingers are their own now
+		if mind != null and own_thumb:
+			calm = (1.0 - float(rig.hand_water.press.get(k, 0.0))) * (1.0 - 0.5 * gw) if not (mode.begins_with("ride") or mode.begins_with("rest") or str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else 0.0
+			calm = lerpf(float(_own.get(k, 0.0)), calm, 1.0 - exp(-dt / 0.10)); _own[k] = calm
+			mind.step(k, _feel(k, hx, env) if gw < 0.5 and not (str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else {}, cvel_s.length(), calm, dt)      # (a hand the reflex lays on something has its own rules)
 		# ---- what the hand is doing
 		var hv := Vector3.ZERO
 		if last_p.has(k) and dt > 1e-5: hv = (hx.origin - last_p[k]) / dt
@@ -377,6 +401,10 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		seek[k] = clampf(rs.x, 0.0, 1.0); seek_v[k] = rs.y
 		var to_cup := Vector2(work[3], work[4]) * float(work[0]) if not work.is_empty() and state == "stroke" else Vector2.ZERO
 		for i in 2: var rc := BM.Crit.step(cup[k][i], cup_v[k][i], to_cup[i], 0.0, hl, dt); cup[k][i] = rc.x; cup_v[k][i] = rc.y
+		# (28 Dec) and each finger's own share of the work, eased in and out with it
+		var own_w: float = lerpf(float(each_w.get(k, 0.0)), float(work[0]) if work.size() > 5 and state == "stroke" else 0.0, 1.0 - exp(-dt / 0.10)); each_w[k] = own_w
+		if work.size() > 5: each[k] = work[5]; each_slow[k] = work[6]
+		var mine: Array = each.get(k, [0.0, 0.0, 0.0, 0.0, 0.0]); var slow := lerpf(1.0, each_slow.get(k, 1.0), own_w)
 		# ---- the fingers
 		var n := -hx.basis.z      # the palm's side: flexion bends toward it
 		var info := {"state": state, "curl": curl[k], "spread": spread[k], "mcp": [], "pip": [], "dip": [], "abd": [], "flex": [],
@@ -389,16 +417,21 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var c := clampf((curl[k] + float(f[5]) * (0.5 + curl[k])) if not own_thumb else (maxf(curl[k] * OWN_CURL, OWN_LONG.x + OWN_LONG.y * curl[k]) + float(OWN_ROW[PLACE[nm]]) * (0.5 + curl[k])), 0.0, 1.0)
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
+			if calm > 0.0: c = c + mind.play(k, PLACE[nm]) * calm
+			c = clampf(c + float(mine[PLACE[nm]]) * own_w, -0.14 * maxf(own_w, calm), 1.0)      # (under 0: the knuckle lets the finger lift a little over the hand's line)
 			var abd: float = float(f[4]) * ((maxf(spread[k], OWN_APART) if own_thumb else spread[k]) - 0.15) * 1.8
-			var cj := _trail(k + nm, c, float(PLACE[nm]), dt, cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5) if own_thumb else Vector3.ONE * c
-			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, cj.y), 0.0)
-			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, cj.z)
+			var cj := _trail(k + nm, c, float(PLACE[nm]), dt, cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5, slow) if own_thumb else Vector3.ONE * c
+			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, maxf(cj.y, 0.0)), 0.0)
+			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, maxf(cj.z, 0.0))
 			a.x += float(knuckle.get(k + nm, 0.0))
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
 			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
 			var d0 := hx.basis * (Basis(Vector3(0, 0, 1), deg_to_rad(-abd * ts)) * Vector3(0, 1, 0))
 			d0 = d0.normalized()
 			var key: String = k + nm
+			if mind != null and mind.want[k] > 0.0 or calm > 0.0 and mind.turned.has(k + str(PLACE[nm])):
+				var ax1 := d0.cross((n - d0 * n.dot(d0)).normalized()).normalized(); var q := _fk(hx * kl, d0, ax1, lens, a); var to: Array = mind.near.get(k, []); var hgt: float = _hgt(to, q[3], 0.0) - rad * 0.8 if not to.is_empty() else INF
+				a = mind.reach(k, PLACE[nm], a, hgt, -(to[1] as Vector3).dot(ax1.cross(q[3] - q[0])) if not to.is_empty() else 0.0, dt)
 			var n0 := (n - d0 * n.dot(d0)).normalized()
 			var ax := d0.cross(n0).normalized()
 			var D := _contact(hx * kl, d0, ax, lens, [rad, rad, rad * 0.8], a, stop_u.get(key, Vector3.ZERO), [LIM_MCP, LIM_PIP, LIM_DIP],
@@ -420,7 +453,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		var ta := Vector3(0.0, lerpf(6.0, 32.0, tc), lerpf(8.0, 45.0, tc)) if fault != "paddle" else Vector3.ZERO
 		if own_thumb and fault != "paddle":
 			# her own thumb: from where the artist let it rest, nearer to the index finger and under the palm as the hand closes
-			var cj := _trail(k + "thumb", tc, -1.0, dt); var B := Basis(Vector3(0, 0, 1), deg_to_rad(lerpf(THUMB_IN.x, THUMB_IN.y, cj.x))) * Basis(Vector3(0, 1, 0), deg_to_rad(lerpf(THUMB_UNDER.x, THUMB_UNDER.y, cj.x))) * thumb_rest
+			var cj := _trail(k + "thumb", clampf(tc + float(mine[4]) * own_w + (mind.play(k, 4) * calm if calm > 0.0 else 0.0), 0.0, 1.0), -1.0, dt, 0.0, slow); var B := Basis(Vector3(0, 0, 1), deg_to_rad(lerpf(THUMB_IN.x, THUMB_IN.y, cj.x))) * Basis(Vector3(0, 1, 0), deg_to_rad(lerpf(THUMB_UNDER.x, THUMB_UNDER.y, cj.x))) * thumb_rest
 			dt0 = B.y * Vector3(ts, 1, 1); tn = B.z * Vector3(ts, 1, 1); ta = Vector3(0.0, lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.y), lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.z))
 		var tp0 := thumb_cmc * Vector3(ts, 1, 1)
 		var tlens := thumb_len
