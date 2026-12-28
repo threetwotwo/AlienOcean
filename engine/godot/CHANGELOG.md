@@ -1,5 +1,31 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the squirrelfish with see-through fins
+- What you will see: clear side and belly fins with fine soft rays on the squirrelfish in the calm garden, instead of solid orange ones. Pack `sargocentron_spiniferum_nemo` r3_dec28. No code changed.
+## 0.6.0-dev (28 Dec 2026, speed thread): the sea seen from below wears a shorter program where nothing of the deep is needed
+- What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, looking level and up).
+- `SeaSurface.under_program(from, open)`: each of the two undersides (the mirror camera's and the floor map's) also without the deep's unified water and without a place's light grid. `HazeProgram.open_water` says when: every eye that looks is over the depth where the unified water begins, and the place has no grid of its own (garden, lagoon). Counted for the M1: 8,350 to 7,739 instructions and 81 to 73 picture reads (mirror), 9,286 to 8,535 and 111 to 103 (map). Not timed on the Mac yet. AO_HAZE_PROGRAMS=0 = before.
+- All are built while the place loads, now over six pictures: one picture each was too few, the very first one's light is not yet the later ones' and one program was asked for again in the middle of the swim.
+- Tests: `test_sea_programs.gd` SP2 and SP4, `test_haze_programs.gd` HP2 (looks up at the sea too).
+## 0.6.0-dev (28 Dec 2026, speed thread): the haze's program is up to 38 % shorter wherever she swims well under the waves
+- What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, at five depths).
+- Why: the haze covers the whole screen, and since the ship's glass came in more than a quarter of its program was for what is seldom there: the waterline on the lens, the glass ball that bends what lies behind it, the unified water of the deep, the light grid of a place with roofs. What a program holds costs on the Mac even where it never runs.
+- `look/underwater_view.gdshader` is one text for four programs, `adapters/godot/haze_program.gd` picks one before each picture. Counted for the M1 (instructions / picture reads / pixels at once): whole 4,768 / 59 / 512, well under the waves 3,853 / 27 / 512, over the deep's water 3,462 / 27 / 576, and in a place without a light grid of its own (garden, lagoon) 2,971 / 19 / 576. Near the surface, or with the ship's ball in view from outside, the whole one serves. All are drawn once while the place loads. AO_HAZE_PROGRAMS=0 = before. Not timed on the Mac yet.
+- RULE: something new in the haze that is only there at times goes behind HAZE_BELOW or a define of its own, and `HazeProgram` learns when it is needed.
+- Tests: `tests/test_haze_programs.gd` (HP1 to HP4, three planted faults), `test_place_speed.gd` PS13, both in the nightly run. Mac row: place_time.gd question "short_haze".
+## 0.6.0-dev (28 Dec 2026, rock thread): fallen rock, a turned rock and three broken formations on the way to the Canyons (Gary's card: "All of it")
+- What you will see: at the first big rock one large fallen block leans on its foot with smaller ones and the crumbs beside it; the rock at the big cliff's foot is turned and no longer looks like a starfish; three broken crags frame the way back and the bare hill across from the cliff, which were open sand.
+- Why: Gary, 28 Dec: "If anything you should put more formations like that", "It's rubble system that is needed but might to improve".
+- `tools/rock_cast/rubble_gather.py`: one block a heap, sunk by half, followers of two smaller sizes close beside it; no crumb taken away. Data: `sandboxes/calm_garden/way_out.json`; stores calm_garden_way_r6, calm_garden_way_broken_r2.
+- Checks: test_way_out W1 to W5, run_calm_garden G1 to G8 and G11. G10 (the place's own work a tick) is over its limit on the cloud machine, as main was the same afternoon.
+- Rough: the big cliff's straight-cut niche shows more now; it is next. Not checked: night, speed on the Mac.
+## 0.6.0-dev (28 Dec 2026, crabs and shrimps thread): the boxer crab rebuilt part by part (Gary's card: "Yes, put it in")
+- What you will see at the two leaning trees: a boxer crab that shows its face as the living one does: a tall shield of a shell with orange windows under its eyes, a cream brow with a crest of bristles, gold barred eyes lying in the shell's corners, a pincer that holds each anemone up beside its face, legs of clear rose with maroon rings and white dots.
+- Why: Gary, 28 Dec, with three photographs: "Can be better. Check every party. Already seeing inaccuracies in the eyes. And legs/ silhouette". Each part was measured against his photographs (front outline within .02 of the shell's width down to four fifths of the face). Three fresh judges: 54, the crab before it 45, our best fish 65.
+- `creatures/shell/` (README): `rear`, `hull.slant`, `sit`, `round`, `brow`, `lobes`, `margin`, `breast`, `eye.egg`, `mouth[].plate`, a claw's `gape`; `fit_outline.py` fits a shell's curves to a photograph; `coats.even` gives lanes one width; `kit.cut` cuts squares along the truer diagonal.
+- `fish/shell.gdshader`: words for an eye whose pupil is painted (lash, glint, glint_up, glint_on, eye_rough, eye_rim), pits that mirror nothing, no dot where a piece closes; `fish/shell_hair.gdshader`: petals of jelly. The other five animals look the same before and after (compared in pictures).
+- Store: assets/creatures/shell/r4/boxer_crab.tar. Checks: tests/run_shells.sh with both planted faults, run_tree_shrimps.sh, run_coral_trees.sh.
+- Rough: from the side the shell is deep, a next version is in work.
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): the flashlight fish redrawn (Gary's card: "Only the flashlight fish")
 - `assets/creatures/anomalops_katoptron_nemo` r2_dec28 (replaces r1_dec22): dark copper, black head and fins, new eye, lamp. School species `flashlightfish`; no place casts it yet.
 - `fish/creature_school.gdshader`: a light organ keeps its true size in the sun's shadow pass (it was drawn as wide as its glow there, and its shadow blackened the whole fish).

@@ -150,11 +150,13 @@ void fragment() {
 		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
 		float uw = v_eye.w;
 		way_t = exp(-w_c_obj() * L) * w_silt_gain(L) * sharp; way_l = (glow + god) * water_exposure;
+#ifndef HAZE_SHALLOW      // (a program of its own for an eye over the deep: SeaSurface.under_program, HazeProgram)
 		if (uw > 0.0) {
 			vec3 wu = w_unified_from(e, d, L, ph) * here;
 			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
 			way_t = mix(way_t, w_unified_T(L) * sharp, uw); way_l = mix(way_l, (wu + gu) * water_exposure, uw);
 		}
+#endif
 	}
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
