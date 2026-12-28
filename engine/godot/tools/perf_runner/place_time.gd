@@ -102,7 +102,7 @@ func _run() -> void:
 	if place: ask["glass_cut"] = [_pick.bind(place.cell, false), _pick.bind(place.cell, true)]
 	if place and place.cell.screen: ask["behind_stones"] = [func(): ReefCell.behind = false, func(): ReefCell.behind = true; place.cell._look_eye = Vector3(1e9, 1e9, 1e9)]      # "without" = the corals behind the stones given too: it saves less than nothing
 	if place:
-		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
+		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return q is Node3D and String(q.name).begins_with("Sand"))
 		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
 	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
 	if place: ask["corals' short program far off"] = [_far_corals.bind(place.cell, false), _far_corals.bind(place.cell, true)]      # "without" = one program for all, as before 28 Dec: saves less than nothing
