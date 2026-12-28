@@ -9,9 +9,9 @@ from scipy.ndimage import map_coordinates, gaussian_filter
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."); src, dst, bed, gname, *rest = sys.argv[1:]; P = json.load(open(src)); q = np.load(bed); C = float(q["cell"]); X0, Y0 = float(q["x0"]), float(q["y0"]); H, R, S, K = (q[k].astype(float) for k in ("height", "rock", "sand", "rocky")); NY, NX = H.shape
 one = lambda Q, v, u: map_coordinates(Q, [np.atleast_1d(v), np.atleast_1d(u)], order=1, mode="nearest").reshape(np.shape(v)); at = lambda Q, x, y: one(Q, (np.asarray(y, float) - Y0) / C, (np.asarray(x, float) - X0) / C)
 g = P["ground"]; G = np.frombuffer(base64.b64decode(open(os.path.join(HERE, "sandboxes", "coral_trees", "ground.b64")).read()), "<i2").reshape(127, 219) / 100.; old = lambda x, y: one(G, np.asarray(y, float) + 60, np.asarray(x, float) + 112)
-# the sand: its own height where it is seen, well under the rock where it is not (two surfaces a hand apart would flicker through each other)
+# the sand: one smooth sheet that runs on under the rock and goes down there (a cut along the edge comes out as teeth on a grid of half a metre)
 c = .5; x = -112 + np.arange(437) * c; y = -60 + np.arange(253) * c; XX, YY = np.meshgrid(x, y); Z = old(XX, YY); inn = (XX > X0 + .5) & (XX < X0 + (NX - 1) * C - .5) & (YY > Y0 + .5) & (YY < Y0 + (NY - 1) * C - .5)
-low = np.minimum(gaussian_filter(S, .15 / C), R - .12); s = np.where(K > .5, np.minimum(low, R - .35), S); z = at(s, XX, YY); Z = np.where(inn, z, Z); f = os.path.join(HERE, "sandboxes", "coral_trees", gname); open(f, "w").write(base64.b64encode(np.round(Z * 100).astype("<i2").tobytes()).decode())
+z = at(S, XX, YY); Z = np.where(inn, z, Z); f = os.path.join(HERE, "sandboxes", "coral_trees", gname); open(f, "w").write(base64.b64encode(np.round(Z * 100).astype("<i2").tobytes()).decode())
 P["ground"] = {**g, "file": "../coral_trees/" + gname, "nx": 437, "ny": 253, "x0": -112, "y0": -60, "cell": c}
 # the small corals
 gy, gx = np.gradient(gaussian_filter(R, .12 / C), C); keep, on, bare = [], 0, 0
