@@ -6,7 +6,8 @@
 - Root 2: she took the hull for the sea floor. A swimmer levels out over the ground she sees (`swimmer_locomotion.gd` _floor_line), and her ray down met the tanks and engines. While she climbs in, the hull is left out of that ray (`vessel_rig.gd` hull_no_floor); she still cannot swim through it.
 - Root 3: from an upright hover her kick alone gets her down 0.5 m in 2 s. Where the way down is hers alone she dives as with the dive key, with an arms' pull: 1.3 m.
 - The curve through the ring takes her from 0.7 m (0.55): a swell had carried her past it.
-- tests/test_sub_play.gd: two more starts in 5 m of water, the swell cases must be done within 8 s (12), planted fault "slides". `tools/sub_film.gd` DEEP, START, SWELL, WAY for a before and after.
+- One sees her climb in: from its place over the stern the lens lost her below the picture for up to 2 s and showed an empty ship. While she goes in or out through the floor it stands 1.75 m lower (`vessel_rig.gd` UNDER_Y), looks under the hull, and comes up again as she sits.
+- tests/test_sub_play.gd: two more starts in 5 m of water, the swell cases must be done within 8 s (12), she must stay in the picture, planted faults "slides" and "above". `tools/sub_film.gd` DEEP, START, SWELL, WAY for a before and after.
 
 ## 0.6.0-dev (28 Dec 2026, ships thread): a bigger glass ball that hugs its frame
 - What you will see: the ball is 2.52 m across (it was 2.41) and fills the yellow arch; the dark gap round it is gone, a thin rubber lip lies on the glass along both rims. More room in it, the same ship around it.

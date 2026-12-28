@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## Into the ship sooner in shallow water (28 Dec, ships thread)
 - What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
+- The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.
 
 ## A bigger glass ball on the ship (28 Dec, ships thread; Gary: "Can you make the glass dome a bit bigger so it hugs the frame more closely")
 - What you will see: the glass ball fills the yellow arch. It is 11 cm wider, the 6 cm gap round it is closed to about 2 cm, and a thin rubber lip lies on the glass. The cabin is a little roomier, the ship around it is the same. Supersedes the ship models assets/vessel/r13 (now r14).
