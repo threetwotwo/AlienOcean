@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The first canyon wall stands at the end of the garden's way out (28 Dec, map thread with the rock thread, PR 809; Gary: "The old one was cleaner and have less artifacts", "Merge if you think it's good enough. It's in the right direction.")
+- What you will see: past the arch a real rose rock face rises, one corner broken off with three clean blocks before it in the sand, and beside it a dark gap that opens on the first ledges and corals of the Canyons. Before, the way ended in open water.
+- HOW: the garden borrows the Canyons' own walls, corals and sand at their true map places (`profile.json` "ledges" with "from", "forest" with "of"); nothing of it is drawn from far away. The walls are solid rock (`tools/blockout/wall_solid.py`), 22 parts of 15 m, no open edge. `canyon_foot.json` = the sand at its foot.
+- Cost at the canyon's mouth: 2.3 million triangles in the picture and 1.4 million in the sun's shadow. The mirror and the looks from above take the borrowed corals over half a metre only, in their coarsest form. Not timed on the Mac.
+- Next: holes, porous stone and rubble (rock thread), moss, then a few corals as accents (project files plans/look/SCATTER_RULES.md).
+
 ## Every fish moves in its own way (28 Dec, fish movement thread; Gary: "Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint. Right now all the clips you've shown me carry the same movement.")
 - What you will see: fifteen fish, fifteen ways to move. The trevally runs stiff on quick tail beats, then coasts. The moon wrasse flies on its side fins and bobs with each stroke. The clownfish waddles and rows, left and right in turn. The sergeant major hovers and jabs up and down on one spot. The surgeonfish flaps from bite to bite and tips down to graze. The hawkfish sits propped on its fins, looks, hops on. The squirrelfish hangs on slow broad strokes, swivels, kicks and coasts. The triggerfish glides with a still body while a wave runs along its back and lower fins, forward and backward. The flashlight fish zigzags, the sweeper shivers nose up, the batfish sways like a kite, the foxface stops dead with its spines up.
 - WHY they were alike: one tail wave for all, one way to start, stop and turn for all, and every film on the same course.

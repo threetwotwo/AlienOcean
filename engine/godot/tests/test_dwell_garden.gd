@@ -3,7 +3,7 @@
 ## A film: --who slow --film DIR --cut 60 70 --size 1280 720 with --fixed-fps 30 and a renderer. --stop shade|digger|couple: she stops where she sees them best and looks.
 extends "res://tests/test_calm_garden.gd"
 const FISH := [16.0, 3.0]      # the digger: so long plainly a fish (tests/test_graze_cross.gd)
-const NEED := {"shade": [60.0, 1.5], "digger": [60.0, 1.5], "couple": [40.0, 10.0]}      # px on a screen 1920 wide, s
+const NEED := {"shade": [60.0, 1.5], "clean": [60.0, 1.5], "digger": [60.0, 1.5], "couple": [40.0, 10.0]}      # px on a screen 1920 wide, s
 func _record() -> String: return _arg("--record", "res://sandboxes/grey_dwell/garden_digger.json")
 const Dwell := preload("res://blockout/blockout_dwell.gd")
 static func _dwells(n) -> bool: return is_instance_valid(n) and n is Dwell and n.mind != null      # (a ship has a mind too)
@@ -78,6 +78,6 @@ func _finish() -> void:
 		var q: Dictionary = got[k]; var fled := 0
 		for n in g.level.plugs: if _dwells(n) and n.rec.mind == k: fled = n.mind.events.filter(func(e): return e[2] == "flee").size()
 		var body: bool = not g.level.plugs.filter(func(n): return _dwells(n) and n.rec.mind == k)[0].school.asset.is_empty(); if not body: print("  its real body is not here (godot --headless --import): drawn as a stand-in")
-		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or k == "couple" and _arg("--stop", "") != k and fled == 0 or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (k != "shade" or q.far < 7.0))
+		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or k == "couple" and _arg("--stop", "") != k and fled == 0 or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (not k in ["shade", "clean"] or q.far < 7.0))
 		print("%s D10 %s %s: %d px or more in view for %.1f s, plainly a fish for %.1f s, at most %d of them at once, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.fish, q.see, q.px, q.far, q.near, fled, q.rock, q.n])
 	print("both a tick %.3f ms; one by one %s, the longest %s" % [ms, g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.tick_ms / maxf(tick_n, 1), .001)), g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.worst_ms, .01))])

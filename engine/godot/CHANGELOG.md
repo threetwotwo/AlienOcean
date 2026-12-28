@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
+- What you will see in the First Cave: they start when you have come near, not before; a sleeper twitches or yawns, about every two minutes one rises, swims a round, short or long, and lies down again, and now and then the whole heap moves to its other beds. It goes on for as long as you stay.
+- `core/m35_lives/heap.gd` 0.3.0: `fidget_s`, `moves`, `more_laps`, `waits_m`; the night is as it was. `sandboxes/cave_noon`: the hour is held at 12:36. Why: Gary's rule that the world's clock moves only with the story or her sleep. Checks: tests/run_cave_noon.sh, now thirteen (an hour of play in N13).
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a shrimp that cleans fish
+- What you will see: nothing in the game until Gary says yes; so far in a test copy of the calm garden (`sandboxes/grey_cleaner`). A small clear shrimp on a coral under the pink table calls; a squirrelfish comes, hangs still and opens mouth and gill covers; the shrimp leaps over, walks about its face and picks; the fish leans in and its eye follows; then the shrimp leaps home and the next one comes. 42 guests an hour, no two visits alike.
+- `core/m35_lives/clean.gd` the act, engine free; `blockout/blockout_cleaner.gd` stands it in a level (record key "cleaner"); `tools/blockout/cleaner_place.gd` finds the ledge, `cleaner_shot.gd` takes a quick picture. Pass numbers: `sandboxes/grey_cleaner/PASS.md`.
+- `fish/fish_skin.gd`: where the skin of a swimming fish is at any moment, for what stands on it. `school_node.gd` `drawn(i)` says how a fish was last drawn, `held` keeps one still for something. `fish/shell_animal.gd` `carry()`: any crab or shrimp can ride and walk on another animal.
+- `fish/shell_hair.gdshader`: glass is lit by the place it stands in (in shade it glowed like milk), and `marks`, `mirrors` say how plain it is.
+- `fish/acting.gd`: a fish that is being tended leans in and offers its chin.
+- Tests: tests/run_grey_cleaner.sh (three minutes). Open: .3 to .4 ms a tick in the cloud, over our .25; not timed on the Mac.
 ## 0.6.0-dev (28 Dec 2026, crustacean thread): an animal of glass, the clear cleaner shrimp
 - What you will see: nothing yet, it has no place in the game until Gary says yes. A shrimp one sees the reef through, with its gut, liver and milky muscle inside, wine-red spots, thin legs banded in rust and white; it stands high, sways, and reaches out with one claw at a time.
 - `creatures/shell/`: `"glass": true` in a record makes any shrimp see-through (README, GLASS): true bodies for its organs, a near and a far wall, clear limbs stored before and after the body so that the near ones always lie in front. First record: Urocaridella antonbruunii, kind `glass_shrimp` (`fish/glass_shrimp.gd`).
@@ -79,6 +89,13 @@
 ## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
 - What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
 - Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
+- What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).
+- `creatures/shell/` 0.3: three kinds of surface (dense and glazed by point, clear, soft), see its README. `fish/shell_hair.gdshader` 0.3.0: hairs, fans and an anemone's fingers are truly see-through; the underwater view repaints the screen from a copy without such things, so they are drawn after it. Before, they broke into dots.
+- `fish/shell_contact.gdshader` 0.4.0: the shade under an animal takes the colour of a coral's shade beside it (it was a blue patch on warm stone) and asks the sun's own shadow first, so ground that is already in shade is not darkened twice.
+- Bodies: store round r2 of assets/creatures/shell. New tool `tools/shell_in_lagoon.gd`: the animals on the calm lagoon's ground in a minute and a half, for trials.
+- Tests: `tests/run_shells.sh`, now five animals; `tests/test_shells_place.gd` reads the places from world_dress (they lay in a sandbox, which the nightly check SB1 forbids).
+- Open: blue-lined snapper still clearly ahead (75 against 69 at most, twelve blind judges); the harlequin is still a little like china; not timed on the Mac.
 
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
