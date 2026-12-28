@@ -13,7 +13,7 @@ def even_normals():
     """few triangles left the body's own normals bent from corner to corner; the edge of the sun's shade goes by them and drew those corners on her chest. Evened over 15 mm (sleeves, narrow: 8.5 mm) from the true round form in the old relief"""
     T = tn[:, :3]; B = np.cross(n, T) * np.sign(tn[:, 3:]); o = T * r0[:, :1] + B * r0[:, 1:2] + n * r0[:, 2:]; o /= np.linalg.norm(o, axis=1)[:, None]; tree = cKDTree(p[::2]); q2, n2 = pid[::2], n[::2]; out = {}
     for lod in (NEAR, MID):
-        m = glb.mesh(lod); P, N = m["POSITION"].astype(float), m["NORMAL"].astype(float); d, i = tree.query(P, k=8, workers=-1); s = (n2[i] * N[:, None]).sum(2) - d * 200; piece = q2[np.take_along_axis(i, s.argmax(1)[:, None], 1)[:, 0]]; E = N.copy()
+        m = M if lod == NEAR else glb.mesh(lod); P, N = m["POSITION"].astype(float), m["NORMAL"].astype(float); d, i = tree.query(P, k=8, workers=-1); s = (n2[i] * N[:, None]).sum(2) - d * 200; piece = q2[np.take_along_axis(i, s.argmax(1)[:, None], 1)[:, 0]]; E = N.copy()
         for pc in (SUIT, JACKET):
             k = np.nonzero(piece == pc)[0]; tx = np.nonzero(pid == pc)[0][::9]; tr = cKDTree(p[tx]); arm = g[tx][:, :2].max(1)[tr.query(P[k])[1]] > .6
             for a, near, ar in zip(k, tr.query_ball_point(P[k], .034, workers=-1), arm):
@@ -77,20 +77,15 @@ def stand_out(b, pr, forms, k):      # forms: legs.leg() of each side
         m = (P[:, 0] * sd > .05) & (P[:, 1] > .0835) & (P[:, 1] < .200) & (D == 0); D[m] = k * L.read(rolls, L.round_(P[m], sd, mid), P[m, 1])
     b.put(pr, "POSITION", (P + N * D[:, None] * 1e-3).astype("<f4"))
 
-def own_spot(b, pr, see=.05):      # some crumbs of cloth lie on the sheet under another part's paint and wore it as a speck: each of those takes the paint of the cloth nearest to it
-    P = b.get(pr, "POSITION").astype(float); T = b.tris(pr); uv = M["TEXCOORD_0"].astype(float); c = np.clip(np.round(uv[T].mean(1) * S - .5).astype(int), 0, S - 1); own = _f[c[:, 1], c[:, 0]]; mid = P[T].mean(1); far = np.nonzero((own < 0) | ((own != np.arange(len(T))) & (np.linalg.norm(mid[np.maximum(own, 0)] - mid, axis=1) > .003)))[0]
-    F = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); d, i = cKDTree(p).query(mid[far], k=24, workers=-1); good = (pid[i] == tri_piece[far][:, None]) & ((n[i] * F[far][:, None]).sum(2) > 0) & (_f[ok][i] != far[:, None]); j = i[np.arange(len(far)), good.argmax(1)]; row = np.full(ok.shape, -1); row[ok] = np.arange(len(p)); at_ = row[c[far, 1], c[far, 0]]
-    has = good.any(1) & (at_ >= 0); differ = np.abs(srgb(np.clip(col[at_], 0, 1)) - srgb(np.clip(col[j], 0, 1))).max(1) > see; turn = np.abs((n[at_] * n[j]).sum(1)) < .8; k = has & (differ | turn); yx = np.argwhere(ok)[j[k]]; hit = far[k]; base = len(P); v = T[hit].ravel()
-    for q in pr["attributes"]:
-        D = b.get(pr, q); x = D[v].copy()
-        if q == "TEXCOORD_0": x[:] = np.repeat((yx[:, ::-1] + .5) / S, 3, 0)
-        b.put(pr, q, np.concatenate([D, x]))
-    T[hit] = base + np.arange(len(v)).reshape(-1, 3); big = base + len(v) > 65535; b.data[pr["indices"]] = T.reshape(-1, 1).astype(np.uint32 if big else np.uint16); b.j["accessors"][pr["indices"]]["componentType"] = 5125 if big else 5123; print("specks taken out:", len(hit), "of", len(far))
+def crumbs(b, pr):      # sheet.py gave some of them a place of their own on the sheet; their corners are theirs alone now
+    T = b.tris(pr); base = len(b.get(pr, "POSITION")); v = CRUMBS["v"]
+    for q in pr["attributes"]: D = b.get(pr, q); b.put(pr, q, np.concatenate([D, CRUMBS[q].astype(D.dtype) if q in CRUMBS else D[v]]))
+    T[CRUMBS["tri"]] = base + np.arange(len(v)).reshape(-1, 3); big = base + len(v) > 65535; b.data[pr["indices"]] = T.reshape(-1, 1).astype(np.uint32 if big else np.uint16); b.j["accessors"][pr["indices"]]["componentType"] = 5125 if big else 5123
 
 def build(path, out, forms, normals):
-    b = Body(path)
+    b = Body(path); crumbs(b, b.prim(NEAR))
     for lod in (NEAR, MID):
         pr = b.prim(lod); N = normals[lod].astype(float); t = b.get(pr, "TANGENT").astype(float); q = t[:, :3] - N * (t[:, :3] * N).sum(1)[:, None]; b.put(pr, "NORMAL", N.astype("<f4")); b.put(pr, "TANGENT", np.c_[q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None], t[:, 3]].astype("<f4"))
-    pr = b.prim(NEAR); own_spot(b, pr); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
+    pr = b.prim(NEAR); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
     for lod, k in ((NEAR, 1.), (MID, .7)): stand_out(b, b.prim(lod), forms, k)
     b.write(out); print("suit now", len(b.get(pr, "POSITION")), "points,", len(b.tris(pr)), "triangles")

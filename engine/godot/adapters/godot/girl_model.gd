@@ -61,6 +61,7 @@ func _load() -> bool:
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	for n in bind.get("hips_front", []): idx[n] = skel.add_bone(n); hips_front.append(String(n))
+	for n in (bind.get("arm_share", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); arm_share = bind.arm_share.turn
 	for n in (bind.get("palm", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); palms.append(String(n))
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
@@ -184,6 +185,7 @@ func apply(bones: Dictionary) -> void:
 	super.apply(bones)
 	if not loaded: return
 	_hips_front()
+	_arms()
 	_palms(bones)
 	_thumbs()
 	_no_head()
@@ -205,6 +207,19 @@ func _hips_front() -> void:
 		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
 		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
 		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
+
+## five bones in each arm that share its turn (tools/girl_light/suit_fine/arm_bones.py, 28 Dec 2026, Gary: "the shoulder bicep area seems off"). With the whole turn in one joint the sleeve was wrung thin at the shoulder and
+## caved in when she reached. "round": half of the arm's swing away from her chest; "tw0" to "tw2": all of the swing, and 0, 1/3, 2/3 of how far the arm has turned about itself; "bend": half of the elbow's bend
+var arm_share := []
+func _arms() -> void:
+	if arm_share.is_empty(): return
+	var chest := _pose("spine_03") * (rest["spine_03"] as Transform3D).affine_inverse(); var qc := chest.basis.get_rotation_quaternion()
+	for s in ["_l", "_r"]:
+		var ra: Transform3D = rest["upperarm" + s]; var rl: Transform3D = rest["lowerarm" + s]; var a := _pose("upperarm" + s); var l := _pose("lowerarm" + s); var ax := (rl.origin - ra.origin).normalized()
+		var qa := (a.basis * ra.basis.inverse()).get_rotation_quaternion(); var rel := qc.inverse() * qa; var swing := Quaternion(ax, (rel * ax).normalized()); var own := swing.inverse() * rel; var turn := wrapf(2.0 * atan2(Vector3(own.x, own.y, own.z).dot(ax), own.w), -PI, PI)
+		_put("upperarm_round" + s, Transform3D(Basis(qc * Quaternion().slerp(swing, 0.5)) * ra.basis, (a.origin + chest * ra.origin) * 0.5))
+		for i in 3: _put("upperarm_tw%d%s" % [i, s], Transform3D(Basis(qc * swing * Quaternion(ax, turn * float(arm_share[i]))) * ra.basis, a.origin))
+		_put("lowerarm_bend" + s, Transform3D(Basis(qa.slerp((l.basis * rl.basis.inverse()).get_rotation_quaternion(), 0.5)) * rl.basis, l.origin))
 
 ## four bones in each palm, one behind each finger (tools/girl_light/hands.py CUP, 28 Dec 2026, Gary: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile"): the palm cups and opens. Whoever moves
 ## her fingers may turn them (bones["palm_ring_l"] in the world, core/m04_body/hand_rig.gd); left alone they go with the hand, and she looks as she did without them

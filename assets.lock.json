@@ -906,16 +906,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
-   "md5": "5fea2eab0225f4395901a3f1ffca27ab",
-   "bytes": 8644136,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "8a5d0326d2afafa5dcb6a70369b412fe",
+   "bytes": 8433701,
+   "store": "project files assets/girl/light_r16.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
-   "md5": "f0134b3fcd4999be4fb8c2bebb749146",
-   "bytes": 12861937,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "4a57dab36f9bbb70857684c110e5eac0",
+   "bytes": 12681123,
+   "store": "project files assets/girl/light_r16.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
@@ -34471,9 +34471,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "22e0e293c0af059e0d0d9e2258ddb94a",
-   "bytes": 10690384,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "21e38c5cffc082e7339c4fd17899f7cf",
+   "bytes": 10834484,
+   "store": "project files assets/girl/light_r16.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {

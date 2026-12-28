@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her shoulders and upper arms hold their shape (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off", "Shoulder area too")
+- What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel under each arm is now a ring round the whole armhole, over the shoulder too.
+- WHY it looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
+- New stress test: `COURSE=flail` in `tools/girl_clip_dump.gd` takes her arms up, out, behind, across, round like a windmill, elbows bent hard.
+- Clipping, millimetres of cut that show in a pose: swimming 1260 to 1200, jumping 1807 to 1692, the stress test 1383 to 1309.
+- Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
+
 ## Her finer suit, softly painted skin and hazel eyes (28 Dec, girl's look thread; Gary's cards: "Only the suit", "2: Softly painted", "Hazel green"; Gary: "Shoulder armpit neck cheeks need to be cleaner", "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
 - What you will see: a padded suit with sewn lines, gathers, knee pads, gaiters and round soles; under each arm a ribbed knitted panel that opens like a bellows when she reaches. Skin with blush, freckles and soft shade instead of one flat tone. Hazel green eyes with a grown iris.
 - No more spikes under her arms. WHY they were there: the cloth went over from trunk to sleeve within two centimetres that lay crumpled. Now it goes over in one even slope round the whole armhole and is laid smooth in ten arm positions at once (`tools/girl_light/suit_fine/shoulder.py`).

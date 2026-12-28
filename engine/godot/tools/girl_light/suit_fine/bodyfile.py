@@ -16,6 +16,9 @@ class Body:
         i = pr["attributes"][k]; s.data[i] = v; a = s.j["accessors"][i]; a["count"] = len(v)
         if k == "POSITION": a["min"], a["max"] = v.min(0).tolist(), v.max(0).tolist()
     def tris(s, pr): return s.data[pr["indices"]].reshape(-1, 3).astype(int)
+    def joints(s, more):      # more bones, without a pose of their own: the game puts them where they belong (girl_bind.json)
+        k = s.j["skins"][0]; n = len(s.j["nodes"]); s.j["nodes"] += [dict(name=b) for b in more]; k["joints"] += list(range(n, n + len(more))); next(q for q in s.j["nodes"] if q.get("name") == "girl_rig")["children"] += list(range(n, n + len(more))); s.names += more
+        i = k["inverseBindMatrices"]; s.data[i] = np.concatenate([s.data[i], np.zeros((len(more), 16), s.data[i].dtype)]); s.j["accessors"][i]["count"] = len(s.data[i])
     def write(s, path):
         assert "images" not in s.j; buf = b""; views = []; use = {i: s.j["bufferViews"][a["bufferView"]].get("target") for i, a in enumerate(s.j["accessors"])}
         for i, a in enumerate(s.j["accessors"]):
