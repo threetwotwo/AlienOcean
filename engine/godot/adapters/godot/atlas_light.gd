@@ -1,5 +1,6 @@
-## Atlas's light for a new species 0.1.0 (garden thread, 28 Dec 2026): the scan on the animal, and the fish of light his rays build for her.
+## Atlas's light for a new species 0.2.0 (garden thread, 28 Dec 2026): the scan on the animal, and the fish of light his rays build for her.
 ## Gary, 28 Dec: "the scanning laser could be of a different color and add a little bit more complexity, like lines or something."; card "Yes, in amber"; "Exciting but still composed. Need to get a good scan. Holographic fish should be formed by rays coming out atlas."
+## On the third film (22:32, 22:34): "Rays are ok."; "Make sure it’s softer so that the hologram stands out. Also for scanning instead of one continuous horizontal motion, perhaps also add a bit more life into how the fish is scanned?" = path(): a flick along it, a climb from belly to back, then from the tail to its face, where the line rests at the eye.
 ## Prior work: Thalassa's scan of KORA (style/shaders.js: a wide turquoise fan, one bright line, grid ticks on whatever is in the cone); kept: fan, line, net. Not kept: names and brackets on the screen.
 ## A modifier, not a model: the animal's own mesh is sampled into points (sample()), so every animal of a FishSchool has its fish of light.
 ## What it is made of, all of it real light or light in the water, no overlay:
@@ -10,23 +11,25 @@ extends Node3D
 const AMBER := Color("ffb340")
 const POINTS := 24000             # DEFAULT: of one animal; drawn as single points, one draw call
 const RAYS := 60
-const LONG := 0.34                # m: the fish of light, whatever the animal's size
+const LONG := 0.38                # m: the fish of light, whatever the animal's size
 const LUMENS := 2900.0            # at 1 m, over the sea's exposure; a fish in the shade under a coral plate (film of 28 Dec, 1,600 at 0.74 m)
 const FILLS := 0.72               # the share of the lamp's picture that the animal fills, nose to tail
 const FRAMES := 40; const PIC := 160
 const LAP_AT := 0.85; const LAP_S := 2.8      # s after the fish is formed until it swims its lap, and how long that takes
 const HOME_AT := 4.0; const HOME_S := 1.9     # then it streams back into his eye: he remembers it now
 const STOP_S := 0.35
+const EYE := 0.17                 # where the eye of a fish lies, 0 = nose, 1 = tail
 const POINT := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
-uniform vec3 c : source_color; uniform float k = .6; uniform float size = 2.; uniform float front = 0.; uniform float fly = 1.; uniform float beat = 0.; uniform float clock = 0.; uniform vec3 eye = vec3(0.); varying float w;
+uniform vec3 c : source_color; uniform float k = .6; uniform float size = 2.; uniform float front = 0.; uniform float fly = 1.; uniform float beat = 0.; uniform float clock = 0.; uniform vec3 eye = vec3(0.); uniform vec3 way = vec3(-1.,0.,0.); uniform float at = -9.; uniform float got = 1.; varying float w;
 void vertex(){      // UV = two random numbers; x = 0 at the nose, 1 at the tail
 	float h = UV.x; float x = .5 - VERTEX.x; float p = mix(step(x, front), clamp((front - x - .12*UV.y)*3., 0., 1.), fly);
+	float near = exp(-20.*abs(dot(VERTEX, way) - at))*(1.-fly);
 	VERTEX.z += beat*.085*(.12+x*x)*sin(6.*x-clock*13.); VERTEX += vec3(sin(h*91.+TIME*.6),sin(h*57.+TIME*.5),sin(h*33.+TIME*.7))*.002;
 	vec3 n = normalize((MODELVIEW_MATRIX*vec4(NORMAL,0.)).xyz); float ring = abs(fract(x*15.)-.5)*2.; float there = mix(.035,1.,pow(1.-abs(n.z),2.2)) + .55*pow(ring,14.)*step(-.1,n.z);
-	VERTEX = mix(eye, VERTEX, .5 - .5*cos(p*3.14159)); w = step(.001, p)*mix(.2*step(.6,UV.y), there*(1. + 1.4*exp(-6.*max(front-x-.46*fly,0.))), step(1., p)); POINT_SIZE = size*mix(.6,1.5,UV.y*UV.y); }
+	VERTEX = mix(eye, VERTEX, .5 - .5*cos(p*3.14159)); w = step(.001, p)*mix(.2*step(.6,UV.y), there*(1. + 1.4*exp(-6.*max(front-x-.46*fly,0.))), step(1., p))*got + there*near*1.6; POINT_SIZE = size*mix(.6,1.5,UV.y*UV.y); }
 void fragment(){ vec2 p = POINT_COORD*2.-1.; ALBEDO = c*k*w*smoothstep(1.,.2,length(p)); }"""
-const RAY := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled; uniform vec3 c : source_color; uniform float k = 1.2;
-void fragment(){ ALBEDO = c*k*COLOR.r*(1.-UV.y*UV.y)*smoothstep(0.,.06,UV.x)*mix(1.,.55,UV.x); }"""
+const RAY := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled; uniform vec3 c : source_color; uniform float k = .7;
+void fragment(){ ALBEDO = c*k*COLOR.r*(1.-UV.y*UV.y)*smoothstep(0.,.06,UV.x)*mix(1.,.12,UV.x*UV.x); }"""
 const SHEET := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled; uniform vec3 c : source_color; uniform float k = .5;
 void fragment(){ float ray = .55+1.6*pow(.5+.5*cos(UV.x*44.),10.); float e = smoothstep(0.,.3,UV.x)*smoothstep(1.,.7,UV.x); ALBEDO = c*k*ray*e*(.25+.75*exp(-2.2*UV.y))*smoothstep(0.,.04,UV.y)*smoothstep(1.,.86,UV.y); }"""
 const SPECK := """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled; uniform vec3 c : source_color; uniform float k = 1.; varying float w;
@@ -129,18 +132,32 @@ func step(dt: float, find, eye: Transform3D, fish: Dictionary, her: Vector3) -> 
 	else: _scan(pm, find, eye.origin, fish)
 
 func _scan(pm: ShaderMaterial, find, e: Vector3, fish: Dictionary) -> void:
-	var s: float = find.scan if find.scan >= 0.0 else 1.2; var on := smoothstep(0.0, 0.03, s) * smoothstep(1.0, 0.96, s) * level; var F: Vector3 = fish.pos; var head: Vector3 = fish.head; var long: float = fish.long; var far := maxf(e.distance_to(F), 0.05)
+	var s: float = find.scan if find.scan >= 0.0 else 1.2; var on := smoothstep(0.0, 0.03, s) * smoothstep(1.0, 0.97, s) * level; var F: Vector3 = fish.pos; var head: Vector3 = fish.head; var long: float = fish.long; var far := maxf(e.distance_to(F), 0.05)
 	points.global_transform = Transform3D(Basis(head, Vector3.UP, head.cross(Vector3.UP)).orthonormalized().scaled(Vector3.ONE * long * 1.015), F)
-	pm.set_shader_parameter("fly", 0.0); pm.set_shader_parameter("front", s); pm.set_shader_parameter("beat", 0.0); pm.set_shader_parameter("size", 2.2); pm.set_shader_parameter("k", 0.5 * level * (1.0 if find.scan >= 0.0 else smoothstep(0.9, 0.15, find.t)))
+	var q := path(clampf(s, 0.0, 1.0)); var co := cos(q.z); var si := sin(q.z); var run := (q.x - 0.5) * co + 0.5 * q.y * TALL * si; on *= 1.0 - 0.75 * absf(sin(2.0 * q.z))      # run = where the line is on its way, -0.5 .. 0.5; while it turns it is dim
+	pm.set_shader_parameter("fly", 0.0); pm.set_shader_parameter("front", s / FLICK if s < FLICK else 2.0); pm.set_shader_parameter("beat", 0.0); pm.set_shader_parameter("size", 2.2); pm.set_shader_parameter("way", Vector3(-co, si, 0)); pm.set_shader_parameter("at", run if find.scan >= 0.0 else -9.0)
+	pm.set_shader_parameter("got", lerpf(0.35, 1.0, clampf(s, 0.0, 1.0)) if find.scan >= 0.0 else 1.0 + 1.8 * exp(-find.t * 7.0)); pm.set_shader_parameter("k", 0.5 * level * (1.0 if find.scan >= 0.0 else smoothstep(0.9, 0.2, find.t)))      # all of it lights up once: he has it
 	if not lamp.visible: return
-	var aim := Basis.looking_at(F - e, Vector3.UP); var across := absf(aim.x.dot(head)) * long * 0.5
-	lamp.spot_angle = clampf(rad_to_deg(atan(maxf(across, long * 0.2) / FILLS / far)), 4.0, 60.0); var turn := aim.x.dot(head) > 0.0      # the picture's left is the nose
-	lamp.global_transform = Transform3D(Basis(-aim.x, -aim.y, aim.z) if turn else aim, e); lamp.spot_range = far + long + 0.3; lamp.light_intensity_lumens = on * LUMENS * far * far / maxf(WorldRoot.live_exposure, 1e-12)
-	var f := clampi(int(s * FRAMES), 0, FRAMES - 1)
+	var z := (e - F).normalized(); var h := (head - z * head.dot(z)); var wide := h.length(); h = h.normalized() if wide > 0.05 else Vector3.UP.cross(z).normalized(); var up := z.cross(h); up = up if up.y > 0.0 else -up      # the animal as his eye sees it: h to its nose, up to its back
+	lamp.spot_angle = clampf(rad_to_deg(atan(long * 0.5 * maxf(wide, 0.45) / FILLS / far)), 4.0, 60.0); var x := -h * co + up * si; var B := Basis(x, z.cross(x), z)      # its picture begins (left) where the line comes from
+	lamp.global_transform = Transform3D(B, e); lamp.spot_range = far + long + 0.3; lamp.light_intensity_lumens = on * LUMENS * far * far / maxf(WorldRoot.live_exposure, 1e-12)
+	var f := clampi(roundi((run + 0.5) * (FRAMES - 1)), 0, FRAMES - 1)
 	if f != _shown: _shown = f; lamp.light_projector = _pics[f]
-	var at := F + head * long * (0.5 - s); var z := at - e; z -= z.normalized() * 0.03; var up := Basis.looking_at(z, Vector3.UP).y * z.length() * tan(deg_to_rad(lamp.spot_angle)) * 0.55
-	for m in [sheet, specks]: m.global_transform = Transform3D(Basis(up, z.cross(up).normalized(), z), e)
-	sheet.material_override.set_shader_parameter("k", on * 0.5); specks.material_override.set_shader_parameter("k", on)
+	var to := F + head * long * (0.5 - q.x) + Vector3.UP * q.y * 0.5 * TALL * long - e; to -= to.normalized() * 0.03; var span := B.y * to.length() * tan(deg_to_rad(lamp.spot_angle)) * 0.55
+	for m in [sheet, specks]: m.global_transform = Transform3D(Basis(span, to.cross(span).normalized(), to), e)
+	sheet.material_override.set_shader_parameter("k", on * 0.4); specks.material_override.set_shader_parameter("k", on)
+
+## Where the light is on the animal at u = 0 .. 1 of the scan: x = along it (0 nose, 1 tail), y = up (-1 belly, 1 back), z = how the line is turned (rad: 0 upright and going to the tail, PI/2 lying and climbing, PI upright and going to the nose). Atlas looks there (atlas_find.gd).
+const FLICK := 0.20; const TALL := 0.46      # the animal's height, in its lengths
+static func path(u: float) -> Vector3:
+	if u < FLICK: return Vector3(_ease(u / FLICK), 0.0, 0.0)
+	if u < 0.30: var k := _ease((u - FLICK) / (0.30 - FLICK)); return Vector3(lerpf(1.0, 0.5, k), -1.1 * k, PI * 0.5 * k)
+	if u < 0.54: return Vector3(0.5, lerpf(-1.1, 1.1, _ease((u - 0.30) / 0.24)), PI * 0.5)
+	if u < 0.62: var k := _ease((u - 0.54) / 0.08); return Vector3(lerpf(0.5, 1.0, k), 1.1 * (1.0 - k), PI * 0.5 * (1.0 + k))
+	if u < 0.82: return Vector3(lerpf(1.0, EYE, _ease((u - 0.62) / 0.20)), 0.0, PI)
+	if u < 0.94: return Vector3(EYE + 0.02 * sin((u - 0.82) / 0.12 * TAU), 0.0, PI)      # the eye: he takes his time
+	return Vector3(EYE * (1.0 - _ease((u - 0.94) / 0.06)), 0.0, PI)
+static func _ease(k: float) -> float: return k * k * (3.0 - 2.0 * k)
 
 ## His rays build it from nose to tail, hold it while it swims one lap before her, and take it home.
 func _show(pm: ShaderMaterial, find, e: Vector3, her: Vector3) -> void:
@@ -148,12 +165,12 @@ func _show(pm: ShaderMaterial, find, e: Vector3, her: Vector3) -> void:
 	var R: Vector3 = find.cast_at; var to := her - R; to.y = 0.0; to = to.normalized() if to.length() > 0.05 else Vector3.RIGHT; var side := to.cross(Vector3.UP); var way := (to * 0.2 * sin(a) + side * 0.25 * cos(a)).normalized()
 	var tr := Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)).scaled(Vector3.ONE * LONG), R + to * 0.2 * (1.0 - cos(a)) + side * 0.25 * sin(a) + Vector3.UP * 0.05 * sin(2.0 * a)); points.global_transform = tr
 	var front: float = 1.5 * find.cast * (1.0 - home); var beat := (0.25 + 0.75 * sin(PI * u)) * smoothstep(0.0, 0.5, since)
-	pm.set_shader_parameter("fly", 1.0); pm.set_shader_parameter("front", front); pm.set_shader_parameter("beat", beat); pm.set_shader_parameter("size", 2.0); pm.set_shader_parameter("k", 0.6 * level); pm.set_shader_parameter("eye", tr.affine_inverse() * e)
+	pm.set_shader_parameter("fly", 1.0); pm.set_shader_parameter("front", front); pm.set_shader_parameter("beat", beat); pm.set_shader_parameter("size", 2.2); pm.set_shader_parameter("k", 0.85 * level); pm.set_shader_parameter("at", -9.0); pm.set_shader_parameter("got", 1.0); pm.set_shader_parameter("eye", tr.affine_inverse() * e)
 	var im: ImmediateMesh = rays.mesh; im.clear_surfaces(); var cam := get_viewport().get_camera_3d()
 	if front <= 0.02 or cam == null: rays.visible = false; return
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); rays.global_transform = Transform3D.IDENTITY; var eye_v := cam.global_position
 	for i in _ends.size():
-		var t := _ends[i]; var x := 0.5 - t.x; var v := front - x - 0.2; var h := fmod(i * 0.618, 1.0); var w := level * clampf((v + 0.2) * 5.0, 0.0, 1.0) * (0.25 * (0.7 + 0.3 * sin(_t * 2.1 + h * 40.0)) + exp(-maxf(v, 0.0) * 3.5))
-		t.z += beat * 0.085 * (0.12 + x * x) * sin(6.0 * x - _t * 13.0); var b := tr * t; var p := e + Vector3(sin(h * 61.0), cos(h * 61.0), 0.0) * 0.012; var sd := (b - p).cross((b + p) * 0.5 - eye_v).normalized() * 0.0019; im.surface_set_color(Color(w, w, w))
+		var t := _ends[i]; var x := 0.5 - t.x; var v := front - x - 0.2; var h := fmod(i * 0.618, 1.0); var w := level * clampf((v + 0.2) * 5.0, 0.0, 1.0) * (0.16 * (0.7 + 0.3 * sin(_t * 2.1 + h * 40.0)) + 0.65 * exp(-maxf(v, 0.0) * 4.5))
+		t.z += beat * 0.085 * (0.12 + x * x) * sin(6.0 * x - _t * 13.0); var b := tr * t; var p := e + Vector3(sin(h * 61.0), cos(h * 61.0), 0.0) * 0.012; var sd := (b - p).cross((b + p) * 0.5 - eye_v).normalized() * 0.0014; im.surface_set_color(Color(w, w, w))
 		for q in [[p, 0.0, -1.0], [p, 0.0, 1.0], [b, 1.0, -1.0], [p, 0.0, 1.0], [b, 1.0, 1.0], [b, 1.0, -1.0]]: im.surface_set_uv(Vector2(q[1], q[2])); im.surface_add_vertex(q[0] + sd * q[2] * lerpf(0.5, 1.0, q[1]))
 	im.surface_end()
