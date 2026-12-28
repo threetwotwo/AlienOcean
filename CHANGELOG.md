@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The fish maker learns box-shaped fish (28 Dec, boxfish thread, taken in by the fish maker thread; Gary: "This is an opportunity to test and push the shared market. Even though the shape is wildly different")
+- What you will see: nothing in the game yet. The same maker that builds the wrasse can now draw what a boxfish and a longhorn cowfish need.
+- NEW WORDS in a record, each off unless a fish asks: `skeleton.pectoral.open` (side fins held open, degrees), `eye.reach` and `eye.under` (an eye on a turret of skin), `lips.tall` and `mouth.loops` (a small pouting mouth), `skeleton.gills.step` 0 (no gill cover, and the checks do not ask for its edge), broad and low horns, horns beside an eye, a box-shaped body from a few read lines (`species_tracer/box.py`).
+- FOR EVERY FISH: a run of cross-sections never swings past the measured ones, and an iris never stands through skin that falls away steeply behind the eye's rim. Whole builds of trevally, squirrelfish and triggerfish gave the same files (boxfish thread); no iris of those three moved.
+- NEW TEST `test_head_turn.py`: a fish whose record says how the skin round its eye faces is not turned to the scans' line (the glassy sweeper's front view).
+- Known: `form.dense_mesh` takes over 15 minutes on a fish with long horns. Missing: honeycomb plates, a stiff body, an upper jaw that does not slide.
+
 ## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
 - What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
 - WHY the dot: where cloth looked straight at the camera, a number in her light came out at 1.0000001 instead of 1, the bright edge there was no number any more, and the picture's glow made a white ball of it (`look/girl_light.gdshader`, v_nv).
