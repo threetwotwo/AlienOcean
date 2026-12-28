@@ -13,6 +13,10 @@ day the milestone was reached.
 - Switches: `AO_GIRL_FINISH=0` skin, eyes and light as before; `AO_GIRL_MIPS=0` sheets without smaller copies. Her hair is as it was (Gary: "Hair is mainly fine").
 - Not checked: speed on the Mac. By count of instructions suit and skin cost 6 % more, eyes 5 %.
 
+## A fish's eye under a roof of rock no longer mirrors open water (28 Dec, faces thread; found on the caves' and the fish maker's pictures)
+- What you will see: in a cave, or under a deep ledge, the white glint on a fish's eye is a faint one. On black fish it hung in the dark as a pale smudge. In the open nothing changes.
+- HOW: `creature_school.gdshader` EYE_ROOFED (0.25, an estimate): the glint is the bright round of the surface, so it follows how much of the surface stands over the fish (`creature_share` upward and `water_roof`, over the same range as IN_OPEN). No fish needs a new build.
+
 ## The First Cave glows again, its sand lies in a calm line and its rock has real holes; the Canyons' water is clear (28 Dec, caves and Canyons thread)
 - What you will see in the First Cave: the pool of sun on the sleeping sharks is warm and bright again. The sand meets the flat rock on the right in one soft line instead of a torn paper edge. The pits in the rock are holes you look down into, no longer grey spots.
 - What you will see in the Canyons: the water behind the manta is a third of a stop lighter and the sun's rays spread softly; one of them had stood hard and green at the upper right of the key frame.
