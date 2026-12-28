@@ -34527,17 +34527,17 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
-   "bytes": 1586554,
-   "store": "project files assets/world/canyons_r21/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "bf2868d31c2cf30e4f8360364ddbfe27",
+   "bytes": 2463072,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "32d89f2a07aa2771bd75912cdc14e302",
-   "bytes": 152295,
-   "store": "project files assets/world/canyons_r21/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "fcbe0b85d89d1aa35486b1caa193470c",
+   "bytes": 152163,
+   "store": "project files assets/world/canyons_r25/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/sand_shore.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2.res",
