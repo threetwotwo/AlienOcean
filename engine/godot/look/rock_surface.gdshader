@@ -35,6 +35,8 @@ uniform float use_bake_bc = 0.0;
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
+// what grows on a rock in a dim place (tools/reef/kit/cave_moss.py), behind moss_k: the fourth channel of its own map, .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
+uniform float moss_k = 0.0; uniform float moss_up = 0.0; uniform float moss_deep = 1.0; uniform float moss_high = 0.04; const float MOSS_NEAR = 9.0; uniform vec3 moss_turf = vec3(0.178, 0.188, 0.062); uniform vec3 moss_turf_deep = vec3(0.050, 0.056, 0.020); uniform vec3 moss_crust = vec3(0.130, 0.069, 0.069); uniform vec3 moss_crust_deep = vec3(0.060, 0.025, 0.027); uniform float moss_most = 0.9;
 uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
 uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
@@ -192,6 +194,7 @@ void fragment() {
 	float px_m = max(length(opx), length(opy));
 	float tile_px = min(tile_a, top_mix > 0.5 ? tile_b : tile_a) / max(px_m, 1e-6);
 	nk *= smoothstep(grain_px.x, grain_px.y, tile_px);
+	float grit = 0.5;      // the tile's own height here: what grows takes its fine grain from it too
 	if (nk > 0.002) {
 		vec3 n = normalize(onorm);
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
@@ -202,7 +205,7 @@ void fragment() {
 		float ratio = mix(rb, ra, topm);
 		alb *= 1.0 + (ratio - 1.0) * nk;
 		// near bump from the tiles' height (surface gradient, Mikkelsen 2020): kf_family _finish bump_near
-		float h = (mix(lb.z, la.z, topm) - 0.5) * nk * bump_m * bump_k;
+		grit = mix(0.5, mix(lb.z, la.z, topm), min(nk, 1.0)); float h = (grit - 0.5) * max(nk, 1.0) * bump_m * bump_k;
 		vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
@@ -236,6 +239,16 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
+	if (moss_k > 0.0) {
+		float ma = moss_up > 0.0 ? mix(0.5, moss_up, smoothstep(0.05, 0.65, up0) * smoothstep(0.26, 0.62, 0.55 * skirt_field(wpos.xz * 1.7 + wpos.yy) + 0.20 * skirt_field(wpos.xz * 7.0 + wpos.yy * 5.0) + 0.25 * rc0.g)) : texture(bake_rc, UV).a;
+		float thick = abs(2.0 * ma - 1.0), turf = step(0.5, ma), near = moss_deep * turf * smoothstep(MOSS_NEAR, 0.5 * MOSS_NEAR, d);
+		// close by it stands up from the stone: soft cushions, fine tufts on them, and a rounded edge. Nothing of it is reckoned farther off
+		float tuft = 0.5; if (near > 0.0 && thick > 0.02) { vec2 q = wpos.xz * 11.0 + wpos.yy * vec2(7.0, -5.0); tuft = 0.5 + 0.35 * (skirt_field(q) - 0.5) + 0.45 * (skirt_field(q.yx * 3.7 + 2.1 * skirt_field(q * 1.9)) - 0.5) + 0.35 * (skirt_field(q * 9.3 + 3.0 * skirt_field(q.yx * 5.1)) - 0.5) + 1.6 * (grit - 0.5); }
+		float has = smoothstep(0.04, 0.75, thick + 0.5 * near * (tuft - 0.5) * smoothstep(0.02, 0.2, thick)), tone = clamp(0.5 + 1.6 * (rc0.g - 0.5) + 0.5 * (rc0.r - 0.4) + (1.7 - 0.8 * near) * (thick - 0.76) + 0.9 * near * (tuft - 0.5), 0.0, 1.0);
+		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+		alb *= 1.0 - 0.22 * near * smoothstep(0.0, 0.30, thick) * (1.0 - has);      // the stone right beside it lies in its shade
+		alb = mix(alb, mix(mix(moss_crust_deep, moss_crust, tone), mix(moss_turf_deep, moss_turf, tone), turf) * mix(0.55, 1.0, ao_c), moss_k * moss_most * has);
+	}
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
 	if (raw > 0.0) alb = mix(alb, dust_c * vec3(0.56, 0.49, 0.40) * (0.70 + 0.60 * made.g) * (0.55 + 0.45 * smoothstep(0.1, 0.6, open0)), raw);      // reef sand is this rock ground down, so a fresh break has the sand's colour, half as light (at .72 a break in the sun was a white blob) and warmer (greyed, the stones no longer belonged to the brown rock beside them), bare of all that settles on old rock
 	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); float own = length(dFdx(wpos)) / max(length(dFdx(opos)), 1e-7), band = min(blend_h, 0.10 * blend_own * own);      // (how big this very stone is drawn, and its band of sand; read off here, not handed over by the vertex: a Mac allows 31 values between the two and this program was full)
