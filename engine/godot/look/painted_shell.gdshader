@@ -64,8 +64,8 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * d, 0.0)).xyz);
 		open = k.a; rub = m.r; silt = m.g; base = mix(base, vec3(0.83, 0.34, 0.03), m.b); float ink = 0.5 - m.a; base = mix(base, vec3(0.045, 0.065, 0.085), clamp(ink / max(fwidth(m.a), 0.02) + 0.5, 0.0, 1.0));
 	}
-	base = mix(base, mix(base, vec3(0.27, 0.30, 0.32), 0.75), rub); metal = max(metal, rub * 0.6); base = mix(base, vec3(0.20, 0.19, 0.12), silt * 0.55); sur.x = mix(sur.x, 0.75, silt * 0.8);
-	if (scar_k > 0.5) ship_scars(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), open, VERTEX, NORMAL, base, sur.x, metal);
+	float kind = sur.x; base = mix(base, mix(base, vec3(0.27, 0.30, 0.32), 0.75), rub); metal = max(metal, rub * 0.6); base = mix(base, vec3(0.20, 0.19, 0.12), silt * 0.55); sur.x = mix(sur.x, 0.75, silt * 0.8);
+	if (scar_k > 0.5) ship_scars(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), open, kind, VERTEX, NORMAL, base, sur.x, metal);
 	gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); gloss = max(gloss, metal * 0.9); v_metal = metal;
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

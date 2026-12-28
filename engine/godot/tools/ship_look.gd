@@ -6,7 +6,7 @@
 ## REACH=sonar:1.0 (or lamps, call) = at that second her hand goes there and stays on it, to look at (views eyes, console); sonar:1.0:pass = there and back, as in play
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
-## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote
+## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote; several sets with | between them = one for each picture of AT
 ## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
@@ -68,12 +68,15 @@ func _physics_process(dt: float) -> bool:
 	if _env("REACH", "") != "":
 		var ask := _env("REACH", "").split(":"); if absf(t - float(ask[1])) < 0.5 * dt: print("REACH at %.2f s for %s: %s" % [t, ask[0], v.reach(ask[0])])
 		if ask.size() < 3: for h in v._busy: if v._busy[h].done >= 0.0: v._busy[h].done = v._busy[h].t
-	if _env("SCARS", "") != "" and absf(t - 0.3) < 0.5 * dt:
-		if _env("SCARS", "").begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(_env("SCARS", "").substr(1))))
-		else: for q in _env("SCARS", "").split(";"):
+	var sets := _env("SCARS", "").split("|", false)      # one for each picture of AT, or one for all
+	for i in sets.size():
+		if absf(t - (0.3 if i == 0 else float(at_[i - 1]) + 0.1)) >= 0.5 * dt: continue
+		v.scars.clean()
+		if sets[i].begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(sets[i].substr(1))))
+		else: for q in sets[i].split(";"):
 			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at)
 			if at == Vector3.INF: continue      # only glass there
-			for i in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
+			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
 		if _env("WASHED", "") != "": v.scars.fresh.clear()
 		v._show_scars()
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
@@ -119,6 +122,9 @@ func _aim(now: String) -> void:
 		"ahead": cam.look_at_from_position(f * Vector3(4.2, 0.5, -4.9), f * Vector3(0, -0.1, 0.1)); fov = 46.0
 		"hub": cam.look_at_from_position(f * Vector3(3.9, 0.35, -1.5), f * Vector3(1.55, -0.25, 0.15)); fov = 46.0      # close: lamp, axle and engine
 		"stern": cam.look_at_from_position(f * Vector3(1.7, 0.75, 3.1), f * Vector3(0.1, -0.45, 1.65)); fov = 50.0      # close: lid, rams, the tail's root, gills
+		"pod": cam.look_at_from_position(f * Vector3(4.0, 0.4, 2.9), f * Vector3(1.85, -0.3, 0.75)); fov = 30.0      # close: the engine from behind
+		"fin": cam.look_at_from_position(f * Vector3(2.4, 0.5, 4.2), f * Vector3(0, -0.45, 2.3)); fov = 36.0      # close: the tail
+		"near": cam.look_at_from_position(f * Vector3(3.3, 0.0, -1.9), f * Vector3(1.80, -0.38, -0.15)); fov = 30.0      # very close: the lamp
 		"arch": cam.look_at_from_position(f * Vector3(2.3, 1.55, 2.1), f * Vector3(0.35, 0.95, 0.6)); fov = 46.0      # close: handholds, a wheel, Atlas's dock
 		"under": cam.look_at_from_position(f * Vector3(3.1, -1.35, 3.3), f * Vector3(0.0, -0.75, 0.35)); fov = 58.0      # how she climbs in: the lid, the way, her seat
 		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in
