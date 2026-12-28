@@ -4,7 +4,7 @@
 extends SceneTree
 
 const VIEWS := {"way_in": [[-9.0, -13.0, -7.4], [0.0, 3.0, -7.6]], "near": [[-9.0, -13.0, -8.4], [-7.6, -11.0, -9.4]], "start": [[-32.3, -52.1, -8.4], [-28.0, -38.0, -8.8]], "arrival": [[0.3, -3.6, -7.9], [0.0, 4.0, -8.4]], "bank": [[-14.0, -20.0, -7.6], [-6.0, -8.0, -9.4]]}
-const MEAN := 1.0      # of 255
+const MEAN := 0.12      # of 255: the bake itself makes .02 to .04, half a metre aside .23 to .83
 const FAR_OFF := 0.02      # of the dots may differ by more than 8 of 255
 var bad := 0
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += int(not ok)
@@ -12,7 +12,7 @@ func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "
 func _initialize() -> void: _go.call_deferred()
 
 func _shot() -> Image:
-	for i in 8: await process_frame
+	for i in 6: await process_frame
 	await RenderingServer.frame_post_draw; return root.get_texture().get_image()
 
 func _go() -> void:
@@ -31,12 +31,13 @@ func _go() -> void:
 	for n: String in VIEWS:
 		var at := Vector3(VIEWS[n][0][0], VIEWS[n][0][2] + p.lift, -VIEWS[n][0][1]); var to := Vector3(VIEWS[n][1][0], VIEWS[n][1][2] + p.lift, -VIEWS[n][1][1]); cam.look_at_from_position(at, to)
 		for t: SandTiles in p.find_children("Tiles", "SandTiles", true, false): t._process(0.0)
+		for i in 40: await process_frame      # (the bounced light and the sun's maps come round to the new place first)
 		var im := []
-		for old in [false, true]:
+		for old in [true, false]:
 			GroundSplit.ON = not old
 			for m: ShaderMaterial in had: m.set_shader_parameter("sand_on", 0.0 if old else 1.0)
 			gs.same(); gs.pick(); im.append(await _shot())
-		if OS.get_environment("AO_OUT") != "": im[0].save_png(OS.get_environment("AO_OUT").path_join("%s_new.png" % n)); im[1].save_png(OS.get_environment("AO_OUT").path_join("%s_old.png" % n))
+		if OS.get_environment("AO_OUT") != "": im[1].save_png(OS.get_environment("AO_OUT").path_join("%s_new.png" % n)); im[0].save_png(OS.get_environment("AO_OUT").path_join("%s_old.png" % n))
 		var sum := 0.0; var off := 0; var k := 0; var a: Image = im[0]; var b: Image = im[1]
 		for y in range(0, a.get_height(), 2): for x in range(0, a.get_width(), 2):
 			var c := a.get_pixel(x, y); var d := b.get_pixel(x, y); var e := maxf(absf(c.r - d.r), maxf(absf(c.g - d.g), absf(c.b - d.b))) * 255.0; sum += e; off += int(e > 8.0); k += 1

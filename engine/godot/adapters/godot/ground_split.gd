@@ -20,6 +20,7 @@ const DEFINES := {"near": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n", "far": "
 
 var pieces := []                # [mesh instance, surface, its box in the world, the material it came with, what it is drawn with now]
 var _kinds := {}                # that material -> {"near": ..., "far": ...}
+var _shaders := {}              # the shader it came with and the kind -> the smaller one: one for all its materials, or each would have its programs built again
 var _n := 0
 
 ## every piece under root that is plain sand inside the box (SandBake.box: island frame)
@@ -82,8 +83,9 @@ static func _two(list: PackedByteArray, corners: int, steep: PackedByteArray) ->
 func kind_of(m: ShaderMaterial, k: String) -> ShaderMaterial:
 	if not _kinds.has(m): _kinds[m] = {}
 	if not _kinds[m].has(k):
-		var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k])
-		var c := m.duplicate() as ShaderMaterial; c.shader = sh; _kinds[m][k] = c
+		var of := [m.shader, k]
+		if not _shaders.has(of): var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k]); _shaders[of] = sh
+		var c := m.duplicate() as ShaderMaterial; c.shader = _shaders[of]; _kinds[m][k] = c
 	return _kinds[m][k]
 
 ## what was set on the material since it was split goes to its smaller programs too

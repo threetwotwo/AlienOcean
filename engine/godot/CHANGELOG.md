@@ -6,6 +6,8 @@
 - Now `ScenePlace._cheap_sand` gives both to every sand it lays, and builds all their programs while the place loads. `SandBake.bake_now` bakes without waiting for a picture; `GroundSplit.take(..., outside)` also takes sand beyond the bake. AO_PLACE_SAND=0 = as before. The Canyons' sand (blockout_level.gd _sheet, blockout_kit.gd) lacks both still: next.
 - So that it does not happen a fourth time (the lagoon's floor pack lost the bake from PR 501 to 23 Dec, places lost the graphics presets until 25 Dec): `tests/test_place_speed.gd` (nightly, with a planted fault) asks the garden as it stands whether each speed-up is there. `tests/test_place_sand.gd` lays the pictures with and without on each other.
 - A coral past its bumps no longer asks the noise how many it would have (`look/coral_life.gdshaderinc`, found by the garden's coral thread).
+- Before and after are the same picture: .02 to .04 of 255 apart on average, no dot by more than 8, from four places in the garden (`tests/test_place_sand.gd`).
+- The lagoon's small sand programs were built when she first swam up to a piece: 12 at once that the picture waits for, a likely part of the 2 to 3 s freezes of the Mac run (the next run's notes will tell). Now `GameRoot._bake_sand` has them built at the start, one for all pieces of a material (`GroundSplit.all_kinds`; test GS7).
 - `tools/perf_runner/place_time.gd` 0.5.0: `--questions programs` (what the corals' and the sand's own programs cost, piece by piece), "the sand's cut"; `slow_notes.gd` says of each frame over 80 ms what was built in it. mac_session.sh step `garden_programs`.
 
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
