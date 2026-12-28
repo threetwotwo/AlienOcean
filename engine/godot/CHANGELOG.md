@@ -10,6 +10,11 @@
 - `look/cabin_finish.gdshaderinc`: wood with long grain, knit, calmer cloth and hide.
 - Near model 106,000 triangles (78,000): the cabin has 46,000 of them. The next ones 36,000 and 14,000.
 
+## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
+- What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
+- For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
+- `tests/test_place_speed.gd` PS10 asks only cells whose corals are in view: the moss on the way out is hidden from the garden's start.
+
 ## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
 - What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
 - `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.

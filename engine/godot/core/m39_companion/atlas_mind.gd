@@ -41,6 +41,7 @@ var gripped := false            # the dock's arms are on him (atlas_perch.gd): h
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
 var spin := 0.0                 # rad/s of his props
+var along := Vector3.FORWARD    # the way he looks when he looks at nothing
 var back_t := 0.0; var fore_t := 9.0      # s the ship has gone backwards; s since it last did
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
@@ -85,6 +86,11 @@ func _place(f, her: Dictionary, world) -> void:
 	if at == null: rest = 8.0; _to(WITH)
 	f.errand = at
 
+## Before a ship under way he turns only so far (`most` below): what lies farther round he can't get into his picture.
+func _can_turn(p: Vector3, f, her: Dictionary, v: float, most: float) -> bool:
+	if not her.has("hull") or perch == "sits" or v < 0.3: return true
+	return Vector2(p.x - f.pos.x, p.z - f.pos.z).angle_to(Vector2(her.vel.x, her.vel.z)) > -most and Vector2(p.x - f.pos.x, p.z - f.pos.z).angle_to(Vector2(her.vel.x, her.vel.z)) < most
+
 ## From a ship's lid the ship's own body hides what is close below it. Seen = the whole height of his long lens is clear over the edge there (`more`: degrees to spare).
 const LENS_HALF := 9.0
 func _over_edge(p: Vector3, f, more := 0.0) -> bool:
@@ -105,7 +111,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
 				if turns % 8 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
+						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0) and _can_turn(q.pos, f, her, v, 1.15): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
 				elif ship and turns % 8 != 1: gaze = "ahead"; gaze_t = 1.2; turns += 1      # beside a ship he keeps watch: his picture stands still while he looks at her
 		var backs: bool = perch == "sits" and Vector2(her.vel.x, her.vel.z).dot(Vector2(her.look.x, her.look.z).normalized()) < -BACKS
@@ -116,7 +122,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
-			if not _over_edge(at, f): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
+			if not _over_edge(at, f) or not _can_turn(at, f, her, v, 1.35): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
 		elif gaze == "behind": at = f.pos - Vector3(her.look.x, 0, her.look.z).normalized() * REAR.x + Vector3.DOWN * REAR.y
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
 	if pass_t < PASS_S:      # he passes a call on: nothing else matters for that moment
@@ -124,6 +130,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
+	along = way
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
 	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
 		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" and pass_t >= PASS_S else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
