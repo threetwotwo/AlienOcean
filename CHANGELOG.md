@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
+- What you will see: fingers that are plump at the root and slimmer at the tip, with round ends and nails of the right size; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
+- WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints and outline stay the artist's (`tools/girl_light/hands.py` grown(), fair(), warmth()).
+- WHY the flecks: the shine jumped to full strength where the skin was a hair moister; now it grows (`look/girl_light.gdshader`).
+- Holding: a finger is thicker between its joints than at them, and the grips count that in; on eight things nothing cuts deeper than before.
+
 ## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
 - What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
 - WHY the dot: where cloth looked straight at the camera, a number in her light came out at 1.0000001 instead of 1, the bright edge there was no number any more, and the picture's glow made a white ball of it (`look/girl_light.gdshader`, v_nv).
