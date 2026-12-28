@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
+- WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).
+- WHY the corners: the headphones had about twenty flat sides; `suit_fine/gear.py` makes the way each cut runs even and gives long flat sides more points (15,000 triangles more in the near body only). The collar's ribs ended in the air; now they run out before they meet the cloth.
+- WHY the glass sleeves: the same edge light covered everything seen along an arm; it fades nearer than arm's length.
+- WHY the hooks: a quick turn pushed a lock between ear cup and head and it stayed caught; it slides round the cup now (`adapters/godot/girl_hair.gd`, ROUND; new test H8 in `tests/test_girl_hair.gd`).
+- The artist's shapes stay; nothing of the headgear cuts deeper into her skin than before (1.8 mm at the chin, was 2.1).
+
+## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads; in the game on his card "Yes, put them in", 28 Dec 21:52 Bangkok)
+- What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
+- WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
+- HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
+- No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
+
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
 - WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
