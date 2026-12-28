@@ -66,6 +66,8 @@ def test_a_belly_fins_foot_ends_in_its_fin_and_in_no_line(monkeypatch):
     fin, skin, fm, sm = scene(256); n = 256; sm[0][:] = 235; fm[0][..., :3] = [150, 170, 205]; r = fin['free']; foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], UV=fin['UV'] * (1, 0.2), free=0.08 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n))
     def step(): c = NF.root_skin(foot, skin, fm, sm)[0][0][::-1][:, col, 0].mean(1); return np.abs(np.diff(c[:int(0.3 * n)])).max(), c[1]
     even, low = step(); assert even < 6 and low > 200, (even, low)      # (at the belly it is the belly's own white)
+    # ... and where it stands out past its fin's front ray, the map empty there, it is no hole (a black dot in the sergeant major's belly fins, 27 Dec)
+    bare = [fm[0].copy(), *fm[1:]]; bare[0][:, :int(0.2 * n), 3] = 0; thin = lambda: NF.root_skin(foot, skin, bare, sm)[0][0][::-1][:int(0.17 * n), int(0.14 * n):int(0.18 * n), 3].min(); assert thin() > 100, thin()
     monkeypatch.setitem(foot, 'rise', 0 * r); assert step()[0] > 40      # planted: by its height alone
 
 
