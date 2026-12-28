@@ -129,7 +129,7 @@ func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: flo
 	for k in STEPS:      # one row at each of the same few depths, whenever in the tick it is passed: the same splash at any pace of the game
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h <= h0 or h > h1: continue
 		var f := (h - h0) / (h1 - h0); var s := R - h; var a := sqrt(maxf(R * R - s * s, 0.0)); var c := minf(sqrt(3.0 * R * h), 1.25 * R)
-		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 14.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
+		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 18.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
 		var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
 		var at := was.lerp(was + v * dt, f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
 		var lean := atan2(v.z, v.x); if R > 1.0: var o := _outward(b, i); if o.length() > 0.1: lean = atan2(o.z, o.x); bias = 0.8 * minf(o.length() * 1.5, 1.0)
@@ -208,7 +208,7 @@ func _put(q: Dictionary, y := INF) -> int:
 ## where one or two of a row's drops come down: a dimple with its own small ring, and white where it was a clot (a few rows a tick: they are in the air long enough)
 var _marks: Array = []
 func _mark(m: Array) -> void:
-	var q: Dictionary = m[0]; var level: float = m[1]; var j: int = rng.randi() % 8 * 3 + (0 if q.kind == 3 or (rng.randf() < 0.5 and q.kind != 2) else 1); var d := SplashFlight.drop(q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
+	var q: Dictionary = m[0]; var level: float = m[1]; var j: int = rng.randi() % (4 if SplashFlight.runs(q) else 8) * 3 + (0 if q.kind == 3 or (rng.randf() < 0.5 and q.kind != 2) else 1); var d := SplashFlight.drop(q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
 	var w := SplashFlight.fly(d.p, d.v, d.k, s, d.air); w.y = level; _land.append([q.t + s, w, (0.09 + 1.3 * d.r) * (1.7 if q.kind == 3 else 1.0) if d.clot else 0.042, clampf(9.0 * d.r, 0.08, 0.8) * (0.25 if q.kind == 2 else 0.55 if q.kind == 3 else 1.0) if d.clot else 0.0, clampf(1.4 * d.r, 0.005, 0.02)])
 
 ## after every body has moved: once a tick

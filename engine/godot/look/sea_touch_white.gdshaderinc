@@ -3,7 +3,7 @@
 void touch_foam(inout SeaFoam f, vec2 x, float fp) {
 	vec4 w = touch_white(x); if (w.x < 0.004) return;
 	vec2 p = x - 0.4 * w.zw; p += 0.035 * vec2(sf_vs(p / 0.11, 5u), sf_vs(p / 0.11 + 31.0, 5u)) + 0.010 * vec2(sf_vs(p / 0.035, 9u), sf_vs(p / 0.035 + 17.0, 9u));
-	float raft = sf_vn(p / 0.34, 3u) * 0.65 + sf_vn(p / 0.12, 4u) * 0.35, c = clamp(w.x * (0.15 + 1.5 * raft), 0.0, 1.2);      // thick here, thin there
+	float sz = max(sea_touch_at2.z, 1.0), raft = 0.5 + (sf_vn(p / (0.34 * sz), 3u) - 0.5) * 1.05 * (1.0 - smoothstep(0.4, 1.6, fp / (0.34 * sz))) + (sf_vn(p / 0.12, 4u) - 0.5) * 0.60 * (1.0 - smoothstep(0.05, 0.19, fp)), c = clamp(w.x * (0.15 + 1.5 * raft), 0.0, 1.2);      // thick here, thin there
 	float near1 = 1.0 - smoothstep(0.008, 0.030, fp), near2 = 1.0 - smoothstep(0.003, 0.012, fp), near3 = 1.0 - smoothstep(0.0009, 0.0028, fp);
 	float big = near1 > 0.0 ? sf_hole(p / 0.060, 0.45, 0.95) : 1.0, small = near2 > 0.0 ? sf_hole(p / 0.021, 0.45, 0.95) : 1.0;      // 1 = on the wall between holes
 	float open1 = 1.15 - 1.25 * c, open2 = 0.95 - 1.1 * c, soft = 0.10 + 6.0 * fp;

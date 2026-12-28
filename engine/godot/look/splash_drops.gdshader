@@ -19,13 +19,14 @@ varying vec4 v_q;                    // place on it x, y; m over the water there
 void vertex() {
 	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; e = row_no(e); Row q = row_of(e); float t = now - q.t0; v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_d = vec3(0.0); v_q = vec4(0.0); v_b2 = vec2(0.0); v_g = vec3(0.0); POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	uint s = uint(q.who * 16.0 + 0.5) * 131u, u = uint(j);
-	if (t >= 0.0 && t < sp_life(q.u) && q.u > 0.0) {
+	bool runs = q.kind > 1.5 && q.kind < 2.5 && q.r < 0.6;      // what runs off a body her size: a few uneven strings, not a curtain of equal drops
+	if (t >= 0.0 && t < sp_life(q.u) && q.u > 0.0 && !(runs && j > 10)) {
 		bool off = q.kind > 1.5 && q.kind < 2.5, clot = j % 3 == 0 && !(off && q.r < 0.09); float h1 = sp_rnd(s, u), h2 = sp_rnd(s, u + 64u), h3 = sp_rnd(s, u + 128u), h4 = sp_rnd(s, u + 192u), h5 = sp_rnd(s, u + 256u);
-		float a = 6.2831853 * (float(j) + h1) / float(EACH); if (!off) a = sp_gather(a, q, clot ? 0.55 : 0.35); float f = sp_finger(a, q);
-		float rise = q.rise + (h3 - 0.5) * 0.5, sp = q.u * f * (clot ? 0.72 + 0.45 * h2 : 0.70 + 0.62 * h2 * h2); vec3 d = sp_dir(a);
+		float a = 6.2831853 * (float(j) + h1) / float(EACH); if (!off) a = sp_gather(a, q, clot ? 0.55 : 0.35); else if (runs) a = 6.2831853 * ((float(j % 3) + 0.35 * (h1 - 0.5)) / 3.0 + sp_rnd(uint(q.who), 900u)); float f = sp_finger(a, q);
+		float rise = q.rise + (h3 - 0.5) * 0.5, sp = q.u * f * (clot ? 0.48 + 0.69 * h2 : 0.70 + 0.62 * h2 * h2); vec3 d = sp_dir(a);
 		vec3 v = q.v * (off ? 0.80 + 0.25 * h2 : 0.40) + sp * (cos(rise) * d + vec3(0.0, sin(rise), 0.0));
 		float low = 0.10 + 1.35 * h5; vec3 p0 = q.at + (off ? vec3(d.x * cos(low), -sin(low), d.z * cos(low)) : d) * q.r;      // (what runs off a body leaves from its under side)
-		float r = q.drop * exp(1.0 * (h4 - 0.62) + 0.6 * (h5 - 0.5)), k = clot ? 0.9 : clamp(1.6 - 150.0 * r, 0.75, 1.6), many = 1.0;
+		float r = q.drop * exp(1.0 * (h4 - 0.62) + 0.6 * (h5 - 0.5)) * (runs ? 0.40 + 1.5 * h2 * h2 : 1.0), k = clot ? 0.9 : clamp(1.6 - 150.0 * r, 0.75, 1.6), many = 1.0;
 		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // (the fastest water is the thinnest: what leads is strings, the lumps stay low)      // (too small for a cloud of drops: one big one, else it is a white pill)
 		vec3 air = wind * (clot ? 0.35 : 0.6), p = sp_fly(p0, v, k, t, air), w = sp_speed(v, k, t, air); float level = (off ? q.at.y - q.before : q.at.y) + touch_top(vec2(p.x, -p.z), 0.05).x;      // the water as it stands there now, dent and wave
 		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) ) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
@@ -34,14 +35,14 @@ void vertex() {
 				// a clot is a run of water that left at uneven speeds: it draws out along the way it was thrown, always the way it was thrown (all of it falls alike), and a little to its sides
 				vec3 v0 = (VIEW_MATRIX * vec4(clot ? v - q.v * 0.40 : w, 0.0)).xyz; float gone = (1.0 - exp(-k * t)) / k, l0 = length(v0.xy);
 				float wide = max(clot ? r * (1.0 + 0.5 * min(t, 0.8)) + 0.045 * sp * gone : r, 0.75 * px), tall = wide + (clot ? 0.19 * l0 * gone : 0.5 * length(vv.xy) * shutter); vec2 up = l0 > 0.05 ? v0.xy / l0 : vec2(0.0, 1.0), sd = vec2(up.y, -up.x); float big_off = clot && off ? smoothstep(0.6, 2.0, q.r) : 0.0; tall += 4.5 * wide * big_off; wide *= 1.0 - 0.35 * big_off;      // (off a ship's side it runs in streams, not in flakes)
-				float al = clot ? (off ? smoothstep(0.0, 0.04, t) : smoothstep(0.01, 0.13, t) * step(0.18, h5)) : (off ? 0.75 : 1.0) * min(r * r / (wide * wide), 1.0) * mix(1.0, wide / tall, 0.55); al *= 1.0 - 0.62 * (clot && off ? smoothstep(0.6, 2.0, q.r) : 0.0); al *= smoothstep(0.25, 0.95, z / (0.25 + (clot ? 0.25 + 14.0 * r : 0.0)));
+				float al = clot ? (off ? smoothstep(0.0, 0.04, t) : smoothstep(0.01, 0.13, t) * step(0.18, h5)) : (runs ? 0.60 : off ? 0.75 : 1.0) * min(r * r / (wide * wide), 1.0) * mix(1.0, wide / tall, 0.55); al *= 1.0 - 0.62 * (clot && off ? smoothstep(0.6, 2.0, q.r) : 0.0); al *= smoothstep(0.25, 0.95, z / (0.25 + (clot ? 0.25 + 14.0 * r : 0.0))); if (!clot) al *= 1.0 - smoothstep(0.005, 0.011, r / (px * VIEWPORT_SIZE.y));      // (a drop before the lens is out of focus: no pale card there)
 				if (clot && !off) al *= 1.0 - smoothstep(1.0, 1.7, t / max(1.0, sqrt(q.r / 0.3)));      // (it falls as what it is, lumps and strings, and is gone by the time it is down)
 				vec2 c = VERTEX.xy * 2.0, o = sd * c.x * wide + up * c.y * tall; vp.xy += o; v_q = vec4(c.x, c.y * tall / wide, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, 0.0);
 				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = normalize(water_sun_air), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
 				v_a = vec4(mid * water_exposure, al); v_c = vec4((sunny - mid) * water_exposure, many * sqrt(clamp(wide / r, 1.0, 9.0)) * DROP / max(DROP, 2.2 * px));      // (as it draws apart its lumps break into more and finer drops; from afar its drops are drawn in handfuls, two pixels and more: it stays a cloud of grains, never cotton)
 			 v_d = vec3(dot(lv.xy, sd), dot(lv.xy, up), clot ? r / wide : 1.0);
-				v_b2 = vec2(wide, clot ? smoothstep(1.5, 4.0, DROP / px) : smoothstep(1.2, 2.6, r / px)); v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.04 + 1.40 * max(t - 0.06, 0.0) / max(1.0, sqrt(q.r / 0.3)) + 0.42 * h2 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.10 : q.kind > 2.5 && q.kind < 3.5 ? 0.25 : 0.0), 0.0, 0.90) : h5, px / wide);
-				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.18, 0.42, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white)
+				v_b2 = vec2(wide, clot ? smoothstep(1.5, 4.0, DROP / px) : smoothstep(1.2, 2.6, r / px)); v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.04 + 3.1 * max(t - 0.08, 0.0) / max(1.0, sqrt(q.r / 0.3)) + 0.42 * h2 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.10 : q.kind > 2.5 && q.kind < 3.5 ? 0.25 : 0.0), 0.0, off || q.r > 0.6 ? 0.90 : 1.06) : h5, px / wide);      // (white water holds together for a fifth of a second, then it is drops: a lump that flies on whole is cotton)
+				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white)
 			}
 		}
 	}
@@ -50,7 +51,7 @@ void vertex() {
 float lump(vec2 p, uint who) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); uint x = uint(int(i.x) + 512), y = uint(int(i.y) + 512) * 4096u;
 	return mix(mix(sp_rnd(x + y, who), sp_rnd(x + 1u + y, who), f.x), mix(sp_rnd(x + y + 4096u, who), sp_rnd(x + 1u + y + 4096u, who), f.x), f.y); }
 // what a bit of clear water shows, n its own side toward us: the world upside down through it (a ball of water is a strong lens: the sky low in it, the sea high in it), the sky in its rim, the sun as a spark
-vec3 around(vec3 d) { return mix(v_a.rgb / water_exposure * vec3(0.20, 0.58, 0.70), sky_dome_nits(vec3(d.x, abs(d.y), d.z)), smoothstep(-0.06, 0.06, d.y)); }
+vec3 around(vec3 d) { return mix(v_a.rgb / water_exposure * vec3(0.34, 0.74, 0.86), sky_dome_nits(vec3(d.x, abs(d.y), d.z)), smoothstep(-0.45, 0.25, d.y)); }
 vec4 glass(vec3 n, vec3 to) {
 	float ci = clamp(-dot(n, to), 0.02, 1.0), fr = 0.02 + 0.98 * pow(1.0 - ci, 5.0); vec3 in1 = refract(to, n, 0.75), n2 = normalize(n + 2.0 * max(-dot(n, in1), 0.0) * in1), out1 = refract(in1, -n2, 1.333); if (dot(out1, out1) < 0.1) out1 = in1;
 	vec3 r = reflect(to, n), L = normalize(water_sun_air); float up_ = step(0.0, water_sun_air.y), sun = 0.10 * pow(max(dot(r, L), 0.0), 60.0) + 0.6 * pow(max(dot(out1, L), 0.0), 24.0);
@@ -62,14 +63,28 @@ void fragment() {
 	if (v_b.x > 0.0) {      // one drop, drawn out along its way: a small lens, bright on the sun's side
 		vec2 q = v_q.xy; q.y = sign(q.y) * max(abs(q.y) - (v_b.x - 1.0), 0.0); float d = dot(q, q), a = v_a.a * over * smoothstep(1.0, 0.35, d) * (1.0 - 0.65 * smoothstep(0.35, 1.0, abs(v_q.y) / v_b.x) * smoothstep(1.2, 2.5, v_b.x)); if (a < 0.004) discard;
 		// from close by it is what a drop is: a clear ball; from afar only its light is left
-		vec3 far_ = v_a.rgb * mix(1.10, 0.85, d) + v_c.rgb * clamp(0.6 * dot(q, v_d.xy) + 0.55, 0.0, 1.0); float clear = v_b2.y;
+		vec3 far_ = v_a.rgb * mix(1.10, 0.85, d) + v_c.rgb * clamp(0.6 * dot(q, v_d.xy) + 0.55, 0.0, 1.0); float clear = v_b2.y * smoothstep(2.4, 1.2, v_b.x) * mix(0.55, 1.0, smoothstep(0.30, 0.10, v_b.w)), spark = smoothstep(max(0.36, 1.5 * v_b.w), 0.0, length(q - 0.42 * v_d.xy)) * step(v_b.x, 3.0) * max(smoothstep(0.42, 0.16, v_b.w), 0.8 * step(0.90, fract(v_b.y * 0.618)));      // (a drop is a pale bead with one hard spark, from afar one in ten flashes: a dark bar across it is a bubble, all of them bright is confetti)
 		if (clear > 0.0) { vec3 to = normalize((INV_VIEW_MATRIX * vec4((INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, 1.0, 1.0)).xyz, 0.0)).xyz); vec2 up = v_g.yz, sd = vec2(up.y, -up.x); vec4 g = glass(normalize((INV_VIEW_MATRIX * vec4(sd * q.x + up * q.y, sqrt(max(1.0 - d, 0.02)), 0.0)).xyz), to); far_ = mix(far_, g.rgb * water_exposure, clear); a *= mix(1.0, g.a, clear); }
-		ALBEDO = far_; ALPHA = a;
+		a *= 0.72; ALBEDO = far_ + (v_a.rgb * 0.5 + v_c.rgb * 1.6) * spark; ALPHA = clamp(a * (1.0 + 0.5 * spark), 0.0, 1.0);
 	} else {
 		vec2 q = v_q.xy / vec2(1.0, -v_b.x); float in_ = 1.0 - dot(q, q); if (in_ <= 0.0 || over <= 0.0) discard;
 		uint who = uint(v_b.y);
-		if (v_g.x > float((who * 37u) & 63u) / 64.0) {      // clear water: a few strings side by side with a skin between them, that neck, part and end as beads (a string breaks every four and a half times its width)
-			float x = v_q.x, y = v_q.y, len = -v_b.x, tn = v_b.z, best = -1.0, nx = 0.0, ny = 0.0; float web = 0.0;
+		bool clear_ = v_g.x > float((who * 37u) & 63u) / 64.0; vec3 cw = vec3(0.0), cs = vec3(0.0); float aw = 0.0, a_s = 0.0;      // (white water that tears is strings and drops too: one lies in the other, so nothing white hangs there and shrinks to nothing)
+		if (!clear_) {
+		float torn = v_b.z, big = lump(v_q.xy * vec2(1.9, 0.9) + float(who) * 0.31, who), fine = lump(v_q.xy * vec2(5.6, 2.3) + float(who) * 0.17, who + 3u);      // (streaks along its way)
+		float dens = clamp(in_ * 1.5, 0.0, 1.0) * (1.55 - 1.45 * torn) + (big - 0.5) * 1.1 + (fine - 0.5) * 0.7 - 0.12;      // how much of it is still together here
+		// its drops: as many as there were, each in its own place of a slack net; drawn whole while they touch, one by one when they have drawn apart
+		vec2 p = v_q.xy * v_c.w + float(who) * 1.7, i = floor(p), f = p - i; float soft = max(0.55 * v_b.w * v_c.w, 0.10), m = 0.0, lit = 0.0;
+		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+			uint h = sp_mix(uint(int(i.x) + x + 512) * 1597334677u ^ uint(int(i.y) + y + 512) * 3812015801u ^ who * 2654435761u); float h0 = float(h & 255u) / 255.0, h9 = float(h >> 24u) / 255.0;
+			vec2 o = vec2(float(x), float(y)) + 0.15 + 0.7 * vec2(float((h >> 8u) & 255u), float((h >> 16u) & 255u)) / 255.0 - f; float rad = (0.17 + 0.50 * h9 * h9 * h9) * clamp(0.55 + 0.9 * dens, 0.0, 1.35) * mix(v_d.z, 1.0, clamp(dens, 0.0, 1.0) * 0.5); rad = min(rad, max(0.016 * v_c.w / v_b2.x, 0.6 * soft)) * step(h0, dens * 1.25 + 0.12);
+			float c = 1.0 - smoothstep(rad - soft, rad + soft, length(o)); c *= min(rad * rad / (soft * soft), 1.0); if (c > m) { m = c; lit = h0; } }
+		float body = max(m, smoothstep(0.55, 0.95, dens) * (1.0 - 0.8 * v_b2.y) * smoothstep(0.025, 0.070, v_b2.x)), a = v_a.a * over * body * mix(0.96, 0.85, torn);
+		float round_ = clamp(dot(q, v_d.xy) * 0.60 + 0.54 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.7, 0.0, 1.0);      // its sunny and its shaded side, lump by lump
+		round_ = mix(round_, 0.70, 0.7 * smoothstep(0.35, 0.85, torn)); cw = (v_a.rgb + v_c.rgb * round_) * mix(0.86 + 0.14 * lit + 0.10 * m, 0.55 + 0.35 * lit + 0.30 * m, v_b2.y); aw = a;
+		}
+		if (clear_ || (aw < 0.9 && v_b.z > 0.16)) {      // clear water: a few strings side by side with a skin between them, that neck, part and end as beads (a string breaks every four and a half times its width)
+			float x = v_q.x, y = v_q.y, len = -v_b.x, tn = clear_ ? v_b.z : min(v_b.z + 0.10, 0.80), best = -1.0, nx = 0.0, ny = 0.0; float web = 0.0;
 			for (int k = 0; k < 6; k++) {
 				float a0 = sp_rnd(who, 700u + uint(k)), a1 = sp_rnd(who, 720u + uint(k)), a2 = sp_rnd(who, 740u + uint(k)); float reach_ = len * (0.55 + 0.45 * a1), y0 = (a2 - 0.5) * (len - reach_);
 				float mid_ = ((float(k) - 2.5) * 0.24 + (a0 - 0.5) * 0.34) * (1.0 + 0.55 * y / len) + 0.62 * (lump(vec2(y * 0.42 + a0 * 40.0, float(k) * 7.0), who) - 0.5) + 0.20 * (lump(vec2(y * 1.5 + a1 * 40.0, float(k) * 5.0), who + 5u) - 0.5), w0 = (0.09 + 0.15 * a2 * a2) * mix(1.0, 0.75, tn);
@@ -86,24 +101,13 @@ void fragment() {
 			if (best > 0.0) {
 				vec3 nv = normalize(vec3(sd * nx + up * ny, sqrt(max(1.0 - nx * nx - ny * ny, 0.02)))); vec4 g = glass(normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz), to); float edge = smoothstep(0.0, 1.0, best / max(px * 1.2, 0.004));
 				float thick_ = clamp(best / (px * 2.5), 0.0, 1.0);      // (thinner than two pixels its dark and its bright side are one: pale, a glint)
-				ALBEDO = mix(v_a.rgb + v_c.rgb * 0.75, g.rgb * water_exposure, thick_); ALPHA = v_a.a * over * edge * mix(0.55, g.a, thick_);
+				cs = mix(v_a.rgb + v_c.rgb * 0.75, g.rgb * water_exposure, thick_ * (clear_ ? 1.0 : 0.6)); a_s = v_a.a * over * edge * mix(0.55, g.a, thick_);
 			} else {      // the skin between them, while it holds: hardly there, brighter where it is thick
-				float hole = lump(vec2(x * 2.6, y * 1.1) + 5.0, who + 21u), a = web * smoothstep(tn * 1.9 + 0.02, tn * 1.9 + 0.16, hole); vec3 nv = normalize(vec3(sd * (hole - 0.5) * 1.6 + up * (lump(vec2(x * 2.0, y * 1.6), who + 22u) - 0.5), 0.8)); vec4 g = glass(normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz), to);
-				ALBEDO = g.rgb * water_exposure; ALPHA = v_a.a * over * a * 0.45;
+				float hole = lump(vec2(x * 2.6, y * 1.1) + 5.0, who + 21u), a = web * smoothstep(tn * 2.6 + 0.04, tn * 2.6 + 0.18, hole) * (clear_ ? 1.0 : 0.0); vec3 nv = normalize(vec3(sd * (hole - 0.5) * 1.6 + up * (lump(vec2(x * 2.0, y * 1.6), who + 22u) - 0.5), 0.8)); vec4 g = glass(normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz), to);
+				cs = mix(g.rgb * water_exposure, v_a.rgb + v_c.rgb * 0.6, 0.55); a_s = v_a.a * over * a * 0.26;
 			}
-			if (ALPHA < 0.004) discard;
-		} else {
-		float torn = v_b.z, big = lump(v_q.xy * vec2(1.9, 0.9) + float(who) * 0.31, who), fine = lump(v_q.xy * vec2(5.6, 2.3) + float(who) * 0.17, who + 3u);      // (streaks along its way)
-		float dens = clamp(in_ * 1.5, 0.0, 1.0) * (1.55 - 1.45 * torn) + (big - 0.5) * 1.1 + (fine - 0.5) * 0.7 - 0.12;      // how much of it is still together here
-		// its drops: as many as there were, each in its own place of a slack net; drawn whole while they touch, one by one when they have drawn apart
-		vec2 p = v_q.xy * v_c.w + float(who) * 1.7, i = floor(p), f = p - i; float soft = max(0.55 * v_b.w * v_c.w, 0.10), m = 0.0, lit = 0.0;
-		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-			uint h = sp_mix(uint(int(i.x) + x + 512) * 1597334677u ^ uint(int(i.y) + y + 512) * 3812015801u ^ who * 2654435761u); float h0 = float(h & 255u) / 255.0, h9 = float(h >> 24u) / 255.0;
-			vec2 o = vec2(float(x), float(y)) + 0.15 + 0.7 * vec2(float((h >> 8u) & 255u), float((h >> 16u) & 255u)) / 255.0 - f; float rad = (0.17 + 0.50 * h9 * h9 * h9) * clamp(0.55 + 0.9 * dens, 0.0, 1.35) * mix(v_d.z, 1.0, clamp(dens, 0.0, 1.0) * 0.5); rad = min(rad, max(0.016 * v_c.w / v_b2.x, 0.6 * soft)) * step(h0, dens * 1.25 + 0.12);
-			float c = 1.0 - smoothstep(rad - soft, rad + soft, length(o)); c *= min(rad * rad / (soft * soft), 1.0); if (c > m) { m = c; lit = h0; } }
-		float body = max(m, smoothstep(0.55, 0.95, dens) * (1.0 - 0.8 * v_b2.y) * smoothstep(0.025, 0.070, v_b2.x)), a = v_a.a * over * body * mix(0.96, 0.85, torn); if (a < 0.004) discard;
-		float round_ = clamp(dot(q, v_d.xy) * 0.60 + 0.54 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.7, 0.0, 1.0);      // its sunny and its shaded side, lump by lump
-		round_ = mix(round_, 0.70, 0.7 * smoothstep(0.35, 0.85, torn)); ALBEDO = (v_a.rgb + v_c.rgb * round_) * mix(0.86 + 0.14 * lit + 0.10 * m, 0.55 + 0.35 * lit + 0.30 * m, v_b2.y); ALPHA = a;
 		}
+		float al = aw + a_s * (1.0 - aw); if (al < 0.004) discard;
+		ALBEDO = (cw * aw + cs * a_s * (1.0 - aw)) / al; ALPHA = al;
 	}
 }
