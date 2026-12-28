@@ -4,6 +4,8 @@
 ##   KS3 she swims 5 m/s at 30 pictures a second: no picture draws more than WORKERS tiles, the finest ring never ends nearer than 1 m from her, the next one never nearer than 6 m
 ##   KS4 a stone that is moved takes its shadow along within 2 seconds, and only the tiles it touches are drawn again
 ##   KS7 a stone that comes later throws its shade as well, one that goes takes it away
+##   KS9 a round stone's lit side does not speckle itself with shade
+##   KS8 a fish close to the eye (MoverShade.OWN_CAST) throws its shade where it is now, not where it was
 ##   KS5 the sun turns: until the new shade is ready Godot's own serves, afterwards the kept one again, and it is the new one
 ##   KS6 the switch: off = Godot's shadow map, and what the materials are told is "nothing kept"
 ## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail)
@@ -27,6 +29,10 @@ func _apart(a: Image, b: Image) -> Vector2:      # mean difference, share of the
 	var p := a.get_data(); var q := b.get_data(); var s := 0; var over := 0
 	for i in range(0, p.size(), 3): var d := maxi(absi(p[i] - q[i]), maxi(absi(p[i + 1] - q[i + 1]), absi(p[i + 2] - q[i + 2]))); s += d; over += int(d > 40)
 	return Vector2(3.0 * s / p.size(), 300.0 * over / p.size())
+func _rough(a: Image, b: Image) -> float:      # how much more the brightness jumps from one pixel to the next, on the ball in front of the first eye
+	var s := [0.0, 0.0]
+	for y_ in range(130, 146): for x in range(108, 140): for k in 2: var im: Image = [a, b][k]; s[k] += absf(im.get_pixel(x, y_).g - im.get_pixel(x + 1, y_).g)
+	return (s[0] - s[1]) * 255.0 / 512.0
 func _stone(size: Vector3, at: Vector3, place: Node3D, mat: Material, round_ := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); if round_: var s := SphereMesh.new(); s.radius = size.x * 0.5; s.height = size.x; m.mesh = s
 	else: var b := BoxMesh.new(); b.size = size; m.mesh = b
@@ -46,13 +52,16 @@ func _go() -> void:
 	_stone(Vector3(5, 0.3, 1.0), Vector3(1.0, y + 2.6, -5.5), place, mat); var stone := _stone(Vector3(0.8, 1.6, 0.8), Vector3(-1.0, y + 0.8, -3.4), place, mat)
 	KeptShade.take(place); wr.apply(y + 1.5)
 	# KS1, KS2
+	var speck := 0.0
 	var eyes := [[Vector3(0, y + 1.6, 0.5), Vector3(0, y + 0.3, -4)], [Vector3(5.5, y + 3.0, -1.0), Vector3(-1, y, -5)]]; var worst := Vector2.ZERO
 	for k in eyes.size():
 		cam.look_at_from_position(eyes[k][0], eyes[k][1]); await _godot(); await _frames(8); var was := await _shot("ks1_%d_godot" % k)
 		KeptShade.ON = true; await _frames(2); await _ready_now()
 		if fault == "deep": ks.set_process(false); ks.now[0].w -= 0.3; RenderingServer.global_shader_parameter_set("kept_u", ks.now[0])
-		var now := await _shot("ks1_%d_kept" % k); worst = worst.max(_apart(was, now)); ks.set_process(true)
+		var now := await _shot("ks1_%d_kept" % k); if k == 0: speck = _rough(now, was)
+		worst = worst.max(_apart(was, now)); ks.set_process(true)
 	_ok("KS1", worst.x < 2.0 and worst.y < 1.5, "beside Godot's shadow map: mean %.2f of 255, %.2f %% of the picture over 40" % [worst.x, worst.y])
+	_ok("KS9", speck < 1.5, "the lit side of a ball does not shade itself: %.2f of 255 rougher than with Godot's map" % speck)
 	var d0 := ks.drawn; await _frames(10); _ok("KS2", ks.drawn == d0 and ks.on and not wr.light.shadow_enabled, "%d tiles in 10 pictures at rest, Godot's map %s" % [ks.drawn - d0, wr.light.shadow_enabled])
 	# KS3
 	var most := 0; var near := [1e9, 1e9]; var p: Vector3 = eyes[0][0]; var gone := 0; cam.look_at_from_position(p, p + Vector3(0.8, -0.2, -0.6)); await _frames(2); await _ready_now()
@@ -67,6 +76,13 @@ func _go() -> void:
 	# KS7
 	KeptShade.ON = true; await _frames(2); await _ready_now(); stone.free(); _stone(Vector3(1.2, 0.8, 0.6), Vector3(-1.6, y + 0.7, -2.6), place, mat); await _frames(40); now = await _shot("ks7_kept"); await _godot(); was = await _shot("ks7_godot"); dif = _apart(was, now)
 	_ok("KS7", dif.x < 2.0 and dif.y < 1.5, "one stone gone, one come: mean %.2f, %.2f %% over 40" % [dif.x, dif.y])
+	# KS8
+	var fish := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var ball := SphereMesh.new(); ball.radius = 0.2; ball.height = 0.4; mm.mesh = ball; mm.instance_count = 2; fish.multimesh = mm; fish.material_override = mat
+	for i in 2: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0.4 * i, y + 0.5, -1.6)))
+	fish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; fish.custom_aabb = AABB(Vector3.ONE * -1e3, Vector3.ONE * 2e3); fish.set_meta(MoverShade.OWN_CAST, true); fish.add_to_group(MoverShade.OWN_CAST); place.add_child(fish)
+	var none := await _shot(); KeptShade.ON = true; await _frames(12); await _ready_now(); for i in 2: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-0.6 + 0.5 * i, y + 0.4, -1.9)))
+	now = await _shot("ks8_kept"); await _godot(); was = await _shot("ks8_godot"); dif = _apart(was, now); var seen := _apart(none, was)
+	_ok("KS8", dif.x < 2.0 and dif.y < 0.45 and seen.y > 0.4, "two fish: mean %.2f, %.2f %% over 40 (their shade itself: %.2f %%)" % [dif.x, dif.y, seen.y]); fish.queue_free()
 	# KS5
 	KeptShade.ON = true; await _frames(2); await _ready_now(); if fault == "turn": ks.set_process(false)
 	wr.hours = 16.0; wr.apply(cam.position.y); await _frames(2); var between := wr.light.shadow_enabled; var k := await _ready_now(); now = await _shot("ks5_kept"); ks.set_process(true); await _godot(); was = await _shot("ks5_godot"); dif = _apart(was, now)

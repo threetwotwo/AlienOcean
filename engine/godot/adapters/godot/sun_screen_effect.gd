@@ -121,7 +121,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var b := RDUniform.new(); b.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; b.binding = 5; b.add_id(ubo)
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, pipeline)
-	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, [_tex(0, near_s, rsb.get_depth_layer(0)), _tex(1, rep_s, caus_tex), _tex(6, rep_s, deep_tex), _tex(2, lin_s, sun_tex), _tex(3, near_s, shade_tex), _array(7, kept.tex if kept != null else RID()), _tex(8, near_s, rsb.get_texture("forward_clustered", "normal_roughness") if rsb.has_texture("forward_clustered", "normal_roughness") else RID()), k, o, b]), 0)
+	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, [_tex(0, near_s, rsb.get_depth_layer(0)), _tex(1, rep_s, caus_tex), _tex(6, rep_s, deep_tex), _tex(2, lin_s, sun_tex), _tex(3, near_s, shade_tex), _array(7, kept.tex if kept != null else RID()), k, o, b]), 0)
 	rd.compute_list_dispatch(cl, (sz.x + 7) / 8, (sz.y + 7) / 8, 1)
 	rd.compute_list_end()
 	if not mir: drawn_at = Engine.get_frames_drawn()

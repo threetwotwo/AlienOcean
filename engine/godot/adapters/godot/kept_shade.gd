@@ -15,7 +15,7 @@ const SIZE := [10.24, 25.6, 64.0, 160.0]                 # m (look/kept_shade.gd
 const FROM := [0.6, 4.4, 11.0, 28.0]                     # m from the eye where a ring begins to be read: how fine its casters must be
 const SQUARE := [4.0, 4.0, 16.0, 32.0]                   # m: corals of one kind in one square of the sea floor are one batch
 const DEEP := 160.0                                      # m along the beam a texel can tell
-const SWAY_M := 14.0; const SWAY_PX := 1024              # the swaying things' picture
+const SWAY_M := 14.0; const SWAY_PX := 2048              # the swaying things' picture
 const SWAY_BIT := 5; const LAYERS := 5
 static var WORKERS := 3
 const TURN := 0.0005                                     # rad: the sun has moved
@@ -107,6 +107,7 @@ func _drop() -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
 	for c in cams + ([sway_cam] if not sway_cam.is_empty() else []): for k in [0, 1, 4]: RenderingServer.free_rid(c[k])
+	for g in _own: RenderingServer.free_rid(_own[g])
 	if scenario.is_valid(): RenderingServer.free_rid(scenario)
 	if tex.is_valid() and rd: gd_tex.texture_rd_rid = RID(); rd.free_rid(tex)
 
@@ -127,7 +128,7 @@ func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
 
 const ALL := 15
 func _node(g: GeometryInstance3D) -> void:
-	if _known.has(g.get_instance_id()) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
+	if _known.has(g.get_instance_id()) or g.is_in_group(MoverShade.OWN_CAST) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
 	var base_ := RID(); var mesh: Mesh = null
 	if g is MeshInstance3D and g.mesh != null: base_ = g.mesh.get_rid(); mesh = g.mesh
 	elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null: base_ = g.multimesh.get_rid(); mesh = g.multimesh.mesh
@@ -199,6 +200,7 @@ func _step(eye: Vector3) -> void:
 			for q: Vector2i in _have[k]: if Rect2i(want, Vector2i(TILES, TILES)).has_point(q): kept[q] = true
 			_have[k] = kept; _box[k] = _ready_box(k); for q in _stale[k].keys(): if not kept.has(q): _stale[k].erase(q)
 	for c in cams: _tile(c)
+	if _n % 10 == 1: _swimmers()
 	_sway(eye); _tell()
 
 func _begin(eye: Vector3) -> void:
@@ -254,8 +256,19 @@ func _aim(c: Array, x: float, y: float, wide: float, bits: int) -> void:
 	rs.camera_set_orthogonal(c[1], wide, 0.001, DEEP); rs.camera_set_cull_mask(c[1], bits); rs.camera_set_transform(c[1], Transform3D(Basis(u, v, -t), from)); rs.viewport_set_update_mode(c[0], rs.VIEWPORT_UPDATE_ONCE)
 
 var _sway_at := Vector4.ZERO
+var _own := {}      # fish close to the eye, too fine for the soft picture of what moves (MoverShade.OWN_CAST, SchoolNode): drawn with what sways. MultiMeshInstance3D -> its copy here
+func _swimmers() -> void:
+	for g in _own.keys(): if not is_instance_valid(g) or not g.is_in_group(MoverShade.OWN_CAST): RenderingServer.free_rid(_own[g]); _own.erase(g)
+	for g: MultiMeshInstance3D in get_tree().get_nodes_in_group(MoverShade.OWN_CAST):
+		if _own.has(g) or g.multimesh == null: continue
+		var rs := RenderingServer; var q := rs.instance_create2(g.multimesh.get_rid(), scenario); rs.instance_set_transform(q, g.global_transform); rs.instance_set_layer_mask(q, 1 << (SWAY_BIT - 1)); rs.instance_set_custom_aabb(q, g.custom_aabb)
+		if g.material_override: rs.instance_geometry_set_material_override(q, g.material_override.get_rid())
+		_own[g] = q
 func _sway(eye: Vector3) -> void:
-	var fx: Take = sway_cam[2]; fx.go = sways > 0; _sway_at = Vector4.ZERO; if sways == 0: return
+	var any := sways > 0
+	for g in _own:
+		if is_instance_valid(g): var there: bool = g.is_visible_in_tree() and g.multimesh.visible_instance_count != 0; RenderingServer.instance_set_visible(_own[g], there); any = any or there
+	var fx: Take = sway_cam[2]; fx.go = any; _sway_at = Vector4.ZERO; if not any: return
 	var tx := SWAY_M / SWAY_PX; var x := roundf(eye.dot(u) / tx) * tx; var y := roundf(eye.dot(v) / tx) * tx
 	_aim(sway_cam, x, y, SWAY_M, 1 << (SWAY_BIT - 1)); fx.to = Vector4i(0, 0, SIZE.size(), SWAY_PX); _sway_at = Vector4(x, y, 0.5 * SWAY_M, 0.0)
 

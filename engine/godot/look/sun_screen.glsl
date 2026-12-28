@@ -11,7 +11,6 @@ layout(set = 0, binding = 3) uniform sampler2D water_shade_tex;    // MoverShade
 layout(rgba16f, set = 0, binding = 4) uniform restrict writeonly image2D dst;
 layout(set = 0, binding = 6) uniform sampler2D water_caus_deep;    // the deep light net (repeat, linear)
 layout(set = 0, binding = 7) uniform highp sampler2DArray kept_tex;      // KeptShade's rings (repeat, nearest)
-layout(set = 0, binding = 8) uniform sampler2D normal_tex;         // the pre-pass's normals, view space
 layout(r8, set = 0, binding = 9) uniform restrict writeonly image2D dst_kept;
 layout(set = 0, binding = 5, std140) uniform P_ {
 	mat4 inv_proj;     // view from clip
@@ -65,6 +64,12 @@ float net_hue(vec3 wpos, float depth, float pixel_m) {
 	float r = caus_deep_net(X + d, depth, 0.0), b = caus_deep_net(X - d, depth, 0.0);
 	return near * smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth) * (r - b) / max(r + b, 0.05);
 }
+// how the thing at this pixel lies, from how far its neighbours are: of the two on each side the one that lies nearer in depth (the other may be another thing). Godot's own normals would have to be drawn for every thing first
+vec3 seen_at(ivec2 q, ivec2 sz) { vec4 v = P.inv_proj * vec4((vec2(q) + 0.5) / vec2(sz) * 2.0 - 1.0, texelFetch(depth_tex, clamp(q, ivec2(0), sz - 1), 0).r, 1.0); return v.xyz / v.w; }
+vec3 facing(ivec2 q, ivec2 sz, vec3 v) {
+	vec3 a = seen_at(q + ivec2(1, 0), sz) - v, b = v - seen_at(q - ivec2(1, 0), sz), c = seen_at(q + ivec2(0, 1), sz) - v, d = v - seen_at(q - ivec2(0, 1), sz);
+	vec3 n = cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d); return dot(n, v) > 0.0 ? -n : n;
+}
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = textureSize(depth_tex, 0);      // (the mirror's picture fills only a corner of dst)
 	if (any(greaterThanEqual(q, sz))) return;
@@ -83,7 +88,7 @@ void main() {
 	}
 	imageStore(dst, q, vec4(net, places, shade, dist));
 	if (kept_v.w > 0.5) {
-		vec4 nr = texelFetch(normal_tex, q, 0); vec3 n = dot(nr.xyz, nr.xyz) > 0.0 && textureSize(normal_tex, 0) == sz ? normalize(mat3(P.inv_view) * (nr.xyz * 2.0 - 1.0)) : vec3(0.0);
+		vec3 n = normalize(mat3(P.inv_view) * facing(q, sz, v.xyz));
 		float rnd = fract(52.9829189 * fract(dot(vec2(q), vec2(0.06711056, 0.00583715))) + fract(TIME * 7.31) * 0.618034 * 8.0);
 		imageStore(dst_kept, q, vec4(kept_shade(wpos, n, rnd, 10, 14)));
 	}
