@@ -14,7 +14,7 @@ const AMBER := Color("ffb340")
 const POINTS := 24000             # DEFAULT: of one animal; drawn as single points, one draw call
 const RAYS := 60
 const LONG := 0.38                # m: the fish of light, whatever the animal's size
-const LUMENS := 260.0             # at 1 m, over the sea's exposure: a warm breath of light on it, the lines stay the brightest
+const LUMENS := 45.0             # at 1 m, over the sea's exposure: a warm breath of light on it, the lines stay the brightest
 const LAP_AT := 0.85; const LAP_S := 2.8      # s after the fish is formed until it swims its lap, and how long that takes
 const HOME_AT := 4.0; const HOME_S := 1.9     # then it streams back into his eye: he remembers it now
 const STOP_S := 0.35
@@ -51,7 +51,7 @@ func _init() -> void:
 	name = "AtlasLight"; top_level = true
 	for q in [[skin, SKIN, null], [sheet, SHEET, _fan()], [specks, SPECK, _dust()], [points, POINT, null], [rays, RAY, ImmediateMesh.new()]]:
 		var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = q[1]; m.set_shader_parameter("c", AMBER); m.render_priority = 3; var mi: MeshInstance3D = q[0]; mi.material_override = m; mi.mesh = q[2]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 1.0; mi.top_level = true; mi.visible = false; add_child(mi)
-	lamp.shadow_enabled = false; lamp.light_color = AMBER; lamp.light_specular = 0.3; lamp.spot_attenuation = 1.0; lamp.top_level = true; lamp.visible = false; lamp.light_cull_mask = 0xFFFFF; add_child(lamp)
+	lamp.shadow_enabled = false; lamp.light_color = AMBER; lamp.light_specular = 0.2; lamp.spot_attenuation = 1.0; lamp.top_level = true; lamp.visible = false; lamp.light_cull_mask = 0xFFFFF; add_child(lamp)
 
 func begin(school, i: int) -> void:
 	_wait(); _going = true; level = 1.0; _t = 0.0; _made = {}; points.mesh = null; var parts := []; var msh: Mesh = school._mm[0].multimesh.mesh; skin.mesh = msh
@@ -126,7 +126,7 @@ func _scan(pm: ShaderMaterial, find, e: Vector3, fish: Dictionary) -> void:
 	sm.set_shader_parameter("seen", 0.10 + 0.16 * clampf(s, 0.0, 1.0) if find.scan >= 0.0 else 0.26 + 0.9 * exp(-find.t * 7.0)); sm.set_shader_parameter("k", (0.4 + 0.6 * on if find.scan >= 0.0 else smoothstep(0.9, 0.2, find.t)) * level)
 	if not lamp.visible: return
 	var z := (e - F).normalized(); var h := (head - z * head.dot(z)); var wide := h.length(); h = h.normalized() if wide > 0.05 else Vector3.UP.cross(z).normalized(); var up := z.cross(h); up = up if up.y > 0.0 else -up      # the animal as his eye sees it: h to its nose, up to its back
-	lamp.spot_angle = clampf(rad_to_deg(atan(long * 0.62 * maxf(wide, 0.45) / far)), 4.0, 60.0); var x := -h * co + up * si; var B := Basis(x, z.cross(x), z)      # its picture begins (left) where the line comes from
+	lamp.spot_angle = clampf(rad_to_deg(atan(long * 0.52 * maxf(wide, 0.45) / far)), 4.0, 60.0); var x := -h * co + up * si; var B := Basis(x, z.cross(x), z)      # its picture begins (left) where the line comes from
 	lamp.global_transform = Transform3D(B, e); lamp.spot_range = far + long + 0.3; lamp.light_intensity_lumens = on * LUMENS * far * far / maxf(WorldRoot.live_exposure, 1e-12)
 	var to := F + head * long * (0.5 - q.x) + Vector3.UP * q.y * 0.5 * TALL * long - e; to -= to.normalized() * 0.03; var span := B.y * to.length() * tan(deg_to_rad(lamp.spot_angle)) * 0.55
 	for m in [sheet, specks]: m.global_transform = Transform3D(Basis(span, to.cross(span).normalized(), to), e)
