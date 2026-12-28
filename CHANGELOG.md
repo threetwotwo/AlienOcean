@@ -4,6 +4,19 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## She blinks like a person (28 Dec, girl's look thread; Gary: "Can blinking be improved also. More natural,  more weight, less robotic")
+- What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike.
+- WHY it looked like a robot: every blink was the same 50 ms down and 90 ms up, both lids in step, nothing else moving. Filmed eyes take about 80 ms down and 300 ms up (sources in `core/m04_body/blink.gd`, which now holds one blink).
+- Blinks come after 1.4 to 9 s (was 2 to 6), about 16 a minute as before, faster when she works hard; still with big turns of her eyes and at the start of a breath out.
+- Switch: AO_BLINK=0 (the blink before). New `tests/test_blink.gd`; J42 in `tests/test_body_stress.gd` has the new lengths and asks each lid by itself. Film: `CAM=headnear` in `tools/girl_film.gd`.
+
+## Her lashes, her lids and the seam of her jacket (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: when she blinks, squints or smiles her lashes are one clean dark line and her lids are smooth; before, the lashes tore into black shards and a ridge ran across the lid. The blue band under her jacket stays whole all round while she swims. With her eyes open nothing changes.
+- WHY the shards: lash points were tied to the bridge of her nose and her cheek as if those were lid. They now roll round the eyeball with the edge of the lid (`tools/girl_light/suit_fine/lids.py`).
+- WHY the ridge: the shapes of her face moved skin but kept the light of the open eye; each shape has its own light now, mouth and brows too.
+- WHY the ragged band: it was sewn to the knitted band but 2.5 times as loose, so the jacket's padding slid over it (`suit_fine/seam.py`).
+- New `tests/test_girl_lids.gd` keeps all three; new cameras `hipside` and `hipfront` in `tools/girl_film.gd`.
+
 ## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
 - What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
 - WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).

@@ -34429,9 +34429,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "58b9df116f5028441e8cb20cc63adc1f",
-   "bytes": 12992544,
-   "store": "project files assets/girl/light_r20.tar",
+   "md5": "675ebebc24fa556cacb917ca2f6882eb",
+   "bytes": 15429340,
+   "store": "project files assets/girl/light_r21.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
