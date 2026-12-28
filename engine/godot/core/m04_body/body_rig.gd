@@ -3309,10 +3309,21 @@ const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More moveme
 var _hw_deep := 1.0
 var _hw_seen := false
 var calm_hands := OS.get_environment("AO_GIRL_CALM") != "0"      # (AO_GIRL_CALM=0: as busy as before, for the test)
-const CALM_HZ := Vector2(0.16, 0.42)                # sweeps a second at rest: no slower, no faster
-const CALM_LOW := Vector3(-0.010, -0.061, -0.017)   # m: Gary, 28 Dec: "maybe lower the arms a bit": out, up along her, in front
-const CALM_ELBOW := 0.03                            # m: ... with her elbows nearer to her sides, else it reads as hands on her hips
-const CALM_SWEEP := 0.14                            # ... and only so much wider than the float's
+# (29 Dec 2026, Gary: "the hands must not remain at the same level always. Alternating between the side and slightly in front of her, a proper scully") a person hanging upright holds herself with flat sweeps, as if to
+# wipe a table with forearm and hand (sources: turn_scull_dec27/SOURCES.md): round the elbow, from beside her to a little in front of her and back, one hand out while the other is in. On the way out the hand presses low, on the
+# way in it comes back higher, and it lies deepest in the middle of each sweep
+const SCULL_SIDE := Vector3(0.43, -0.18, 0.12)         # m from her chest: out, along her, in front: the hand beside her
+const SCULL_FRONT := Vector3(0.20, -0.06, 0.38)        # ... and slightly in front of her
+const SCULL_HUB := Vector2(0.19, 0.03)              # m: out, in front: the elbow it goes round
+const SCULL_LEVEL := Vector2(0.085, 0.050)                   # m: how much lower on the way out than on the way in (to and fro of the middle); how much deeper amid a sweep
+const SCULL_PER := 1.0                                      # sweeps out and in to a breath
+const SCULL_ELBOW := Vector3(0.14, 0.24, -0.10)           # from her shoulder: the side her elbow hangs to: out, down, in front. (The float's, PD_REST_POLE, lies where the hand now sweeps through: its elbow swung round and the palm turned up)
+const SCULL_HZ := Vector2(0.16, 0.60)               # a second, no slower, no faster
+## where the hand is on that way: th 0..TAU, a quarter = out beside her
+static func scull_at(th: float) -> Vector3:
+	var k := 0.5 + 0.5 * sin(th); var a := Vector2(SCULL_FRONT.x, SCULL_FRONT.z) - SCULL_HUB; var b := Vector2(SCULL_SIDE.x, SCULL_SIDE.z) - SCULL_HUB
+	var h := SCULL_HUB + Vector2.from_angle(lerp_angle(a.angle(), b.angle(), k)) * lerpf(a.length(), b.length(), k)
+	return Vector3(h.x, lerpf(SCULL_FRONT.y, SCULL_SIDE.y, k) - SCULL_LEVEL.x * cos(th) - SCULL_LEVEL.y * cos(th) * cos(th), h.y)
 const CALM_BACK := 1.5                              # 1/s: ... and how soon they are back on the old clock near the sand
 const CALM_PULL := 0.5                              # 1/s: how firmly they keep to her breath
 var _calm_th := 0.0
@@ -4610,11 +4621,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			arm_phase / TAU, arm_rate / TAU, lerpf(BR_LOCK_K, 2.2, led))
 	arm_phase += dt * arm_rate
 	kick_phase += dt * kick_rate
-	# (28 Dec 2026, Gary: "the hand and fingers need to scully less, a bit calmer") hanging still her hands keep her breath's own time, not her legs': one sweep out and in with each breath, by turns, less than half as fast as before.
+	# (28 Dec 2026, Gary: "the hand and fingers need to scully less, a bit calmer", then "a proper scully") hanging still her hands keep her breath's own time, not her legs': one wide sweep out and in with each breath, by turns, half as often as before.
 	# Out of breath they work faster, and grow calm with her
 	# (near the sand they are ready to feel for it: there it is the old float's clock again)
 	var calm_w := _hw_deep if calm_hands else 0.0; var br_at := TAU * float(brain_out.get("breathPhase", 0.0)) - PI * 0.5
-	_calm_th += dt * (lerpf(kick_rate, clampf(float(brain_out.get("breathRate", 1.26)), TAU * CALM_HZ.x, TAU * CALM_HZ.y), calm_w) + lerpf(CALM_BACK * sin(kick_phase - _calm_th), CALM_PULL * sin(br_at - _calm_th), calm_w))
+	_calm_th += dt * (lerpf(kick_rate, clampf(float(brain_out.get("breathRate", 1.26)) * SCULL_PER, TAU * SCULL_HZ.x, TAU * SCULL_HZ.y), calm_w) + lerpf(CALM_BACK * sin(kick_phase - _calm_th), CALM_PULL * sin(br_at * SCULL_PER - _calm_th), calm_w))
 	breath_phase += dt * (1.32 + sin(total_time * 0.24) * 0.10)
 
 	var body_axis_y := BM.fwd(body_yaw, body_pitch)
@@ -5126,7 +5137,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var nbp_w := sa_idle if thalassa_exact else maxf(sa_idle, _sc_rest * sf_passive * (1.0 - tread) * (1.0 - near_bottom))
 		_hold["L" if side < 0.0 else "R"] = nbp_w * float(_sc_grow.get(side, 1.0))
 		var calm := calm_hands and hands_work and people_swim and not thalassa_exact
-		var sc_pole := 0.0     # (swim r9) m: the scull swings the upper arm in and out (the elbow's pole with it)
+		var sc_do := 0.0; var sc_pole := 0.0     # (swim r9) m: the scull swings the upper arm in and out (the elbow's pole with it)
 		if not thalassa_exact and nbp_w > 0.0:
 			# (swim wave4) the hover is a relaxed tread: the hands scull in front of her at waist height, elbows bent, a slow
 			# figure of eight on the scull's clock (out and in once a beat, rising and reaching twice), the two hands a
@@ -5144,17 +5155,18 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var sc_to: float = 1.0 - _pd_pas.get(side, 0.0)
 				sc_g = lerpf(sc_g, sc_to, BM.expk(1.0 / (SW_SCULL_GROW_S * (1.0 if sc_to > sc_g else 0.25)), _pd_frame if _pd_frame > 0.0 else dt))
 				_sc_grow[side] = sc_g
-			var sc_sw := SW_HOVER_SCULL.x * (1.0 + (CALM_SWEEP if calm else HAND_SWEEP) * _hw_deep if hands_work and people_swim else 1.0) * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
+			var sc_sw := SW_HOVER_SCULL.x * (1.0 + (0.0 if calm else HAND_SWEEP) * _hw_deep if hands_work and people_swim else 1.0) * asym_amp * sin(sc_th) * sc_g * (1.0 + SW_SCULL_WOB.z * (1.0 - 0.5 * _ft_arm * sf_att) * sin(total_time * (0.41 if side < 0 else 0.53) + side * 1.7))
 			sc_sw *= lerpf(1.0, SW_TRIM_SCULL, _ft_arm * sf_att)     # (lever 5 r2) keeping her trim her sculls hold her (fault 2: 8-15 cm)
-			sc_pole = (SW_SCULL_POLE.x * asym_amp * sin(sc_th) * sc_g * (0.6 if calm else 1.0) + side * SW_SCULL_POLE.y) * nbp_w - (CALM_ELBOW * sc_g * nbp_w * _hw_deep if calm else 0.0)
+			sc_pole = (SW_SCULL_POLE.x * asym_amp * sin(sc_th) * sc_g + side * SW_SCULL_POLE.y) * nbp_w
+			if calm: sc_do = sc_g * _hw_deep      # (near the sand the old float, ready to feel for it)
+			sc_pole *= 1.0 - sc_do
 			var hv_u := (SW_HOVER_ARM - Vector3(shoulder_half_w, 0.044 + (sh_l_off if side < 0 else sh_r_off), nbp_roll)).normalized()
 			var hv_d := Vector3(SW_HOVER_SWEEP.x * sc_sw + side * wander_r * 0.5, SW_HOVER_SCULL.y * sin(2.0 * sc_th + 0.6) + wander_y * 0.5 + SA_TIDE.y * 0.6 * td,
 				SW_HOVER_SWEEP.y * sc_sw + SW_HOVER_SCULL.z * cos(2.0 * sc_th + 0.6) + wander_b * 0.5 - SA_TIDE.y * td)
 			hv_d -= hv_u * hv_u.dot(hv_d)
-			if calm: hv_d += CALM_LOW * sc_g * _hw_deep     # (lower than the mitts' float, once she has come to rest; near the sand the old float, ready to feel for it)
-			idle_r = lerpf(idle_r, side * (SW_HOVER_ARM.x + side * SW_HOVER_ASYM + hv_d.x), nbp_w)
-			idle_y = lerpf(idle_y, SW_HOVER_ARM.y + hv_d.y, nbp_w)
-			idle_b = lerpf(idle_b, SW_HOVER_ARM.z + hv_d.z, nbp_w)
+			var hv_at := SW_HOVER_ARM + Vector3(side * SW_HOVER_ASYM, 0.0, 0.0) + hv_d
+			if sc_do > 0.0: hv_at = hv_at.lerp(scull_at(sc_th) + Vector3(side * wander_r, wander_y, wander_b) * 0.5, sc_do)
+			idle_r = lerpf(idle_r, side * hv_at.x, nbp_w); idle_y = lerpf(idle_y, hv_at.y, nbp_w); idle_b = lerpf(idle_b, hv_at.z, nbp_w)
 			if sc_lv_th != 0.0:     # (lever 5 r2) the scull laid level (see sc_lv), level with her shoulders (SW_TRIM_ARM_UP: close under her, a diver's)
 				var lvp: Vector3 = sc_lv.call(Vector3(idle_r, idle_y + SW_TRIM_ARM_UP * _ft_arm, idle_b))
 				idle_y = lvp.y; idle_b = lvp.z
@@ -5309,8 +5321,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# the hand in front of the chest (round 8's hover pole, out and to her back, raised the upper arm 62-75 deg
 			# off the trunk's line and laid it 65-90 deg off forward; the posture's is 35-55 and 30-60)
 			if not thalassa_exact:
-				var hp_l: Vector3 = sc_lv.call(Vector3(0.0, -PD_REST_POLE.y, PD_REST_POLE.z))     # (lever 5 r2: laid level in trim, sc_lv)
-				held_pole = held_pole.lerp(sh + body_right * (side * (PD_REST_POLE.x + sc_pole)) + body_axis_y * hp_l.y + body_belly * hp_l.z, sa_idle * (1.0 - hw))
+				var hp_s := PD_REST_POLE.lerp(SCULL_ELBOW, sc_do); var hp_l: Vector3 = sc_lv.call(Vector3(0.0, -hp_s.y, hp_s.z))     # (lever 5 r2: laid level in trim, sc_lv)
+				held_pole = held_pole.lerp(sh + body_right * (side * (hp_s.x + sc_pole)) + body_axis_y * hp_l.y + body_belly * hp_l.z, sa_idle * (1.0 - hw))
 			pole = pole.lerp(held_pole, pw)
 		# (J71, model-agnostic) the authored hand place on this body's arm (arm_place), about the pole the arm is then SOLVED
 		# with (computed above, before the place: it does not depend on it). ROOT of the hover's forearms 25.1-25.3 deg above
