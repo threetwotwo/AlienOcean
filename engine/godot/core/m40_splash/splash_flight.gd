@@ -25,9 +25,9 @@ static func drop(q: Dictionary, j: int) -> Dictionary:
 	var f := finger(a, q)
 	var rise: float = q.rise + (h3 - 0.5) * 0.5; var sp: float = q.u * f * (0.55 + 0.45 * h2 if clot else 0.70 + 0.62 * h2 * h2); var d := Vector3(cos(a), 0, sin(a))
 	var v: Vector3 = q.v * (0.80 + 0.25 * h2 if off else 0.40) + sp * (cos(rise) * d + Vector3(0, sin(rise), 0))
-	var p: Vector3 = q.at + d * float(q.r) * (0.6 + 0.5 * h4 if off else 1.0); if off: p.y += (h5 - 0.6) * float(q.r) * 1.2
+	var low := 0.10 + 1.35 * h5; var p: Vector3 = q.at + (Vector3(d.x * cos(low), -sin(low), d.z * cos(low)) if off else d) * float(q.r)      # (what runs off a body leaves from its under side)
 	var r: float = q.drop * exp((h4 - 0.62) + 0.6 * (h5 - 0.5)); var k := 0.9 if clot else clampf(1.6 - 150.0 * r, 0.75, 1.6)
-	if clot: r = clampf(q.r * (0.26 + 0.34 * h4), 0.012, 0.30) * (0.55 if off else 1.0)
+	if clot: r = clampf(q.r * (0.26 + 0.34 * h4), 0.012, 0.30) * (0.42 if off else 1.0)
 	return {"p": p, "v": v, "k": k, "r": r, "clot": clot}
 ## s until it is back at the height y (INF: it starts under it and never comes over). Without the air first, then two steps of Newton with it
 static func lands(d: Dictionary, y: float) -> float:

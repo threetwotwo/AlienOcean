@@ -39,7 +39,7 @@ void main() {
 		vec2 r = x - src[i].xy;
 		if (src[i].z < 0.0) { float q = dot(r, r) / (src[i].z * src[i].z); if (l == 0 && q < 9.0) h -= src[i].w * (1.0 - q) * exp(-q); continue; }
 		float d = max(src[i].z, 1.25 * dx), q = dot(r, r) + d * d;
-		if (q < L * L * 0.25) h += src[i].w * d / (6.2831853 * q * sqrt(q));
+		h += src[i].w * d / (6.2831853 * q * sqrt(q)) * (1.0 - smoothstep(0.16, 0.48, sqrt(dot(r, r)) / L));      // softly out before the square's edge: a hard end there is a step in the water, a ring drawn with compasses
 	}
 	// the foam rides on the flow at the top
 	float sp = length(u); u *= min(1.0, 3.0 / max(sp, 1e-3)); vec2 was = (vec2(p) + 0.5 - u * dt / dx) / float(N);

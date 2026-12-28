@@ -1,4 +1,4 @@
-## The touched water's own waves (core/m40_splash/PASS.md SP1 to SP3, SP12, SP13). Needs the renderer: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_touch_pool.gd [-- --fault speed|kelvin|stamp]
+## The touched water's own waves (core/m40_splash/PASS.md SP1 to SP3, SP12 to SP14). Needs the renderer: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_touch_pool.gd [-- --fault speed|kelvin|stamp]
 extends SceneTree
 var pool: TouchPool; var n := 0; var bad := 0
 func _initialize() -> void: pool = TouchPool.new()
@@ -53,4 +53,9 @@ func _process(_d: float) -> bool:
 	# SP13: a square that jumps along with a fast body brings nothing with it from its other side
 	pool.fresh = true; pool.step(0.0); pool.add(Vector3(-2.0, 0, 0), 0.2, 0.01); pool.whiten(Vector3(-2.0, 0, 0), 0.2, 0.8); pool.step(1.0 / 60.0); pool.middle[0] = Vector2(1.0, 0.0); pool.step(1.0 / 60.0)
 	var g := pool.read("white", 0); var x3 := floori(3.0 / 5.0 * 256.0); var ghost := g[x3 * 4]; pool.middle[0] = Vector2.ZERO; _say("SP13", ghost < 1e-3, "a square moved on by 1 m: %.4f of the white behind it shows up before it" % ghost)
+	# SP14: a ship's part moves the water as far as the small square's edge, and nothing of it ends there: no ring of white round a hull that sets off
+	pool.fresh = true; pool.step(0.0); var hx := 0.0
+	for i in 30: pool.add(Vector3(hx, 0, 0), 0.9, -0.5); hx += 0.0012 * i; pool.add(Vector3(hx, 0, 0), 0.9, 0.5); pool.step(1.0 / 60.0)
+	var g4 := pool.read("white", 0); var t4 := pool.read("top", 0); var top4 := 0.0; var st4 := 0.0; for i in 65536: top4 = maxf(top4, g4[i * 4]); st4 = maxf(st4, absf(t4[i * 4 + 1]))
+	_say("SP14", top4 < 0.01 and st4 < 0.2, "a hull that sets off leaves %.3f white and slopes of %.2f at most" % [top4, st4])
 	print("touch pool: ", "all PASS" if bad == 0 else "%d FAIL" % bad); quit(1 if bad else 0); return true

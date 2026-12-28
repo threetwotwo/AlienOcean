@@ -22,9 +22,9 @@ void vertex() {
 		float a = 6.2831853 * (float(j) + h1) / float(EACH); if (!off) a = sp_gather(a, q, clot ? 0.55 : 0.35); float f = sp_finger(a, q);
 		float rise = q.rise + (h3 - 0.5) * 0.5, sp = q.u * f * (clot ? 0.55 + 0.45 * h2 : 0.70 + 0.62 * h2 * h2); vec3 d = sp_dir(a);
 		vec3 v = q.v * (off ? 0.80 + 0.25 * h2 : 0.40) + sp * (cos(rise) * d + vec3(0.0, sin(rise), 0.0));
-		vec3 p0 = q.at + d * q.r * (off ? 0.6 + 0.5 * h4 : 1.0); if (off) p0.y += (h5 - 0.6) * q.r * 1.2;
+		float low = 0.10 + 1.35 * h5; vec3 p0 = q.at + (off ? vec3(d.x * cos(low), -sin(low), d.z * cos(low)) : d) * q.r;      // (what runs off a body leaves from its under side)
 		float r = q.drop * exp(1.0 * (h4 - 0.62) + 0.6 * (h5 - 0.5)), k = clot ? 0.9 : clamp(1.6 - 150.0 * r, 0.75, 1.6), many = 1.0;
-		if (clot) { r = clamp(q.r * (0.26 + 0.34 * h4), 0.012, 0.30) * (off ? 0.55 : 1.0); many = r / DROP; }
+		if (clot) { r = clamp(q.r * (0.26 + 0.34 * h4), 0.012, 0.30) * (off ? 0.42 : 1.0); many = r / DROP; }
 		vec3 p = sp_fly(p0, v, k, t), w = sp_speed(v, k, t); float level = (off ? q.at.y - q.before : q.at.y) + touch_top(vec2(p.x, -p.z), 0.05).x;      // the water as it stands there now, dent and wave
 		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) ) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z, px = z / (PROJECTION_MATRIX[1][1] * 0.5 * VIEWPORT_SIZE.y);      // m a pixel covers there
@@ -36,7 +36,7 @@ void vertex() {
 				vec2 c = VERTEX.xy * 2.0, o = sd * c.x * wide + up * c.y * tall; vp.xy += o; v_q = vec4(c.x, c.y * tall / wide, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, 0.0);
 				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = normalize(water_sun_air), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
 				v_a = vec4(mid * water_exposure, al); v_c = vec4((sunny - mid) * water_exposure, many); v_d = vec3(dot(lv.xy, sd), dot(lv.xy, up), clot ? r / wide : 1.0);
-				v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.10 + 1.0 * t + 0.35 * h2 + (off ? 0.25 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.38 : 0.0), 0.0, 0.96) : h5, px / wide);
+				v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.10 + 1.0 * t + 0.35 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.38 : 0.0), 0.0, 0.96) : h5, px / wide);
 				POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);
 			}
 		}
