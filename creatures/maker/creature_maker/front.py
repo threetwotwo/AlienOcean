@@ -5,11 +5,12 @@ checks"). The numbers are shares of a picture, so they are read off a photo with
   width   the body at its widest over its height from back to belly, fins and horns left out
   eyes    from the middle of one eye to the middle of the other over the body's greatest width
 A record says what was read: `front: {width, eyes, away, from}`, away = how many body lengths off the photographer was (AWAY when not known: near parts of a face look larger). A number left out is not judged, and a fish
-without the word is printed as not looked at, never as passed. The marks on a forehead no number can judge: put the picture (tools/fish_close.gd, view meet) beside the photo."""
+without the word is printed as not looked at, never as passed. What decides is the picture (tools/fish_close.gd, view meet): does it look pleasing, and would you name the species from it? The living
+one's marks on its forehead are most of that; the photo is a guide, not a target."""
 import numpy as np
 
 AWAY = 2.4        # DEFAULT: body lengths from the camera to the snout, as in fish_close's view `meet`
-WITHIN = 0.12     # DEFAULT, ESTIMATE: how far a share may lie off the photo's. Two head-on photos of one species differ by .08 to .10 (a breath, a turn of the head)
+WITHIN = 0.25     # DEFAULT: how far a share may lie off the photo's. Gary, 28 Dec: "doesnt have to match photo 100% as long as front view looks pleasing and can be identified correctly as the species": this only catches a head that is plainly another one's (a squirrelfish's eyes a third too far apart); two photos of one species already differ by .10
 
 
 def seen(form, away=AWAY):
