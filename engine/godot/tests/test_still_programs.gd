@@ -5,7 +5,7 @@
 ##   godot --headless --path . --script res://tests/test_still_programs.gd [-- --fault]      --fault: every program asked as if SWAYS were written in: ST1 must fail
 extends SceneTree
 
-const MOVES := {"blockout_animal": "grey animals", "blockout_fall": "falling water", "suction": "a fish's gulp", "giant_coral": "the giants' polyps", "giant_polyps": "polyps", "marine_snow_quads": "drifting snow", "snow_far": "drifting snow",
+const MOVES := {"blockout_animal": "grey animals", "blockout_fall": "falling water", "suction": "a fish's gulp", "giant_polyps": "polyps", "marine_snow_quads": "drifting snow", "snow_far": "drifting snow",
 	"reef_cast": "a shadow alone: no colour pass draws it", "reef_cast_solid": "a shadow alone", "ribbon_grass": "seagrass", "ribbon_shade": "its shadow", "seagrass": "seagrass", "soft_life": "anemones and jellyfish"}
 var bad := 0
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += int(not ok)
@@ -20,9 +20,24 @@ static func whole(code: String) -> String:      # with its includes, without its
 		else: var c := l.find("//"); out.append(l if c < 0 else l.substr(0, c))
 	return "\n".join(out)
 
+static func _chosen(t: String, names: Array) -> String:      # what is left of #ifdef, #ifndef, #else for this program (an #if with a sum in it stays whole)
+	var had := {}; var open := []; var out := PackedStringArray()      # open: for each #if we stand in, whether its lines count
+	for n in names: had[n] = true
+	for l in t.split("\n"):
+		var w := l.strip_edges().split(" ", false); var k := w[0] if not w.is_empty() else ""
+		if k == "#ifdef": open.append(had.has(w[1]))
+		elif k == "#ifndef": open.append(not had.has(w[1]))
+		elif k == "#if": open.append(null)
+		elif k in ["#else", "#elif"]: open[-1] = null if open[-1] == null else not open[-1]
+		elif k == "#endif": open.pop_back()
+		elif not false in open:
+			if k == "#define": had[w[1].get_slice("(", 0)] = true
+			out.append(l)
+	return "\n".join(out)
+
 static func names_time(code: String, sways := false) -> bool:
 	var t := whole(code)
-	if not (sways or "#define SWAYS" in t): t = RegEx.create_from_string("(?s)#ifdef SWAYS.*?#endif").sub(t, "", true)
+	t = _chosen(t, ["SWAYS"] if sways else [])
 	var v := RegEx.create_from_string("void\\s+vertex\\s*\\(\\s*\\)\\s*\\{").search(t)
 	if v == null or not "shader_type spatial" in t: return false
 	var i := v.get_end(); var d := 1
