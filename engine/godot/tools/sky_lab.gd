@@ -10,6 +10,7 @@ var wr: WorldRoot; var cam: Camera3D; var deep := float(_env("DEEP", "9")); var 
 var shots := []; var at := -1; var wait := 4; var plays := 0
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _initialize() -> void:
+	SkyMap.DRAFTS = true
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
 	wr = WorldRoot.new(); wr.floor_y = 2.4 - deep; root.add_child(wr); wr.tide_on = false; cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); root.add_child(stand)
 	var pl := PlaneMesh.new(); pl.size = Vector2(400, 400); pl.subdivide_width = 200; pl.subdivide_depth = 200; var st := SurfaceTool.new(); st.create_from(pl, 0); var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0)

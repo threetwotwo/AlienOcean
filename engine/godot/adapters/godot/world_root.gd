@@ -463,7 +463,8 @@ func set_sky_mood(n: String, its_hour := true) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
 		sky_mood = {}; return
-	sky_mood = SkyMap.named(n)
+	var mood := SkyMap.named(n); if mood.has("draft") and not SkyMap.DRAFTS: push_error("sky mood %s is a draft: %s" % [n, mood.draft]); return
+	sky_mood = mood
 	if sky_mood.is_empty(): push_error("no sky mood " + n); return
 	if sky_map == null: sky_map = SkyMap.new(); sky_map.setup()
 	sky_overcast = float(sky_mood.get("cover", 0.0))

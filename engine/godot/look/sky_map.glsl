@@ -26,7 +26,6 @@ layout(set = 0, binding = 4, std140) uniform U {
 	vec4 wind;           // m/s x, z (Godot), seconds the high clouds have drifted, seed
 	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, how far light wanders inside a cloud (1 = white all through, less = a dark body with a lit rim)
 	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true); how closed the sky is: what lights and veils the low clouds is then the grey deck, not blue air
-	vec4 gap;            // where a closed sky ends far out and lets the day in under its edge: compass (rad), half its width (rad), how bright (x the deck), height of the edge (rad)
 } u;
 struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
 layout(set = 0, binding = 5, std430) readonly buffer B { Cloud c[]; } clouds;
@@ -236,12 +235,6 @@ float front(vec2 p, vec2 q) {
 	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
 	return smoothstep(-0.9, 2.0, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) + 0.7 * (bulge(q / u.deck.z * 2.9 + 5.0) - 0.6) + 1.3 * (fbm(q / u.deck.z * 3.2, 5) - 0.5));
 }
-vec3 gap_at(vec3 d) {      // the bright strip under a storm's far edge; the edge itself hangs in broad torn lumps, and what stands before it (rain, scud, a ship) goes dark against it
-	if (u.gap.z <= 0.0) return vec3(1.0);
-	float az = atan(d.z, d.x), a = atan(sin(az - u.gap.x), cos(az - u.gap.x)) / u.gap.y, e = asin(clamp(d.y, 0.0, 1.0)) / u.gap.w;
-	float side = exp(-a * a), top = (0.45 + 0.55 * side) * (1.0 + 0.9 * (fbm(vec2(az * 5.0 + 3.0, e * 0.7), 4) - 0.5) + 0.22 * (fbm(vec2(az * 17.0, e * 2.5), 4) - 0.5));
-	return mix(vec3(1.0), vec3(1.05, 1.0, 0.92) * (1.0 + u.gap.z), side * (1.0 - smoothstep(top - 0.50, top + 0.14, e)) * (0.7 + 0.3 * smoothstep(0.0, 0.5, e)));
-}
 vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
 	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
 	float t; vec2 p = plane(d, u.deck2.x, t); vec2 q = p - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0; float x = deck_h(q);
@@ -266,7 +259,7 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 	L += Lbase * 0.12 * u.light.y;
 	L *= mix(vec3(1.0), vec3(0.80, 0.98, 1.16), u.tint.w);      // ART: a closed sky is slate, not newspaper grey
 	float hz = exp(-t / (u.body.w * 1.3));
-	return vec4((L * (1.0 - T) * hz + veil_at(d) * (1.0 - T) * (1.0 - hz)) * gap_at(d), T);
+	return vec4(L * (1.0 - T) * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
 }
 vec4 mode_clouds(ivec2 px, vec2 size) {
 	vec3 d = dir_of((vec2(px) + 0.5) / size); vec4 sum = vec4(0, 0, 0, 1);

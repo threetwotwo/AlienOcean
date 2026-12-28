@@ -4,6 +4,7 @@
 ##  SK3 clouds stay in the back seat: a fair day covers 1.5 to 22 % of the sky, and no cloud of it is wider than 3 km
 ##  SK4 no broken number in any map, and none so bright that half floats run out
 ##  SK5 in play: the map drawn a piece a frame is the one drawn at once, and the picture shown never jumps between two frames, across the change from one map to the next too
+##  SK6 a mood marked "draft" cannot be turned on in the game (take another name for the test once no mood is a draft)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sky_map.gd
 extends SceneTree
 var bad := 0; var m: SkyMap; var n := 0; var todo: Array; var name_ := ""; var last := PackedFloat32Array(); var worst := 0.0; var turns := 0; var play := -1
@@ -11,7 +12,8 @@ func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "
 func _initialize() -> void:
 	SkyMap.SIZE = Vector2i(512, 128)      # (WorldRoot declares the shared numbers)
 	SkyMap.declare()
-	var w := WorldRoot.new(); _ok("SK1", w.sky_map == null and SkyMap.OFF_K.x == 0.0 and SkyMap.OFF_UNIT.y == 0.0, "no mood, no sky map"); w.free()
+	var w := WorldRoot.new(); _ok("SK1", w.sky_map == null and SkyMap.OFF_K.x == 0.0 and SkyMap.OFF_UNIT.y == 0.0, "no mood, no sky map")
+	SkyMap.DRAFTS = false; w.set_sky_mood("moon_night"); _ok("SK6", w.sky_mood.is_empty() and w.sky_map == null, "a mood that is a draft stays out of the game"); w.free()
 	m = SkyMap.new(); m.setup(); todo = SkyMap.moods().keys()
 func _st(mood: Dictionary) -> Dictionary: return SkyClock.overcast(SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(mood.hour)), float(mood.get("cover", 0.0)))
 func _map(layer: int) -> Image: return Image.create_from_data(SkyMap.SIZE.x, SkyMap.SIZE.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._map, layer))

@@ -56,6 +56,7 @@ const NUMBER := "res://look/sky_mood_number.gdshaderinc"
 static func moods() -> Dictionary:
 	if _moods.is_empty(): _moods = JSON.parse_string(FileAccess.get_file_as_string(MOODS))
 	return _moods
+static var DRAFTS := OS.get_environment("AO_SKY_DRAFTS") == "1"      # tools and tests may show a mood that is not ready ("draft" in moods.json = why not); the game may not
 static func named(n: String) -> Dictionary:
 	var m: Dictionary = moods().get(n, {}).duplicate(true); return m
 
@@ -83,7 +84,7 @@ func _init_rd() -> void:
 	_ms = rd.texture_create(_fmt(32, 32), RDTextureView.new()); _air = rd.texture_create(_fmt(AIR.x, AIR.y), RDTextureView.new()); _none = rd.texture_create(_fmt(1, 1), RDTextureView.new())
 	_map = rd.texture_create(_fmt(SIZE.x, SIZE.y, 3), RDTextureView.new())
 	for i in 3: _layers.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _map, i, 0, 1, RenderingDevice.TEXTURE_SLICE_2D))
-	_ubo = rd.uniform_buffer_create(19 * 16); _cb = rd.storage_buffer_create(MOST * 32); _rb = rd.storage_buffer_create(8 * 32)
+	_ubo = rd.uniform_buffer_create(18 * 16); _cb = rd.storage_buffer_create(MOST * 32); _rb = rd.storage_buffer_create(8 * 32)
 	_wear.call_deferred()
 func _wear() -> void:
 	tex.texture_rd_rid = _map; air_tex.texture_rd_rid = _air
@@ -193,7 +194,6 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([d.get("cover", 0.0), d.get("thick", 4.0), d.get("lump_m", 2600.0), d.get("relief", .6)])
 	f.append_array([d.get("base_m", 900.0), _deck_nits / _unit, _sun_turn() + deg_to_rad(float(d.get("from_sun", 0.0))), float(d.get("spread", 0.0))])
 	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), lit.get("inside", 1.0)]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, c.get("closed", 0.0)])
-	var g: Dictionary = c.get("gap", {}); f.append_array([_sun_turn() + deg_to_rad(float(g.get("from_sun", 0.0))), deg_to_rad(float(g.get("half_deg", 30.0))), g.get("bright", 0.0), deg_to_rad(float(g.get("high_deg", 6.0)))])
 	return i.to_byte_array() + f.to_byte_array()
 static func _at(p: PackedByteArray, at: Vector2i) -> PackedByteArray: var q := p.duplicate(); q.encode_s32(0, at.x); q.encode_s32(4, at.y); return q
 
