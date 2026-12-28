@@ -43,13 +43,13 @@ void fragment() {
 	} else { EMISSION = base * w_fill_at(z, up) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * sa;
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength), 0.5);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
-	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = ATTENUATION;
-	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(ATTENUATION, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice
+	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = sun_att;
+	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(sun_att, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun * caus;
 	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += through * honey * (1.0 - 0.8 * clamp(nl, 0.0, 1.0)) * sun;      // sun that comes through the lock
 	DIFFUSE_LIGHT += clamp((vec3(nl) + hair_scatter) / (1.0 + hair_scatter), 0.0, 1.0) * lk;
