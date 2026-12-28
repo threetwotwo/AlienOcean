@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Coral and rock run into each other at the coral trees (29 Dec, coral trees thread; Gary: "Can we have better mesh blending?"; in the game on his yes, 03:22 Bangkok)
+- What you will see: the roots of the Grandmother and the two leaning trees run out over the stone as a thin crust in their own colour, warts and flowers, no longer in one clean line.
+- WHY it never matched: coral stands in the warm sun, stone does not, so even one and the same paint on both sides showed a violet line. A place that is crust is lit as the coral is.
+- For every coral on a big rock: `tools/rock_cast/crust_map.py` + one line in the level ("ledges": {"crust": ...}); its README, "What GROWS on a rock". Other rocks cost what they did.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## A gill cover's soft edge keeps its light; a throat that narrows evenly behind a wide mouth (29 Dec, close fish thread; Gary: "Make sure mouth doesn’t regress")
 - Nothing in the game changes until a fish is built again. Then the shut gill cover has one soft edge all along, without a dark chip at its upper end (clownfish), and no dark patch lies open just ahead of its lower edge (squirrelfish).
 - WHY the chip: the maker gives each point of that edge the way it faces, and the packed file lost it. Blender read it off the edge's own faces, a hair across and turned back under themselves. `blender/lights.py` now writes the maker's own directions; how far a mesh still misses them stands in the build's stats (`light_off_deg`).
