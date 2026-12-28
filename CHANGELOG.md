@@ -27,6 +27,9 @@ day the milestone was reached.
 - A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
 - Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
 
+## A softer sun in the garden, a cleaner blue hour (29 Dec, film light thread; Gary: "Yes, both")
+- What you will see: looking up at the sun in the calm garden, the white scrap with a cut edge is gone and the fan of rays stays. At blue hour under water, yellow and white things (the ship, her suit, Atlas) no longer turn pink. Details: engine/godot/CHANGELOG.md.
+
 ## Her eye closes toward the sun (28 Dec, film light thread; Gary's film of a real dive; "Yes, put it in")
 - What you will see: facing the sun in open water, a bright broken window in deeper blue water, with the rays as a clear fan. Over the reef, turned away from the sun, at night and above the water nothing changes. Details: engine/godot/CHANGELOG.md.
 
