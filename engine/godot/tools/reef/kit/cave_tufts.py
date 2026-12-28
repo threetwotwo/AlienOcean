@@ -2,7 +2,7 @@
 """cave_tufts.py 0.1.0 (small sea life thread, 28 Dec 2026; Gary's frame of a real dive, "real life dive."): soft red tufts with real height, in the gaps round a heap of rocks.
 In that frame the red growth stands in the gaps between boulders and on their flanks, its outline is a haze of fine threads, and the pale tops, which the swell and the grazers keep clean, are bare. So it grows here by how sheltered a place is,
 which way it faces and how much light comes there. Every plume is an arm of look/soft_life.gdshader (PLUME): it keeps its length, sways with the water and lets light through; its fine hairs are drawn, not built.
-usage (in engine/godot): cave_tufts.py <rocks.json> <folder with vol.f16 + vol.json> <profile.json> <out.tufts> [--at x,y,r] [--plumes 14000] [--clear x,y,z,dx,dy,long;...]"""
+usage (in engine/godot): cave_tufts.py <rocks.json> <folder with vol.f16 + vol.json> <profile.json> <out.tufts> [--at x,y,r] [--plumes 14000] [--clear x,y,z,dx,dy,long;...] [--eyes x,y,z;...]      --eyes: the views the place is made for; what they see gets most of the plumes"""
 import base64, json, os, sys
 import numpy as np
 HERE = os.environ.get("KIT") or os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "../../blockout")]
@@ -23,8 +23,17 @@ def ground(profile):
     return lambda p: map_coordinates(z, [(p[:, 1] - g["y0"]) / g["cell"], (p[:, 0] - g["x0"]) / g["cell"]], order=1, mode="nearest")
 
 
+
+def seen(rays, p, n, eyes):      # which of these places she can see from any of these points ("x,y,z;x,y,z")
+    out = np.zeros(len(p), bool)
+    for e in [np.array(list(map(float, q.split(",")))) for q in filter(None, eyes.split(";"))]:
+        w = e - p; l = np.linalg.norm(w, axis=1); w /= l[:, None]; at = np.flatnonzero((w * n).sum(1) > .08); i, ri = rays.intersects_location(p[at] + .02 * n[at], w[at], multiple_hits=False)[:2]
+        far = np.full(len(at), 1e9); far[ri] = np.linalg.norm(i - p[at][ri], axis=1); out[at[far > l[at] - .3]] = True
+    return out
+
+
 if __name__ == "__main__":
-    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--at", "--plumes", "--clear") if k in a}; src, light, prof, out = a[:4]; X, Y, R = map(float, opt.get("--at", "20.2,-23.4,5.5").split(",")); many = int(opt.get("--plumes", 14000)); g = np.random.default_rng(4)
+    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--at", "--plumes", "--clear", "--eyes") if k in a}; src, light, prof, out = a[:4]; X, Y, R = map(float, opt.get("--at", "20.2,-23.4,5.5").split(",")); many = int(opt.get("--plumes", 14000)); g = np.random.default_rng(4)
     D = json.load(open(src)); H = {}; V, F, o = [], [], 0; own = []
     for r in D["stones"] + D["rubble"]:
         for m in ([r["at"]] if not isinstance(r["at"][0], list) else r["at"]):
@@ -45,10 +54,11 @@ if __name__ == "__main__":
     E = np.log10(np.maximum(map_coordinates((vol[..., :3] @ [.2, .6, .2]).mean(0), q, order=1) / np.maximum(map_coordinates(vol[0, ..., 3], q, order=1), .05), 1e-3)); wide, clump = noise(g, 1.1)(p), noise(g, .22)(p)
     gap = step(.16, .42, hit) * step(.95, .75, hit); flank = step(.90, .55, n[:, 2]) * step(-.35, .05, n[:, 2]); dim = step(1.2, 1.7, E); full = gap * flank * dim * step(-.35, .35, .7 * wide + .5 * clump + .9 * (gap - .5)); full = full * (.25 + .75 * step(-.5, .6, clump))
     print("points", len(p), "shut in", np.percentile(hit, [10, 50, 90]).round(2), "light", np.percentile(E, [10, 50, 90]).round(2), "takes %.1f %%" % (100 * (full > .3).mean()))
+    if "--eyes" in opt: v = seen(rays, p, n, opt["--eyes"]); soft = step(.10, .30, hit) * step(1.0, .85, hit) * flank * dim * step(-.30, .25, .7 * wide + .5 * clump + .9 * (gap - .3)); full = np.where(v, np.maximum(full, np.where(soft > .08, soft, 0)), full); print('seen from there %.0f %%' % (100 * v.mean()))
     best = full ** 2 * area.sum() / N0      # (so many square metres of rock each point stands for)
     print("growth covers %.1f m2 of %.0f" % (((full > .3) * area.sum() / N0).sum(), area.sum()))
     q = cKDTree(p[full > .3]); alone = q.query_ball_point(p, .17, return_length=True); alone = alone * (area.sum() / N0) / (np.pi * .17 ** 2); full = np.where(alone > .22, full, 0)      # a bush or nothing: a lone plume on a bare face looks spilt there
-    k = g.choice(len(p), many, p=np.where(full > .12, best, 0) / np.where(full > .12, best, 0).sum()); p, n, full, clump, alone = p[k], n[k], full[k], clump[k], alone[k]; N = len(p); q = g.normal(size=(N, 3)) * .006; p = p + q - (q * n).sum(1)[:, None] * n
+    k = g.choice(len(p), many, p=(q := np.where(full > .12, best * (np.where(v, 2.5, 1.) if "--eyes" in opt else 1.), 0)) / q.sum()); p, n, full, clump, alone = p[k], n[k], full[k], clump[k], alone[k]; N = len(p); q = g.normal(size=(N, 3)) * .006; p = p + q - (q * n).sum(1)[:, None] * n
     mean = np.zeros((N, 3)); tree = cKDTree(p); near_ = tree.query_ball_point(p, .16); inner = np.array([len(q) for q in near_]) / 1.; mean = np.array([p[q].mean(0) + .0 for q in near_]); rim = np.linalg.norm(p - mean, axis=1) / .16      # where in its bush: 0 in the middle, toward 1 at the rim
     crowd = np.clip(inner / np.percentile(inner, 80), 0, 1); L = (.060 + .10 * crowd * step(.1, .8, full)) * g.uniform(.6, 1.3, N); up = np.array([0, 0, 1.]); away = (p - mean) / np.maximum(np.linalg.norm(p - mean, axis=1), 1e-4)[:, None] * np.clip(rim, 0, .6)[:, None]
     foot = n + .30 * up + .4 * away + .35 * g.normal(size=(N, 3)); tip = .45 * n + .50 * up + .9 * away + .55 * g.normal(size=(N, 3)); puff = .55 * n + .45 * up + .9 * away; puff = (puff / np.linalg.norm(puff, axis=1)[:, None]) @ Z_UP
