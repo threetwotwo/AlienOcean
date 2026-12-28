@@ -10,7 +10,7 @@ const DT := 1.0 / 48.0; const SECS := 60.0; const FLOOR := -2.0
 const NAMES := ["gape (body lengths)", "mouth open (s)", "throat", "gills", "lunge (BL)", "nose turns (deg)", "shakes (deg)", "bites a second in a bout", "nose down (deg)"]
 const FINE := [0.012, 0.06, 0.2, 0.2, 0.05, 5.0, 5.0, 0.4, 12.0]      # less than this an eye does not see (ESTIMATE)
 
-var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}
+var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}; var bumps := {}; var bumped := 0.0
 
 func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); bad += int(not good)
 func _initialize() -> void:
@@ -26,12 +26,16 @@ func _process(_d: float) -> bool:
 	if s == null:
 		at += 1
 		if at == who.size() and wall < 0: wall = 0; at = 0; who = walls      # once more, over deep water before a rock face
+		if at == who.size() and wall == 0: wall = 1; at = 0      # ... and over corals: round knobs of all sizes, up and down by more than its length
 		if at >= who.size(): _judge(); return true
 		s = School.new(); s.species_id = who[at]; s.count = 1; s.seed_ = 5; s.threaded = false; s.home_radius_m = 0.0; s.near_px = 1.0; s.process_mode = Node.PROCESS_MODE_DISABLED; tank = Node3D.new(); root.add_child(tank); root.add_child(s); var bl: float = s.sim.bl; s.sim.p.R_home = 3.0 if wall < 0 else 1.5
-		var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, FLOOR - 0.5, 0) * bl if wall < 0 else Vector3(1.4, 0, 0) * bl; g.scale = Vector3.ONE; (c.shape as BoxShape3D).size = Vector3(80, 1, 80) * bl if wall < 0 else Vector3(1, 80, 80) * bl; g.add_child(c); tank.add_child(g); from = Engine.get_physics_frames(); return false
+		var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, FLOOR - 0.5, 0) * bl if wall < 0 else Vector3(1.4, 0, 0) * bl; g.scale = Vector3.ONE; (c.shape as BoxShape3D).size = Vector3(80, 1, 80) * bl if wall < 0 else Vector3(1, 80, 80) * bl; g.add_child(c); tank.add_child(g)
+		if wall == 1: g.position = Vector3(0, FLOOR - 1.0, 0) * bl; (c.shape as BoxShape3D).size = Vector3(80, 1, 80) * bl; _corals(g, bl)
+		from = Engine.get_physics_frames(); return false
 	if Engine.get_physics_frames() < from + 3: return false
 	if wall < 0: _watch()
-	else: _face()
+	elif wall == 0: _face()
+	else: _knobs()
 	s.free(); tank.free(); s = null; return false
 
 func _watch() -> void:
@@ -63,6 +67,23 @@ func _face() -> void:
 	off.append(best); off.remove_at(0) if not off.is_empty() else null
 	cliff[n] = [e.bites, snappedf(off.max(), 0.001) if e.bites > 0 else INF, snappedf(sunk, 0.1)]
 
+func _corals(g: StaticBody3D, bl: float) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = int(OS.get_environment("SD")) if OS.has_environment("SD") else 3
+	for k in 260:
+		var c := CollisionShape3D.new(); var b := SphereShape3D.new(); b.radius = rng.randf_range(0.12, 0.45) * bl; c.shape = b; c.position = Vector3(rng.randf_range(-3.5, 3.5), 0.5 + rng.randf_range(0.0, 2.0), rng.randf_range(-3.5, 3.5)) * bl; g.add_child(c)
+
+## Over corals: it still finds its bites, and nothing it meets turns it about faster than a calm fish turns.
+func _knobs() -> void:
+	var was := Vector3.INF; var most := 0.0; s.head.hold_acts()
+	for f in int(SECS / DT):
+		s.advance(DT); var fwd: Vector3 = s._xf[0].basis.x.normalized()
+		if was != Vector3.INF: most = maxf(most, rad_to_deg(was.angle_to(fwd)) / DT)
+		was = fwd
+	bumps[who[at]] = [s.eats.bites, roundf(most)]
+	var sim = s.sim; sim.s[0] = 0.0; sim.e[0] = Vector3.RIGHT; sim._swept[0] = 1; var once := [true]      # (it bumps into a slope: the guard puts it back outside and must not stand it on its tail in one step)
+	sim.guard(func(a: Vector3, _b: Vector3) -> Dictionary: var h := {"point": a, "normal": Vector3(-1, 1, 0).normalized()} if once[0] else {}; once[0] = false; return h)
+	bumped = maxf(bumped, rad_to_deg(Vector3.RIGHT.angle_to(sim.e[0])) / sim.dt)
+
 func _judge() -> void:
 	var off := {}; for n in hits: for q in hits[n]: if q > 0.03: off[n] = maxf(off.get(n, 0.0), q)
 	ok("E1", not rows.is_empty() and off.is_empty() and none.is_empty(), "every bite off the ground meets it (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
@@ -75,6 +96,7 @@ func _judge() -> void:
 	var d := 0.0; for n in deep: d = maxf(d, deep[n])
 	ok("E3", d < 0.03, "no mouth goes into the ground (0.03 body lengths): %.3f %s" % [d, deep])
 	ok("E5", not cliff.is_empty() and cliff.values().all(func(q): return q[0] >= 3 and q[1] < 0.03 and q[2] > -3.0), "before a rock face over deep water: at least 3 bites in a minute, on the face (0.03 body lengths), and it does not sink past it (3): %s" % cliff)
+	ok("E6", not bumps.is_empty() and bumps.values().all(func(q): return q[0] >= 3 and q[1] <= 500.0) and bumped <= 500.0, "over corals: at least 3 bites in a minute, and it never turns faster than 500 degrees a second, not even when it bumps into a slope (%.0f): %s" % [bumped, bumps])
 	var j := 0.0; for n in jump: j = maxf(j, jump[n])
 	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
 	quit(0 if bad == 0 else 1)

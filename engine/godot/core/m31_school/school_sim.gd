@@ -858,6 +858,10 @@ func guard(seg: Callable) -> void:
 		# the put-back point must itself be reachable (concave corners): else the fish stays where it was
 		if not seg.call(a, put).is_empty(): put = a
 		x[i] = (put - origin) / bl
+		if go != null and s[i] <= 0.5:      # a calm fish turns away no faster than it ever turns, and one that eats is where it wants to be (28 Dec 2026: put straight about, a wrasse nosing down into a coral stood on its tail one frame later)
+			if go.eating(i): continue
+			var away := (e[i] - hn * minf(e[i].dot(hn), 0.0) * 2.0).normalized(); var ax := e[i].cross(away)
+			e[i] = e[i].rotated(ax.normalized() if ax.length() > 1e-3 else Vector3.UP, minf(e[i].angle_to(away), p.wmax * dt)).normalized(); continue
 		var ee := e[i] - hn * minf(e[i].dot(hn), 0.0) * 2.0      # turn away from the face it met
 		e[i] = ee.normalized()
 
@@ -889,7 +893,8 @@ func world_queries(env: Dictionary) -> void:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
 		if fb != null:      # the floor under the fish itself (a lintel or a table plate above it is not its floor)
-			var f2: float = fb.call(wpos.x, wpos.y, wpos.z)
+			var at := wpos if go == null or not go.eating(i) else wpos + e[i] * (Journey.MOUTH * cos(go.pitch[i]) * bl)      # (a fish that eats goes by what lies under its mouth)
+			var f2: float = fb.call(at.x, wpos.y, at.z)
 			_floor_y[i] = (f2 - origin.y) / bl if f2 > -INF else -INF
 		elif fh != null:
 			var f: float = fh.call(wpos.x, wpos.z)

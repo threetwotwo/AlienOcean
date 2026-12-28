@@ -81,4 +81,5 @@ func pose(i: int, x: Transform3D) -> Transform3D:
 	if not _yaw.is_empty(): b = b * Basis(Vector3.UP, deg_to_rad(Acting.at_(_yaw, t)) * _side[i] * k)
 	if not _nose.is_empty(): b = b * Basis(Vector3.BACK, deg_to_rad(Acting.at_(_nose, t)) * k)
 	if not _roll.is_empty(): b = b * Basis(Vector3.RIGHT, deg_to_rad(Acting.at_(_roll, t)) * _side[i] * k)
+	if solid and at.has(i): a += at[i].n * maxf((at[i].p - a).dot(at[i].n), 0.0)      # (the ground stops the mouth, however the fish drifts)
 	b = b.orthonormalized().scaled(Vector3.ONE * r); return Transform3D(b, a - b * _lip[i])

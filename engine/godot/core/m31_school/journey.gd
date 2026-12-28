@@ -28,7 +28,7 @@ const DOWN_S := 0.28       # DEFAULT (s): how fast a fish closes the rest of its
 const DOWN_V := 2.0        # DEFAULT, ESTIMATE (BL/s): ... and never faster than this
 const GO_V := 1.3          # DEFAULT, ESTIMATE (BL/s): how fast it swims to food it has seen from further off
 const WALL_NOSE := -0.12   # DEFAULT (rad): how it holds itself before a rock face
-const DOWN_MOST := 4.0     # DEFAULT (s): after this long on its way down it gives up and does something else
+const DOWN_MOST := 6.0     # DEFAULT (s): after this long on its way down it gives up and does something else
 const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish that goes to its food
 const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
 
