@@ -12,7 +12,7 @@ extends Node3D
 
 const HUES := [Color(1, 1, 1), Color(1.0, 0.98, 1.0), Color(1.0, 1.0, 0.86), Color(0.90, 0.92, 1.0), Color(1.0, 1.0, 0.76), Color(0.97, 0.88, 0.98)]      # rose, rose, apricot, violet, amber, orchid
 const GLOW_NITS := 0.17        # a tip at rest, in the full dark
-const LAMP_LM := 0.014          # and the light of a whole crown
+const LAMP_LM := 0.014          # and the light of a whole crown. Its colour (in _ready) is bluer than the tips themselves: in their own blue-green the warm sand, which gives back half the blue it gets, stood lawn green under the trees (28 Dec)
 const LAMPS := 6               # crowns that light the ground at once: the nearest
 
 var game: Node = null
@@ -52,7 +52,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = load(dir.path_join(q[0] + ".res")); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
 	for k in mini(LAMPS, crowns.size()):
-		var l := OmniLight3D.new(); l.light_color = Color(0.1, 1.0, 0.8); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
+		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.735, 1.0); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
 
 const LIFE_END := 45.0         # m: no small coral is drawn past this
 const FAR_END := 100.0

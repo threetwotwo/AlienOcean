@@ -871,16 +871,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
-   "md5": "dbb1174a5699bd9401a927c5cb0225a8",
-   "bytes": 269568,
-   "store": "project files assets/girl/light_r14.tar",
+   "md5": "5b4b9872a7d69a5d5f0dded0d6970dcd",
+   "bytes": 277870,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
-   "md5": "65530477343e2e9dc46e8de576cffc74",
-   "bytes": 338578,
-   "store": "project files assets/girl/light_r14.tar",
+   "md5": "4322fcd4b4c5e6ac655bedddb36e1fe5",
+   "bytes": 360057,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
   },
   {
@@ -34429,23 +34429,23 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "7010b1dbf197b2f1784e3414d08d67e6",
-   "bytes": 11578036,
-   "store": "project files assets/girl/light_r18.tar",
-   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+   "md5": "9f155038263a34cc95c3aab0a3e8a977",
+   "bytes": 12122272,
+   "store": "project files assets/girl/light_r19.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
-   "md5": "0b04c8d66b6b2e2a5a82d2c8214871d5",
-   "bytes": 170763,
-   "store": "project files assets/girl/light_r13.tar",
+   "md5": "1e6c93f0fb2061b0f6354562182f3db4",
+   "bytes": 197200,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
-   "md5": "be056877ba1a6bf54724edd36e234254",
-   "bytes": 400617,
-   "store": "project files assets/girl/light_r13.tar",
+   "md5": "7a7e2d344952e0ef6f0a227d872713de",
+   "bytes": 366856,
+   "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
@@ -44768,23 +44768,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
-   "md5": "037de523c50417c67ab9ab7719b9a3a6",
-   "bytes": 11825116,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "63dbcafd3cac1c4acb5291bd586f1c5b",
+   "bytes": 12783540,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
-   "md5": "0876e2af3503f09e9f56b42ede190621",
-   "bytes": 539656,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "8e9a6536b9ce46443339a734dde9c198",
+   "bytes": 663896,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
-   "md5": "f93710125b7ff88fd9f564b7d0926729",
-   "bytes": 354540,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "c17478d76d9c4c867a2a1dbb532e646c",
+   "bytes": 359668,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
