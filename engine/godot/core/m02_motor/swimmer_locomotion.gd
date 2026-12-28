@@ -389,6 +389,11 @@ static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x
 ## how hard the drawn stroke pushes at u, mean 1 over a stroke
 static func stroke_push(u: float) -> float:
 	return STROKE_PULL.z / STROKE_PULL.y * _bell((fposmod(u, 1.0) - STROKE_PULL.x) / STROKE_PULL.y) + STROKE_KICK.z / STROKE_KICK.y * _bell((fposmod(u, 1.0) - STROKE_KICK.x) / STROKE_KICK.y)
+## (28 Dec 2026) ... and with small fast kicks between (body_rig.gd foot_water): they carry her on while her hands come back, for this much of the whole
+var feet_share := 0.0      # 0: a body whose feet rest between two strokes leaves every line as it was
+func _stroke_drive(u: float) -> float:
+	if feet_share <= 0.0: return stroke_push(u)
+	var x := fposmod(u, 1.0); return lerpf(stroke_push(u), smoothstep01(0.17, 0.25, x) * (1.0 - smoothstep01(0.52, 0.66, x)) / 0.38, feet_share)
 # ---- her stroke's push (END)
 
 # ---- the jets on her backpack (27 Dec 2026; BEGIN). Only while a body that carries them says so (jets); off leaves every line as it was.
@@ -2150,7 +2155,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var glide_c: float = c.glide_c
 					if stroke_w > 0.0:     # (her stroke's push) the drawn stroke drives her, not the unseen kick nor the servo
 						glide_c = lerpf(glide_c, lerpf(STROKE_C.x, STROKE_C.y, smoothstep01(1.5, float(c.cruise_speed), v_top)), stroke_w)
-						drive = lerpf(drive, stroke_push(stroke_u + stroke_rate * h * float(i_sub)) * (clampf(stroke_rate * 5.0, 0.0, 1.0) * (1.0 - 0.5 * jet_n) if jets else 1.0), stroke_w)     # (her jets: in water that already runs back her hands find less to push on; turning back they push nothing)
+						drive = lerpf(drive, _stroke_drive(stroke_u + stroke_rate * h * float(i_sub)) * (clampf(stroke_rate * 5.0, 0.0, 1.0) * (1.0 - 0.5 * jet_n) if jets else 1.0), stroke_w)     # (her jets: in water that already runs back her hands find less to push on; turning back they push nothing)
 						servo *= 1.0 - stroke_w
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
@@ -2213,7 +2218,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					_lk_prev = leg_k
 				else:
 					var give := maxf(way_w, stroke_w) if ways else 0.0     # (her strokes push her here too: up, back, sideways; she was drawn along at one even speed)
-					if give > 0.0: tv *= 1.0 + WAY_SWELL * give * ((way_push if way_w >= stroke_w else stroke_push(stroke_u + stroke_rate * h * float(i_sub))) - 1.0) * (1.0 - opposing)
+					if give > 0.0: tv *= 1.0 + WAY_SWELL * give * ((way_push if way_w >= stroke_w else _stroke_drive(stroke_u + stroke_rate * h * float(i_sub))) - 1.0) * (1.0 - opposing)
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
 				var soft_cap := ((base_max if not jets else maxf(base_max, float(c.sprint_speed) * minf(1.0, 0.7 + jet_carry))) + dive_bonus + slip_bonus) * 1.24     # (her jets: no brake as the button comes up, she glides)

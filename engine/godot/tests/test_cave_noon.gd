@@ -9,12 +9,13 @@ func _record() -> String:
 	if not "--near" in OS.get_cmdline_user_args(): return "res://sandboxes/cave_noon/profile.json"
 	var near: Dictionary = Level.load_record("res://sandboxes/canyons/profile.json").forest      # the corals further than 20 m from the bed stand behind rock, and the near ones wear a simpler form: as in play they are 7 million triangles, a minute a picture on a cloud machine
 	near.life = near.life.filter(func(q): return Vector2(q[1][0] - 26.0, q[1][1] + 20.5).length() < 18.0 and q[1][0] < 33.0); near.fine = 0.45; near.shade_m = 3.0
-	var f := FileAccess.open("user://noon_near.json", FileAccess.WRITE); f.store_string(JSON.stringify({"base": "res://sandboxes/cave_noon/profile.json", "forest": near, "spawn": {"at": REST, "yaw": 270}})); f.close(); return "user://noon_near.json"
+	var f := FileAccess.open("user://noon_near.json", FileAccess.WRITE); f.store_string(JSON.stringify({"base": "res://sandboxes/cave_noon/profile.json", "forest": near, "spawn": {"at": REST, "yaw": 270}}.merged({"hour": float(OS.get_environment("HOUR"))} if OS.get_environment("HOUR") != "" else {}))); f.close(); return "user://noon_near.json"
 
 ## A film goes from cut to cut without playing what lies between (a frame costs seconds on a cloud machine): once she hangs still, only the sharks' minds, the sun and the clock run on, in one step.
 var skipped := 0.0
 const WARM := 2.5
 func _process(d: float) -> bool:
+	if film != "" and "--on" in OS.get_cmdline_user_args(): _until_it_happens()
 	if film != "" and g != null and g.ready_done and m.kit != null and i < plan.size() and plan[i][0] == "stay":
 		var t: float = g.clock.t + skipped
 		for c in cut:
@@ -27,6 +28,23 @@ func _process(d: float) -> bool:
 		for v in [root] + root.find_children("*", "SubViewport", true, false):
 			var q := [0, 1].map(func(k): return RenderingServer.viewport_get_render_info(v.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)); if q[0] + q[1] > 20000: printerr("      %s: %d seen, %d in shade" % [str(v.get_path()).right(60), q[0], q[1]])
 	return super._process(d)
+## A film of what they do, whenever they do it:  --on "the curious one looks at her" 11 --on "stirs" 16  = from that moment on, so many seconds each.
+var _ons := []; var _heard := 0
+func _until_it_happens() -> void:
+	var u := OS.get_cmdline_user_args()
+	if _ons.is_empty(): for k in u.size() - 2: if u[k] == "--on": _ons.append([u[k + 1], float(u[k + 2])]); cut.append([1e9 + k, 1e9 + k, 1])
+	if g == null or not g.ready_done or m.kit == null or i >= plan.size() or plan[i][0] != "stay": return
+	var t: float = g.clock.t + skipped
+	for k in _ons.size():
+		if cut[k][0] < 1e9:
+			if t <= cut[k][1]: return
+			continue
+		var H = _heap().heap
+		for _n in 4000:
+			while _heard < H.events.size():
+				var e: Array = H.events[_heard]; _heard += 1; printerr("  %.1f %s %s" % [e[0], e[1], e[2]])
+				if _ons[k][0] in "%s %s" % [e[1], e[2]]: t = g.clock.t + skipped; cut[k] = [t + 0.2, t + 0.2 + _ons[k][1], 1]; return
+			_jump(0.1)
 ## What stands further than this from the bed is behind rock or too far to see from inside: left out of a film, for the cloud machine's sake.
 var _thin := false; var _warmed := 0
 func _only_the_cave() -> void:
@@ -56,7 +74,7 @@ func _jump(gap: float) -> void:
 	for k in n:
 		if k % 30 == 0: g.clock.set_hours(h0 + k / 60.0 * g.clock.hours_per_second); g.world_root.hours = g.clock.hours; g.world_root.apply(-1.0); pl._sun_t = 0.0; pl._to_sun = WaterOptics.refract_sun(WorldRoot.to_godot(g.world_root.state.sun.dir)); pl.heap.lit = pl.lit_at
 		pl.heap.step(1.0 / 60.0, float(g.world_root.state.get("total", 1e4)), her, 0.0)
-	skipped += gap; lens_new = true; printerr("  jumped %.1f s to %.1f, hour %.2f" % [gap, g.clock.t + skipped, g.clock.hours])
+	skipped += gap; lens_new = true; if gap > 0.2: printerr("  jumped %.1f s to %.1f, hour %.2f" % [gap, g.clock.t + skipped, g.clock.hours])
 var lens_new := false
 func _skipped() -> float: return skipped
 func _warm_s() -> float: return WARM
