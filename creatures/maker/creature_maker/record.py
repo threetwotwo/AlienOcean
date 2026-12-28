@@ -392,6 +392,10 @@ def adapt(path, style=None):
     if J.get('maxilla') and J.get('maxKnob'): P('upper jaw linkage (maxilla, premaxilla)', 'record.jaw.maxilla, maxKnob, premax, premaxAsc, linkage')
     else: DEFAULTS.append(dict(input='jaw.maxilla, jaw.maxKnob', source='DEFAULT', value='no upper jaw linkage: the upper lip stays with the skull'))
     out['gill_u'] = float(get(R, 'gill.u')) * f
+    hs_ = get(R, 'skeleton.horns', None, need=False)      # horns and spines (horns.py: line [[u, y, z], ...], r, blend, in record units)
+    if hs_:
+        out['horns'] = {k_: dict(line=[[v * f for v in p] for p in h_['line']], r=[v * f for v in h_['r']], blend=h_['blend'] * f if h_.get('blend') is not None else None) for k_, h_ in hs_.items()}
+        P('horns and spines', 'record.skeleton.horns: ' + ', '.join(hs_))
     # jaw joint (quadrate-articular) and opercle hinge: the pivots for the gape and gill-flare poses
     xr, yr = seam[-1]; ml_ = seam[-1, 0] - seam[0, 0]
     jj = get(R, 'skeleton.jawJoint', None, need=False)
