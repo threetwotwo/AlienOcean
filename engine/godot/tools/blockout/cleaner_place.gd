@@ -14,7 +14,7 @@ func go() -> void:
 	var a := OS.get_cmdline_user_args(); var kp := KitPlay.new(); kp.g = KitPlay.make_game(a[0]); root.add_child(kp)
 	while not kp.g.ready_done: await process_frame
 	for i in 40: await physics_frame
-	var y0 := LagoonWaterField.SURFACE_Y; var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1])); var c := Vector3(d.at[0], d.at[2] + y0, -float(d.at[1])); var rad := float(d.r)
+	var y0 := LagoonWaterField.SURFACE_Y; var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1])); var c := Vector3(d.at[0], d.at[2] + y0, -float(d.at[1])); var rad := float(d.r) + 0.7      # (a guest comes out a little way from the dark)
 	var skin := Drawn.new(root, c, rad + 0.8); print("drawn triangles ", skin.solid(root, BIT)); await physics_frame; await physics_frame
 	var space: PhysicsDirectSpaceState3D = root.get_world_3d().direct_space_state; var sun: Vector3 = kp.g.world_root._sun_w.normalized()
 	var ray := PhysicsRayQueryParameters3D.new(); ray.collision_mask = BIT | 1; var free := func(p: Vector3, q: Vector3) -> bool: ray.from = p; ray.to = q; return space.intersect_ray(ray).is_empty()
@@ -38,18 +38,21 @@ func go() -> void:
 			up = up.normalized() * signf(up.y)
 			for k in 6: rough = maxf(rough, absf((ring[k] - p).dot(up)))
 			if up.y < 0.7 or rough > 0.008: continue
-			level += 1; var see := eyes.filter(func(e): return e.distance_to(p) < 6.0 and free.call(e, p + up * 0.03)); if see.is_empty(): continue
+			level += 1; var see := eyes.filter(func(e): return e.distance_to(p) < 4.5 and on.angle_to(p - e) < 0.8 and free.call(e, p + up * 0.03)); if see.is_empty(): continue
 			for k in 24:
 				var f := Vector3(cos(TAU * k / 24), 0, sin(TAU * k / 24)); var right := f.cross(Vector3.UP)
 				for sd: float in [-1.0, 1.0]:
 					var m := p - (f * OUT.x - Vector3.UP * OUT.y + right * sd * OUT.z) * LONG; var nose := (f + Vector3.UP * 0.10).normalized()
 					if not range(-3, 4).all(func(u): return fits.call(m + nose * LONG * 0.5 * u / 3.0, THICK * (1.0 if absi(u) < 2 else 0.7))): continue
-					var eyed := see.filter(func(e): return free.call(e, m + nose * 0.13) and free.call(e, m - nose * 0.05)); if eyed.is_empty(): continue
+					var eyed := see.filter(func(e): return [nose * 0.14, nose * -0.14, Vector3.UP * 0.055, Vector3.UP * -0.05].all(func(o): return free.call(e, m + o))); if eyed.is_empty(): continue
 					var turn := 0.0; var near := INF; for e: Vector3 in eyed: var to: Vector3 = (e - m); near = minf(near, to.length()); turn += to.normalized().dot(right * sd) / eyed.size()      # 1 = she looks at the flank with the shrimp on it
+					var behind := 0.0; for e: Vector3 in eyed: var beyond: Vector3 = (m - e).normalized(); var wall: Dictionary = hit.call(m + beyond * 0.12, m + beyond * 3.0); behind += (minf(wall.position.distance_to(m), 1.5) if wall else 1.5) / eyed.size()      # open water or a wall well behind it, or it is lost among the corals
 					var ahead := 0.0; for e: Vector3 in eyed: ahead += (e - m).normalized().dot(f) / eyed.size()
 					if turn < 0.35 or ahead < -0.35: continue
-					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "from": eyed.map(func(e): return [snappedf(e.x, .1), snappedf(-e.z, .1), snappedf(e.y - y0, .1)]), "near": near, "turn": turn, "ahead": ahead, "v": 0.12 * eyed.size() + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 0.7 * near - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
+					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "from": eyed.map(func(e): return [snappedf(e.x, .1), snappedf(-e.z, .1), snappedf(e.y - y0, .1)]), "near": near, "turn": turn, "ahead": ahead, "behind": behind, "v": 0.12 * mini(eyed.size(), 10) + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 1.6 * near + 0.8 * behind - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
 	got.sort_custom(func(u, v): return u.v > v.v); print("level places %d, with room for a guest that she sees %d, eyes %d" % [level, got.size(), eyes.size()])
+	var top: Array = []
+	for g in got: if top.size() < 7 and top.all(func(o): return o.distance_to(g.m) > 0.25): top.append(g.m); print("  %.2f  guest at %s, seen from %d, nearest %.1f, flank %.2f face %.2f, behind it %.1f, ledge up %.2f" % [g.v, g.m, g.seen, g.near, g.turn, g.ahead, g.behind, g.up.y])
 	for g in got:
 		for lift in [0.10, 0.2, 0.0]: for back in [0.30, 0.42]: for aside in [0.0, -0.15, 0.15]:
 			var b: Vector3 = g.m - g.f * back + Vector3.UP * lift + g.f.cross(Vector3.UP) * aside
@@ -57,7 +60,7 @@ func go() -> void:
 			var from := spots.filter(func(q): return q.distance_to(g.m) > 1.3 * 0.3 and slides.call(q, b, 0.12)); if from.size() < 3: continue
 			var fc: Vector3 = g.m - g.p; var rel := _relief(hit, g.p, g.up, fc)
 			d.perch = {"p": _a(g.p), "up": _a(g.up), "face": _a(fc.normalized()), "relief": rel}; d.hold = {"p": _a(g.m), "face": _a(g.f), "before": _a(b), "side": g.side}
-			FileAccess.open(a[1], FileAccess.WRITE).store_string(JSON.stringify(d) + "\n"); print("ledge %s up %s, guest at %s looking %s side %d, from %s, seen from %d of %d, nearest %.1f m, its flank to her %.2f, its face %.2f, %d places in the shade lead to it, gaps %d" % [g.p, g.up, g.m, g.f, g.side, b, g.seen, eyes.size(), g.near, g.turn, g.ahead, from.size(), rel.gaps]); print("  she sees it from (level) ", g.from); quit(); return
+			FileAccess.open(a[1], FileAccess.WRITE).store_string(JSON.stringify(d) + "\n"); print("ledge %s up %s, guest at %s looking %s side %d, from %s, seen from %d of %d, nearest %.1f m, its flank to her %.2f, its face %.2f, %d places in the shade lead to it, gaps %d" % [g.p, g.up, g.m, g.f, g.side, b, g.seen, eyes.size(), g.near, g.turn, g.ahead, from.size(), rel.gaps]); print("  the wall behind it %.2f m; " % g.behind); print("  she sees it from (level) ", g.from); quit(); return
 	print("no place"); quit(1)
 
 ## As drawn_skin.gd relief(), asked of the body made of the drawn skin: 14 cm wide, a height every 5 mm. (TriangleMesh takes triangles of a few millimetres for none.)
