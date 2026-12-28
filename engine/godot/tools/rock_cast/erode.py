@@ -9,7 +9,7 @@ Each tool so far wore only the kind of rock it grew (isle_grow.py waste, grow_he
   SCOUR     moving sand cuts the foot back above the sand line.
 THE OUTLINE IS LOCKED: no force but DISSOLVE and SCOUR moves the skin more than "lock" metres (less where the rock is thin: a neck cut through once took a whole tower with it), and no force builds outward past it. So what a rock does for the picture stays (Gary: "It helped to frame the scene").
 Out: the field; "young" (0 old skin ... 1 fresh break) and "pore" (0 ... 1) for colour and for what may grow there; "fell": blocks gone, middle and size, for the rubble at the foot (rock_fall.py).
-usage: erode.py <field.npz> <out.npz> --bed x,y,z (up through the beds, the rock's own frame) --up x,y,z (the world's up, same frame) [--sand m along up] [--lock .45] [--break .5] [--wear .35] [--dissolve .5] [--scour 0] [--block 2.5,5] [--thick 1.1,2.4] [--thin .35,.7] [--turn deg] [--edge .06] [--slim .35: thinner than twice this breaks off] [--seed 1] [--half: every second cell, a trial]
+usage: erode.py <field.npz> <out.npz> --bed x,y,z (up through the beds, the rock's own frame) --up x,y,z (the world's up, same frame) [--sand m along up] [--lock .45] [--break .5] [--wear .35] [--dissolve .5] [--scour 0] [--block 2.5,5] [--thick 1.1,2.4] [--thin .35,.7] [--turn deg] [--edge .06] [--slim .35: thinner than twice this breaks off] [--seed 1] [--hold x,y,z,r;...: what stays] [--half: every second cell, a trial]
 """
 import argparse, math, os, sys
 import numpy as np
@@ -89,6 +89,14 @@ def holes(d, lo, h, A, B, C, W, up, thin, much, s, width):      # m the sea has 
     return o
 
 
+def held(rows, lo, h, n):
+    """0 ... 1: where the old rock stays as it is. For what makes the picture and is thin: an arch's leg, a gate's edge. x,y,z,r in the rock's own frame, ';' between."""
+    k = np.zeros(n, np.float32)
+    for q in [v for v in rows.split(';') if v]:
+        x, y, z, r = map(float, q.split(',')); g = np.ogrid[tuple(slice(0, m) for m in n)]; k = np.maximum(k, np.clip(1 + (r - np.sqrt(sum((lo[i] + h * g[i] - v) ** 2 for i, v in enumerate((x, y, z))))) / 1.2, 0, 1).astype(np.float32))
+    return k
+
+
 def stout(e, r, h):
     """What is thinner than twice r breaks off: tongues, slivers, stones on a stalk. What is left keeps its edges."""
     if r <= 0: return e
@@ -109,7 +117,7 @@ def whole(e, calm, h):
 
 
 def erode(d, lo, h, a):
-    rng = np.random.default_rng(a.seed); unit = lambda t: (lambda v: v / np.linalg.norm(v))(np.array([float(q) for q in t.split(',')])); two = lambda t: [float(q) for q in t.split(',')]; C, up = unit(a.bed), unit(a.up); t = math.radians(a.turn)
+    lo = np.array(lo, float); rng = np.random.default_rng(a.seed); unit = lambda t: (lambda v: v / np.linalg.norm(v))(np.array([float(q) for q in t.split(',')])); two = lambda t: [float(q) for q in t.split(',')]; C, up = unit(a.bed), unit(a.up); t = math.radians(a.turn)
     X = np.cross(C, [0.0, 0, 1] if abs(C[2]) < 0.9 else [1.0, 0, 0]); X /= np.linalg.norm(X); Y = np.cross(C, X); A, B = X * math.cos(t) + Y * math.sin(t), Y * math.cos(t) - X * math.sin(t); A = A + 0.14 * C; A /= np.linalg.norm(A); B = B - 0.10 * C; B /= np.linalg.norm(B)      # joints stand nearly square to the beds, not quite
     thick, thin, block = two(a.thick), two(a.thin), two(a.block); R = float(np.linalg.norm(np.array(d.shape) * h)) / 2; mid = float(C @ (lo + np.array(d.shape) * h / 2)); W, weak = [mid - R - 1], []
     while W[-1] < mid + R + 1:
@@ -117,11 +125,11 @@ def erode(d, lo, h, a):
         for _ in range(rng.integers(1, 3)): W.append(W[-1] + rng.uniform(*thin)); weak.append(1)
     W, weak = np.array(W), np.array(weak); wide = np.where(weak == 0, rng.uniform(*block, len(weak)), rng.uniform(*block, len(weak)) * 0.7); soft = np.where(weak == 1, a.wear * rng.uniform(0.6, 1.0, len(weak)), 0.0); s = a.seed * 11
     f = G.redistance(d.astype(np.float32), h, 2.5); f = np.where(np.abs(f) < 2.4, f, np.sign(d) * 2.4).astype(np.float32); calm = G.blur(f, max(1, round(0.35 / h)))      # knobs of a hand's width are no form
-    lo = np.array(lo, float); N, I, P = count(calm, lo, h, A, B, C, W, wide, s); full = I / np.maximum(N, 1); luck = np.random.default_rng(a.seed + 5).random(full.shape); score = full + 0.35 * getattr(a, 'break') * (luck - 0.5); o = np.argsort(-score, axis=None); keep = np.zeros(full.size, bool); keep[o[:np.searchsorted(np.cumsum(N.ravel()[o]), I.sum() * (1 - 0.05 * getattr(a, 'break')))]] = True; keep = keep.reshape(full.shape)      # as much stands as there was, less what BREAK takes: a plain half-full rule ate a narrow rock to 60 %
+    N, I, P = count(calm, lo, h, A, B, C, W, wide, s); full = I / np.maximum(N, 1); luck = np.random.default_rng(a.seed + 5).random(full.shape); score = full + 0.35 * getattr(a, 'break') * (luck - 0.5); o = np.argsort(-score, axis=None); keep = np.zeros(full.size, bool); keep[o[:np.searchsorted(np.cumsum(N.ravel()[o]), I.sum() * (1 - 0.05 * getattr(a, 'break')))]] = True; keep = keep.reshape(full.shape)      # as much stands as there was, less what BREAK takes: a plain half-full rule ate a narrow rock to 60 %
     if os.environ.get('SAY'): say = lambda n, q: print(n, round(float((q > 0).sum()) * h ** 3)); say('in', d); say('far', f); say('calm', calm)
     b = blocks(calm, lo, h, A, B, C, W, wide, soft, keep, s, 1.8); k = min(1.0, 2 * getattr(a, 'break')) if getattr(a, 'break') < 0.5 else 1.0; b = k * b + (1 - k) * calm
     from scipy import ndimage
-    room = np.minimum(a.lock, 0.45 * np.maximum(ndimage.maximum_filter(calm, 2 * int(0.8 / h) + 1), 0)); e = np.minimum(np.maximum(b, calm - room), calm + 0.25 * a.lock); e = stout(e, a.slim, h); e = whole(e, calm, h); e = G.redistance(e.astype(np.float32), h, 1.2); e = whole(G.blur(e, max(1, round(a.edge / h))), calm, h) if a.edge > 0 else e; young = np.clip((calm - e) / (0.5 * a.lock) - 0.3, 0, 1)
+    room = np.minimum(a.lock, 0.45 * np.maximum(ndimage.maximum_filter(calm, 2 * int(0.8 / h) + 1), 0)); room = room * (1 - held(a.hold, lo, h, d.shape)); e = np.minimum(np.maximum(b, calm - room), calm + 0.25 * a.lock); k = held(a.hold, lo, h, d.shape); e = np.where(k > 0, np.maximum(stout(e, a.slim, h), k * e + (k - 1) * a.lock), stout(e, a.slim, h)).astype(np.float32) if a.hold else stout(e, a.slim, h); e = whole(e, calm, h); e = G.redistance(e.astype(np.float32), h, 1.2); e = whole(G.blur(e, max(1, round(a.edge / h))), calm, h) if a.edge > 0 else e; young = np.clip((calm - e) / (0.5 * a.lock) - 0.3, 0, 1)
     if os.environ.get('SAY'): say('blocks', b); say('locked', e)
     if a.scour > 0 and a.sand is not None:
         z = sum(up[q] * (lo[q] + h * np.arange(d.shape[q])).reshape([-1 if p == q else 1 for p in range(3)]) for q in range(3)) - a.sand; e = e - a.scour * np.exp(-(np.maximum(z - 0.35, 0) / 0.45) ** 2).astype(np.float32) * (z > -1.5)
@@ -136,7 +144,7 @@ def erode(d, lo, h, a):
 def load(path): g = np.load(path); return g['d'].astype(np.float32) * (float(g['step']) if 'step' in g.files else 1.0), np.array(g['lo'], float), float(g['h'])
 
 
-def asks(argv=None): ap = argparse.ArgumentParser(); ap.add_argument('field'); ap.add_argument('out'); ap.add_argument('--bed', required=True); ap.add_argument('--up', required=True); ap.add_argument('--sand', type=float); [ap.add_argument('--' + n, default=v, type=type(v)) for n, v in (('lock', 0.45), ('break', 0.5), ('wear', 0.35), ('dissolve', 0.5), ('scour', 0.0), ('block', '2.5,5'), ('thick', '1.1,2.4'), ('thin', '.35,.7'), ('turn', 20.0), ('edge', 0.06), ('seed', 1), ('slim', 0.35))]; ap.add_argument('--half', action='store_true'); return ap.parse_args(argv)
+def asks(argv=None): ap = argparse.ArgumentParser(); ap.add_argument('field'); ap.add_argument('out'); ap.add_argument('--bed', required=True); ap.add_argument('--up', required=True); ap.add_argument('--sand', type=float); [ap.add_argument('--' + n, default=v, type=type(v)) for n, v in (('lock', 0.45), ('break', 0.5), ('wear', 0.35), ('dissolve', 0.5), ('scour', 0.0), ('block', '2.5,5'), ('thick', '1.1,2.4'), ('thin', '.35,.7'), ('turn', 20.0), ('edge', 0.06), ('seed', 1), ('slim', 0.35))]; ap.add_argument('--hold', default=''); ap.add_argument('--half', action='store_true'); return ap.parse_args(argv)
 
 
 def broken(w, fields):      # for cast.py: a piece of cast.json with "from" (a finished field) and "erode" (the arguments above)
