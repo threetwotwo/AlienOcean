@@ -48,7 +48,7 @@ func go() -> void:
 					var turn := 0.0; var near := INF; for e: Vector3 in eyed: var to: Vector3 = (e - m); near = minf(near, to.length()); turn += to.normalized().dot(right * sd) / eyed.size()      # 1 = she looks at the flank with the shrimp on it
 					var ahead := 0.0; for e: Vector3 in eyed: ahead += (e - m).normalized().dot(f) / eyed.size()
 					if turn < 0.35 or ahead < -0.35: continue
-					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "near": near, "turn": turn, "ahead": ahead, "v": 0.12 * eyed.size() + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 0.7 * near - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
+					got.append({"p": p, "up": up, "m": m, "f": f, "side": sd, "nose": nose, "seen": eyed.size(), "from": eyed.map(func(e): return [snappedf(e.x, .1), snappedf(-e.z, .1), snappedf(e.y - y0, .1)]), "near": near, "turn": turn, "ahead": ahead, "v": 0.12 * eyed.size() + 1.0 * turn - 1.2 * absf(ahead - 0.3) - 0.7 * near - 20.0 * rough + 1.5 * up.y - (0.8 if free.call(m, m + sun * 12.0) else 0.0)})
 	got.sort_custom(func(u, v): return u.v > v.v); print("level places %d, with room for a guest that she sees %d, eyes %d" % [level, got.size(), eyes.size()])
 	for g in got:
 		for lift in [0.10, 0.2, 0.0]: for back in [0.30, 0.42]: for aside in [0.0, -0.15, 0.15]:
@@ -57,7 +57,7 @@ func go() -> void:
 			var from := spots.filter(func(q): return q.distance_to(g.m) > 1.3 * 0.3 and slides.call(q, b, 0.12)); if from.size() < 3: continue
 			var fc: Vector3 = g.m - g.p; var rel := _relief(hit, g.p, g.up, fc)
 			d.perch = {"p": _a(g.p), "up": _a(g.up), "face": _a(fc.normalized()), "relief": rel}; d.hold = {"p": _a(g.m), "face": _a(g.f), "before": _a(b), "side": g.side}
-			FileAccess.open(a[1], FileAccess.WRITE).store_string(JSON.stringify(d) + "\n"); print("ledge %s up %s, guest at %s looking %s side %d, from %s, seen from %d of %d, nearest %.1f m, its flank to her %.2f, its face %.2f, %d places in the shade lead to it, gaps %d" % [g.p, g.up, g.m, g.f, g.side, b, g.seen, eyes.size(), g.near, g.turn, g.ahead, from.size(), rel.gaps]); quit(); return
+			FileAccess.open(a[1], FileAccess.WRITE).store_string(JSON.stringify(d) + "\n"); print("ledge %s up %s, guest at %s looking %s side %d, from %s, seen from %d of %d, nearest %.1f m, its flank to her %.2f, its face %.2f, %d places in the shade lead to it, gaps %d" % [g.p, g.up, g.m, g.f, g.side, b, g.seen, eyes.size(), g.near, g.turn, g.ahead, from.size(), rel.gaps]); print("  she sees it from (level) ", g.from); quit(); return
 	print("no place"); quit(1)
 
 ## As drawn_skin.gd relief(), asked of the body made of the drawn skin: 14 cm wide, a height every 5 mm. (TriangleMesh takes triangles of a few millimetres for none.)

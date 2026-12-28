@@ -41,7 +41,7 @@ const ACTS := {
 const REASONS := {
 	"food": {"mood": "curious", "hold": 1.6, "bite": 0.55}, "strike": {"mood": "curious", "hold": 0.8, "bite": 1.0}, "her": {"mood": "curious", "hold": 4.0, "act": "inspect"},
 	"rival": {"mood": "threat", "hold": 4.0, "clip": "threat", "act": "snap"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "yield": {"mood": "wary", "hold": 2.5, "weight": 0.7, "act": "quiver", "face": {STAND: -0.7, EYE_Y: -0.45}}, "rest": {"mood": "sleepy", "hold": 12.0, "act": "settle", "stare": false},
-	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7), "stare": false},
+	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.8, 0.7), "stare": false, "face": {SCULL: 0.6}},
 }
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
 const PUSHED := [COVER, SIDE, SPINY, SOFT, BELLY, TAIL, ROLL]      # what style pushes: never speed, never the mouth's limits

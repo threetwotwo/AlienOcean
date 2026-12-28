@@ -33,7 +33,7 @@ func run(who: String) -> void:
 	var n := Dwell.new(); n.setup({"mind": "clean", "species": "squirrelfish", "count": 5, "seed": 1, "file": file}, 0.0); root.add_child(n); await process_frame
 	var sv := Services.new(); var her: Someone = sv.actors.p; var m = n.mind; var c = n.cleaner; var b: CleanerShrimp = c.body; var dt := 1.0 / 60.0; var cam: Vector3 = m.hold + Vector3(0, 0, 0)
 	c.body.eye_at = func() -> Vector3: return m.hold + Vector3(0, 0.3, 1.2)      # (posed as from near by, whoever is there)
-	var slip := []; var off := []; var jump := 0.0; var fast := 0.0; var drift := 0.0; var quick := 0.0; var stand := {}; var last := Vector3.INF; var lasts := -1; var was := Vector3.INF; var lp := Vector3.INF; var secs := 360.0 if who == "alone" else 120.0; var kinds := {}; var t := 0.0; var from := -1.0; var ended := false; var order := true; var let := -1.0; var back := -1.0; var turned := 0.0; var ld := Vector3.ZERO; var steep := 0.0
+	var open_ := 0.0; var slip := []; var off := []; var jump := 0.0; var fast := 0.0; var drift := 0.0; var quick := 0.0; var stand := {}; var last := Vector3.INF; var lasts := -1; var was := Vector3.INF; var lp := Vector3.INF; var secs := 360.0 if who == "alone" else 120.0; var kinds := {}; var t := 0.0; var from := -1.0; var ended := false; var order := true; var let := -1.0; var back := -1.0; var turned := 0.0; var ld := Vector3.ZERO; var steep := 0.0
 	var S = m.Shrimp
 	while t < secs:
 		t += dt; her.pos = Vector3(0, 1e4, 0); n._eye = her.pos
@@ -46,7 +46,7 @@ func run(who: String) -> void:
 				if who == "calm": her.pos = m.hold + out * (1.6 if u < 12.0 else maxf(1.6 - 0.15 * (u - 12.0), 0.8)); her.vel = out * -0.3
 				else: her.pos = m.hold + out * maxf(4.0 - 2.4 * u, 0.7); her.vel = out * (-2.4 if u < 1.4 else 0.0)
 		var g0: int = m.guest; var s0: int = m.s
-		n.plug_tick(dt, sv); n._process(dt)
+		n.school.head.close.fill(1); n.plug_tick(dt, sv); n._process(dt); if n.school.head.mood.feels(maxi(m.guest, 0)) == "content": open_ = maxf(open_, n.school.head.now(m.guest).b)      # (its face plays only where one is near enough to see it)
 		if who == "rushed" and from >= 0.0:
 			if let < 0.0 and m.s == S.LET_GO: let = t; order = m.fish.any(func(f): return f.state == m.State.FLEE and f.quiet < 0.1)
 			if let >= 0.0 and back < 0.0 and m.s == S.HIDE: back = t
@@ -73,4 +73,5 @@ func run(who: String) -> void:
 	say(jump < 0.002 and fast < 0.5, "K3 the shrimp moves %.2f mm a picture at most on its guest, hops at %.2f m/s at most, leans %.0f degrees off the skin's way out at most" % [jump * 1000.0, fast, steep]); say(drift < 0.02 and quick < 0.03, "K4 its guest drifts %.1f cm at most, %.1f cm/s" % [drift * 100.0, quick * 100.0])
 	if who == "calm": say(ended and order, "K7 a calm visitor: it went on at 1.6 m, ended in order when she came to .8 m")
 	if who == "rushed": say(let >= 0.0 and order and back - let < 1.0, "K8 a rush: the shrimp let go as its guest fled, and was on its ledge %.2f s later" % (back - let))
+	say(open_ > 0.6, "K4 its gill covers stand open to %.2f of their reach for the shrimp" % open_)
 	print("  a tick %.3f ms, of it the shrimp %.3f" % [n.tick_ms / maxf(n.ticks, 1), c.tick_ms / maxf(n.ticks, 1)]); n.queue_free()
