@@ -201,7 +201,7 @@ def cut(s, u, v, P):
     one, two = (np.linalg.norm((x + y) / 2 - c, axis=-1) for x, y in ((P[:-1, :-1], P[1:, 1:]), (P[1:, :-1], P[:-1, 1:]))); w = (two < .97 * one - 1e-7)[..., None]; return np.concatenate([np.where(w, q[..., [0, 1, 3]], q[..., [0, 1, 2]]), np.where(w, q[..., [1, 2, 3]], q[..., [0, 2, 3]])]).reshape(-1, 3)
 def build(surfs, bones, R, W, H, k, far=False):
     """one detail level: k = how much coarser than the finest. -> V F UV colour normals joints weights (kit frame)"""
-    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}
+    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}; walls = []
     for s in surfs:
         if far and not s.far: continue
         if isinstance(s, Hairs):
@@ -228,11 +228,20 @@ def build(surfs, bones, R, W, H, k, far=False):
             for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b] if isinstance(b, str) else np.vectorize(names.get)(b).ravel(); Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
         stem = s.soft == 'stem' and k <= 1.6; c[:, 3] = np.where(stem, float(p[:, 1].mean() > 0), c[:, 3]); lay = (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2, np.full(len(p), see))
-        for o, a in zip(out, lay): o.append(a)
         if stem:      # what one sees through is laid on in the order of the list: a clear limb is there twice, before the body and after it, and the shader shows the one that is right for the side one looks from (COLOR a = 1: a left one)
-            for o, a in zip(out, lay): o.append(a + [0, 0, .02, 0] if a is c else a)
+            for o, a in zip(out, lay): o.append(a); o.append(a + [0, 0, .02, 0] if a is c else a)
             F.insert(0, f + at); F.append(f + at + len(p)); at += 2 * len(p); tris[s.name] = 2 * len(f); continue
-        far_ = V_.ravel()[f].mean(1) > .5 if s.soft == 'glass' else np.zeros(len(f), bool); F.insert(0, f[far_] + at); F.append(f[~far_] + at); at += len(p); tris[s.name] = len(f)      # (a glass wall has two faces: the inner one, seen on its far side, is drawn before everything that lies in it)
+        if s.soft == 'glass':      # a glass wall has two faces: the inner one, seen on its far side, is drawn before everything that lies in it. Each has points of its own, told apart by a shade of their mark: Godot's importer walks over a net from neighbour to neighbour, so with points shared at the rim it drew the near wall straight after the far one, and what lies between them was hidden in parts
+            if not walls: F.append(None)      # here the near walls go in, those behind first: through the belly one sees the tail, never the other way round
+            far_ = V_.ravel()[f].mean(1) > .5; one = .70 + 0 * c[:, 2]; two = one + (.01 if s.clear == 'plate' else -.04)
+            for g, b in ((f[far_], two), (f[~far_], one)):
+                keep, at_ = np.unique(g, return_inverse=True); c2 = c.copy(); c2[:, 2] = b
+                for o, a in zip(out, lay): o.append((c2 if a is c else a)[keep])
+                F.insert(0, at_.reshape(-1, 3) + at) if b is two else walls.append((p[g, 0].mean(), at_.reshape(-1, 3) + at)); at += len(keep)
+            tris[s.name] = len(f); continue
+        for o, a in zip(out, lay): o.append(a)
+        F.append(f + at); at += len(p); tris[s.name] = len(f)
+    F = [g for f in F for g in ([f] if f is not None else [w for _, w in sorted(walls, key=lambda z: z[0])])]
     V, UV, C, N, J, Wt, P2, hair = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris, P2, hair
 
 def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):

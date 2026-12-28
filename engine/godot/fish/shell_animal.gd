@@ -77,6 +77,9 @@ func wear(folder: String) -> bool:
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
 			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2])); skin.set_shader_parameter("flesh_k", float(says.get("flesh_k", 0.60)))      # how much flesh there is between the organs
+			var st: Array = says.get("stain", []); if st.size() == 3: skin.set_shader_parameter("stain", Vector3(st[0], st[1], st[2]))      # what light keeps of each colour on its way through it
+			if says.has("coat"): _coat = float(says.coat)      # the marks on its glass are shell, not light
+			if says.has("dense"): _dense = float(says.dense)      # a clear body stands less in the light's way
 			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
@@ -91,12 +94,14 @@ func wear(folder: String) -> bool:
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(_tips()); _rod_list(); return true
+	_legs(_tips()); _rod_list()
+	for q in _rods: q[4] = float(q[4]) * _dense
+	return true
 
 ## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
 var hair: ShaderMaterial
 func _hair() -> ShaderMaterial:
-	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
+	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit); hair.set_shader_parameter("normal_tex", skin.get_shader_parameter("normal_tex")); hair.set_shader_parameter("shell_coat", _coat); hair.set_shader_parameter("coat_rough", skin.get_shader_parameter("roughness") if skin.get_shader_parameter("roughness") != null else 0.30)
 	for k in ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_backlight"]: hair.set_shader_parameter(k, skin.get_shader_parameter(k))
 	return hair
 
@@ -274,6 +279,8 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	if float(l.k) < 1.0 and l.has("end"): var g := (l.end as Quaternion).angle_to(end); if g > 0.5: end = (l.end as Quaternion).slerp(end, 0.5 / g)      # (the last piece too: it points at where the foot will be, and a folding knee is not there yet)
 	l["end"] = end; skel.set_bone_pose_rotation(l.ids[3], end)
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
+var _dense := 1.0
+var _coat := 0.0
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:
 	_rods.clear()
