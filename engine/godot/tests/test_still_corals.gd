@@ -1,7 +1,8 @@
 ## Still corals stay still for the smoothing (23 Dec 2026, thread "Make the moving picture clean"). A reef pick packs the corals in view to the
 ## front of a MultiMesh, so slots change hands though no coral moves; Godot takes last frame's place by slot, and TAA then smears or drops the
 ## smoothing of every packed coral. 600 thin bars are packed anew every frame through ReefCell._send: the picture must stay the still one.
-## Planted fault: AO_REEF_STILL=0 (sent as before) must FAIL.
+## And the rows go into the store the list has: a new store for every change, or one Godot was told of, is drawn as a moving thing, every corner worked out twice (adapters/godot/still_rows.gd, 28 Dec).
+## Planted faults: AO_REEF_STILL=0 (sent as Godot takes it) and AO_STILL_ROWS=0 (a new store each time) must FAIL.
 ## Run (needs a drawing driver): xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 extends SceneTree
 const N := 600
@@ -26,7 +27,7 @@ func _go() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = bar; mm.instance_count = N
 	mm.custom_aabb = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; root.add_child(mi)
-	ReefCell._send(mm, rows)
+	ReefCell._send(mm, rows); var store := RenderingServer.multimesh_get_buffer_rd_rid(mm.get_rid())
 	for f in 40: await process_frame
 	await RenderingServer.frame_post_draw
 	var want := root.get_texture().get_image().get_data(); var worst := 0.0
@@ -39,4 +40,6 @@ func _go() -> void:
 		worst = maxf(worst, s * 7.0 / got.size())
 	var ok := worst < PASS_AT
 	print("still corals: worst mean difference to the still picture %.2f of 255 (limit %.1f): %s" % [worst, PASS_AT, "PASS" if ok else "FAIL"])
-	quit(0 if ok else 1)
+	var same := store.is_valid() and RenderingServer.multimesh_get_buffer_rd_rid(mm.get_rid()) == store
+	print("still corals: the list keeps its store: %s" % ("PASS" if same else "FAIL"))
+	quit(0 if ok and same else 1)

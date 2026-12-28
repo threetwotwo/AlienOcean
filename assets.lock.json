@@ -46062,6 +46062,20 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/world/coral_trees_crust_r1/coral_c.png",
+   "md5": "b9b17c629f7f5aa560fd712dbf89eafe",
+   "bytes": 818229,
+   "store": "project files assets/world/coral_trees_crust_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/crust_map.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_crust_r1/coral_y.png",
+   "md5": "e532d8ed1f8cc490a8e68b2d549faa28",
+   "bytes": 610795,
+   "store": "project files assets/world/coral_trees_crust_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/crust_map.py"
+  },
+  {
    "path": "engine/godot/assets/world/giants_r8/grandmother_col.res",
    "md5": "9cc2379926ab37e43111737bb016bb17",
    "bytes": 310978,

@@ -104,10 +104,9 @@ func _upload() -> void:
 		for t in _tiles:
 			if _tiles[t].has(key): buf.append_array(_tiles[t][key])
 		var mm: MultiMesh = _mm[key].multimesh
-		mm.instance_count = buf.size() / 12
-		if buf.size() > 0: mm.buffer = buf
+		StillRows.hand(mm, buf, buf.size() / 12); mm.custom_aabb = StillRows.box(buf, 12, 0.3)
 
 func count() -> int:
 	var n := 0
-	for key in _mm: n += _mm[key].multimesh.instance_count
+	for key in _mm: n += _mm[key].multimesh.visible_instance_count
 	return n
