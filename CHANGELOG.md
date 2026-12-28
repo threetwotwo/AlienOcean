@@ -11,6 +11,12 @@ day the milestone was reached.
 - ROOT of a small knock at each big kick, in the game since her stroke came: her knee was held at a hard stop of 88 degrees and let go within one picture (12 mm back and forth at the boot). It closes slower and slower now (`people_swim.gd` KNEE_SOFT).
 - Checks: new `tests/test_girl_feet.gd` (no foot carried along, one foot then the other, hands and feet take turns, thigh, shin and sole one after another, the trunk bends, no knock, ankles never cross), planted fault `AO_GIRL_FEET_WORK=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Boots counted on her drawn skin in six directions: never in each other, never in the trousers.
 - Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER FEET".
+## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
+- What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
+- WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
+- HOW: the assumed ground now lies as low as the real one has fallen. Every place under water; details in engine/godot/CHANGELOG.md.
+- Gary, 28 Dec, on the film: "Looks better. Also what about the torso and especially hips that connect things together", card "Yes, put them in". Next: her torso and hips.
+
 ## Every fish breathes in its own way, and one can see it (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc")
 - What you will see: a fish at rest breathes: the mouth opens, the throat sinks, the gill covers follow. The snapper slowly and deep with a rest between, the clownfish quick and busy, the hawkfish slowest of the big heads. The trevally holds its mouth ajar as it swims and pumps only when it slows.
 - WHY one could not: 14 of 15 fish breathed at one pace with one small movement.

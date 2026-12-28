@@ -1,7 +1,7 @@
 ## Shade place 0.1.1 (27 Dec 2026): where fish that shun the light can hang by day in a kit level: under a roof, free water round them, little of the open water's light. For blockout/blockout_dwell.gd (mind "shade").
 ## The file holds {"at": [x, y, z over the sea], "r": m, "dark": the most of the open water a place may see (0.22), "seen": 1.0, "way": [[x, y, z], [x, y, z]] a stretch of her way (places that stand in her camera's picture for "seen" metres of it are the front of the room, where they hang while nothing worries them)}; this fills in "spots": [x, y, z (engine metres), how much of the upper half of the water is open there 0 .. 1, x and z of the way the light comes from, 1 = the front of the room].
 ## Most small corals are drawn only and stop no ray: their places come from scene.json, their sizes from their models. Run again when stones or corals move:
-##   godot --headless --path . --script res://tools/blockout/shade_place.gd -- res://sandboxes/calm_garden/profile.json res://world_dress/calm_garden_shade.json
+##   godot --headless --path . --script res://tools/blockout/shade_place.gd -- res://sandboxes/calm_garden/profile.json res://world_dress/calm_garden_cleaner.json
 extends "res://tools/blockout/graze_place.gd"
 const Rig := preload("res://adapters/godot/camera_rig.gd")
 const STEP := 0.15        # m between places tried

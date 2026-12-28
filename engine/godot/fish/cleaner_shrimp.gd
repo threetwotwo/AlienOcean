@@ -8,6 +8,8 @@ extends ShellAnimal
 const DIR := "res://assets/creatures/cleaner_shrimp/"
 var seed_ := 1
 var _look := Vector3(0, 0, -1)
+var call_ := 0.0                      # 0 .. 1: a guest is about: it sways wider and its whips lash
+var _call := 0.0
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "body.glb")
 func dress(which := "", n := 1, k := 1.0) -> bool: _belly = Vector3(0.014, 0.012, 0.038); seed_ = n; size = k; unit = 0.025; _rng.seed = n; t = _rng.randf() * 50.0; gait.lift = 0.22; gait.reach = 0.34; return wear(DIR + which)
@@ -19,7 +21,7 @@ func _act(dt: float) -> void:
 	if reason != "calm" and toward != Vector3.ZERO: goal = (global_transform.affine_inverse() * toward - rest["eye_l"]).normalized()
 	_look = _look.lerp(goal, 1.0 - exp(-dt * 5.0)).normalized(); var yaw := clampf(atan2(-_look.x, -_look.z), -1.0, 1.0); var pit := clampf(asin(clampf(_look.y, -1, 1)), -0.6, 0.6)
 	# the dance: the body swings over feet that stand, a little lower at each end of the swing
-	var calls := (0.55 + 0.45 * smoothstep(-0.2, 0.5, drift(k + 30, 0.045)) + 0.5 * her) * busy * (1.0 - 0.7 * _walk); var w := t * TAU / 1.9 + k; var sw := sin(w)
+	_call = lerpf(_call, call_, 1.0 - exp(-dt * 2.0)); var calls := (0.7 * _call + 0.55 + 0.45 * smoothstep(-0.2, 0.5, drift(k + 30, 0.045)) + 0.5 * her) * busy * (1.0 - 0.7 * _walk); var w := t * TAU / 1.9 + k; var sw := sin(w)
 	turn("thorax", Vector3(0.05 * riv - 0.10 * fr + 0.02 * sin(w * 2.0) * calls, 0.035 * sin(w - 0.5) * calls + 0.12 * yaw * her, 0.055 * sw * calls)); skel.set_bone_pose_position(id.thorax, rest.thorax - rest.root + Vector3(0.10 * sw * calls, 0.02 * cos(w * 2.0) * calls - 0.18 * fr + 0.08 * riv + 0.015 * sin(t * 19.0) * _walk, 0.0) * unit)
 	for i in range(1, 7): turn("a%d" % i, Vector3((0.010 * sin(t * TAU / 3.4 + k - i * 0.4) + 0.20 * fr) * (1.0 if i > 1 else 0.4), -0.020 * sin(w - i * 0.35) * calls + 0.012 * drift(k + i, 0.12), 0))
 	turn("tail", Vector3(0.06 * drift(k + 9, 0.2) + 0.35 * fr, 0, 0))

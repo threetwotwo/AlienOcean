@@ -12,8 +12,8 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
-enum State {HANG, SHIFT, LOOK, BACK, FLEE}
-const DOING := ["hanging in the shade", "moving to another place in the shade", "looking at you", "backing into the dark", "fled into the dark"]
+enum State {HANG, SHIFT, LOOK, BACK, FLEE, COME, POSE}      # (the last two: guests of a cleaner, clean.gd)
+const DOING := ["hanging in the shade", "moving to another place in the shade", "looking at you", "backing into the dark", "fled into the dark", "on its way to the cleaner", "holding still for the cleaner"]
 const DEF := {"fid_m": 1.2, "calm_v": 1.5, "still_k": 0.85, "rush_k": 2.6, "trust_k": 0.95, "trust_s": 30.0, "notice_m": 5.0, "trust_loss": 0.45, "sees_m": 6.0, "len": 0.30, "most": 0.20, "stay_s": [25.0, 80.0], "cruise": 0.22, "apart": 1.25}
 
 const LOOKS := 48
