@@ -474,7 +474,8 @@
      0.985,
      -0.062
     ]
-   ]
+   ],
+   "lobes": false
   },
   "pelvic": {
    "corners": [
@@ -3125,7 +3126,7 @@
   }
  },
  "iris": {
-  "iris": "#efe0b0",
+  "iris": "#f6d68c",
   "iris_ring": "#f0c850",
   "_origin": "iNaturalist 691297607 (its whites read white), iNaturalist 770410950 (sharp face): pale gold, a bright gold thread round the pupil"
  },
@@ -3246,15 +3247,15 @@
    0.0
   ],
   "paint.eye.look": {
-   "bright": 0.85,
-   "ring": 0.95,
+   "bright": 0.95,
+   "ring": 1.0,
    "inner": 0.12,
    "edge": 0.95,
    "strands": 0.4,
    "bar": [
     96,
-    0.42,
-    0.93
+    0.44,
+    0.992
    ]
   },
   "skeleton.median.d2.rays_show": 0.6,
