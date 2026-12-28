@@ -212,7 +212,7 @@ func _after(_n: int) -> void:
 	if c.kind in ["hands", "lid", "watch"]: _touch()
 	if c.kind == "watch":
 		if absf(t - 0.4) < 0.5 * dt: g.cam.shot = "first_person"
-		if absf(t - 3.0) < 0.5 * dt: st.before = v.velocity.length(); st.hit = v.reach("watch")
+		if absf(t - 3.0) < 0.5 * dt: st.before = v.velocity.length(); st.lit_eye = g.world_root.dark_eye; st.hit = v.reach("watch")
 		if fault == "burns": v._switch = 1.0
 		if fault == "blunt": g.actors.get_actor("girl").guise = ""
 		if absf(t - 8.5) < 0.5 * dt:
@@ -306,7 +306,7 @@ func _judge() -> void:
 			var q: Dictionary = st.get("calm", {}); var af: Dictionary = st.get("after", {}); _touched(n)
 			ok(st.get("hit", false) and q.lamps < 0.01 and q.wants and q.shine <= 0.0 and not q.sea and q.lens > 0.5 and q.ember, n + ": lamps %.2f, displays %.2f, Atlas's lens rests for %.1f s, the low warm light is on" % [q.lamps, q.shine, q.lens])
 			ok(q.speed < 0.6 * st.before and q.speed > 0.3 * st.before, n + ": it glides at %.1f m/s, was %.1f" % [q.speed, st.before]); ok("observer" in q.kinds and not "player" in q.kinds and not q.sonar, n + ": the fish see somebody who only watches (%s), and no sonar goes out" % str(q.kinds))
-			ok(q.eye > 0.8 and af.eye == 0.0, n + ": her eye gets used to the dark, %.1f stops after 4 s, and back" % q.eye)
+			ok(q.eye > maxf(0.8, st.lit_eye) and absf(af.eye - st.lit_eye) < 0.05 and st.lit_eye <= VesselRig.LIT_EYE, n + ": her eye gets used to the dark, %.2f of the way after 4 s, and goes back to where lit lamps leave it (%.2f before, %.2f after)" % [q.eye, st.lit_eye, af.eye])
 			ok(not af.silent and af.lamps > 0.99 and af.shine > 0.0 and "player" in af.kinds, n + ": a boost ends it: lamps %.2f and displays %.2f are back, she is a diver again" % [af.lamps, af.shine])
 		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through"); ok(st.get("line", 0.0) > 0.6, n + ": the line of light glows ahead of her (%.1f)" % st.get("line", 0.0)); if st.has("jolt"): ok(st.jolt > 0.002 and st.jolt < 0.017, n + ": the knock goes through the cabin (%.0f mm), not through her eyes" % (st.jolt * 1000.0))
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
