@@ -30,7 +30,10 @@ const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
 const SETTLES := 4.0            # s after anyone has touched it: then it is alone, and works out only what someone could see (_alone)
 const ROOMY := 0.35             # m: so much further than the hull reaches is felt at once; if nothing is there, none of its balls has to feel for itself
-const WINDOW := 1.26         # m: radius of the clear ball outside; its glass is 10 cm thick, good for 200 m
+const WINDOW := 1.26         # m: radius of the clear ball outside
+const WALL := 0.10           # m: its glass, good for 200 m
+const SHOWN := 0.5           # how much of the wall one sees as a clear edge round the ball (Gary 28 Dec 2026: "Yes, but thinner")
+const BEND := -0.10; const WAVE := 0.0015; const LENS_FAR := 40.0      # the ball as a lens: things at its edge are drawn so much further in, its glass is so uneven (of its radius); past this many metres it does nothing (look/ship_lens.gdshaderinc)
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -117,11 +120,19 @@ func _level(part := 1.0) -> void:      # part: how far from the last tick but on
 	var b := body.global_transform.basis.orthonormalized(); var f := _x0.interpolate_with(_x1, part).basis.inverse() * -b.z      # (as it waits the drawn hull sways and turns a little by itself, and the ball with it)
 	var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z)) * cradle.ball(part)
 	for r in _rooms: r.basis = to
+	_lens(b * to)
 	if cockpit != null and not fault_dial: cockpit.basis = to      # what is lit on her dials rides in the ball too
 	for w in _turns: var at: Vector3 = _turns[w][0].position; var a: Array = rec.wheels[w]; var way: Basis = cradle.wheel(Vector3(a[0], a[1], a[2]), WINDOW / (at.length() - WINDOW), part); for n in _turns[w]: n.basis = way
 var fault_dial := false
 ## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
 func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
+## the glass ball bends the picture behind it: where it is and how it is turned, each time it is placed
+var _lens_now := Vector4.ZERO
+func _lens(turn: Basis) -> void:
+	var c := body.global_position; var eye := get_viewport().get_camera_3d() if is_inside_tree() else null; var now := Vector4(c.x, c.y, c.z, WINDOW) if eye != null and visible and not mats.is_empty() and eye.global_position.distance_to(c) < LENS_FAR else Vector4.ZERO
+	if now.w > 0.0: var a := atan2(-turn.x.z, turn.x.x); RenderingServer.global_shader_parameter_set("ship_lens_way", Vector4(cos(a), sin(a), BEND, WAVE))
+	if now != _lens_now: _lens_now = now; RenderingServer.global_shader_parameter_set("ship_lens", now)
+func _exit_tree() -> void: if _lens_now.w > 0.0: RenderingServer.global_shader_parameter_set("ship_lens", Vector4.ZERO)
 func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < WINDOW - 0.085 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()
@@ -555,7 +566,7 @@ func _draw_model() -> bool:
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	for k in ["line", "ready", "called", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
-	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
+	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; within.set_shader_parameter("line_k", 6.0); ball.next_pass = within
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
