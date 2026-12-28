@@ -274,6 +274,10 @@ def adapt(path, style=None):
     PO = R.get('eye') if isinstance(R.get('eye'), dict) else {}
     for k_, v_ in (('bulge', EYE_BULGE), ('groove', EYE_GROOVE)): out['eye'][k_] = float(dget(PO, k_, v_, 'eye'))
     P('swelling round the eye', 'record.eye.bulge, record.eye.groove (x eye radius)')
+    # an eye on a turret (boxfish, seahorse, goby): record.eye.reach = where that swelling has run out all round (x eye radius from the eye's middle; not given: SWELL_REACH to SWELL_MAX),
+    # record.eye.under = how steep it is under the eye, a share of over it (not given: UNDER_EYE)
+    for k_ in ('reach', 'under'):
+        if get(PO, k_, None, need=False) is not None: out['eye'][k_] = float(PO[k_]); P("the eye's turret", 'record.eye.reach, record.eye.under')
     # the soft skin that lies in over the ball (cage/near.py orbit_skin): record.eye.soft = how much of it, 1 = as on the living fish it was read off, 0 = none
     if get(PO, 'soft', None, need=False) is not None: out['eye']['soft'] = float(PO['soft']); P('soft skin round the eye', 'record.eye.soft')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
