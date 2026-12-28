@@ -9,6 +9,7 @@ Record paint.eye.look.marks: a list, laid on in order, each a dict of
           cap     a field on one side, its edge ragged                to = where (degrees over the snout, 90 = above); from = where its line lies (-1 .. 1 of the eye, 0.25)
           wedges  streaks from the pupil outward, no two alike        many = about how many, 7; wide = how much of the way round they take, 0.4
           flecks  small shining grains                                to, spread = where and how far round (degrees; 180 = everywhere); many = share of the ground, 0.25
+          pores   the skin's own fine dark points, on an iris that is skin (a boxfish's)      many = share of the ground, 0.1; size = of one, in eye radii, 0.02; out = how much they gather toward the edge, 0.5
           clouds  patches that gather outward and above               wide = how much of the ground they take, 0.45
   rgb     its colour '#rrggbb'
   much    how much of it covers the ground (0 .. 1), 0.8
@@ -19,7 +20,7 @@ import numpy as np
 from .outline import IRIS_EDGE, share
 
 KINDS = dict(rim=dict(wide=0.12, soft=0.05), halo=dict(wide=0.5, soft=0.35), edge=dict(wide=0.4, soft=0.3), ring=dict(at=0.5, wide=0.2, soft=0.12), cap={'to': 90.0, 'from': 0.25, 'soft': 0.10},
-             wedges=dict(many=7, wide=0.4, soft=0.5), flecks=dict(to=0.0, spread=180.0, many=0.25, soft=0.9), clouds=dict(wide=0.45, soft=0.8))
+             wedges=dict(many=7, wide=0.4, soft=0.5), flecks=dict(to=0.0, spread=180.0, many=0.25, soft=0.9), clouds=dict(wide=0.45, soft=0.8), pores=dict(many=0.1, size=0.02, out=0.5, soft=0.35))
 STRANDS = 0.6          # DEFAULT: how much of the iris's own light and dark shows through a mark
 RAGGED = 0.055          # DEFAULT (share of the iris): how far a border wanders
 
@@ -62,7 +63,9 @@ def grown(col, r0, f, marks, name):
             w = field(180.0 / max(m['many'], 1), 60) + 0.5 * field(60.0 / max(m['many'], 1), 40) + 0.35 * field(2.5, 8); lim = np.quantile(w[on], 1 - a); g = _step(lim - soft, lim + soft, w - 0.5 * np.abs(q - 0.45))
         elif k == 'flecks':
             d = np.degrees(np.abs(np.angle(np.exp(1j * (th - np.radians(m['to'])))))); w = field(1.1, 1.5) + 0.8 * field(7, 9); lim = np.quantile(w[on], 1 - m['many']); g = _step(lim - soft, lim + soft, w) * (1 - _step(0.45 * m['spread'], 1.1 * m['spread'] + 1, d)) * (0.65 + 0.35 * _step(-1, 1, field(4, 5)))
+        elif k == 'pores':      # (round on the eye itself, not drawn out along its strands)
+            w = gaussian_filter(rng.standard_normal(s.shape), 0.25 * m['size'] * s.shape[0] / 2); w = w / w.std() + m['out'] * 1.5 * (np.clip(q, 0, 1) - 0.5) + 0.25 * field(20, 20); lim = np.quantile(w[on], 1 - m['many']); g = _step(lim - soft, lim + soft, w)
         else: w = 0.55 * field(26, 24) + 0.75 * field(11, 12) + 0.35 * field(4, 4) + 0.75 * np.sin(th) + 1.2 * (q - 0.45); lim = np.quantile(w[on], 1 - a); g = _step(lim - soft, lim + soft, w)
         g = (g * inside * m['much'])[..., None]; tone = np.asarray(hex_rgb(m['rgb']), float); tone = np.where(tone <= 0.04045, tone / 12.92, ((tone + 0.055) / 1.055) ** 2.4)
-        out = out * (1 - g) + tone * (grain[..., None] if k not in ('rim', 'flecks') else 1.0) * g
+        out = out * (1 - g) + tone * (grain[..., None] if k not in ('rim', 'flecks', 'pores') else 1.0) * g
     return np.clip(out, 0, 1)

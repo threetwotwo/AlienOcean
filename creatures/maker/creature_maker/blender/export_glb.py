@@ -359,7 +359,7 @@ for k, f in FINS_M.items():
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 # the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
 from creature_maker.eye_look import maps as EYE_MAPS
-if '--record' in sys.argv: C['eye'] = dict(C['eye'], look=adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']['look']); EYE_MAPS.bake(OUT, RES, C)
+if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
