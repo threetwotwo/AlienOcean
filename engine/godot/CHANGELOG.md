@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
+- `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).
 ## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
 - Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
 - Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
