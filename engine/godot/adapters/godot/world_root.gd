@@ -730,6 +730,7 @@ var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
 var dark_eye := 0.0             # 0 .. 1: how far her eye has got used to the dark (the ship's quiet watch, 28 Dec 2026): it opens until the sea round it is as bright as DARK_AIM, a little in a clear dusk, more over a deep garden, not at all by day
+const MOOD_DARK := 0.5      # stops: a sky mood with its own numbers for below is already as bright as an eye in it sees it (blue hour, moonlit night): only so much is left to open
 const DARK_AIM := 4.5; const DARK_MOST := 4.0      # (a clear noon at 5 m: 16, dusk there: 1.1) the daylight of the sea at her depth in the camera's units; stops
 var _dark_stops := 0.0; var _sea_top := 0.0; var _sea_kd := 0.1      # lux just under the surface, what a metre of water takes of it
 func sea_light(deep: float) -> float: return _sea_top * exp(-_sea_kd * maxf(deep, 0.0)) * _exp0      # as an eye sees it that is not used to the dark
@@ -744,6 +745,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void
 	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
 	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
 	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)
+	if dark_eye > 0.0 and sky_mood.has("under"): _dark_stops = minf(_dark_stops, MOOD_DARK)
 	target += dark_eye * _dark_stops
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return

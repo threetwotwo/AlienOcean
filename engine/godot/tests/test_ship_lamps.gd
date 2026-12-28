@@ -1,6 +1,6 @@
 ## The ship's two lamps behave as lamps do (core/m09_vessel/ship_lamps.gd; thread "Design and build the ships", 28 Dec 2026). Gary: "Can the flashlight be better? Maybe slightly warmer? Any more ideas? Optics stuff".
-## Run: godot --headless --path . --script res://tests/test_ship_lamps.gd [-- --fault switch|cold|"stuck lens"|"wall eyed"|cut]     exit 0 = all pass
-##   switch: on and off at once, as a white LED; cold: the light keeps one colour while it comes and goes; stuck lens: near or far, always the same disc; wall eyed: the two beams never meet; cut: the light ends at a slope, as a plain cone of light does (it drew two discs with hard edges on the sand).
+## Run: godot --headless --path . --script res://tests/test_ship_lamps.gd [-- --fault switch|cold|"stuck lens"|"wall eyed"|cut|floodlight]     exit 0 = all pass
+##   switch: on and off at once, as a white LED; cold: the light keeps one colour while it comes and goes; stuck lens: near or far, always the same disc; wall eyed: the two beams never meet; cut: the light ends at a slope, as a plain cone of light does (it drew two discs with hard edges on the sand); floodlight: it lights the far as the near, or more (Gary: "too bright, too artificial. flashlights need a job").
 extends SceneTree
 const Lamps := preload("res://core/m09_vessel/ship_lamps.gd")
 var fails := 0; const DT := 1.0 / 60.0
@@ -33,6 +33,13 @@ func _initialize() -> void:
 		for i in 180: l.step(DT, 1.0, d)
 		seen[d] = [l.core_deg(), l.core_k(), l.toe]
 	ok(seen[2.0][0] > 25.0 and seen[30.0][0] < 15.0 and seen[8.0][0] < seen[2.0][0] and seen[8.0][0] > seen[30.0][0], "near it is wide, far it is long: %.0f, %.0f, %.0f degrees at 2, 8, 30 m" % [seen[2.0][0], seen[8.0][0], seen[30.0][0]]); ok(seen[30.0][1] > 2.0 * seen[2.0][1], "and a long beam is brighter in its middle (%.1f times)" % (seen[30.0][1] / seen[2.0][1]))
+	# their job: what is close gets its colours back; and they find the way only where the sea shows none
+	for i in 180: l.step(DT, 1.0, 30.0, 0.0)
+	var f := [l.fall(2.0), l.fall(8.0), l.fall(15.0), l.fall(20.0)]
+	ok(l.core_deg() > 25.0 and l.core_k() < 1.05, "where the sea shows the way they stay wide and soft, however far it is to the next rock (%.0f degrees)" % l.core_deg())
+	ok(f[0] >= f[1] and f[1] >= f[2] and f[2] >= f[3], "no light grows with the distance (%.2f, %.2f, %.2f, %.2f of it at 2, 8, 15, 20 m)" % f); ok(f[1] > 0.9 and f[2] < 0.6 and f[3] < 0.01, "whole at 8 m, half gone at 15 m, nothing at 20 m: beyond it the sea's own blue")
+	for i in 180: l.step(DT, 1.0, 30.0, 1.0)
+	ok(l.fall(30.0) > 0.5 and l.core_deg() < 15.0, "under rock and in the deep they reach on: %.2f of it at 30 m, %.0f degrees" % [l.fall(30.0), l.core_deg()])
 	# where the two beams' middles lie at the distance of what they fall on
 	var apart := absf(Lamps.APART - 12.0 * tan(0.0)); for i in 180: l.step(DT, 1.0, 12.0)
 	apart = 2.0 * absf(Lamps.APART - 12.0 * tan(l.toe)); ok(apart < 0.4, "12 m ahead the two beams lie on one another (%.2f m apart, under 0.4)" % apart); ok(l.toe <= Lamps.TOE + 1e-4, "no lamp turns in further than its housing lets it (%.2f rad)" % l.toe)

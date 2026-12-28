@@ -4,8 +4,10 @@
 ##   heat     a wire that glows: it starts orange and comes to full, it goes out through orange (0 cold .. 1 full); how much light and which colour both follow from it
 ##   focus    the lens slides in its housing: what the light meets far away gets a long narrow core, what lies close a wide soft one (0 wide .. 1 long). The same light in a smaller disc is brighter
 ##   toe      the two beams meet where the light falls: each lamp turns in a little, rad
+## THEIR JOB (Gary, 28 Dec, on a third light that lit everything: "now this is too bright, too artificial. flashlights need a job"): water takes the red out of daylight, so a reef at dusk is all blue. The sea's own light shows her the
+## way; the lamps give what is close its real colours back, wide and soft, and end where the water ends them. Where the sea has no light left to give, under rock and in the deep, they find the way: long and narrow.
 ## Prior work: Thalassa v20.19 has one cone of even light from the nose; nothing to port. ship_body.gd says where they point.
-## step(dt, on, ahead): on = 0 .. 1 what is asked for, ahead = m from the lamps to what they shine at (30 = nothing there)
+## step(dt, on, ahead, blind): on = 0 .. 1 what is asked for, ahead = m from the lamps to what they shine at (30 = nothing there), blind = 0 the sea shows the way .. 1 only the lamps do
 extends RefCounted
 const WARMS := 0.55; const COOLS := 0.80      # s from cold to full, and back
 const FULL_K := 3500.0; const COLD_K := 1500.0      # kelvin: a halogen lamp; a wire that only just glows
@@ -16,9 +18,9 @@ const SPILL := 2.8      # how much wider all its light goes than its core (as a 
 const APART := 1.8; const TOE := 0.20      # m from the ship's middle to a lamp; rad a lamp turns in at most
 var heat := 0.0; var focus := 0.4; var toe := 0.0; var fault := ""
 
-func step(dt: float, on: float, ahead: float) -> void:
+func step(dt: float, on: float, ahead: float, blind := 1.0) -> void:
 	heat = move_toward(heat, on, dt / (WARMS if on > heat else COOLS)); if fault == "switch": heat = on
-	var goal := smoothstep(0.0, 1.0, clampf((ahead - NEAR) / (FAR - NEAR), 0.0, 1.0)); if fault == "stuck lens": goal = 0.4
+	var goal := smoothstep(0.0, 1.0, clampf((ahead - NEAR) / (FAR - NEAR), 0.0, 1.0)) * clampf(blind, 0.0, 1.0); if fault == "stuck lens": goal = 0.4
 	focus += (goal - focus) * (1.0 - exp(-0.6931 * dt / SLIDES)); var t := minf(atan(APART / maxf(ahead, 1.0)), TOE) if fault != "wall eyed" else 0.0
 	toe += (t - toe) * (1.0 - exp(-0.6931 * dt / SLIDES))
 
@@ -35,9 +37,10 @@ static func disc(r: float) -> Vector3:
 	var o := Vector3.ZERO; var warm := kelvin(RIM_K).srgb_to_linear(); var full := kelvin(FULL_K).srgb_to_linear()
 	for i in 3: var q: float = r * SPILL / [1.05, 1.0, 0.94][i]; o[i] = (0.72 * exp(-pow(q / 0.90, 2.4)) + 0.28 * exp(-pow(q / 1.65, 2.0)) * warm[i] / full[i]) * (1.0 - smoothstep(0.70, 1.0, r))
 	return o
-## the light round both beams (Gary, 28 Dec: "The light needs to travel more, especially to the sides. This is not a horror game"): so much of LAMP_SEEN goes to all sides, whatever the lens does
-const FLOOD := 0.40; const FLOOD_K := 3800.0
-func flood_colour() -> Color: return kelvin(lerpf(COLD_K, FLOOD_K, heat))
+## how far it goes, m: wide, to give colours back, or long, to find the way. fall(d) = how much of it is left on something d m away that faces the lamp (Godot's own curve for a light with attenuation 0, which is what the lamps are given)
+const REACH := 20.0; const REACH_LONG := 45.0
+func reach() -> float: return lerpf(REACH, REACH_LONG, focus)
+func fall(d: float) -> float: var q := pow(d / reach(), 4.0); return d / reach() if fault == "floodlight" else pow(maxf(1.0 - q, 0.0), 2.0)
 func core_colour() -> Color: return kelvin(lerpf(COLD_K, FULL_K, heat))
 
 ## the colour of a glowing body, brightest part = 1 (Tanner Helland's fit to the black body's colours, good from 1,000 to 6,600 K)
