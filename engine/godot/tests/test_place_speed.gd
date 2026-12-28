@@ -1,0 +1,89 @@
+## Does every speed-up of the game reach a place built from a record (the calm garden)? Most were made in the lagoon; three times one of them never reached what was built later, and nobody saw it, for the picture is the
+## same: the sand's bake (PR 501 to 23 Dec 2026, and the garden until 28 Dec), the graphics presets (until 25 Dec), the smaller sand programs (28 Dec). Asked of the place as it stands, needs a graphics card (a software one will do):
+##   PS1 every sand reads its noise from a bake where she swims close by     PS2 no plain sand is drawn with the one big ground program
+##   PS3 whoever's shader names switches (//! fit:) wears a program without the parts it does not use      PS4 the sun is worked out once a picture, the light net's checking tool is in no program
+##   PS5 every stone and coral throws its sun shadow from a light copy, none from its drawn mesh          PS6 no Godot light bounce and no second ambient shade on top of ours; the corals' fine pick is on
+##   PS7 of the pictures of 1024 dots a side and more no more than LOOSE_MB lie unpacked on the card (28 Dec: 262, the ship's, Atlas's, the girl's and the soft corals'; the ground's, rocks' and corals' are packed)
+##   PS8 on a fine screen the picture is drawn at its share, with mesh detail for the pixels drawn
+##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
+extends SceneTree
+
+const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
+const LOOSE_MB := 320.0
+const KNOWN := ["Rubble_"]      # fallen pieces throw with what is drawn: each picks its own far level (28 Dec, 86 pieces of 7,000 to 14,000 triangles in the whole garden)
+const STEEP := 0.03      # of a sand's triangles may lie on the whole program (its steep spots)
+var bad := 0; var m: KitPlay; var g: GameRoot
+
+func _initialize() -> void:
+	var u := OS.get_cmdline_user_args(); var at := u.find("--record"); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	m = KitPlay.new(); m.g = KitPlay.make_game(u[at + 1] if at >= 0 else "res://sandboxes/calm_garden/profile.json"); g = m.g; _run.call_deferred()
+
+func _say(id: String, ok: bool, what: String) -> void:
+	print("PLACE_SPEED %s %s %s" % [id, "ok  " if ok else "FAIL", what]); if not ok: bad += 1
+
+func _mats(q: GeometryInstance3D) -> Array:      # what each of its surfaces is drawn with
+	var mesh: Mesh = q.mesh if q is MeshInstance3D else q.multimesh.mesh if q is MultiMeshInstance3D and q.multimesh else null
+	if q.material_override: return [q.material_override]
+	if mesh == null: return []
+	return range(mesh.get_surface_count()).map(func(i): return q.get_surface_override_material(i) if q is MeshInstance3D and q.get_surface_override_material(i) else mesh.surface_get_material(i))
+
+func _run() -> void:
+	root.add_child(m)
+	while not g.ready_done or m.kit == null: await process_frame
+	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame
+	for i in 12: await process_frame
+	var w := g.world_root; var all := root.find_children("*", "GeometryInstance3D", true, false); var used := {}      # material -> [names]
+	for q: GeometryInstance3D in all:
+		for x in _mats(q):
+			if not x is ShaderMaterial or x.shader == null: continue
+			if not used.has(x): used[x] = []
+			used[x].append(q)
+	for x in ReefCell._mats: if x is ShaderMaterial and x.shader and not used.has(x): used[x] = []
+	# the sand
+	var hashed := 0; var big := 0; var tris := 0; var no_bake := []
+	for q: GeometryInstance3D in all:
+		if not q is MeshInstance3D or q.mesh == null: continue
+		var ms := _mats(q)
+		for s in ms.size():
+			if not ms[s] is ShaderMaterial or ms[s].shader == null or not "GroundBlend" in ms[s].shader.code: continue
+			var n: int = q.mesh.surface_get_array_index_len(s) / 3 if q.mesh is ArrayMesh else 0; tris += n
+			if not "WS_SAND_ONLY" in ms[s].shader.code: big += n
+			var on = ms[s].get_shader_parameter("sand_on")
+			if on == null or on < 0.5: hashed += n; no_bake.append(String(q.name))
+	_say("PS1", hashed == 0, "%d of %d thousand triangles of sand make their noise anew for every pixel %s" % [hashed / 1000, tris / 1000, no_bake.slice(0, 4)])
+	_say("PS2", big <= STEEP * tris, "%d of %d thousand triangles of sand are drawn with the whole ground program" % [big / 1000, tris / 1000])
+	# programs
+	var whole := {}; var net := {}
+	for x: ShaderMaterial in used:
+		if "//! fit:" in x.shader.code and not x.has_meta("fit_from"): var k: String = x.shader.resource_path.get_file(); whole[k] = whole.get(k, []) + used[x].map(func(q): return String(q.name))
+		if "caustic_net_pixel" in x.shader.code: net[x.shader.resource_path] = 1
+	_say("PS3", whole.is_empty(), "%d materials, whole programs: %s" % [used.size(), str(whole).left(600)])
+	_say("PS4", w.sun_fx != null and w.sun_fx.active and not w.caustics.per_pixel and net.is_empty(), "sun once a picture: %s, checking tool in %s" % [w.sun_fx != null and w.sun_fx.active, net.keys()])
+	# shadows
+	var casts := {}
+	for q: GeometryInstance3D in all:
+		if q.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not q.is_visible_in_tree() or not q.layers & w.light.light_cull_mask: continue
+		var mesh: Mesh = q.mesh if q is MeshInstance3D else q.multimesh.mesh if q is MultiMeshInstance3D and q.multimesh else null
+		if mesh == null: continue
+		var n := 0; for s in mesh.get_surface_count(): n += (mesh.surface_get_array_index_len(s) if mesh is ArrayMesh and mesh.surface_get_array_index_len(s) > 0 else mesh.get_faces().size() if not mesh is ArrayMesh else mesh.surface_get_array_len(s)) / 3
+		var many: int = q.multimesh.instance_count if q is MultiMeshInstance3D else 1
+		if q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and n * many > 20000 and not KNOWN.any(func(k): return String(q.name).begins_with(k)): casts[String(q.name)] = [n, many]
+	_say("PS5", casts.is_empty() and ReefCell.far_side, "throw their shadow with what is drawn, over 20,000 triangles: [each, how many] %s" % str(casts).left(900))
+	_say("PS6", not w.env.sdfgi_enabled and not w.env.ssil_enabled and not w.env.ssao_enabled and not w.env.ssr_enabled and not w.env.volumetric_fog_enabled and ReefCell.fine_pick and ReefCell.eye_tight and SandTiles.on, "sdfgi %s, ssil %s, ssao %s, fine pick %s" % [w.env.sdfgi_enabled, w.env.ssil_enabled, w.env.ssao_enabled, ReefCell.fine_pick])
+	# pictures
+	var seen := {}; var mb := 0.0; var loose := {}
+	for x: ShaderMaterial in used:
+		for p in x.shader.get_shader_uniform_list():
+			var t = x.get_shader_parameter(p.name)
+			if not t is Texture2D or seen.has(t.get_rid()): continue
+			seen[t.get_rid()] = 1; var f: int = RenderingServer.texture_get_format(t.get_rid()); var size: float = t.get_width() * t.get_height() * _bits(f) / 8.0 * 1.33 / 1048576.0; mb += size
+			if f < Image.FORMAT_DXT1 and maxi(t.get_width(), t.get_height()) >= 1024 and not p.name in PLAIN: loose["%s %s %d" % [x.shader.resource_path.get_file(), p.name, loose.size()]] = size
+	var sum := 0.0; for k in loose: sum += loose[k]
+	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB; %.0f MB of them unpacked: %s" % [seen.size(), mb, sum, str(loose.keys()).left(900)])
+	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
+	if "--list" in OS.get_cmdline_user_args():
+		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
+	print("PLACE_SPEED %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))
+
+static func _bits(f: int) -> int:
+	return {Image.FORMAT_L8: 8, Image.FORMAT_R8: 8, Image.FORMAT_RG8: 16, Image.FORMAT_RGBA8: 32, Image.FORMAT_RGB8: 24, Image.FORMAT_RH: 16, Image.FORMAT_RGH: 32, Image.FORMAT_RGBAH: 64, Image.FORMAT_RF: 32, Image.FORMAT_DXT1: 4, Image.FORMAT_RGTC_R: 4, Image.FORMAT_ETC2_RGB8: 4}.get(f, 8)

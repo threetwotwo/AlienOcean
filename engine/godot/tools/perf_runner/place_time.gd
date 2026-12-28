@@ -101,11 +101,13 @@ func _run() -> void:
 	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
 	if place: for n: String in PROGRAMS: ask["coral " + n] = [_program.bind(n), _program.bind("")]
 	if place: for n: String in SAND_PROGRAMS: ask["sand " + n] = [_sand.bind(place, n), _sand.bind(place, "")]
+	var places := root.find_children("*", "Node3D", true, false).filter(func(q): return q is ScenePlace)
+	if place and place.sand_split: ask["the sand's cut"] = [_sand_old.bind(places, true), _sand_old.bind(places, false)]      # "without" = as before it: saves less than nothing
 	var share := root.scaling_3d_scale; ask["a quarter of the pixels"] = fx.call(root, "scaling_3d_scale", share * 0.5, share)
 	if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT and Graphics.wanted() == "quality":      # what the smaller finished picture brings (Gary's pick B): this one saves less than nothing
 		ask["enlarged to every line"] = [func(): Graphics.picture_lines(root, 0); root.scaling_3d_scale = Graphics.QUALITY_SCALE, func(): Graphics.canvas(root, "quality"); root.scaling_3d_scale = share]
 	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys().filter(func(n): return not LIFE.has(n) and not n.begins_with("coral ") and not n.begins_with("sand ") and not n in ["her drawing", "glass_cut"]) + ["suit_room", "redraw"]
-	if a["--questions"] == "programs": names = ["corals"] + Array(PROGRAMS.keys()).map(func(n): return "coral " + n) + ["sand"] + Array(SAND_PROGRAMS.keys()).map(func(n): return "sand " + n)
+	if a["--questions"] == "programs": names = ["corals"] + Array(PROGRAMS.keys()).map(func(n): return "coral " + n) + ["sand", "the sand's cut"] + Array(SAND_PROGRAMS.keys()).map(func(n): return "sand " + n)
 	var secs := float(a["--secs"])
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
@@ -274,25 +276,32 @@ func _without(own: Shader, changes: Array, n: String) -> Shader:
 			c = c.replace(p[0], p[1])
 	var sh := Shader.new(); sh.code = c; return sh
 
-## The same for the sand (look/ground_surface.gdshader). "as plain sand" = without the rock, turf, crust and rubble that this one program can also draw
+## The same for the sand (look/ground_surface.gdshader), in the program each of its pieces wears here (GroundSplit)
 const SAND_PAINT := "ALBEDO = vec3(0.6, 0.5, 0.35); ROUGHNESS = 0.9;"
-const TYPE := "shader_type spatial;\n"
 const SAND_PROGRAMS := {
-	"as plain sand": [[TYPE, TYPE + "#define WS_SAND_ONLY\n"]],
-	"as plain far sand": [[TYPE, TYPE + "#define WS_SAND_ONLY\n#define WS_FAR\n"]],
 	"without its glints": [["if (jewel_k > 0.0 &&", "if (false &&"], ["G.glit = glit;", "G.glit = 0.0;"]],
 	"with plain sunlight": [["light", PLAIN]],
 	"with plain paint": [["fragment", SAND_PAINT]],
 	"with plain paint and sun": [["fragment", SAND_PAINT], ["light", PLAIN]],
 }
-func _sand(place: Node, n: String) -> void:
-	for q in place.find_children("Sand*", "MeshInstance3D", true, false):
-		var m_: ShaderMaterial = q.material_override as ShaderMaterial
-		if m_ == null or not "GroundBlend" in m_.shader.code: continue
-		if not _wore.has(m_): _wore[m_] = m_.shader
-		var key := str(_wore[m_].get_instance_id()) + "sand " + n
-		if n != "" and not _cut.has(key): _cut[key] = _without(_wore[m_], SAND_PROGRAMS[n], n)
-		_put(m_, _wore[m_] if n == "" else _cut[key])
+func _sand(place: ScenePlace, n: String) -> void:
+	for q: MeshInstance3D in place.find_children("*", "MeshInstance3D", true, false):
+		for m_ in [q.material_override] + range(q.get_surface_override_material_count()).map(q.get_surface_override_material):
+			if not m_ is ShaderMaterial or m_.shader == null or not ("GroundBlend" in m_.shader.code or _wore.has(m_)): continue
+			if not _wore.has(m_): _wore[m_] = m_.shader
+			var key := str(_wore[m_].get_instance_id()) + "sand " + n
+			if n != "" and not _cut.has(key): _cut[key] = _without(_wore[m_], SAND_PROGRAMS[n], n)
+			_put(m_, _wore[m_] if n == "" else _cut[key])
+
+## The sand as until 28 Dec 2026: its noise made anew for every pixel, in the one program of the whole ground
+func _sand_old(places: Array, old: bool) -> void:
+	GroundSplit.ON = not old
+	for p: ScenePlace in places:
+		if p.sand_split == null: continue
+		var had := {}
+		for q in p.sand_split.pieces: had[q[3]] = 1
+		for m_: ShaderMaterial in had: if p.sand_bake: m_.set_shader_parameter("sand_on", 0.0 if old else 1.0)
+		p.sand_split.same(); p.sand_split.pick()
 func _put(m_: ShaderMaterial, sh: Shader) -> void:      # (handed over by name, as ProgramFit does)
 	if m_.shader == sh: return
 	var had := {}; for u in m_.shader.get_shader_uniform_list(): had[u.name] = m_.get_shader_parameter(u.name)
