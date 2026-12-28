@@ -6,7 +6,7 @@
 ##   NOTICE  all stops, ears shoot up one after the other, eye wide, a small start back      TELL  round to her, ears beating, two hops, back to the fish
 ##   DART    gathers, ears laid back, a swift bow to the place, brakes with ears spread      HOLD  lids narrow, ears lean to it, the tips tremble
 ##   SCAN    his head goes with the light (atlas_scan_path.gd): along, up over it with his head on one side, back to its face and closer; an ear answers each turn      JOY  backs off, one whole roll with ears drawn in, flung wide to stop it
-##   SHOW    hands out; bent over the place between them, ears high, while his eye's rays form the fish there (cast 0 .. 1); then up to her, happy, a hop, ears bouncing
+##   SHOW    hands out; bent over the place between them, ears high, while his eye's rays form the fish there (cast 0 .. 1); then up to her, happy, a hop, ears bouncing; they watch it swim its lap, and he takes it home
 ## start(from, face, fish, her, place, show, ears): from = where he is, face = the way he looks; fish = {pos, head (unit), long (m)}; her = her eyes; place = where he scans from (clear water, atlas_mind.gd _place finds one); show = where he shows it to her
 ## step(dt, fish, her): both may move on   -> xform, blade[i] (up, back, degrees), bend[i], lids, eye (yaw, pitch, rad), arms, show_, scan (0 .. 1 along the fish, -1 = no light), cast (0 .. 1 how much of the fish of light his rays have formed, -1 = none yet), cast_at (where, world), beat and t (s in it)
 extends RefCounted
@@ -86,9 +86,13 @@ func _tick(fish: Dictionary, her: Vector3) -> void:
 			var calm := smoothstep(0.6, 2.2, t); var done := t - CAST_FROM - CAST_S; var proud := smoothstep(0.0, 0.25, done); var works := smoothstep(0.7, 1.2, t) * (1.0 - proud); var out := her - _show; out.y = 0.0; out = out.normalized()
 			cast_at = _show + out * 0.46 + Vector3.DOWN * 0.13; cast = clampf((t - CAST_FROM) / CAST_S, 0.0, 1.0) if t >= CAST_FROM else -1.0
 			goal = joy().lerp(_show, _bow(clampf(t / 1.1, 0.0, 1.0))) + Vector3(0.012 * Ears.wander(t * 1.1, 51.0), 0.022 * Ears.wander(t * 1.6, 52.0), 0.012 * Ears.wander(t * 1.0, 53.0)) * calm + (Vector3.UP * 0.05 - out * 0.03) * works + Vector3.UP * (0.085 * sin(PI * clampf(done / 0.30, 0.0, 1.0)) + 0.05 * sin(PI * clampf((done - 0.34) / 0.26, 0.0, 1.0)))
-			on = (show_look if show_look.is_finite() else cast_at) if t > 0.55 and done < 0.10 else her; w = 15.0; turn = 10.0; lean = 0.13 * Ears.wander(t * 2.3, 57.0) * works      # eye on his work, his head going a little to this side and that; then up to her: do you see it?
-			for i in 2: e[i] = Vector2(lerpf(48 + 14.0 * works * cast, 46, proud) + 21.0 * absf(sin(PI * 1.9 * done - 0.35 * i)) * proud * exp(-maxf(done, 0.0) * 0.55) + (5.0 * Ears.wander(t * 2.2, 54.0 + 3.0 * i) + 7.0 * pow(maxf(0.0, sin(t * 1.45 + 0.9 * i)), 8.0)) * calm + 5.0 * works * Ears.wander(t * 5.0, 58.0 + i), 4 - 10.0 * works + 4.0 * Ears.wander(t * 1.7, 61.0 + i) * calm)
-			ew = 20.0; ed = 0.6; tip = lerpf(8.0 * works, -28.0, proud); lid = Vector2(3, 4).lerp(Vector2(22, 26), proud)
+			# while it forms his head follows the place the rays are building, nose to tail; then up to her: do you see it? then both watch it swim its lap, a look at her, and he takes it home
+			var side := out.cross(Vector3.UP); var u2 := clampf((done - 0.85) / 2.8, 0.0, 1.0); var a2 := TAU * u2 * u2 * (3.0 - 2.0 * u2); var spot := cast_at + side * 0.12 * (1.0 - 2.0 * clampf(cast, 0.0, 1.0)) * works + (out * 0.10 * (1.0 - cos(a2)) + side * 0.20 * sin(a2) if done > 0.0 else Vector3.ZERO)
+			on = (show_look if show_look.is_finite() else spot) if t > 0.55 and (done < 0.10 or done > 1.35 and done < 3.35 or done > 4.0 and done < 5.5) else her; w = 15.0; turn = 10.0; lean = (0.16 * (1.0 - 2.0 * clampf(cast, 0.0, 1.0)) + 0.08 * Ears.wander(t * 2.3, 57.0)) * works + 0.10 * sin(a2)
+			var pulse := pow(maxf(0.0, sin(TAU * 1.15 * (t - CAST_FROM))), 3.0) * works      # joy he can hardly hold: his ears keep starting up while he works
+			lid = Vector2(3, 4).lerp(Vector2(22, 26), proud)
+			for i in 2: e[i] = Vector2(lerpf(42 + 16.0 * works * cast, 46, proud) + (13.0 if i == 0 else 8.0) * pulse + 21.0 * absf(sin(PI * 1.9 * done - 0.35 * i)) * proud * exp(-maxf(done, 0.0) * 0.55) + (5.0 * Ears.wander(t * 2.2, 54.0 + 3.0 * i) + 7.0 * pow(maxf(0.0, sin(t * 1.45 + 0.9 * i)), 8.0)) * calm + 5.0 * works * Ears.wander(t * 5.0, 58.0 + i), 4 - 10.0 * works + 4.0 * Ears.wander(t * 1.7, 61.0 + i) * calm)
+			ew = 20.0; ed = 0.6; tip = lerpf(8.0 * works + 10.0 * pulse, -28.0, proud)
 	arms = clampf(arms + (H / 1.2 if beat == SHOW or beat == JOY and t > 1.1 else -H / 0.8), 0.0, 1.0); show_ += ((1.0 if beat == SHOW else 0.0) - show_) * (1.0 - exp(-H / 0.25))
 	# where he is
 	var a := (goal - pos) * w * w - vel * 2.0 * damp * w; vel += a * H; pos += vel * H; push = a; spin += (5.0 + minf(5.5 * a.length(), 40.0) - spin) * (1.0 - exp(-H / 0.12))

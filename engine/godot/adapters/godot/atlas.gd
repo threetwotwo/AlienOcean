@@ -110,6 +110,7 @@ func pose(r: Rig) -> void:
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
 		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))
-	l.turn += 16.0 * mind.work * sin(t * 1.7); l.nod += 5.0 * mind.work * sin(t * 1.1); l.open += 7.0 * mind.work * sin(t * 2.3); h.turn += 10.0 * mind.show_ * sin(t * 1.9)      # careful hands, never quite still
+	var glad: float = mind.show_ if meets.find != null else 0.0      # a new species: his hands can't rest
+	l.turn += 16.0 * mind.work * sin(t * 1.7); l.nod += 5.0 * mind.work * sin(t * 1.1); l.open += 7.0 * mind.work * sin(t * 2.3); h.turn += 10.0 * mind.show_ * sin(t * 1.9); h.nod += 6.0 * glad * sin(t * 2.6); h.open += 9.0 * glad * maxf(0.0, sin(t * 3.1))      # careful hands, never quite still
 	r.arms(mind.arms, l, h)
 	r.turn("eye", Basis(Vector3.UP, mind.eye.x) * Basis(Vector3.RIGHT, mind.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))
