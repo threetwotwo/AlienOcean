@@ -26,7 +26,7 @@ func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; return false
 	if at >= 0:
 		var im := root.get_texture().get_image(); im.save_png("%s/%s__%s%s.png" % [_env("OUT", "user://"), shots[at][0], str(shots[at][1]).replace(":", "_"), "_%03d" % plays if _env("FILM", "") != "" else ""])
-		print("SKY ", shots[at], " ", Time.get_ticks_msec() / 1000, " s, sun ", snappedf(wr.state.sun.elev, .1), " deg, sky ", snappedf(wr.state.skylux, .0001), " lux, exposure ", wr.exposure)
+		print("SKY ", shots[at], " ", Time.get_ticks_msec() / 1000, " s, sun ", snappedf(wr.state.sun.elev, .1), " deg, sky ", snappedf(wr.state.skylux, .0001), " lux, exposure ", wr.exposure, ", sun in the water ", RenderingServer.global_shader_parameter_get("water_sun_in"), ", sky in the water ", RenderingServer.global_shader_parameter_get("water_sky_hue"), ", the mood's own sky ", wr.sky_map.hue if wr.sky_map else Vector3.ONE)
 		plays += 1
 		if _env("FILM", "") != "" and plays < int(_env("FILM", "60")):
 			for i in int(_env("FAST", "6")) - 1: if wr.sky_map: wr.sky_map.step(_d)

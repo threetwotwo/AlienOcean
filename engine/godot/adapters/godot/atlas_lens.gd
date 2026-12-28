@@ -9,6 +9,7 @@ extends Node
 const FAR := 400.0      # m, as hers: nearer, and the water's surface ends in a hard line at the horizon
 const SUN_LAYER := 12      # only this camera sees its sun: not the eye's, the mirror's or the floor map's (else all they see is lit twice while his picture is up)
 
+static var looks: Camera3D = null      # his eye while his picture is drawn: it sees the same water quad as hers (HazeProgram)
 var k := 0.0; var drawn := 0      # how much of the screen is his; pictures drawn so far
 var _vp: SubViewport; var _cam: Camera3D; var _sun: DirectionalLight3D; var _world = null
 
@@ -31,7 +32,7 @@ func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
 		if _sun.visible and _since > 0.1: _off()
 		return
 	if _since < 1.0 / RATE - 0.001 or Engine.get_process_frames() - _frame < 2: return
-	_since = 0.0; _frame = Engine.get_process_frames(); _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide); _reef(feed.wide); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
+	_since = 0.0; _frame = Engine.get_process_frames(); looks = _cam; _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide); _reef(feed.wide); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
 ## What stands round him is chosen for him: the reef's corals for his place, the sand in pieces (SandTiles reads `at`), no spray.
 static var at := Vector3.INF
@@ -46,6 +47,7 @@ static var LOD := 5.0           # pixels a mesh with levels of its own may be of
 
 func _exit_tree() -> void: at = Vector3.INF; for e in _reefs: e.shut()
 func _off() -> void:
+	if looks == _cam: looks = null
 	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 ## A camera's physical exposure also owns its angle and its near and far ends, and overrides the camera's own: so his exposure is a copy of the eye's, never the same object (else he saw through

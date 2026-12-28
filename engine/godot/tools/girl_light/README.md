@@ -59,6 +59,36 @@ What it found and where it was cured: arms, hands and legs in the padding = the 
 Looked at close: torn end of the knitted cuffs, crumbs in the armpit, the old skirt's shadow on the trousers = the film model's cloth is crumpled there and the simplifier tears it. `sew.py` (called by low.py) lays a smooth web in the armpit and between the trouser legs, makes new closed cuffs that lie on her wrist, and gives the trousers plain cloth.
 Not faults: the crease in the armpit, at the elbow and behind the knee; hair that touches cups, collar or straps; hair roots.
 
+## The bones in her palm (28 Dec 2026, Gary: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile. She wants to touch")
+`hands.py` puts four bones into each palm, `palm_index`, `palm_middle`, `palm_ring`, `palm_pinky` (`_l`, `_r`): each stands 16 mm before her wrist and ends at its finger's knuckle. `girl_bind.json` "palm" says how far each
+closes when the hand cups whole (CUP: 4, 3, 8 and 14 degrees about its x; -1/4 of it = opened flat). Whoever moves the fingers writes them into the bones like any other (`bones["palm_ring_l"]`, in the world) and carries that
+finger's three joints along; left out they go with the hand and she looks as before (measured: 0.00 mm at rest, 0.15 mm with bent fingers). A hand that holds something lays its palm back as every grip was tried (`arm_hold.gd`, test N20).
+The first finger joints were bent from 15 degrees back to 60 closed: no triangle folds or shrinks under a tenth. Evened over a finger's width (60 rounds): with a hard change from ray to ray a ditch ran down the back of the hand.
+
+## Her finer suit (28 Dec 2026, Gary: "Only the suit"; "Check shoulder area seems a bit broken"; "Shoulder armpit neck cheeks need to be cleaner"; "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
+`suit_fine/`: SRC = a folder with girl.glb, girl_bind.json, girl_suit_color.png and girl_suit_relief.png of before (light_r14). Two and a half minutes, about 6 GB:
+`python shoulder.py R14/girl.glb SRC/girl.glb`, then `GIRL=SRC/ python make.py OUT` (needs numba) writes girl.glb and the two sheets girl_suit_fine_color.png and _relief.png (4096). hands.py is not needed after it.
+- `shoulder.py`: cloth goes over from trunk to sleeve in one even slope, 8.5 cm to each side of the seam under the arm and 5 on top, and is laid smooth in ten arm positions at once (`shoulder_poses.npz`, from tools/girl_clip_dump.gd). Before, it went over within 2 cm of
+  crumpled cloth and stood up as spikes when she reached. Near the seam the two nets of the moving cloth let go of it.
+- `top.py`: gusset() = the knitted panel under each arm; its ribs are lines of that same slope, so reaching pulls them apart like a bellows. patch() = the white patches' edge, read from the paint and smoothed. cloth() = sewn lines and gathers. `legs.py` folds, knees, gaiters.
+  `boots.py`. `body.py` normals, soles, sunk seams, and specks: crumbs that lie on the sheet under another part's paint take the paint of the cloth nearest to them. `sheet.py` = every texel's place on her body.
+- `pieces.png`, which part a texel is of: 0 suit, 1 jacket, 2 hem, 3 cord, 4 belt, 5 6 straps, 7 8 cuffs, 9 collar, 10 to 13 wrist rings and lines, 14 patch, 15 16 pocket and button, 17 18 soles, 19 to 41 headgear, 42 cord.
+- Her sheets are read with their smaller copies (girl_model.gd `_tex`): Godot reads a picture without them, and stitches glittered from two metres on. The suit's two and all relief sheets are packed for the card: 33 MB for both at 4096, as much as at 2048 before.
+- Tried and left: laying the cloth again with more pull where it still doubles over. The crease only moves; under a hanging arm there is one in every jacket.
+- Clipping, millimetres of cut that show in a pose, before and after: swimming 1355 and 1255, jumping 1945 and 1804.
+
+## Her finish (28 Dec 2026, Gary: "Girl lighting still looks flat", "Basically like a fish coat layer that address the plastic look", "On her skin. Face and hands mostly")
+Values and switch: `adapters/godot/girl_model.gd` FINISH (in the game since 28 Dec 2026, Gary: "2: Softly painted", "Hazel green"; AO_GIRL_FINISH=0 = without). Sheets, half a minute each, about 3 GB of memory, never beside a running garden:
+`python skin_paint.py skin OUT stroke=1 mix=0 paint=0 body=0 cover=3.5 coat=.62 cloud=.35 L=1.7 W=2.1 small=.12 col=.3 soft=2.2`, `python skin_paint.py hands OUT stroke=1 mix=0 paint=0 body=0 cover=4 coat=.55 L=1.7 W=2.0 small=.15 col=.9 soft=2.2`,
+then `python skin_calm.py skin OUT_coat.png girl_skin_coat.png` (hands alike) and `python iris.py girl_iris.png`. OUT_color.png is the new skin colour, its relief sheet is not used.
+- `skin_coat.py`: blood, a yellow layer and cool thin skin under the artist's paint, in uneven clouds; the mean colour stays. `skin_paint.py`: brush strokes laid on her body at rest, so no seam cuts one. The coat sheet: red = how moist, blue = how a stroke
+  pushes the edge of a plane, green = under a half how much of the planes, over a half thin skin (`skin_calm.py`).
+- Why she looked flat: so much light falls on her in the garden that suit and skin lie at the top of the film's curve, where every form is one colour. Cured by a lower paint level, less light back from the sand, a steeper fall of the sun, own colour deeper in folds and a soft
+  light from the side the sun stands on (`her_right`), not by more contrast.
+- Mistakes made once: strokes in the normals = scratchy skin; a painter's shade in the colour = dirt round the mouth; planes near mouth and brows = a bruise; blue whites of the eyes = the water's light uncorrected (`white_k`); values found on a bench showed nothing in the garden; clouds and strokes in the colour (cloud 1.2, col 1.0) and hard planes (.9) look fine in clear water and like smears on neck and cheeks in deep blue water, so look there too (bench with `LIGHT=`, words `sun 8`, `still 1`).
+- See it: `tools/girl_finish_bench.gd` (alone, seconds) and `tools/girl_finish_lab.gd` (in the garden, frozen; about 30 GB of memory with all corals), both read words from a file (`girl_finish_words.gd`).
+- Weight on the M1 (tools/m1_weight): suit and skin 6,839 -> 7,278 instructions, hair 6,540 -> 6,639, eye 6,350 -> 6,682.
+
 ## Her hair (apart from all that, one minute)
 `python locks.py OUT.npz /tmp/girl_hair.raw`, then `godot --headless --path . -s res://tools/girl_hair_build.gd -- /tmp/girl_hair.raw`.
 - Built from behind first, because that is what the player sees: 71 closed locks combed from a whorl on her crown to the base of her neck, each of two to five strands with points of their own, over one combed cap. No cards, no loose hairs, no alpha. Every hank is one line of the tables in `grow()`: angle, how low, width, sweep, turn at the end.

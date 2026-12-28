@@ -132,8 +132,8 @@ var _lens_now := Vector4.ZERO
 func _lens(turn: Basis) -> void:
 	var c := body.global_position; var eye := get_viewport().get_camera_3d() if is_inside_tree() else null; var now := Vector4(c.x, c.y, c.z, WINDOW) if eye != null and visible and not mats.is_empty() and eye.global_position.distance_to(c) < LENS_FAR else Vector4.ZERO
 	if now.w > 0.0: var a := atan2(-turn.x.z, turn.x.x); RenderingServer.global_shader_parameter_set("ship_lens_way", Vector4(cos(a), sin(a), BEND, WAVE))
-	if now != _lens_now: _lens_now = now; RenderingServer.global_shader_parameter_set("ship_lens", now)
-func _exit_tree() -> void: if _lens_now.w > 0.0: RenderingServer.global_shader_parameter_set("ship_lens", Vector4.ZERO)
+	if now != _lens_now: _lens_now = now; HazeProgram.ball = now; RenderingServer.global_shader_parameter_set("ship_lens", now)
+func _exit_tree() -> void: if _lens_now.w > 0.0: HazeProgram.ball = Vector4.ZERO; RenderingServer.global_shader_parameter_set("ship_lens", Vector4.ZERO)
 func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < WINDOW - 0.085 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()

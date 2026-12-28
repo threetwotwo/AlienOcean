@@ -145,6 +145,26 @@ def along(P,S):
         out[f]=dict(t=t_,L=L,r=best,a=ang,s=la)
     return out
 BN=['hand','lowerarm_tw3']+['%s_0%d'%(f,j) for f in FN for j in (1,2,3)]
+# ---- the bones in her palm (Gary, 28 Dec 2026: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile"): one behind each finger, from the row of small bones at her wrist to that finger's
+# knuckle. A real palm is no board: the two on the little finger's side swing most, so the hand can cup water, lie round a stone and open softly. At rest they do nothing: the hand looks as it did without them.
+PALM_ON=(14.,50.)      # mm from the wrist: where the palm begins to follow them, and where it follows whole
+PALM_AT=(16.,.55)      # mm from the wrist where they turn, and how close to each other they stand there (share of the knuckles' distance)
+CUP=dict(index=4.,middle=3.,ring=8.,pinky=14.)      # deg: how far each one closes when the hand cups whole; opened flat -1/4 of it
+PN=['palm_'+f for f in FN[:4]]
+def palm_joint(J,i): k=J[i,0]; return np.array([PALM_AT[0],J[1,0,1]+(k[1]-J[1,0,1])*PALM_AT[1],k[2]*.6])
+def palm_frames(J):
+    B=backs(J); o={}
+    for i,f in enumerate(FN[:4]): a=palm_joint(J,i); d=u(J[i,0]-a); up=u(B[f]-d*(B[f]@d)); y,z=d@M_,-up@M_; o['palm_'+f]=(a@M_,np.stack([np.cross(y,z),y,z]))
+    return o
+def palm_share(P,T,J,W):
+    """what the hand's own bone gives to the four of the palm: soft from ray to ray, so the palm bends as one skin"""
+    k=J[:4,0]; a=np.stack([palm_joint(J,i) for i in range(4)]); t=np.clip((P[:,:1]-a[:,0])/(k[:,0]-a[:,0]),-.2,1.25); y=a[:,1]+(k[:,1]-a[:,1])*t; s=np.sign(y[:,3]-y[:,0]); d=(P[:,1:2]-y)*s[:,None]      # across, from the index finger to the little finger
+    m=np.zeros((len(P),4)); w_=(y[:,1:]-y[:,:-1])*s[:,None]
+    for i in range(3): q=np.clip(d[:,i]/w_[:,i],0,1); in_=(d[:,i]>=0)&(d[:,i+1]<0); m[in_,i]=1-q[in_]; m[in_,i+1]=q[in_]
+    m[d[:,0]<0,0]=1; m[d[:,3]>=0,3]=1; h=ss(*PALM_ON,P[:,0]); m=np.c_[1-h,m*h[:,None]]; A=lap(T,len(P))
+    for _ in range(60): m=.5*m+.5*(A@m)      # evened over a finger's width: from ray to ray in one bow, no ditch between two of them
+    m*=W[:,:1]; return np.c_[m[:,:1],W[:,1:],m[:,1:]]
+
 def weights(P,T,S,Q,fa):
     D=along(P,S); W=np.zeros((len(P),len(BN))); four=FN[:4]; r=np.stack([D[f]['r'] for f in four]); m=np.exp(-(r/7.)**2+(r.min(0)/7.)**2); m/=m.sum(0)
     for i,f in enumerate(four):
@@ -212,7 +232,7 @@ def main():
     P,T,J,W,E,(o,R,fa)=her_hand(bind); S=dict(zip(FN,J)); Q=P@M_; NQ=normals(Q,T); print('her hand',len(P),'points',round(time.time()-T0,1),'s')
     # her own skin colour, from the hands she had (a palm is lighter and pinker)
     old='/girl_skin_color.png'; base,palm=[np.array(q) for q in bind.get('hand_skin',[0,0])]
-    M={m['name']:m for m in js['meshes']}; IX=[js['nodes'][i]['name'] for i in js['skins'][0]['joints']]
+    M={m['name']:m for m in js['meshes']}; IX=[js['nodes'][i]['name'] for i in js['skins'][0]['joints']]; more=[b+'_'+sd for b in PN for sd in 'lr' if b+'_'+sd not in IX]; IX+=more
     if 'hand_skin' not in bind:
         pr=M['girl_skin_LOD0']['primitives'][0]['attributes']; V=get(pr['POSITION']).astype(float); N=get(pr['NORMAL']); uv=get(pr['TEXCOORD_0']); im=np.asarray(Image.open(IN+old).convert('RGB'))/255.; k=np.flatnonzero((V[:,0]<-.2)&(((V-o)@R[1])>.03)); c=im[np.clip((uv[k,1]*im.shape[0]).astype(int),0,im.shape[0]-1),np.clip((uv[k,0]*im.shape[1]).astype(int),0,im.shape[1]-1)]; c=np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); d=N[k]@R[2]; base,palm=np.median(c[d>.6],0),np.median(c[d<-.6],0); bind['hand_skin']=[base.round(4).tolist(),palm.round(4).tolist()]
     palm=palm*np.array([1.05,1.12,1.13])
@@ -254,17 +274,18 @@ def main():
         keep.append((m,at_,tr,tg_))
     lines=np.clip((W[:,[k for k,b in enumerate(BN) if b in('hand','thumb_01')]].sum(1)-.5)/.4,0,1)*ss(.1,-.35,NQ[:,2]); dP=ball(P,T,J,W)@M_; dN=normals(Q+dP,T); dN=dN*np.sign((dN*NQ).sum(1))[:,None]-NQ; dN[np.linalg.norm(dN,axis=1)<.004]=0; print('ball of the thumb: %.1f mm at most, %d points'%(np.linalg.norm(dP,axis=1).max(),(np.abs(dP).max(1)>0).sum()))
     side={'l':(o,R)}; h=B['hand_r']; side['r']=(np.array(h['o']),np.stack([np.array(h[k]) for k in 'xyz']))
+    WP=palm_share(P,T,J,W)
     for name,s_,tr,uv_,gl in parts:
         a={k:[] for k in ('POSITION','NORMAL','TANGENT','TEXCOORD_0','COLOR_0','JOINTS_0','WEIGHTS_0')}; TT=[]; n=0; bl=[[np.zeros((2*len(s_),3)) for _ in 'pn'] for _ in 'lr']
         for sd in 'lr':
-            mir=np.array([1. if sd=='l' else -1.,1,1]); p=((Q[s_]/1000)@R+o)*mir; nn_=(NQ[s_]@R)*mir; bl['lr'.index(sd)][0][n:n+len(s_)]=((dP[s_]/1000)@R)*mir; bl['lr'.index(sd)][1][n:n+len(s_)]=(dN[s_]@R)*mir; a['POSITION'].append(p); a['NORMAL'].append(nn_); idx=[IX.index(b+'_'+sd) for b in BN]; k=np.argsort(-W[s_],1)[:,:4]; ww=np.take_along_axis(W[s_],k,1); ww/=ww.sum(1)[:,None]; ww=np.floor(ww*65535+.5); ww[:,0]+=65535-ww.sum(1); jj=np.array(idx)[k]; jj[ww==0]=0; a['JOINTS_0'].append(jj.astype(np.uint8)); a['WEIGHTS_0'].append(ww.astype(np.uint16))
+            mir=np.array([1. if sd=='l' else -1.,1,1]); p=((Q[s_]/1000)@R+o)*mir; nn_=(NQ[s_]@R)*mir; bl['lr'.index(sd)][0][n:n+len(s_)]=((dP[s_]/1000)@R)*mir; bl['lr'.index(sd)][1][n:n+len(s_)]=(dN[s_]@R)*mir; a['POSITION'].append(p); a['NORMAL'].append(nn_); idx=[IX.index(b+'_'+sd) for b in BN+PN]; k=np.argsort(-WP[s_],1)[:,:4]; ww=np.take_along_axis(WP[s_],k,1); ww/=ww.sum(1)[:,None]; ww=np.floor(ww*65535+.5); ww[:,0]+=65535-ww.sum(1); jj=np.array(idx)[k]; jj[ww==0]=0; a['JOINTS_0'].append(jj.astype(np.uint8)); a['WEIGHTS_0'].append(ww.astype(np.uint16))
             if uv_ is not None: a['TEXCOORD_0'].append(uv_); a['TANGENT'].append(np.c_[(TU@R)*mir,hand*(1 if sd=='l' else -1)]); c=np.zeros((len(s_),4)); c[:,0]=.55*gl[s_]; c[:,3]=.5+(.5 if sd=='l' else -.5)*lines[s_]      # alpha: where the palm's painted lines go flat while she holds something (look/girl_light.gdshader shut)
             else: c=np.c_[np.sqrt(np.clip(hC[s_],0,1)),np.ones(len(s_))]
             a['COLOR_0'].append((c*255+.5).astype(np.uint8)); TT.append((tr if sd=='l' else tr[:,[0,2,1]])+n); n+=len(s_)
         a={k:np.concatenate(v) for k,v in a.items() if v}; tr=np.concatenate(TT); us=np.unique(tr); rr=np.full(n,-1); rr[us]=np.arange(len(us)); tr=rr[tr]; a={k:(v[us].astype(np.float32) if v.dtype==float else v[us]) for k,v in a.items()}; sh=[[x[us].astype(np.float32) for x in b] for b in bl] if uv_ is not None else []; keep.append((dict(name=name,weights=[0.,0.],extras=dict(targetNames=['ball_l','ball_r'])),a,tr,sh)); print(name,len(tr),'triangles',len(us),'points')
-    gm=[]; nodes=[n for n in js['nodes'] if 'mesh' not in n]; bones=len(js['skins'][0]['joints'])
-    ibm=np.array(get(js['skins'][0]['inverseBindMatrices'])).reshape(-1,16); new=[]; at_n={n['name']:n for n in nodes}
-    for b,(p,A) in frames(J).items():      # her finger bones go where this hand's joints are
+    gm=[]; nodes=[n for n in js['nodes'] if 'mesh' not in n]; bones=len(js['skins'][0]['joints']); rig_=next(n for n in nodes if n['name']=='girl_rig'); joints=js['skins'][0]['joints']+[len(nodes)+i for i in range(len(more))]; rig_['children']=rig_['children']+joints[bones:]; nodes+=[dict(name=b) for b in more]
+    ibm=np.r_[np.array(get(js['skins'][0]['inverseBindMatrices'])).reshape(-1,16),np.zeros((len(more),16),np.float32)]; new=[]; at_n={n['name']:n for n in nodes}
+    for b,(p,A) in {**frames(J),**palm_frames(J)}.items():      # her finger bones go where this hand's joints are
         for sd in 'lr': m=np.array([1. if sd=='l' else -1.,1,1]); q=((p/1000)@R+o)*m; X=(A@R)*m; X[0]*=m[0]; B[b+'_'+sd]=dict(o=q.round(6).tolist(),x=X[0].round(6).tolist(),y=X[1].round(6).tolist(),z=X[2].round(6).tolist()); Z=np.eye(4); Z[:3,:3]=X; Z[3,:3]=q; at_n[b+'_'+sd]['matrix']=Z.ravel().tolist(); ibm[IX.index(b+'_'+sd)]=np.linalg.inv(Z).ravel()
     for m,a,tr,tg_ in keep:
         d={k:w.put(v.astype('<f4') if v.dtype.kind=='f' else v,34962,norm=k in('COLOR_0','WEIGHTS_0') and v.dtype.kind!='f',mm=k=='POSITION') for k,v in a.items()}; pr=dict(attributes=d,indices=w.put(tr.astype('<u4').reshape(-1),34963)); q=dict(name=m['name'],primitives=[pr])
@@ -272,11 +293,11 @@ def main():
         gm.append(q); nd=dict(name=m['name'],mesh=len(gm)-1)
         if 'JOINTS_0' in a: nd['skin']=0
         new.append(nd)
-    ib=w.put(ibm.astype('<f4')); rig=[i for i,n in enumerate(nodes) if n['name']=='girl_rig'][0]; js2=dict(asset=js['asset'],scene=0,scenes=[dict(nodes=[rig]+list(range(len(nodes),len(nodes)+len(new))))],nodes=nodes+new,meshes=gm,skins=[dict(joints=js['skins'][0]['joints'],inverseBindMatrices=ib,skeleton=rig)],accessors=w.a,bufferViews=w.v,buffers=[dict(byteLength=len(w.b))])
+    ib=w.put(ibm.astype('<f4')); rig=[i for i,n in enumerate(nodes) if n['name']=='girl_rig'][0]; js2=dict(asset=js['asset'],scene=0,scenes=[dict(nodes=[rig]+list(range(len(nodes),len(nodes)+len(new))))],nodes=nodes+new,meshes=gm,skins=[dict(joints=joints,inverseBindMatrices=ib,skeleton=rig)],accessors=w.a,bufferViews=w.v,buffers=[dict(byteLength=len(w.b))])
     assert [nodes[i]['name'] for i in js2['skins'][0]['joints']]==IX
     j_=json.dumps(js2,separators=(',',':')).encode(); j_+=b' '*(-len(j_)%4); w.b+=b'\0'*(-len(w.b)%4); open(OUT+'/girl.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j_)+len(w.b))+struct.pack('<I4s',len(j_),b'JSON')+j_+struct.pack('<I4s',len(w.b),b'BIN\0')+w.b)
     G,palm_=grip_record(P,T,J,W); c=her_hand(bind,1); G['thumb']['web']=thumb_skin(c[0],c[1],c[3])      # on the plainer net: its places are the ones every grip was tried with
-    bind.update(hand=G,palm_skin=palm_,hand_rig=rig_record(G,J),hand_ball=ball_way(J)); bind.pop('hand_scale',None)
+    bind.update(hand=G,palm_skin=palm_,hand_rig=rig_record(G,J),hand_ball=ball_way(J),palm=dict(about='the bones in her palm, inside of the hand and before the first finger joints; cup: degrees each one closes about its x when the hand cups whole',bones=[b+'_'+sd for sd in 'lr' for b in PN],cup=CUP)); bind.pop('hand_scale',None)
     for s_ in 'lr': bind['room']['balls']['hand_'+s_]=[[*((np.array(q[:3])@R+o)*np.array([1. if s_=='l' else -1.,1,1])).round(4).tolist(),round(float(q[3]),4)] for q in balls(P,J)]
     json.dump(bind,open(OUT+'/girl_bind.json','w'),separators=(',',':')); print('done',round(time.time()-T0,1),'s')
 if __name__=='__main__': main()

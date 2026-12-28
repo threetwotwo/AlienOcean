@@ -7,6 +7,8 @@
 ##   PS8 on a fine screen the picture is drawn at its share, with mesh detail for the pixels drawn
 ##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
 ##   PS10 corals far off have their short program (ReefCell.far_program)
+##   PS13 the haze is drawn by its shortest program (HazeProgram)
+##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
 extends SceneTree
 
@@ -94,10 +96,30 @@ func _run() -> void:
 	var cells := root.find_children("*", "ReefCell", true, false).filter(func(c): return range(c._fine_m.size()).any(func(k): return is_finite(c._fine_m[k].x) and k < c._eye_rows.size() and not c._eye_rows[k].is_empty()))      # (whose corals she sees: the moss on the way out is hidden from here)
 	var short := cells.filter(func(c): return c._far_worn.has(1)).size()
 	_say("PS10", short == cells.size() and short > 0, "%d of %d cells in view have corals in the short program" % [short, cells.size()])
+	# the kept sun shade
+	var ks: KeptShade = w.kept_shade; if not ks.scenario.is_valid(): ks.scenario = RenderingServer.scenario_create()
+	if ks._known.is_empty(): ks._gather()
+	while not ks._jobs.is_empty(): ks._work()
+	var unknown := {}; var mover := 1 << (SeaFloorMap.MOVER_LAYER - 1)
+	for q: GeometryInstance3D in all:
+		if q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and q.is_visible_in_tree() and q.layers & mover == 0 and w.light.shadow_caster_mask & q.layers and not ks._known.has(q.get_instance_id()): var who := String(root.get_path_to(q)); unknown[who.left(90)] = q.layers
+	_say("PS11", unknown.is_empty() and ks.casters > 1000, "%d kept, %d sway; throw but are not known: %d %s" % [ks.casters, ks.sways, unknown.size(), str(unknown).left(900)])
+	var deaf := {}
+	for q: GeometryInstance3D in all:
+		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
+	_say("PS12", deaf.is_empty(), "lit by the sun without asking for the kept shade: %s" % str(deaf).left(900))
+	_say("PS13", w.haze.now == HazeProgram.OPEN, "the haze over her picture is its shortest program: %d (0 = the whole one)" % w.haze.now)
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
 	print("PLACE_SPEED %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))
+
+static func _deaf(x: Material) -> String:
+	if x is BaseMaterial3D: return "" if x.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or x.disable_receive_shadows else "StandardMaterial3D"
+	if not x is ShaderMaterial or x.shader == null: return ""
+	var c: String = x.shader.code; if "unshaded" in c or "shadows_disabled" in c or not "shader_type spatial" in c or "SUN_ATT(" in c: return ""
+	for inc in ["creature_light", "plain_body_light", "plain_light"]: if inc in c: return ""
+	return (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file() if x.shader.resource_path != "" or x.shader.has_meta("made_from") else c.left(60)
 
 static func _bits(f: int) -> int:
 	return {Image.FORMAT_L8: 8, Image.FORMAT_R8: 8, Image.FORMAT_RG8: 16, Image.FORMAT_RGBA8: 32, Image.FORMAT_RGB8: 24, Image.FORMAT_RH: 16, Image.FORMAT_RGH: 32, Image.FORMAT_RGBAH: 64, Image.FORMAT_RF: 32, Image.FORMAT_DXT1: 4, Image.FORMAT_RGTC_R: 4, Image.FORMAT_ETC2_RGB8: 4}.get(f, 8)

@@ -88,14 +88,14 @@ void fragment() {
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
 	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	float at = LIGHT_IS_DIRECTIONAL ? mix(ATTENUATION, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : ATTENUATION; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
+	float at = LIGHT_IS_DIRECTIONAL ? mix(sun_att, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : sun_att; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
 	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
@@ -103,5 +103,5 @@ void light() {
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * lk;
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	f = mix(f, 0.45, v_metal); SPECULAR_LIGHT += v_shine * sun_k * mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+	f = mix(f, 0.45, v_metal); SPECULAR_LIGHT += v_shine * sun_k * mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
 }

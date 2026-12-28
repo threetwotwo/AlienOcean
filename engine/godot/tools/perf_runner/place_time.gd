@@ -81,9 +81,11 @@ func _run() -> void:
 	var w := g.world_root; var place: ScenePlace = null
 	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and not q.part: place = q      # (what stands beside it, way_out.json, is no garden of its own)
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
-	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
+	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true), "short_haze": [func(): HazeProgram.ON = false, func(): HazeProgram.ON = true], "kept_shade": [      # "without" = with the kept shade in place of Godot's map: saves what it brings
+		func(): KeptShade.ON = true, func(): KeptShade.ON = false],
 		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),
 		"spray_hidden": [func(): SeaSpray.UNDER = false, func(): SeaSpray.UNDER = true], "sand_tiles": [func(): SandTiles.on = false, func(): SandTiles.on = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
+	if g.touch: ask["a splash that never ends"] = [_splash.bind(true), _splash.bind(false)]      # "without" = with it: saves less than nothing. Splash and wake (AO_SEA_TOUCH), which sleeps while nothing touches the water
 	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
 	if a["--water"] != "":      # other settings of this level's water than its record has: all programs are built anew with their numbers, once
 		var by: Object = instance_from_id(WorldRoot.level_water.by); var now_ := WorldRoot.level_water.duplicate(); for k in ["by", "id"]: now_.erase(k)
@@ -271,6 +273,14 @@ const PROGRAMS := {
 }
 var _wore := {}      # material -> its own program
 var _cut := {}       # its program and the part's name -> the program without it
+## A ball of 25 cm that leaps out of the water and falls in again over her, all the time: the splash and wake at work
+class Leaper extends Node:
+	var of: SeaTouch; var at := Vector3.ZERO; var t := 0.0
+	func _process(dt: float) -> void: dt = minf(dt, 0.05); t += dt; of.move("leaper", PackedVector3Array([at + Vector3(sin(t) * 0.5, 0.5 * sin(t * 6.0), 0)]), PackedFloat32Array([0.25]), PackedFloat32Array([0.065]), dt, of.t_ + dt, of.level_at); of.tick(dt, of.t_ + dt)
+var _leaper: Leaper
+func _splash(on: bool) -> void:
+	if on: _leaper = Leaper.new(); _leaper.of = g.touch; _leaper.at = Vector3(stand_.x, g.touch.level_at(stand_.x, stand_.z), stand_.z); root.add_child(_leaper)
+	elif _leaper: _leaper.queue_free(); _leaper = null; g.touch.gone("leaper"); g.touch.until = -INF
 func _soft_moving(on: bool) -> void:
 	for kind in SoftLife._mats: for m: ShaderMaterial in SoftLife._mats[kind]: m.shader = SoftLife.program(on or SoftLife.KINDS[kind].has("pulse"))
 func _far_corals(cell: ReefCell, on: bool) -> void: ReefCell.far_program = on; cell._wear_far(true)
@@ -329,6 +339,8 @@ func _put(m_: ShaderMaterial, sh: Shader) -> void:      # (handed over by name, 
 
 ## until no new program has been asked for in half a second
 func _built() -> void:
+	var ks: KeptShade = g.world_root.kept_shade; var most := Time.get_ticks_msec() + 15000
+	while KeptShade.ON and Time.get_ticks_msec() < most and (not ks.on or not ks._next().is_empty()): _aim(); await process_frame
 	var last := -1; var still := Time.get_ticks_msec(); var end := still + (15000 if not count else 0)
 	while Time.get_ticks_msec() < end and Time.get_ticks_msec() - still < 500:
 		var n: int = SlowNotes.KINDS.reduce(func(s, k): return s + RenderingServer.get_rendering_info(k), 0)

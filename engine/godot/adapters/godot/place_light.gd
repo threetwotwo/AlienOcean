@@ -13,6 +13,7 @@ var ref := Vector3.ONE      # open sand's light when it was worked out, nits
 ## A level's light may say it too ("water": {"deep"}), and each room its own.
 var deep := 0.0
 
+static var on := false      # a place's own grid is what the shaders read now (WorldRoot.place_light)
 static func from(path: String) -> PlaceLight:
 	if not ResourceLoader.exists(path): push_warning("no light for this place: " + path + " (tools/fetch_assets.py)"); return null
 	var p := PlaceLight.new(); p.grid = load(path); return p
@@ -32,4 +33,4 @@ static func _volume(b: PackedByteArray, w: int, h: int, d: int) -> ImageTexture3
 func step(sand: Vector3, rs := RenderingServer) -> void:
 	var k := sand / ref.max(Vector3.ONE * 1e-6); rs.global_shader_parameter_set("reef_light_k", Vector4(k.x, k.y, k.z, WorldRoot.of_level("deep", deep)))
 
-static func off(rs := RenderingServer) -> void: rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, -1)); rs.global_shader_parameter_set("reef_light_org", Vector4.ZERO)
+static func off(rs := RenderingServer) -> void: on = false; rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, -1)); rs.global_shader_parameter_set("reef_light_org", Vector4.ZERO)

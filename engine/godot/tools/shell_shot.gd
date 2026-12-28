@@ -1,9 +1,9 @@
 ## Shell shot 0.1.0: a shell animal (fish/shell_animal.gd) at arm's length in the game's own water on a pale slab, a picture per camera or a run of frames.
 ## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round, WALK=side: to and fro sideways, as crabs do   WHO=folder in assets/creatures   PAIR=1   TAG
-## LIVE=file: stays open; when that file appears it takes the next order from it, KEY=value lines (CAMS, OUT, MOOD, WALK, PAIR, FRAMES, WHO, FOVLESS), reads mesh and scripts afresh, and removes it; QUIT=1 ends it
+## LIVE=file: stays open; when that file appears it takes the next order from it, KEY=value lines (CAMS, OUT, KIND, TAG, MOOD, WALK, PAIR, FRAMES, WHO, FOVLESS), reads mesh and scripts afresh, and removes it; QUIT=1 ends it
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_shot.gd
 extends SceneTree
-const AT := {"side": [Vector3(-1, 0.22, -0.05), 0.31], "q": [Vector3(-0.75, 0.35, -0.8), 0.31], "front": [Vector3(-0.2, 0.22, -1), 0.27], "face": [Vector3(-0.5, 0.25, -0.9), 0.24], "back": [Vector3(-0.6, 0.4, 0.8), 0.31], "top": [Vector3(-0.15, 1, -0.3), 0.42], "low": [Vector3(-0.8, 0.02, -0.7), 0.40], "meet": [Vector3(-0.7, 0.5, -0.8), 1.2], "far": [Vector3(-0.7, 0.5, -0.8), 3.0]}      # way to the eye, metres off
+const AT := {"side": [Vector3(-1, 0.22, -0.05), 0.31], "q": [Vector3(-0.75, 0.35, -0.8), 0.31], "front": [Vector3(-0.2, 0.22, -1), 0.27], "face": [Vector3(-0.5, 0.25, -0.9), 0.24], "back": [Vector3(-0.6, 0.4, 0.8), 0.31], "top": [Vector3(-0.15, 1, -0.3), 0.42], "low": [Vector3(-0.8, 0.02, -0.7), 0.40], "meet": [Vector3(-0.7, 0.5, -0.8), 1.2], "far": [Vector3(-0.7, 0.5, -0.8), 3.0], "photo": [Vector3(-0.03, 0.10, -1), 0.24], "close": [Vector3(-0.28, 0.16, -1), 0.115]}      # way to the eye, metres off
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 var idle := false
 var wr: WorldRoot; var cam: Camera3D; var a: Array = []; var cams := _env("CAMS", "side,q,front").split(","); var frames := int(_env("FRAMES", "0")); var ci := -1; var wait := 3; var n := 0; var t := 0.0; var y := 0.0
@@ -34,7 +34,8 @@ func _process(_d: float) -> bool:
 		OS.delay_msec(100); for l in FileAccess.get_file_as_string(f).split("\n", false): var kv := l.split("=", true, 1); OS.set_environment(kv[0], kv[1])
 		DirAccess.remove_absolute(f)
 		if _env("QUIT", "") == "1": quit(); return true
-		for p in ["res://fish/shell.gdshader", "res://assets/creatures/harlequin_shrimp/body.glb", "res://assets/creatures/harlequin_shrimp/body_LOD1.glb", "res://assets/creatures/harlequin_shrimp/body_LOD2.glb"]: ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
+		var of := "res://assets/creatures/%s/" % (_env("WHO", "") if _env("WHO", "") != "" else _env("KIND", "harlequin_shrimp"))
+		for p in ["res://fish/shell.gdshader", "res://fish/shell_hair.gdshader", of + "body.glb", of + "body_LOD1.glb", of + "body_LOD2.glb"]: ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
 		cams = _env("CAMS", "side").split(","); frames = int(_env("FRAMES", "0")); ci = -1; n = 0; wait = 3; idle = false; _cast()
 	for i in a.size(): if _env("MOOD", "calm") != "calm": a[i].feel(_env("MOOD", "calm"), 1.0, cam.global_position)
 	for i in a.size(): var p := _place(i); a[i].pose(p[0], p[1], Vector3.UP, dt)
@@ -46,7 +47,7 @@ func _process(_d: float) -> bool:
 	if ci >= 0: root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "user://"), cams[ci], _env("TAG", "")]); print("SHOT ", cams[ci], " ", Time.get_ticks_msec() / 1000)
 	ci += 1
 	if ci >= cams.size(): return _done()
-	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + float(_env("MID", "0.045")), 0.0) if cams[ci] != "face" else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]) * float(_env("NEAR", "1")), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
+	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + float(_env("MID", "0.045")), 0.0) if cams[ci] not in ["face", "close"] else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]) * float(_env("NEAR", "1")), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
 func _done() -> bool:
 	FileAccess.open(_env("OUT", "user://") + "/done", FileAccess.WRITE).store_string("ok"); print("DONE ", _env("OUT", ""))
 	if _env("LIVE", "") == "": quit(); return true
