@@ -417,6 +417,7 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var mat := grey_material()
 	if p.has("trail"): arr[Mesh.ARRAY_COLOR] = _trail(vs, p.trail); mat = mat.duplicate(); mat.set_shader_parameter("sand", 1.0)
+	if p.has("tone"): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(p.tone[0], p.tone[1], p.tone[2]))
 	if p.get("skin", "") == "sand": mat = _skin("sand"); arr[Mesh.ARRAY_COLOR] = null
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1
@@ -472,10 +473,13 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var skin: String = p.get("skin", "")
 	if skin != "": arr[Mesh.ARRAY_COLOR] = _paint(vs, ns, skin)
+	if p.get("sandy", false): var red := PackedColorArray(); red.resize(nv); red.fill(Color(1, 0, 0)); arr[Mesh.ARRAY_COLOR] = red      # sand lies wherever it is level enough
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
 	var mat := grey_material() if skin == "" else _skin(skin)
 	if p.get("pale", false): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(0.90, 0.88, 0.80))      # a bank of sand
+	if p.get("sandy", false): mat = mat.duplicate(); mat.set_shader_parameter("sand", 1.0)
+	if p.has("tone"): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(p.tone[0], p.tone[1], p.tone[2]))      # its own grey, so that sand, rock and coral can be told apart
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
 	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)

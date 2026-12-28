@@ -90,6 +90,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
 	fp.even = bool(g.get("even", false))
+	if g.has("tone"): fp.tone = g.tone      # [r, g, b]: the ground's own grey; a "rock" shape takes one too
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	var skins: Dictionary = rec.get("skins", {})
 	if skins.has("ground"): fp.skin = skins.ground
