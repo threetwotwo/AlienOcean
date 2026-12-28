@@ -31,6 +31,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     front: how far over (-: under) the frame's origin the line starts, where the outline was laid by the snout's tip and not by the lips: a living snapper's and a
                                     trevally's upper jaw stands blunt over the line, and with the line at the very tip both had a duck's bill (26 Dec)
                                     lip_up, lip_low: how tall the upper and the lower lip stand off the line, at the tip and at the corner (not given: the record's own);
+                                    tall: how tall a lip may be, x the mouth's length over the skin (a pout: a thick ring round a short slit, about 1); not given: a share of its length from the side
+                                    loops: at least this many loops of the cage's skin between the lips and the head's first ring (a pout's tube needs about 8)
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
                                     fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
@@ -192,6 +194,8 @@ def apply(D, LV):
             for q in J.get('rows') or []: q.update(LV['teeth'])
         R['teeth']['_origin_living'] = LV.get('teeth_from', src)
     if (LV.get('mouth') or {}).get('lip_up'): R['lips']['thick']['up'] = [round(v * SL, 3) for v in LV['mouth']['lip_up']]; R['lips']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('loops'): R['mouth']['loops'] = LV['mouth']['loops']
+    if (LV.get('mouth') or {}).get('tall') is not None: R['lips']['tall'] = LV['mouth']['tall']
     if (LV.get('mouth') or {}).get('lip_low'): R['lips']['thick']['lo'] = [round(v * SL, 3) for v in LV['mouth']['lip_low']]
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on

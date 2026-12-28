@@ -315,6 +315,9 @@ def adapt(path, style=None):
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
                         grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # mouth.loops: how many loops of skin the cage lays between the lips and the head's first whole ring, at least (without it as many as the head has rings in front of that one). A mouth at the end of a
+    # pout has few rings before it and a whole tube to cover
+    if get(R, 'mouth.loops', None, need=False): out['mouth']['loops'] = int(R['mouth']['loops']); P('loops round the mouth', 'record.mouth.loops')
     # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
     out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
                           for k_, v_ in (('mouth', MOUTH_LINING), ('gill', GILL_FILAMENT), ('teeth', TOOTH))}
@@ -334,6 +337,9 @@ def adapt(path, style=None):
         DEFAULTS.append(dict(input=f'lips.{k}.out', source='DEFAULT', value=f'{LIP_OUT} x lip height')); return LIP_OUT * h[0]
     up, lo = lip_h('up'), lip_h('lo')
     out['lips'] = dict(up=up, lo=lo, out_up=lip_out('upRoll', up), out_lo=lip_out('lowRoll', lo))
+    # lips.tall: how tall a lip may be, as a share of the closed mouth's length over the skin (one side, tip to corner). A small mouth at the end of a pout has lips taller than it is long, a thick ring round
+    # a short slit (boxfish, cowfish, head-on); without the word no lip is taller than form.LIP_H_CAP of the mouth's length seen from the side
+    if LP.get('tall') is not None: out['lips']['tall'] = float(LP['tall']); P('lips taller than the mouth is long', 'record.lips.tall')
     # the rictal fold behind the mouth corner: its radius (record mouth.rictalFold.r), where the two lips' ends run together
     rf = (get(R, 'mouth.rictalFold', None, need=False) or {}).get('r')
     if rf: out['lips']['rictal_r'] = float(rf) * f; P('rictal fold', 'record.mouth.rictalFold.r')

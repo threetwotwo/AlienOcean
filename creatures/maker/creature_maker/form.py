@@ -1646,14 +1646,14 @@ class Form:
         s = tt / max(t[-1], 1e-9)
         if L3[0, 2] > 1e-6:           # a blunt snout: the line runs on round the front to the midline (without it the lips had no front: the tip was half a snout width from the line)
             L3 = np.r_[[[min(L3[0, 0], 0.0), L3[0, 1], 0.0]], L3]; s = np.r_[0.0, s]
-        cap = LIP_H_CAP * float(t[-1]); k = {}
+        cap = LIP_H_CAP * float(t[-1]) if LP.get('tall') is None else float(LP['tall']) * float(np.linalg.norm(np.diff(L3, axis=0), axis=1).sum()); k = {}
         for key, o in (('up', 'out_up'), ('lo', 'out_lo')):
             h = np.minimum(np.array(LP[key], float), cap)          # height at the tip and at the corner
             # the fold is shallower where the lip is too low to carry it: the lip's flank keeps to LIP_SLOPE (1.5: the steepest point of a smooth step)
             c = min(float(LP[o]), LIP_SLOPE / 1.5 * float(h.min()) * LIP_END * (1 - LIP_CREST) / LIP_FOLD)
             k[key] = (h, c)
         hc = float(min(k['up'][0][1], k['lo'][0][1])); r_ = LP.get('rictal_r'); r_ = RICTAL_R * hc if r_ is None else float(r_)
-        return dict(L3=L3, s=s, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W, rictal_r=r_)
+        return dict(L3=L3, s=s, blunt=LP.get('tall') is not None, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W, rictal_r=r_)
 
     def lip_at(self, S):
         """where the skin points S (left flank, z >= 0) lie on the lips: (distance to the mouth line on the skin, the lip's height
