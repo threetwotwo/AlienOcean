@@ -185,6 +185,10 @@ class Face:
             ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], self.stands(ub) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W))
         return k
 
+    def off_lips(self, P):
+        """where a coat's own specks may lie: lips and jaw plate are bare rolls of skin of one colour. A trevally's black specks ran on over them, and one on the mouth's line was a chip in it (27 Dec)."""
+        return (1 - self.on_lips(P)) ** 3
+
     def edge(self, Q, C):
         """signed distance to a plate's free edge C (pre, rear), seen from the side (+ in front of it); nan past its ends, where its step has no height."""
         a, _, u = edge_side(np.asarray(Q, float)[:, :2], C); return np.where((u > 0.03) & (u < 0.97), a, np.nan)

@@ -19,6 +19,7 @@ uniform float relief_k = 1.0;
 uniform float cloth_sun = 0.52;                        // so much of the sun a thick bright cloth throws back at once
 uniform float cloth_glow = 0.45;                       // and so much of the rest comes out coloured where it turns away
 uniform vec3 skin_shade = vec3(0.42, 0.325, 0.28);     // skin in shadow: light that came through it, reddish
+uniform float fold_soft = 0.0;                         // her hands: fingers lie side by side, and the screen's shade in slits a few pixels wide came out as dirty streaks; so much of it is left out there
 uniform float skin_soft = 0.0;                         // 1 = a child's soft skin: light creeps round the form, no hard edge to the shade, and the shade stays warm and light (26 Dec 2026)
 uniform vec3 skin_fill = vec3(1.12, 1.14, 1.16);          // the water's light on her skin and ...
 uniform vec3 skin_sun = vec3(1.04, 1.0, 0.98);           // ... the sun's, each as a hue of its own strength
@@ -36,6 +37,8 @@ vec3 skin_white(vec3 l, vec3 to) { return mix(l, dot(l, vec3(0.2126, 0.7152, 0.0
 varying vec3 v_fr;
 varying vec3 wpos;
 varying vec3 v_kind;
+uniform vec2 shut = vec2(0.0);                         // her hands: how far the left and the right palm's lines are pulled flat while she holds something; COLOR.a = where, above 0.5 on the left hand, below it on the right (27 Dec 2026)
+varying float v_flat;
 varying vec3 v_n;                                        // the cloth's own even normal, without the relief
 // her suit as cloth (26 Dec 2026; core/m04_body/suit_cloth.gd moves the net's knots, tools/girl_light/clothmap.py lays the net): UV2 = (sheet + way round, way down), COLOR.a = how loose the cloth is here
 const int NU = 8; const int NV = 6;
@@ -73,7 +76,7 @@ void cloth(inout vec3 p, inout vec3 n, vec2 at, float loose, out vec2 pleat, out
 	}
 }
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_kind = COLOR.rgb; v_pleat = vec2(0.0); v_down = vec3(0.0, -1.0, 0.0);
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_kind = COLOR.rgb; v_flat = max(COLOR.a * 2.0 - 1.0, 0.0) * shut.x + max(1.0 - COLOR.a * 2.0, 0.0) * shut.y; v_pleat = vec2(0.0); v_down = vec3(0.0, -1.0, 0.0);
 	if (cloth_on > 0.5 && far < 0.5 && COLOR.a > 0.004) { cloth(VERTEX, NORMAL, UV2, COLOR.a, v_pleat, v_down); wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	v_n = (MODELVIEW_NORMAL_MATRIX * NORMAL); v_down = MODELVIEW_NORMAL_MATRIX * v_down;
 	PORT_VIEW(wpos);
@@ -81,7 +84,7 @@ void vertex() {
 void fragment() {
 	vec3 base; vec3 kind = v_kind;
 	if (far > 0.5) { base = v_kind * v_kind; kind = vec3(0.0); }
-	else { base = texture(tex_color, UV).rgb; NORMAL_MAP = texture(tex_relief, UV).rgb; NORMAL_MAP_DEPTH = relief_k; }
+	else { base = texture(tex_color, UV).rgb; NORMAL_MAP = texture(tex_relief, UV).rgb; NORMAL_MAP_DEPTH = relief_k * (1.0 - v_flat); }
 	if (v_pleat.y > 0.002) {      // every pixel gets the fold's own slope, the few triangles only its rough form; the valley lies in shade
 		float x = 3.1416 * v_pleat.x; float sn = sin(x); float seen = 1.0 - smoothstep(0.18, 0.50, fwidth(v_pleat.x)); float slope = 3.1416 * 0.9 * v_pleat.y * cos(x) * sn / sqrt(sn * sn + 0.03);
 		NORMAL = normalize(NORMAL - normalize(v_down) * slope * seen); base *= mix(vec3(1.0), base * 0.55 + vec3(0.42), min(1.0, v_pleat.y * 6.0) * exp(-sn * sn / 0.05) * seen);
@@ -90,7 +93,7 @@ void fragment() {
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	v_nv = max(nv, abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)));      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back
-	float sa = mix(screen_ao(SCREEN_UV), 1.0, 0.35 * skin_v * step(0.001, skin_soft));
+	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft)));
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
 	if (water_fill_ao > 0.5) {
@@ -113,7 +116,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {      // where a side turns from the sun it is dark already: its shadow must not count a second time
 		corr = skin_white(corr * water_lit_tint, skin_sun);
 		at_c = mix(0.55, ATTENUATION, smoothstep(0.12, 0.55, min(nl, dot(normalize(v_n), LIGHT))));      // by the even normal too: where the sun only grazes the cloth its shadow falls on single triangles, hard at their edges
-		 float at_s = mix(ATTENUATION, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, nl)));
+		float at_s = mix(ATTENUATION, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, min(nl, dot(normalize(v_n), LIGHT)))));      // the same on skin: between her fingers it was dirty streaks
 		at = mix(vec3(at_c * cloth_sun), mix(mix(skin_shade, vec3(0.60, 0.51, 0.50), skin_soft) * open, vec3(1.0), at_s), skin_v);
 	}
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun;

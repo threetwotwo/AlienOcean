@@ -9,6 +9,7 @@ finer one's points into its rim.
 """
 import numpy as np
 from scipy.sparse import csr_matrix, identity
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
@@ -147,7 +148,7 @@ def _is_cover(within, arc, ends):
 def _gill_shut(V, VN, faces, tags, took=None):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
-    D = np.zeros_like(V); body, still = [], []; within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
+    D = np.zeros_like(V); body, still, edge = [], [], []; within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
     for f, t in zip(faces, tags):      # from a rim into its own skin
         if t not in SKIN_TAGS: continue
         for v in on.intersection(f): within[v] += V[f].mean(0) - V[v]
@@ -173,18 +174,31 @@ def _gill_shut(V, VN, faces, tags, took=None):
         # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
         way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
         for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, UNDER_END * far) * way * g - UNDER_DEEP * min(1.0, far / 0.013) * n - V[v]
-        body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]
+        body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]; edge += [(X, way * g) for _, X, _, g, _, _ in go]
     if body:
         more = _drawn(V, VN, faces, tags, D, np.array(body), np.array(still)); D += more
+        if len(q): D = _under(V, D, np.where(np.linalg.norm(D, axis=1) > 0)[0], *(np.array(x) for x in zip(*edge)), q, m)
         if took is not None: took += body + np.where(np.linalg.norm(more, axis=1) > 0.2 * UNDER_COVER)[0].tolist()      # (what now lies under the cover, or goes there)
     return D
+
+
+def _under(V, D, moved, X, G, q, m):
+    """what has gone in under a cover stays under it: the cover is a bent shell, and a straight way in from its edge came out through it where it bends most (a grey slot in the snapper's cheek near the
+    foot of its gill, 27 Dec, once the skin ran in 0.016 instead of 0.009). moved: the points asked; X, G: the cover's edge and which way is in; q, m: the skin's faces round about, middle and
+    normal x area. Each point is put UNDER_DEEP (less, close to the edge) below the cover's own face over it. -> D"""
+    t = cKDTree(X); i = t.query(q)[1]; on = ((q - X[i]) * G[i]).sum(1) > 0      # (the faces on the cover's side of its edge)
+    if not on.any() or not len(moved): return D
+    c, n = q[on], m[on] / (np.linalg.norm(m[on], axis=1, keepdims=True) + 1e-15); T = V[moved] + D[moved]; i = t.query(T)[1]; run = ((T - X[i]) * G[i]).sum(1); d, k = cKDTree(c).query(T, min(3, len(c)))
+    d, k = d.reshape(len(T), -1), k.reshape(len(T), -1); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); N = (n[k] * w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-15
+    h = (((T[:, None] - c[k]) * n[k]).sum(-1) * w).sum(1); up = np.where(run > 0, np.maximum(h + UNDER_DEEP * np.clip(run / 0.006, 0, 1), 0), 0); D = D.copy(); D[moved] -= up[:, None] * N; return D
 
 
 def _drawn(V, VN, faces, tags, D, lip, still):
     """how the body's skin behind a gill slit follows its lip in under the cover: each point goes the mean of its neighbours' way along the skin, from the lip's whole way to none at UNDER_FROM. -> what comes on top of D"""
     e = np.array(sorted({(min(a, b), max(a, b)) for f, t in zip(faces, tags) if t in SKIN_TAGS for a, b in zip(f, f[1:] + f[:1])})); n = len(V)
     A = csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)); far = cKDTree(V[lip]).query(V)[0]; ok = far < UNDER_FROM
-    if len(still): ok &= far < cKDTree(V[still]).query(V)[0]      # (the cover's own side stays)
+    if len(still):      # (the cover's own side stays: told by the way along the skin. The slit is all but shut, so through the water both its rims are as near: half the clownfish's cover was drawn along and
+        L = A.multiply(1); r, c = L.nonzero(); L = csr_matrix((np.linalg.norm(V[r] - V[c], axis=1) + 1e-9, (r, c)), shape=(n, n)); ok &= dijkstra(L, indices=lip, min_only=True, limit=2 * UNDER_FROM) < dijkstra(L, indices=still, min_only=True, limit=2 * UNDER_FROM)      # laid 0.001 in under itself, and the body's skin came out through its lower edge as a row of teeth, 27 Dec)
     ok[lip] = False; ok[still] = False; m = np.where(ok & (np.asarray(A.sum(1)).ravel() > 0))[0]; M = np.zeros_like(V); M[lip] = D[lip]
     if not len(m): return M * 0
     B = A[m]; c = np.asarray(B.sum(1)).ravel()[:, None]; N = VN[m] / (np.linalg.norm(VN[m], axis=1, keepdims=True) + 1e-12)
@@ -359,7 +373,7 @@ def build(C, V0, form, face):
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
+    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 
@@ -400,6 +414,7 @@ def audit(C, R, face):
     V, faces, tags = R['V'], R['faces'], R['tags']; go = ~R['held']; off = np.abs(face.sd(V[go], R['side'][go]))
     # (a point far off is one that has no skin of the form within OFF_FAR up or down its facing: the field's own number jumps where a great eye's mound is cut off at the crown, and read 0.9 % beside the skin, beryx)
     s_ = R['side'][go]; out_, in_ = (np.sign(face.sd(V[go] + q * OFF_FAR * R['VN'][go], s_)) for q in (1, -1)); lost_ = (off > OFF_FAR) & (out_ == in_)
+    hid = np.zeros(len(V), bool); hid[R.get('under', [])] = True; lost_ &= ~hid[go] | (out_ > 0)      # (what has gone in under a shut gill cover lies under the form on purpose, as deep as the cover is thick: out there it would stand through the cover, and that is the fault)
     sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not R['held'][f].any()]; c = np.array([V[f].mean(0) for f in sk]); n = np.array([np.cross(V[f[2]] - V[f[0]], V[f[-1]] - V[f[1]]) if len(f) > 3 else np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) for f in sk])
     j = np.array([np.sign(R['side'][f].sum()) for f in sk])      # (a lip is judged against its own jaw's roll, not the one it touches)
     g = grad(lambda P: face.sd(P, np.tile(j, len(P) // len(j))), c); cs = (n * g).sum(1) / (np.linalg.norm(n, axis=1) * np.linalg.norm(g, axis=1) + 1e-15)

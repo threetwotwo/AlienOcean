@@ -30,7 +30,9 @@ func _marks() -> void:
 	for i in 37: src += "layout(set = 0, binding = %d) buffer B%d { uint x%d; };\n" % [i, i, i]; var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; u.binding = i; u.add_id(b); us.append(u)
 	var s := RDShaderSource.new(); s.language = RenderingDevice.SHADER_LANGUAGE_GLSL; s.source_compute = src + "void main() { x0 = 0u" + "".join(range(1, 37).map(func(i): return " + x%d" % i)) + "; }"
 	var sh := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	RenderingServer.frame_post_draw.connect(func(): RenderingServer.call_on_render_thread(func(): rd.free_rid(rd.uniform_set_create(us, sh, 0))))
+	_mark_of = [us, sh]; RenderingServer.frame_post_draw.connect(func(): RenderingServer.call_on_render_thread(_mark))      # (a bound method, never a lambda: tests/run_quit.sh)
+var _mark_of := []
+func _mark() -> void: var rd := RenderingServer.get_rendering_device(); rd.free_rid(rd.uniform_set_create(_mark_of[0], _mark_of[1], 0))
 
 func _v(q: Array) -> Vector3: return Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1])
 
@@ -70,12 +72,13 @@ func _clock(secs: float) -> Dictionary:
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
 		await _wait(8.0)
 		if DisplayServer.window_get_size().x < DisplayServer.screen_get_usable_rect().size.x: print("PLACE NOT_FULLSCREEN ", DisplayServer.window_get_size()); quit(4); return
 	var w := g.world_root; var place: ScenePlace = null
-	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and q.at_side_of == null: place = q      # (what stands beside it, way_out.json, is no garden of its own)
+	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and not q.part: place = q      # (what stands beside it, way_out.json, is no garden of its own)
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
 		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),

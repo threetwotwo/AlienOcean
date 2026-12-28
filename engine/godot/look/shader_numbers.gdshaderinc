@@ -58,10 +58,17 @@ global uniform float water_net_knots;   // ripples of light: how far their weak 
 global uniform float water_net_dark;    // x how dark the ground between the lines goes (a level's "net_dark", an art lever); 1 = as much light as the lines took from it
 global uniform float water_net_hue;     // how far red and blue part at a line's edges (a level's "net_hue"): 1 = as water bends them, 0 = white light
 global uniform float water_sand_cool;   // how far the floor's shade leans to blue-grey (a level's "sand_cool", an art lever); 0 = true
+global uniform float water_sand_seam;   // how dark the sand goes where something stands on it, in the sun too (a level's "sand_seam"); 0 = only its shade does
+global uniform float reef_gap_dark;   // the same between and under corals and in the rock's cracks (a level's "gap_dark")
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
 global uniform float water_zref;
 global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
+global uniform float water_floor_sun;   // the share of the floor round a thing that lies in the sun and sends its light back up (a level's "floor_sun"); 1 = all of it
+global uniform float reef_fill_form;   // how far the water's soft light comes from the sun's side rather than from straight up (a level's "fill_form"); 0 = from straight up
+global uniform float reef_shade_water;   // how much of the water's own light a cast shadow still gets, however closed in (a level's "shade_water"); 0 = none on top
+global uniform float reef_coral_lit;   // how far a coral takes light as any round thing does (a level's "coral_lit"; look/coral_life); 0 = its coat glows along every outline
+global uniform float reef_coral_grain;   // its skin up close as fine even bumps in place of soft dents and ringed cups (a level's "coral_grain"); 0 = the skin of 26 Dec
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
 global uniform float reef_fish_shade;   // 1 = rock and coral shade the fish (look/creature_light CREATURE_PLACE), 0 = none of it is read (AO_FISH_SHADE, to time it)

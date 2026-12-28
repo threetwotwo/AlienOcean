@@ -266,6 +266,9 @@ def test_a_lips_own_colour_ends_where_the_lip_ends(tmp_path):
     up = F.Cu + [0, 1, 0] * F.ru[:, None]; lo = F.Cl - [0, 1, 0] * F.rl[:, None]; n = int(0.6 * len(up))
     assert F.on_lips(up).min() > 0.9 and F.on_lips(lo).min() > 0.9 and F.on_lips([[0.5, 0, 0.1]])[0] == 0
     far = np.r_[(up + [0, 2 * F.rm, 0])[:n], (lo - [0, 2 * F.rm, 0])[:n]]; assert F.on_lips(far).max() < 0.05
+    from creature_maker.coat import skin      # (and no speck lies on them, though the layer would put one in every cell of the skin there)
+    c = np.stack([np.interp(np.linspace(0, len(up) - 1, 400), np.arange(len(up)), up[:, i]) for i in range(3)], -1); roll = np.concatenate([c + 0.7 * F.rm * np.array([0, np.sin(w), np.cos(w)]) for w in np.linspace(-1, 1, 24)]); laid = lambda zone: skin.flecks(roll, roll[:, 0], roll[:, 1], zone, dict(size=0.006, group=[0.05, 0.99], fill=1.0, stray=1.0, bare=True), 0.0004)
+    lip = F.on_lips(roll) > 0.9; assert lip.mean() > 0.3 and laid(np.ones(len(roll)))[lip].mean() > 0.1 and laid(F.off_lips(roll))[lip].max() < 0.01
 
 
 def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):

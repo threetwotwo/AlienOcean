@@ -1,0 +1,5 @@
+{"animal": "fromia_monilis", "common": "necklace sea star, lying on its back as a harlequin shrimp leaves it", "unit_m": 0.06, "clear": false, "levels": [1.5, 3.0, 6.0],
+ "from": "anatomy as in every star of this family: five arms, a groove along each with two rows of tube feet, a mouth in the middle, two rows of rim plates. Measures are ESTIMATES by eye, no photo traced",
+ "wide": 0.285, "thick": 0.17, "feet": 13, "foot": [0.135, 0.0165], "rim_plates": 15,
+ "arms": [[2, 0.35, 0.03], [71, 0.95, -0.05], [146, 0.55, 0.06], [217, 0.8, -0.03], [287, 0.25, 0.05]],
+ "arms_say": "one row an arm: which way it points (deg), how far its tip curls up, how far it bends aside"}

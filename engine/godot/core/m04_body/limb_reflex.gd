@@ -195,6 +195,9 @@ const CATCH_T := 0.32                   # s the catch is held before the arms co
 ## swimming
 const SWIM_SPEED_MAX := 1.6
 
+var sweep := 0.0             # 0..1: her hands are wanted for the scull that turns her (turn_scull.gd): a hand resting on the sand peels at once and is handed over quickly
+const SWEEP_CARRY := 0.08    # s it is carried off the sand then (TOUCH_CARRY_T), its hand over no faster than SWEEP_V (m/s, SEABED_VMAX)
+const SWEEP_V := 1.8
 var fault := ""              # tests: "robotouch" the tactile touch's hands on one clock, palms flat from the start (J78), "strut" the seabed touch planted under her chest (no brush, J57), "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" the brain is not told she is seated, lying or riding (no suppression: either hand goes to what it senses, as when she is free)
 
 class Hand:
@@ -436,7 +439,7 @@ func _push_off(s, swim: bool, stick: float, spd: float, dt: float) -> void:
 			_peel_at = _push_clock
 	else:
 		_push_clock = -1.0; _peel_at = INF
-	var lag: float = lerpf(TOUCH_PEEL_LAG.x, TOUCH_PEEL_LAG.y, _tdraw(7, "L"))
+	var lag: float = lerpf(TOUCH_PEEL_LAG.x, TOUCH_PEEL_LAG.y, _tdraw(7, "L")) * (1.0 - 0.7 * sweep)
 	for k in ["L", "R"]:
 		(hands[k] as Hand).hold_push = _push_clock >= 0.0 and _push_clock < _peel_at + (0.0 if k == _peel_lead else lag)
 		if not (hands[k] as Hand).hold_push: (hands[k] as Hand).pressed = false
@@ -793,7 +796,10 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 						# hand flat for that one tick (wrist 57 mm down, back up the next; main: 0.4193, a partial yield of 6 mm). The
 						# limit is the reach the hand is let go at, the push's while it holds. Drop 38.1 -> 2.7 mm a frame
 						var lim: float = (h.L_s if h.L_s > 0.0 else L) * ((TOUCH_PUSH_REACH_OUT if h.hold_push else TOUCH_REACH_OUT) - 0.004)
-						if (h.tgt + h.tilt_off - shc).length() > lim:
+						# (27 Dec 2026) and when she turns away as she swims off, no tilt is within reach, not even the flat hand: the search
+						# then ended at its own floor, flat, for the one tick before the hand let go (wrist 5 cm down, 9 cm up again). Only a
+						# flat hand that is within reach is worth yielding to; else the tilt stays and the hand lets go from there
+						if (h.tgt + h.tilt_off - shc).length() > lim and (h.tgt - shc).length() <= lim:
 							var lo := 0.0
 							var hi := tilt
 							for _i in 10:
@@ -819,7 +825,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		if h.kind in SURF and (h.rel or h.tact):
 			# (a seabed hand: no faster than SEABED_VMAX along the path the hand really takes, _blend_hand's arc, whose two
 			# halves each turn at twice the weight's rate: capped on the chord, the brush still snatched at 1.75 m/s, J78)
-			vmax = SEABED_VMAX
+			vmax = lerpf(SEABED_VMAX, SWEEP_V, sweep)
 			var a0: Vector3 = pose["arm" + k].eff
 			var b0 := _target_world(h, sh)
 			var w0 := clampf(h.w, 0.0, 0.98)
@@ -1104,21 +1110,21 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				if h.rg_dip > 0.0 and h.roll_max >= 1.0:     # (a fingertip hand's dip is a tilt of its own: kept as it lifts)     # (r3 R5: the heel's lift folded into the roll, no drop as it is let go)
 					h.roll = clampf((h.roll * h.roll_max - h.rg_dip) / h.roll_max, 0.0, 1.0); h.rg_dip = 0.0
 				h.lift += h.rg_lift; h.rg_lift = 0.0
-				h.roll = maxf(0.0, h.roll - _dt / TOUCH_UNROLL_T)
+				h.roll = maxf(0.0, h.roll - _dt / (TOUCH_UNROLL_T * (1.0 - 0.5 * sweep)))
 				if h.roll <= 0.25 or _spd_raw >= TOUCH_V_OFF or h.lift > 0.0:
 					# (clear of the sand it rises no more: the arm hands it back to the stroke; rising on as well, the two
 					# added to 0.6 m/s off the sand, J78 0.5)
 					var top: float = TOUCH_CARRY_LIFT * ak if (_spd_raw >= TOUCH_V_OFF or h.t >= TOUCH_UNROLL_T + 0.15) else TOUCH_PEEL_CLEAR * ak     # (then on up, carried with her: r3 R1 wrist 150 mm; at BRUSH_HOVER 0.10 it topped out 146 mm)
 					# (rising as fast as she moves off: she leaves at 5 m/s2 as the second palm peels, and at a set 0.3 m/s it was
 					# 120 mm up as she passed 0.3 m/s, the forearm hanging under her, r3 R1)
-					var vup: float = maxf(TOUCH_PEEL_V + TOUCH_VUP_GAIN * maxf(0.0, _spd_raw - 0.10), TOUCH_VUP if _spd_raw >= TOUCH_V_OFF else 0.0)
+					var vup: float = (1.0 + sweep) * maxf(TOUCH_PEEL_V + TOUCH_VUP_GAIN * maxf(0.0, _spd_raw - 0.10), TOUCH_VUP if _spd_raw >= TOUCH_V_OFF else 0.0)
 					h.lift = minf(h.lift + vup * _dt, maxf(top, h.lift))
 				if h.lift > 0.0: h.off_t += _dt
 				else: h.off_t = 0.0
 				# (held, carried with her, until it is clear and has been off TOUCH_CARRY_T: handed back at 5 cm alone, 0.13 s
 				# off the sand, the swim arm's hover pose, still behind, drew the peeled wrist back 8 mm while her chest went
 				# on 22 mm, r3 R1)
-				if h.lift < TOUCH_PEEL_CLEAR * ak - 1e-4 or h.off_t < TOUCH_CARRY_T: h.goal = 1.0
+				if h.lift < TOUCH_PEEL_CLEAR * ak - 1e-4 or h.off_t < lerpf(TOUCH_CARRY_T, SWEEP_CARRY, sweep): h.goal = 1.0
 			elif h.rel:
 				# (off the sand first, then the arm hands back, still rising as it goes: up to where the swim arm holds its hand
 				# over the sand, no higher. Lifted to 0.7 x BRUSH_HOVER over a swim hand held lower (body_rig HV_BRUSH_H) the

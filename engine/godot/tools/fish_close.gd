@@ -33,6 +33,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
+	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
@@ -80,6 +81,25 @@ func _in_level() -> void:
 	for c in level.find_children("*", "CanvasLayer", true, false): c.visible = false
 	var q := OS.get_environment("AO_CLOSE_AT").split(","); home = Vector3(float(q[0]), LagoonWaterField.SURFACE_Y + float(q[2]), -float(q[1])); _hold_net(OS.get_environment("AO_CAUS_T"))
 
+## AO_CLOSE_SUN=1 (also "sun" in an order): where the fish stands in the level's broad drifting gaps of sun (adapters/godot/sun_map.gd), held there: 1 = in full sun (unless said), 0 = in the shade between them,
+## "run" = as they drift. The calm garden takes 84 % of its sun away between the gaps and they pass in a minute or two: until 27 Dec one picture stood in the sun and the next in the shade, one and the same yellow
+## back read L* 62 and 84, and an old and a new coat could not be told from a change of light.
+func _hold_sun(share: String) -> void:
+	var map: SunMap = g.world_root.sun_map
+	if not is_instance_valid(map): return
+	map.held_time = -1.0
+	if share == "run" or float(SunMap.level.get("clouds", 0.0)) <= 0.0: return
+	var C: Array[Vector3] = []; var code := FileAccess.get_file_as_string("res://look/sun_map.gdshader").get_slice("const vec3 C[5]", 1).get_slice(";", 0)
+	for m in RegEx.create_from_string("vec3\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)").search_all(code): C.append(Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))))
+	var up: float = g.world_root.water.level; var sun: Vector3 = g.world_root._sun_w; var edge: Vector2 = SunMap.level.get("cloud_edge", SunMap.GAP_EDGE); var want := clampf(float(share), 0.0, 1.0)
+	var e := (SunMap.entry(home + away, up, sun) - SunMap.entry(SunMap.level.get("cloud_at", Vector3.ZERO) + Vector3(0, up, 0), up, sun)) / float(SunMap.level.get("cloud_m", 16.0)); var best := -INF; var at := 0.0; var got := 0.0
+	for t in 1000:
+		var x := 0.0
+		for c in C: x += cos(TAU * (c.x * e.x + c.y * e.y - c.z * (t - float(SunMap.level.get("cloud_t", 0.0))) / 1000.0)) / 5.0
+		var open := smoothstep(edge.x, edge.y, x); var fit := -absf(open - want) + 0.001 * (x if want > 0.5 else -x)      # (as deep in the gap, or in the shade, as it comes)
+		if fit > best: best = fit; at = t; got = open
+	map.held_time = at; print("CLOSE SUN %.2f held at %d s" % [got, at])
+
 func _hold_net(at: String) -> void:
 	if at == "": return
 	g.world_root.caustics.frozen_time = float(at)
@@ -125,6 +145,7 @@ func _serve(file: String) -> void:
 	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
 	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
 	_hold_net(str(o.get("net", "")))
+	if o.has("sun"): OS.set_environment("AO_CLOSE_SUN", str(o.sun))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
 	if sh.code != inc: sh.code = inc
@@ -144,6 +165,7 @@ func _next() -> bool:
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
 	if home == Vector3.INF: home = g.girl.body.global_position      # (once: she drifts while the pictures are taken, and a fish of 7 cm stood in a bright knot of the light net in one and in a dark cell in the next, 25 Dec)
+	var sun_ := OS.get_environment("AO_CLOSE_SUN"); _hold_sun(sun_ if sun_ != "" else "1")
 	var at: Vector3 = home + away; var bl: float = s.bl_m
 	if level == null: at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0)
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true

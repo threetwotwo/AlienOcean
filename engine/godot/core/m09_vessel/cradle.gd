@@ -26,6 +26,9 @@ func step(dt: float, now: Basis, heading: float, gain: Vector3) -> void:
 			if absf(tip[k]) > MOST: var d = [dive, lean][k]; tip[k] = clampf(tip[k], -MOST, MOST); d.x = tip[k] - hull[k]; d.v *= 0.2
 	rolled += _turn(_b.inverse() * ball() * before.inverse())
 
+## has the ball come to rest in the hull? Then nothing changes until the hull moves again: rests() stands for a step
+func still() -> bool: return absf(dive.v) + absf(lean.v) + absf(dive.mv) + absf(lean.mv) < 0.0005 and (tip - was).length_squared() < 1e-10
+func rests() -> void: was = tip; head_was = head; rolled_was = rolled
 ## at once level and at rest: a new place, a loaded game
 func settle(now: Basis, heading: float) -> void:
 	_b = now; head = heading; head_was = heading; hull = Vector2.ZERO; tip = Vector2.ZERO; was = Vector2.ZERO; rolled_was = rolled

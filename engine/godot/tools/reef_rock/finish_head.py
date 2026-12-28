@@ -119,7 +119,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
     turned = bool(rec.get('any')); bare_ = turned or bool(rec.get('rc'))   # any: a rock that may lie on any side (tools/rock_cast), nothing in it is an up, so light is only how open a place is. rc (any too): what depends on the place is left to the shader: the map RC holds no
     # colour, only how high on the living body a point lies, its tone and the share of the quiet kind, and ORM's blue is how much of the light from above comes there
-    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)), turned)   # the living cover has a body: the stone's outline is cushions too
+    if 'corals' in rec and rec.get('swell', 1) > 0: d = cover.mounds(d, lo, h, seed, rec.get('swell', max(0.22, 4 * h)), turned)   # the living cover has a body: the stone's outline is cushions too
     own_tone = None
     if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
@@ -176,7 +176,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         Pw = Q * h + lo; U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); Vv = np.cross(Nh, U); Nh = Nh.astype(np.float64)
         up_ = np.full(len(Pw), 0.6) if turned else Nh[:, 2]
         tf = turf_(Q, Pw, up_); S = skin(Pw, Nh, Q, tf, False)
-        if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h, rec.get('felt', 0.80 if form_ else 0.38)); W_ = lambda P, only_h: old_reef.grain(P, size, seed, px, only_h) if form_ else np.zeros((len(P), 3), np.float32); sk = G.sample(sky, Q); S2 = L(Pw, False); Gr = W_(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] + W_(Pw + q * e, True)[:, 0] - Gr[:, 0] for q in (U, Vv))
+        if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h, rec.get('felt', 0.80 if form_ else 0.38), rec.get('spots', 1.0)); W_ = lambda P, only_h: old_reef.grain(P, size, seed, px, only_h) if form_ else np.zeros((len(P), 3), np.float32); sk = G.sample(sky, Q); S2 = L(Pw, False); Gr = W_(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] + W_(Pw + q * e, True)[:, 0] - Gr[:, 0] for q in (U, Vv))
         else: H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv))
         Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
         tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), (Nd * Nm).sum(1)], 1); tn[:, 2] = np.maximum(tn[:, 2], 0.08); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)

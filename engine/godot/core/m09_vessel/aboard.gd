@@ -2,7 +2,7 @@
 ## The door is an open ring in the belly: the cabin holds air like a diving bell, so there is no hatch to wait for and the picture never cuts.
 ## Prior work: Thalassa v20.19 boarded by a fade of the camera (runtime.js enterVessel); the shape here is that of resting and riding
 ## (core/m02_motor/body_act.gd): the motor's act places her eye, body_rig.gd draws the pose between two others with blend_chain.
-##   to_door   she really swims (hull and rock stop her), steered round the hull to the place under the ring
+##   to_door   she really swims (hull and rock stop her), steered round the hull to the place under the ring; the ship comes to meet her: what she still has to go round it, it goes the other way (it picks her up)
 ##   enter     her eye runs along a curve in the SUB'S frame: up through the ring, round the driver's seat and down into it; the sub may drift or turn meanwhile
 ##   seated    she drives (seat 0) or is carried (seats 1 and 2, the sofa behind)
 ##   wait_out  she asked to leave: the sub brakes and lifts itself until there is room under the door
@@ -15,7 +15,9 @@ const REACH := 5.5            # m from her eye to the door: wherever she is with
 const EYE_UP := 0.62          # seated eye over the seat (body_act SEAT_EYE_UP)
 const EYE_FWD := 0.06
 const UNDER := 0.85           # m: her eye this far under the ring before she goes up (she lies flat there: shallow water leaves 1.5 m under the door)
-const PATH_SPEED := 1.0       # m/s along the curve
+const PATH_SPEED := 1.45      # m/s along the curve, in and out: nobody likes to wait
+const MEET := 2.2             # m/s the ship comes to meet her with at most
+const MEET_NEAR := 0.9        # m before the place under the ring from which both slow down
 const SWIM_TURN := 2.6        # rad/s
 const LOOK := Vector2(1.2, 0.7)
 
@@ -25,6 +27,7 @@ var phase := ""
 var phase_t := 0.0
 var dur := 1.0
 var want_out := false
+var meets := true             # the ship comes to meet her (tests plant false: it only waits)
 var refused := ""
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -44,6 +47,9 @@ static func _v(a) -> Vector3: return Vector3(a[0], a[1], a[2])
 static func ease5(x: float) -> float:
 	var t := clampf(x, 0.0, 1.0)
 	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+
+## the same with a running start: she comes swimming and does not stop under the ring first
+static func _swing(x: float) -> float: var t := clampf(x, 0.0, 1.0); return ease5(t) + 0.75 * t * (1.0 - t) * (1.0 - t) * (1.0 - t)
 
 func u() -> float: return clampf(phase_t / dur, 0.0, 1.0)
 func holding() -> bool: return phase != "to_door"
@@ -99,7 +105,7 @@ func _curve(p: Array) -> void:
 			_pts.append((q[i] as Vector3).cubic_interpolate(q[i + 1], q[i - 1], q[i + 2], k / 24.0))
 	_pts.append(p[-1])
 	for i in range(1, _pts.size()): _len += _pts[i].distance_to(_pts[i - 1])
-	dur = maxf(2.4, _len / PATH_SPEED)
+	dur = maxf(2.0, _len / PATH_SPEED)
 func _at(x: float) -> Vector3:
 	var want := clampf(x, 0.0, 1.0) * _len
 	for i in range(1, _pts.size()):
@@ -126,7 +132,7 @@ func step(dt: float, s, inp: Dictionary) -> bool:
 	var f: Transform3D = cabin(); var before: Vector3 = s.pos; var yaw: float = vessel.sub.yaw
 	match phase:
 		"enter":
-			var w := ease5(u())
+			var w := _swing(u())
 			s.pos = f * (_at(w) + _off * (1.0 - ease5(u() * 2.0)))
 			s.yaw = wrapf(yaw + _yaw0 * (1.0 - ease5(u() * 1.6)), -PI, PI)
 			_upright(s, lerpf(_att0, PI * 0.5, ease5(u() * 2.5)), dt)
@@ -156,18 +162,25 @@ func _upright(s, pitch: float, _dt: float) -> void:
 func _steer(dt: float, s, inp: Dictionary) -> void:
 	var f: Transform3D = vessel.frame(); var e: Vector3 = f.affine_inverse() * s.pos; var goal := under_door(); var d := e.distance_to(goal)
 	if vessel.velocity.length() < 1.6 and vessel.room_below() < float(vessel.rec.door_room) and phase_t > 6.0: refused = "no room under the sub"; phase = ""; return
-	if d < 0.45 and e.y < door().y - 0.42:
-		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
+	if d < 0.55 and e.y < door().y - 0.42:
+		_curve(_way()); _off = cabin().affine_inverse() * s.pos - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
 	if _water == null: _water = water(vessel.rec)
 	_ask -= dt
 	if _ask <= 0.0:      # one way, kept to while any of it is in sight (else she would change sides on the way); looked at again and again, for the ship turns to her while she comes
 		_ask = 0.1; _to = _water.ahead(e, _path) if not _path.is_empty() else Vector3.INF
 		if _to == Vector3.INF: _path = _water.way(e); _to = _water.ahead(e, _path); if _to == Vector3.INF: _to = _path[0]
-	var to := _to
-	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
-	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
+	var to := _to; if meets: _meet(dt, f, e, to, d)
+	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > maxf(0.25, 0.35 * absf(w.y)) else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
+	var err := wrapf(yaw_want - s.target_yaw, -PI, PI); var looks := Vector3(-sin(s.target_yaw) * cos(s.target_pitch), sin(s.target_pitch), -cos(s.target_yaw) * cos(s.target_pitch))      # (straight down below her every heading is right)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)
-	inp.forward = clampf(d * 0.7, 0.22, 0.8) * clampf(cos(err) * 1.5 - 0.5, 0.0, 1.0); inp.right = 0.0; inp.up = 0.0; inp.boost = false; inp.jump_held = false
+	inp.forward = clampf(d * 0.7, 0.35, 1.0) * clampf(looks.dot(w.normalized()) * 1.5 - 0.4, 0.0, 1.0); inp.right = 0.0; inp.up = 0.0; inp.boost = false; inp.jump_held = false
 	if d < _best - 0.03: _best = d; _stuck = 0.0
 	else: _stuck += dt
 	if _stuck > 7.0: refused = "could not reach the door"; phase = ""
+
+## The ship comes to meet her: it moves so that the next free place on her way round it comes to her, which is the way she swims, turned about. So the two never meet hull on head, and she has less than half the way left.
+## It keeps the room it needs under its door, and holds still where it touches rock (submersible.gd slides it along).
+func _meet(dt: float, f: Transform3D, e: Vector3, to: Vector3, d: float) -> void:
+	var w := e - to; var go := (w * 1.5).limit_length(MEET * clampf(d / MEET_NEAR, 0.15, 1.0)); var v: Vector3 = f.basis.inverse() * vessel.velocity; var push := (go - v) * 0.9 + go * 0.45
+	var need: float = float(vessel.rec.door_room) + 0.1 - vessel.room_below()
+	vessel.drive(dt, {"right": clampf(push.x, -1.0, 1.0), "up": maxf(clampf(push.y, -1.0, 1.0), clampf(need * 1.5, -1.0, 0.6)), "forward": clampf(-push.z, -1.0, 1.0), "pitch_delta": clampf(-float(vessel.sub.aim_pitch), -0.8 * dt, 0.8 * dt)})
