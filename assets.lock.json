@@ -31047,39 +31047,11 @@
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
-   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x483_y364.glb",
-   "md5": "7fb78bdb2988d33141db54fd048643c5",
-   "bytes": 838956,
-   "store": "project files assets/world/calm_garden_way_broken_r2/",
-   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
-  },
-  {
    "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x664_y188.glb",
    "md5": "0688d6aa5dce18f67245243d86aed98c",
    "bytes": 468492,
    "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/bare_part.py"
-  },
-  {
-   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_s2_x369_y327.glb",
-   "md5": "3fccf8014bfe8a2a83aeb88cdd89243c",
-   "bytes": 1601200,
-   "store": "project files assets/world/calm_garden_way_broken_r2/",
-   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
-  },
-  {
-   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.glb",
-   "md5": "6ac9257944fd3b8f47dcc7cfd236a86e",
-   "bytes": 790388,
-   "store": "project files assets/world/calm_garden_way_broken_r2/",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
-  },
-  {
-   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.sand",
-   "md5": "42ff19c6ba506ac832e903fe9e86c2d8",
-   "bytes": 652276,
-   "store": "project files assets/world/calm_garden_way_broken_r2/",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
@@ -34429,9 +34401,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "9f155038263a34cc95c3aab0a3e8a977",
-   "bytes": 12122272,
-   "store": "project files assets/girl/light_r19.tar",
+   "md5": "58b9df116f5028441e8cb20cc63adc1f",
+   "bytes": 12992544,
+   "store": "project files assets/girl/light_r20.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
@@ -34464,10 +34436,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
-   "md5": "6feef215cf00d15f776c641355b8e619",
-   "bytes": 1603266,
-   "store": "project files assets/girl/light_r13.tar",
-   "built_by": "engine/godot/tools/girl_light (README.md)"
+   "md5": "a9b43aad680f8f6c0a657ae8e9b33b53",
+   "bytes": 1603207,
+   "store": "project files assets/girl/light_r20.tar",
+   "built_by": "engine/godot/tools/girl_light, then suit_fine/folds.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_color.png",
@@ -46830,6 +46802,279 @@
    "bytes": 2403069,
    "store": "project files assets/world/coral_trees_bed_r4.tar",
    "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fallen_arch.glb",
+   "md5": "8f606e556615c4d9f0f9e00155d00261",
+   "bytes": 6451900,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fallen_arch.sdf",
+   "md5": "615a3d7cad36ea8d2c7227312fb6659d",
+   "bytes": 700732,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fallen_arch.glb",
+   "md5": "8f606e556615c4d9f0f9e00155d00261",
+   "bytes": 6451900,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_fallen_arch.sdf",
+   "md5": "615a3d7cad36ea8d2c7227312fb6659d",
+   "bytes": 700732,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fallen_arch_RC5.png",
+   "md5": "fb5e6550fc42cc79f7a4e7793f58d28a",
+   "bytes": 11905264,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fallen_arch_N5.png",
+   "md5": "1b9c3cf0c7f2bbaee415a56fc6fbd3aa",
+   "bytes": 17581255,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_fallen_arch_ORM5.png",
+   "md5": "4f56b398fe25e523141bec2a969a7295",
+   "bytes": 3725529,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/event_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_a.glb",
+   "md5": "097063d69698f957100c51bbb5a0e264",
+   "bytes": 277164,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_a.sdf",
+   "md5": "7397d0800e5c10b70389e91c743e0313",
+   "bytes": 16070,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_a.glb",
+   "md5": "097063d69698f957100c51bbb5a0e264",
+   "bytes": 277164,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_a.sdf",
+   "md5": "7397d0800e5c10b70389e91c743e0313",
+   "bytes": 16070,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_a_RC5.png",
+   "md5": "f3a607eb76679b3f29261c91296d1de3",
+   "bytes": 448826,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_a_N5.png",
+   "md5": "4982ed7d7110c4df4c5c024712877fae",
+   "bytes": 697109,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_a_ORM5.png",
+   "md5": "5668a166f93624b00b8c09985671d81b",
+   "bytes": 104233,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_b.glb",
+   "md5": "18da0f292697505586bb1522bc603125",
+   "bytes": 265292,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_b.sdf",
+   "md5": "35742e2379c5f42416a6029f2276ffea",
+   "bytes": 14332,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_b.glb",
+   "md5": "18da0f292697505586bb1522bc603125",
+   "bytes": 265292,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_b.sdf",
+   "md5": "35742e2379c5f42416a6029f2276ffea",
+   "bytes": 14332,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_b_RC5.png",
+   "md5": "c38fc4607182915f491d732a5c4f7e68",
+   "bytes": 398497,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_b_N5.png",
+   "md5": "4c496d3d45fd5ebc6db0e4ec8cbf3b54",
+   "bytes": 583507,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_b_ORM5.png",
+   "md5": "a291630600a46bc2876b3c07b77c6b21",
+   "bytes": 90927,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_c.glb",
+   "md5": "eb3789e18c03499b0aca815a9ca48e28",
+   "bytes": 270028,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_c.sdf",
+   "md5": "8960c16cc999f8444f8ef906dbfc9c63",
+   "bytes": 15866,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_c.glb",
+   "md5": "eb3789e18c03499b0aca815a9ca48e28",
+   "bytes": 270028,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_c.sdf",
+   "md5": "8960c16cc999f8444f8ef906dbfc9c63",
+   "bytes": 15866,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_c_RC5.png",
+   "md5": "2ab8a9bc204ca8c272997ee1534a6e48",
+   "bytes": 410575,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_c_N5.png",
+   "md5": "7c319516c7065fdcc69db36b95787330",
+   "bytes": 573914,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_c_ORM5.png",
+   "md5": "4d934294816b57161695d8c74820f7eb",
+   "bytes": 108132,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_d.glb",
+   "md5": "50e31de07af1ec108d013cba5a2caf92",
+   "bytes": 256712,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_slab_d.sdf",
+   "md5": "301580fb176f2f607ff7ca8494db8e3a",
+   "bytes": 14904,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_d.glb",
+   "md5": "50e31de07af1ec108d013cba5a2caf92",
+   "bytes": 256712,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_slab_d.sdf",
+   "md5": "301580fb176f2f607ff7ca8494db8e3a",
+   "bytes": 14904,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_d_RC5.png",
+   "md5": "1f97e286531bd262caf4e47f353bcec2",
+   "bytes": 423470,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_d_N5.png",
+   "md5": "87ede8973b038334d21f73e5dceb6c91",
+   "bytes": 610728,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_slab_d_ORM5.png",
+   "md5": "cce1c87eb8fda6566adb8fa463932e61",
+   "bytes": 81330,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/slab_grow.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_arch/way_arch_sand.glb",
+   "md5": "13177abfecae2ad0984550789e725b0d",
+   "bytes": 679484,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_arch/way_arch_sand.sand",
+   "md5": "4ef6338db7edaaa7f95ed8df72f3b16e",
+   "bytes": 577476,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Stone_BC.png",
+   "md5": "51026d3f23a48d30c403458000330862",
+   "bytes": 795342,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_tile.py"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Stone_ORM.png",
+   "md5": "8bcde5df420ad9c26825044f6a0e286f",
+   "bytes": 975118,
+   "store": "project files assets/world/rocks_arch_r1/rocks_arch_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_tile.py"
   }
  ]
 }

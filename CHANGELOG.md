@@ -4,11 +4,32 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The fallen arch before the tower (28 Dec, rock thread; Gary: "Terrain like broken formation are getting low scores ... Any root fixes?", "Take your breath away. Visual storytelling"; his card: "Yes, put it in")
+- What you will see: on the way out of the calm garden, before the tower, a great layered arch once spanned her way. Its middle broke out; the pieces lie below it, and the same layers run on through all of them. She swims through the gap. Broken layered blocks lie at its feet, in warm rose and violet stone. It takes the place of two brown rocks that said nothing.
+- WHY: single rocks laid side by side share no layer and no break, so nobody sees what happened. `tools/rock_cast/event_grow.py` grows one form, breaks it and lets the pieces fall; records in `events.json`. Two blind judges: about 67 of 100 from near, 57 from far (the two rocks before: about 30 and 20).
+- WHY the new skin (`stone_skin.py`, maps of kind 5): the older one lays coral cushions over every rock, which read as melted clay on bare stone. `T_Rock_Stone` gives such stone its grain close by, and the canyon's pores stay off it.
+- Coats "dawn" and "plum". `scene_place.gd`: a stone's row may name its own colour map ("map"), for places whose layers run level through every rock (`world_bands.py`; used by no place yet). `rubble_pile.py --kinds --tilt` piles slabs that lean and sit a third deep.
+- Supersedes: stones "crag left of the way" and "tilted beds right of the way" of `way_out.json`, `way_broken_sand`.
+- Tests: test_way_out W1 to W5 passed (rock 1.7 m from her way at the nearest). run_calm_garden passed, G10 over .60 on this machine: .91 ms, main beside it .96. Close by the picture holds about 180,000 triangles more than before. Not timed on the Mac.
+
+## Every fish is checked from the front (28 Dec, fish maker thread; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
+- So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
+
+## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
+- WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).
+- WHY the corners: the headphones had about twenty flat sides; `suit_fine/gear.py` makes the way each cut runs even and gives long flat sides more points (15,000 triangles more in the near body only). The collar's ribs ended in the air; now they run out before they meet the cloth.
+- WHY the glass sleeves: the same edge light covered everything seen along an arm; it fades nearer than arm's length.
+- WHY the hooks: a quick turn pushed a lock between ear cup and head and it stayed caught; it slides round the cup now (`adapters/godot/girl_hair.gd`, ROUND; new test H8 in `tests/test_girl_hair.gd`).
+- The artist's shapes stay; nothing of the headgear cuts deeper into her skin than before (1.8 mm at the chin, was 2.1).
+
 ## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads; in the game on his card "Yes, put them in", 28 Dec 21:52 Bangkok)
 - What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
 - WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
 - HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
 - No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
 
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.

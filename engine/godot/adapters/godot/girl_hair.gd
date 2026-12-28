@@ -42,6 +42,7 @@ var usec := 0
 
 ## her head without hair, in the skeleton's rest space: middle and half sizes (a little inside the scalp)
 const HEAD_C := Vector3(0, 1.440, 0.0); const HEAD_R := Vector3(0.140, 0.165, 0.140)
+const ROUND := 0.25      # how fast an end caught behind an ear cup slides round it, a share of the way each tick
 const CUPS := [Vector3(0.182, 1.400, -0.008), Vector3(-0.182, 1.400, -0.008)]; const CUP_R := 0.046
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "girl_hair_0.res") and FileAccess.file_exists(DIR + "girl_hair.json")
@@ -116,7 +117,8 @@ func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 				if low_cup[q] >= 1.0:
 					for cup in CUPS:
 						var u2: Vector3 = l - cup; var ul := u2.length()
-						if ul < CUP_R + SKIN and ul > 1e-4: e = x * (cup + u2 * ((CUP_R + SKIN) / ul)); hit = true
+						if ul < CUP_R + SKIN and ul > 1e-4:      # out of the cup, and round it to the side it was made on: the shortest way out alone left an end caught between cup and head after a quick turn, folded like a hook
+							var own: Vector3 = (rest[q] - cup).normalized(); e = x * (cup + (u2 / ul + own * ROUND * smoothstep(0.8, 0.3, own.dot(u2 / ul))).normalized() * (CUP_R + SKIN)); hit = true
 				for z in solids:
 					var ab: Vector3 = z[1] - z[0]; var cc: Vector3 = z[0] + ab * clampf((e - z[0]).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0); var g := e - cc; var gl := g.length(); var rr: float = z[2] + SKIN
 					if gl < rr and gl > 1e-5: e = cc + g * (rr / gl); hit = true
