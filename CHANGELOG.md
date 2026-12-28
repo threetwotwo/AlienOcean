@@ -13,6 +13,10 @@ day the milestone was reached.
 - The six are renewed. NUMBERS_HERE Before and after: project files `plans/look_refs/girl_hands_dec28/before_after.png`.
 - Checks: `tests/test_body_stress.gd` all 123 cases at 20, 60 and 120 a second on the stand-in, 60 on the measured body; the swim's calibration (J71) at 20 and 120; the odd body fails only its 11 known ones; the girl all but B91c and B91d (a rest on the sand, older). Drawn frames: green except B5s, a sideways step on land, red since 26 Dec.
 
+## Into the ship sooner in shallow water (28 Dec, ships thread)
+- What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
+- The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.
+
 ## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
 - What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.
 - Each species its own way (`engine/godot/fish/eye_ways.gd`): most fish turn both eyes together (butterflyfish, Fritsches and Marshall 2002), a triggerfish each by itself, a hawkfish too (keepers' reports only). How often and how far the others look is an estimate, said there.
